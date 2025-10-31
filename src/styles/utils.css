@@ -1,0 +1,23 @@
+@utility full-center {
+  justify-content: center;
+  align-items: center;
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.hide-scrollbar {
+  scrollbar-width: none;
+}
+
+.hide-scrollbar {
+  -ms-overflow-style: none;
+}
+
+html[dir='rtl'] .font-special {
+  font-family: 'Amiri', serif;
+}
+html[dir='ltr'] .font-special {
+  font-family: 'PT Serif', serif;
+}

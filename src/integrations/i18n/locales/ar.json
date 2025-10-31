@@ -1,0 +1,85 @@
+{
+  "common": {
+    "appName": "مدير العيادة",
+    "language": {
+      "english": "الإنجليزية",
+      "arabic": "العربية"
+    }
+  },
+  "signIn": {
+    "pageHeader": {
+      "title": "كل ما يلزمك في منصة،",
+      "titleHighlight": "واحدة."
+    },
+    "formContent": {
+      "emailPlaceholder": "البريد الإلكتروني",
+      "passwordPlaceholder": "كلمة المرور",
+      "submitButton": "تسجيل الدخول",
+      "separator": "أو",
+      "googleButton": "متابعة باستخدام جوجل",
+      "googleLogoAlt": "شعار جوجل"
+    },
+    "formFooter": {
+      "accountPrompt": "ليس لديك حساب؟",
+      "actionLink": "سجل الآن",
+      "actionSuffix": "مجاناً",
+      "terms": "بتسجيل الدخول، فإنك توافق على شروط الخدمة وسياسة الخصوصية."
+    }
+  },
+  "signUp": {
+    "pageHeader": {
+      "title": "كل ما يلزمك في منصة،",
+      "titleHighlight": "واحدة."
+    },
+    "formContent": {
+      "firstNamePlaceholder": "الاسم الأول",
+      "lastNamePlaceholder": "الاسم الأخير",
+      "emailPlaceholder": "البريد الإلكتروني",
+      "passwordPlaceholder": "كلمة المرور",
+      "submitButton": "إنشاء حساب",
+      "separator": "أو",
+      "googleButton": "متابعة باستخدام جوجل",
+      "googleLogoAlt": "شعار جوجل"
+    },
+    "formFooter": {
+      "accountPrompt": "هل لديك حساب بالفعل؟",
+      "actionLink": "سجل الدخول",
+      "actionSuffix": "للمتابعة",
+      "terms": "بإنشاء حساب، فإنك توافق على شروط الخدمة وسياسة الخصوصية."
+    }
+  },
+  "selectClinic": {
+    "pageHeader": {
+      "title": "اختر عيادتك",
+      "subtitle": "يرجى اختيار العيادة التي تريد استخدامها لحسابك."
+    },
+    "pageFooter": {
+      "continueButton": "متابعة"
+    }
+  },
+  "enterPin": {
+    "pageHeader": {
+      "title": "أدخل رمز PIN الخاص بك",
+      "subtitle": "أدخل رمز PIN الخاص بك للوصول إلى العيادة."
+    },
+    "pageFooter": {
+      "continueButton": "متابعة"
+    }
+  },
+  "createClinic": {
+    "pageHeader": {
+      "title": "أنشئ عيادتك",
+      "subtitle": "أدخل بيانات عيادتك الجديدة"
+    },
+    "profileCard": {
+      "signedInLabel": "مسجّل الدخول باسم",
+      "emailLabel": "البريد الإلكتروني",
+      "phoneLabel": "رقم الجوال"
+    },
+    "form": {
+      "label": "اسم العيادة",
+      "placeholder": "أدخل اسم العيادة",
+      "submitButton": "متابعة"
+    }
+  }
+}

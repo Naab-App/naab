@@ -1,0 +1,294 @@
+---
+alwaysApply: true
+---
+
+# PROJECT ARCHITECTURE RULES
+
+## 1. FILE ORGANIZATION - ROUTE-LEVEL GROUPING
+
+All project files MUST follow route-level grouping. Every file related to a route must be organized in the same route structure across all directories.
+
+### Rule:
+
+For a route at `routes/(app)/settings.tsx`, ALL related files follow this pattern:
+
+- Components: `components/(app)/settings/`
+- Hooks: `hooks/(app)/settings/`
+- Constants: `constants/(app)/settings.ts`
+- Schemas: `schemas/(app)/settings.ts`
+- Types: `@types/(app)/settings.ts`
+- Utils: `utils/(app)/settings.ts`
+
+### Complete Example:
+
+```
+Route: routes/_app/assignments.tsx
+
+Related files:
+├── components/_app/assignments/
+│   ├── index.ts
+│   └── assignment-list.tsx
+├── hooks/_app/assignments/
+│   ├── index.ts
+│   └── assignment-list.ts
+├── constants/_app/assignments.ts
+├── schemas/_app/assignments.ts
+└── @types/_app/assignments.ts
+```
+
+## 2. FILE LEVELS (core, pages, common)
+
+Every file in the project belongs to one of three levels:
+
+1. **core**: Used in every single page (e.g., header, sidebar, layout)
+   - Location: `components/core/`, `hooks/core/`, etc.
+
+2. **pages**: Specific to a certain page or route (e.g., login form, assignment card)
+   - Location: `components/pages/`, `hooks/pages/`, etc.
+
+3. **common**: Reusable anywhere in the system (e.g., Button, Input, utility functions)
+   - Location: `components/common/`, `hooks/common/`, `utils/common/`, etc.
+
+## 3. COMPONENT ARCHITECTURE
+
+### 3.1 Logic Separation
+
+ALL component logic MUST live in hooks, not in the component file itself.
+
+**Single Hook:**
+
+- Component: `components/pages/sign-in.tsx`
+- Hook: `hooks/pages/sign-in.ts`
+
+**Multiple Hooks:**
+
+- Component: `components/pages/assignments.tsx`
+- Hooks folder: `hooks/pages/assignments/`
+  - `hooks/pages/assignments/assignments.ts`
+  - `hooks/pages/assignments/use-filter.ts`
+  - `hooks/pages/assignments/use-pagination.ts`
+
+### 3.2 Route Components
+
+Components in the `/routes` directory MUST be minimal and simple. Move complexity to sub-components.
+
+**Example:**
+
+- Route: `routes/_app/dashboard.tsx` (minimal, just layout)
+- Sub-components: `components/pages/_app/dashboard/stats-card.tsx`
+
+### 3.3 Nested Components
+
+When component Y is used inside component X, create a folder structure:
+
+```
+components/pages/_app/assignments/
+├── index.ts
+├── assignments.tsx          (main component X)
+├── assignment-card.tsx      (sub-component Y)
+└── assignment-filters.tsx   (sub-component Z)
+```
+
+## 4. PROPS HANDLING
+
+### 4.1 No Destructuring
+
+NEVER destructure props in function parameters or when passing to child components.
+
+**Correct:**
+
+```typescript
+interface SignInFormProps {
+  onSubmit: () => void;
+  isLoading: boolean;
+}
+
+function SignInForm(props: SignInFormProps) {
+  const email = props.isLoading ? 'Loading...' : 'Sign In';
+  return <Button onClick={props.onSubmit}>{email}</Button>;
+}
+```
+
+**Incorrect:**
+
+```typescript
+function SignInForm({ onSubmit, isLoading }: SignInFormProps) {
+  return <Button onClick={onSubmit}>Sign In</Button>;
+}
+```
+
+### 4.2 Passing Props to Child Components
+
+ALWAYS pass the entire props object to child components. NEVER pass individual properties.
+
+**Correct:**
+
+```typescript
+function ParentComponent(props: ParentProps) {
+  return <ChildComponent props={props} />;
+}
+```
+
+**Incorrect:**
+
+```typescript
+function ParentComponent(props: ParentProps) {
+  return <ChildComponent name={props.name} age={props.age} />;
+}
+```
+
+**Note:** You CAN use `props.x` within the component body, but you CANNOT pass individual properties to child components.
+
+## 5. NAMING CONVENTIONS
+
+### 5.1 Hook Names
+
+Hooks MUST be named exactly as their corresponding component, in camelCase, WITHOUT a "Hook" suffix.
+
+**Examples:**
+
+- Component: `SignIn` → Hook: `signIn` (not `signInHook`)
+- Component: `AssignmentCard` → Hook: `assignmentCard`
+
+### 5.2 Hook Variable Names
+
+When using a hook, the variable name must match the hook name, and NEVER be destructured when passing down.
+
+**Correct:**
+
+```typescript
+function SignIn(props: SignInProps) {
+  const signIn = useSignIn();
+  return <SignInForm signIn={signIn} />;
+}
+```
+
+**Incorrect:**
+
+```typescript
+function SignIn(props: SignInProps) {
+  const { handleSubmit, isLoading } = useSignIn();
+  return <SignInForm onSubmit={handleSubmit} loading={isLoading} />;
+}
+```
+
+## 6. INDEX FILES
+
+### 6.1 When to Create index.ts
+
+Create index.ts files ONLY once per route in each directory type (components, hooks, constants, etc.).
+
+**Rule:** If a route exists at `routes/_app/assignments.tsx`, you can create:
+
+- `components/_app/assignments/index.ts` ✓
+- `hooks/_app/assignments/index.ts` ✓
+- `constants/_app/assignments/index.ts` ✗ (constants are single files, not folders)
+
+**Do NOT create index.ts for:**
+
+- Nested component folders
+- Individual components
+- Utility files
+
+### 6.2 Export Pattern
+
+All index.ts files MUST use the exported normally:
+
+```typescript
+export * from './assignment-card';
+export * from './assignment-list';
+```
+
+### 6.3 Importing
+
+When an index.ts exists, ALWAYS import from the index path:
+
+**Correct:**
+
+```typescript
+import { AssignmentCard } from '@/components/_app/assignments';
+```
+
+**Incorrect:**
+
+```typescript
+import AssignmentCard from '@/components/_app/assignments/assignment-card';
+```
+
+## 7. CODE STYLE
+
+### 7.1 JSX Formatting - No Blank Lines
+
+Do NOT add blank lines between JSX elements. Keep JSX compact without vertical spacing.
+
+**Correct:**
+
+```tsx
+<div>
+  <Header />
+  <MainContent />
+  <Footer />
+</div>
+```
+
+**Incorrect:**
+
+```tsx
+<div>
+  <Header />
+
+  <MainContent />
+
+  <Footer />
+</div>
+```
+
+### 7.2 No Comments
+
+Do NOT add comments to the code.
+
+### 7.3 Spacing - Use Flex Gaps
+
+Use flex gaps instead of margins whenever possible.
+
+**Correct:**
+
+```tsx
+<div className="flex gap-4">
+  <Button>One</Button>
+  <Button>Two</Button>
+</div>
+```
+
+**Incorrect:**
+
+```tsx
+<div className="flex">
+  <Button className="mr-4">One</Button>
+  <Button>Two</Button>
+</div>
+```
+
+### 7.4 Exports
+
+All components and hooks MUST be exported normally (no default export):
+
+```typescript
+export function SignIn(props: SignInProps) {
+  // component code
+}
+```
+
+No default exports are allowed anywhere whatsoever.
+
+And re-exported in index.ts files:
+
+```typescript
+export * from './sign-in';
+```
+
+Make sure to always update the langauge files after you do anything src/integrations/i18n/locales (ar.json and en.json) (if any translations needed).
+
+---
+
+## alwaysApply: true

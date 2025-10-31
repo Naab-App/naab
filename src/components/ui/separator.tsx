@@ -1,0 +1,44 @@
+'use client';
+
+import * as React from 'react';
+
+import * as SeparatorPrimitive from '@radix-ui/react-separator';
+
+import { cn } from '@/utils/common';
+
+export interface SeparatorProps
+  extends React.ComponentProps<typeof SeparatorPrimitive.Root> {
+  text?: string;
+  textClassName?: string;
+}
+
+function Separator({
+  className,
+  orientation = 'horizontal',
+  decorative = true,
+  text,
+  ...props
+}: SeparatorProps) {
+  return (
+    <div className={cn(text && 'relative h-6')}>
+      {text && (
+        <p className="bg-background-base text-text-tertiary text-xs absolute left-[50%] translate-x-[-50%] translate-y-[-13%] px-2 whitespace-nowrap select-none">
+          {text}
+        </p>
+      )}
+      <SeparatorPrimitive.Root
+        data-slot="separator-root"
+        decorative={decorative}
+        orientation={orientation}
+        className={cn(
+          'bg-border shrink-0 data-[orientation=horizontal]:h-px data-[orientation=horizontal]:w-full data-[orientation=vertical]:h-full data-[orientation=vertical]:w-px',
+          text && 'my-[5px]',
+          className
+        )}
+        {...props}
+      />
+    </div>
+  );
+}
+
+export { Separator };

@@ -1,0 +1,20 @@
+{
+  "tabWidth": 2,
+  "semi": true,
+  "singleQuote": true,
+  "jsxSingleQuote": false,
+  "trailingComma": "none",
+  "bracketSpacing": true,
+  "bracketSameLine": false,
+  "arrowParens": "always",
+  "endOfLine": "auto",
+  "plugins": ["@trivago/prettier-plugin-sort-imports"],
+  "importOrder": [
+    "^react$",
+    "^react-dom$",
+    "<THIRD_PARTY_MODULES>",
+    "^(?:@/(?:assets|components|constants|hooks|pages|routes|stores|utils)(?:/.*|$)|\\.\\.?/.*)$"
+  ],
+  "importOrderSortSpecifiers": true,
+  "importOrderSeparation": true
+}

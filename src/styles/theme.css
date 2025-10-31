@@ -1,0 +1,84 @@
+@theme inline {
+  /* Backgrounds */
+  --color-background-base: var(--background-base);
+  --color-background-surface: var(--background-surface);
+  --color-background-elevated: var(--background-elevated);
+  --color-background-overlay: var(--background-overlay);
+
+  /* Text */
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-tertiary: var(--text-tertiary);
+
+  /* Inverted */
+  --color-background-inverted: var(--background-inverted);
+  --color-text-inverted: var(--text-inverted);
+
+  /* States */
+  --color-success: var(--success);
+  --color-success-bg: var(--success-bg);
+  --color-warning: var(--warning);
+  --color-warning-bg: var(--warning-bg);
+  --color-error: var(--error);
+  --color-error-bg: var(--error-bg);
+
+  /* Borders */
+  --color-border: var(--border-default);
+  --color-border-subtle: var(--border-subtle);
+  --color-border-dark: var(--border-dark);
+
+  /* Autofill/Selection */
+  --color-autofill-bg: var(--autofill-bg);
+
+  /* Primary */
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-active: var(--primary-active);
+
+  /* Secondary */
+  --color-secondary: var(--secondary);
+  --color-secondary-hover: var(--secondary-hover);
+  --color-secondary-active: var(--secondary-active);
+
+  /* Shadcn UI Defaults - Mapped to our new color system */
+  --color-background: var(--background-base);
+  --color-foreground: var(--text-primary);
+  --color-card: var(--background-surface);
+  --color-card-foreground: var(--text-primary);
+  --color-popover: var(--background-elevated);
+  --color-popover-foreground: var(--text-primary);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--background-base);
+  --color-secondary: var(--background-surface);
+  --color-secondary-foreground: var(--text-primary);
+  --color-muted: var(--background-surface);
+  --color-muted-foreground: var(--text-secondary);
+  --color-accent: var(--background-elevated);
+  --color-accent-foreground: var(--text-primary);
+  --color-destructive: var(--error);
+  --color-destructive-foreground: var(--background-base);
+  --color-input: var(--border-default);
+  --color-ring: var(--primary);
+  --color-chart-1: #0a0a0a;
+  --color-chart-2: #404040;
+  --color-chart-3: #737373;
+  --color-chart-4: #a3a3a3;
+  --color-chart-5: #d4d4d4;
+  --color-sidebar: var(--background-base);
+  --color-sidebar-foreground: var(--text-primary);
+  --color-sidebar-primary: var(--primary);
+  --color-sidebar-primary-foreground: var(--background-base);
+  --color-sidebar-accent: var(--background-elevated);
+  --color-sidebar-accent-foreground: var(--text-primary);
+  --color-sidebar-border: var(--border-default);
+  --color-sidebar-ring: var(--primary);
+
+  /* Radius */
+  --radius: 6px;
+  --radius-xs: 4px;
+  --radius-sm: 5px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
+  --radius-2xl: 12px;
+}

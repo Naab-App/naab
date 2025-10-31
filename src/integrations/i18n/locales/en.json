@@ -1,0 +1,87 @@
+{
+  "common": {
+    "appName": "Clinic Manager",
+    "language": {
+      "english": "English",
+      "arabic": "Arabic"
+    }
+  },
+  "signIn": {
+    "pageHeader": {
+      "title": "Focus where it matters,",
+      "titleHighlight": "Patients.",
+      "subtitle": "Sign in to continue"
+    },
+    "formContent": {
+      "emailPlaceholder": "Email",
+      "passwordPlaceholder": "Password",
+      "submitButton": "Sign in",
+      "separator": "OR",
+      "googleButton": "Continue with Google",
+      "googleLogoAlt": "Google logo"
+    },
+    "formFooter": {
+      "accountPrompt": "Don't have an account?",
+      "actionLink": "Sign up",
+      "actionSuffix": "for free",
+      "terms": "By signing in, you agree to the Terms of Service and Privacy Policy."
+    }
+  },
+  "signUp": {
+    "pageHeader": {
+      "title": "Focus where it matters,",
+      "titleHighlight": "Patients.",
+      "subtitle": "Create your account"
+    },
+    "formContent": {
+      "firstNamePlaceholder": "First Name",
+      "lastNamePlaceholder": "Last Name",
+      "emailPlaceholder": "Email",
+      "passwordPlaceholder": "Password",
+      "submitButton": "Create Account",
+      "separator": "OR",
+      "googleButton": "Continue with Google",
+      "googleLogoAlt": "Google logo"
+    },
+    "formFooter": {
+      "accountPrompt": "Already have an account?",
+      "actionLink": "Sign in",
+      "actionSuffix": "to continue",
+      "terms": "By signing up, you agree to the Terms of Service and Privacy Policy."
+    }
+  },
+  "selectClinic": {
+    "pageHeader": {
+      "title": "Select Your Clinic",
+      "subtitle": "Please select the clinic you want to use for your account."
+    },
+    "pageFooter": {
+      "continueButton": "Continue"
+    }
+  },
+  "enterPin": {
+    "pageHeader": {
+      "title": "Enter Your PIN",
+      "subtitle": "Enter your staff PIN to access the clinic."
+    },
+    "pageFooter": {
+      "continueButton": "Continue"
+    }
+  },
+  "createClinic": {
+    "pageHeader": {
+      "title": "Create your clinic",
+      "subtitle": "Enter your new clinic's information"
+    },
+    "profileCard": {
+      "signedInLabel": "Signed in as",
+      "emailLabel": "Email",
+      "phoneLabel": "Phone"
+    },
+    "form": {
+      "label": "Clinic name",
+      "placeholder": "Enter clinic name",
+      "submitButton": "Continue"
+    }
+  }
+}
