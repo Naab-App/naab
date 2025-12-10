@@ -1,6 +1,6 @@
 import { Outlet, createFileRoute } from '@tanstack/react-router';
 
-import { CommandMenuProvider, Sidebar } from '@/components/pages/_app';
+import { Sidebar } from '@/components/pages/_app';
 
 export const Route = createFileRoute('/_app')({
   staticData: {
@@ -11,11 +11,9 @@ export const Route = createFileRoute('/_app')({
 
 function RouteComponent() {
   return (
-    <CommandMenuProvider>
-      <main className="flex-1 flex overflow-y-hidden h-screen">
-        <Sidebar />
-        <Outlet />
-      </main>
-    </CommandMenuProvider>
+    <main className="flex-1 flex overflow-y-hidden h-screen">
+      <Sidebar />
+      <Outlet />
+    </main>
   );
 }

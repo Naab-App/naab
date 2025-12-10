@@ -1,9 +1,9 @@
 import { MagnifyingGlassIcon } from '@phosphor-icons/react';
 
-import { useCommandMenu } from '../command-menu/command-menu-provider';
 import { Input } from '@/components/ui/input';
 import { Kbd, KbdGroup } from '@/components/ui/kbd';
 import type { SidebarHook } from '@/hooks/pages/_app';
+import { useCommandPaletteStore } from '@/stores/command-palette';
 import { cn } from '@/utils/common';
 
 interface GlobalSearchProps {
@@ -11,20 +11,20 @@ interface GlobalSearchProps {
 }
 
 export function GlobalSearch(props: GlobalSearchProps) {
-  const commandMenu = useCommandMenu();
+  const openCommandPalette = useCommandPaletteStore((state) => state.open);
 
   return (
     <Input
       size="lg"
       className={cn(
-        'text-sm justify-start transition-all duration-300',
-        props.sidebar.isOpen ? 'gap-x-1.5' : 'gap-x-2 cursor-pointer'
+        'text-sm justify-start transition-all duration-300 cursor-pointer',
+        props.sidebar.isOpen ? 'gap-x-1.5' : 'gap-x-2'
       )}
       placeholder="ابحث عن أي شيء بسرعة"
-      aria-keyshortcuts="Alt+K"
+      aria-keyshortcuts="Ctrl+K"
       aria-label="فتح لوحة الأوامر"
-      onClick={commandMenu.openMenu}
-      onFocus={commandMenu.openMenu}
+      readOnly
+      onClick={openCommandPalette}
       prefixIcon={<MagnifyingGlassIcon className="size-4" weight="regular" />}
       suffixIcon={
         <KbdGroup
@@ -33,7 +33,7 @@ export function GlobalSearch(props: GlobalSearchProps) {
             props.sidebar.isOpen ? 'opacity-100' : 'opacity-0'
           )}
         >
-          <Kbd>Alt</Kbd>
+          <Kbd>Ctrl</Kbd>
           <Kbd>K</Kbd>
         </KbdGroup>
       }
