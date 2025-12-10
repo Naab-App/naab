@@ -6,12 +6,29 @@
       "arabic": "العربية"
     }
   },
+  "dashboard": {
+    "patientTypeRadar": {
+      "title": "التركيبة السكانية للمرضى",
+      "subtitle": "التوزيع حسب نوع الموعد",
+      "patients": "المرضى",
+      "types": {
+        "general": "عام",
+        "specialist": "أخصائي",
+        "emergency": "طوارئ",
+        "checkup": "فحص",
+        "surgery": "جراحة",
+        "telehealth": "عن بعد"
+      }
+    }
+  },
   "signIn": {
     "pageHeader": {
       "title": "كل ما يلزمك في منصة،",
       "titleHighlight": "واحدة."
     },
     "formContent": {
+      "emailLabel": "البريد الإلكتروني",
+      "passwordLabel": "كلمة المرور",
       "emailPlaceholder": "البريد الإلكتروني",
       "passwordPlaceholder": "كلمة المرور",
       "submitButton": "تسجيل الدخول",
@@ -24,6 +41,11 @@
       "actionLink": "سجل الآن",
       "actionSuffix": "مجاناً",
       "terms": "بتسجيل الدخول، فإنك توافق على شروط الخدمة وسياسة الخصوصية."
+    },
+    "validation": {
+      "emailRequired": "الرجاء إدخال بريدك الإلكتروني",
+      "emailInvalid": "عنوان البريد الإلكتروني غير صالح",
+      "passwordRequired": "الرجاء إدخال كلمة المرور"
     }
   },
   "signUp": {
@@ -32,8 +54,10 @@
       "titleHighlight": "واحدة."
     },
     "formContent": {
-      "firstNamePlaceholder": "الاسم الأول",
-      "lastNamePlaceholder": "الاسم الأخير",
+      "nameLabel": "الاسم الكامل",
+      "emailLabel": "البريد الإلكتروني",
+      "passwordLabel": "كلمة المرور",
+      "namePlaceholder": "الاسم الكامل",
       "emailPlaceholder": "البريد الإلكتروني",
       "passwordPlaceholder": "كلمة المرور",
       "submitButton": "إنشاء حساب",
@@ -46,6 +70,12 @@
       "actionLink": "سجل الدخول",
       "actionSuffix": "للمتابعة",
       "terms": "بإنشاء حساب، فإنك توافق على شروط الخدمة وسياسة الخصوصية."
+    },
+    "validation": {
+      "nameRequired": "الرجاء إدخال اسمك الكامل",
+      "emailRequired": "الرجاء إدخال بريدك الإلكتروني",
+      "emailInvalid": "عنوان البريد الإلكتروني غير صالح",
+      "passwordRequired": "الرجاء إدخال كلمة المرور"
     }
   },
   "selectClinic": {
@@ -55,6 +85,9 @@
     },
     "pageFooter": {
       "continueButton": "متابعة"
+    },
+    "validation": {
+      "clinicRequired": "الرجاء اختيار عيادة"
     }
   },
   "enterPin": {
@@ -64,6 +97,11 @@
     },
     "pageFooter": {
       "continueButton": "متابعة"
+    },
+    "validation": {
+      "pinRequired": "الرجاء إدخال رمز PIN",
+      "pinLength": "يجب أن يكون رمز PIN مكوناً من 4 أرقام",
+      "pinNumeric": "يجب أن يكون رمز PIN رقمياً"
     }
   },
   "createClinic": {
@@ -80,6 +118,31 @@
       "label": "اسم العيادة",
       "placeholder": "أدخل اسم العيادة",
       "submitButton": "متابعة"
+    },
+    "validation": {
+      "clinicNameRequired": "الرجاء إدخال اسم العيادة",
+      "clinicNameMin": "يجب أن يكون اسم العيادة 3 أحرف على الأقل",
+      "clinicNameMax": "يجب ألا يتجاوز اسم العيادة 50 حرفاً"
     }
+  },
+  "errors": {
+    "default": "حدث خطأ. يرجى المحاولة مرة أخرى.",
+    "userAlreadyExists": "المستخدم موجود بالفعل. استخدم بريداً إلكترونياً آخر.",
+    "invalidCredentials": "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
+    "userNotFound": "المستخدم غير موجود.",
+    "invalidEmail": "عنوان البريد الإلكتروني غير صالح.",
+    "weakPassword": "كلمة المرور ضعيفة جداً. يرجى استخدام كلمة مرور أقوى.",
+    "emailNotVerified": "البريد الإلكتروني غير مؤكد. يرجى تأكيد بريدك الإلكتروني.",
+    "accountSuspended": "الحساب معلق. يرجى التواصل مع الدعم.",
+    "accountDisabled": "الحساب معطل. يرجى التواصل مع الدعم.",
+    "tooManyAttempts": "محاولات كثيرة جداً. يرجى المحاولة لاحقاً.",
+    "sessionExpired": "انتهت الجلسة. يرجى تسجيل الدخول مرة أخرى.",
+    "invalidToken": "رمز غير صالح. يرجى المحاولة مرة أخرى.",
+    "networkError": "خطأ في الشبكة. يرجى التحقق من اتصالك.",
+    "serverError": "خطأ في الخادم. يرجى المحاولة لاحقاً.",
+    "unauthorized": "وصول غير مصرح.",
+    "forbidden": "الوصول ممنوع.",
+    "notFound": "المورد غير موجود.",
+    "validationError": "خطأ في التحقق. يرجى التحقق من المدخلات."
   }
 }

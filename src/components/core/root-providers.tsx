@@ -1,7 +1,6 @@
 import { type ReactNode } from 'react';
 
 import { I18nProvider } from '@/integrations/i18n';
-import { GoogleOAuthProvider } from '@react-oauth/google';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ThemeProvider } from 'next-themes';
 
@@ -16,16 +15,19 @@ export function getContext() {
 
 function Provider({ children }: { children: ReactNode }) {
   return (
-    <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_OAUTH_CLIENT_ID}>
-      <ThemeProvider attribute="class" defaultTheme="light" enableSystem>
-        <I18nProvider>
-          <GlobalInitializer />
-          <QueryClientProvider client={queryClient}>
-            {children}
-          </QueryClientProvider>
-        </I18nProvider>
-      </ThemeProvider>
-    </GoogleOAuthProvider>
+    <ThemeProvider
+      attribute="class"
+      defaultTheme="light"
+      enableSystem
+      storageKey={undefined}
+    >
+      <I18nProvider>
+        <GlobalInitializer />
+        <QueryClientProvider client={queryClient}>
+          {children}
+        </QueryClientProvider>
+      </I18nProvider>
+    </ThemeProvider>
   );
 }
 

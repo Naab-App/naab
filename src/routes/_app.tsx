@@ -1,20 +1,21 @@
 import { Outlet, createFileRoute } from '@tanstack/react-router';
-import { TanStackRouterDevtools } from '@tanstack/react-router-devtools';
 
-import { Layout } from '@/components/core';
+import { CommandMenuProvider, Sidebar } from '@/components/pages/_app';
 
 export const Route = createFileRoute('/_app')({
+  staticData: {
+    noProtection: false
+  },
   component: RouteComponent
 });
 
 function RouteComponent() {
   return (
-    <>
-      <main className="flex-1 p-6 overflow-y-auto h-[calc(100vh-64px)]">
+    <CommandMenuProvider>
+      <main className="flex-1 flex overflow-y-hidden h-screen">
+        <Sidebar />
         <Outlet />
       </main>
-      <TanStackRouterDevtools />
-      <Layout />
-    </>
+    </CommandMenuProvider>
   );
 }

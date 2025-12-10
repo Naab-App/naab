@@ -1,17 +1,27 @@
+import { useState } from 'react';
+
+import { authKeys } from '@/api/auth';
+import { authClient } from '@/lib/auth-client';
 import {
   type SignInFormSchema,
   formSchema
 } from '@/schemas/pages/_auth/sign-in';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useGoogleLogin } from '@react-oauth/google';
+import { useQueryClient } from '@tanstack/react-query';
+import { useRouter } from '@tanstack/react-router';
 import { useForm } from 'react-hook-form';
-import { toast } from 'sonner';
 
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/sign-in';
+import { handleApiError } from '@/utils/common/handle-api-error';
 
 export type SignInHook = ReturnType<typeof useSignIn>;
 
 export function useSignIn() {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const [isEmailLoading, setIsEmailLoading] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+
   const form = useForm<SignInFormSchema>({
     defaultValues: FORM_DEFAULT_VALUES,
     resolver: zodResolver(formSchema),
@@ -19,27 +29,47 @@ export function useSignIn() {
     reValidateMode: 'onChange'
   });
 
-  const onSubmit = form.handleSubmit((values) => {
-    console.log(values);
-  });
-
-  const onGoogleLogin = useGoogleLogin({
-    onSuccess: (response) => {
-      console.log('Google OAuth Success:', response);
-      toast.success('Successfully signed in with Google');
-    },
-    onError: (error) => {
-      console.error('Google OAuth Error:', error);
-      toast.error('Failed to sign in with Google. Please try again.');
-    },
-    onNonOAuthError: () => {
-      toast.error('Failed to sign in with Google. Please try again.');
+  const onSubmit = form.handleSubmit(async (values) => {
+    setIsEmailLoading(true);
+    try {
+      const response = await authClient.signIn.email({
+        email: values.email,
+        password: values.password
+      });
+      if (response.error) {
+        handleApiError(response.error);
+        return;
+      }
+      await queryClient.invalidateQueries({ queryKey: authKeys.getSession });
+      router.navigate({ to: '/dashboard', replace: true });
+    } catch (error) {
+      handleApiError(error);
+      setIsEmailLoading(false);
     }
   });
+
+  const onGoogleLogin = async () => {
+    setIsGoogleLoading(true);
+    try {
+      const response = await authClient.signIn.social({
+        provider: 'google',
+        callbackURL: `${window.location.origin}/dashboard`
+      });
+      if (response?.error) {
+        handleApiError(response.error);
+        setIsGoogleLoading(false);
+      }
+    } catch (error) {
+      handleApiError(error);
+      setIsGoogleLoading(false);
+    }
+  };
 
   return {
     form,
     onSubmit,
-    onGoogleLogin
+    onGoogleLogin,
+    isEmailLoading,
+    isGoogleLoading
   };
 }

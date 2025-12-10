@@ -3,11 +3,13 @@ import { useTranslation } from 'react-i18next';
 
 import { GoogleLogo } from '@/assets/pages/_auth/sign-in';
 import { Form } from '@/components/common';
+import LoadingSpinner from '@/components/common/loading-spinner';
 import { Button } from '@/components/ui/button';
 import {
   FormControl,
   FormField,
   FormItem,
+  FormLabel,
   FormMessage
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
@@ -20,6 +22,8 @@ export interface FormContentProps {
 
 export function FormContent(props: FormContentProps) {
   const { t } = useTranslation();
+  const isLoading = props.signIn.isEmailLoading || props.signIn.isGoogleLoading;
+
   return (
     <Form<SignInFormSchema>
       form={props.signIn.form}
@@ -32,15 +36,16 @@ export function FormContent(props: FormContentProps) {
           name="email"
           render={({ field }) => (
             <FormItem>
+              <FormLabel>{t('signIn.formContent.emailLabel')}</FormLabel>
               <FormControl>
                 <Input
                   id="email"
                   type="email"
-                  size="2xl"
-                  roundness="full"
+                  size="xl"
                   placeholder={t('signIn.formContent.emailPlaceholder')}
                   autoComplete="email"
                   autoFocus
+                  disabled={isLoading}
                   {...field}
                 />
               </FormControl>
@@ -53,14 +58,15 @@ export function FormContent(props: FormContentProps) {
           name="password"
           render={({ field }) => (
             <FormItem>
+              <FormLabel>{t('signIn.formContent.passwordLabel')}</FormLabel>
               <FormControl>
                 <Input
                   id="password"
                   type="password"
                   placeholder={t('signIn.formContent.passwordPlaceholder')}
                   autoComplete="password"
-                  size="2xl"
-                  roundness="full"
+                  size="xl"
+                  disabled={isLoading}
                   {...field}
                 />
               </FormControl>
@@ -69,19 +75,27 @@ export function FormContent(props: FormContentProps) {
           )}
         />
       </div>
-      <Button variant="primary" size="xl" roundness="full">
+      <Button
+        variant="primary"
+        className="font-medium"
+        size="xl"
+        disabled={props.signIn.isEmailLoading}
+        loading={props.signIn.isEmailLoading}
+        loadingProps={{ color: 'white' }}
+      >
         {t('signIn.formContent.submitButton')}
       </Button>
       <Separator text={t('signIn.formContent.separator')} />
       <Button
         type="button"
         variant="outline"
-        size="2xl"
-        roundness="full"
+        size="xl"
         prefixIcon={
           <img src={GoogleLogo} alt={t('signIn.formContent.googleLogoAlt')} />
         }
-        className="text-[14px]"
+        className="text-[14px] font-medium"
+        disabled={props.signIn.isGoogleLoading}
+        loading={props.signIn.isGoogleLoading}
         onClick={() => props.signIn.onGoogleLogin()}
       >
         {t('signIn.formContent.googleButton')}

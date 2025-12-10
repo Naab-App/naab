@@ -5,7 +5,7 @@ import { Toaster } from '@/components/ui/sonner';
 export default function Layout() {
   return (
     <>
-      <ReactQueryDevtools buttonPosition="bottom-right" />
+      <ReactQueryDevtools buttonPosition="bottom-left" />
       <Toaster />
     </>
   );

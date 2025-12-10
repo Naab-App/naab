@@ -1,4 +1,4 @@
-import { Check, Stethoscope } from 'lucide-react';
+import { CheckIcon, StethoscopeIcon } from '@phosphor-icons/react';
 
 import { cn } from '@/utils/common';
 
@@ -23,14 +23,14 @@ export function ClinicSelectionCard(props: ClinicSelectionCardProps) {
     >
       <div className="flex items-center gap-x-3">
         <div className="flex size-11 rounded-full bg-background-elevated full-center">
-          <Stethoscope className="size-6 text-text-secondary" />
+          <StethoscopeIcon className="size-6 text-text-secondary" weight="regular" />
         </div>
         <div className="flex flex-col gap-y-1">
           <p className="text-text-primary text-sm font-medium">{props.name}</p>
           <p className="text-text-secondary text-xs">{props.address}</p>
         </div>
       </div>
-      <div>{props.isSelected && <Check strokeWidth={1} />}</div>
+      <div>{props.isSelected && <CheckIcon weight="regular" />}</div>
     </button>
   );
 }

@@ -5,6 +5,7 @@ import { CreateClinicPage } from '@/pages/_auth';
 export const Route = createFileRoute('/_auth/create-clinic')({
   component: CreateClinicPage,
   staticData: {
-    isAuthRoute: true
+    isAuthRoute: false,
+    noProtection: false
   }
 });

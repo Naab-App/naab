@@ -13,7 +13,7 @@ export function PageFooter(props: PageFooterProps) {
     <div className="flex justify-center gap-x-2 -mt-2">
       <Button
         variant="primary"
-        className="flex w-full h-10"
+        className="flex w-full h-10 font-medium"
         size="xl"
         type="submit"
         disabled={!props.selectClinic.form.formState.isValid}

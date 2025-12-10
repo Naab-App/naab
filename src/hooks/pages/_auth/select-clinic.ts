@@ -21,6 +21,7 @@ export function useSelectClinic() {
   });
 
   const onSubmit = form.handleSubmit((values) => {
+    // eslint-disable-next-line no-console
     console.log(values.clinicId);
   });
 

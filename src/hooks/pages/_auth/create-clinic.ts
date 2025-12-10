@@ -5,7 +5,7 @@ import {
   formSchema
 } from '@/schemas/pages/_auth/create-clinic';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 
 import {
   FORM_DEFAULT_VALUES,
@@ -29,10 +29,12 @@ export function useCreateClinic() {
   }, []);
 
   const onSubmit = form.handleSubmit((values) => {
+    // eslint-disable-next-line no-console
     console.log(values);
   });
 
-  const clinicName = form.watch('clinicName');
+  const clinicName =
+    useWatch({ control: form.control, name: 'clinicName' }) || '';
   const isValid = form.formState.isValid && clinicName.length > 0;
 
   return {

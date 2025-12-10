@@ -5,7 +5,7 @@ import {
   formSchema
 } from '@/schemas/pages/_auth/enter-pin';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/enter-pin';
 
@@ -25,10 +25,11 @@ export function useEnterPin() {
     inputRef.current?.focus();
   }, []);
 
-  const pin = form.watch('pin');
+  const pin = useWatch({ control: form.control, name: 'pin' });
   const isPinComplete = pin.length === 4;
 
   const onSubmit = form.handleSubmit((values) => {
+    // eslint-disable-next-line no-console
     console.log(values.pin);
   });
 

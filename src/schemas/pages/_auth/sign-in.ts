@@ -1,13 +1,14 @@
+import { i18n } from '@/integrations/i18n';
 import z from 'zod';
 
 export const formSchema = z.object({
   email: z
-    .string({ error: 'Please enter your email' })
-    .min(1, { message: 'Please enter your email' })
-    .email({ message: 'Invalid email address' }),
+    .string({ message: i18n.t('signIn.validation.emailRequired') })
+    .min(1, { message: i18n.t('signIn.validation.emailRequired') })
+    .email({ message: i18n.t('signIn.validation.emailInvalid') }),
   password: z
-    .string({ error: 'Please enter your password' })
-    .min(1, { message: 'Please enter your password' })
+    .string({ message: i18n.t('signIn.validation.passwordRequired') })
+    .min(1, { message: i18n.t('signIn.validation.passwordRequired') })
 });
 
 export type SignInFormSchema = z.infer<typeof formSchema>;

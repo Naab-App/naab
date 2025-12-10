@@ -2,6 +2,8 @@
 alwaysApply: true
 ---
 
+Only use bun.
+
 # PROJECT ARCHITECTURE RULES
 
 ## 1. FILE ORGANIZATION - ROUTE-LEVEL GROUPING
@@ -288,6 +290,8 @@ export * from './sign-in';
 ```
 
 Make sure to always update the langauge files after you do anything src/integrations/i18n/locales (ar.json and en.json) (if any translations needed).
+
+You should always use bun
 
 ---
 

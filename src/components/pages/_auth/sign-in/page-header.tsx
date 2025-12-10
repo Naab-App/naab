@@ -1,12 +1,9 @@
-import { useTranslation } from 'react-i18next';
-
 export function PageHeader() {
-  const { t } = useTranslation();
   return (
-    <p className="font-special text-4xl tracking-tight text-center mb-2">
-      {t('signIn.pageHeader.title')}
+    <p className="text-4xl tracking-tight text-center mb-2">
+      مرحباً بعودتك
       <br />
-      <span className="italic">{t('signIn.pageHeader.titleHighlight')}</span>
+      <span className="text-xl">قم بتسجيل الدخول لحسابك للمتابعة.</span>
     </p>
   );
 }

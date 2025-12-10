@@ -13,7 +13,7 @@
   :root[dir='rtl'] body,
   body[dir='rtl'] {
     font-family:
-      'Noto Sans Arabic',
+      'Tajawal',
       'Amiri',
       'Geist',
       'PT Serif',
@@ -34,7 +34,7 @@
     font-family:
       'Geist',
       'PT Serif',
-      'Noto Sans Arabic',
+      'Tajawal',
       'Amiri',
       -apple-system,
       BlinkMacSystemFont,
@@ -64,8 +64,8 @@
   select:-webkit-autofill {
     -webkit-text-fill-color: var(--color-text-primary);
     -webkit-box-shadow:
-      0 0 0px 1000px var(--color-autofill-bg) inset,
-      0 0 0px 1000px var(--color-autofill-bg);
+      0 0 0px 1000px var(--color-background-base) inset,
+      0 0 0px 1000px var(--color-background-base);
     transition-duration: 0s;
     animation-duration: 0s;
   }

@@ -12,9 +12,6 @@ export function FormFooter() {
         </Link>
         &nbsp;{t('signUp.formFooter.actionSuffix')}
       </p>
-      <p className="text-center text-xs text-text-tertiary/60">
-        {t('signUp.formFooter.terms')}
-      </p>
     </div>
   );
 }

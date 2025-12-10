@@ -3,6 +3,14 @@
   align-items: center;
 }
 
+.direction-rtl {
+  direction: rtl;
+}
+
+.direction-ltr {
+  direction: ltr;
+}
+
 .hide-scrollbar::-webkit-scrollbar {
   display: none;
 }

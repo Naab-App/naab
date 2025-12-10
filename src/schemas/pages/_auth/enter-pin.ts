@@ -1,10 +1,11 @@
+import { i18n } from '@/integrations/i18n';
 import z from 'zod';
 
 export const formSchema = z.object({
   pin: z
-    .string({ error: 'Please enter your PIN' })
-    .length(4, { message: 'PIN must be 4 digits' })
-    .regex(/^[0-9]+$/, { message: 'PIN must be numeric' })
+    .string({ message: i18n.t('enterPin.validation.pinRequired') })
+    .length(4, { message: i18n.t('enterPin.validation.pinLength') })
+    .regex(/^[0-9]+$/, { message: i18n.t('enterPin.validation.pinNumeric') })
 });
 
 export type EnterPinFormSchema = z.infer<typeof formSchema>;

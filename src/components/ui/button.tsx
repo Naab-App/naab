@@ -1,11 +1,15 @@
 import * as React from 'react';
 
+import { type Icon, type IconProps } from '@phosphor-icons/react';
 import { type VariantProps, cva } from 'class-variance-authority';
 
+import LoadingSpinner, {
+  type LoadingSpinnerProps
+} from '../common/loading-spinner';
 import { cn } from '@/utils/common';
 
 const buttonVariants = cva(
-  'flex full-center gap-x-2 group rounded-lg outline-none focus-visible:ring-0.4 cursor-pointer transition-all border border-transparent duration-150',
+  'flex full-center gap-x-2 group rounded-lg outline-none focus-visible:ring-0.4 cursor-pointer transition-all border border-transparent duration-300',
   {
     variants: {
       variant: {
@@ -13,16 +17,21 @@ const buttonVariants = cva(
           'bg-background-base hover:bg-background-surface active:bg-background-elevated focus-visible:bg-background-surface focus-visible:ring-border-default/50',
         primary:
           'text-text-inverted bg-primary hover:bg-primary-hover active:bg-primary-active focus-visible:bg-primary-active/70 border-primary',
+        secondary:
+          'text-secondary-foreground bg-secondary hover:bg-secondary-hover active:bg-secondary-active focus-visible:bg-secondary-active/70 border-secondary',
         outline:
           'bg-background-base hover:bg-background-surface active:bg-background-elevated focus-visible:bg-background-surface border-border-default shadow-xs',
         ghost:
-          'hover:bg-background-elevated/80 active:bg-background-elevated/70 focus-visible:bg-background-surface focus-visible:border-border-subtle'
+          'hover:text-secondary-foreground hover:bg-secondary focus-visible:bg-secondary-hover active:bg-secondary-active',
+        link: 'hover:text-secondary-foreground active:bg-secondary-active justify-start w-fit gap-x-1'
       },
       size: {
         equal: 'p-2 text-sm font-medium',
+        md: 'h-10 0 px-2.5',
         lg: 'py-2 px-4 text-sm h-9',
-        xl: 'py-2 px-4 text-sm h-10',
-        '2xl': 'py-3 px-4 text-base h-12 font-medium'
+        xl: 'py-2 px-4 text-sm h-11',
+        '2xl': 'py-3 px-4 text-base h-12 font-medium',
+        link: 'p-0 text-base'
       },
       disabled: {
         true: 'opacity-50 pointer-events-none'
@@ -40,10 +49,19 @@ const buttonVariants = cva(
   }
 );
 
+const DEFAULT_ICON_PROPS: IconProps = {
+  weight: 'duotone',
+  className: 'size-5 flex-shrink-0'
+};
+
 export type ButtonProps = React.ComponentProps<'button'> &
   VariantProps<typeof buttonVariants> & {
-    suffixIcon?: React.ReactNode;
-    prefixIcon?: React.ReactNode;
+    suffixIcon?: Icon | React.ReactNode;
+    prefixIcon?: Icon | React.ReactNode;
+    prefixIconProps?: Partial<IconProps>;
+    suffixIconProps?: Partial<IconProps>;
+    loading?: boolean;
+    loadingProps?: Partial<LoadingSpinnerProps>;
   };
 
 function Button({
@@ -53,10 +71,31 @@ function Button({
   roundness,
   suffixIcon,
   prefixIcon,
+  prefixIconProps,
+  suffixIconProps,
   disabled,
+  loading,
+  loadingProps,
   children,
   ...buttonProps
 }: ButtonProps) {
+  const renderIcon = (
+    icon: Icon | React.ReactNode,
+    iconProps?: Partial<IconProps>
+  ) => {
+    if (React.isValidElement(icon)) {
+      return icon;
+    }
+    if (typeof icon === 'function' || typeof icon === 'object') {
+      return React.createElement(icon as Icon, {
+        ...DEFAULT_ICON_PROPS,
+        ...iconProps,
+        className: cn(DEFAULT_ICON_PROPS.className, iconProps?.className)
+      });
+    }
+    return icon;
+  };
+
   return (
     <button
       data-slot="button"
@@ -71,17 +110,20 @@ function Button({
       )}
       {...buttonProps}
     >
-      {prefixIcon && (
-        <span className="shrink-0 transition-opacity duration-200">
-          {prefixIcon}
-        </span>
-      )}
+      {prefixIcon && renderIcon(prefixIcon, prefixIconProps)}
       {children}
-      {suffixIcon && (
-        <span className="shrink-0 transition-opacity duration-200">
-          {suffixIcon}
-        </span>
-      )}
+      <LoadingSpinner
+        className={cn(
+          'duration-300 transition-[opacity,margin-left]',
+          loading ? 'opacity-100' : 'opacity-0',
+          suffixIcon && 'duration-0',
+          loading && !suffixIcon ? 'ml-0' : '-ml-7'
+        )}
+        size="xxs"
+        removePadding
+        {...loadingProps}
+      />
+      {suffixIcon && renderIcon(suffixIcon, suffixIconProps)}
     </button>
   );
 }

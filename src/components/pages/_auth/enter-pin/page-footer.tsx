@@ -15,7 +15,7 @@ export function PageFooter(props: PageFooterProps) {
         variant="primary"
         size="xl"
         type="submit"
-        className="w-full"
+        className="w-full font-medium"
         disabled={
           !props.enterPin.isPinComplete ||
           props.enterPin.form.formState.isSubmitting

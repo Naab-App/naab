@@ -1,22 +1,24 @@
 :root {
   /* Backgrounds */
   --background-base: #ffffff;
-  --background-surface: #fafafa;
+  --background-surface: #fbfcfe;
   --background-elevated: #f5f5f5;
+  --background-muted: #e3e9ef;
   --background-overlay: #ffffff;
 
   /* Text */
   --text-primary: #0a0a0a;
   --text-secondary: #525252;
   --text-tertiary: #737373;
+  --text-state-primary: #0053d9;
 
   /* Inverted */
   --background-inverted: #000000;
   --text-inverted: #ffffff;
 
   /* States */
-  --success: #22c55e;
-  --success-bg: #f0fdf4;
+  --success: #56b550;
+  --success-bg: #e9f7dc;
   --warning: #eab308;
   --warning-bg: #fefce8;
   --error: #ef4444;
@@ -28,17 +30,18 @@
   --border-dark: #bfbfbf;
 
   /* Autofill/Selection */
-  --autofill-bg: #fffff8;
+  --autofill-bg: #f8feff;
 
   /* Primary */
-  --primary: #000000;
-  --primary-hover: #1a1a1a;
-  --primary-active: #333333;
+  --primary: #2e6acd;
+  --primary-hover: #2b65c2;
+  --primary-active: #2561c2;
 
   /* Secondary */
-  --secondary: #737373;
-  --secondary-hover: #525252;
-  --secondary-active: #404040;
+  --secondary: #eff7ff;
+  --secondary-hover: #e9f4ff;
+  --secondary-active: #e6f2fe;
+  --secondary-foreground: #0053d9;
 }
 
 .dark {
@@ -46,6 +49,7 @@
   --background-base: #0a0a0a;
   --background-surface: #141414;
   --background-elevated: #1e1e1e;
+  --background-muted: #1a1a1a;
   --background-overlay: #282828;
 
   /* Text */
@@ -58,8 +62,8 @@
   --text-inverted: #000000;
 
   /* States */
-  --success: #22c55e;
-  --success-bg: #0a1f0f;
+  --success: #56b550;
+  --success-bg: #e9f7dc;
   --warning: #eab308;
   --warning-bg: #1f1a08;
   --error: #ef4444;
@@ -71,7 +75,7 @@
   --border-dark: #2b2b2b;
 
   /* Autofill/Selection */
-  --autofill-bg: #1a1a14;
+  --autofill-bg: #061215;
 
   /* Primary */
   --primary: #ffffff;
@@ -82,4 +86,5 @@
   --secondary: #737373;
   --secondary-hover: #8a8a8a;
   --secondary-active: #a3a3a3;
+  --secondary-foreground: #0053d9;
 }
