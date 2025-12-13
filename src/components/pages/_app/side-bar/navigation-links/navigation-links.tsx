@@ -14,20 +14,17 @@ const NAVIGATION_LINKS_1 = [
   {
     icon: HouseIcon,
     label: 'الصفحة الرئيسية',
-    href: '/',
-    isActive: true
+    href: '/'
   },
   {
     icon: UsersIcon,
     label: 'المرضى',
-    href: '/patients',
-    isActive: false
+    href: '/patients'
   },
   {
     icon: CalendarIcon,
     label: 'المواعيد',
-    href: '/appointments',
-    isActive: false
+    href: '/appointments'
   }
 ];
 
@@ -35,14 +32,12 @@ const NAVIGATION_LINKS_2 = [
   {
     icon: UserIcon,
     label: 'الملف الشخصي',
-    href: '/profile',
-    isActive: false
+    href: '/profile'
   },
   {
     icon: GearIcon,
     label: 'الإعدادات',
-    href: '/settings',
-    isActive: false
+    href: '/settings'
   }
 ];
 

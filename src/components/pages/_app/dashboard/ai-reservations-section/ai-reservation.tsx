@@ -1,8 +1,6 @@
 import {
-  CaretLeftIcon,
   CheckIcon,
   ClockIcon,
-  FlowerTulipIcon,
   WhatsappLogoIcon,
   XIcon
 } from '@phosphor-icons/react';

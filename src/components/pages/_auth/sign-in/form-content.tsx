@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 
 import { GoogleLogo } from '@/assets/pages/_auth/sign-in';
 import { Form } from '@/components/common';
-import LoadingSpinner from '@/components/common/loading-spinner';
 import { Button } from '@/components/ui/button';
 import {
   FormControl,

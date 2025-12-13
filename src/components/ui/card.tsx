@@ -2,20 +2,26 @@ import * as React from 'react';
 
 import { cn } from '@/utils/common';
 
-function Card({ className, ...props }: React.ComponentProps<'div'>) {
+function Card(props: React.ComponentProps<'div'>) {
+  const className = props.className;
+  const restProps = { ...props };
+  delete restProps.className;
   return (
     <div
       data-slot="card"
       className={cn(
-        'text-text-primary flex flex-col gap-6 rounded-xl border py-4 px-6 shadow-xs bg-[#FDFDFD]/15',
+        'text-text-primary flex flex-col gap-6 rounded-xl border py-4 px-6 shadow-xs bg-(--background-card)',
         className
       )}
-      {...props}
+      {...restProps}
     />
   );
 }
 
-function CardHeader({ className, ...props }: React.ComponentProps<'div'>) {
+function CardHeader(props: React.ComponentProps<'div'>) {
+  const className = props.className;
+  const restProps = { ...props };
+  delete restProps.className;
   return (
     <div
       data-slot="card-header"
@@ -23,32 +29,41 @@ function CardHeader({ className, ...props }: React.ComponentProps<'div'>) {
         '@container/card-header grid auto-rows-min grid-rows-[auto_auto] items-start gap-2 has-data-[slot=card-action]:grid-cols-[1fr_auto] [.border-b]:pb-6',
         className
       )}
-      {...props}
+      {...restProps}
     />
   );
 }
 
-function CardTitle({ className, ...props }: React.ComponentProps<'div'>) {
+function CardTitle(props: React.ComponentProps<'div'>) {
+  const className = props.className;
+  const restProps = { ...props };
+  delete restProps.className;
   return (
     <div
       data-slot="card-title"
       className={cn('leading-none font-semibold', className)}
-      {...props}
+      {...restProps}
     />
   );
 }
 
-function CardDescription({ className, ...props }: React.ComponentProps<'div'>) {
+function CardDescription(props: React.ComponentProps<'div'>) {
+  const className = props.className;
+  const restProps = { ...props };
+  delete restProps.className;
   return (
     <div
       data-slot="card-description"
       className={cn('text-muted-foreground text-sm', className)}
-      {...props}
+      {...restProps}
     />
   );
 }
 
-function CardAction({ className, ...props }: React.ComponentProps<'div'>) {
+function CardAction(props: React.ComponentProps<'div'>) {
+  const className = props.className;
+  const restProps = { ...props };
+  delete restProps.className;
   return (
     <div
       data-slot="card-action"
@@ -56,21 +71,28 @@ function CardAction({ className, ...props }: React.ComponentProps<'div'>) {
         'col-start-2 row-span-2 row-start-1 self-start justify-self-end',
         className
       )}
-      {...props}
+      {...restProps}
     />
   );
 }
 
-function CardContent({ className, ...props }: React.ComponentProps<'div'>) {
-  return <div data-slot="card-content" className={className} {...props} />;
+function CardContent(props: React.ComponentProps<'div'>) {
+  const restProps = { ...props };
+  delete restProps.className;
+  return (
+    <div data-slot="card-content" className={props.className} {...restProps} />
+  );
 }
 
-function CardFooter({ className, ...props }: React.ComponentProps<'div'>) {
+function CardFooter(props: React.ComponentProps<'div'>) {
+  const className = props.className;
+  const restProps = { ...props };
+  delete restProps.className;
   return (
     <div
       data-slot="card-footer"
       className={cn('flex items-center [.border-t]:pt-6', className)}
-      {...props}
+      {...restProps}
     />
   );
 }

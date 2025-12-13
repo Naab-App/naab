@@ -20,7 +20,7 @@ export function SectionHeader(props: HeaderProps) {
         <p className="text-text-primary text-base font-semibold">
           اجمالي الزوار
         </p>
-        <p className="text-text-tertiary text-sm">
+        <p className="text-text-tertiary text-sm font-normal">
           تغير الزوار بحسب الفترة الزمنية
         </p>
       </CardTitle>

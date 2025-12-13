@@ -7,7 +7,7 @@ import { CountDown, type CountDownSegment } from '@/components/common';
 import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/utils/common';
 
-const COUNTDOWN_TARGET = new Date('2025-11-21T19:00:00Z');
+const COUNTDOWN_TARGET = new Date('2025-12-10T19:00:00Z');
 
 export function Appointment() {
   const [hasHoursSegment, setHasHoursSegment] = useState(

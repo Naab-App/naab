@@ -16,7 +16,8 @@ const inputVariants = cva(
       size: {
         lg: 'h-10 px-3',
         xl: 'h-11 px-3 py-3',
-        '2xl': 'h-12.5 px-4 py-3'
+        '2xl': 'h-12.5 px-4 py-3',
+        '3xl': 'h-15 px-4 py-2 text-lg'
       },
       roundness: {
         default: 'rounded-lg',
@@ -49,8 +50,8 @@ const InputIcon = (props: { icon?: React.ReactNode; hasValue: boolean }) => {
   return (
     <span
       className={cn(
-        'z-0 flex shrink-0',
-        props.hasValue ? 'text-text-primary' : 'text-text-secondary'
+        'z-0 flex shrink-0 transition-all duration-100',
+        props.hasValue ? 'text-text-primary' : 'text-text-tertiary'
       )}
     >
       {props.icon}

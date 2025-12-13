@@ -1,5 +1,4 @@
 import { authKeys, getSessionFn } from '@/api/auth';
-import { clinicsKeys, getClinicsFn } from '@/api/clinics';
 import type { QueryClient } from '@tanstack/react-query';
 import {
   Outlet,

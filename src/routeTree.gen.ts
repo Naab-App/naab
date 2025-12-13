@@ -17,7 +17,12 @@ import { Route as AuthSignInRouteImport } from './routes/_auth/sign-in'
 import { Route as AuthSelectClinicRouteImport } from './routes/_auth/select-clinic'
 import { Route as AuthEnterPinRouteImport } from './routes/_auth/enter-pin'
 import { Route as AuthCreateClinicRouteImport } from './routes/_auth/create-clinic'
+import { Route as AppSettingsRouteImport } from './routes/_app/settings'
+import { Route as AppProfileRouteImport } from './routes/_app/profile'
+import { Route as AppPatientsRouteImport } from './routes/_app/patients'
+import { Route as AppDentistsRouteImport } from './routes/_app/dentists'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
+import { Route as AppAppointmentsRouteImport } from './routes/_app/appointments'
 
 const AuthRoute = AuthRouteImport.update({
   id: '/_auth',
@@ -57,15 +62,45 @@ const AuthCreateClinicRoute = AuthCreateClinicRouteImport.update({
   path: '/create-clinic',
   getParentRoute: () => AuthRoute,
 } as any)
+const AppSettingsRoute = AppSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppProfileRoute = AppProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPatientsRoute = AppPatientsRouteImport.update({
+  id: '/patients',
+  path: '/patients',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDentistsRoute = AppDentistsRouteImport.update({
+  id: '/dentists',
+  path: '/dentists',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppDashboardRoute = AppDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAppointmentsRoute = AppAppointmentsRouteImport.update({
+  id: '/appointments',
+  path: '/appointments',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/appointments': typeof AppAppointmentsRoute
   '/dashboard': typeof AppDashboardRoute
+  '/dentists': typeof AppDentistsRoute
+  '/patients': typeof AppPatientsRoute
+  '/profile': typeof AppProfileRoute
+  '/settings': typeof AppSettingsRoute
   '/create-clinic': typeof AuthCreateClinicRoute
   '/enter-pin': typeof AuthEnterPinRoute
   '/select-clinic': typeof AuthSelectClinicRoute
@@ -74,7 +109,12 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/appointments': typeof AppAppointmentsRoute
   '/dashboard': typeof AppDashboardRoute
+  '/dentists': typeof AppDentistsRoute
+  '/patients': typeof AppPatientsRoute
+  '/profile': typeof AppProfileRoute
+  '/settings': typeof AppSettingsRoute
   '/create-clinic': typeof AuthCreateClinicRoute
   '/enter-pin': typeof AuthEnterPinRoute
   '/select-clinic': typeof AuthSelectClinicRoute
@@ -86,7 +126,12 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_app': typeof AppRouteWithChildren
   '/_auth': typeof AuthRouteWithChildren
+  '/_app/appointments': typeof AppAppointmentsRoute
   '/_app/dashboard': typeof AppDashboardRoute
+  '/_app/dentists': typeof AppDentistsRoute
+  '/_app/patients': typeof AppPatientsRoute
+  '/_app/profile': typeof AppProfileRoute
+  '/_app/settings': typeof AppSettingsRoute
   '/_auth/create-clinic': typeof AuthCreateClinicRoute
   '/_auth/enter-pin': typeof AuthEnterPinRoute
   '/_auth/select-clinic': typeof AuthSelectClinicRoute
@@ -97,7 +142,12 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/appointments'
     | '/dashboard'
+    | '/dentists'
+    | '/patients'
+    | '/profile'
+    | '/settings'
     | '/create-clinic'
     | '/enter-pin'
     | '/select-clinic'
@@ -106,7 +156,12 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/appointments'
     | '/dashboard'
+    | '/dentists'
+    | '/patients'
+    | '/profile'
+    | '/settings'
     | '/create-clinic'
     | '/enter-pin'
     | '/select-clinic'
@@ -117,7 +172,12 @@ export interface FileRouteTypes {
     | '/'
     | '/_app'
     | '/_auth'
+    | '/_app/appointments'
     | '/_app/dashboard'
+    | '/_app/dentists'
+    | '/_app/patients'
+    | '/_app/profile'
+    | '/_app/settings'
     | '/_auth/create-clinic'
     | '/_auth/enter-pin'
     | '/_auth/select-clinic'
@@ -189,6 +249,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthCreateClinicRouteImport
       parentRoute: typeof AuthRoute
     }
+    '/_app/settings': {
+      id: '/_app/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof AppSettingsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/profile': {
+      id: '/_app/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof AppProfileRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/patients': {
+      id: '/_app/patients'
+      path: '/patients'
+      fullPath: '/patients'
+      preLoaderRoute: typeof AppPatientsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/dentists': {
+      id: '/_app/dentists'
+      path: '/dentists'
+      fullPath: '/dentists'
+      preLoaderRoute: typeof AppDentistsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/dashboard': {
       id: '/_app/dashboard'
       path: '/dashboard'
@@ -196,15 +284,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDashboardRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/appointments': {
+      id: '/_app/appointments'
+      path: '/appointments'
+      fullPath: '/appointments'
+      preLoaderRoute: typeof AppAppointmentsRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
 interface AppRouteChildren {
+  AppAppointmentsRoute: typeof AppAppointmentsRoute
   AppDashboardRoute: typeof AppDashboardRoute
+  AppDentistsRoute: typeof AppDentistsRoute
+  AppPatientsRoute: typeof AppPatientsRoute
+  AppProfileRoute: typeof AppProfileRoute
+  AppSettingsRoute: typeof AppSettingsRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppAppointmentsRoute: AppAppointmentsRoute,
   AppDashboardRoute: AppDashboardRoute,
+  AppDentistsRoute: AppDentistsRoute,
+  AppPatientsRoute: AppPatientsRoute,
+  AppProfileRoute: AppProfileRoute,
+  AppSettingsRoute: AppSettingsRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

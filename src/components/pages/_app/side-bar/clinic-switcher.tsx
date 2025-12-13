@@ -1,6 +1,7 @@
 import { BuildingOfficeIcon, GearIcon } from '@phosphor-icons/react';
 
 import { Button } from '@/components/ui/button';
+import useAuth from '@/hooks/_auth';
 import type { SidebarHook } from '@/hooks/pages/_app';
 import { cn } from '@/utils/common';
 
@@ -9,6 +10,8 @@ interface ClinicSwitcherProps {
 }
 
 export function ClinicSwitcher(props: ClinicSwitcherProps) {
+  const auth = useAuth();
+
   return (
     <div
       className={cn(
@@ -37,6 +40,7 @@ export function ClinicSwitcher(props: ClinicSwitcherProps) {
         variant="ghost"
         size="equal"
         className="text-text-secondary"
+        onClick={auth.toggleTheme}
         prefixIcon={GearIcon}
         prefixIconProps={{ className: 'size-5', weight: 'regular' }}
       />

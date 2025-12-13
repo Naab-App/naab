@@ -39,7 +39,7 @@ function RouteComponent() {
       <div className="absolute inset-0 isolate overflow-hidden bg-background-base">
         <div className="absolute inset-y-0 left-1/2 w-[1200px] -translate-x-1/2 mask-intersect mask-[linear-gradient(black,transparent_320px),linear-gradient(90deg,transparent,black_5%,black_95%,transparent)]">
           <svg
-            className="pointer-events-none absolute inset-0 text-neutral-200"
+            className="pointer-events-none absolute inset-0 text-neutral-200 dark:text-white/10 dark:opacity-70"
             width="100%"
             height="100%"
           >

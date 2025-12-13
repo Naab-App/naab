@@ -6,6 +6,26 @@
       "arabic": "العربية"
     }
   },
+  "commandPalette": {
+    "searchPlaceholder": "ابحث عن الأوامر ..",
+    "groups": {
+      "navigation": "انتقل إلى"
+    },
+    "items": {
+      "dashboard": "لوحة التحكم",
+      "patients": "المرضى",
+      "appointments": "المواعيد",
+      "dentists": "أطباء الأسنان",
+      "profile": "الملف الشخصي",
+      "settings": "الإعدادات"
+    },
+    "empty": "لا توجد نتائج.",
+    "footer": {
+      "navigate": "تنقّل",
+      "select": "اختيار",
+      "close": "إغلاق"
+    }
+  },
   "dashboard": {
     "patientTypeRadar": {
       "title": "التركيبة السكانية للمرضى",

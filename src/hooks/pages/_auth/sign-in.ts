@@ -44,6 +44,7 @@ export function useSignIn() {
       router.navigate({ to: '/dashboard', replace: true });
     } catch (error) {
       handleApiError(error);
+    } finally {
       setIsEmailLoading(false);
     }
   });
@@ -57,10 +58,11 @@ export function useSignIn() {
       });
       if (response?.error) {
         handleApiError(response.error);
-        setIsGoogleLoading(false);
+        return;
       }
     } catch (error) {
       handleApiError(error);
+    } finally {
       setIsGoogleLoading(false);
     }
   };

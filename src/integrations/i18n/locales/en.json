@@ -6,6 +6,26 @@
       "arabic": "Arabic"
     }
   },
+  "commandPalette": {
+    "searchPlaceholder": "Search actions",
+    "groups": {
+      "navigation": "Navigate to"
+    },
+    "items": {
+      "dashboard": "Dashboard",
+      "patients": "Patients",
+      "appointments": "Appointments",
+      "dentists": "Dentists",
+      "profile": "Profile",
+      "settings": "Settings"
+    },
+    "empty": "No results found.",
+    "footer": {
+      "navigate": "Navigate",
+      "select": "Select",
+      "close": "Close"
+    }
+  },
   "dashboard": {
     "patientTypeRadar": {
       "title": "Patient Demographics",

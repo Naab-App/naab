@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { type PropsWithChildren, useEffect, useRef } from 'react';
 
 import { AnimatePresence, motion } from 'framer-motion';
 
@@ -8,47 +8,67 @@ const OVERLAY_ANIMATION = {
   initial: { opacity: 0 },
   animate: { opacity: 1 },
   exit: { opacity: 0 },
-  transition: { duration: 0.15, ease: 'easeInOut' }
+  transition: { duration: 0.15, ease: 'easeInOut' as const }
 };
 
 const CONTENT_ANIMATION = {
   initial: { opacity: 0, scale: 0.99 },
   animate: { opacity: 1, scale: 1 },
   exit: { opacity: 0, scale: 0.95 },
-  transition: { duration: 0.15, ease: 'easeInOut' }
+  transition: { duration: 0.15, ease: 'easeInOut' as const }
 };
 
-export function CommandPalette() {
+export function CommandPaletteLayout(props: PropsWithChildren) {
   const isOpen = useCommandPaletteStore((state) => state.isOpen);
   const toggle = useCommandPaletteStore((state) => state.toggle);
   const close = useCommandPaletteStore((state) => state.close);
+  const contentRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key === 'k') {
+      const isKShortcut =
+        (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k';
+      if (isKShortcut) {
         event.preventDefault();
+        event.stopPropagation();
         toggle();
+        return;
       }
 
       if (event.key === 'Escape' && isOpen) {
         event.preventDefault();
+        event.stopPropagation();
         close();
       }
     };
 
-    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('keydown', handleKeyDown, { capture: true });
 
     return () => {
-      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('keydown', handleKeyDown, { capture: true });
     };
   }, [toggle, close, isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      if (!contentRef.current) return;
+      if (!contentRef.current.contains(event.target as Node)) {
+        close();
+      }
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+    };
+  }, [isOpen, close]);
 
   return (
     <AnimatePresence>
       {isOpen && (
         <div className="fixed inset-0 z-50">
           <motion.div
-            className="fixed inset-0 bg-black/50"
+            className="fixed inset-0 bg-black/40 backdrop-blur-[2px]"
             onClick={close}
             initial={OVERLAY_ANIMATION.initial}
             animate={OVERLAY_ANIMATION.animate}
@@ -57,7 +77,7 @@ export function CommandPalette() {
           />
           <div className="fixed inset-0 flex items-start justify-center pt-[20vh]">
             <motion.div
-              className="bg-background w-full max-w-2xl rounded-lg border shadow-lg"
+              className="bg-background-base w-full max-w-2xl overflow-hidden rounded-3xl border border-border-default shadow-2xl"
               initial={CONTENT_ANIMATION.initial}
               animate={CONTENT_ANIMATION.animate}
               exit={CONTENT_ANIMATION.exit}
@@ -65,10 +85,9 @@ export function CommandPalette() {
               role="dialog"
               aria-modal="true"
               aria-label="Command Palette"
+              ref={contentRef}
             >
-              <div className="min-h-[300px] flex items-center justify-center text-muted-foreground">
-                Command Palette Content
-              </div>
+              <div className="flex w-full flex-col">{props.children}</div>
             </motion.div>
           </div>
         </div>

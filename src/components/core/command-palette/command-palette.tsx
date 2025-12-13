@@ -1,0 +1,33 @@
+import { Command } from 'cmdk';
+
+import { ContentSection } from './content-section/content-section';
+import { FooterSection } from './footer-section';
+import { HeaderSection } from './header-section';
+import { CommandPaletteLayout } from './layout';
+import { useCommandPalette } from '@/hooks/core/command-palette';
+
+function CommandPaletteContent() {
+  const commandPalette = useCommandPalette();
+
+  return (
+    <Command
+      shouldFilter={false}
+      loop
+      className="flex w-full flex-col"
+      value={commandPalette.selectedId}
+      onValueChange={commandPalette.setSelectedId}
+    >
+      <HeaderSection commandPalette={commandPalette} />
+      <ContentSection commandPalette={commandPalette} />
+      <FooterSection />
+    </Command>
+  );
+}
+
+export function CommandPalette() {
+  return (
+    <CommandPaletteLayout>
+      <CommandPaletteContent />
+    </CommandPaletteLayout>
+  );
+}
