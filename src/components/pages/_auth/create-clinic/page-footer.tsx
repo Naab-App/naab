@@ -17,6 +17,7 @@ export function PageFooter(props: PageFooterProps) {
       className="font-medium"
       size="xl"
       disabled={!props.createClinic.isValid}
+      loading={props.createClinic.isLoading}
     >
       {t('createClinic.form.submitButton')}
     </Button>

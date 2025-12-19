@@ -5,11 +5,13 @@
   --color-background-elevated: var(--background-elevated);
   --color-background-muted: var(--background-muted);
   --color-background-overlay: var(--background-overlay);
+  --color-background-table-header: var(--background-table-header);
 
   /* Text */
   --color-text-primary: var(--text-primary);
   --color-text-secondary: var(--text-secondary);
   --color-text-tertiary: var(--text-tertiary);
+  --color-text-table-header: var(--text-table-header);
 
   /* Inverted */
   --color-background-inverted: var(--background-inverted);

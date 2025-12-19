@@ -6,11 +6,13 @@
   --background-card: rgba(253, 253, 253, 0.15);
   --background-muted: #e3e9ef;
   --background-overlay: #ffffff;
+  --background-table-header: #f9fafc;
 
   /* Text */
   --text-primary: #0a0a0a;
   --text-secondary: #525252;
   --text-tertiary: #737373;
+  --text-table-header: #636777;
   --text-state-primary: #0053d9;
 
   /* Inverted */
@@ -53,11 +55,13 @@
   --background-card: rgba(255, 255, 255, 0.05);
   --background-muted: #0f131a;
   --background-overlay: #191c24;
+  --background-table-header: #12151c;
 
   /* Text */
   --text-primary: #f5f7fa;
   --text-secondary: #c7cdd6;
   --text-tertiary: #9aa3b5;
+  --text-table-header: #9aa3b5;
   --text-state-primary: #c7d2fe;
 
   /* Inverted */

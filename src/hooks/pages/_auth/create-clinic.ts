@@ -1,20 +1,35 @@
 import { useEffect, useRef } from 'react';
 
+import { clinics } from '@/api/clinics';
+import { authClient } from '@/lib/auth-client';
 import {
   type CreateClinicFormSchema,
   formSchema
 } from '@/schemas/pages/_auth/create-clinic';
+import { handleApiError } from '@/utils/common/handle-api-error';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useRouter } from '@tanstack/react-router';
 import { useForm, useWatch } from 'react-hook-form';
 
-import {
-  FORM_DEFAULT_VALUES,
-  MOCK_PROFILE
-} from '@/constants/pages/_auth/create-clinic';
+import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/create-clinic';
 
 export type CreateClinicHook = ReturnType<typeof useCreateClinic>;
 
+function generateSlug(name: string): string {
+  return name
+    .toLowerCase()
+    .trim()
+    .replace(/[\s_]+/g, '-')
+    .replace(/[^\w\u0600-\u06FF-]/g, '')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
 export function useCreateClinic() {
+  const router = useRouter();
+  const session = authClient.useSession();
+  const createClinicMutation = clinics.useCreateClinic();
+
   const form = useForm<CreateClinicFormSchema>({
     defaultValues: FORM_DEFAULT_VALUES,
     resolver: zodResolver(formSchema),
@@ -29,19 +44,39 @@ export function useCreateClinic() {
   }, []);
 
   const onSubmit = form.handleSubmit((values) => {
-    // eslint-disable-next-line no-console
-    console.log(values);
+    const slug = generateSlug(values.clinicName) || `clinic-${Date.now()}`;
+
+    createClinicMutation.mutate(
+      { name: values.clinicName, slug },
+      {
+        onSuccess: () => {
+          router.navigate({ to: '/dashboard', replace: true });
+        },
+        onError: (error) => {
+          handleApiError(error);
+        }
+      }
+    );
   });
 
   const clinicName =
     useWatch({ control: form.control, name: 'clinicName' }) || '';
-  const isValid = form.formState.isValid && clinicName.length > 0;
+  const isValid =
+    form.formState.isValid &&
+    clinicName.length > 0 &&
+    !createClinicMutation.isPending;
+
+  const profile = {
+    name: session.data?.user?.name || '',
+    title: ''
+  };
 
   return {
     form,
     onSubmit,
     inputRef,
     isValid,
-    profile: MOCK_PROFILE
+    isLoading: createClinicMutation.isPending,
+    profile
   };
 }

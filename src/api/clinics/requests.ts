@@ -1,87 +1,93 @@
 import { apiClient } from '@/api/openapi-instance';
 
 import {
+  type AcceptClinicInvitationRequest,
+  type AcceptClinicInvitationResponse,
+  type CancelClinicInvitationRequest,
+  type CancelClinicInvitationResponse,
+  type CheckClinicSlugRequest,
+  type CheckClinicSlugResponse,
   type CreateClinicRequest,
   type CreateClinicResponse,
+  type DeleteClinicRequest,
+  type DeleteClinicResponse,
   type GetActiveClinicResponse,
-  type GetClinicsQueryParams,
+  type GetActiveClinicMemberResponse,
+  type GetActiveClinicMemberRoleResponse,
+  type GetClinicInvitationQueryParams,
+  type GetClinicInvitationResponse,
+  type InviteClinicMemberRequest,
+  type InviteClinicMemberResponse,
+  type LeaveClinicRequest,
+  type LeaveClinicResponse,
+  type ListClinicInvitationsResponse,
+  type ListClinicMembersResponse,
+  type ListUserInvitationsResponse,
+  type RejectClinicInvitationRequest,
+  type RejectClinicInvitationResponse,
+  type RemoveClinicMemberRequest,
+  type RemoveClinicMemberResponse,
   type SwitchClinicRequest,
   type SwitchClinicResponse,
   type UpdateClinicRequest,
-  type UpdateClinicResponse
+  type UpdateClinicResponse,
+  type UpdateClinicMemberRoleRequest,
+  type UpdateClinicMemberRoleResponse,
+  type HasClinicPermissionRequest,
+  type HasClinicPermissionResponse
 } from './types';
 
-export async function getClinicsFn(params?: GetClinicsQueryParams) {
-  const response = await apiClient.GET('/api/v1/clinics', {
-    params: {
-      query: params
-    }
-  });
+export async function getClinicsFn() {
+  const response = await apiClient.GET('/api/auth/organization/list');
 
-  if (!response.data) {
+  if (response.data === undefined) {
     throw new Error('No data returned from get clinics');
   }
 
   return response.data;
 }
 
-export async function getClinicFn(id: string) {
-  const response = await apiClient.GET('/api/v1/clinics/{id}', {
-    params: {
-      path: { id }
-    }
-  });
-
-  if (!response.data) {
-    throw new Error('No data returned from get clinic');
-  }
-
-  return response.data;
-}
-
 export async function createClinicFn(body: CreateClinicRequest) {
-  const response = await apiClient.POST('/api/v1/clinics', {
+  const response = await apiClient.POST('/api/auth/organization/create', {
     body
   });
 
-  if (!response.data) {
+  if (response.data === undefined) {
     throw new Error('No data returned from create clinic');
   }
 
   return response.data as CreateClinicResponse;
 }
 
-export async function updateClinicFn(id: string, body: UpdateClinicRequest) {
-  const response = await apiClient.PUT('/api/v1/clinics/{id}', {
-    params: {
-      path: { id }
-    },
+export async function updateClinicFn(body: UpdateClinicRequest) {
+  const response = await apiClient.POST('/api/auth/organization/update', {
     body
   });
 
-  if (!response.data) {
+  if (response.data === undefined) {
     throw new Error('No data returned from update clinic');
   }
 
   return response.data as UpdateClinicResponse;
 }
 
-export async function deleteClinicFn(id: string) {
-  const response = await apiClient.DELETE('/api/v1/clinics/{id}', {
-    params: {
-      path: { id }
-    }
-  });
+export async function deleteClinicFn(organizationId: string) {
+  const body: DeleteClinicRequest = { organizationId };
+  const response = await apiClient.POST('/api/auth/organization/delete', { body });
 
-  return response;
+  if (response.data === undefined) {
+    throw new Error('No data returned from delete clinic');
+  }
+
+  return response.data as DeleteClinicResponse;
 }
 
 export async function switchClinicFn(body: SwitchClinicRequest) {
-  const response = await apiClient.POST('/api/v1/clinics/switch', {
+  const response = await apiClient.POST('/api/auth/organization/set-active', {
     body
   });
 
-  if (!response.data) {
+  if (response.data === undefined) {
     throw new Error('No data returned from switch clinic');
   }
 
@@ -89,11 +95,163 @@ export async function switchClinicFn(body: SwitchClinicRequest) {
 }
 
 export async function getActiveClinicFn() {
-  const response = await apiClient.GET('/api/v1/clinics/active');
+  const response = await apiClient.GET('/api/auth/organization/get-full-organization');
 
-  if (!response.data) {
+  if (response.data === undefined) {
     throw new Error('No data returned from get active clinic');
   }
 
   return response.data as GetActiveClinicResponse;
+}
+
+export async function inviteClinicMemberFn(body: InviteClinicMemberRequest) {
+  const response = await apiClient.POST('/api/auth/organization/invite-member', {
+    body
+  });
+
+  if (response.data === undefined) {
+    throw new Error('No data returned from invite clinic member');
+  }
+
+  return response.data as InviteClinicMemberResponse;
+}
+
+export async function cancelClinicInvitationFn(body: CancelClinicInvitationRequest) {
+  const response = await apiClient.POST('/api/auth/organization/cancel-invitation', {
+    body
+  });
+
+  // Spec is missing success response typing; keep best-effort.
+  return response.data as CancelClinicInvitationResponse;
+}
+
+export async function acceptClinicInvitationFn(body: AcceptClinicInvitationRequest) {
+  const response = await apiClient.POST('/api/auth/organization/accept-invitation', {
+    body
+  });
+
+  if (response.data === undefined) {
+    throw new Error('No data returned from accept clinic invitation');
+  }
+
+  return response.data as AcceptClinicInvitationResponse;
+}
+
+export async function rejectClinicInvitationFn(body: RejectClinicInvitationRequest) {
+  const response = await apiClient.POST('/api/auth/organization/reject-invitation', {
+    body
+  });
+
+  if (response.data === undefined) {
+    throw new Error('No data returned from reject clinic invitation');
+  }
+
+  return response.data as RejectClinicInvitationResponse;
+}
+
+export async function getClinicInvitationFn(params?: GetClinicInvitationQueryParams) {
+  const response = await apiClient.GET('/api/auth/organization/get-invitation', {
+    params: { query: params }
+  });
+
+  if (response.data === undefined) {
+    throw new Error('No data returned from get clinic invitation');
+  }
+
+  return response.data as GetClinicInvitationResponse;
+}
+
+export async function listClinicInvitationsFn() {
+  const response = await apiClient.GET('/api/auth/organization/list-invitations');
+
+  // Spec is missing success response typing; keep best-effort.
+  return response.data as ListClinicInvitationsResponse;
+}
+
+export async function getActiveClinicMemberFn() {
+  const response = await apiClient.GET('/api/auth/organization/get-active-member');
+
+  if (response.data === undefined) {
+    throw new Error('No data returned from get active clinic member');
+  }
+
+  return response.data as GetActiveClinicMemberResponse;
+}
+
+export async function getActiveClinicMemberRoleFn() {
+  const response = await apiClient.GET('/api/auth/organization/get-active-member-role');
+
+  // Spec is missing success response typing; keep best-effort.
+  return response.data as GetActiveClinicMemberRoleResponse;
+}
+
+export async function listUserInvitationsFn() {
+  const response = await apiClient.GET('/api/auth/organization/list-user-invitations');
+
+  if (response.data === undefined) {
+    throw new Error('No data returned from list user invitations');
+  }
+
+  return response.data as ListUserInvitationsResponse;
+}
+
+export async function listClinicMembersFn() {
+  const response = await apiClient.GET('/api/auth/organization/list-members');
+
+  // Spec is missing success response typing; keep best-effort.
+  return response.data as ListClinicMembersResponse;
+}
+
+export async function removeClinicMemberFn(body: RemoveClinicMemberRequest) {
+  const response = await apiClient.POST('/api/auth/organization/remove-member', {
+    body
+  });
+
+  if (response.data === undefined) {
+    throw new Error('No data returned from remove clinic member');
+  }
+
+  return response.data as RemoveClinicMemberResponse;
+}
+
+export async function updateClinicMemberRoleFn(body: UpdateClinicMemberRoleRequest) {
+  const response = await apiClient.POST('/api/auth/organization/update-member-role', {
+    body
+  });
+
+  if (response.data === undefined) {
+    throw new Error('No data returned from update clinic member role');
+  }
+
+  return response.data as UpdateClinicMemberRoleResponse;
+}
+
+export async function leaveClinicFn(body: LeaveClinicRequest) {
+  const response = await apiClient.POST('/api/auth/organization/leave', {
+    body
+  });
+
+  // Spec is missing success response typing; keep best-effort.
+  return response.data as LeaveClinicResponse;
+}
+
+export async function checkClinicSlugFn(body: CheckClinicSlugRequest) {
+  const response = await apiClient.POST('/api/auth/organization/check-slug', {
+    body
+  });
+
+  // Spec is missing success response typing; keep best-effort.
+  return response.data as CheckClinicSlugResponse;
+}
+
+export async function hasClinicPermissionFn(body?: HasClinicPermissionRequest) {
+  const response = await apiClient.POST('/api/auth/organization/has-permission', {
+    body
+  });
+
+  if (response.data === undefined) {
+    throw new Error('No data returned from has clinic permission');
+  }
+
+  return response.data as HasClinicPermissionResponse;
 }

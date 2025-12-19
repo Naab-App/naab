@@ -5,7 +5,7 @@ import { type VariantProps, cva } from 'class-variance-authority';
 import { cn, computeTextDirection } from '@/utils/common';
 
 const inputVariants = cva(
-  'flex justify-center items-center bg-background-base focus-within:hover:bg-background-base transition-colors duration-150 border placeholder:text-text-tertiary overflow-hidden shadow-xs',
+  'flex justify-center items-center bg-background-base focus-within:hover:bg-background-base transition-colors duration-150 border placeholder:text-text-tertiary overflow-hidden',
   {
     variants: {
       variant: {

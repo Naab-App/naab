@@ -19,6 +19,7 @@ For a route at `routes/(app)/settings.tsx`, ALL related files follow this patter
 - Constants: `constants/(app)/settings.ts`
 - Schemas: `schemas/(app)/settings.ts`
 - Types: `@types/(app)/settings.ts`
+
 - Utils: `utils/(app)/settings.ts`
 
 ### Complete Example:
@@ -292,6 +293,12 @@ export * from './sign-in';
 Make sure to always update the langauge files after you do anything src/integrations/i18n/locales (ar.json and en.json) (if any translations needed).
 
 You should always use bun
+
+Always reuse existing components.
+
+Dialogs should always have their own custom hooks, not passed from parent component.
+
+We're building a system that supports both LTR and RTL, so it's better to use start, and end instead of right, left for example.
 
 ---
 

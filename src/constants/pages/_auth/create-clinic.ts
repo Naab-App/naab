@@ -4,7 +4,3 @@ export const FORM_DEFAULT_VALUES: CreateClinicFormSchema = {
   clinicName: ''
 };
 
-export const MOCK_PROFILE = {
-  name: 'د. دانا الفاروق',
-  title: 'مختصة بالجلدية'
-};

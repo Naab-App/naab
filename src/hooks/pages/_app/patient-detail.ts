@@ -1,0 +1,91 @@
+import { useState } from 'react';
+
+import { patients as patientsApi } from '@/api/patients';
+import { useParams } from '@tanstack/react-router';
+
+export type PatientDetailTab =
+  | 'patient-information'
+  | 'appointment-history'
+  | 'next-treatment'
+  | 'medical-record';
+
+export interface PatientData {
+  id: string;
+  customId?: string | null;
+  firstName: string;
+  lastName: string;
+  name: string;
+  dateOfBirth?: string | null;
+  age?: number | null;
+  gender?: 'male' | 'female' | 'other' | null;
+  email?: string | null;
+  phone?: string | null;
+  address?: string | null;
+  city?: string | null;
+  state?: string | null;
+  postalCode?: string | null;
+  country?: string | null;
+  notes?: string | null;
+  avatar?: string | null;
+  primaryDentistId?: string | null;
+  organizationId: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type PatientDetailHook = ReturnType<typeof usePatientDetail>;
+
+export function usePatientDetail() {
+  const params = useParams({ from: '/_app/patients_/$patientId' });
+  const patientId = params.patientId;
+
+  const [activeTab, setActiveTab] = useState<PatientDetailTab>(
+    'patient-information'
+  );
+  const [isEditNotesOpen, setIsEditNotesOpen] = useState(false);
+
+  const patientQuery = patientsApi.useGetPatient(patientId);
+
+  const patientData = patientQuery.data;
+
+  const patient: PatientData | null = patientData
+    ? {
+        id: patientData.id,
+        customId: patientData.customId ?? null,
+        firstName: patientData.firstName,
+        lastName: patientData.lastName,
+        name: `${patientData.firstName} ${patientData.lastName}`.trim(),
+        dateOfBirth: patientData.dateOfBirth ?? null,
+        age: patientData.age ?? null,
+        gender: patientData.gender ?? null,
+        phone: patientData.phone ?? null,
+        email: patientData.email ?? null,
+        address: patientData.address ?? null,
+        city: patientData.city ?? null,
+        state: patientData.state ?? null,
+        postalCode: patientData.postalCode ?? null,
+        country: patientData.country ?? null,
+        notes: patientData.notes ?? null,
+        avatar: patientData.photoUrl ?? null,
+        primaryDentistId: patientData.primaryDentistId ?? null,
+        organizationId: patientData.organizationId,
+        createdAt: patientData.createdAt,
+        updatedAt: patientData.updatedAt
+      }
+    : null;
+
+  const openEditNotesDialog = () => setIsEditNotesOpen(true);
+  const closeEditNotesDialog = () => setIsEditNotesOpen(false);
+
+  return {
+    patientId,
+    patient,
+    isLoading: patientQuery.isLoading,
+    isError: patientQuery.isError,
+    activeTab,
+    setActiveTab,
+    isEditNotesOpen,
+    openEditNotesDialog,
+    closeEditNotesDialog
+  };
+}

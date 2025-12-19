@@ -20,15 +20,20 @@ const buttonVariants = cva(
         secondary:
           'text-secondary-foreground bg-secondary hover:bg-secondary-hover active:bg-secondary-active focus-visible:bg-secondary-active/70 border-secondary',
         outline:
-          'bg-background-base hover:bg-background-surface active:bg-background-elevated focus-visible:bg-background-surface border-border-default shadow-xs',
+          'bg-background-base hover:bg-background-surface active:bg-background-elevated focus-visible:bg-background-surface border-border-default',
         ghost:
           'hover:text-secondary-foreground hover:bg-secondary focus-visible:bg-secondary-hover active:bg-secondary-active',
-        link: 'hover:text-secondary-foreground active:bg-secondary-active justify-start w-fit gap-x-1'
+        link: 'hover:text-secondary-foreground justify-start w-fit gap-x-1',
+        pagination:
+          'text-text-secondary bg-background-surface hover:bg-background-elevated border-border-default text-sm font-medium min-w-10 h-10',
+        paginationActive:
+          'text-primary bg-secondary hover:bg-secondary-hover border-primary/30 text-sm font-medium min-w-10 h-10'
       },
       size: {
         equal: 'p-2 text-sm font-medium',
         md: 'h-10 0 px-2.5',
         lg: 'py-2 px-4 text-sm h-9',
+        lgp: 'py-2 px-4 text-sm h-10',
         xl: 'py-2 px-4 text-sm h-11',
         '2xl': 'py-3 px-4 text-base h-12 font-medium',
         link: 'p-0 text-base'

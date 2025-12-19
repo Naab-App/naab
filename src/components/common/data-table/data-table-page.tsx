@@ -1,0 +1,92 @@
+import type {
+  DataTableAction,
+  DataTableTabsConfig
+} from '@/@types/common/data-table';
+import type { Icon } from '@phosphor-icons/react';
+import type { ColumnDef } from '@tanstack/react-table';
+
+import { DataTableActionBar } from './data-table-action-bar';
+import { DataTableCore } from './data-table-core';
+import { DataTablePagination } from './data-table-pagination';
+import { DataTableTabs } from './data-table-tabs';
+import { useDataTable } from '@/hooks/common/data-table';
+
+interface DataTablePageLabels {
+  allTabLabel?: string;
+  entriesLabel?: string;
+  entriesIcon?: Icon;
+  filtersLabel?: string;
+  previousLabel?: string;
+  nextLabel?: string;
+  documentsLabel?: string;
+  documentsSingularLabel?: string;
+  emptyMessage?: string;
+}
+
+interface DataTablePageProps<TData, TValue> {
+  columns: ColumnDef<TData, TValue>[];
+  data: TData[];
+  tabs?: DataTableTabsConfig<TData>;
+  action?: DataTableAction;
+  pageSize?: number;
+  labels?: DataTablePageLabels;
+  onRowClick?: (row: TData) => void;
+}
+
+interface DataTablePageComponentProps<TData, TValue> {
+  props: DataTablePageProps<TData, TValue>;
+}
+
+export function DataTablePage<TData, TValue = unknown>(
+  props: DataTablePageComponentProps<TData, TValue>
+) {
+  const pageProps = props.props;
+
+  const dataTable = useDataTable({
+    columns: pageProps.columns,
+    data: pageProps.data,
+    tabs: pageProps.tabs,
+    pageSize: pageProps.pageSize
+  });
+
+  const tabsProps = {
+    dataTable,
+    tabs: pageProps.tabs?.tabs || [],
+    allLabel: pageProps.labels?.allTabLabel
+  };
+
+  const actionBarProps = {
+    dataTable,
+    action: pageProps.action,
+    entriesLabel: pageProps.labels?.entriesLabel,
+    entriesIcon: pageProps.labels?.entriesIcon,
+    filtersLabel: pageProps.labels?.filtersLabel
+  };
+
+  const coreProps = {
+    dataTable,
+    emptyMessage: pageProps.labels?.emptyMessage,
+    onRowClick: pageProps.onRowClick
+  };
+
+  const paginationProps = {
+    dataTable,
+    previousLabel: pageProps.labels?.previousLabel,
+    nextLabel: pageProps.labels?.nextLabel,
+    documentsLabel: pageProps.labels?.documentsLabel,
+    documentsSingularLabel: pageProps.labels?.documentsSingularLabel
+  };
+
+  return (
+    <div className="flex flex-col h-full w-full p-6 pt-0">
+      {pageProps.tabs && <DataTableTabs props={tabsProps} />}
+      <div className="mt-6">
+        <DataTableActionBar props={actionBarProps} />
+      </div>
+      <div className="mt-6">
+        <DataTableCore props={coreProps} />
+      </div>
+      <DataTablePagination props={paginationProps} />
+    </div>
+  );
+}

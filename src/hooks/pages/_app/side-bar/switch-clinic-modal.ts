@@ -1,0 +1,78 @@
+import { useState } from 'react';
+
+import { clinics } from '@/api/clinics';
+import { handleApiError } from '@/utils/common/handle-api-error';
+
+export type SwitchClinicModalHook = ReturnType<typeof useSwitchClinicModal>;
+
+export function useSwitchClinicModal() {
+  const [isOpen, setIsOpen] = useState(false);
+  const [selectedClinicId, setSelectedClinicId] = useState<string | null>(null);
+
+  const getClinics = clinics.useGetClinics();
+  const getActiveClinic = clinics.useGetActiveClinic();
+  const switchClinic = clinics.useSwitchClinic();
+
+  const activeClinicId = getActiveClinic.data?.id ?? null;
+
+  const openModal = () => {
+    setSelectedClinicId(activeClinicId);
+    setIsOpen(true);
+  };
+
+  const closeModal = () => {
+    setIsOpen(false);
+    setSelectedClinicId(null);
+  };
+
+  const handleSelect = (clinicId: string) => {
+    setSelectedClinicId(clinicId);
+  };
+
+  const handleSwitch = () => {
+    if (!selectedClinicId || selectedClinicId === activeClinicId) {
+      return;
+    }
+
+    switchClinic.mutate(
+      { organizationId: selectedClinicId },
+      {
+        onSuccess: () => {
+          closeModal();
+          window.location.reload();
+        },
+        onError: (error) => {
+          handleApiError(error);
+        }
+      }
+    );
+  };
+
+  const clinicsList =
+    getClinics.data?.map((clinic) => ({
+      id: clinic.id,
+      name: clinic.name,
+      slug: clinic.slug
+    })) ?? [];
+
+  const canSwitch =
+    selectedClinicId !== null &&
+    selectedClinicId !== activeClinicId &&
+    !switchClinic.isPending;
+
+  return {
+    isOpen,
+    openModal,
+    closeModal,
+    selectedClinicId,
+    activeClinicId,
+    handleSelect,
+    handleSwitch,
+    clinics: clinicsList,
+    activeClinic: getActiveClinic.data,
+    isLoading: getClinics.isLoading,
+    isSwitching: switchClinic.isPending,
+    canSwitch
+  };
+}
+

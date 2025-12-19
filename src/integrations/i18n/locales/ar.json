@@ -98,18 +98,6 @@
       "passwordRequired": "الرجاء إدخال كلمة المرور"
     }
   },
-  "selectClinic": {
-    "pageHeader": {
-      "title": "اختر عيادتك",
-      "subtitle": "يرجى اختيار العيادة التي تريد استخدامها لحسابك."
-    },
-    "pageFooter": {
-      "continueButton": "متابعة"
-    },
-    "validation": {
-      "clinicRequired": "الرجاء اختيار عيادة"
-    }
-  },
   "enterPin": {
     "pageHeader": {
       "title": "أدخل رمز PIN الخاص بك",
@@ -145,6 +133,60 @@
       "clinicNameMax": "يجب ألا يتجاوز اسم العيادة 50 حرفاً"
     }
   },
+  "switchClinic": {
+    "modal": {
+      "title": "اختر عيادة",
+      "subtitle": "اختر العيادة التي تريد العمل بها",
+      "switchButton": "تبديل العيادة",
+      "currentLabel": "الحالية"
+    }
+  },
+  "patients": {
+    "columns": {
+      "name": "اسم المريض",
+      "phone": "رقم الهاتف",
+      "email": "البريد الإلكتروني",
+      "address": "العنوان",
+      "registered": "تاريخ التسجيل",
+      "lastVisit": "آخر زيارة",
+      "lastTreatment": "آخر علاج",
+      "totalPaid": "اجمالي المدفوع",
+      "totalUnpaid": "المتبقي"
+    },
+    "tabs": {
+      "all": "جميع المرضى",
+      "active": "نشط",
+      "inactive": "غير نشط"
+    },
+    "action": {
+      "addPatient": "إضافة مريض"
+    },
+    "labels": {
+      "entries": "مريض",
+      "filters": "الفلاتر",
+      "previous": "السابق",
+      "next": "التالي",
+      "documents": "مستندات",
+      "documentsSingular": "مستند",
+      "emptyMessage": "لم يتم العثور على مرضى."
+    },
+    "addPatientDialog": {
+      "title": "إضافة مريض جديد",
+      "description": "أدخل معلومات المريض الجديد. انقر حفظ عند الانتهاء.",
+      "nameLabel": "الاسم",
+      "namePlaceholder": "أدخل اسم المريض",
+      "phoneLabel": "رقم الهاتف",
+      "phonePlaceholder": "أدخل رقم الهاتف",
+      "cancelButton": "إلغاء",
+      "saveButton": "حفظ",
+      "validation": {
+        "nameRequired": "الرجاء إدخال اسم المريض",
+        "nameMin": "يجب أن يكون اسم المريض 3 أحرف على الأقل",
+        "nameMax": "يجب ألا يتجاوز اسم المريض 100 حرفاً",
+        "phoneInvalid": "رقم الهاتف غير صالح"
+      }
+    }
+  },
   "errors": {
     "default": "حدث خطأ. يرجى المحاولة مرة أخرى.",
     "userAlreadyExists": "المستخدم موجود بالفعل. استخدم بريداً إلكترونياً آخر.",
@@ -164,5 +206,71 @@
     "forbidden": "الوصول ممنوع.",
     "notFound": "المورد غير موجود.",
     "validationError": "خطأ في التحقق. يرجى التحقق من المدخلات."
+  },
+  "phoneInput": {
+    "searchPlaceholder": "بحث عن دولة...",
+    "noCountriesFound": "لم يتم العثور على نتائج",
+    "phonePlaceholder": "رقم الهاتف"
+  },
+  "patientDetail": {
+    "breadcrumb": "تفاصيل المريض",
+    "tabs": {
+      "patientInformation": "معلومات المريض",
+      "appointmentHistory": "سجل المواعيد",
+      "nextTreatment": "العلاج القادم",
+      "medicalRecord": "السجل الطبي"
+    },
+    "createAppointment": "إنشاء موعد",
+    "edit": "تعديل",
+    "noNotes": "لا توجد ملاحظات",
+    "editNotesDialog": {
+      "title": "تعديل الملاحظات",
+      "notesLabel": "الملاحظات",
+      "notesPlaceholder": "أدخل ملاحظات المريض...",
+      "cancelButton": "إلغاء",
+      "saveButton": "حفظ",
+      "validation": {
+        "notesMin": "يجب أن تكون الملاحظات 5 أحرف على الأقل",
+        "notesMax": "يجب ألا تتجاوز الملاحظات 500 حرف"
+      }
+    },
+    "patientInformation": {
+      "notAvailable": "غير متوفر",
+      "sections": {
+        "personal": "البيانات الشخصية",
+        "contact": "التواصل",
+        "address": "العنوان",
+        "notes": "الملاحظات",
+        "system": "معلومات النظام"
+      },
+      "fields": {
+        "patientId": "رقم المريض",
+        "recordId": "معرّف السجل",
+        "firstName": "الاسم الأول",
+        "lastName": "اسم العائلة",
+        "fullName": "الاسم الكامل",
+        "dateOfBirth": "تاريخ الميلاد",
+        "age": "العمر",
+        "gender": "الجنس",
+        "phone": "الهاتف",
+        "email": "البريد الإلكتروني",
+        "address": "العنوان",
+        "city": "المدينة",
+        "state": "المحافظة",
+        "postalCode": "الرمز البريدي",
+        "country": "الدولة",
+        "photoUrl": "رابط الصورة",
+        "primaryDentistId": "معرّف طبيب الأسنان الرئيسي",
+        "organizationId": "معرّف المؤسسة",
+        "createdAt": "تاريخ الإنشاء",
+        "updatedAt": "آخر تحديث"
+      },
+      "gender": {
+        "male": "ذكر",
+        "female": "أنثى",
+        "other": "آخر",
+        "unknown": "غير معروف"
+      }
+    }
   }
 }

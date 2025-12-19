@@ -23,6 +23,31 @@
   -ms-overflow-style: none;
 }
 
+.scrollbar-hidden::-webkit-scrollbar {
+  width: 6px;
+  background: transparent;
+}
+
+.scrollbar-hidden::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 3px;
+}
+
+.scrollbar-hidden {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+.scrollbar-hidden:hover::-webkit-scrollbar-thumb,
+.hover\:scrollbar-visible:hover::-webkit-scrollbar-thumb {
+  background: var(--border-dark);
+}
+
+.scrollbar-hidden:hover,
+.hover\:scrollbar-visible:hover {
+  scrollbar-color: var(--border-dark) transparent;
+}
+
 html[dir='rtl'] .font-special {
   font-family: 'Amiri', serif;
 }

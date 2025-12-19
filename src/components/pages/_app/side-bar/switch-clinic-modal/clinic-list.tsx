@@ -1,0 +1,79 @@
+import { CheckIcon, StethoscopeIcon } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
+
+import { ScrollArea } from '@/components/ui/scroll-area';
+import type { SwitchClinicModalHook } from '@/hooks/pages/_app/side-bar/switch-clinic-modal';
+import { cn } from '@/utils/common';
+
+interface ClinicListProps {
+  switchClinicModal: SwitchClinicModalHook;
+}
+
+interface ClinicCardProps {
+  id: string;
+  name: string;
+  slug: string;
+  isSelected: boolean;
+  isActive: boolean;
+  onSelect: (id: string) => void;
+}
+
+function ClinicCard(props: ClinicCardProps) {
+  const { t } = useTranslation();
+
+  return (
+    <button
+      type="button"
+      onClick={() => props.onSelect(props.id)}
+      className={cn(
+        'flex items-center outline-none justify-between bg-background-surface/50 rounded-2xl px-5 border py-4 transition-colors duration-150 text-start w-full',
+        props.isSelected
+          ? 'border-border-dark cursor-default bg-base'
+          : 'cursor-pointer hover:bg-background-surface active:bg-background-surface/70 focus-within:bg-background-elevated/80 focus-visible:border-border-dark'
+      )}
+    >
+      <div className="flex items-center gap-x-3">
+        <div className="flex size-11 rounded-full bg-background-elevated full-center">
+          <StethoscopeIcon
+            className="size-6 text-text-secondary"
+            weight="regular"
+          />
+        </div>
+        <div className="flex flex-col gap-y-1">
+          <p className="text-text-primary text-sm font-medium flex gap-x-1">
+            {props.name}
+            {props.isActive && (
+              <span className="text-xs text-text-tertiary bg-background-elevated px-2 py-0.5 rounded-full">
+                {t('switchClinic.modal.currentLabel')}
+              </span>
+            )}
+          </p>
+          <p className="text-text-secondary text-xs">{props.slug}</p>
+        </div>
+      </div>
+      <div className="flex items-center gap-x-2">
+        {props.isSelected && <CheckIcon weight="regular" className="size-5" />}
+      </div>
+    </button>
+  );
+}
+
+export function ClinicList(props: ClinicListProps) {
+  return (
+    <ScrollArea className="max-h-[300px] px-6">
+      <div className="flex flex-col gap-y-3">
+        {props.switchClinicModal.clinics.map((clinic) => (
+          <ClinicCard
+            key={clinic.id}
+            id={clinic.id!}
+            name={clinic.name}
+            slug="لا يوجد عنوان"
+            isSelected={props.switchClinicModal.selectedClinicId === clinic.id}
+            isActive={props.switchClinicModal.activeClinicId === clinic.id}
+            onSelect={props.switchClinicModal.handleSelect}
+          />
+        ))}
+      </div>
+    </ScrollArea>
+  );
+}

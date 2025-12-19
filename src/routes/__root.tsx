@@ -1,4 +1,5 @@
 import { authKeys, getSessionFn } from '@/api/auth';
+import { clinicsKeys, getClinicsFn } from '@/api/clinics';
 import type { QueryClient } from '@tanstack/react-query';
 import {
   Outlet,
@@ -7,10 +8,30 @@ import {
 } from '@tanstack/react-router';
 
 import LoadingSpinner from '@/components/common/loading-spinner';
-import { Layout } from '@/components/core';
+import { Layout, TopLoadingBar } from '@/components/core';
 
 interface MyRouterContext {
   queryClient: QueryClient;
+}
+
+interface RootShellProps {
+  isPending: boolean;
+}
+
+function RootShell(props: RootShellProps) {
+  return (
+    <>
+      <TopLoadingBar />
+      {props.isPending ? (
+        <div className="flex items-center justify-center min-h-dvh">
+          <LoadingSpinner size="lg" />
+        </div>
+      ) : (
+        <Outlet />
+      )}
+      <Layout />
+    </>
+  );
 }
 
 export const Route = createRootRouteWithContext<MyRouterContext>()({
@@ -62,34 +83,25 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
       });
     }
 
-    // if (targetRoute.routeId !== '/_auth/create-clinic') {
-    //   let clinicsPayload;
-    //   try {
-    //     clinicsPayload = await queryClient.fetchQuery({
-    //       queryKey: clinicsKeys.list(),
-    //       queryFn: () => getClinicsFn(),
-    //       staleTime: Infinity,
-    //       gcTime: 1000 * 60 * 30,
-    //       retry: false
-    //     });
-    //   } catch {
-    //     // Ignore errors, let the page handle them
-    //   }
+    if (targetRoute.routeId !== '/_auth/create-clinic') {
+      let clinicsData;
+      try {
+        clinicsData = await queryClient.fetchQuery({
+          queryKey: clinicsKeys.list(),
+          queryFn: getClinicsFn,
+          staleTime: Infinity,
+          gcTime: 1000 * 60 * 30,
+          retry: false
+        });
+      } catch {
+        clinicsData = null;
+      }
 
-    //   if (clinicsPayload?.data && clinicsPayload.data.length === 0) {
-    //     throw redirect({ to: '/create-clinic', replace: true });
-    //   }
-    // }
+      if (clinicsData && clinicsData.length === 0) {
+        throw redirect({ to: '/create-clinic', replace: true });
+      }
+    }
   },
-  pendingComponent: () => (
-    <div className="flex items-center justify-center min-h-dvh">
-      <LoadingSpinner size="lg" />
-    </div>
-  ),
-  component: () => (
-    <>
-      <Outlet />
-      <Layout />
-    </>
-  )
+  pendingComponent: () => <RootShell isPending={true} />,
+  component: () => <RootShell isPending={false} />
 });

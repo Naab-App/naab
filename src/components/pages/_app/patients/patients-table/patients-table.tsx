@@ -1,0 +1,34 @@
+import { AddPatientDialog } from './add-patient-dialog';
+import { DataTablePage } from '@/components/common/data-table';
+import type { PatientsHook } from '@/hooks/pages/_app/patients';
+
+interface PatientsTableProps {
+  patients: PatientsHook;
+}
+
+interface PatientsTableComponentProps {
+  props: PatientsTableProps;
+}
+
+export function PatientsTable(props: PatientsTableComponentProps) {
+  const tableProps = props.props;
+
+  const dataTableProps = {
+    columns: tableProps.patients.columns,
+    data: tableProps.patients.data,
+    tabs: tableProps.patients.tabs,
+    action: tableProps.patients.action,
+    labels: tableProps.patients.labels,
+    pageSize: 8,
+    onRowClick: tableProps.patients.handleRowClick
+  };
+
+  return (
+    <>
+      <DataTablePage props={dataTableProps} />
+      <AddPatientDialog
+        addPatientDialog={tableProps.patients.addPatientDialog}
+      />
+    </>
+  );
+}

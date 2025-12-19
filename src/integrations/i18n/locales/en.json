@@ -100,18 +100,6 @@
       "passwordRequired": "Please enter your password"
     }
   },
-  "selectClinic": {
-    "pageHeader": {
-      "title": "Select Your Clinic",
-      "subtitle": "Please select the clinic you want to use for your account."
-    },
-    "pageFooter": {
-      "continueButton": "Continue"
-    },
-    "validation": {
-      "clinicRequired": "Please select a clinic"
-    }
-  },
   "enterPin": {
     "pageHeader": {
       "title": "Enter Your PIN",
@@ -147,6 +135,60 @@
       "clinicNameMax": "Clinic name must be at most 50 characters"
     }
   },
+  "switchClinic": {
+    "modal": {
+      "title": "Select Clinic",
+      "subtitle": "Choose the clinic you want to work with",
+      "switchButton": "Switch Clinic",
+      "currentLabel": "Current"
+    }
+  },
+  "patients": {
+    "columns": {
+      "name": "Patient Name",
+      "phone": "Phone",
+      "email": "Email",
+      "address": "Address",
+      "registered": "Registered",
+      "lastVisit": "Last Visit",
+      "lastTreatment": "Last Treatment",
+      "totalPaid": "Total Paid",
+      "totalUnpaid": "Unpaid"
+    },
+    "tabs": {
+      "all": "All Patients",
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "action": {
+      "addPatient": "Add Patient"
+    },
+    "labels": {
+      "entries": "patients",
+      "filters": "Filters",
+      "previous": "Previous",
+      "next": "Next",
+      "documents": "documents",
+      "documentsSingular": "documents",
+      "emptyMessage": "No patients found."
+    },
+    "addPatientDialog": {
+      "title": "Add New Patient",
+      "description": "Enter the new patient's information. Click save when you're done.",
+      "nameLabel": "Name",
+      "namePlaceholder": "Enter patient name",
+      "phoneLabel": "Phone",
+      "phonePlaceholder": "Enter phone number",
+      "cancelButton": "Cancel",
+      "saveButton": "Save",
+      "validation": {
+        "nameRequired": "Please enter the patient name",
+        "nameMin": "Patient name must be at least 3 characters",
+        "nameMax": "Patient name must be at most 100 characters",
+        "phoneInvalid": "Invalid phone number"
+      }
+    }
+  },
   "errors": {
     "default": "An error occurred. Please try again.",
     "userAlreadyExists": "User already exists. Use another email.",
@@ -166,5 +208,71 @@
     "forbidden": "Access forbidden.",
     "notFound": "Resource not found.",
     "validationError": "Validation error. Please check your input."
+  },
+  "phoneInput": {
+    "searchPlaceholder": "Search countries...",
+    "noCountriesFound": "No countries found",
+    "phonePlaceholder": "Phone number"
+  },
+  "patientDetail": {
+    "breadcrumb": "Patient details",
+    "tabs": {
+      "patientInformation": "Patient Information",
+      "appointmentHistory": "Appointment History",
+      "nextTreatment": "Next Treatment",
+      "medicalRecord": "Medical Record"
+    },
+    "createAppointment": "Create Appointment",
+    "edit": "Edit",
+    "noNotes": "No notes available",
+    "editNotesDialog": {
+      "title": "Edit Notes",
+      "notesLabel": "Notes",
+      "notesPlaceholder": "Enter patient notes...",
+      "cancelButton": "Cancel",
+      "saveButton": "Save",
+      "validation": {
+        "notesMin": "Notes must be at least 5 characters",
+        "notesMax": "Notes must be at most 500 characters"
+      }
+    },
+    "patientInformation": {
+      "notAvailable": "Not available",
+      "sections": {
+        "personal": "Personal",
+        "contact": "Contact",
+        "address": "Address",
+        "notes": "Notes",
+        "system": "System"
+      },
+      "fields": {
+        "patientId": "Patient ID",
+        "recordId": "Record ID",
+        "firstName": "First name",
+        "lastName": "Last name",
+        "fullName": "Full name",
+        "dateOfBirth": "Date of birth",
+        "age": "Age",
+        "gender": "Gender",
+        "phone": "Phone",
+        "email": "Email",
+        "address": "Address",
+        "city": "City",
+        "state": "State",
+        "postalCode": "Postal code",
+        "country": "Country",
+        "photoUrl": "Photo URL",
+        "primaryDentistId": "Primary dentist ID",
+        "organizationId": "Organization ID",
+        "createdAt": "Created at",
+        "updatedAt": "Updated at"
+      },
+      "gender": {
+        "male": "Male",
+        "female": "Female",
+        "other": "Other",
+        "unknown": "Unknown"
+      }
+    }
   }
 }

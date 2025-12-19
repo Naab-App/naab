@@ -1,0 +1,42 @@
+import type { paths } from '@/@types/generated/api';
+import type { UseQueryOptions } from '@tanstack/react-query';
+
+export type TreatmentPlanListResponse =
+  paths['/api/v1/treatment-plans']['get']['responses']['200']['content']['application/json'];
+
+export type TreatmentPlanResponse =
+  paths['/api/v1/treatment-plans/{treatmentPlanId}']['get']['responses']['200']['content']['application/json'];
+
+export type CreateTreatmentPlanRequest = NonNullable<
+  paths['/api/v1/treatment-plans']['post']['requestBody']
+>['content']['application/json'];
+export type CreateTreatmentPlanResponse =
+  paths['/api/v1/treatment-plans']['post']['responses']['201']['content']['application/json'];
+
+export type UpdateTreatmentPlanRequest = NonNullable<
+  paths['/api/v1/treatment-plans/{treatmentPlanId}']['patch']['requestBody']
+>['content']['application/json'];
+export type UpdateTreatmentPlanResponse =
+  paths['/api/v1/treatment-plans/{treatmentPlanId}']['patch']['responses']['200']['content']['application/json'];
+
+export type AddProcedureRequest = NonNullable<
+  paths['/api/v1/treatment-plans/{treatmentPlanId}/procedures']['post']['requestBody']
+>['content']['application/json'];
+export type AddProcedureResponse =
+  paths['/api/v1/treatment-plans/{treatmentPlanId}/procedures']['post']['responses']['201']['content']['application/json'];
+
+export type UpdateProcedureRequest = NonNullable<
+  paths['/api/v1/treatment-plans/{treatmentPlanId}/procedures/{procedureId}']['patch']['requestBody']
+>['content']['application/json'];
+export type UpdateProcedureResponse =
+  paths['/api/v1/treatment-plans/{treatmentPlanId}/procedures/{procedureId}']['patch']['responses']['200']['content']['application/json'];
+
+export type GetTreatmentPlansQueryParams =
+  paths['/api/v1/treatment-plans']['get']['parameters']['query'];
+
+export type TreatmentPlansQueryOptions<TData> = Omit<
+  UseQueryOptions<TData, unknown>,
+  'queryFn' | 'queryKey'
+>;
+
+

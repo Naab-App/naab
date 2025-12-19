@@ -1,2 +1,5 @@
 export * from './form';
 export * from './count-down';
+export * from './data-table';
+export * from './phone-input';
+export * from './tabs';
