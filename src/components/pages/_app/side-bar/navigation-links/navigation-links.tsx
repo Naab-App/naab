@@ -5,6 +5,7 @@ import {
   UserIcon,
   UsersIcon
 } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
 
 import { NavigationLink } from './navigation-link';
 import { Separator } from '@/components/ui/separator';
@@ -13,17 +14,17 @@ import type { SidebarHook } from '@/hooks/pages/_app';
 const NAVIGATION_LINKS_1 = [
   {
     icon: HouseIcon,
-    label: 'الصفحة الرئيسية',
-    href: '/'
+    labelKey: 'commandPalette.items.dashboard',
+    href: '/dashboard'
   },
   {
     icon: UsersIcon,
-    label: 'المرضى',
+    labelKey: 'commandPalette.items.patients',
     href: '/patients'
   },
   {
     icon: CalendarIcon,
-    label: 'المواعيد',
+    labelKey: 'commandPalette.items.appointments',
     href: '/appointments'
   }
 ];
@@ -31,12 +32,12 @@ const NAVIGATION_LINKS_1 = [
 const NAVIGATION_LINKS_2 = [
   {
     icon: UserIcon,
-    label: 'الملف الشخصي',
+    labelKey: 'commandPalette.items.profile',
     href: '/profile'
   },
   {
     icon: GearIcon,
-    label: 'الإعدادات',
+    labelKey: 'commandPalette.items.settings',
     href: '/settings'
   }
 ];
@@ -46,12 +47,16 @@ interface NavigationLinksProps {
 }
 
 export function NavigationLinks(props: NavigationLinksProps) {
+  const { t } = useTranslation();
+
   return (
     <div className="flex flex-col gap-y-2 mt-4">
       {NAVIGATION_LINKS_1.map((navigationLink) => (
         <NavigationLink
           key={navigationLink.href}
-          {...navigationLink}
+          icon={navigationLink.icon}
+          label={t(navigationLink.labelKey as never)}
+          href={navigationLink.href}
           sidebar={props.sidebar}
         />
       ))}
@@ -59,7 +64,9 @@ export function NavigationLinks(props: NavigationLinksProps) {
       {NAVIGATION_LINKS_2.map((navigationLink) => (
         <NavigationLink
           key={navigationLink.href}
-          {...navigationLink}
+          icon={navigationLink.icon}
+          label={t(navigationLink.labelKey as never)}
+          href={navigationLink.href}
           sidebar={props.sidebar}
         />
       ))}

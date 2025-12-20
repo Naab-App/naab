@@ -19,7 +19,7 @@ function CommandPaletteContent() {
     >
       <HeaderSection commandPalette={commandPalette} />
       <ContentSection commandPalette={commandPalette} />
-      <FooterSection />
+      <FooterSection isFetching={commandPalette.isFetching} />
     </Command>
   );
 }

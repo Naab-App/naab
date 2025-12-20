@@ -1,15 +1,40 @@
 import * as React from 'react';
 
+import { type VariantProps, cva } from 'class-variance-authority';
+
 import { cn } from '@/utils/common';
 
-function Textarea({ className, ...props }: React.ComponentProps<'textarea'>) {
+const textareaVariants = cva(
+  'min-h-16 w-full rounded-lg border bg-background-base px-3 py-2 text-text-primary placeholder:text-text-tertiary outline-none transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50',
+  {
+    variants: {
+      variant: {
+        default:
+          'border-border-default hover:border-border-dark focus:border-border-dark',
+        error: 'border-error/90 hover:border-error focus:border-error'
+      }
+    },
+    defaultVariants: {
+      variant: 'default'
+    }
+  }
+);
+
+type TextareaVariantProps = VariantProps<typeof textareaVariants>;
+
+type TextareaProps = Omit<
+  React.ComponentProps<'textarea'>,
+  keyof TextareaVariantProps
+> &
+  TextareaVariantProps;
+
+function Textarea({ className, variant, ...props }: TextareaProps) {
+  const textareaVariant = props['aria-invalid'] ? 'error' : variant;
+
   return (
     <textarea
       data-slot="textarea"
-      className={cn(
-        'border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-input/30 flex field-sizing-content min-h-16 w-full rounded-lg border bg-transparent px-3 py-2 text-base shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 md:text-sm',
-        className
-      )}
+      className={cn(textareaVariants({ variant: textareaVariant }), className)}
       {...props}
     />
   );

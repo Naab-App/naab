@@ -10,7 +10,6 @@ import {
 import { useRouter, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
-import { HIDDEN_ROUTES } from '@/constants/core/breadcrumbs';
 import { useDirection } from '@/hooks/common';
 
 interface BreadcrumbItem {
@@ -22,7 +21,6 @@ interface BreadcrumbItem {
 
 interface BreadcrumbsHook {
   items: BreadcrumbItem[];
-  isHidden: boolean;
   direction: 'ltr' | 'rtl';
   navigate: (href: string) => void;
 }
@@ -81,9 +79,6 @@ export function useBreadcrumbs(): BreadcrumbsHook {
   });
 
   const normalizedPathname = normalizePathname(currentPathname);
-  const isHidden = HIDDEN_ROUTES.includes(
-    normalizedPathname as (typeof HIDDEN_ROUTES)[number]
-  );
   const segments = normalizedPathname.split('/').filter(Boolean);
   const primarySegment = segments[0] || 'dashboard';
   const primaryPath = `/${primarySegment}`;
@@ -134,7 +129,6 @@ export function useBreadcrumbs(): BreadcrumbsHook {
 
   return {
     items,
-    isHidden,
     direction,
     navigate
   };

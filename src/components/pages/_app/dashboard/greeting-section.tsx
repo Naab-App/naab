@@ -1,8 +1,12 @@
+import { useTranslation } from 'react-i18next';
+
 export function GreetingSection() {
+  const { t } = useTranslation();
+
   return (
     <div>
       <p className="text-text-primary text-2xl font-semibold">
-        مرحباً بعودتك، د. أحمد
+        {t('dashboard.greeting')}
       </p>
     </div>
   );

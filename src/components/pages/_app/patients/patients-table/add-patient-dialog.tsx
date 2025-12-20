@@ -35,17 +35,17 @@ export function AddPatientDialog(props: AddPatientDialogProps) {
       onOpenChange={props.addPatientDialog.closeDialog}
     >
       <DialogContent className="sm:max-w-[500px] p-0 overflow-hidden">
+        <DialogHeader className="flex flex-row items-center gap-2 px-6 pt-4 pb-3 bg-background-surface border-b border-border-subtle">
+          <div className="rounded-xl bg-background-base p-2 border">
+            <UsersIcon size={24} weight="duotone" />
+          </div>
+          <DialogTitle>{t('patients.addPatientDialog.title')}</DialogTitle>
+        </DialogHeader>
         <Form
           form={props.addPatientDialog.form}
           onSubmit={props.addPatientDialog.onSubmit}
           className="space-y-0"
         >
-          <DialogHeader className="flex flex-row items-center gap-2 px-6 pt-4 pb-3 bg-background-surface border-b border-border-subtle">
-            <div className="rounded-xl bg-background-base p-2 border">
-              <UsersIcon size={24} weight="duotone" />
-            </div>
-            <DialogTitle>{t('patients.addPatientDialog.title')}</DialogTitle>
-          </DialogHeader>
           <div className="grid gap-5 px-6 py-6">
             <FormField
               control={props.addPatientDialog.form.control}

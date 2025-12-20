@@ -1,4 +1,5 @@
 import { UserIcon } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
 
 import type { CreateClinicHook } from '@/hooks/pages/_auth/create-clinic';
 
@@ -7,6 +8,8 @@ interface ProfileCardProps {
 }
 
 export function ProfileCard(props: ProfileCardProps) {
+  const { t } = useTranslation();
+
   return (
     <div className="flex items-center outline-none justify-between bg-background-surface/50 rounded-2xl px-5 border py-4 min-w-90 transition-colors duration-150 text-start">
       <div className="flex items-center gap-x-3">
@@ -17,7 +20,9 @@ export function ProfileCard(props: ProfileCardProps) {
           <p className="text-text-primary text-base font-medium">
             {props.createClinic.profile.name}
           </p>
-          <p className="text-text-secondary text-xs">لا يوجد عيادات</p>
+          <p className="text-text-secondary text-xs">
+            {t('createClinic.profileCard.noClinics')}
+          </p>
         </div>
       </div>
     </div>

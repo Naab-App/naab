@@ -13,7 +13,8 @@ export interface CommandPaletteItem {
   id: string;
   labelKey: string;
   icon: Icon;
-  keywords: string[];
+  keywords?: string[];
+  keywordsKey?: string;
   to?: string;
 }
 
@@ -32,42 +33,42 @@ export const COMMAND_PALETTE_GROUPS: CommandPaletteGroup[] = [
         id: 'navigation.dashboard',
         labelKey: 'commandPalette.items.dashboard',
         icon: HouseIcon,
-        keywords: ['dashboard', 'home', 'الرئيسية', 'لوحة'],
+        keywordsKey: 'commandPalette.keywords.dashboard',
         to: '/dashboard'
       },
       {
         id: 'navigation.patients',
         labelKey: 'commandPalette.items.patients',
         icon: UsersIcon,
-        keywords: ['patients', 'customers', 'people', 'المرضى', 'العملاء'],
+        keywordsKey: 'commandPalette.keywords.patients',
         to: '/patients'
       },
       {
         id: 'navigation.appointments',
         labelKey: 'commandPalette.items.appointments',
         icon: CalendarIcon,
-        keywords: ['appointments', 'calendar', 'schedule', 'المواعيد', 'جدول'],
+        keywordsKey: 'commandPalette.keywords.appointments',
         to: '/appointments'
       },
       {
         id: 'navigation.dentists',
         labelKey: 'commandPalette.items.dentists',
         icon: UserIcon,
-        keywords: ['dentists', 'doctors', 'staff', 'الأطباء', 'الطاقم'],
+        keywordsKey: 'commandPalette.keywords.dentists',
         to: '/dentists'
       },
       {
         id: 'navigation.profile',
         labelKey: 'commandPalette.items.profile',
         icon: UserIcon,
-        keywords: ['profile', 'account', 'me', 'الملف', 'حساب'],
+        keywordsKey: 'commandPalette.keywords.profile',
         to: '/profile'
       },
       {
         id: 'navigation.settings',
         labelKey: 'commandPalette.items.settings',
         icon: GearIcon,
-        keywords: ['settings', 'preferences', 'config', 'الإعدادات', 'تفضيلات'],
+        keywordsKey: 'commandPalette.keywords.settings',
         to: '/settings'
       }
     ]

@@ -1,4 +1,6 @@
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 
 import type {
   CustomerBreakdownChartDatum,
@@ -14,19 +16,17 @@ import {
 
 export type CustomerBreakdownHook = ReturnType<typeof useCustomerBreakdown>;
 
-const TOTAL_LABEL = 'اجمالي العملاء';
-
 const NUMBER_FORMATTER = new Intl.NumberFormat('en');
 
-function createItems(): ReadonlyArray<CustomerBreakdownItem> {
+function createItems(t: TFunction): ReadonlyArray<CustomerBreakdownItem> {
   return CUSTOMER_BREAKDOWN_ORDER.map((status) => {
     const meta = CUSTOMER_BREAKDOWN_META[status];
     const value = CUSTOMER_BREAKDOWN_DEFAULT_COUNTS[status];
     const formattedValue = NUMBER_FORMATTER.format(value);
     return {
       key: status,
-      label: meta.label,
-      shortLabel: meta.shortLabel,
+      label: t(meta.labelKey as never),
+      shortLabel: t(meta.shortLabelKey as never),
       color: meta.color,
       value,
       formattedValue
@@ -34,7 +34,9 @@ function createItems(): ReadonlyArray<CustomerBreakdownItem> {
   });
 }
 
-function createChartData(): ReadonlyArray<CustomerBreakdownChartDatum> {
+function createChartData(
+  totalLabel: string
+): ReadonlyArray<CustomerBreakdownChartDatum> {
   const row: CustomerBreakdownChartDatum = CUSTOMER_BREAKDOWN_ORDER.reduce(
     (accumulator, status) => {
       const nextAccumulator = accumulator;
@@ -43,7 +45,7 @@ function createChartData(): ReadonlyArray<CustomerBreakdownChartDatum> {
       return nextAccumulator;
     },
     {
-      label: TOTAL_LABEL,
+      label: totalLabel,
       new: 0,
       returning: 0,
       underTreatment: 0,
@@ -54,13 +56,13 @@ function createChartData(): ReadonlyArray<CustomerBreakdownChartDatum> {
   return [row];
 }
 
-function createChartConfig(): ChartConfig {
+function createChartConfig(t: TFunction): ChartConfig {
   return CUSTOMER_BREAKDOWN_ORDER.reduce<ChartConfig>((accumulator, status) => {
     const meta = CUSTOMER_BREAKDOWN_META[status];
     const key = status as string;
     const nextAccumulator = accumulator;
     nextAccumulator[key] = {
-      label: meta.label,
+      label: t(meta.labelKey as never),
       color: meta.color
     };
     return nextAccumulator;
@@ -72,19 +74,25 @@ function computeTotal(items: ReadonlyArray<CustomerBreakdownItem>): number {
 }
 
 export function useCustomerBreakdown() {
+  const { t, i18n } = useTranslation();
+  const totalLabel = t('dashboard.customerBreakdown.totalLabel');
+
   const items = useMemo<ReadonlyArray<CustomerBreakdownItem>>(
-    () => createItems(),
-    []
+    () => createItems(t),
+    [t, i18n.language]
   );
 
   const total = useMemo(() => computeTotal(items), [items]);
 
   const chartData = useMemo<ReadonlyArray<CustomerBreakdownChartDatum>>(
-    () => createChartData(),
-    []
+    () => createChartData(totalLabel),
+    [totalLabel]
   );
 
-  const chartConfig = useMemo<ChartConfig>(() => createChartConfig(), []);
+  const chartConfig = useMemo<ChartConfig>(
+    () => createChartConfig(t),
+    [t, i18n.language]
+  );
 
   const totalFormatted = useMemo(() => NUMBER_FORMATTER.format(total), [total]);
 

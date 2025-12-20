@@ -1,5 +1,6 @@
 import { LightningIcon } from '@phosphor-icons/react';
 import { ChevronLeftIcon } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
@@ -13,6 +14,7 @@ interface UpgradeReminderProps {
 }
 
 export function UpgradeReminder(props: UpgradeReminderProps) {
+  const { t } = useTranslation();
   const sparkleColor = getComputedStyle(document.documentElement)
     .getPropertyValue('--text-secondary')
     .trim();
@@ -40,18 +42,20 @@ export function UpgradeReminder(props: UpgradeReminderProps) {
           <LightningIcon className="size-7" weight="duotone" />
         </CardHeader>
         <CardContent className="flex flex-col gap-y-3 w-full">
-          <p className="text-md font-bold">النسخة التجريبية</p>
+          <p className="text-md font-bold">
+            {t('sidebar.upgradeReminder.title')}
+          </p>
           <Progress value={40} className="h-1.5" />
           <div className="text-text-secondary text-sm">
-            <p>لديك 4 أيام متبقية.</p>
-            <p>قم بالترقية للمتابعة</p>
+            <p>{t('sidebar.upgradeReminder.daysLeft', { days: 4 })}</p>
+            <p>{t('sidebar.upgradeReminder.prompt')}</p>
           </div>
           <Button
             variant="link"
             size="link"
             suffixIcon={<ChevronLeftIcon className="size-4" />}
           >
-            اختر خطة
+            {t('sidebar.upgradeReminder.choosePlan')}
           </Button>
         </CardContent>
       </Card>

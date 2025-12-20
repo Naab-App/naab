@@ -59,6 +59,8 @@ function ClinicCard(props: ClinicCardProps) {
 }
 
 export function ClinicList(props: ClinicListProps) {
+  const { t } = useTranslation();
+
   return (
     <ScrollArea className="max-h-[300px] px-6">
       <div className="flex flex-col gap-y-3">
@@ -67,7 +69,7 @@ export function ClinicList(props: ClinicListProps) {
             key={clinic.id}
             id={clinic.id!}
             name={clinic.name}
-            slug="لا يوجد عنوان"
+            slug={t('switchClinic.modal.noAddress')}
             isSelected={props.switchClinicModal.selectedClinicId === clinic.id}
             isActive={props.switchClinicModal.activeClinicId === clinic.id}
             onSelect={props.switchClinicModal.handleSelect}

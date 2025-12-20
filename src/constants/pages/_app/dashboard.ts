@@ -10,29 +10,29 @@ export const CUSTOMER_BREAKDOWN_ORDER: ReadonlyArray<CustomerStatusType> = [
 export const CUSTOMER_BREAKDOWN_META: Record<
   CustomerStatusType,
   {
-    label: string;
-    shortLabel: string;
+    labelKey: string;
+    shortLabelKey: string;
     color: string;
   }
 > = {
   new: {
-    label: 'العملاء الجدد',
-    shortLabel: 'عملاء جدد',
+    labelKey: 'dashboard.customerBreakdown.status.new.label',
+    shortLabelKey: 'dashboard.customerBreakdown.status.new.shortLabel',
     color: 'var(--color-chart-1)'
   },
   returning: {
-    label: 'العملاء العائدون',
-    shortLabel: 'عملاء عائدون',
+    labelKey: 'dashboard.customerBreakdown.status.returning.label',
+    shortLabelKey: 'dashboard.customerBreakdown.status.returning.shortLabel',
     color: 'var(--color-chart-2)'
   },
   underTreatment: {
-    label: 'تحت العلاج',
-    shortLabel: 'تحت العلاج',
+    labelKey: 'dashboard.customerBreakdown.status.underTreatment.label',
+    shortLabelKey: 'dashboard.customerBreakdown.status.underTreatment.shortLabel',
     color: 'var(--color-chart-3)'
   },
   completed: {
-    label: 'أنهى العلاج',
-    shortLabel: 'أنهى العلاج',
+    labelKey: 'dashboard.customerBreakdown.status.completed.label',
+    shortLabelKey: 'dashboard.customerBreakdown.status.completed.shortLabel',
     color: 'var(--color-chart-4)'
   }
 };

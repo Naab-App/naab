@@ -9,7 +9,8 @@
   "commandPalette": {
     "searchPlaceholder": "Search actions",
     "groups": {
-      "navigation": "Navigate to"
+      "navigation": "Navigate to",
+      "patients": "Patients"
     },
     "items": {
       "dashboard": "Dashboard",
@@ -20,10 +21,42 @@
       "settings": "Settings"
     },
     "empty": "No results found.",
+    "loading": "Loading...",
     "footer": {
       "navigate": "Navigate",
       "select": "Select",
       "close": "Close"
+    },
+    "keywords": {
+      "dashboard": [
+        "dashboard",
+        "home"
+      ],
+      "patients": [
+        "patients",
+        "customers",
+        "people"
+      ],
+      "appointments": [
+        "appointments",
+        "calendar",
+        "schedule"
+      ],
+      "dentists": [
+        "dentists",
+        "doctors",
+        "staff"
+      ],
+      "profile": [
+        "profile",
+        "account",
+        "me"
+      ],
+      "settings": [
+        "settings",
+        "preferences",
+        "config"
+      ]
     }
   },
   "dashboard": {
@@ -39,13 +72,135 @@
         "surgery": "Surgery",
         "telehealth": "Telehealth"
       }
+    },
+    "greeting": "Welcome back, Dr. Ahmed",
+    "kpiCards": {
+      "newUsers": {
+        "title": "New users",
+        "description": "Number of new users"
+      },
+      "churnedUsers": {
+        "title": "Stalled users",
+        "description": "Number of stalled users"
+      },
+      "deletedUsers": {
+        "title": "Deleted users",
+        "description": "Number of deleted users"
+      }
+    },
+    "customerBreakdown": {
+      "title": "Customer types",
+      "subtitle": "Customer distribution by treatment plan status",
+      "growth": "Up 4.2% from last week",
+      "footer": "Based on today's appointments and registered patients",
+      "totalLabel": "Total customers",
+      "status": {
+        "new": {
+          "label": "New customers",
+          "shortLabel": "New"
+        },
+        "returning": {
+          "label": "Returning customers",
+          "shortLabel": "Returning"
+        },
+        "underTreatment": {
+          "label": "Under treatment",
+          "shortLabel": "Under treatment"
+        },
+        "completed": {
+          "label": "Completed treatment",
+          "shortLabel": "Completed"
+        }
+      }
+    },
+    "aiReservations": {
+      "title": "Smart reservations",
+      "subtitle": "Smart patient bookings",
+      "actionRequired": "Action required",
+      "sample": {
+        "name": "Ahmad Mohammed Al-Tamimi",
+        "time": "Monday - 4:30 PM to 5:30 PM"
+      }
+    },
+    "todayAppointments": {
+      "title": "Upcoming appointments",
+      "subtitle": "Upcoming patient appointments for your clinic",
+      "sample": {
+        "name": "Ahmad Mohammed Al-Tamimi",
+        "session": "Second session"
+      }
+    },
+    "totalVisitors": {
+      "title": "Total visitors",
+      "subtitle": "Visitor change by time period",
+      "metrics": {
+        "visitors": "Total visitors",
+        "returning": "Returning visitors"
+      },
+      "ranges": {
+        "7d": "Last 7 days",
+        "30d": "Last 30 days",
+        "3m": "Last 3 months"
+      },
+      "weekLabel": "Week {{week}}"
+    },
+    "allCustomers": {
+      "title": "All patients",
+      "filters": {
+        "searchPlaceholder": "Search by name, phone, or email",
+        "statusPlaceholder": "All statuses",
+        "allStatuses": "All statuses",
+        "reset": "Clear filters"
+      },
+      "table": {
+        "headers": {
+          "id": "ID",
+          "name": "Name",
+          "email": "Email",
+          "phone": "Phone",
+          "status": "Status"
+        },
+        "selectAllAria": "Select all patients",
+        "selectRowAria": "Select {{name}}",
+        "emptyMessage": "No results match the current filters."
+      },
+      "pagination": {
+        "summary": "Showing {{start}} - {{end}} of {{total}} patients",
+        "previous": "Previous",
+        "next": "Next",
+        "previousAria": "Previous page",
+        "nextAria": "Next page"
+      },
+      "status": {
+        "active": "Active treatment plan",
+        "followUp": "Waiting for follow-up session",
+        "completed": "Treatment plan completed",
+        "inactive": "Inactive"
+      },
+      "sampleNames": {
+        "ahmadAlRashid": "Ahmad Al Rashid",
+        "sarahAlMutairi": "Sarah Al Mutairi",
+        "lianAlEnezi": "Lian Al Enezi",
+        "yousefAlAbdullah": "Yousef Al Abdullah",
+        "hindAlShammari": "Hind Al Shammari",
+        "mazenAlSubaie": "Mazen Al Subaie",
+        "reemaAlDosari": "Reema Al Dosari",
+        "noufAlZahrani": "Nouf Al Zahrani",
+        "rayyanAlTurki": "Rayyan Al Turki",
+        "daniaAlGhamdi": "Dania Al Ghamdi",
+        "meshaelAlQahtani": "Meshael Al Qahtani",
+        "lujeinAlHarbi": "Lujein Al Harbi",
+        "tariqAlHassan": "Tariq Al Hassan",
+        "mayadaAlAnsari": "Mayada Al Ansari",
+        "jawadAlOmr": "Jawad Al Omr"
+      }
     }
   },
   "signIn": {
     "pageHeader": {
-      "title": "Focus where it matters,",
+      "title": "Welcome back",
       "titleHighlight": "Patients.",
-      "subtitle": "Sign in to continue"
+      "subtitle": "Sign in to continue."
     },
     "formContent": {
       "emailLabel": "Email",
@@ -71,9 +226,9 @@
   },
   "signUp": {
     "pageHeader": {
-      "title": "Focus where it matters,",
+      "title": "Welcome to our platform",
       "titleHighlight": "Patients.",
-      "subtitle": "Create your account"
+      "subtitle": "Create your account to continue."
     },
     "formContent": {
       "nameLabel": "Full Name",
@@ -122,7 +277,8 @@
     "profileCard": {
       "signedInLabel": "Signed in as",
       "emailLabel": "Email",
-      "phoneLabel": "Phone"
+      "phoneLabel": "Phone",
+      "noClinics": "No clinics"
     },
     "form": {
       "label": "Clinic name",
@@ -135,12 +291,20 @@
       "clinicNameMax": "Clinic name must be at most 50 characters"
     }
   },
+  "selectClinic": {
+    "pageHeader": {
+      "title": "Select Your Clinic",
+      "subtitle": "Choose the clinic you want to work with"
+    },
+    "continueButton": "Continue"
+  },
   "switchClinic": {
     "modal": {
       "title": "Select Clinic",
       "subtitle": "Choose the clinic you want to work with",
       "switchButton": "Switch Clinic",
-      "currentLabel": "Current"
+      "currentLabel": "Current",
+      "noAddress": "No address"
     }
   },
   "patients": {
@@ -214,15 +378,36 @@
     "noCountriesFound": "No countries found",
     "phonePlaceholder": "Phone number"
   },
+  "bigCalendar": {
+    "events": "events",
+    "allUsers": "All",
+    "weekDays": {
+      "sun": "Sun",
+      "mon": "Mon",
+      "tue": "Tue",
+      "wed": "Wed",
+      "thu": "Thu",
+      "fri": "Fri",
+      "sat": "Sat"
+    },
+    "weekViewNotAvailable": "Weekly view is not available on smaller devices.",
+    "switchToOtherView": "Please switch to daily or monthly view.",
+    "happeningNow": "Happening now",
+    "noCurrentEvents": "No appointments or consultations at the moment",
+    "noEventsScheduled": "No events scheduled for the selected month",
+    "fullScreen": {
+      "escapeHint": "to exit full screen"
+    }
+  },
   "patientDetail": {
     "breadcrumb": "Patient details",
     "tabs": {
       "patientInformation": "Patient Information",
       "appointmentHistory": "Appointment History",
-      "nextTreatment": "Next Treatment",
       "medicalRecord": "Medical Record"
     },
     "createAppointment": "Create Appointment",
+    "createTreatmentPlan": "Create Treatment Plan",
     "edit": "Edit",
     "noNotes": "No notes available",
     "editNotesDialog": {
@@ -273,6 +458,268 @@
         "other": "Other",
         "unknown": "Unknown"
       }
+    },
+    "appointmentHistory": {
+      "entriesLabel": "Displayed appointments",
+      "mock": {
+        "users": {
+          "ahmadHassan": "Dr. Ahmad Hassan",
+          "sarahAli": "Dr. Sarah Ali",
+          "omarKhaled": "Dr. Omar Khaled"
+        },
+        "events": {
+          "dentalCheckup": {
+            "title": "Dental checkup",
+            "description": "Routine dental exam and cleaning"
+          },
+          "rootCanal": {
+            "title": "Root canal treatment",
+            "description": "Root canal treatment - first session"
+          },
+          "teethWhitening": {
+            "title": "Teeth whitening",
+            "description": "Professional teeth whitening session"
+          },
+          "followUp": {
+            "title": "Follow-up consultation",
+            "description": "Post-treatment follow-up"
+          },
+          "bracesAdjustment": {
+            "title": "Braces adjustment",
+            "description": "Adjustment and check-up"
+          },
+          "implantConsultation": {
+            "title": "Dental implant consultation",
+            "description": "Initial dental implant consultation"
+          },
+          "multiDayTreatment": {
+            "title": "Multi-day treatment",
+            "description": "Treatment spanning multiple days"
+          },
+          "emergencyCare": {
+            "title": "Emergency dental care",
+            "description": "Treatment for an urgent dental issue"
+          }
+        }
+      }
     }
+  },
+  "sidebar": {
+    "brandName": "My Smart Clinic",
+    "globalSearch": {
+      "placeholder": "Search anything quickly",
+      "ariaLabel": "Open command palette"
+    },
+    "upgradeReminder": {
+      "title": "Trial version",
+      "daysLeft": "You have {{days}} days left.",
+      "prompt": "Upgrade to continue",
+      "choosePlan": "Choose a plan"
+    },
+    "nextAppointment": {
+      "label": "until the next appointment",
+      "tooltip": "{{time}} until the next appointment"
+    }
+  },
+  "countries": {
+    "PS": "Palestine",
+    "SA": "Saudi Arabia",
+    "AE": "United Arab Emirates",
+    "EG": "Egypt",
+    "JO": "Jordan",
+    "KW": "Kuwait",
+    "BH": "Bahrain",
+    "QA": "Qatar",
+    "OM": "Oman",
+    "YE": "Yemen",
+    "IQ": "Iraq",
+    "SY": "Syria",
+    "LB": "Lebanon",
+    "LY": "Libya",
+    "TN": "Tunisia",
+    "DZ": "Algeria",
+    "MA": "Morocco",
+    "SD": "Sudan",
+    "SO": "Somalia",
+    "MR": "Mauritania",
+    "DJ": "Djibouti",
+    "KM": "Comoros",
+    "AF": "Afghanistan",
+    "AL": "Albania",
+    "AD": "Andorra",
+    "AO": "Angola",
+    "AG": "Antigua and Barbuda",
+    "AR": "Argentina",
+    "AM": "Armenia",
+    "AU": "Australia",
+    "AT": "Austria",
+    "AZ": "Azerbaijan",
+    "BS": "Bahamas",
+    "BD": "Bangladesh",
+    "BB": "Barbados",
+    "BY": "Belarus",
+    "BE": "Belgium",
+    "BZ": "Belize",
+    "BJ": "Benin",
+    "BT": "Bhutan",
+    "BO": "Bolivia",
+    "BA": "Bosnia and Herzegovina",
+    "BW": "Botswana",
+    "BR": "Brazil",
+    "BN": "Brunei",
+    "BG": "Bulgaria",
+    "BF": "Burkina Faso",
+    "BI": "Burundi",
+    "KH": "Cambodia",
+    "CM": "Cameroon",
+    "CA": "Canada",
+    "CV": "Cape Verde",
+    "CF": "Central African Republic",
+    "TD": "Chad",
+    "CL": "Chile",
+    "CN": "China",
+    "CO": "Colombia",
+    "CG": "Congo",
+    "CD": "Congo (DRC)",
+    "CR": "Costa Rica",
+    "CI": "Côte d'Ivoire",
+    "HR": "Croatia",
+    "CU": "Cuba",
+    "CY": "Cyprus",
+    "CZ": "Czech Republic",
+    "DK": "Denmark",
+    "DM": "Dominica",
+    "DO": "Dominican Republic",
+    "EC": "Ecuador",
+    "SV": "El Salvador",
+    "GQ": "Equatorial Guinea",
+    "ER": "Eritrea",
+    "EE": "Estonia",
+    "SZ": "Eswatini",
+    "ET": "Ethiopia",
+    "FJ": "Fiji",
+    "FI": "Finland",
+    "FR": "France",
+    "GA": "Gabon",
+    "GM": "Gambia",
+    "GE": "Georgia",
+    "DE": "Germany",
+    "GH": "Ghana",
+    "GR": "Greece",
+    "GD": "Grenada",
+    "GT": "Guatemala",
+    "GN": "Guinea",
+    "GW": "Guinea-Bissau",
+    "GY": "Guyana",
+    "HT": "Haiti",
+    "HN": "Honduras",
+    "HK": "Hong Kong",
+    "HU": "Hungary",
+    "IS": "Iceland",
+    "IN": "India",
+    "ID": "Indonesia",
+    "IR": "Iran",
+    "IE": "Ireland",
+    "IL": "Israel",
+    "IT": "Italy",
+    "JM": "Jamaica",
+    "JP": "Japan",
+    "KZ": "Kazakhstan",
+    "KE": "Kenya",
+    "KI": "Kiribati",
+    "KP": "North Korea",
+    "KR": "South Korea",
+    "XK": "Kosovo",
+    "KG": "Kyrgyzstan",
+    "LA": "Laos",
+    "LV": "Latvia",
+    "LS": "Lesotho",
+    "LR": "Liberia",
+    "LI": "Liechtenstein",
+    "LT": "Lithuania",
+    "LU": "Luxembourg",
+    "MO": "Macau",
+    "MG": "Madagascar",
+    "MW": "Malawi",
+    "MY": "Malaysia",
+    "MV": "Maldives",
+    "ML": "Mali",
+    "MT": "Malta",
+    "MH": "Marshall Islands",
+    "MX": "Mexico",
+    "FM": "Micronesia",
+    "MD": "Moldova",
+    "MC": "Monaco",
+    "MN": "Mongolia",
+    "ME": "Montenegro",
+    "MZ": "Mozambique",
+    "MM": "Myanmar",
+    "NA": "Namibia",
+    "NR": "Nauru",
+    "NP": "Nepal",
+    "NL": "Netherlands",
+    "NZ": "New Zealand",
+    "NI": "Nicaragua",
+    "NE": "Niger",
+    "NG": "Nigeria",
+    "MK": "North Macedonia",
+    "NO": "Norway",
+    "PK": "Pakistan",
+    "PW": "Palau",
+    "PA": "Panama",
+    "PG": "Papua New Guinea",
+    "PY": "Paraguay",
+    "PE": "Peru",
+    "PH": "Philippines",
+    "PL": "Poland",
+    "PT": "Portugal",
+    "PR": "Puerto Rico",
+    "RO": "Romania",
+    "RU": "Russia",
+    "RW": "Rwanda",
+    "KN": "Saint Kitts and Nevis",
+    "LC": "Saint Lucia",
+    "VC": "Saint Vincent and the Grenadines",
+    "WS": "Samoa",
+    "SM": "San Marino",
+    "ST": "São Tomé and Príncipe",
+    "SN": "Senegal",
+    "RS": "Serbia",
+    "SC": "Seychelles",
+    "SL": "Sierra Leone",
+    "SG": "Singapore",
+    "SK": "Slovakia",
+    "SI": "Slovenia",
+    "SB": "Solomon Islands",
+    "ZA": "South Africa",
+    "SS": "South Sudan",
+    "ES": "Spain",
+    "LK": "Sri Lanka",
+    "SR": "Suriname",
+    "SE": "Sweden",
+    "CH": "Switzerland",
+    "TW": "Taiwan",
+    "TJ": "Tajikistan",
+    "TZ": "Tanzania",
+    "TH": "Thailand",
+    "TL": "Timor-Leste",
+    "TG": "Togo",
+    "TO": "Tonga",
+    "TT": "Trinidad and Tobago",
+    "TR": "Turkey",
+    "TM": "Turkmenistan",
+    "TV": "Tuvalu",
+    "UG": "Uganda",
+    "UA": "Ukraine",
+    "GB": "United Kingdom",
+    "US": "United States",
+    "UY": "Uruguay",
+    "UZ": "Uzbekistan",
+    "VU": "Vanuatu",
+    "VA": "Vatican City",
+    "VE": "Venezuela",
+    "VN": "Vietnam",
+    "ZM": "Zambia",
+    "ZW": "Zimbabwe"
   }
 }

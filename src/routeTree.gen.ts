@@ -14,6 +14,7 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthSignUpRouteImport } from './routes/_auth/sign-up'
 import { Route as AuthSignInRouteImport } from './routes/_auth/sign-in'
+import { Route as AuthSelectClinicRouteImport } from './routes/_auth/select-clinic'
 import { Route as AuthEnterPinRouteImport } from './routes/_auth/enter-pin'
 import { Route as AuthCreateClinicRouteImport } from './routes/_auth/create-clinic'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
@@ -45,6 +46,11 @@ const AuthSignUpRoute = AuthSignUpRouteImport.update({
 const AuthSignInRoute = AuthSignInRouteImport.update({
   id: '/sign-in',
   path: '/sign-in',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthSelectClinicRoute = AuthSelectClinicRouteImport.update({
+  id: '/select-clinic',
+  path: '/select-clinic',
   getParentRoute: () => AuthRoute,
 } as any)
 const AuthEnterPinRoute = AuthEnterPinRouteImport.update({
@@ -103,6 +109,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof AppSettingsRoute
   '/create-clinic': typeof AuthCreateClinicRoute
   '/enter-pin': typeof AuthEnterPinRoute
+  '/select-clinic': typeof AuthSelectClinicRoute
   '/sign-in': typeof AuthSignInRoute
   '/sign-up': typeof AuthSignUpRoute
   '/patients/$patientId': typeof AppPatientsPatientIdRoute
@@ -117,6 +124,7 @@ export interface FileRoutesByTo {
   '/settings': typeof AppSettingsRoute
   '/create-clinic': typeof AuthCreateClinicRoute
   '/enter-pin': typeof AuthEnterPinRoute
+  '/select-clinic': typeof AuthSelectClinicRoute
   '/sign-in': typeof AuthSignInRoute
   '/sign-up': typeof AuthSignUpRoute
   '/patients/$patientId': typeof AppPatientsPatientIdRoute
@@ -134,6 +142,7 @@ export interface FileRoutesById {
   '/_app/settings': typeof AppSettingsRoute
   '/_auth/create-clinic': typeof AuthCreateClinicRoute
   '/_auth/enter-pin': typeof AuthEnterPinRoute
+  '/_auth/select-clinic': typeof AuthSelectClinicRoute
   '/_auth/sign-in': typeof AuthSignInRoute
   '/_auth/sign-up': typeof AuthSignUpRoute
   '/_app/patients_/$patientId': typeof AppPatientsPatientIdRoute
@@ -150,6 +159,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/create-clinic'
     | '/enter-pin'
+    | '/select-clinic'
     | '/sign-in'
     | '/sign-up'
     | '/patients/$patientId'
@@ -164,6 +174,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/create-clinic'
     | '/enter-pin'
+    | '/select-clinic'
     | '/sign-in'
     | '/sign-up'
     | '/patients/$patientId'
@@ -180,6 +191,7 @@ export interface FileRouteTypes {
     | '/_app/settings'
     | '/_auth/create-clinic'
     | '/_auth/enter-pin'
+    | '/_auth/select-clinic'
     | '/_auth/sign-in'
     | '/_auth/sign-up'
     | '/_app/patients_/$patientId'
@@ -226,6 +238,13 @@ declare module '@tanstack/react-router' {
       path: '/sign-in'
       fullPath: '/sign-in'
       preLoaderRoute: typeof AuthSignInRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/select-clinic': {
+      id: '/_auth/select-clinic'
+      path: '/select-clinic'
+      fullPath: '/select-clinic'
+      preLoaderRoute: typeof AuthSelectClinicRouteImport
       parentRoute: typeof AuthRoute
     }
     '/_auth/enter-pin': {
@@ -319,6 +338,7 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 interface AuthRouteChildren {
   AuthCreateClinicRoute: typeof AuthCreateClinicRoute
   AuthEnterPinRoute: typeof AuthEnterPinRoute
+  AuthSelectClinicRoute: typeof AuthSelectClinicRoute
   AuthSignInRoute: typeof AuthSignInRoute
   AuthSignUpRoute: typeof AuthSignUpRoute
 }
@@ -326,6 +346,7 @@ interface AuthRouteChildren {
 const AuthRouteChildren: AuthRouteChildren = {
   AuthCreateClinicRoute: AuthCreateClinicRoute,
   AuthEnterPinRoute: AuthEnterPinRoute,
+  AuthSelectClinicRoute: AuthSelectClinicRoute,
   AuthSignInRoute: AuthSignInRoute,
   AuthSignUpRoute: AuthSignUpRoute,
 }

@@ -1,4 +1,5 @@
 import { TrendingUp } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import {
   Label,
   type LabelProps,
@@ -38,6 +39,7 @@ type CustomerBreakdownChartComponentProps = {
 };
 
 export function CustomerBreakdownSection() {
+  const { t } = useTranslation();
   const customerBreakdown = useCustomerBreakdown();
   const chartProps = { customerBreakdown };
 
@@ -46,10 +48,10 @@ export function CustomerBreakdownSection() {
       <CardHeader className="gap-1 pb-0">
         <CardTitle className="flex flex-col gap-y-0.5">
           <p className="text-text-primary text-base font-semibold">
-            انواع العملاء
+            {t('dashboard.customerBreakdown.title')}
           </p>
           <p className="text-text-tertiary text-sm">
-            توزيع العملاء بحسب حالة الخطة العلاجية
+            {t('dashboard.customerBreakdown.subtitle')}
           </p>
         </CardTitle>
       </CardHeader>
@@ -79,16 +81,17 @@ export function CustomerBreakdownSection() {
       </CardContent>
       <CardFooter className="flex flex-col items-start gap-1 text-[13px] text-text-tertiary">
         <div className="flex items-center gap-1 text-text-primary text-sm font-medium">
-          <span>نمو بمقدار ٤٫٢٪ عن الأسبوع الماضي</span>
+          <span>{t('dashboard.customerBreakdown.growth')}</span>
           <TrendingUp className="size-4 text-success" />
         </div>
-        <p>يعتمد على المواعيد والمرضى المسجلين اليوم في العيادة</p>
+        <p>{t('dashboard.customerBreakdown.footer')}</p>
       </CardFooter>
     </Card>
   );
 }
 
 function CustomerBreakdownChart(props: CustomerBreakdownChartComponentProps) {
+  const { t } = useTranslation();
   const chartProps = props.props;
   const breakdown = chartProps.customerBreakdown;
   const data = [...breakdown.chartData];
@@ -117,7 +120,7 @@ function CustomerBreakdownChart(props: CustomerBreakdownChartComponentProps) {
           {totalLabel}
         </tspan>
         <tspan x={cx} y={cy + 14} className="fill-text-secondary text-xs">
-          اجمالي العملاء
+          {t('dashboard.customerBreakdown.totalLabel')}
         </tspan>
       </text>
     );

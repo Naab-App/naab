@@ -1,6 +1,7 @@
 import * as React from 'react';
 
 import { FunnelSimpleIcon, MagnifyingGlassIcon } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -27,6 +28,7 @@ interface AllCustomersTableFiltersComponentProps {
 export function AllCustomersTableFilters(
   props: AllCustomersTableFiltersComponentProps
 ) {
+  const { t } = useTranslation();
   const filtersProps = props.props;
   const table = filtersProps.allCustomersTable;
 
@@ -50,15 +52,19 @@ export function AllCustomersTableFilters(
               weight="regular"
             />
           }
-          placeholder="ابحث بالاسم، الهاتف أو البريد الإلكتروني"
+          placeholder={t('dashboard.allCustomers.filters.searchPlaceholder')}
           className="flex-1 min-w-64 max-w-xl"
         />
         <Select value={table.statusFilter} onValueChange={handleStatusChange}>
           <SelectTrigger className="min-w-45">
-            <SelectValue placeholder="كل الحالات" />
+            <SelectValue
+              placeholder={t('dashboard.allCustomers.filters.statusPlaceholder')}
+            />
           </SelectTrigger>
           <SelectContent align="end" className="w-full">
-            <SelectItem value="all">جميع الحالات</SelectItem>
+            <SelectItem value="all">
+              {t('dashboard.allCustomers.filters.allStatuses')}
+            </SelectItem>
             {Object.entries(table.statusMeta).map(([value, meta]) => (
               <SelectItem key={value} value={value} className="w-full">
                 <p>{meta.label}</p>
@@ -75,7 +81,7 @@ export function AllCustomersTableFilters(
         disabled={!table.filtersAreActive}
         onClick={table.handleResetFilters}
       >
-        مسح الفلاتر
+        {t('dashboard.allCustomers.filters.reset')}
       </Button>
     </div>
   );

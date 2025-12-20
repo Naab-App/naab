@@ -8,3 +8,37 @@
 @import './styles/utils.css';
 
 @custom-variant dark (&:is(.dark *));
+
+:root {
+
+  --destructive-foreground: var(--color-red-700);
+}
+
+.dark {
+
+  --destructive-foreground: var(--color-red-400);
+}
+
+@theme inline {
+
+  --color-destructive-foreground: var(--destructive-foreground);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+@layer utilities {
+  .bg-calendar-disabled-hour {
+    background-image: repeating-linear-gradient(
+      -60deg,
+      var(--border-default) 0 0.5px,
+      transparent 0.5px 8px
+    );
+  }
+}

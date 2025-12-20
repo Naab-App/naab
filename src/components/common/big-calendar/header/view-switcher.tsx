@@ -1,0 +1,59 @@
+import type { CalendarView } from '@/@types/common/big-calendar';
+import { ColumnsIcon, ListIcon, SquaresFourIcon } from '@phosphor-icons/react';
+
+import { useCalendarContext } from '../calendar-context';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/utils/common';
+
+const VIEW_ICONS: Record<CalendarView, React.ElementType> = {
+  day: ListIcon,
+  week: ColumnsIcon,
+  month: SquaresFourIcon
+};
+
+const VIEW_ORDER: CalendarView[] = ['day', 'week', 'month'];
+
+export function ViewSwitcher() {
+  const calendar = useCalendarContext();
+
+  return (
+    <div className="inline-flex first:rounded-e-none last:rounded-s-none [&:not(:first-child):not(:last-child)]:rounded-none">
+      {VIEW_ORDER.map((viewOption, index) => {
+        const isFirst = index === 0;
+        const isLast = index === VIEW_ORDER.length - 1;
+
+        let roundedClass = '';
+        if (isFirst) roundedClass = 'rounded-e-none';
+        else if (isLast) roundedClass = '-ms-px rounded-s-none';
+        else roundedClass = '-ms-px rounded-none';
+
+        const Icon = VIEW_ICONS[viewOption];
+        const isSelected = viewOption === calendar.view;
+
+        return (
+          <Button
+            key={viewOption}
+            aria-label={`View by ${viewOption}`}
+            size="equal"
+            variant="outline"
+            className={cn(
+              roundedClass,
+              'duration-100',
+              isSelected &&
+                'bg-primary/10 hover:bg-primary/13 z-10 border-primary/20'
+            )}
+            onClick={() => calendar.setView(viewOption)}
+          >
+            <Icon
+              weight="regular"
+              className={cn(
+                'size-5',
+                isSelected ? 'text-secondary-foreground' : 'text-text-secondary'
+              )}
+            />
+          </Button>
+        );
+      })}
+    </div>
+  );
+}

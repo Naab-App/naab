@@ -9,7 +9,7 @@ import LoadingSpinner, {
 import { cn } from '@/utils/common';
 
 const buttonVariants = cva(
-  'flex full-center gap-x-2 group rounded-lg outline-none focus-visible:ring-0.4 cursor-pointer transition-all border border-transparent duration-300',
+  'relative flex full-center gap-x-2 group rounded-lg outline-none focus-visible:ring-0.4 cursor-pointer transition-all border border-transparent duration-300',
   {
     variants: {
       variant: {
@@ -101,6 +101,9 @@ function Button({
     return icon;
   };
 
+  const { className: loadingClassName, ...restLoadingProps } =
+    loadingProps ?? {};
+
   return (
     <button
       data-slot="button"
@@ -117,18 +120,21 @@ function Button({
     >
       {prefixIcon && renderIcon(prefixIcon, prefixIconProps)}
       {children}
-      <LoadingSpinner
-        className={cn(
-          'duration-300 transition-[opacity,margin-left]',
-          loading ? 'opacity-100' : 'opacity-0',
-          suffixIcon && 'duration-0',
-          loading && !suffixIcon ? 'ml-0' : '-ml-7'
-        )}
-        size="xxs"
-        removePadding
-        {...loadingProps}
-      />
       {suffixIcon && renderIcon(suffixIcon, suffixIconProps)}
+      <span
+        aria-hidden="true"
+        className={cn(
+          'absolute inset-0 flex items-center justify-center rounded-[inherit] bg-black/40 transition-opacity duration-200',
+          loading ? 'opacity-100' : 'opacity-0'
+        )}
+      >
+        <LoadingSpinner
+          className={cn('pointer-events-none', loadingClassName)}
+          size="xxs"
+          removePadding
+          {...restLoadingProps}
+        />
+      </span>
     </button>
   );
 }

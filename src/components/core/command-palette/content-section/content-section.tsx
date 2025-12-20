@@ -8,14 +8,25 @@ interface ContentSectionProps {
   commandPalette: CommandPaletteHook;
 }
 
+function getItemLabel(itemId: string, labelKey: string, t: (key: string) => string): string {
+  if (itemId.startsWith('patient.')) {
+    return labelKey;
+  }
+  return t(labelKey);
+}
+
 export function ContentSection(props: ContentSectionProps) {
   const translation = useTranslation();
+
+  const emptyMessage = props.commandPalette.isFetching
+    ? translation.t('commandPalette.loading')
+    : translation.t('commandPalette.empty');
 
   return (
     <Command.List className="h-full overflow-y-auto hide-scrollbar py-2 px-3">
       {!props.commandPalette.hasResults && (
         <Command.Empty className="py-14 text-center text-sm text-text-tertiary">
-          {translation.t('commandPalette.empty')}
+          {emptyMessage}
         </Command.Empty>
       )}
       {props.commandPalette.groups.map((group) => (
@@ -32,7 +43,7 @@ export function ContentSection(props: ContentSectionProps) {
             <ItemRow
               key={item.id}
               item={item}
-              label={translation.t(item.labelKey as never)}
+              label={getItemLabel(item.id, item.labelKey, (key) => translation.t(key as never))}
               onSelect={() => props.commandPalette.onSelectItem(item)}
             />
           ))}

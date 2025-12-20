@@ -1,5 +1,5 @@
 import { authKeys, getSessionFn } from '@/api/auth';
-import { clinicsKeys, getClinicsFn } from '@/api/clinics';
+import { clinicsKeys, getActiveClinicFn, getClinicsFn } from '@/api/clinics';
 import type { QueryClient } from '@tanstack/react-query';
 import {
   Outlet,
@@ -83,7 +83,10 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
       });
     }
 
-    if (targetRoute.routeId !== '/_auth/create-clinic') {
+    const isCreateClinicRoute = targetRoute.routeId === '/_auth/create-clinic';
+    const isSelectClinicRoute = targetRoute.routeId === '/_auth/select-clinic';
+
+    if (!isCreateClinicRoute && !isSelectClinicRoute) {
       let clinicsData;
       try {
         clinicsData = await queryClient.fetchQuery({
@@ -99,6 +102,25 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 
       if (clinicsData && clinicsData.length === 0) {
         throw redirect({ to: '/create-clinic', replace: true });
+      }
+
+      if (clinicsData && clinicsData.length > 0) {
+        let activeClinic;
+        try {
+          activeClinic = await queryClient.fetchQuery({
+            queryKey: clinicsKeys.active,
+            queryFn: getActiveClinicFn,
+            staleTime: Infinity,
+            gcTime: 1000 * 60 * 30,
+            retry: false
+          });
+        } catch {
+          activeClinic = null;
+        }
+
+        if (!activeClinic) {
+          throw redirect({ to: '/select-clinic', replace: true });
+        }
       }
     }
   },

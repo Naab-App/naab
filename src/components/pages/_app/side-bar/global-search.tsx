@@ -1,4 +1,5 @@
 import { MagnifyingGlassIcon } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
 
 import { Input } from '@/components/ui/input';
 import { Kbd, KbdGroup } from '@/components/ui/kbd';
@@ -11,6 +12,7 @@ interface GlobalSearchProps {
 }
 
 export function GlobalSearch(props: GlobalSearchProps) {
+  const { t } = useTranslation();
   const openCommandPalette = useCommandPaletteStore((state) => state.open);
 
   return (
@@ -20,9 +22,10 @@ export function GlobalSearch(props: GlobalSearchProps) {
         'text-sm justify-start transition-all duration-300 cursor-pointer',
         props.sidebar.isOpen ? 'gap-x-1.5' : 'gap-x-2'
       )}
-      placeholder="ابحث عن أي شيء بسرعة"
+      placeholder={t('sidebar.globalSearch.placeholder')}
       aria-keyshortcuts="Ctrl+K"
-      aria-label="فتح لوحة الأوامر"
+      aria-label={t('sidebar.globalSearch.ariaLabel')}
+      aria-labelledby="global-search-label"
       readOnly
       onClick={openCommandPalette}
       prefixIcon={<MagnifyingGlassIcon className="size-4" weight="regular" />}
@@ -37,6 +40,7 @@ export function GlobalSearch(props: GlobalSearchProps) {
           <Kbd>K</Kbd>
         </KbdGroup>
       }
+      id="global-search-label"
     />
   );
 }

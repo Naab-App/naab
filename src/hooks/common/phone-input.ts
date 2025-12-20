@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { useVirtualizer } from '@tanstack/react-virtual';
 
@@ -15,6 +16,7 @@ interface UsePhoneInputOptions {
 }
 
 export function usePhoneInput(options: UsePhoneInputOptions = {}) {
+  const { t, i18n } = useTranslation();
   const [isOpen, setIsOpen] = React.useState(false);
   const [searchQuery, setSearchQuery] = React.useState('');
   const [selectedCountry, setSelectedCountry] = React.useState<Country>(() => {
@@ -30,6 +32,12 @@ export function usePhoneInput(options: UsePhoneInputOptions = {}) {
 
   const searchInputRef = React.useRef<HTMLInputElement>(null);
 
+  const getCountryLabel = React.useCallback(
+    (country: Country, lng?: string) =>
+      t(`countries.${country.code}` as never, { lng }),
+    [t]
+  );
+
   const filteredCountries = React.useMemo(() => {
     if (!searchQuery.trim()) {
       return COUNTRIES;
@@ -37,13 +45,23 @@ export function usePhoneInput(options: UsePhoneInputOptions = {}) {
 
     const query = searchQuery.toLowerCase().trim();
     return COUNTRIES.filter((country) => {
-      const matchesName = country.name.toLowerCase().includes(query);
-      const matchesArabicName = country.nameAr.includes(query);
+      const localizedName = getCountryLabel(country);
+      const englishName = getCountryLabel(country, 'en');
+      const arabicName = getCountryLabel(country, 'ar');
+      const matchesName = localizedName.toLowerCase().includes(query);
+      const matchesEnglishName = englishName.toLowerCase().includes(query);
+      const matchesArabicName = arabicName.includes(query);
       const matchesDialCode = country.dialCode.includes(query);
       const matchesCode = country.code.toLowerCase().includes(query);
-      return matchesName || matchesArabicName || matchesDialCode || matchesCode;
+      return (
+        matchesName ||
+        matchesEnglishName ||
+        matchesArabicName ||
+        matchesDialCode ||
+        matchesCode
+      );
     });
-  }, [searchQuery]);
+  }, [getCountryLabel, i18n.language, searchQuery]);
 
   const virtualizer = useVirtualizer({
     count: filteredCountries.length,
@@ -155,7 +173,7 @@ export function usePhoneInput(options: UsePhoneInputOptions = {}) {
     handlePhoneNumberChange,
     handleOpenChange,
     highlightedIndex,
-    handleKeyDown
+    handleKeyDown,
+    getCountryLabel
   };
 }
-

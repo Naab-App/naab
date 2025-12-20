@@ -1,4 +1,5 @@
 import { BuildingOfficeIcon, CaretUpDownIcon } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
 
 import { SwitchClinicModal } from './switch-clinic-modal';
 import type { SidebarHook } from '@/hooks/pages/_app';
@@ -10,6 +11,7 @@ interface ClinicSwitcherProps {
 }
 
 export function ClinicSwitcher(props: ClinicSwitcherProps) {
+  const { t } = useTranslation();
   const switchClinicModal = useSwitchClinicModal();
 
   return (
@@ -38,7 +40,9 @@ export function ClinicSwitcher(props: ClinicSwitcherProps) {
             <p className="text-sm">
               {switchClinicModal.activeClinic?.name ?? '...'}
             </p>
-            <p className="text-xs text-text-tertiary">لا يوجد عنوان</p>
+            <p className="text-xs text-text-tertiary">
+              {t('switchClinic.modal.noAddress')}
+            </p>
           </div>
         </div>
         <div

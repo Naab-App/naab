@@ -19,7 +19,9 @@ export interface TabPatientInformationItem {
   badgeVariant?: BadgeVariant;
 }
 
-export type TabPatientInformationHook = ReturnType<typeof useTabPatientInformation>;
+export type TabPatientInformationHook = ReturnType<
+  typeof useTabPatientInformation
+>;
 
 interface TabPatientInformationOptions {
   patientDetail: PatientDetailHook;
@@ -48,7 +50,9 @@ function formatDateTimeSafe(locale: string, value: string) {
   }).format(date);
 }
 
-export function useTabPatientInformation(options: TabPatientInformationOptions) {
+export function useTabPatientInformation(
+  options: TabPatientInformationOptions
+) {
   const { t, i18n } = useTranslation();
   const patient = options.patientDetail.patient;
   const notAvailable = t('patientDetail.patientInformation.notAvailable');
@@ -72,14 +76,20 @@ export function useTabPatientInformation(options: TabPatientInformationOptions) 
     if (!value) {
       return { value: notAvailable, isPlaceholder: true };
     }
-    return { value: formatDateSafe(i18n.language, value), isPlaceholder: false };
+    return {
+      value: formatDateSafe(i18n.language, value),
+      isPlaceholder: false
+    };
   };
 
   const getDateTimeValue = (value: string | null | undefined) => {
     if (!value) {
       return { value: notAvailable, isPlaceholder: true };
     }
-    return { value: formatDateTimeSafe(i18n.language, value), isPlaceholder: false };
+    return {
+      value: formatDateTimeSafe(i18n.language, value),
+      isPlaceholder: false
+    };
   };
 
   const getGenderLabel = (value: string | null | undefined) => {
@@ -89,7 +99,9 @@ export function useTabPatientInformation(options: TabPatientInformationOptions) 
     return t(`patientDetail.patientInformation.gender.${value}`);
   };
 
-  const getGenderBadgeVariant = (value: string | null | undefined): BadgeVariant => {
+  const getGenderBadgeVariant = (
+    value: string | null | undefined
+  ): BadgeVariant => {
     if (value === 'male') {
       return 'default';
     }
@@ -104,19 +116,6 @@ export function useTabPatientInformation(options: TabPatientInformationOptions) 
 
   const personalItems: TabPatientInformationItem[] = patient
     ? [
-        {
-          label: t('patientDetail.patientInformation.fields.patientId'),
-          value: getTextValue(patient.customId ?? options.patientDetail.patientId).value,
-          isPlaceholder: getTextValue(patient.customId ?? options.patientDetail.patientId)
-            .isPlaceholder,
-          isMonospace: true
-        },
-        {
-          label: t('patientDetail.patientInformation.fields.recordId'),
-          value: getTextValue(patient.id).value,
-          isPlaceholder: getTextValue(patient.id).isPlaceholder,
-          isMonospace: true
-        },
         {
           label: t('patientDetail.patientInformation.fields.firstName'),
           value: getTextValue(patient.firstName).value,
@@ -135,7 +134,7 @@ export function useTabPatientInformation(options: TabPatientInformationOptions) 
         {
           label: t('patientDetail.patientInformation.fields.gender'),
           value: getGenderLabel(patient.gender),
-          badgeVariant: getGenderBadgeVariant(patient.gender)
+          isPlaceholder: !patient.gender
         },
         {
           label: t('patientDetail.patientInformation.fields.dateOfBirth'),
@@ -200,25 +199,6 @@ export function useTabPatientInformation(options: TabPatientInformationOptions) 
   const systemItems: TabPatientInformationItem[] = patient
     ? [
         {
-          label: t('patientDetail.patientInformation.fields.photoUrl'),
-          value: getTextValue(patient.avatar).value,
-          isPlaceholder: getTextValue(patient.avatar).isPlaceholder,
-          href: patient.avatar ?? undefined,
-          isMonospace: true
-        },
-        {
-          label: t('patientDetail.patientInformation.fields.primaryDentistId'),
-          value: getTextValue(patient.primaryDentistId).value,
-          isPlaceholder: getTextValue(patient.primaryDentistId).isPlaceholder,
-          isMonospace: true
-        },
-        {
-          label: t('patientDetail.patientInformation.fields.organizationId'),
-          value: getTextValue(patient.organizationId).value,
-          isPlaceholder: getTextValue(patient.organizationId).isPlaceholder,
-          isMonospace: true
-        },
-        {
           label: t('patientDetail.patientInformation.fields.createdAt'),
           value: getDateTimeValue(patient.createdAt).value,
           isPlaceholder: getDateTimeValue(patient.createdAt).isPlaceholder,
@@ -233,7 +213,9 @@ export function useTabPatientInformation(options: TabPatientInformationOptions) 
       ]
     : [];
 
-  const notesValue = patient?.notes?.trim() ? patient.notes : t('patientDetail.noNotes');
+  const notesValue = patient?.notes?.trim()
+    ? patient.notes
+    : t('patientDetail.noNotes');
 
   return {
     patient,
@@ -261,5 +243,3 @@ export function useTabPatientInformation(options: TabPatientInformationOptions) 
     }
   };
 }
-
-

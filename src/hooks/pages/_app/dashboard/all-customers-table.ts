@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 const ROWS_PER_PAGE_OPTIONS = [5, 8, 10, 15];
 
@@ -14,130 +15,134 @@ interface Patient {
   status: PatientStatus;
 }
 
+interface PatientSeed extends Omit<Patient, 'name'> {
+  nameKey: string;
+}
+
 const PATIENT_STATUS_META: Record<
   PatientStatus,
-  { label: string; badge: string }
+  { labelKey: string; badge: string }
 > = {
   active: {
-    label: 'خطة علاجية نشطة',
+    labelKey: 'dashboard.allCustomers.status.active',
     badge: 'bg-[var(--success-bg)] text-[var(--success)]'
   },
   followUp: {
-    label: 'ينتظر جلسة متابعة',
+    labelKey: 'dashboard.allCustomers.status.followUp',
     badge: 'bg-secondary text-secondary-foreground'
   },
   completed: {
-    label: 'أنهى الخطة العلاجية',
+    labelKey: 'dashboard.allCustomers.status.completed',
     badge: 'bg-background-muted text-text-primary'
   },
   inactive: {
-    label: 'غير نشط حالياً',
+    labelKey: 'dashboard.allCustomers.status.inactive',
     badge: 'bg-[var(--error-bg)] text-[var(--error)]'
   }
 };
 
-const PATIENTS: Patient[] = [
+const PATIENTS: PatientSeed[] = [
   {
     id: 'CL-1023',
-    name: 'أحمد الراشد',
+    nameKey: 'dashboard.allCustomers.sampleNames.ahmadAlRashid',
     email: 'ahmad.alrashid@clinic.com',
     phone: '+966 55 123 4567',
     status: 'active'
   },
   {
     id: 'CL-1034',
-    name: 'سارة المطيري',
+    nameKey: 'dashboard.allCustomers.sampleNames.sarahAlMutairi',
     email: 'sarah.mutairi@clinic.com',
     phone: '+966 50 221 9483',
     status: 'followUp'
   },
   {
     id: 'CL-1042',
-    name: 'ليان العنزي',
+    nameKey: 'dashboard.allCustomers.sampleNames.lianAlEnezi',
     email: 'lian.enezi@clinic.com',
     phone: '+966 53 877 1350',
     status: 'completed'
   },
   {
     id: 'CL-1058',
-    name: 'يوسف العبدالله',
+    nameKey: 'dashboard.allCustomers.sampleNames.yousefAlAbdullah',
     email: 'yousef.abdullah@clinic.com',
     phone: '+966 59 883 0945',
     status: 'active'
   },
   {
     id: 'CL-1089',
-    name: 'هند الشمري',
+    nameKey: 'dashboard.allCustomers.sampleNames.hindAlShammari',
     email: 'hind.alshammari@clinic.com',
     phone: '+966 52 774 6601',
     status: 'inactive'
   },
   {
     id: 'CL-1101',
-    name: 'مازن السبيعي',
+    nameKey: 'dashboard.allCustomers.sampleNames.mazenAlSubaie',
     email: 'mazen.alsubaie@clinic.com',
     phone: '+966 53 203 4410',
     status: 'followUp'
   },
   {
     id: 'CL-1110',
-    name: 'ريما الدوسري',
+    nameKey: 'dashboard.allCustomers.sampleNames.reemaAlDosari',
     email: 'reema.aldosari@clinic.com',
     phone: '+966 54 112 3045',
     status: 'completed'
   },
   {
     id: 'CL-1132',
-    name: 'نوف الزهراني',
+    nameKey: 'dashboard.allCustomers.sampleNames.noufAlZahrani',
     email: 'nouf.alzahrani@clinic.com',
     phone: '+966 51 885 3008',
     status: 'active'
   },
   {
     id: 'CL-1188',
-    name: 'ريان التركي',
+    nameKey: 'dashboard.allCustomers.sampleNames.rayyanAlTurki',
     email: 'rayyan.alturki@clinic.com',
     phone: '+966 54 667 2940',
     status: 'followUp'
   },
   {
     id: 'CL-1203',
-    name: 'دانية الغامدي',
+    nameKey: 'dashboard.allCustomers.sampleNames.daniaAlGhamdi',
     email: 'dania.alghamdi@clinic.com',
     phone: '+966 58 992 3460',
     status: 'completed'
   },
   {
     id: 'CL-1214',
-    name: 'مشعل القحطاني',
+    nameKey: 'dashboard.allCustomers.sampleNames.meshaelAlQahtani',
     email: 'meshail.alqahtani@clinic.com',
     phone: '+966 55 304 8891',
     status: 'inactive'
   },
   {
     id: 'CL-1222',
-    name: 'لجين الحربي',
+    nameKey: 'dashboard.allCustomers.sampleNames.lujeinAlHarbi',
     email: 'lojein.alharbi@clinic.com',
     phone: '+966 56 743 9825',
     status: 'active'
   },
   {
     id: 'CL-1235',
-    name: 'طارق الحسن',
+    nameKey: 'dashboard.allCustomers.sampleNames.tariqAlHassan',
     email: 'tariq.alhassan@clinic.com',
     phone: '+966 55 735 4421',
     status: 'followUp'
   },
   {
     id: 'CL-1244',
-    name: 'ميادة الأنصاري',
+    nameKey: 'dashboard.allCustomers.sampleNames.mayadaAlAnsari',
     email: 'mayada.alansari@clinic.com',
     phone: '+966 55 120 0544',
     status: 'completed'
   },
   {
     id: 'CL-1250',
-    name: 'جواد العمر',
+    nameKey: 'dashboard.allCustomers.sampleNames.jawadAlOmr',
     email: 'jawad.alomr@clinic.com',
     phone: '+966 58 555 2033',
     status: 'active'
@@ -147,6 +152,7 @@ const PATIENTS: Patient[] = [
 export type AllCustomersTableHook = ReturnType<typeof useAllCustomersTable>;
 
 export function useAllCustomersTable() {
+  const { t, i18n } = useTranslation();
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<FilterStatus>('all');
   const [rowsPerPage, setRowsPerPage] = useState(8);
@@ -155,9 +161,30 @@ export function useAllCustomersTable() {
     () => new Set()
   );
 
+  const patients = useMemo<Patient[]>(
+    () =>
+      PATIENTS.map((patient) => ({
+        id: patient.id,
+        name: t(patient.nameKey as never),
+        email: patient.email,
+        phone: patient.phone,
+        status: patient.status
+      })),
+    [t, i18n.language]
+  );
+
+  const statusMeta = useMemo(() => {
+    return Object.fromEntries(
+      Object.entries(PATIENT_STATUS_META).map(([key, meta]) => [
+        key,
+        { label: t(meta.labelKey as never), badge: meta.badge }
+      ])
+    ) as Record<PatientStatus, { label: string; badge: string }>;
+  }, [t, i18n.language]);
+
   const filteredPatients = useMemo(() => {
     const normalizedQuery = searchTerm.trim().toLowerCase();
-    return PATIENTS.filter((patient) => {
+    return patients.filter((patient) => {
       const matchesStatus =
         statusFilter === 'all' || patient.status === statusFilter;
       if (!matchesStatus) {
@@ -170,7 +197,7 @@ export function useAllCustomersTable() {
         (field) => field.toLowerCase().includes(normalizedQuery)
       );
     });
-  }, [searchTerm, statusFilter]);
+  }, [patients, searchTerm, statusFilter]);
 
   const filteredPatientIds = useMemo(
     () => filteredPatients.map((patient) => patient.id),
@@ -264,7 +291,7 @@ export function useAllCustomersTable() {
 
   return {
     patients: paginatedPatients,
-    statusMeta: PATIENT_STATUS_META,
+    statusMeta,
     searchTerm,
     statusFilter,
     rowsPerPage,

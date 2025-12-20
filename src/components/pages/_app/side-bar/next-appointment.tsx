@@ -1,4 +1,5 @@
 import { ClockIcon, XIcon } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -13,7 +14,15 @@ interface NextAppointmentProps {
   sidebar: SidebarHook;
 }
 
+const TIME_LEFT = '30:00';
+
 export function NextAppointment(props: NextAppointmentProps) {
+  const { t } = useTranslation();
+  const label = t('sidebar.nextAppointment.label');
+  const tooltipLabel = t('sidebar.nextAppointment.tooltip', {
+    time: TIME_LEFT
+  });
+
   const card = (
     <div
       className={cn(
@@ -49,8 +58,8 @@ export function NextAppointment(props: NextAppointmentProps) {
             props.sidebar.isOpen ? 'opacity-100' : 'opacity-0'
           )}
         >
-          <span className="font-medium block mt-px">30:00&nbsp;</span>
-          متبقي للموعد القادم
+          <span className="font-medium block mt-px">{TIME_LEFT}&nbsp;</span>
+          {label}
         </p>
       </div>
       <Button
@@ -70,7 +79,7 @@ export function NextAppointment(props: NextAppointmentProps) {
     return (
       <Tooltip>
         <TooltipTrigger asChild>{card}</TooltipTrigger>
-        <TooltipContent side="left">30:00 متبقي للموعد القادم</TooltipContent>
+        <TooltipContent side="left">{tooltipLabel}</TooltipContent>
       </Tooltip>
     );
   }

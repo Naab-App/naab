@@ -52,6 +52,7 @@ interface PhoneInputProps extends PhoneInputVariantProps {
 
 interface CountryItemProps {
   country: Country;
+  label: string;
   isSelected: boolean;
   isHighlighted: boolean;
   onSelect: (country: Country) => void;
@@ -74,13 +75,13 @@ function CountryItem(props: CountryItemProps) {
       <div className="flex h-5 w-7 shrink-0 items-center justify-center border border-border-default bg-background-muted rounded-md overflow-hidden">
         <img
           src={`https://purecatamphetamine.github.io/country-flag-icons/3x2/${props.country.code}.svg`}
-          alt={props.country.nameAr}
+          alt={props.label}
           className="h-full w-full object-cover"
           loading="lazy"
         />
       </div>
       <span className="flex-1 truncate text-start text-sm text-text-primary">
-        {props.country.nameAr}
+        {props.label}
       </span>
       <span className="text-sm font-medium text-text-tertiary" dir="ltr">
         {props.country.dialCode}
@@ -97,6 +98,7 @@ export function PhoneInput(props: PhoneInputProps) {
     onChange: props.onChange
   });
 
+  const selectedLabel = phoneInput.getCountryLabel(phoneInput.selectedCountry);
   const inputVariant = props['aria-invalid'] ? 'error' : props.variant;
 
   return (
@@ -123,7 +125,7 @@ export function PhoneInput(props: PhoneInputProps) {
             <div className="flex h-4 w-6 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-border-default bg-background-muted">
               <img
                 src={`https://purecatamphetamine.github.io/country-flag-icons/3x2/${phoneInput.selectedCountry.code}.svg`}
-                alt={phoneInput.selectedCountry.nameAr}
+                alt={selectedLabel}
                 className="h-full w-full object-cover"
               />
             </div>
@@ -168,6 +170,7 @@ export function PhoneInput(props: PhoneInputProps) {
                   <CountryItem
                     key={country.code}
                     country={country}
+                    label={phoneInput.getCountryLabel(country)}
                     isSelected={
                       country.code === phoneInput.selectedCountry.code
                     }

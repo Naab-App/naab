@@ -1,0 +1,68 @@
+import { CheckIcon, StethoscopeIcon } from '@phosphor-icons/react';
+
+import { ScrollArea } from '@/components/ui/scroll-area';
+import type { SelectClinicHook } from '@/hooks/pages/_auth/select-clinic';
+import { cn } from '@/utils/common';
+
+interface ClinicListProps {
+  selectClinic: SelectClinicHook;
+}
+
+interface ClinicCardProps {
+  id: string;
+  name: string;
+  slug: string;
+  isSelected: boolean;
+  onSelect: (id: string) => void;
+}
+
+function ClinicCard(props: ClinicCardProps) {
+  return (
+    <button
+      type="button"
+      onClick={() => props.onSelect(props.id)}
+      className={cn(
+        'flex items-center outline-none justify-between bg-background-surface/50 rounded-2xl px-5 border py-4 transition-colors duration-150 text-start w-full',
+        props.isSelected
+          ? 'border-border-dark cursor-default bg-base'
+          : 'cursor-pointer hover:bg-background-surface active:bg-background-surface/70 focus-within:bg-background-elevated/80 focus-visible:border-border-dark'
+      )}
+    >
+      <div className="flex items-center gap-x-3">
+        <div className="flex size-11 rounded-full bg-background-elevated full-center">
+          <StethoscopeIcon
+            className="size-6 text-text-secondary"
+            weight="regular"
+          />
+        </div>
+        <div className="flex flex-col gap-y-1">
+          <p className="text-text-primary text-sm font-medium">{props.name}</p>
+          <p className="text-text-secondary text-xs">{props.slug}</p>
+        </div>
+      </div>
+      <div className="flex items-center gap-x-2">
+        {props.isSelected && <CheckIcon weight="regular" className="size-5" />}
+      </div>
+    </button>
+  );
+}
+
+export function ClinicList(props: ClinicListProps) {
+  return (
+    <ScrollArea className="max-h-[300px]">
+      <div className="flex flex-col gap-y-3">
+        {props.selectClinic.clinics.map((clinic) => (
+          <ClinicCard
+            key={clinic.id}
+            id={clinic.id!}
+            name={clinic.name}
+            slug={clinic.slug}
+            isSelected={props.selectClinic.selectedClinicId === clinic.id}
+            onSelect={props.selectClinic.handleSelect}
+          />
+        ))}
+      </div>
+    </ScrollArea>
+  );
+}
+

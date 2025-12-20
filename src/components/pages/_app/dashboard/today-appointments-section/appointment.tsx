@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 
 import { CaretLeftIcon, FlowerTulipIcon } from '@phosphor-icons/react';
 import { differenceInHours } from 'date-fns';
+import { useTranslation } from 'react-i18next';
 
 import { CountDown, type CountDownSegment } from '@/components/common';
 import { Card, CardContent } from '@/components/ui/card';
@@ -10,6 +11,7 @@ import { cn } from '@/utils/common';
 const COUNTDOWN_TARGET = new Date('2025-12-10T19:00:00Z');
 
 export function Appointment() {
+  const { t } = useTranslation();
   const [hasHoursSegment, setHasHoursSegment] = useState(
     () => differenceInHours(COUNTDOWN_TARGET, new Date()) > 0
   );
@@ -45,12 +47,14 @@ export function Appointment() {
           />
         </div>
         <div className="flex flex-col ms-1">
-          <p className="text-text-primary text-base">أحمد محمد التميمي</p>
+          <p className="text-text-primary text-base">
+            {t('dashboard.todayAppointments.sample.name')}
+          </p>
           <p className="flex gap-x-0.5 items-center text-text-tertiary text-sm">
             <span>
               <FlowerTulipIcon />
             </span>
-            الجلسة الثانية
+            {t('dashboard.todayAppointments.sample.session')}
           </p>
         </div>
         <div className="ms-auto">

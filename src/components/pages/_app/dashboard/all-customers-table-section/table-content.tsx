@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   Table,
@@ -21,6 +23,7 @@ interface AllCustomersTableDataTableComponentProps {
 export function AllCustomersTableDataTable(
   props: AllCustomersTableDataTableComponentProps
 ) {
+  const { t } = useTranslation();
   const tableProps = props.props;
   const table = tableProps.allCustomersTable;
 
@@ -42,7 +45,7 @@ export function AllCustomersTableDataTable(
           <TableRow className="h-13 hover:bg-background-base">
             <TableHead className="text-center">
               <Checkbox
-                aria-label="تحديد جميع المرضى"
+                aria-label={t('dashboard.allCustomers.table.selectAllAria')}
                 checked={
                   table.isAllSelected
                     ? true
@@ -54,19 +57,19 @@ export function AllCustomersTableDataTable(
               />
             </TableHead>
             <TableHead className="text-center text-sm font-semibold">
-              الرقم
+              {t('dashboard.allCustomers.table.headers.id')}
             </TableHead>
             <TableHead className="text-center text-sm font-semibold">
-              الاسم
+              {t('dashboard.allCustomers.table.headers.name')}
             </TableHead>
             <TableHead className="text-center text-sm font-semibold">
-              البريد الإلكتروني
+              {t('dashboard.allCustomers.table.headers.email')}
             </TableHead>
             <TableHead className="text-center text-sm font-semibold">
-              الهاتف
+              {t('dashboard.allCustomers.table.headers.phone')}
             </TableHead>
             <TableHead className="text-center text-sm font-semibold">
-              الحالة
+              {t('dashboard.allCustomers.table.headers.status')}
             </TableHead>
           </TableRow>
         </TableHeader>
@@ -75,7 +78,9 @@ export function AllCustomersTableDataTable(
             <TableRow key={patient.id} className="h-14">
               <TableCell className="text-center">
                 <Checkbox
-                  aria-label={`تحديد ${patient.name}`}
+                  aria-label={t('dashboard.allCustomers.table.selectRowAria', {
+                    name: patient.name
+                  })}
                   checked={table.selectedPatients.has(patient.id)}
                   onCheckedChange={(value) =>
                     handleRowSelection(patient.id, value)
@@ -114,7 +119,7 @@ export function AllCustomersTableDataTable(
                 colSpan={6}
                 className="py-12 text-sm text-text-secondary"
               >
-                لا توجد نتائج مطابقة للفلاتر الحالية.
+                {t('dashboard.allCustomers.table.emptyMessage')}
               </TableCell>
             </TableRow>
           )}

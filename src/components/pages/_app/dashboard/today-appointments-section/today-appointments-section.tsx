@@ -1,16 +1,20 @@
+import { useTranslation } from 'react-i18next';
+
 import { Appointment } from './appointment';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 export function TodayAppointmentsSection() {
+  const { t } = useTranslation();
+
   return (
     <Card className="p-5 gap-y-4">
       <CardHeader>
         <CardTitle className="flex flex-col gap-y-0.5">
           <p className="text-text-primary text-base font-semibold">
-            المواعيد القادمة
+            {t('dashboard.todayAppointments.title')}
           </p>
           <p className="text-text-tertiary text-sm font-normal">
-            مواعيد المرضى القادمة لعيادتك
+            {t('dashboard.todayAppointments.subtitle')}
           </p>
         </CardTitle>
       </CardHeader>

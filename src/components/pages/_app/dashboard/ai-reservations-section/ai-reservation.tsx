@@ -4,11 +4,14 @@ import {
   WhatsappLogoIcon,
   XIcon
 } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 
 export function AIReservation() {
+  const { t } = useTranslation();
+
   return (
     <Card className="group px-4 cursor-pointer bg-background-base pe-2">
       <CardContent className="flex gap-x-3 items-center">
@@ -16,12 +19,14 @@ export function AIReservation() {
           <WhatsappLogoIcon className="text-secondary-foreground size-6" />
         </div>
         <div className="flex flex-col ms-1">
-          <p className="text-text-primary text-base">أحمد محمد التميمي</p>
+          <p className="text-text-primary text-base">
+            {t('dashboard.aiReservations.sample.name')}
+          </p>
           <p className="flex gap-x-0.5 items-center text-text-tertiary text-sm">
             <span>
               <ClockIcon />
             </span>
-            الإثنين - 4:30 م حتى 5:30 م
+            {t('dashboard.aiReservations.sample.time')}
           </p>
         </div>
         <div className="ms-auto flex items-center gap-x-1">

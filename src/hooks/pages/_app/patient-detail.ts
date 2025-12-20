@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { patients as patientsApi } from '@/api/patients';
+import type { PatientResponse } from '@/api/patients';
 import { useParams } from '@tanstack/react-router';
 
 export type PatientDetailTab =
@@ -33,59 +33,66 @@ export interface PatientData {
   updatedAt: string;
 }
 
+interface UsePatientDetailParams {
+  patientData: PatientResponse;
+}
+
 export type PatientDetailHook = ReturnType<typeof usePatientDetail>;
 
-export function usePatientDetail() {
-  const params = useParams({ from: '/_app/patients_/$patientId' });
-  const patientId = params.patientId;
+export function usePatientDetail(params: UsePatientDetailParams) {
+  const routeParams = useParams({ from: '/_app/patients_/$patientId' });
+  const patientId = routeParams.patientId;
 
   const [activeTab, setActiveTab] = useState<PatientDetailTab>(
     'patient-information'
   );
   const [isEditNotesOpen, setIsEditNotesOpen] = useState(false);
+  const [isFullScreen, setIsFullScreen] = useState(false);
 
-  const patientQuery = patientsApi.useGetPatient(patientId);
+  const patientData = params.patientData;
 
-  const patientData = patientQuery.data;
-
-  const patient: PatientData | null = patientData
-    ? {
-        id: patientData.id,
-        customId: patientData.customId ?? null,
-        firstName: patientData.firstName,
-        lastName: patientData.lastName,
-        name: `${patientData.firstName} ${patientData.lastName}`.trim(),
-        dateOfBirth: patientData.dateOfBirth ?? null,
-        age: patientData.age ?? null,
-        gender: patientData.gender ?? null,
-        phone: patientData.phone ?? null,
-        email: patientData.email ?? null,
-        address: patientData.address ?? null,
-        city: patientData.city ?? null,
-        state: patientData.state ?? null,
-        postalCode: patientData.postalCode ?? null,
-        country: patientData.country ?? null,
-        notes: patientData.notes ?? null,
-        avatar: patientData.photoUrl ?? null,
-        primaryDentistId: patientData.primaryDentistId ?? null,
-        organizationId: patientData.organizationId,
-        createdAt: patientData.createdAt,
-        updatedAt: patientData.updatedAt
-      }
-    : null;
+  const patient: PatientData = {
+    id: patientData.id,
+    customId: patientData.customId ?? null,
+    firstName: patientData.firstName,
+    lastName: patientData.lastName,
+    name: `${patientData.firstName} ${patientData.lastName}`.trim(),
+    dateOfBirth: patientData.dateOfBirth ?? null,
+    age: patientData.age ?? null,
+    gender: patientData.gender ?? null,
+    phone: patientData.phone ?? null,
+    email: patientData.email ?? null,
+    address: patientData.address ?? null,
+    city: patientData.city ?? null,
+    state: patientData.state ?? null,
+    postalCode: patientData.postalCode ?? null,
+    country: patientData.country ?? null,
+    notes: patientData.notes ?? null,
+    avatar: patientData.photoUrl ?? null,
+    primaryDentistId: patientData.primaryDentistId ?? null,
+    organizationId: patientData.organizationId,
+    createdAt: patientData.createdAt,
+    updatedAt: patientData.updatedAt
+  };
 
   const openEditNotesDialog = () => setIsEditNotesOpen(true);
   const closeEditNotesDialog = () => setIsEditNotesOpen(false);
+  const toggleFullScreen = () => setIsFullScreen((prev) => !prev);
+
+  const handleSetActiveTab = (tab: PatientDetailTab) => {
+    setActiveTab(tab);
+    setIsFullScreen(false);
+  };
 
   return {
     patientId,
     patient,
-    isLoading: patientQuery.isLoading,
-    isError: patientQuery.isError,
     activeTab,
-    setActiveTab,
+    setActiveTab: handleSetActiveTab,
     isEditNotesOpen,
     openEditNotesDialog,
-    closeEditNotesDialog
+    closeEditNotesDialog,
+    isFullScreen,
+    toggleFullScreen
   };
 }

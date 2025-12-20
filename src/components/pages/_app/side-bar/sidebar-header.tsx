@@ -3,6 +3,7 @@ import {
   CaretDoubleRightIcon,
   ToothIcon
 } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
 import type { SidebarHook } from '@/hooks/pages/_app';
@@ -13,6 +14,8 @@ interface SideBarHeaderProps {
 }
 
 export function SideBarHeader(props: SideBarHeaderProps) {
+  const { t } = useTranslation();
+
   return (
     <div className="flex justify-between items-center p-1 overflow-hidden">
       <div className="p-0.5 flex flex-1 items-center justify-start gap-x-2">
@@ -45,7 +48,7 @@ export function SideBarHeader(props: SideBarHeaderProps) {
             props.sidebar.isOpen ? 'opacity-100' : 'opacity-0'
           )}
         >
-          عيادتي الذكية
+          {t('sidebar.brandName')}
         </p>
       </div>
       <Button

@@ -2,7 +2,7 @@ import type {
   DataTableAction,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
-import { patients as patientsApi } from '@/api/patients';
+import type { PatientListResponse } from '@/api/patients';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useNavigate } from '@tanstack/react-router';
 import { format } from 'date-fns';
@@ -67,17 +67,20 @@ function formatCurrency(amount: number): string {
   return '₪' + amount.toLocaleString();
 }
 
+interface UsePatientsParams {
+  patientsData: PatientListResponse;
+}
+
 export type PatientsHook = ReturnType<typeof usePatients>;
 
-export function usePatients() {
+export function usePatients(params: UsePatientsParams) {
   const { t } = useTranslation();
   const navigate = useNavigate();
 
-  const patientsQuery = patientsApi.useGetPatients();
   const addPatientDialog = useAddPatientDialog();
 
   const data: Patient[] =
-    patientsQuery.data?.data?.map((p) => {
+    params.patientsData.data?.map((p) => {
       const name = `${p.firstName} ${p.lastName}`.trim();
       const address = p.address ?? '';
       const createdAt = p.createdAt;

@@ -43,7 +43,7 @@ export function PatientHeader(props: PatientHeaderComponentProps) {
             </span>
           )}
         </div>
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-1 items-start">
           <h1 className="text-xl font-semibold text-text-primary">
             {patient.name}
           </h1>
@@ -89,10 +89,13 @@ export function PatientHeader(props: PatientHeaderComponentProps) {
         </div>
       </div>
       <div className="flex items-center gap-2">
-        <Button variant="default">
+        <Button variant="outline">
           {t('patientDetail.createAppointment')}
         </Button>
-        <Button variant="ghost" size="equal">
+        <Button variant="outline">
+          {t('patientDetail.createTreatmentPlan')}
+        </Button>
+        <Button variant="outline" size="equal">
           <DotsThreeVerticalIcon className="size-5" />
         </Button>
       </div>

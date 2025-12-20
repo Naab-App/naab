@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react';
+
 import { NoteIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
@@ -35,6 +37,7 @@ interface EditNotesDialogComponentProps {
 export function EditNotesDialog(props: EditNotesDialogComponentProps) {
   const dialogProps = props.props;
   const { t } = useTranslation();
+  const notesRef = useRef<HTMLTextAreaElement | null>(null);
 
   const editNotesDialog = useEditNotesDialog({
     patientId: dialogProps.patientId,
@@ -42,6 +45,21 @@ export function EditNotesDialog(props: EditNotesDialogComponentProps) {
     isOpen: dialogProps.isOpen,
     onClose: dialogProps.onClose
   });
+
+  useEffect(() => {
+    if (!dialogProps.isOpen) {
+      return;
+    }
+
+    const textarea = notesRef.current;
+    if (!textarea) {
+      return;
+    }
+
+    const valueLength = textarea.value.length;
+    textarea.focus();
+    textarea.setSelectionRange(valueLength, valueLength);
+  }, [dialogProps.isOpen, dialogProps.currentNotes]);
 
   return (
     <Dialog
@@ -80,6 +98,10 @@ export function EditNotesDialog(props: EditNotesDialogComponentProps) {
                       disabled={editNotesDialog.isSubmitting}
                       className="min-h-[120px] resize-none"
                       {...field}
+                      ref={(element) => {
+                        field.ref(element);
+                        notesRef.current = element;
+                      }}
                     />
                   </FormControl>
                   <FormMessage />

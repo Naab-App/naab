@@ -5,9 +5,14 @@ import {
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
+import LoadingSpinner from '@/components/common/loading-spinner';
 import { Kbd, KbdGroup } from '@/components/ui/kbd';
 
-export function FooterSection() {
+interface FooterSectionProps {
+  isFetching?: boolean;
+}
+
+export function FooterSection(props: FooterSectionProps) {
   const translation = useTranslation();
 
   return (
@@ -43,6 +48,9 @@ export function FooterSection() {
           </KbdGroup>
           <span>{translation.t('commandPalette.footer.close')}</span>
         </div>
+      </div>
+      <div className="flex items-center">
+        {props.isFetching && <LoadingSpinner size="xxs" removePadding />}
       </div>
     </div>
   );

@@ -1,11 +1,13 @@
 import { useTranslation } from 'react-i18next';
 
-import { Tabs, type Tab } from '@/components/common/tabs';
-import type { PatientDetailHook, PatientDetailTab } from '@/hooks/pages/_app/patient-detail';
-import { TabPatientInformation } from './tab-patient-information';
 import { TabAppointmentHistory } from './tab-appointment-history';
-import { TabNextTreatment } from './tab-next-treatment';
 import { TabMedicalRecord } from './tab-medical-record';
+import { TabPatientInformation } from './tab-patient-information';
+import { type Tab, Tabs } from '@/components/common/tabs';
+import type {
+  PatientDetailHook,
+  PatientDetailTab
+} from '@/hooks/pages/_app/patient-detail';
 
 interface PatientTabsProps {
   patientDetail: PatientDetailHook;
@@ -20,9 +22,14 @@ export function PatientTabs(props: PatientTabsComponentProps) {
   const { t } = useTranslation();
 
   const tabs: Tab[] = [
-    { label: t('patientDetail.tabs.patientInformation'), value: 'patient-information' },
-    { label: t('patientDetail.tabs.appointmentHistory'), value: 'appointment-history' },
-    { label: t('patientDetail.tabs.nextTreatment'), value: 'next-treatment' },
+    {
+      label: t('patientDetail.tabs.patientInformation'),
+      value: 'patient-information'
+    },
+    {
+      label: t('patientDetail.tabs.appointmentHistory'),
+      value: 'appointment-history'
+    },
     { label: t('patientDetail.tabs.medicalRecord'), value: 'medical-record' }
   ];
 
@@ -40,25 +47,32 @@ export function PatientTabs(props: PatientTabsComponentProps) {
   const renderTabContent = () => {
     switch (tabsProps.patientDetail.activeTab) {
       case 'patient-information':
-        return <TabPatientInformation props={{ patientDetail: tabsProps.patientDetail }} />;
+        return (
+          <TabPatientInformation patientDetail={tabsProps.patientDetail} />
+        );
       case 'appointment-history':
-        return <TabAppointmentHistory props={{ patientDetail: tabsProps.patientDetail }} />;
-      case 'next-treatment':
-        return <TabNextTreatment props={{ patientDetail: tabsProps.patientDetail }} />;
+        return (
+          <TabAppointmentHistory
+            props={{ patientDetail: tabsProps.patientDetail }}
+          />
+        );
       case 'medical-record':
-        return <TabMedicalRecord props={{ patientDetail: tabsProps.patientDetail }} />;
+        return (
+          <TabMedicalRecord
+            props={{ patientDetail: tabsProps.patientDetail }}
+          />
+        );
       default:
-        return <TabPatientInformation props={{ patientDetail: tabsProps.patientDetail }} />;
+        return (
+          <TabPatientInformation patientDetail={tabsProps.patientDetail} />
+        );
     }
   };
 
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col h-full overflow-hidden">
       <Tabs props={commonTabsProps} />
-      <div className="p-6">
-        {renderTabContent()}
-      </div>
+      <div className="flex-1 min-h-0 overflow-hidden">{renderTabContent()}</div>
     </div>
   );
 }
-
