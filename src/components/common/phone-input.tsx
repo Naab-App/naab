@@ -8,6 +8,12 @@ import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import type { Country } from '@/constants/common/countries';
 import { usePhoneInput } from '@/hooks/common/phone-input';
 import { cn } from '@/utils/common';
+import {
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle
+} from '../ui/empty';
 
 const phoneInputVariants = cva(
   'flex items-center bg-background-base focus-within:hover:bg-background-base transition-colors duration-150 border placeholder:text-text-tertiary overflow-hidden',
@@ -188,8 +194,15 @@ export function PhoneInput(props: PhoneInputProps) {
             </div>
           </div>
           {phoneInput.filteredCountries.length === 0 && (
-            <div className="px-3 py-6 text-center text-sm text-text-tertiary">
-              {t('phoneInput.noCountriesFound')}
+            <div className="px-3 py-2">
+              <Empty className="border-0 p-0 h-32">
+                <EmptyHeader>
+                  <EmptyMedia variant="icon" className="mx-auto">
+                    <MagnifyingGlassIcon className="size-5" />
+                  </EmptyMedia>
+                  <EmptyTitle>{t('phoneInput.noCountriesFound')}</EmptyTitle>
+                </EmptyHeader>
+              </Empty>
             </div>
           )}
         </PopoverContent>

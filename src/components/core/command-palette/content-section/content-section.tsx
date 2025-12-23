@@ -25,8 +25,19 @@ export function ContentSection(props: ContentSectionProps) {
   return (
     <Command.List className="h-full overflow-y-auto hide-scrollbar py-2 px-3">
       {!props.commandPalette.hasResults && (
-        <Command.Empty className="py-14 text-center text-sm text-text-tertiary">
-          {emptyMessage}
+        <Command.Empty className="h-full flex flex-col items-center justify-center">
+          <Empty className="border-0 p-0 h-auto">
+            <EmptyHeader>
+              <EmptyMedia variant="icon" className="mx-auto">
+                {props.commandPalette.isFetching ? (
+                  <SpinnerIcon className="size-5 animate-spin" />
+                ) : (
+                  <MagnifyingGlassIcon className="size-5" />
+                )}
+              </EmptyMedia>
+              <EmptyTitle>{emptyMessage}</EmptyTitle>
+            </EmptyHeader>
+          </Empty>
         </Command.Empty>
       )}
       {props.commandPalette.groups.map((group) => (

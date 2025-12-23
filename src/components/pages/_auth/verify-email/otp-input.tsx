@@ -6,23 +6,25 @@ import {
   InputOTPGroup,
   InputOTPSlot
 } from '@/components/ui/input-otp';
-import type { EnterPinHook } from '@/hooks/pages/_auth';
+import type { VerifyEmailHook } from '@/hooks/pages/_auth';
 
-interface PinInputProps {
-  enterPin: EnterPinHook;
+interface OtpInputProps {
+  verifyEmail: VerifyEmailHook;
 }
 
-export function PinInput(props: PinInputProps) {
+export function OtpInput(props: OtpInputProps) {
+  const verifyEmail = props.verifyEmail;
+
   return (
     <FormField
-      control={props.enterPin.form.control}
-      name="pin"
+      control={verifyEmail.form.control}
+      name="code"
       render={({ field }) => (
         <FormItem className="flex w-full flex-col items-center gap-y-4 rounded-3xl border border-border-subtle bg-background-surface px-6 py-8 shadow-sm">
           <FormControl>
             <InputOTP
               ref={(element) => {
-                props.enterPin.inputRef.current = element;
+                verifyEmail.inputRef.current = element;
                 field.ref(element);
               }}
               value={field.value ?? ''}
@@ -30,7 +32,7 @@ export function PinInput(props: PinInputProps) {
                 field.onChange(value);
               }}
               onBlur={field.onBlur}
-              maxLength={props.enterPin.pinLength}
+              maxLength={verifyEmail.otpLength}
               autoFocus
               autoComplete="one-time-code"
               inputMode="numeric"
@@ -39,7 +41,7 @@ export function PinInput(props: PinInputProps) {
               className="text-text-primary"
             >
               <InputOTPGroup className="flex gap-x-3">
-                {Array.from({ length: props.enterPin.pinLength }).map(
+                {Array.from({ length: verifyEmail.otpLength }).map(
                   (_, index) => (
                     <InputOTPSlot
                       key={index}

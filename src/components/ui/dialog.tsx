@@ -120,7 +120,7 @@ function DialogContent({
               <motion.div
                 data-slot="dialog-content"
                 className={cn(
-                  'bg-background fixed top-[50%] left-[50%] grid w-full max-w-[calc(100%-2rem)] gap-6 rounded-3xl border p-6 shadow-lg sm:max-w-lg',
+                  'bg-background fixed top-[50%] left-[50%] grid w-full gap-6 rounded-3xl border p-6 shadow-lg',
                   className
                 )}
                 style={{ x: '-50%', y: '-50%', ...style }}

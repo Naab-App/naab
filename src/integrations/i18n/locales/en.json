@@ -28,35 +28,12 @@
       "close": "Close"
     },
     "keywords": {
-      "dashboard": [
-        "dashboard",
-        "home"
-      ],
-      "patients": [
-        "patients",
-        "customers",
-        "people"
-      ],
-      "appointments": [
-        "appointments",
-        "calendar",
-        "schedule"
-      ],
-      "dentists": [
-        "dentists",
-        "doctors",
-        "staff"
-      ],
-      "profile": [
-        "profile",
-        "account",
-        "me"
-      ],
-      "settings": [
-        "settings",
-        "preferences",
-        "config"
-      ]
+      "dashboard": ["dashboard", "home"],
+      "patients": ["patients", "customers", "people"],
+      "appointments": ["appointments", "calendar", "schedule"],
+      "dentists": ["dentists", "doctors", "staff"],
+      "profile": ["profile", "account", "me"],
+      "settings": ["settings", "preferences", "config"]
     }
   },
   "dashboard": {
@@ -162,7 +139,8 @@
         },
         "selectAllAria": "Select all patients",
         "selectRowAria": "Select {{name}}",
-        "emptyMessage": "No results match the current filters."
+        "emptyMessage": "No results match the current filters.",
+        "emptyDescription": "Try adjusting your search or filters to find what you're looking for."
       },
       "pagination": {
         "summary": "Showing {{start}} - {{end}} of {{total}} patients",
@@ -255,18 +233,22 @@
       "passwordRequired": "Please enter your password"
     }
   },
-  "enterPin": {
+  "verifyEmail": {
     "pageHeader": {
-      "title": "Enter Your PIN",
-      "subtitle": "Enter your staff PIN to access the clinic."
+      "title": "Verify your email",
+      "subtitle": "We sent a code to {{email}}",
+      "subtitleFallback": "Enter the verification code from your email."
     },
     "pageFooter": {
-      "continueButton": "Continue"
+      "verifyButton": "Verify email",
+      "resendButton": "Resend code",
+      "resendIn": "Resend in",
+      "resendUnavailable": "Check your inbox for the code."
     },
     "validation": {
-      "pinRequired": "Please enter your PIN",
-      "pinLength": "PIN must be 4 digits",
-      "pinNumeric": "PIN must be numeric"
+      "codeRequired": "Please enter the verification code",
+      "codeLength": "Code must be 6 digits",
+      "codeNumeric": "Code must be numeric"
     }
   },
   "createClinic": {
@@ -307,6 +289,56 @@
       "noAddress": "No address"
     }
   },
+  "dentists": {
+    "columns": {
+      "name": "Dentist Name",
+      "contact": "Contact",
+      "workingDays": "Working Days",
+      "specialization": "Service",
+      "status": "Status"
+    },
+    "tabs": {
+      "all": "All Dentists",
+      "fullTime": "Full-Time",
+      "partTime": "Part-Time"
+    },
+    "action": {
+      "addDentist": "Add Dentist"
+    },
+    "labels": {
+      "entries": "dentists",
+      "previous": "Previous",
+      "next": "Next",
+      "documents": "documents",
+      "documentsSingular": "documents",
+      "emptyMessage": "No dentists found.",
+      "emptyDescription": "Try adjusting your search or filters to find what you're looking for."
+    },
+    "addDentistDialog": {
+      "title": "Add New Dentist",
+      "description": "Enter the new dentist's information. Click save when you're done.",
+      "nameLabel": "Name",
+      "namePlaceholder": "Enter dentist name",
+      "phoneLabel": "Phone",
+      "phonePlaceholder": "Enter phone number",
+      "cancelButton": "Cancel",
+      "saveButton": "Save",
+      "validation": {
+        "nameRequired": "Please enter the dentist name",
+        "nameMin": "Dentist name must be at least 3 characters",
+        "nameMax": "Dentist name must be at most 100 characters",
+        "phoneInvalid": "Invalid phone number"
+      }
+    },
+    "employment": {
+      "fullTime": "Full-Time",
+      "partTime": "Part-Time"
+    },
+    "defaults": {
+      "specialization": "General Dentistry",
+      "name": "Unnamed Dentist"
+    }
+  },
   "patients": {
     "columns": {
       "name": "Patient Name",
@@ -329,12 +361,12 @@
     },
     "labels": {
       "entries": "patients",
-      "filters": "Filters",
       "previous": "Previous",
       "next": "Next",
       "documents": "documents",
       "documentsSingular": "documents",
-      "emptyMessage": "No patients found."
+      "emptyMessage": "No patients found.",
+      "emptyDescription": "Try adjusting your search or filters to find what you're looking for."
     },
     "addPatientDialog": {
       "title": "Add New Patient",
@@ -381,6 +413,11 @@
   "bigCalendar": {
     "events": "events",
     "allUsers": "All",
+    "status": {
+      "registered": "Registered",
+      "awaiting": "Awaiting",
+      "finished": "Finished"
+    },
     "weekDays": {
       "sun": "Sun",
       "mon": "Mon",
@@ -521,18 +558,54 @@
       "tooltip": "{{time}} until the next appointment"
     }
   },
+  "pricingDialog": {
+    "title": "Upgrade Your Practice",
+    "mostPopular": "Most Popular",
+    "startTrial": "Start Free Trial",
+    "monthly": "/month",
+    "plans": {
+      "essential": {
+        "name": "Essential",
+        "description": "Core tools for small dental practices.",
+        "billing": "Billed annually",
+        "features": {
+          "patientRecords": "Digital Patient Records",
+          "appointments": "Appointment Scheduling",
+          "basicReporting": "Basic Reporting",
+          "emailReminders": "Email Reminders"
+        }
+      },
+      "professional": {
+        "name": "Professional",
+        "description": "Advanced features for growing clinics.",
+        "billing": "Billed annually",
+        "featuresHeader": "Everything in Essential, plus:",
+        "features": {
+          "everythingInEssential": "Everything in Essential",
+          "xrayIntegration": "X-Ray Integration",
+          "insuranceClaims": "Insurance Claims Management",
+          "smsReminders": "SMS Reminders",
+          "inventoryManagement": "Inventory Management",
+          "advancedAnalytics": "Advanced Analytics"
+        }
+      },
+      "enterprise": {
+        "name": "Enterprise",
+        "description": "Complete solution for multi-location networks.",
+        "billing": "Billed annually",
+        "featuresHeader": "Everything in Professional, plus:",
+        "features": {
+          "everythingInProfessional": "Everything in Professional",
+          "multiLocation": "Multi-Location Support",
+          "dedicatedSupport": "Dedicated Support Manager",
+          "customIntegrations": "Custom Integrations",
+          "staffTraining": "Staff Training Sessions",
+          "sla": "99.9% Uptime SLA"
+        }
+      }
+    }
+  },
   "countries": {
-    "PS": "Palestine",
-    "SA": "Saudi Arabia",
-    "AE": "United Arab Emirates",
-    "EG": "Egypt",
-    "JO": "Jordan",
-    "KW": "Kuwait",
-    "BH": "Bahrain",
-    "QA": "Qatar",
-    "OM": "Oman",
-    "YE": "Yemen",
-    "IQ": "Iraq",
     "SY": "Syria",
     "LB": "Lebanon",
     "LY": "Libya",

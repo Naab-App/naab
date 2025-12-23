@@ -13,6 +13,10 @@ import { useForm } from 'react-hook-form';
 
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/sign-in';
 import { handleApiError } from '@/utils/common/handle-api-error';
+import {
+  clearPendingEmailVerification,
+  setPendingEmailVerification
+} from '@/utils/common/pending-email-verification';
 
 export type SignInHook = ReturnType<typeof useSignIn>;
 
@@ -37,9 +41,19 @@ export function useSignIn() {
         password: values.password
       });
       if (response.error) {
+        const errorCode = (response.error as { code?: string })?.code;
+        if (errorCode === 'EMAIL_NOT_VERIFIED') {
+          setPendingEmailVerification({
+            email: values.email,
+            createdAt: Date.now()
+          });
+          router.navigate({ to: '/verify-email', replace: true });
+          return;
+        }
         handleApiError(response.error);
         return;
       }
+      clearPendingEmailVerification();
       await queryClient.invalidateQueries({ queryKey: authKeys.getSession });
       router.navigate({ to: '/dashboard', replace: true });
     } catch (error) {

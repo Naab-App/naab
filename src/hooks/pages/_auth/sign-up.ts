@@ -13,6 +13,10 @@ import { useForm } from 'react-hook-form';
 
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/sign-up';
 import { handleApiError } from '@/utils/common/handle-api-error';
+import {
+  clearPendingEmailVerification,
+  setPendingEmailVerification
+} from '@/utils/common/pending-email-verification';
 
 export type SignUpHook = ReturnType<typeof useSignUp>;
 
@@ -31,17 +35,34 @@ export function useSignUp() {
   const onSubmit = form.handleSubmit(async (values) => {
     setIsLoading(true);
     try {
+      const callbackURL =
+        typeof window !== 'undefined'
+          ? `${window.location.origin}/verify-email`
+          : undefined;
       const response = await authClient.signUp.email({
         name: values.name,
         email: values.email,
-        password: values.password
+        password: values.password,
+        callbackURL
       });
       if (response.error) {
         handleApiError(response.error);
         return;
       }
+      const emailVerified = response.data?.user?.emailVerified ?? false;
+      if (emailVerified) {
+        clearPendingEmailVerification();
+      } else {
+        setPendingEmailVerification({
+          email: values.email,
+          createdAt: Date.now()
+        });
+      }
       await queryClient.invalidateQueries({ queryKey: authKeys.getSession });
-      router.navigate({ to: '/dashboard', replace: true });
+      router.navigate({
+        to: emailVerified ? '/dashboard' : '/verify-email',
+        replace: true
+      });
     } catch (error) {
       handleApiError(error);
     } finally {

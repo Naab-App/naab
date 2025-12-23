@@ -8,9 +8,17 @@ import {
 } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
+import { CalendarX } from '@phosphor-icons/react';
 
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/utils/common';
+import {
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+  EmptyDescription
+} from '@/components/ui/empty';
 import {
   getEventBlockStyle,
   getVisibleHours,
@@ -52,9 +60,18 @@ export function CalendarWeekView(props: CalendarWeekViewProps) {
 
   return (
     <>
-      <div className="flex flex-col items-center justify-center border-b py-4 text-sm text-muted-foreground sm:hidden">
-        <p>{t('bigCalendar.weekViewNotAvailable')}</p>
-        <p>{t('bigCalendar.switchToOtherView')}</p>
+      <div className="flex flex-col items-center justify-center border-b py-4 sm:hidden">
+        <Empty className="border-0 p-0 py-8">
+          <EmptyHeader>
+            <EmptyMedia variant="icon" className="mx-auto">
+              <CalendarX className="size-5" />
+            </EmptyMedia>
+            <EmptyTitle>{t('bigCalendar.weekViewNotAvailable')}</EmptyTitle>
+            <EmptyDescription>
+              {t('bigCalendar.switchToOtherView')}
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       </div>
       <div
         className={cn(

@@ -1,6 +1,14 @@
+import { Users } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { Checkbox } from '@/components/ui/checkbox';
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle
+} from '@/components/ui/empty';
 import {
   Table,
   TableBody,
@@ -114,14 +122,23 @@ export function AllCustomersTableDataTable(
             </TableRow>
           ))}
           {!table.patients.length && (
-            <TableRow>
-              <TableCell
-                colSpan={6}
-                className="py-12 text-sm text-text-secondary"
-              >
-                {t('dashboard.allCustomers.table.emptyMessage')}
+            <tr className="hover:bg-transparent">
+              <TableCell colSpan={6} className="py-12 text-center">
+                <Empty className="border-0 p-0 min-h-[400px]">
+                  <EmptyHeader>
+                    <EmptyMedia variant="icon" className="mx-auto">
+                      <Users className="size-5" />
+                    </EmptyMedia>
+                    <EmptyTitle>
+                      {t('dashboard.allCustomers.table.emptyMessage')}
+                    </EmptyTitle>
+                    <EmptyDescription>
+                      {t('dashboard.allCustomers.table.emptyDescription')}
+                    </EmptyDescription>
+                  </EmptyHeader>
+                </Empty>
               </TableCell>
-            </TableRow>
+            </tr>
           )}
         </TableBody>
       </Table>

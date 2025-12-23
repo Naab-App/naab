@@ -1,6 +1,5 @@
 import type { DataTableAction } from '@/@types/common/data-table';
 import type { Icon } from '@phosphor-icons/react';
-import { FunnelIcon } from '@phosphor-icons/react';
 
 import { Button } from '@/components/ui/button';
 import type { DataTableHook } from '@/hooks/common/data-table';
@@ -10,7 +9,6 @@ interface DataTableActionBarProps<TData> {
   action?: DataTableAction;
   entriesLabel?: string;
   entriesIcon?: Icon;
-  filtersLabel?: string;
 }
 
 interface DataTableActionBarComponentProps<TData> {
@@ -22,7 +20,6 @@ export function DataTableActionBar<TData>(
 ) {
   const actionBarProps = props.props;
   const entriesLabel = actionBarProps.entriesLabel || 'entries';
-  const filtersLabel = actionBarProps.filtersLabel || 'Filters';
   const EntriesIcon = actionBarProps.entriesIcon;
 
   return (
@@ -44,14 +41,6 @@ export function DataTableActionBar<TData>(
         </div>
       </div>
       <div className="flex items-center gap-3">
-        <Button
-          variant="outline"
-          size="lgp"
-          prefixIcon={FunnelIcon}
-          prefixIconProps={{ weight: 'regular', className: 'size-4' }}
-        >
-          {filtersLabel}
-        </Button>
         {actionBarProps.action && (
           <Button
             variant="primary"

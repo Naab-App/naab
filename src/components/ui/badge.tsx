@@ -11,10 +11,9 @@ const badgeVariants = cva(
     variants: {
       variant: {
         default: 'border-transparent bg-primary text-text-inverted',
-        secondary:
-          'border-transparent bg-secondary text-secondary-foreground',
+        secondary: 'border-transparent bg-secondary text-secondary-foreground',
         destructive: 'border-transparent bg-error text-text-inverted',
-        outline: 'text-text-secondary',
+        outline: 'bg-background-base text-text-secondary',
         success: 'border-transparent bg-success-bg text-success',
         warning: 'border-transparent bg-warning-bg text-warning'
       }

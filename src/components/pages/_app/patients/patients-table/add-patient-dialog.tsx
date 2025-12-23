@@ -35,23 +35,25 @@ export function AddPatientDialog(props: AddPatientDialogProps) {
       onOpenChange={props.addPatientDialog.closeDialog}
     >
       <DialogContent className="sm:max-w-[500px] p-0 overflow-hidden">
-        <DialogHeader className="flex flex-row items-center gap-2 px-6 pt-4 pb-3 bg-background-surface border-b border-border-subtle">
+        <DialogHeader className="flex flex-row items-center justify-center gap-2 px-6 pt-4 pb-3 bg-background-surface border-b border-border-subtle text-center sm:text-center">
           <div className="rounded-xl bg-background-base p-2 border">
             <UsersIcon size={24} weight="duotone" />
           </div>
-          <DialogTitle>{t('patients.addPatientDialog.title')}</DialogTitle>
+          <DialogTitle className="text-center">
+            {t('patients.addPatientDialog.title')}
+          </DialogTitle>
         </DialogHeader>
         <Form
           form={props.addPatientDialog.form}
           onSubmit={props.addPatientDialog.onSubmit}
           className="space-y-0"
         >
-          <div className="grid gap-5 px-6 py-6">
+          <div className="grid gap-5 px-6 py-6 text-center">
             <FormField
               control={props.addPatientDialog.form.control}
               name="name"
               render={({ field }) => (
-                <FormItem>
+                <FormItem className="text-center">
                   <FormLabel>
                     {t('patients.addPatientDialog.nameLabel')}
                   </FormLabel>
@@ -73,7 +75,7 @@ export function AddPatientDialog(props: AddPatientDialogProps) {
               control={props.addPatientDialog.form.control}
               name="phone"
               render={({ field }) => (
-                <FormItem>
+                <FormItem className="text-center">
                   <FormLabel>
                     {t('patients.addPatientDialog.phoneLabel')}
                   </FormLabel>
@@ -91,7 +93,7 @@ export function AddPatientDialog(props: AddPatientDialogProps) {
               )}
             />
           </div>
-          <DialogFooter className="px-6 py-5">
+          <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
             <DialogClose asChild>
               <Button
                 type="button"

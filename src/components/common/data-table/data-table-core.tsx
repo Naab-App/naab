@@ -7,6 +7,13 @@ import { type Header, flexRender } from '@tanstack/react-table';
 
 import { Checkbox } from '@/components/ui/checkbox';
 import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle
+} from '@/components/ui/empty';
+import {
   Table,
   TableBody,
   TableCell,
@@ -19,7 +26,9 @@ import { cn } from '@/utils/common';
 
 interface DataTableCoreProps<TData> {
   dataTable: DataTableHook<TData>;
-  emptyMessage?: string;
+  emptyTitle?: string;
+  emptyDescription?: string;
+  emptyIcon?: React.ElementType;
   onRowClick?: (row: TData) => void;
 }
 
@@ -45,12 +54,35 @@ function SortIcon<TData>(props: { header: Header<TData, unknown> }) {
   return <CaretUpDownIcon className="size-3.5 opacity-40" weight="bold" />;
 }
 
+type ColumnAlign = 'left' | 'center' | 'right';
+
+function getColumnAlign(meta?: unknown): ColumnAlign {
+  const align = (meta as { align?: ColumnAlign })?.align;
+  if (align === 'center' || align === 'right') {
+    return align;
+  }
+  return 'left';
+}
+
+function getAlignClasses(align: ColumnAlign) {
+  if (align === 'center') {
+    return { text: 'text-center', justify: 'justify-center' };
+  }
+
+  if (align === 'right') {
+    return { text: 'text-end', justify: 'justify-end' };
+  }
+
+  return { text: 'text-start', justify: 'justify-start' };
+}
+
 export function DataTableCore<TData>(
   props: DataTableCoreComponentProps<TData>
 ) {
   const coreProps = props.props;
   const table = coreProps.dataTable.table;
-  const emptyMessage = coreProps.emptyMessage || 'No results found.';
+  const emptyTitle = coreProps.emptyTitle || 'No results found';
+  const EmptyIcon = coreProps.emptyIcon;
 
   const handleSelectAll = (value: boolean | 'indeterminate') => {
     coreProps.dataTable.handleSelectAll(value === true);
@@ -87,26 +119,37 @@ export function DataTableCore<TData>(
                 onCheckedChange={handleSelectAll}
               />
             </TableHead>
-            {headerGroup.headers.map((header) => (
-              <TableHead
-                key={header.id}
-                className={cn(
-                  'font-medium text-text-table-header uppercase tracking-wider text-start py-3 h-12.5',
-                  header.column.getCanSort() && 'cursor-pointer select-none'
-                )}
-                onClick={header.column.getToggleSortingHandler()}
-              >
-                <div className="flex items-center gap-1.5 text-sm">
-                  {header.isPlaceholder
-                    ? null
-                    : flexRender(
-                        header.column.columnDef.header,
-                        header.getContext()
-                      )}
-                  <SortIcon header={header} />
-                </div>
-              </TableHead>
-            ))}
+            {headerGroup.headers.map((header) => {
+              const align = getColumnAlign(header.column.columnDef.meta);
+              const alignClasses = getAlignClasses(align);
+
+              return (
+                <TableHead
+                  key={header.id}
+                  className={cn(
+                    'font-medium text-text-table-header uppercase tracking-wider py-3 h-12.5',
+                    alignClasses.text,
+                    header.column.getCanSort() && 'cursor-pointer select-none'
+                  )}
+                  onClick={header.column.getToggleSortingHandler()}
+                >
+                  <div
+                    className={cn(
+                      'flex items-center gap-1.5 text-sm',
+                      alignClasses.justify
+                    )}
+                  >
+                    {header.isPlaceholder
+                      ? null
+                      : flexRender(
+                          header.column.columnDef.header,
+                          header.getContext()
+                        )}
+                    <SortIcon header={header} />
+                  </div>
+                </TableHead>
+              );
+            })}
           </TableRow>
         ))}
       </TableHeader>
@@ -131,25 +174,44 @@ export function DataTableCore<TData>(
                   onCheckedChange={(value) => row.toggleSelected(!!value)}
                 />
               </TableCell>
-              {row.getVisibleCells().map((cell) => (
-                <TableCell
-                  key={cell.id}
-                  className="text-start text-[15px] py-3"
-                >
-                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                </TableCell>
-              ))}
+              {row.getVisibleCells().map((cell) => {
+                const align = getColumnAlign(cell.column.columnDef.meta);
+                const alignClasses = getAlignClasses(align);
+
+                return (
+                  <TableCell
+                    key={cell.id}
+                    className={cn('text-[15px] py-3', alignClasses.text)}
+                  >
+                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                  </TableCell>
+                );
+              })}
             </TableRow>
           ))
         ) : (
-          <TableRow>
+          <tr className="hover:bg-transparent">
             <TableCell
               colSpan={table.getAllColumns().length + 1}
-              className="py-12 text-sm text-text-secondary text-center"
+              className="py-12 text-center"
             >
-              {emptyMessage}
+              <Empty className="border-0 p-0 h-[500px]">
+                <EmptyHeader>
+                  {EmptyIcon && (
+                    <EmptyMedia variant="icon" className="mx-auto">
+                      <EmptyIcon className="size-5" />
+                    </EmptyMedia>
+                  )}
+                  <EmptyTitle>{emptyTitle}</EmptyTitle>
+                  {coreProps.emptyDescription && (
+                    <EmptyDescription>
+                      {coreProps.emptyDescription}
+                    </EmptyDescription>
+                  )}
+                </EmptyHeader>
+              </Empty>
             </TableCell>
-          </TableRow>
+          </tr>
         )}
       </TableBody>
     </Table>

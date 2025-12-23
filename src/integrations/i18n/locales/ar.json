@@ -16,7 +16,7 @@
       "dashboard": "لوحة التحكم",
       "patients": "المرضى",
       "appointments": "المواعيد",
-      "dentists": "أطباء الأسنان",
+      "dentists": "الأطباء",
       "profile": "الملف الشخصي",
       "settings": "الإعدادات"
     },
@@ -28,30 +28,12 @@
       "close": "إغلاق"
     },
     "keywords": {
-      "dashboard": [
-        "الرئيسية",
-        "لوحة"
-      ],
-      "patients": [
-        "المرضى",
-        "العملاء"
-      ],
-      "appointments": [
-        "المواعيد",
-        "جدول"
-      ],
-      "dentists": [
-        "الأطباء",
-        "الطاقم"
-      ],
-      "profile": [
-        "الملف",
-        "حساب"
-      ],
-      "settings": [
-        "الإعدادات",
-        "تفضيلات"
-      ]
+      "dashboard": ["الرئيسية", "لوحة"],
+      "patients": ["المرضى", "العملاء"],
+      "appointments": ["المواعيد", "جدول"],
+      "dentists": ["الأطباء", "الطاقم"],
+      "profile": ["الملف", "حساب"],
+      "settings": ["الإعدادات", "تفضيلات"]
     }
   },
   "dashboard": {
@@ -157,7 +139,8 @@
         },
         "selectAllAria": "تحديد جميع المرضى",
         "selectRowAria": "تحديد {{name}}",
-        "emptyMessage": "لا توجد نتائج مطابقة للفلاتر الحالية."
+        "emptyMessage": "لا توجد نتائج مطابقة للفلاتر الحالية.",
+        "emptyDescription": "جرب تعديل فلاتر البحث للعثور على ما تبحث عنه."
       },
       "pagination": {
         "summary": "عرض {{start}} - {{end}} من {{total}} مريض",
@@ -250,18 +233,22 @@
       "passwordRequired": "الرجاء إدخال كلمة المرور"
     }
   },
-  "enterPin": {
+  "verifyEmail": {
     "pageHeader": {
-      "title": "أدخل رمز PIN الخاص بك",
-      "subtitle": "أدخل رمز PIN الخاص بك للوصول إلى العيادة."
+      "title": "تحقق من بريدك الإلكتروني",
+      "subtitle": "أرسلنا رمزًا إلى {{email}}",
+      "subtitleFallback": "أدخل رمز التحقق من بريدك الإلكتروني."
     },
     "pageFooter": {
-      "continueButton": "متابعة"
+      "verifyButton": "تحقق من البريد",
+      "resendButton": "إعادة إرسال الرمز",
+      "resendIn": "إعادة الإرسال خلال",
+      "resendUnavailable": "تحقق من صندوق البريد للحصول على الرمز."
     },
     "validation": {
-      "pinRequired": "الرجاء إدخال رمز PIN",
-      "pinLength": "يجب أن يكون رمز PIN مكوناً من 4 أرقام",
-      "pinNumeric": "يجب أن يكون رمز PIN رقمياً"
+      "codeRequired": "الرجاء إدخال رمز التحقق",
+      "codeLength": "يجب أن يكون الرمز مكونًا من 6 أرقام",
+      "codeNumeric": "يجب أن يكون الرمز أرقامًا فقط"
     }
   },
   "createClinic": {
@@ -302,6 +289,56 @@
       "noAddress": "لا يوجد عنوان"
     }
   },
+  "dentists": {
+    "columns": {
+      "name": "اسم الطبيب",
+      "contact": "التواصل",
+      "workingDays": "أيام العمل",
+      "specialization": "الخدمة",
+      "status": "الحالة"
+    },
+    "tabs": {
+      "all": "كل الأطباء",
+      "fullTime": "دوام كامل",
+      "partTime": "دوام جزئي"
+    },
+    "action": {
+      "addDentist": "إضافة طبيب"
+    },
+    "labels": {
+      "entries": "أطباء",
+      "previous": "السابق",
+      "next": "التالي",
+      "documents": "المستندات",
+      "documentsSingular": "مستند",
+      "emptyMessage": "لا يوجد أطباء.",
+      "emptyDescription": "حاول تعديل البحث أو الفلاتر للعثور على ما تبحث عنه."
+    },
+    "addDentistDialog": {
+      "title": "إضافة طبيب جديد",
+      "description": "أدخل معلومات الطبيب الجديد. اضغط حفظ عند الانتهاء.",
+      "nameLabel": "الاسم",
+      "namePlaceholder": "أدخل اسم الطبيب",
+      "phoneLabel": "رقم الهاتف",
+      "phonePlaceholder": "أدخل رقم الهاتف",
+      "cancelButton": "إلغاء",
+      "saveButton": "حفظ",
+      "validation": {
+        "nameRequired": "يرجى إدخال اسم الطبيب",
+        "nameMin": "يجب أن يكون اسم الطبيب 3 أحرف على الأقل",
+        "nameMax": "يجب ألا يتجاوز اسم الطبيب 100 حرف",
+        "phoneInvalid": "رقم الهاتف غير صالح"
+      }
+    },
+    "employment": {
+      "fullTime": "دوام كامل",
+      "partTime": "دوام جزئي"
+    },
+    "defaults": {
+      "specialization": "طب الأسنان العام",
+      "name": "طبيب بدون اسم"
+    }
+  },
   "patients": {
     "columns": {
       "name": "اسم المريض",
@@ -324,12 +361,12 @@
     },
     "labels": {
       "entries": "مريض",
-      "filters": "الفلاتر",
       "previous": "السابق",
       "next": "التالي",
       "documents": "مستندات",
       "documentsSingular": "مستند",
-      "emptyMessage": "لم يتم العثور على مرضى."
+      "emptyMessage": "لم يتم العثور على مرضى.",
+      "emptyDescription": "جرب تعديل فلاتر البحث للعثور على ما تبحث عنه."
     },
     "addPatientDialog": {
       "title": "إضافة مريض جديد",
@@ -376,6 +413,11 @@
   "bigCalendar": {
     "events": "أحداث",
     "allUsers": "الكل",
+    "status": {
+      "registered": "مسجّل",
+      "awaiting": "قيد الانتظار",
+      "finished": "منتهي"
+    },
     "weekDays": {
       "sun": "أحد",
       "mon": "إثن",
@@ -514,6 +556,53 @@
     "nextAppointment": {
       "label": "متبقي للموعد القادم",
       "tooltip": "{{time}} متبقي للموعد القادم"
+    }
+  },
+  "pricingDialog": {
+    "title": "قم بترقية عيادتك",
+    "mostPopular": "الأكثر شيوعاً",
+    "startTrial": "ابدأ تجربة مجانية",
+    "monthly": "/شهر",
+    "plans": {
+      "essential": {
+        "name": "الأساسية",
+        "description": "أدوات أساسية لعيادات الأسنان الصغيرة.",
+        "billing": "تُدفع سنوياً",
+        "features": {
+          "patientRecords": "سجلات المرضى الرقمية",
+          "appointments": "جدولة المواعيد",
+          "basicReporting": "تقارير أساسية",
+          "emailReminders": "تذكيرات عبر البريد الإلكتروني"
+        }
+      },
+      "professional": {
+        "name": "الاحترافية",
+        "description": "ميزات متقدمة للعيادات المتنامية.",
+        "billing": "تُدفع سنوياً",
+        "featuresHeader": "كل ما في الباقة الأساسية، بالإضافة إلى:",
+        "features": {
+          "everythingInEssential": "كل ما في الباقة الأساسية",
+          "xrayIntegration": "تكامل الأشعة السينية",
+          "insuranceClaims": "إدارة مطالبات التأمين",
+          "smsReminders": "رسائل تذكير نصية",
+          "inventoryManagement": "إدارة المخزون",
+          "advancedAnalytics": "تحليلات متقدمة"
+        }
+      },
+      "enterprise": {
+        "name": "المؤسسات",
+        "description": "حل متكامل لشبكات العيادات متعددة الفروع.",
+        "billing": "تُدفع سنوياً",
+        "featuresHeader": "كل ما في الباقة الاحترافية، بالإضافة إلى:",
+        "features": {
+          "everythingInProfessional": "كل ما في الباقة الاحترافية",
+          "multiLocation": "دعم الفروع المتعددة",
+          "dedicatedSupport": "مدير دعم مخصص",
+          "customIntegrations": "تكاملات مخصصة",
+          "staffTraining": "دورات تدريبية للموظفين",
+          "sla": "ضمان وقت تشغيل 99.9%"
+        }
+      }
     }
   },
   "countries": {

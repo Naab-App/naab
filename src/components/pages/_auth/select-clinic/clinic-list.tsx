@@ -1,6 +1,13 @@
-import { CheckIcon, StethoscopeIcon } from '@phosphor-icons/react';
+import { Buildings, CheckIcon, StethoscopeIcon } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
 
 import { ScrollArea } from '@/components/ui/scroll-area';
+import {
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle
+} from '@/components/ui/empty';
 import type { SelectClinicHook } from '@/hooks/pages/_auth/select-clinic';
 import { cn } from '@/utils/common';
 
@@ -48,20 +55,33 @@ function ClinicCard(props: ClinicCardProps) {
 }
 
 export function ClinicList(props: ClinicListProps) {
+  const { t } = useTranslation();
+
   return (
     <ScrollArea className="max-h-[300px]">
-      <div className="flex flex-col gap-y-3">
-        {props.selectClinic.clinics.map((clinic) => (
-          <ClinicCard
-            key={clinic.id}
-            id={clinic.id!}
-            name={clinic.name}
-            slug={clinic.slug}
-            isSelected={props.selectClinic.selectedClinicId === clinic.id}
-            onSelect={props.selectClinic.handleSelect}
-          />
-        ))}
-      </div>
+      {props.selectClinic.clinics.length === 0 ? (
+        <Empty className="border-0 p-0 py-8">
+          <EmptyHeader>
+            <EmptyMedia variant="icon" className="mx-auto">
+              <Buildings className="size-5" />
+            </EmptyMedia>
+            <EmptyTitle>{t('createClinic.profileCard.noClinics')}</EmptyTitle>
+          </EmptyHeader>
+        </Empty>
+      ) : (
+        <div className="flex flex-col gap-y-3">
+          {props.selectClinic.clinics.map((clinic) => (
+            <ClinicCard
+              key={clinic.id}
+              id={clinic.id!}
+              name={clinic.name}
+              slug={clinic.slug}
+              isSelected={props.selectClinic.selectedClinicId === clinic.id}
+              onSelect={props.selectClinic.handleSelect}
+            />
+          ))}
+        </div>
+      )}
     </ScrollArea>
   );
 }

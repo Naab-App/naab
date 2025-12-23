@@ -4,3 +4,4 @@ export * from './data-table';
 export * from './phone-input';
 export * from './tabs';
 export * from './big-calendar';
+export * from './pricing-dialog';

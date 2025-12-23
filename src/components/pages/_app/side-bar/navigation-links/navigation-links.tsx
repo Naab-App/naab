@@ -23,6 +23,11 @@ const NAVIGATION_LINKS_1 = [
     href: '/patients'
   },
   {
+    icon: UserIcon,
+    labelKey: 'commandPalette.items.dentists',
+    href: '/dentists'
+  },
+  {
     icon: CalendarIcon,
     labelKey: 'commandPalette.items.appointments',
     href: '/appointments'

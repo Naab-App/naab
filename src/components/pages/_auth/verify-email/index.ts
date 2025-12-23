@@ -1,3 +1,4 @@
 export * from './page-header';
-export * from './pin-input';
+export * from './otp-input';
 export * from './page-footer';
+export * from './verify-email';

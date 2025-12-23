@@ -60,7 +60,30 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
       sessionPayload = null;
     }
 
-    const isAuthenticated = !!sessionPayload?.data;
+    const sessionUser = sessionPayload?.data?.user;
+    const isAuthenticated = !!sessionUser;
+    const isEmailVerified = sessionUser?.emailVerified ?? false;
+    const isVerifyEmailRoute = targetRoute.routeId === '/_auth/verify-email';
+
+    if (isAuthenticated && !isEmailVerified) {
+      if (!isVerifyEmailRoute) {
+        throw redirect({
+          to: '/verify-email',
+          replace: true
+        });
+      }
+      return;
+    }
+
+    if (isVerifyEmailRoute) {
+      if (isAuthenticated && isEmailVerified) {
+        throw redirect({
+          to: '/dashboard',
+          replace: true
+        });
+      }
+      return;
+    }
 
     if (isAuthRoute) {
       if (isAuthenticated) {

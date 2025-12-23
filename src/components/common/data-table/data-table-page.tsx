@@ -15,12 +15,13 @@ interface DataTablePageLabels {
   allTabLabel?: string;
   entriesLabel?: string;
   entriesIcon?: Icon;
-  filtersLabel?: string;
   previousLabel?: string;
   nextLabel?: string;
   documentsLabel?: string;
   documentsSingularLabel?: string;
-  emptyMessage?: string;
+  emptyTitle?: string;
+  emptyDescription?: string;
+  emptyIcon?: React.ElementType;
 }
 
 interface DataTablePageProps<TData, TValue> {
@@ -59,13 +60,14 @@ export function DataTablePage<TData, TValue = unknown>(
     dataTable,
     action: pageProps.action,
     entriesLabel: pageProps.labels?.entriesLabel,
-    entriesIcon: pageProps.labels?.entriesIcon,
-    filtersLabel: pageProps.labels?.filtersLabel
+    entriesIcon: pageProps.labels?.entriesIcon
   };
 
   const coreProps = {
     dataTable,
-    emptyMessage: pageProps.labels?.emptyMessage,
+    emptyTitle: pageProps.labels?.emptyTitle,
+    emptyDescription: pageProps.labels?.emptyDescription,
+    emptyIcon: pageProps.labels?.emptyIcon,
     onRowClick: pageProps.onRowClick
   };
 

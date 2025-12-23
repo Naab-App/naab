@@ -1,24 +1,20 @@
-import { useTranslation } from 'react-i18next';
+import { getRouteApi } from '@tanstack/react-router';
 
 import { PageLayout } from '@/components/common/page-layout';
-import { Card, CardHeader, CardTitle } from '@/components/ui/card';
+import { DentistsTable } from '@/components/pages/_app/dentists';
+import { useDentists } from '@/hooks/pages/_app/dentists';
+
+const routeApi = getRouteApi('/_app/dentists');
 
 export function DentistsPage() {
-  const translation = useTranslation();
+  const loaderData = routeApi.useLoaderData();
+  const dentists = useDentists(loaderData);
+  const dentistsTableProps = { dentists };
 
   return (
     <PageLayout>
-      <div className="flex flex-col gap-y-4 p-6 w-full">
-        <Card className="gap-3">
-          <CardHeader className="gap-1">
-            <CardTitle className="text-lg">
-              {translation.t('commandPalette.items.dentists')}
-            </CardTitle>
-          </CardHeader>
-        </Card>
-      </div>
+      <DentistsTable props={dentistsTableProps} />
     </PageLayout>
   );
 }
-
 

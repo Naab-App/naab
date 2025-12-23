@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import type { PatientResponse } from '@/api/patients';
+import { patients as patientsApi, type PatientResponse } from '@/api/patients';
 import { useParams } from '@tanstack/react-router';
 
 export type PatientDetailTab =
@@ -49,7 +49,9 @@ export function usePatientDetail(params: UsePatientDetailParams) {
   const [isEditNotesOpen, setIsEditNotesOpen] = useState(false);
   const [isFullScreen, setIsFullScreen] = useState(false);
 
-  const patientData = params.patientData;
+  const patientQuery = patientsApi.useGetPatient(patientId);
+
+  const patientData = patientQuery.data ?? params.patientData;
 
   const patient: PatientData = {
     id: patientData.id,

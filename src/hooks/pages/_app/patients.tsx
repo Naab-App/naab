@@ -3,8 +3,8 @@ import type {
   DataTableTabsConfig
 } from '@/@types/common/data-table';
 import type { PatientListResponse } from '@/api/patients';
-import type { ColumnDef } from '@tanstack/react-table';
 import { useNavigate } from '@tanstack/react-router';
+import type { ColumnDef } from '@tanstack/react-table';
 import { format } from 'date-fns';
 import { ar } from 'date-fns/locale';
 import { StethoscopeIcon } from 'lucide-react';
@@ -199,12 +199,13 @@ export function usePatients(params: UsePatientsParams) {
     allTabLabel: t('patients.tabs.all'),
     entriesLabel: t('patients.labels.entries'),
     entriesIcon: StethoscopeIcon,
-    filtersLabel: t('patients.labels.filters'),
     previousLabel: t('patients.labels.previous'),
     nextLabel: t('patients.labels.next'),
     documentsLabel: t('patients.labels.documents'),
     documentsSingularLabel: t('patients.labels.documentsSingular'),
-    emptyMessage: t('patients.labels.emptyMessage')
+    emptyTitle: t('patients.labels.emptyMessage'),
+    emptyDescription: t('patients.labels.emptyDescription'),
+    emptyIcon: StethoscopeIcon
   };
 
   const handleRowClick = (patient: Patient) => {

@@ -1,15 +1,13 @@
 import { useMemo } from 'react';
 
-import { isToday, startOfDay } from 'date-fns';
-
-import { cn } from '@/utils/common';
-import { getMonthCellEvents } from '@/utils/common/big-calendar';
-
 import type { CalendarCell, CalendarEvent } from '@/@types/common/big-calendar';
+import { isToday } from 'date-fns';
 
 import { useCalendarContext } from '../../calendar-context';
 import { EventBullet } from '../../shared/event-bullet';
 import { MonthEventBadge } from '../../shared/month-event-badge';
+import { cn } from '@/utils/common';
+import { getMonthCellEvents } from '@/utils/common/big-calendar';
 
 interface DayCellProps {
   cell: CalendarCell;
@@ -69,11 +67,7 @@ export function DayCell(props: DayCellProps) {
               {event && (
                 <>
                   <EventBullet className="lg:hidden" color={event.color} />
-                  <MonthEventBadge
-                    className="hidden lg:flex"
-                    event={event}
-                    cellDate={startOfDay(date)}
-                  />
+                  <MonthEventBadge className="hidden lg:flex" event={event} />
                 </>
               )}
             </div>
@@ -99,4 +93,3 @@ export function DayCell(props: DayCellProps) {
     </div>
   );
 }
-

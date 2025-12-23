@@ -1,7 +1,13 @@
-import { CheckIcon, StethoscopeIcon } from '@phosphor-icons/react';
+import { Buildings, CheckIcon, SpinnerIcon, StethoscopeIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { ScrollArea } from '@/components/ui/scroll-area';
+import {
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle
+} from '@/components/ui/empty';
 import type { SwitchClinicModalHook } from '@/hooks/pages/_app/side-bar/switch-clinic-modal';
 import { cn } from '@/utils/common';
 
@@ -18,16 +24,21 @@ interface ClinicCardProps {
   onSelect: (id: string) => void;
 }
 
-function ClinicCard(props: ClinicCardProps) {
+interface ClinicCardComponentProps {
+  props: ClinicCardProps;
+}
+
+function ClinicCard(props: ClinicCardComponentProps) {
   const { t } = useTranslation();
+  const cardProps = props.props;
 
   return (
     <button
       type="button"
-      onClick={() => props.onSelect(props.id)}
+      onClick={() => cardProps.onSelect(cardProps.id)}
       className={cn(
         'flex items-center outline-none justify-between bg-background-surface/50 rounded-2xl px-5 border py-4 transition-colors duration-150 text-start w-full',
-        props.isSelected
+        cardProps.isSelected
           ? 'border-border-dark cursor-default bg-base'
           : 'cursor-pointer hover:bg-background-surface active:bg-background-surface/70 focus-within:bg-background-elevated/80 focus-visible:border-border-dark'
       )}
@@ -41,18 +52,20 @@ function ClinicCard(props: ClinicCardProps) {
         </div>
         <div className="flex flex-col gap-y-1">
           <p className="text-text-primary text-sm font-medium flex gap-x-1">
-            {props.name}
-            {props.isActive && (
+            {cardProps.name}
+            {cardProps.isActive && (
               <span className="text-xs text-text-tertiary bg-background-elevated px-2 py-0.5 rounded-full">
                 {t('switchClinic.modal.currentLabel')}
               </span>
             )}
           </p>
-          <p className="text-text-secondary text-xs">{props.slug}</p>
+          <p className="text-text-secondary text-xs">{cardProps.slug}</p>
         </div>
       </div>
       <div className="flex items-center gap-x-2">
-        {props.isSelected && <CheckIcon weight="regular" className="size-5" />}
+        {cardProps.isSelected && (
+          <CheckIcon weight="regular" className="size-5" />
+        )}
       </div>
     </button>
   );
@@ -63,19 +76,41 @@ export function ClinicList(props: ClinicListProps) {
 
   return (
     <ScrollArea className="max-h-[300px] px-6">
-      <div className="flex flex-col gap-y-3">
-        {props.switchClinicModal.clinics.map((clinic) => (
-          <ClinicCard
-            key={clinic.id}
-            id={clinic.id!}
-            name={clinic.name}
-            slug={t('switchClinic.modal.noAddress')}
-            isSelected={props.switchClinicModal.selectedClinicId === clinic.id}
-            isActive={props.switchClinicModal.activeClinicId === clinic.id}
-            onSelect={props.switchClinicModal.handleSelect}
-          />
-        ))}
-      </div>
+      {props.switchClinicModal.isLoading ? (
+        <Empty className="border-0 p-0 py-8">
+          <EmptyHeader>
+            <EmptyMedia variant="icon" className="mx-auto">
+              <SpinnerIcon className="size-5 animate-spin" />
+            </EmptyMedia>
+            <EmptyTitle>{t('commandPalette.loading')}</EmptyTitle>
+          </EmptyHeader>
+        </Empty>
+      ) : props.switchClinicModal.clinics.length === 0 ? (
+        <Empty className="border-0 p-0 py-8">
+          <EmptyHeader>
+            <EmptyMedia variant="icon" className="mx-auto">
+              <Buildings className="size-5" />
+            </EmptyMedia>
+            <EmptyTitle>{t('createClinic.profileCard.noClinics')}</EmptyTitle>
+          </EmptyHeader>
+        </Empty>
+      ) : (
+        <div className="flex flex-col gap-y-3">
+          {props.switchClinicModal.clinics.map((clinic) => (
+            <ClinicCard
+              key={clinic.id}
+              props={{
+                id: clinic.id!,
+                name: clinic.name,
+                slug: t('switchClinic.modal.noAddress'),
+                isSelected: props.switchClinicModal.selectedClinicId === clinic.id,
+                isActive: props.switchClinicModal.activeClinicId === clinic.id,
+                onSelect: props.switchClinicModal.handleSelect
+              }}
+            />
+          ))}
+        </div>
+      )}
     </ScrollArea>
   );
 }

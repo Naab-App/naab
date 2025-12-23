@@ -6,8 +6,8 @@ import {
   endOfWeek,
   isAfter,
   isBefore,
+  isSameDay,
   parseISO,
-  startOfDay,
   startOfWeek
 } from 'date-fns';
 
@@ -104,26 +104,12 @@ export function WeekViewMultiDayEventsRow(
               if (!event) {
                 return <div key={`${rowIndex}-${dayIndex}`} className="h-6.5" />;
               }
-              let position: 'first' | 'middle' | 'last' | 'none' = 'none';
-              if (
-                dayIndex === event.startIndex &&
-                dayIndex === event.endIndex
-              ) {
-                position = 'none';
-              } else if (dayIndex === event.startIndex) {
-                position = 'first';
-              } else if (dayIndex === event.endIndex) {
-                position = 'last';
-              } else {
-                position = 'middle';
+              const isEventDay = isSameDay(day, event.adjustedStart);
+              if (!isEventDay) {
+                return <div key={`${rowIndex}-${dayIndex}`} className="h-6.5" />;
               }
               return (
-                <MonthEventBadge
-                  key={`${event.id}-${dayIndex}`}
-                  event={event}
-                  cellDate={startOfDay(day)}
-                  position={position}
-                />
+                <MonthEventBadge key={`${event.id}-${dayIndex}`} event={event} />
               );
             })}
           </div>
