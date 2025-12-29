@@ -20,11 +20,11 @@ export function ItemRow(props: ItemRowProps) {
       <span className="flex items-center gap-x-3 flex-1 min-w-0">
         <span className="flex shrink-0">
           <Icon
-            className="size-5 text-text-secondary group-data-[selected=true]:text-primary-active"
+            className="size-5 text-text-secondary group-data-[selected=true]:text-secondary-foreground"
             weight="duotone"
           />
         </span>
-        <span className="truncate text-text-secondary group-data-[selected=true]:text-primary-active">
+        <span className="truncate text-text-secondary group-data-[selected=true]:text-secondary-foreground">
           {props.label}
         </span>
       </span>

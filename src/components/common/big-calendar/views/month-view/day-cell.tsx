@@ -12,7 +12,6 @@ import { getMonthCellEvents } from '@/utils/common/big-calendar';
 interface DayCellProps {
   cell: CalendarCell;
   events: CalendarEvent[];
-  eventPositions: Record<string, number>;
 }
 
 const MAX_VISIBLE_EVENTS = 3;
@@ -23,20 +22,21 @@ export function DayCell(props: DayCellProps) {
   const { day, currentMonth, date } = props.cell;
 
   const cellEvents = useMemo(
-    () => getMonthCellEvents(date, props.events, props.eventPositions),
-    [date, props.events, props.eventPositions]
+    () => getMonthCellEvents(date, props.events),
+    [date, props.events]
   );
   const isSunday = date.getDay() === 0;
 
   const handleClick = () => {
     calendar.setSelectedDate(date);
-    calendar.setView('day');
+    calendar.setRangeDays(1);
+    calendar.setView('range');
   };
 
   return (
     <div
       className={cn(
-        'flex h-full flex-col gap-1 border-s border-t py-1.5 lg:pb-2 lg:pt-1',
+        'flex h-[139px] flex-col gap-1 border-s border-t py-1.5 lg:pb-2 lg:pt-1',
         isSunday && 'border-s-0'
       )}
     >

@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 
-import type { Icon } from '@phosphor-icons/react';
+export type CalendarView = 'range' | 'month';
 
-export type CalendarView = 'day' | 'week' | 'month';
+export type RangeDays = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 export type EventColor =
   | 'blue'
@@ -29,6 +29,8 @@ export interface CalendarEvent {
   color: EventColor;
   description: string;
   user: CalendarUser;
+  patientId?: string;
+  dentistId?: string;
 }
 
 export interface CalendarCell {
@@ -49,41 +51,26 @@ export interface VisibleHours {
 export interface CalendarClassNames {
   root?: string;
   header?: string;
-  headerNavigation?: string;
-  headerViewSwitcher?: string;
-  headerUserSelect?: string;
   viewContainer?: string;
   monthView?: string;
+  rangeView?: string;
   weekView?: string;
   dayView?: string;
-  eventBadge?: string;
-  eventBlock?: string;
-  dayCell?: string;
-  todayCell?: string;
 }
 
 export interface CalendarRenderers {
-  renderEventBadge?: (props: {
-    event: CalendarEvent;
-    view: CalendarView;
-  }) => ReactNode;
-  renderDayCell?: (props: {
-    date: Date;
-    events: CalendarEvent[];
-    isToday: boolean;
-    isCurrentMonth: boolean;
-  }) => ReactNode;
   renderHeaderActions?: () => ReactNode;
 }
 
 export interface BigCalendarProps {
-  entriesLabel: string;
-  entriesIcon: Icon;
   events: CalendarEvent[];
   users: CalendarUser[];
   view?: CalendarView;
   defaultView?: CalendarView;
   onViewChange?: (view: CalendarView) => void;
+  rangeDays?: RangeDays;
+  defaultRangeDays?: RangeDays;
+  onRangeDaysChange?: (rangeDays: RangeDays) => void;
   selectedDate?: Date;
   defaultSelectedDate?: Date;
   onSelectedDateChange?: (date: Date) => void;
@@ -98,13 +85,18 @@ export interface BigCalendarProps {
   classNames?: CalendarClassNames;
   renderers?: CalendarRenderers;
   onEventPress?: (event: CalendarEvent) => void;
+  onEventDrop?: (
+    event: CalendarEvent,
+    newStartDate: Date,
+    newEndDate: Date
+  ) => void;
+  onEventResize?: (event: CalendarEvent, newEndDate: Date) => void;
+  onEventsDelete?: (events: CalendarEvent[]) => void;
   onDatePress?: (date: Date) => void;
   onTimeSlotPress?: (date: Date, hour: number, minute: number) => void;
   onFullScreenToggle?: () => void;
   isFullScreen?: boolean;
-  showUserFilter?: boolean;
   showViewSwitcher?: boolean;
-  showTodayButton?: boolean;
   showDateNavigator?: boolean;
   showFullScreenButton?: boolean;
 }
@@ -115,6 +107,9 @@ export interface UseBigCalendarOptions {
   view?: CalendarView;
   defaultView?: CalendarView;
   onViewChange?: (view: CalendarView) => void;
+  rangeDays?: RangeDays;
+  defaultRangeDays?: RangeDays;
+  onRangeDaysChange?: (rangeDays: RangeDays) => void;
   selectedDate?: Date;
   defaultSelectedDate?: Date;
   onSelectedDateChange?: (date: Date) => void;
@@ -127,14 +122,6 @@ export interface UseBigCalendarOptions {
   badgeVariant?: BadgeVariant;
 }
 
-export interface ProcessedEvent extends CalendarEvent {
-  adjustedStart: Date;
-  adjustedEnd: Date;
-  startIndex: number;
-  endIndex: number;
-}
-
-export interface MonthEventWithPosition extends CalendarEvent {
+export interface CalendarEventWithPosition extends CalendarEvent {
   position: number;
-  isMultiDay: boolean;
 }

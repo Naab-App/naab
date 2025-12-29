@@ -25,7 +25,7 @@ export function PatientsTable(props: PatientsTableComponentProps) {
 
   return (
     <>
-      <DataTablePage props={dataTableProps} />
+      <DataTablePage props={dataTableProps}  />
       <AddPatientDialog
         addPatientDialog={tableProps.patients.addPatientDialog}
       />

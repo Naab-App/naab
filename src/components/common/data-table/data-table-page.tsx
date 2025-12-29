@@ -10,6 +10,7 @@ import { DataTableCore } from './data-table-core';
 import { DataTablePagination } from './data-table-pagination';
 import { DataTableTabs } from './data-table-tabs';
 import { useDataTable } from '@/hooks/common/data-table';
+import { cn } from '@/utils/common';
 
 interface DataTablePageLabels {
   allTabLabel?: string;
@@ -32,6 +33,7 @@ interface DataTablePageProps<TData, TValue> {
   pageSize?: number;
   labels?: DataTablePageLabels;
   onRowClick?: (row: TData) => void;
+  containerClassName?: string;
 }
 
 interface DataTablePageComponentProps<TData, TValue> {
@@ -80,9 +82,14 @@ export function DataTablePage<TData, TValue = unknown>(
   };
 
   return (
-    <div className="flex flex-col h-full w-full p-6 pt-0">
+    <div
+      className={cn(
+        'flex flex-col h-full w-full p-6 pt-0',
+        pageProps.containerClassName
+      )}
+    >
       {pageProps.tabs && <DataTableTabs props={tabsProps} />}
-      <div className="mt-6">
+      <div className='mt-4'>
         <DataTableActionBar props={actionBarProps} />
       </div>
       <div className="mt-6">

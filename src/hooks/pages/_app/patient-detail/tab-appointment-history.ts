@@ -1,176 +1,211 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { CalendarEvent, CalendarUser } from '@/@types/common/big-calendar';
+import type {
+  CalendarEvent,
+  CalendarUser,
+  CalendarView,
+  RangeDays
+} from '@/@types/common/big-calendar';
+import { patients as patientsApi, patientsKeys } from '@/api/patients';
+import type { PatientAppointmentsResponse } from '@/api/patients/types';
+import { useQueryClient } from '@tanstack/react-query';
+import { endOfMonth, startOfMonth } from 'date-fns';
 
-const MOCK_USERS: Array<Omit<CalendarUser, 'name'> & { nameKey: string }> = [
-  {
-    id: '1',
-    nameKey: 'patientDetail.appointmentHistory.mock.users.ahmadHassan',
-    picturePath: null
-  },
-  {
-    id: '2',
-    nameKey: 'patientDetail.appointmentHistory.mock.users.sarahAli',
-    picturePath: null
-  },
-  {
-    id: '3',
-    nameKey: 'patientDetail.appointmentHistory.mock.users.omarKhaled',
-    picturePath: null
-  }
-];
+import { useUserPreferencesStore } from '@/stores/user-preferences';
+import { getRangeEndDate, getRangeStartDate } from '@/utils/common/big-calendar';
+import { handleApiError } from '@/utils/common/handle-api-error';
 
-const today = new Date();
-const currentMonth = today.getMonth();
-const currentYear = today.getFullYear();
+type AppointmentStatus = PatientAppointmentsResponse['data'][number]['status'];
 
-const MOCK_EVENTS: Array<
-  Omit<CalendarEvent, 'title' | 'description' | 'user'> & {
-    titleKey: string;
-    descriptionKey: string;
-    userId: string;
-  }
-> = [
-  {
-    id: 1,
-    titleKey: 'patientDetail.appointmentHistory.mock.events.dentalCheckup.title',
-    descriptionKey:
-      'patientDetail.appointmentHistory.mock.events.dentalCheckup.description',
-    startDate: new Date(currentYear, currentMonth, 5, 9, 0).toISOString(),
-    endDate: new Date(currentYear, currentMonth, 5, 10, 0).toISOString(),
-    color: 'blue',
-    userId: '1'
-  },
-  {
-    id: 2,
-    titleKey: 'patientDetail.appointmentHistory.mock.events.rootCanal.title',
-    descriptionKey:
-      'patientDetail.appointmentHistory.mock.events.rootCanal.description',
-    startDate: new Date(currentYear, currentMonth, 8, 14, 0).toISOString(),
-    endDate: new Date(currentYear, currentMonth, 8, 16, 0).toISOString(),
-    color: 'blue',
-    userId: '2'
-  },
-  {
-    id: 3,
-    titleKey: 'patientDetail.appointmentHistory.mock.events.teethWhitening.title',
-    descriptionKey:
-      'patientDetail.appointmentHistory.mock.events.teethWhitening.description',
-    startDate: new Date(currentYear, currentMonth, 12, 11, 0).toISOString(),
-    endDate: new Date(currentYear, currentMonth, 12, 12, 30).toISOString(),
-    color: 'blue',
-    userId: '3'
-  },
-  {
-    id: 4,
-    titleKey: 'patientDetail.appointmentHistory.mock.events.followUp.title',
-    descriptionKey:
-      'patientDetail.appointmentHistory.mock.events.followUp.description',
-    startDate: new Date(currentYear, currentMonth, 15, 10, 0).toISOString(),
-    endDate: new Date(currentYear, currentMonth, 15, 10, 30).toISOString(),
-    color: 'blue',
-    userId: '1'
-  },
-  {
-    id: 5,
-    titleKey:
-      'patientDetail.appointmentHistory.mock.events.bracesAdjustment.title',
-    descriptionKey:
-      'patientDetail.appointmentHistory.mock.events.bracesAdjustment.description',
-    startDate: new Date(currentYear, currentMonth, 18, 15, 0).toISOString(),
-    endDate: new Date(currentYear, currentMonth, 18, 16, 0).toISOString(),
-    color: 'blue',
-    userId: '2'
-  },
-  {
-    id: 6,
-    titleKey:
-      'patientDetail.appointmentHistory.mock.events.implantConsultation.title',
-    descriptionKey:
-      'patientDetail.appointmentHistory.mock.events.implantConsultation.description',
-    startDate: new Date(currentYear, currentMonth, 20, 9, 30).toISOString(),
-    endDate: new Date(currentYear, currentMonth, 20, 11, 0).toISOString(),
-    color: 'blue',
-    userId: '3'
-  },
-  {
-    id: 7,
-    titleKey:
-      'patientDetail.appointmentHistory.mock.events.multiDayTreatment.title',
-    descriptionKey:
-      'patientDetail.appointmentHistory.mock.events.multiDayTreatment.description',
-    startDate: new Date(currentYear, currentMonth, 22, 9, 0).toISOString(),
-    endDate: new Date(currentYear, currentMonth, 22, 10, 30).toISOString(),
-    color: 'blue',
-    userId: '1'
-  },
-  {
-    id: 8,
-    titleKey:
-      'patientDetail.appointmentHistory.mock.events.emergencyCare.title',
-    descriptionKey:
-      'patientDetail.appointmentHistory.mock.events.emergencyCare.description',
-    startDate: new Date(
-      currentYear,
-      currentMonth,
-      today.getDate(),
-      14,
-      0
-    ).toISOString(),
-    endDate: new Date(
-      currentYear,
-      currentMonth,
-      today.getDate(),
-      15,
-      30
-    ).toISOString(),
-    color: 'blue',
-    userId: '2'
-  }
-];
+interface OptimisticUpdateContext {
+  previousQueries: Array<
+    [unknown[], PatientAppointmentsResponse | undefined]
+  >;
+}
 
-export function useTabAppointmentHistory() {
-  const { t, i18n } = useTranslation();
-  const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(
-    null
+const STATUS_COLORS: Record<AppointmentStatus, CalendarEvent['color']> = {
+  scheduled: 'blue',
+  confirmed: 'green',
+  in_progress: 'purple',
+  completed: 'gray',
+  cancelled: 'red',
+  no_show: 'orange'
+};
+
+export function useTabAppointmentHistory(patientId: string) {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const storedPreferences = useUserPreferencesStore((state) => state.calendar);
+
+  const [view, setView] = useState<CalendarView>(storedPreferences.view);
+  const [rangeDays, setRangeDays] = useState<RangeDays>(
+    storedPreferences.rangeDays
+  );
+  const [selectedDate, setSelectedDate] = useState<Date>(new Date());
+
+  const rangeStart = useMemo(() => {
+    if (view === 'month') {
+      return startOfMonth(selectedDate);
+    }
+
+    return getRangeStartDate(selectedDate, rangeDays);
+  }, [view, selectedDate, rangeDays]);
+
+  const rangeEnd = useMemo(() => {
+    if (view === 'month') {
+      return endOfMonth(selectedDate);
+    }
+
+    return getRangeEndDate(rangeStart, rangeDays);
+  }, [view, selectedDate, rangeDays, rangeStart]);
+
+  const appointmentParams = useMemo(
+    () => ({
+      startDate: rangeStart.toISOString(),
+      endDate: rangeEnd.toISOString(),
+      limit: 100,
+      page: 1
+    }),
+    [rangeStart, rangeEnd]
   );
 
+  const appointmentsQuery = patientsApi.useGetPatientAppointments(
+    patientId,
+    appointmentParams
+  );
+
+  const updateAppointmentMutation = patientsApi.useUpdatePatientAppointment({
+    onMutate: async (variables) => {
+      const baseKey = patientsKeys.appointmentLists();
+      await queryClient.cancelQueries({ queryKey: baseKey });
+
+      const previousQueries =
+        queryClient.getQueriesData<PatientAppointmentsResponse>({
+          queryKey: baseKey
+        });
+
+      previousQueries.forEach(([queryKey, data]) => {
+        if (!data) return;
+        queryClient.setQueryData<PatientAppointmentsResponse>(queryKey, {
+          ...data,
+          data: data.data.map((appointment) => {
+            if (appointment.id !== variables.appointmentId) {
+              return appointment;
+            }
+
+            return {
+              ...appointment,
+              ...variables.body,
+              startTime: variables.body.startTime ?? appointment.startTime,
+              endTime: variables.body.endTime ?? appointment.endTime,
+              status: variables.body.status ?? appointment.status,
+              notes: variables.body.notes ?? appointment.notes,
+              updatedAt: new Date().toISOString()
+            };
+          })
+        });
+      });
+
+      return { previousQueries } satisfies OptimisticUpdateContext;
+    },
+    onError: (error, _variables, context) => {
+      if (context?.previousQueries) {
+        context.previousQueries.forEach(([queryKey, data]) => {
+          queryClient.setQueryData(queryKey, data);
+        });
+      }
+      handleApiError(error);
+    }
+  });
+
+  const handleEventDrop = (
+    event: CalendarEvent,
+    newStartDate: Date,
+    newEndDate: Date
+  ) => {
+    const appointmentId = String(event.id);
+    if (appointmentId.startsWith('temp-')) return;
+
+    updateAppointmentMutation.mutate({
+      appointmentId,
+      body: {
+        startTime: newStartDate.toISOString(),
+        endTime: newEndDate.toISOString()
+      }
+    });
+  };
+
+  const handleEventResize = (event: CalendarEvent, newEndDate: Date) => {
+    const appointmentId = String(event.id);
+    if (appointmentId.startsWith('temp-')) return;
+
+    updateAppointmentMutation.mutate({
+      appointmentId,
+      body: {
+        endTime: newEndDate.toISOString()
+      }
+    });
+  };
+
   const { users, events } = useMemo(() => {
-    const localizedUsers: CalendarUser[] = MOCK_USERS.map((user) => ({
-      id: user.id,
-      name: t(user.nameKey as never),
-      picturePath: user.picturePath
-    }));
+    const fallbackTitle = t('patientDetail.appointmentHistory.defaultTitle');
+    const fallbackDentist = t(
+      'patientDetail.appointmentHistory.unknownDentist'
+    );
+    const appointments = appointmentsQuery.data?.data ?? [];
+    const userMap = new Map<string, CalendarUser>();
 
-    const userLookup = new Map(localizedUsers.map((user) => [user.id, user]));
+    appointments.forEach((appointment) => {
+      const userId = appointment.dentist?.id ?? appointment.dentistId;
+      const name = appointment.dentist?.user?.name?.trim() || fallbackDentist;
+      const picturePath = appointment.dentist?.user?.image ?? null;
 
-    const localizedEvents: CalendarEvent[] = MOCK_EVENTS.map((event) => ({
-      id: event.id,
-      title: t(event.titleKey as never),
-      description: t(event.descriptionKey as never),
-      startDate: event.startDate,
-      endDate: event.endDate,
-      color: event.color,
-      user: userLookup.get(event.userId) ?? localizedUsers[0]
-    }));
+      if (!userMap.has(userId)) {
+        userMap.set(userId, { id: userId, name, picturePath });
+      }
+    });
 
-    return { users: localizedUsers, events: localizedEvents };
-  }, [t, i18n.language]);
+    const fallbackUser: CalendarUser = {
+      id: 'unknown',
+      name: fallbackDentist,
+      picturePath: null
+    };
 
-  const handleEventPress = (event: CalendarEvent) => {
-    setSelectedEvent(event);
-  };
+    const mappedEvents: CalendarEvent[] = appointments.map((appointment) => {
+      const userId = appointment.dentist?.id ?? appointment.dentistId;
+      const user = userMap.get(userId) ?? fallbackUser;
 
-  const handleTimeSlotPress = (date: Date, hour: number, minute: number) => {
-    console.log('Time slot pressed:', { date, hour, minute });
-  };
+      return {
+        id: appointment.id,
+        title: appointment.notes?.trim() || fallbackTitle,
+        description: appointment.dentist?.user?.name ?? '',
+        startDate: appointment.startTime,
+        endDate: appointment.endTime,
+        color: STATUS_COLORS[appointment.status] ?? 'blue',
+        user,
+        patientId: appointment.patientId,
+        dentistId: appointment.dentistId
+      };
+    });
+
+    return {
+      users: Array.from(userMap.values()),
+      events: mappedEvents
+    };
+  }, [appointmentsQuery.data, t]);
 
   return {
     events,
     users,
-    selectedEvent,
-    handleEventPress,
-    handleTimeSlotPress
+    view,
+    rangeDays,
+    selectedDate,
+    setView,
+    setRangeDays,
+    setSelectedDate,
+    handleEventDrop,
+    handleEventResize,
+    isLoading: appointmentsQuery.isLoading
   };
 }

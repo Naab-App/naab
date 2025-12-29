@@ -35,15 +35,10 @@ export function useSignUp() {
   const onSubmit = form.handleSubmit(async (values) => {
     setIsLoading(true);
     try {
-      const callbackURL =
-        typeof window !== 'undefined'
-          ? `${window.location.origin}/verify-email`
-          : undefined;
       const response = await authClient.signUp.email({
         name: values.name,
         email: values.email,
-        password: values.password,
-        callbackURL
+        password: values.password
       });
       if (response.error) {
         handleApiError(response.error);
@@ -52,17 +47,25 @@ export function useSignUp() {
       const emailVerified = response.data?.user?.emailVerified ?? false;
       if (emailVerified) {
         clearPendingEmailVerification();
+        await queryClient.invalidateQueries({ queryKey: authKeys.getSession });
+        router.navigate({ to: '/dashboard', replace: true });
       } else {
+        // Send OTP for email verification
+        const otpResponse = await authClient.emailOtp.sendVerificationOtp({
+          email: values.email,
+          type: 'email-verification'
+        });
+        if (otpResponse.error) {
+          handleApiError(otpResponse.error);
+          return;
+        }
         setPendingEmailVerification({
           email: values.email,
           createdAt: Date.now()
         });
+        await queryClient.invalidateQueries({ queryKey: authKeys.getSession });
+        router.navigate({ to: '/verify-email', replace: true });
       }
-      await queryClient.invalidateQueries({ queryKey: authKeys.getSession });
-      router.navigate({
-        to: emailVerified ? '/dashboard' : '/verify-email',
-        replace: true
-      });
     } catch (error) {
       handleApiError(error);
     } finally {

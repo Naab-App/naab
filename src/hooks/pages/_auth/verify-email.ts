@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { authKeys } from '@/api/auth';
-import { apiClient } from '@/api/openapi-instance';
-import { users } from '@/api/users';
 import { authClient } from '@/lib/auth-client';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/verify-email';
 import {
@@ -23,14 +21,6 @@ import { useForm, useWatch } from 'react-hook-form';
 
 const RESEND_COOLDOWN_MS = 60_000;
 
-const getCallbackUrl = () => {
-  if (typeof window === 'undefined') {
-    return undefined;
-  }
-
-  return `${window.location.origin}/verify-email`;
-};
-
 const getSearchParams = () => {
   if (typeof window === 'undefined') {
     return null;
@@ -45,9 +35,9 @@ export function useVerifyEmail() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const session = authClient.useSession();
-  const sendVerificationEmail = users.useSendVerificationEmail();
 
   const [isVerifying, setIsVerifying] = useState(false);
+  const [isResending, setIsResending] = useState(false);
   const [pendingEmail, setPendingEmail] = useState(() => {
     const stored = getPendingEmailVerification();
     return stored?.email ?? null;
@@ -56,7 +46,6 @@ export function useVerifyEmail() {
     const stored = getPendingEmailVerification();
     return stored?.resendAvailableAt ? new Date(stored.resendAvailableAt) : null;
   });
-  const autoVerifyRef = useRef(false);
 
   const form = useForm<VerifyEmailFormSchema>({
     defaultValues: FORM_DEFAULT_VALUES,
@@ -74,10 +63,9 @@ export function useVerifyEmail() {
   const code = useWatch({ control: form.control, name: 'code' }) ?? '';
   const isOtpComplete = code.length === OTP_LENGTH;
 
-  const { tokenFromUrl, emailFromUrl } = useMemo(() => {
+  const { emailFromUrl } = useMemo(() => {
     const params = getSearchParams();
     return {
-      tokenFromUrl: params?.get('token') ?? null,
       emailFromUrl: params?.get('email') ?? null
     };
   }, []);
@@ -89,7 +77,7 @@ export function useVerifyEmail() {
 
     updatePendingEmailVerification({ email: emailFromUrl });
     setPendingEmail(emailFromUrl);
-  }, [emailFromUrl, pendingEmail, updatePendingEmailVerification]);
+  }, [emailFromUrl, pendingEmail]);
 
   useEffect(() => {
     if (!resendAvailableAt) {
@@ -111,27 +99,29 @@ export function useVerifyEmail() {
     return () => {
       window.clearTimeout(timeoutId);
     };
-  }, [resendAvailableAt, updatePendingEmailVerification]);
+  }, [resendAvailableAt]);
 
   const email = session.data?.user?.email ?? pendingEmail;
   const hasEmail = Boolean(email);
   const isResendCooldownActive = Boolean(resendAvailableAt);
 
-  const verifyToken = useCallback(
-    async (token: string) => {
+  const verifyOtp = useCallback(
+    async (otp: string) => {
+      if (!email) {
+        handleApiError(new Error('Email address is required for verification'));
+        return;
+      }
+
       setIsVerifying(true);
       try {
-        const response = await apiClient.GET('/api/auth/verify-email', {
-          params: {
-            query: {
-              token,
-              callbackURL: getCallbackUrl()
-            }
-          }
+        const response = await authClient.emailOtp.verifyEmail({
+          email,
+          otp
         });
 
-        if (!response.data || response.data.status === false) {
-          throw new Error('Invalid token');
+        if (response.error) {
+          handleApiError(response.error);
+          return;
         }
 
         clearPendingEmailVerification();
@@ -152,20 +142,11 @@ export function useVerifyEmail() {
         setIsVerifying(false);
       }
     },
-    [queryClient, router]
+    [email, queryClient, router]
   );
 
-  useEffect(() => {
-    if (!tokenFromUrl || autoVerifyRef.current) {
-      return;
-    }
-
-    autoVerifyRef.current = true;
-    void verifyToken(tokenFromUrl);
-  }, [tokenFromUrl, verifyToken]);
-
   const onSubmit = form.handleSubmit(async (values) => {
-    await verifyToken(values.code);
+    await verifyOtp(values.code);
   });
 
   const onResend = async () => {
@@ -173,11 +154,17 @@ export function useVerifyEmail() {
       return;
     }
 
+    setIsResending(true);
     try {
-      await sendVerificationEmail.mutateAsync({
+      const response = await authClient.emailOtp.sendVerificationOtp({
         email,
-        callbackURL: getCallbackUrl()
+        type: 'email-verification'
       });
+
+      if (response.error) {
+        handleApiError(response.error);
+        return;
+      }
 
       const nextAvailableAt = Date.now() + RESEND_COOLDOWN_MS;
       setResendAvailableAt(new Date(nextAvailableAt));
@@ -188,6 +175,8 @@ export function useVerifyEmail() {
       setPendingEmail(email);
     } catch (error) {
       handleApiError(error);
+    } finally {
+      setIsResending(false);
     }
   };
 
@@ -198,7 +187,7 @@ export function useVerifyEmail() {
     inputRef,
     isOtpComplete,
     isVerifying,
-    isResending: sendVerificationEmail.isPending,
+    isResending,
     onResend,
     resendAvailableAt,
     hasEmail,

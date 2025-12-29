@@ -5,3 +5,4 @@ export * from './phone-input';
 export * from './tabs';
 export * from './big-calendar';
 export * from './pricing-dialog';
+export * from './block-chart';

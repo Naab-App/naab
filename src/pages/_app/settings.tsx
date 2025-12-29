@@ -1,21 +1,19 @@
-import { useTranslation } from 'react-i18next';
-
 import { PageLayout } from '@/components/common/page-layout';
-import { Card, CardHeader, CardTitle } from '@/components/ui/card';
+import { SettingsHeader, SettingsTabs } from '@/components/pages/_app/settings';
+import { useSettings } from '@/hooks/pages/_app/settings';
 
 export function SettingsPage() {
-  const translation = useTranslation();
+  const settings = useSettings();
+
+  const settingsTabsProps = { settings };
 
   return (
     <PageLayout>
-      <div className="flex flex-col gap-y-4 p-6 w-full">
-        <Card className="gap-3">
-          <CardHeader className="gap-1">
-            <CardTitle className="text-lg">
-              {translation.t('commandPalette.items.settings')}
-            </CardTitle>
-          </CardHeader>
-        </Card>
+      <div className="flex flex-col h-full w-full">
+        <SettingsHeader />
+        <div className="flex-1 min-h-0">
+          <SettingsTabs props={settingsTabsProps} />
+        </div>
       </div>
     </PageLayout>
   );

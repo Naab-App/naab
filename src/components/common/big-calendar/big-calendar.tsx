@@ -1,14 +1,30 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import type { BigCalendarProps } from '@/@types/common/big-calendar';
+import type {
+  BigCalendarProps,
+  CalendarEvent,
+  RangeDays
+} from '@/@types/common/big-calendar';
+import {
+  DndContext,
+  DragOverlay,
+  MouseSensor,
+  TouchSensor,
+  useSensor,
+  useSensors
+} from '@dnd-kit/core';
+import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
+import { addDays, addMinutes, differenceInMinutes, parseISO } from 'date-fns';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 
+import { useDirection } from '@/hooks/common/use-direction';
+
 import { CalendarContext } from './calendar-context';
 import { CalendarHeader } from './header/calendar-header';
-import { CalendarDayView } from './views/day-view/calendar-day-view';
+import { MonthEventBadge } from './shared/month-event-badge';
 import { CalendarMonthView } from './views/month-view/calendar-month-view';
-import { CalendarWeekView } from './views/week-view/calendar-week-view';
+import { CalendarRangeView } from './views/range-view/calendar-range-view';
 import { useBigCalendar } from '@/hooks/common/big-calendar';
 import { cn } from '@/utils/common';
 import {
@@ -16,9 +32,195 @@ import {
   DEFAULT_WORKING_HOURS
 } from '@/utils/common/big-calendar';
 
+const PIXELS_PER_HOUR = 96;
+const MINUTES_PER_SNAP = 15;
+
 export function BigCalendar(props: BigCalendarProps) {
   const { t } = useTranslation();
+  const direction = useDirection();
   const [hideEscapeHint, setHideEscapeHint] = useState(true);
+  const [activeEvent, setActiveEvent] = useState<CalendarEvent | null>(null);
+  const [draggedHeight, setDraggedHeight] = useState(0);
+  const [selectedEventIds, setSelectedEventIds] = useState<
+    Set<CalendarEvent['id']>
+  >(() => new Set());
+
+  const { isFullScreen, onFullScreenToggle, onEventDrop, onEventResize } =
+    props;
+
+  const sensors = useSensors(
+    useSensor(MouseSensor, {
+      activationConstraint: { distance: 8 }
+    }),
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 200, tolerance: 5 }
+    })
+  );
+
+  const workingHours = props.workingHours ?? DEFAULT_WORKING_HOURS;
+
+  const calculateSnappedMinutes = useCallback(
+    (
+      deltaY: number,
+      calendarEvent: CalendarEvent | null,
+      dayOffset: number
+    ): number => {
+      const rawMinutes = (deltaY / PIXELS_PER_HOUR) * 60;
+      let snapped =
+        Math.round(rawMinutes / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
+
+      if (calendarEvent) {
+        const startDate = parseISO(calendarEvent.startDate);
+        const endDate = parseISO(calendarEvent.endDate);
+        const targetDayOfWeek = (startDate.getDay() + dayOffset + 7) % 7;
+        const workingHoursForDay = workingHours[targetDayOfWeek];
+
+        if (workingHoursForDay) {
+          const eventStartMinutes =
+            startDate.getHours() * 60 + startDate.getMinutes();
+          const eventDuration = differenceInMinutes(endDate, startDate);
+          const workingStartMinutes = workingHoursForDay.from * 60;
+          const workingEndMinutes = workingHoursForDay.to * 60;
+
+          const minOffset = workingStartMinutes - eventStartMinutes;
+          const maxOffset =
+            workingEndMinutes - (eventStartMinutes + eventDuration);
+
+          snapped = Math.max(minOffset, Math.min(maxOffset, snapped));
+        }
+      }
+
+      return snapped;
+    },
+    [workingHours]
+  );
+
+  const calculateResizeMinutes = useCallback(
+    (deltaY: number, calendarEvent: CalendarEvent | null): number => {
+      const rawMinutes = (deltaY / PIXELS_PER_HOUR) * 60;
+      let snapped =
+        Math.round(rawMinutes / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
+
+      if (calendarEvent) {
+        const startDate = parseISO(calendarEvent.startDate);
+        const endDate = parseISO(calendarEvent.endDate);
+        const currentDuration = differenceInMinutes(endDate, startDate);
+        const dayOfWeek = startDate.getDay();
+        const workingHoursForDay = workingHours[dayOfWeek];
+
+        const minDuration = MINUTES_PER_SNAP;
+        const minResize = minDuration - currentDuration;
+
+        if (workingHoursForDay) {
+          const eventEndMinutes =
+            endDate.getHours() * 60 + endDate.getMinutes();
+          const workingEndMinutes = workingHoursForDay.to * 60;
+          const maxResize = workingEndMinutes - eventEndMinutes;
+          snapped = Math.max(minResize, Math.min(maxResize, snapped));
+        } else {
+          snapped = Math.max(minResize, snapped);
+        }
+      }
+
+      return snapped;
+    },
+    [workingHours]
+  );
+
+  const handleDragStart = useCallback((event: DragStartEvent) => {
+    const calendarEvent = event.active.data.current?.event as
+      | CalendarEvent
+      | undefined;
+    const type = event.active.data.current?.type as
+      | 'move'
+      | 'resize'
+      | undefined;
+    const getHeight = event.active.data.current?.getHeight as
+      | (() => number)
+      | undefined;
+
+    if (calendarEvent && type === 'move') {
+      setActiveEvent(calendarEvent);
+      setDraggedHeight(getHeight?.() ?? 0);
+    }
+  }, []);
+
+  const handleDragEnd = useCallback(
+    (event: DragEndEvent) => {
+      const calendarEvent = event.active.data.current?.event as
+        | CalendarEvent
+        | undefined;
+      const type = event.active.data.current?.type as
+        | 'move'
+        | 'resize'
+        | undefined;
+
+      if (type === 'move') {
+        const gridElement = document.querySelector(
+          '[data-calendar-grid]'
+        ) as HTMLElement;
+        const rangeDays = props.rangeDays ?? 1;
+        let dayOffset = 0;
+
+        if (gridElement && rangeDays > 1) {
+          const columnWidth = gridElement.offsetWidth / rangeDays;
+          const deltaX = direction === 'rtl' ? -event.delta.x : event.delta.x;
+          const rawOffset = Math.round(deltaX / columnWidth);
+          dayOffset = Math.max(
+            -(rangeDays - 1),
+            Math.min(rangeDays - 1, rawOffset)
+          );
+        }
+
+        const snappedMinutes = calculateSnappedMinutes(
+          event.delta.y,
+          calendarEvent ?? null,
+          dayOffset
+        );
+
+        if (
+          calendarEvent &&
+          (snappedMinutes !== 0 || dayOffset !== 0) &&
+          onEventDrop
+        ) {
+          const originalStart = parseISO(calendarEvent.startDate);
+          const originalEnd = parseISO(calendarEvent.endDate);
+          const duration = differenceInMinutes(originalEnd, originalStart);
+          const newStartDate = addMinutes(
+            addDays(originalStart, dayOffset),
+            snappedMinutes
+          );
+          const newEndDate = addMinutes(newStartDate, duration);
+          onEventDrop(calendarEvent, newStartDate, newEndDate);
+        }
+
+        setActiveEvent(null);
+      } else if (type === 'resize') {
+        const snappedMinutes = calculateResizeMinutes(
+          event.delta.y,
+          calendarEvent ?? null
+        );
+
+        if (calendarEvent && snappedMinutes !== 0 && onEventResize) {
+          const originalEnd = parseISO(calendarEvent.endDate);
+          const newEndDate = addMinutes(originalEnd, snappedMinutes);
+          onEventResize(calendarEvent, newEndDate);
+        }
+      }
+    },
+    [
+      calculateSnappedMinutes,
+      calculateResizeMinutes,
+      onEventDrop,
+      onEventResize,
+      props.rangeDays,
+      direction
+    ]
+  );
+
+  const handleDragCancel = useCallback(() => {
+    setActiveEvent(null);
+  }, []);
 
   const calendarState = useBigCalendar({
     events: props.events,
@@ -26,6 +228,9 @@ export function BigCalendar(props: BigCalendarProps) {
     view: props.view,
     defaultView: props.defaultView,
     onViewChange: props.onViewChange,
+    rangeDays: props.rangeDays,
+    defaultRangeDays: props.defaultRangeDays,
+    onRangeDaysChange: props.onRangeDaysChange,
     selectedDate: props.selectedDate,
     defaultSelectedDate: props.defaultSelectedDate,
     onSelectedDateChange: props.onSelectedDateChange,
@@ -38,33 +243,78 @@ export function BigCalendar(props: BigCalendarProps) {
     badgeVariant: props.badgeVariant ?? 'colored'
   });
 
+  const selectedEvents = useMemo(() => {
+    if (selectedEventIds.size === 0) return [];
+    return calendarState.events.filter((event) =>
+      selectedEventIds.has(event.id)
+    );
+  }, [calendarState.events, selectedEventIds]);
+
+  const isEventSelected = useCallback(
+    (eventId: CalendarEvent['id']) => selectedEventIds.has(eventId),
+    [selectedEventIds]
+  );
+
+  const toggleEventSelection = useCallback((event: CalendarEvent) => {
+    setSelectedEventIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(event.id)) {
+        next.delete(event.id);
+      } else {
+        next.add(event.id);
+      }
+      return next;
+    });
+  }, []);
+
+  const clearSelectedEvents = useCallback(() => {
+    setSelectedEventIds((prev) => (prev.size === 0 ? prev : new Set()));
+  }, []);
+
+  const deleteSelectedEvents = useCallback(() => {
+    if (!props.onEventsDelete || selectedEventIds.size === 0) return;
+    props.onEventsDelete(selectedEvents);
+    clearSelectedEvents();
+  }, [
+    props.onEventsDelete,
+    selectedEventIds.size,
+    selectedEvents,
+    clearSelectedEvents
+  ]);
+
   const contextValue = {
     ...calendarState,
     onEventPress: props.onEventPress,
+    onEventDrop: props.onEventDrop,
+    onEventResize: props.onEventResize,
+    onEventsDelete: props.onEventsDelete,
     onDatePress: props.onDatePress,
     onTimeSlotPress: props.onTimeSlotPress,
     onFullScreenToggle: props.onFullScreenToggle,
     isFullScreen: props.isFullScreen,
     classNames: props.classNames,
     renderers: props.renderers,
-    showUserFilter: props.showUserFilter ?? true,
     showViewSwitcher: props.showViewSwitcher ?? true,
-    showTodayButton: props.showTodayButton ?? true,
     showDateNavigator: props.showDateNavigator ?? true,
-    showFullScreenButton: props.showFullScreenButton ?? false
+    showFullScreenButton: props.showFullScreenButton ?? false,
+    selectedEventIds,
+    isEventSelected,
+    toggleEventSelection,
+    clearSelectedEvents,
+    deleteSelectedEvents
   };
 
   useEffect(() => {
-    if (props.isFullScreen) {
+    if (isFullScreen) {
       document.body.style.overflow = 'hidden';
       return () => {
         document.body.style.overflow = '';
       };
     }
-  }, [props.isFullScreen]);
+  }, [isFullScreen]);
 
   useEffect(() => {
-    if (!props.isFullScreen) return;
+    if (!isFullScreen) return;
     const showTimer = setTimeout(() => setHideEscapeHint(false), 0);
     const hideTimer = setTimeout(() => setHideEscapeHint(true), 3000);
     return () => {
@@ -72,80 +322,131 @@ export function BigCalendar(props: BigCalendarProps) {
       clearTimeout(hideTimer);
       setHideEscapeHint(true);
     };
-  }, [props.isFullScreen]);
+  }, [isFullScreen]);
 
   useEffect(() => {
-    if (!props.isFullScreen) return;
+    if (!isFullScreen) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        props.onFullScreenToggle?.();
+        onFullScreenToggle?.();
       }
     };
     document.addEventListener('keydown', handleKeyDown);
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [props.isFullScreen, props.onFullScreenToggle]);
+  }, [isFullScreen, onFullScreenToggle]);
+
+  useEffect(() => {
+    setSelectedEventIds((prev) => {
+      if (prev.size === 0) return prev;
+      const visibleIds = new Set(
+        calendarState.filteredEvents.map((event) => event.id)
+      );
+      const next = new Set(Array.from(prev).filter((id) => visibleIds.has(id)));
+      return next.size === prev.size ? prev : next;
+    });
+  }, [calendarState.filteredEvents]);
+
+  const { view, setRangeDays, goToToday } = calendarState;
+
+  const handleRootClick = useCallback(
+    (event: React.MouseEvent<HTMLDivElement>) => {
+      if (event.ctrlKey) return;
+      clearSelectedEvents();
+    },
+    [clearSelectedEvents]
+  );
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) return;
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target;
+      if (target instanceof HTMLElement) {
+        const tagName = target.tagName;
+        if (
+          tagName === 'INPUT' ||
+          tagName === 'TEXTAREA' ||
+          tagName === 'SELECT' ||
+          target.isContentEditable
+        ) {
+          return;
+        }
+      }
+
+      if (event.key === 't' || event.key === 'T') {
+        goToToday();
+        return;
+      }
+
+      if (view !== 'range') return;
+
+      if (event.key >= '1' && event.key <= '7') {
+        setRangeDays(Number(event.key) as RangeDays);
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [view, setRangeDays, goToToday]);
 
   return (
-    <CalendarContext.Provider value={contextValue}>
-      <div
-        className={cn(
-          'overflow-hidden',
-          props.isFullScreen &&
-            'fixed inset-0 z-50 flex flex-col bg-background',
-          props.className,
-          props.classNames?.root
-        )}
-      >
-        <CalendarHeader
-          entriesLabel={props.entriesLabel}
-          entriesIcon={props.entriesIcon}
-        />
+    <DndContext
+      sensors={sensors}
+      onDragStart={handleDragStart}
+      onDragEnd={handleDragEnd}
+      onDragCancel={handleDragCancel}
+    >
+      <CalendarContext.Provider value={contextValue}>
         <div
           className={cn(
-            props.isFullScreen && 'flex-1 overflow-hidden',
-            props.classNames?.viewContainer
+            'flex h-full min-h-0 flex-col overflow-hidden',
+            props.isFullScreen && 'fixed inset-0 z-50 bg-background',
+            props.className,
+            props.classNames?.root
           )}
+          onClick={handleRootClick}
         >
-          {calendarState.view === 'day' && (
-            <CalendarDayView
-              singleDayEvents={calendarState.singleDayEvents}
-              multiDayEvents={calendarState.multiDayEvents}
-            />
-          )}
-          {calendarState.view === 'month' && (
-            <CalendarMonthView
-              singleDayEvents={calendarState.singleDayEvents}
-              multiDayEvents={calendarState.multiDayEvents}
-            />
-          )}
-          {calendarState.view === 'week' && (
-            <CalendarWeekView
-              singleDayEvents={calendarState.singleDayEvents}
-              multiDayEvents={calendarState.multiDayEvents}
-            />
+          <CalendarHeader />
+          <div
+            className={cn(
+              'flex-1 min-h-0 overflow-hidden',
+              props.classNames?.viewContainer
+            )}
+          >
+            {calendarState.view === 'month' && <CalendarMonthView />}
+            {calendarState.view === 'range' && <CalendarRangeView />}
+          </div>
+          {props.isFullScreen && (
+            <AnimatePresence>
+              {!hideEscapeHint && (
+                <motion.div
+                  initial={{ opacity: 1, y: 0 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: 10 }}
+                  transition={{ duration: 0.5, ease: 'easeOut' }}
+                  className="absolute bottom-6 start-1/2 -translate-x-1/2 rtl:translate-x-1/2 flex items-center gap-2 rounded-lg bg-foreground/90 px-4 py-2.5 text-sm text-background shadow-lg backdrop-blur-sm"
+                >
+                  <kbd className="rounded bg-background/20 px-1.5 py-0.5 font-mono text-xs">
+                    Esc
+                  </kbd>
+                  <span>{t('bigCalendar.fullScreen.escapeHint')}</span>
+                </motion.div>
+              )}
+            </AnimatePresence>
           )}
         </div>
-        {props.isFullScreen && (
-          <AnimatePresence>
-            {!hideEscapeHint && (
-              <motion.div
-                initial={{ opacity: 1, y: 0 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 10 }}
-                transition={{ duration: 0.5, ease: 'easeOut' }}
-                className="absolute bottom-6 start-1/2 -translate-x-1/2 rtl:translate-x-1/2 flex items-center gap-2 rounded-lg bg-foreground/90 px-4 py-2.5 text-sm text-background shadow-lg backdrop-blur-sm"
-              >
-                <kbd className="rounded bg-background/20 px-1.5 py-0.5 font-mono text-xs">
-                  Esc
-                </kbd>
-                <span>{t('bigCalendar.fullScreen.escapeHint')}</span>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        )}
-      </div>
-    </CalendarContext.Provider>
+        <DragOverlay dropAnimation={null}>
+          {activeEvent && draggedHeight > 0 ? (
+            <div style={{ height: draggedHeight }}>
+              <MonthEventBadge event={activeEvent} />
+            </div>
+          ) : null}
+        </DragOverlay>
+      </CalendarContext.Provider>
+    </DndContext>
   );
 }

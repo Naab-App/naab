@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 
 import { ItemRow } from './item-row';
 import type { CommandPaletteHook } from '@/hooks/core/command-palette';
+import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
+import { MagnifyingGlassIcon, SpinnerIcon } from '@phosphor-icons/react';
 
 interface ContentSectionProps {
   commandPalette: CommandPaletteHook;

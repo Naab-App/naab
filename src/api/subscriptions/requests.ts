@@ -12,9 +12,19 @@ import type {
   UpgradeSubscriptionResponse
 } from './types';
 
-export async function listSubscriptionsFn() {
-  const response = await apiClient.GET('/api/auth/subscription/list');
-  return response.data as ListSubscriptionsResponse;
+export async function listSubscriptionsFn(referenceId?: string) {
+  const url = referenceId
+    ? `/api/auth/subscription/list?referenceId=${encodeURIComponent(referenceId)}`
+    : '/api/auth/subscription/list';
+  const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}${url}`, {
+    method: 'GET',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' }
+  });
+  if (!response.ok) {
+    throw new Error(`Failed to fetch subscriptions: ${response.status}`);
+  }
+  return response.json() as Promise<ListSubscriptionsResponse>;
 }
 
 export async function upgradeSubscriptionFn(body: UpgradeSubscriptionRequest) {

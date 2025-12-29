@@ -36,6 +36,11 @@
       "settings": ["الإعدادات", "تفضيلات"]
     }
   },
+  "header": {
+    "darkMode": "الوضع الداكن",
+    "profileSettings": "إعدادات الملف الشخصي",
+    "signOut": "تسجيل الخروج"
+  },
   "dashboard": {
     "patientTypeRadar": {
       "title": "التركيبة السكانية للمرضى",
@@ -112,7 +117,8 @@
       "subtitle": "تغير الزوار بحسب الفترة الزمنية",
       "metrics": {
         "visitors": "إجمالي الزوار",
-        "returning": "الزوار العائدون"
+        "returning": "الزوار العائدون",
+        "new": "الزوار الجدد"
       },
       "ranges": {
         "7d": "اخر 7 أيام",
@@ -427,8 +433,9 @@
       "fri": "جمع",
       "sat": "سبت"
     },
-    "weekViewNotAvailable": "العرض الأسبوعي غير متاح على الشاشات الصغيرة.",
-    "switchToOtherView": "يرجى التبديل إلى العرض اليومي أو الشهري.",
+    "daysLabel": "الأيام",
+    "weekViewNotAvailable": "العرض متعدد الأيام غير متاح على الشاشات الصغيرة.",
+    "switchToOtherView": "يرجى التبديل إلى عرض يوم واحد أو العرض الشهري.",
     "happeningNow": "يحدث الآن",
     "noCurrentEvents": "لا توجد مواعيد أو استشارات في الوقت الحالي",
     "noEventsScheduled": "لا توجد أحداث مجدولة للشهر المحدد",
@@ -446,6 +453,8 @@
     "createAppointment": "إنشاء موعد",
     "createTreatmentPlan": "إنشاء خطة علاجية",
     "edit": "تعديل",
+    "delete": "حذف المريض",
+    "deleteSuccess": "تم حذف المريض بنجاح",
     "noNotes": "لا توجد ملاحظات",
     "editNotesDialog": {
       "title": "تعديل الملاحظات",
@@ -456,6 +465,33 @@
       "validation": {
         "notesMin": "يجب أن تكون الملاحظات 5 أحرف على الأقل",
         "notesMax": "يجب ألا تتجاوز الملاحظات 500 حرف"
+      }
+    },
+    "createAppointmentDialog": {
+      "title": "موعد جديد",
+      "editTitle": "تعديل الموعد",
+      "patientLabel": "المريض",
+      "patientPlaceholder": "اختر مريض",
+      "loadingPatient": "\u062c\u0627\u0631\u064d\u0020\u062a\u062d\u0645\u064a\u0644\u0020\u0627\u0644\u0645\u0631\u064a\u0636\u002e\u002e\u002e",
+      "dentistLabel": "طبيب الأسنان",
+      "dentistPlaceholder": "اختر طبيب أسنان",
+      "titleLabel": "العنوان",
+      "titlePlaceholder": "عنوان الموعد",
+      "dateLabel": "التاريخ",
+      "startTimeLabel": "وقت البدء",
+      "endTimeLabel": "وقت الانتهاء",
+      "cancelButton": "إلغاء",
+      "saveButton": "حفظ",
+      "validation": {
+        "patientRequired": "المريض مطلوب",
+        "dentistRequired": "طبيب الأسنان مطلوب",
+        "titleRequired": "العنوان مطلوب",
+        "titleMax": "يجب ألا يزيد العنوان عن 120 حرفًا",
+        "dateRequired": "التاريخ مطلوب",
+        "startTimeRequired": "وقت البدء مطلوب",
+        "endTimeRequired": "وقت الانتهاء مطلوب",
+        "endAfterStart": "يجب أن يكون وقت الانتهاء بعد وقت البدء",
+        "missingDentist": "قم بتعيين طبيب أسنان قبل إنشاء الموعد"
       }
     },
     "patientInformation": {
@@ -498,6 +534,8 @@
     },
     "appointmentHistory": {
       "entriesLabel": "مواعيد معروضة",
+      "defaultTitle": "موعد",
+      "unknownDentist": "طبيب أسنان",
       "mock": {
         "users": {
           "ahmadHassan": "د. أحمد حسن",
@@ -539,6 +577,53 @@
           }
         }
       }
+    },
+    "medicalRecord": {
+      "odontogram": "مخطط الأسنان",
+      "selectTooth": "اختر سنًا لعرض سجل العلاج",
+      "treatmentHistory": "سجل العلاج",
+      "noTreatments": "لا توجد سجلات علاجية متاحة",
+      "tooth": "السن",
+      "condition": "الحالة",
+      "treatment": "العلاج",
+      "dentist": "الطبيب",
+      "status": {
+        "done": "مكتمل",
+        "pending": "قيد الانتظار"
+      },
+      "toothStatus": {
+        "healthy": "سليم",
+        "warning": "يحتاج انتباه",
+        "danger": "يحتاج رعاية عاجلة"
+      },
+      "reason": "السبب",
+      "teeth": {
+        "22": "القاطعة الجانبية العلوية اليسرى",
+        "21": "القاطعة المركزية العلوية اليسرى",
+        "16": "الضرس الأول العلوي الأيمن",
+        "36": "الضرس الأول السفلي الأيسر",
+        "45": "الضاحك الثاني السفلي الأيمن"
+      },
+      "conditions": {
+        "caries": "تسوس",
+        "fracture": "كسر",
+        "rootCanal": "قناة الجذر"
+      },
+      "treatments": {
+        "toothFilling": "حشو الأسنان",
+        "crownPlacement": "تركيب تاج",
+        "endodonticTherapy": "علاج لب الأسنان"
+      },
+      "notes": {
+        "advancedDecay": "تسوس متقدم",
+        "decayInPulp": "تسوس في اللب",
+        "minorChipRepaired": "تم إصلاح كسر صغير",
+        "successfulTreatment": "علاج ناجح",
+        "followUpIn6Months": "متابعة بعد 6 أشهر"
+      },
+      "reasons": {
+        "notEnoughTime": "وقت غير كافٍ"
+      }
     }
   },
   "sidebar": {
@@ -551,7 +636,14 @@
       "title": "النسخة التجريبية",
       "daysLeft": "لديك {{days}} أيام متبقية.",
       "prompt": "قم بالترقية للمتابعة",
-      "choosePlan": "اختر خطة"
+      "choosePlan": "اختر خطة",
+      "activePlan": "اشتراك فعال",
+      "trialExpired": "انتهت الفترة التجريبية",
+      "trialExpiredPrompt": "اشترك الآن لمتابعة استخدام جميع الميزات.",
+      "noSubscription": "ابدأ الآن",
+      "getStarted": "اختر خطة لفتح جميع الميزات.",
+      "canceledTitle": "الاشتراك ينتهي قريباً",
+      "canceledPrompt": "اشتراكك سينتهي قريباً. جدد للحفاظ على الوصول."
     },
     "nextAppointment": {
       "label": "متبقي للموعد القادم",
@@ -559,48 +651,221 @@
     }
   },
   "pricingDialog": {
-    "title": "قم بترقية عيادتك",
-    "mostPopular": "الأكثر شيوعاً",
-    "startTrial": "ابدأ تجربة مجانية",
-    "monthly": "/شهر",
+    "title": "ارتقِ بمستوى عيادتك",
+    "mostPopular": "الأكثر طلباً",
+    "startTrial": "ابدأ فترتك التجريبية",
+    "upgradePlan": "ترقية الخطة",
+    "currentPlan": "خطتك الحالية",
+    "trialPlan": "الخطة الحالية",
+    "monthly": "/شهرياً",
+    "billedMonthly": "فاتورة شهرية",
     "plans": {
-      "essential": {
+      "starter": {
         "name": "الأساسية",
-        "description": "أدوات أساسية لعيادات الأسنان الصغيرة.",
-        "billing": "تُدفع سنوياً",
+        "description": "انطلاقة قوية لإدارة عيادتك بكفاءة وسهولة.",
+        "billing": "فاتورة سنوية",
         "features": {
-          "patientRecords": "سجلات المرضى الرقمية",
-          "appointments": "جدولة المواعيد",
-          "basicReporting": "تقارير أساسية",
-          "emailReminders": "تذكيرات عبر البريد الإلكتروني"
+          "branches": "إدارة فرع واحد",
+          "dentists": "فريق حتى 3 أطباء",
+          "patients": "سجلات حتى 100 مريض",
+          "appointments": "نظام ذكي للمواعيد",
+          "basicReporting": "تقارير أداء أساسية",
+          "invoicing": "إدارة الفواتير والمدفوعات",
+          "fileManagement": "إدارة ملفات المرضى والأشعة"
         }
       },
       "professional": {
-        "name": "الاحترافية",
-        "description": "ميزات متقدمة للعيادات المتنامية.",
-        "billing": "تُدفع سنوياً",
-        "featuresHeader": "كل ما في الباقة الأساسية، بالإضافة إلى:",
+        "name": "المتقدمة",
+        "description": "حلول ذكية لتسريع النمو ومضاعفة الإنتاجية.",
+        "billing": "فاتورة سنوية",
+        "featuresHeader": "تشمل ميزات الباقة الأساسية، بالإضافة إلى:",
         "features": {
-          "everythingInEssential": "كل ما في الباقة الأساسية",
-          "xrayIntegration": "تكامل الأشعة السينية",
-          "insuranceClaims": "إدارة مطالبات التأمين",
-          "smsReminders": "رسائل تذكير نصية",
-          "inventoryManagement": "إدارة المخزون",
-          "advancedAnalytics": "تحليلات متقدمة"
+          "everythingInStarter": "جميع ميزات الباقة الأساسية",
+          "branches": "إدارة حتى 3 فروع",
+          "dentists": "فريق حتى 10 أطباء",
+          "patients": "سجلات حتى 1,000 مريض",
+          "advancedAnalytics": "لوحة تحليلات متقدمة",
+          "smsReminders": "تنبيهات SMS للمرضى"
         }
       },
       "enterprise": {
         "name": "المؤسسات",
-        "description": "حل متكامل لشبكات العيادات متعددة الفروع.",
-        "billing": "تُدفع سنوياً",
-        "featuresHeader": "كل ما في الباقة الاحترافية، بالإضافة إلى:",
+        "description": "إمكانيات بلا حدود للمراكز الطبية الكبرى.",
+        "billing": "فاتورة سنوية",
+        "featuresHeader": "تشمل ميزات الباقة المتقدمة، بالإضافة إلى:",
         "features": {
-          "everythingInProfessional": "كل ما في الباقة الاحترافية",
-          "multiLocation": "دعم الفروع المتعددة",
-          "dedicatedSupport": "مدير دعم مخصص",
-          "customIntegrations": "تكاملات مخصصة",
-          "staffTraining": "دورات تدريبية للموظفين",
-          "sla": "ضمان وقت تشغيل 99.9%"
+          "everythingInProfessional": "جميع ميزات الباقة المتقدمة",
+          "unlimitedBranches": "فروع غير محدودة",
+          "unlimitedDentists": "عدد أطباء غير محدود",
+          "unlimitedPatients": "سجلات مرضى بلا حدود",
+          "dedicatedSupport": "مدير حساب خاص",
+          "customIntegrations": "ربط مع أنظمة خارجية"
+        }
+      }
+    }
+  },
+  "subscription": {
+    "success": {
+      "title": "تم الاشتراك بنجاح!",
+      "description": "شكراً لاشتراكك. تم ترقية حسابك ويمكنك الآن الوصول إلى جميع الميزات.",
+      "goToDashboard": "الذهاب للوحة التحكم",
+      "goToSettings": "إدارة الاشتراك"
+    },
+    "cancel": {
+      "title": "تم إلغاء الدفع",
+      "description": "تم إلغاء عملية الدفع. لم يتم خصم أي مبلغ. يمكنك المحاولة مرة أخرى في أي وقت.",
+      "tryAgain": "حاول مرة أخرى",
+      "goToDashboard": "الذهاب للوحة التحكم"
+    }
+  },
+  "settings": {
+    "title": "الإعدادات",
+    "description": "إدارة إعدادات حسابك وتفضيلاتك",
+    "saveChanges": "حفظ التغييرات",
+    "cancel": "تراجع",
+    "saveSuccess": "تم حفظ الإعدادات بنجاح",
+    "saveError": "فشل في حفظ الإعدادات",
+    "leaveWarning": "أنت على وشك مغادرة الصفحة.",
+    "comingSoon": "قريباً",
+    "tabs": {
+      "profile": "الملف الشخصي",
+      "appearance": "المظهر",
+      "notifications": "الإشعارات",
+      "security": "الأمان",
+      "billing": "الفواتير"
+    },
+    "profile": {
+      "fullName": "الاسم الكامل",
+      "userId": "معرف المستخدم",
+      "email": "البريد الإلكتروني",
+      "phone": "الهاتف",
+      "role": "الدور",
+      "change": "تغيير",
+      "copy": "نسخ",
+      "viewDetails": "عرض التفاصيل",
+      "idCopied": "تم نسخ معرف المستخدم",
+      "changePhoto": "تغيير الصورة",
+      "noName": "لم يتم تعيين اسم",
+      "roles": {
+        "owner": "المالك",
+        "admin": "مدير",
+        "member": "عضو"
+      }
+    },
+    "editNameDialog": {
+      "title": "تعديل الاسم",
+      "nameLabel": "الاسم الكامل",
+      "namePlaceholder": "أدخل اسمك",
+      "cancelButton": "إلغاء",
+      "saveButton": "حفظ",
+      "validation": {
+        "nameMin": "يجب أن يكون الاسم حرفين على الأقل",
+        "nameMax": "يجب ألا يتجاوز الاسم 100 حرف"
+      }
+    },
+    "appearance": {
+      "systemColor": {
+        "title": "لون النظام",
+        "description": "اختر لون التمييز المفضل لديك"
+      },
+      "fontSize": {
+        "title": "حجم الخط",
+        "description": "ضبط حجم النص في جميع أنحاء التطبيق",
+        "small": "صغير",
+        "medium": "متوسط",
+        "large": "كبير"
+      },
+      "language": {
+        "title": "اللغة",
+        "description": "اختر لغتك المفضلة"
+      },
+      "themeMode": {
+        "title": "السمة",
+        "description": "اختر كيف يظهر لك التطبيق",
+        "light": "فاتح",
+        "lightDescription": "مشرق وواضح",
+        "dark": "داكن",
+        "darkDescription": "مريح للعين",
+        "system": "النظام",
+        "systemDescription": "يتبع جهازك"
+      }
+    },
+    "billing": {
+      "perMonth": "/شهرياً",
+      "currentPlan": "الخطة الحالية",
+      "upgradePlan": "ترقية الخطة",
+      "current": "الحالية",
+      "unlimited": "غير محدود",
+      "currentSubscription": "الاشتراك الحالي",
+      "manageBilling": "إدارة الفواتير",
+      "plan": "الخطة",
+      "statusLabel": "الحالة",
+      "noPlan": "لا توجد خطة فعالة",
+      "trialEnds": "تنتهي الفترة التجريبية خلال",
+      "daysRemaining": "{{days}} أيام",
+      "availablePlans": "الخطط المتاحة",
+      "subscriptionHistory": "سجل الاشتراكات",
+      "limits": {
+        "branches": "{{count}} فروع",
+        "dentists": "{{count}} أطباء",
+        "patients": "{{count}} مرضى"
+      },
+      "status": {
+        "active": "فعال",
+        "trialing": "تجريبي",
+        "past_due": "متأخر",
+        "canceled": "ملغى",
+        "inactive": "غير فعال"
+      },
+      "canceledNotice": {
+        "title": "تم إلغاء الاشتراك",
+        "description": "سينتهي اشتراكك في نهاية فترة الفوترة الحالية. يمكنك استعادته في أي وقت قبل ذلك."
+      },
+      "errors": {
+        "noOrganization": "لم يتم اختيار منظمة",
+        "upgradeFailed": "فشل في ترقية الاشتراك",
+        "portalFailed": "فشل في فتح بوابة الفواتير"
+      },
+      "plans": {
+        "starter": {
+          "name": "الأساسية",
+          "description": "مثالية للعيادات الصغيرة في البداية."
+        },
+        "professional": {
+          "name": "الاحترافية",
+          "description": "مثالية للعيادات المتنامية."
+        },
+        "enterprise": {
+          "name": "المؤسسات",
+          "description": "حل متكامل لشبكات العيادات متعددة الفروع."
+        }
+      },
+      "history": {
+        "title": "سجل الفواتير",
+        "invoices": "فواتير",
+        "invoice": "فاتورة",
+        "subscriptions": "اشتراكات",
+        "subscription": "اشتراك",
+        "searchPlaceholder": "بحث",
+        "filters": "الفلاتر",
+        "downloadAll": "تحميل الكل",
+        "previous": "السابق",
+        "next": "التالي",
+        "emptyTitle": "لا يوجد اشتراك",
+        "emptyDescription": "اشترك في خطة للبدء.",
+        "columns": {
+          "invoice": "الفاتورة",
+          "billingDate": "تاريخ الفاتورة",
+          "plan": "الخطة",
+          "users": "المستخدمون",
+          "status": "الحالة",
+          "renewalDate": "تاريخ التجديد"
+        },
+        "actions": {
+          "viewInvoice": "عرض الفاتورة",
+          "downloadCSV": "تحميل CSV",
+          "downloadPDF": "تحميل PDF",
+          "manage": "إدارة الاشتراك"
         }
       }
     }

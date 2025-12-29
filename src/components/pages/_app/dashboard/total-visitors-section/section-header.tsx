@@ -1,21 +1,8 @@
 import { useTranslation } from 'react-i18next';
 
-import { VISITOR_RANGE_OPTIONS, type VisitorsRange } from './constants';
 import { CardHeader, CardTitle } from '@/components/ui/card';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue
-} from '@/components/ui/select';
 
-type HeaderProps = {
-  activeRange: VisitorsRange;
-  onRangeChange: (value: VisitorsRange) => void;
-};
-
-export function SectionHeader(props: HeaderProps) {
+export function SectionHeader() {
   const { t } = useTranslation();
 
   return (
@@ -28,18 +15,6 @@ export function SectionHeader(props: HeaderProps) {
           {t('dashboard.totalVisitors.subtitle')}
         </p>
       </CardTitle>
-      <Select value={props.activeRange} onValueChange={props.onRangeChange}>
-        <SelectTrigger className="w-35 h-9 text-sm">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {VISITOR_RANGE_OPTIONS.map((option) => (
-            <SelectItem key={option.value} value={option.value}>
-              {t(option.labelKey as never)}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
     </CardHeader>
   );
 }

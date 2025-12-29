@@ -1,24 +1,21 @@
-import { useEffect, useState } from 'react';
-
-import { format } from 'date-fns';
+import { format, isToday } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
+
+import { cn } from '@/utils/common';
+import { useCurrentTime } from '@/hooks/common/use-current-time';
 
 interface CalendarTimelineProps {
   firstVisibleHour: number;
   lastVisibleHour: number;
+  days?: Date[];
 }
 
 export function CalendarTimeline(props: CalendarTimelineProps) {
   const { i18n } = useTranslation();
-  const [currentTime, setCurrentTime] = useState(new Date());
+  const currentTime = useCurrentTime();
 
   const locale = i18n.language === 'ar' ? ar : enUS;
-
-  useEffect(() => {
-    const timer = setInterval(() => setCurrentTime(new Date()), 60 * 1000);
-    return () => clearInterval(timer);
-  }, []);
 
   const getCurrentTimePosition = () => {
     const minutes = currentTime.getHours() * 60 + currentTime.getMinutes();
@@ -28,9 +25,9 @@ export function CalendarTimeline(props: CalendarTimelineProps) {
     return ((minutes - visibleStartMinutes) / visibleRangeMinutes) * 100;
   };
 
-  const formatCurrentTime = () => {
-    return format(currentTime, 'h:mm a', { locale });
-  };
+  const formatCurrentTime = () => format(currentTime, 'h:mm a', { locale });
+
+  const days = props.days?.length ? props.days : [currentTime];
 
   const currentHour = currentTime.getHours();
   if (
@@ -41,12 +38,33 @@ export function CalendarTimeline(props: CalendarTimelineProps) {
 
   return (
     <div
-      className="pointer-events-none absolute inset-x-0 z-50 border-t border-primary"
+      className="pointer-events-none absolute inset-x-0 z-50"
       style={{ top: `${getCurrentTimePosition()}%` }}
     >
-      <div className="absolute start-0 top-0 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary rtl:translate-x-1/2" />
-      <div className="absolute -start-18 flex w-16 -translate-y-1/2 justify-end bg-background pe-1 text-xs font-medium text-primary">
+      <div className="absolute start-0 top-0 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--error)] rtl:translate-x-1/2" />
+      <div className="absolute start-0 flex w-fit -translate-y-1/2 translate-x-[calc(-100%-0.5rem)] justify-end rounded bg-[var(--error)] px-1.5 py-0.5 text-xs font-medium text-[var(--text-inverted)] rtl:translate-x-[calc(100%+0.5rem)]">
         {formatCurrentTime()}
+      </div>
+      <div
+        className="grid w-full"
+        style={{
+          gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))`
+        }}
+      >
+        {days.map((day) => {
+          const isTodayCell = isToday(day);
+          return (
+            <div
+              key={day.toISOString()}
+              className={cn(
+                'h-0',
+                isTodayCell
+                  ? 'border-t-2 border-[color:var(--error)]'
+                  : 'border-t border-[color:var(--error)] opacity-40'
+              )}
+            />
+          );
+        })}
       </div>
     </div>
   );

@@ -24,7 +24,7 @@
   --success-bg: #e9f7dc;
   --warning: #eab308;
   --warning-bg: #fefce8;
-  --error: #ef4444;
+  --error: #f04842;
   --error-bg: #fef2f2;
 
   /* Borders */
@@ -38,7 +38,11 @@
   /* Primary */
   --primary: #2e6acd;
   --primary-hover: #2b65c2;
-  --primary-active: #2561c2;
+  --primary-active: #d5e1f5;
+
+  /* Primary light */
+  --primary-light: #eaf0fa;
+  --primary-light-active: #d5e1f5;
 
   /* Secondary */
   --secondary: #eff7ff;

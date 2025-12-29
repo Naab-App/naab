@@ -23,7 +23,8 @@ export function DateNavigator() {
             calendar.view,
             calendar.selectedDate,
             calendar.weekStartsOn,
-            locale
+            locale,
+            calendar.rangeDays
           )}
         </p>
         <Button variant="ghost" size="equal" onClick={calendar.goToPrevious}>

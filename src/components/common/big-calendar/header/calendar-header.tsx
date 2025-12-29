@@ -1,18 +1,17 @@
-import type { Icon } from '@phosphor-icons/react';
+import { DatabaseIcon, Trash } from '@phosphor-icons/react';
 
 import { useCalendarContext } from '../calendar-context';
 import { DateNavigator } from './date-navigator';
 import { FullScreenButton } from './fullscreen-button';
+import { RangeDaysSelect } from './range-days-select';
 import { ViewSwitcher } from './view-switcher';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/utils/common';
 
-interface CalendarHeaderProps {
-  entriesLabel: string;
-  entriesIcon: Icon;
-}
-
-export function CalendarHeader(_props: CalendarHeaderProps) {
+export function CalendarHeader() {
   const calendar = useCalendarContext();
+  const hasSelection = calendar.selectedEventIds.size > 0;
+  const canDelete = Boolean(calendar.onEventsDelete);
 
   return (
     <div
@@ -22,12 +21,40 @@ export function CalendarHeader(_props: CalendarHeaderProps) {
       )}
     >
       <div className="flex items-center gap-3">
+        <div className="bg-background-elevated p-2 rounded-lg">
+          <DatabaseIcon
+            className="size-5.5 text-text-secondary"
+            weight="bold"
+          />
+        </div>
+        <div className="flex items-center gap-x-1 text-sm text-text-tertiary">
+          <p className="text-2xl font-semibold text-text-primary">
+            {calendar.selectedEventIds.size}
+          </p>
+          <p className="mt-0.5">مواعيد قادمة</p>
+        </div>
+      </div>
+      <div className="flex items-center gap-3">
         {calendar.showDateNavigator && <DateNavigator />}
       </div>
       <div className="flex flex-col items-center gap-1.5 sm:flex-row sm:justify-between">
         <div className="flex w-full items-center gap-1.5">
-          {calendar.showFullScreenButton && <FullScreenButton />}
+          {hasSelection && (
+            <Button
+              aria-label="Delete selected appointments"
+              title="Delete selected appointments"
+              size="equal"
+              variant="outline"
+              disabled={!canDelete}
+              onClick={calendar.deleteSelectedEvents}
+              className="text-[var(--error)] hover:bg-[var(--error-bg)]"
+            >
+              <Trash weight="regular" className="size-5" />
+            </Button>
+          )}
+          <RangeDaysSelect />
           {calendar.showViewSwitcher && <ViewSwitcher />}
+          {calendar.showFullScreenButton && <FullScreenButton />}
         </div>
         {calendar.renderers?.renderHeaderActions?.()}
       </div>

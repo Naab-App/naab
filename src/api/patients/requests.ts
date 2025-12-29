@@ -3,8 +3,13 @@ import { apiClient } from '@/api/openapi-instance';
 import type {
   CreatePatientRequest,
   CreatePatientResponse,
+  CreatePatientAppointmentRequest,
+  CreatePatientAppointmentResponse,
   GetPatientsQueryParams,
+  GetPatientAppointmentsQueryParams,
   GetPatientsSummaryQueryParams,
+  UpdatePatientAppointmentRequest,
+  UpdatePatientAppointmentResponse,
   UpdatePatientRequest,
   UpdatePatientResponse
 } from './types';
@@ -71,6 +76,57 @@ export async function updatePatientFn(patientId: string, body: UpdatePatientRequ
 export async function deletePatientFn(patientId: string) {
   const response = await apiClient.DELETE('/api/v1/patients/{patientId}', {
     params: { path: { patientId } }
+  });
+
+  return response;
+}
+
+export async function getPatientAppointmentsFn(
+  patientId: string,
+  params?: GetPatientAppointmentsQueryParams
+) {
+  const response = await apiClient.GET('/api/v1/appointments', {
+    params: { query: { ...params, patientId } }
+  });
+
+  if (response.data === undefined) {
+    throw new Error('No data returned from get patient appointments');
+  }
+
+  return response.data;
+}
+
+export async function createPatientAppointmentFn(
+  body: CreatePatientAppointmentRequest
+) {
+  const response = await apiClient.POST('/api/v1/appointments', { body });
+
+  if (response.data === undefined) {
+    throw new Error('No data returned from create patient appointment');
+  }
+
+  return response.data as CreatePatientAppointmentResponse;
+}
+
+export async function updatePatientAppointmentFn(
+  appointmentId: string,
+  body: UpdatePatientAppointmentRequest
+) {
+  const response = await apiClient.PATCH('/api/v1/appointments/{appointmentId}', {
+    params: { path: { appointmentId } },
+    body
+  });
+
+  if (response.data === undefined) {
+    throw new Error('No data returned from update patient appointment');
+  }
+
+  return response.data as UpdatePatientAppointmentResponse;
+}
+
+export async function deletePatientAppointmentFn(appointmentId: string) {
+  const response = await apiClient.DELETE('/api/v1/appointments/{appointmentId}', {
+    params: { path: { appointmentId } }
   });
 
   return response;

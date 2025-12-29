@@ -1,6 +1,7 @@
 import type {
   GetPatientsQueryParams,
-  GetPatientsSummaryQueryParams
+  GetPatientsSummaryQueryParams,
+  GetPatientAppointmentsQueryParams
 } from './types';
 
 export const patientsKeys = {
@@ -16,9 +17,19 @@ export const patientsKeys = {
   details: () => [...patientsKeys.all, 'detail'] as const,
   detail: (patientId: string) => [...patientsKeys.details(), patientId] as const,
 
+  appointments: () => [...patientsKeys.all, 'appointments'] as const,
+  appointmentLists: () => [...patientsKeys.appointments(), 'list'] as const,
+  appointmentList: (
+    patientId: string,
+    params?: GetPatientAppointmentsQueryParams
+  ) => [...patientsKeys.appointmentLists(), patientId, params] as const,
+
   create: ['patients', 'create'] as const,
   update: ['patients', 'update'] as const,
-  delete: ['patients', 'delete'] as const
+  delete: ['patients', 'delete'] as const,
+  appointmentCreate: ['patients', 'appointments', 'create'] as const,
+  appointmentUpdate: ['patients', 'appointments', 'update'] as const,
+  appointmentDelete: ['patients', 'appointments', 'delete'] as const
 };
 
 

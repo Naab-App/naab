@@ -48,6 +48,19 @@
   scrollbar-color: var(--border-dark) transparent;
 }
 
+.calendar-off-hours {
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0,
+    transparent 6px,
+    var(--border-subtle) 6px,
+    var(--border-subtle) 7px,
+    transparent 7px,
+    transparent 13px
+  );
+  background-size: 13px 13px;
+}
+
 html[dir='rtl'] .font-special {
   font-family: 'Amiri', serif;
 }

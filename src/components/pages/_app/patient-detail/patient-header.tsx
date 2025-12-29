@@ -1,14 +1,17 @@
 import {
   DotsThreeVerticalIcon,
   NoteIcon,
-  PencilSimpleIcon
+  PencilSimpleIcon,
+  TrashIcon
 } from '@phosphor-icons/react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 
 import { EditNotesDialog } from './edit-notes-dialog';
 import { Button } from '@/components/ui/button';
+import { Menu, MenuItem, MenuPopup, MenuTrigger } from '@/components/ui/menu';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
+import { useCreateAppointmentDialogStore } from '@/stores/create-appointment-dialog';
 
 interface PatientHeaderProps {
   patientDetail: PatientDetailHook;
@@ -22,10 +25,23 @@ export function PatientHeader(props: PatientHeaderComponentProps) {
   const headerProps = props.props;
   const { t } = useTranslation();
   const patient = headerProps.patientDetail.patient;
+  const openCreateAppointmentDialog = useCreateAppointmentDialogStore(
+    (state) => state.open
+  );
 
   if (!patient) {
     return null;
   }
+
+  const patientPayload = {
+    id: patient.id,
+    firstName: patient.firstName,
+    lastName: patient.lastName,
+    customId: patient.customId ?? null,
+    photoUrl: patient.avatar ?? null,
+    primaryDentistId: patient.primaryDentistId ?? null,
+    organizationId: patient.organizationId
+  };
 
   return (
     <div className="flex items-center justify-between px-6 py-6 border-b border-border-default">
@@ -89,15 +105,35 @@ export function PatientHeader(props: PatientHeaderComponentProps) {
         </div>
       </div>
       <div className="flex items-center gap-2">
-        <Button variant="outline">
+        <Button
+          variant="outline"
+          onClick={() =>
+            openCreateAppointmentDialog({
+              patientId: patientPayload.id,
+              patient: patientPayload
+            })
+          }
+        >
           {t('patientDetail.createAppointment')}
         </Button>
-        <Button variant="outline">
+        {/* <Button variant="outline">
           {t('patientDetail.createTreatmentPlan')}
-        </Button>
-        <Button variant="outline" size="equal">
-          <DotsThreeVerticalIcon className="size-5" />
-        </Button>
+        </Button> */}
+        <Menu>
+          <MenuTrigger render={<Button variant="outline" size="equal" />}>
+            <DotsThreeVerticalIcon className="size-5" />
+          </MenuTrigger>
+          <MenuPopup align="end" className="w-48">
+            <MenuItem
+              className="cursor-pointer text-error"
+              variant="destructive"
+              onClick={headerProps.patientDetail.deletePatient}
+            >
+              <TrashIcon className="size-4" />
+              {t('patientDetail.delete')}
+            </MenuItem>
+          </MenuPopup>
+        </Menu>
       </div>
       <EditNotesDialog
         props={{

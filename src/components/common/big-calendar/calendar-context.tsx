@@ -1,25 +1,35 @@
 import { createContext, useContext } from 'react';
 
-import type { UseBigCalendarReturn } from '@/hooks/common/big-calendar';
 import type {
   BigCalendarProps,
-  CalendarEvent,
-  CalendarView
+  CalendarEvent
 } from '@/@types/common/big-calendar';
+
+import type { UseBigCalendarReturn } from '@/hooks/common/big-calendar';
 
 export interface CalendarContextValue extends UseBigCalendarReturn {
   onEventPress?: (event: CalendarEvent) => void;
+  onEventDrop?: (
+    event: CalendarEvent,
+    newStartDate: Date,
+    newEndDate: Date
+  ) => void;
+  onEventResize?: (event: CalendarEvent, newEndDate: Date) => void;
+  onEventsDelete?: (events: CalendarEvent[]) => void;
   onDatePress?: (date: Date) => void;
   onTimeSlotPress?: (date: Date, hour: number, minute: number) => void;
   onFullScreenToggle?: () => void;
   isFullScreen?: boolean;
   classNames?: BigCalendarProps['classNames'];
   renderers?: BigCalendarProps['renderers'];
-  showUserFilter: boolean;
   showViewSwitcher: boolean;
-  showTodayButton: boolean;
   showDateNavigator: boolean;
   showFullScreenButton: boolean;
+  selectedEventIds: Set<CalendarEvent['id']>;
+  isEventSelected: (eventId: CalendarEvent['id']) => boolean;
+  toggleEventSelection: (event: CalendarEvent) => void;
+  clearSelectedEvents: () => void;
+  deleteSelectedEvents: () => void;
 }
 
 export const CalendarContext = createContext<CalendarContextValue | null>(null);

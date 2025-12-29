@@ -7,6 +7,10 @@
   --color-background-overlay: var(--background-overlay);
   --color-background-table-header: var(--background-table-header);
 
+  /* Primary light */
+  --color-primary-light: var(--primary-light);
+  --color-primary-light-active: var(--primary-light-active);
+
   /* Text */
   --color-text-primary: var(--text-primary);
   --color-text-secondary: var(--text-secondary);

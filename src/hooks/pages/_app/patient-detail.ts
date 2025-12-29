@@ -1,7 +1,9 @@
 import { useState } from 'react';
 
 import { patients as patientsApi, type PatientResponse } from '@/api/patients';
-import { useParams } from '@tanstack/react-router';
+import { useNavigate, useParams } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 
 export type PatientDetailTab =
   | 'patient-information'
@@ -40,6 +42,8 @@ interface UsePatientDetailParams {
 export type PatientDetailHook = ReturnType<typeof usePatientDetail>;
 
 export function usePatientDetail(params: UsePatientDetailParams) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
   const routeParams = useParams({ from: '/_app/patients_/$patientId' });
   const patientId = routeParams.patientId;
 
@@ -50,6 +54,22 @@ export function usePatientDetail(params: UsePatientDetailParams) {
   const [isFullScreen, setIsFullScreen] = useState(false);
 
   const patientQuery = patientsApi.useGetPatient(patientId);
+
+  const deletePatientMutation = patientsApi.useDeletePatient({
+    onSuccess: () => {
+      toast.success(t('patientDetail.deleteSuccess', 'Patient deleted successfully'));
+      navigate({ to: '/patients' });
+    },
+    onError: () => {
+      toast.error(t('errors.default'));
+    }
+  });
+
+  const handleDeletePatient = () => {
+    if (patientId) {
+      deletePatientMutation.mutate(patientId);
+    }
+  };
 
   const patientData = patientQuery.data ?? params.patientData;
 
@@ -95,6 +115,8 @@ export function usePatientDetail(params: UsePatientDetailParams) {
     openEditNotesDialog,
     closeEditNotesDialog,
     isFullScreen,
-    toggleFullScreen
+    toggleFullScreen,
+    deletePatient: handleDeletePatient,
+    isDeletingPatient: deletePatientMutation.isPending
   };
 }

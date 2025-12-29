@@ -36,6 +36,11 @@
       "settings": ["settings", "preferences", "config"]
     }
   },
+  "header": {
+    "darkMode": "Dark Mode",
+    "profileSettings": "Profile Settings",
+    "signOut": "Sign Out"
+  },
   "dashboard": {
     "patientTypeRadar": {
       "title": "Patient Demographics",
@@ -112,7 +117,8 @@
       "subtitle": "Visitor change by time period",
       "metrics": {
         "visitors": "Total visitors",
-        "returning": "Returning visitors"
+        "returning": "Returning visitors",
+        "new": "New visitors"
       },
       "ranges": {
         "7d": "Last 7 days",
@@ -427,8 +433,9 @@
       "fri": "Fri",
       "sat": "Sat"
     },
-    "weekViewNotAvailable": "Weekly view is not available on smaller devices.",
-    "switchToOtherView": "Please switch to daily or monthly view.",
+    "daysLabel": "Days",
+    "weekViewNotAvailable": "Multi-day view is not available on smaller devices.",
+    "switchToOtherView": "Please switch to the 1-day or monthly view.",
     "happeningNow": "Happening now",
     "noCurrentEvents": "No appointments or consultations at the moment",
     "noEventsScheduled": "No events scheduled for the selected month",
@@ -446,6 +453,8 @@
     "createAppointment": "Create Appointment",
     "createTreatmentPlan": "Create Treatment Plan",
     "edit": "Edit",
+    "delete": "Delete Patient",
+    "deleteSuccess": "Patient deleted successfully",
     "noNotes": "No notes available",
     "editNotesDialog": {
       "title": "Edit Notes",
@@ -456,6 +465,33 @@
       "validation": {
         "notesMin": "Notes must be at least 5 characters",
         "notesMax": "Notes must be at most 500 characters"
+      }
+    },
+    "createAppointmentDialog": {
+      "title": "New Appointment",
+      "editTitle": "Edit Appointment",
+      "patientLabel": "Patient",
+      "patientPlaceholder": "Select a patient",
+      "loadingPatient": "Loading patient...",
+      "dentistLabel": "Dentist",
+      "dentistPlaceholder": "Select a dentist",
+      "titleLabel": "Title",
+      "titlePlaceholder": "Appointment title",
+      "dateLabel": "Date",
+      "startTimeLabel": "Start time",
+      "endTimeLabel": "End time",
+      "cancelButton": "Cancel",
+      "saveButton": "Save",
+      "validation": {
+        "patientRequired": "Patient is required",
+        "dentistRequired": "Dentist is required",
+        "titleRequired": "Title is required",
+        "titleMax": "Title must be at most 120 characters",
+        "dateRequired": "Date is required",
+        "startTimeRequired": "Start time is required",
+        "endTimeRequired": "End time is required",
+        "endAfterStart": "End time must be after start time",
+        "missingDentist": "Assign a dentist before creating an appointment"
       }
     },
     "patientInformation": {
@@ -498,6 +534,8 @@
     },
     "appointmentHistory": {
       "entriesLabel": "Displayed appointments",
+      "defaultTitle": "Appointment",
+      "unknownDentist": "Dentist",
       "mock": {
         "users": {
           "ahmadHassan": "Dr. Ahmad Hassan",
@@ -539,6 +577,53 @@
           }
         }
       }
+    },
+    "medicalRecord": {
+      "odontogram": "Odontogram",
+      "selectTooth": "Select a tooth to view treatment history",
+      "treatmentHistory": "Treatment History",
+      "noTreatments": "No treatment records available",
+      "tooth": "Tooth",
+      "condition": "Condition",
+      "treatment": "Treatment",
+      "dentist": "Dentist",
+      "status": {
+        "done": "Done",
+        "pending": "Pending"
+      },
+      "toothStatus": {
+        "healthy": "Healthy",
+        "warning": "Needs Attention",
+        "danger": "Urgent Care Required"
+      },
+      "reason": "Reason",
+      "teeth": {
+        "22": "Maxillary Left Lateral Incisor",
+        "21": "Maxillary Left Central Incisor",
+        "16": "Maxillary Right First Molar",
+        "36": "Mandibular Left First Molar",
+        "45": "Mandibular Right Second Premolar"
+      },
+      "conditions": {
+        "caries": "Caries",
+        "fracture": "Fracture",
+        "rootCanal": "Root Canal"
+      },
+      "treatments": {
+        "toothFilling": "Tooth filling",
+        "crownPlacement": "Crown placement",
+        "endodonticTherapy": "Endodontic therapy"
+      },
+      "notes": {
+        "advancedDecay": "Advanced Decay",
+        "decayInPulp": "Decay in pulp",
+        "minorChipRepaired": "Minor chip repaired",
+        "successfulTreatment": "Successful treatment",
+        "followUpIn6Months": "Follow-up in 6 months"
+      },
+      "reasons": {
+        "notEnoughTime": "Not enough time"
+      }
     }
   },
   "sidebar": {
@@ -551,7 +636,14 @@
       "title": "Trial version",
       "daysLeft": "You have {{days}} days left.",
       "prompt": "Upgrade to continue",
-      "choosePlan": "Choose a plan"
+      "choosePlan": "Choose a plan",
+      "activePlan": "Active Subscription",
+      "trialExpired": "Trial Expired",
+      "trialExpiredPrompt": "Subscribe now to continue using all features.",
+      "noSubscription": "Get Started",
+      "getStarted": "Choose a plan to unlock all features.",
+      "canceledTitle": "Subscription Ending",
+      "canceledPrompt": "Your subscription will end soon. Renew to keep access."
     },
     "nextAppointment": {
       "label": "until the next appointment",
@@ -562,45 +654,218 @@
     "title": "Upgrade Your Practice",
     "mostPopular": "Most Popular",
     "startTrial": "Start Free Trial",
+    "upgradePlan": "Upgrade Plan",
+    "currentPlan": "Current Plan",
+    "trialPlan": "Trial Plan",
     "monthly": "/month",
+    "billedMonthly": "billed monthly",
     "plans": {
-      "essential": {
-        "name": "Essential",
-        "description": "Core tools for small dental practices.",
+      "starter": {
+        "name": "Starter",
+        "description": "Essential tools to manage your practice efficiently.",
         "billing": "Billed annually",
         "features": {
-          "patientRecords": "Digital Patient Records",
-          "appointments": "Appointment Scheduling",
-          "basicReporting": "Basic Reporting",
-          "emailReminders": "Email Reminders"
+          "branches": "1 Branch Management",
+          "dentists": "Up to 3 Dentists",
+          "patients": "Up to 100 Patient Records",
+          "appointments": "Smart Scheduling",
+          "basicReporting": "Basic Performance Reports",
+          "invoicing": "Invoicing & Payments",
+          "fileManagement": "Patient Files & X-rays"
         }
       },
       "professional": {
         "name": "Professional",
-        "description": "Advanced features for growing clinics.",
+        "description": "Advanced tools to accelerate growth and productivity.",
         "billing": "Billed annually",
-        "featuresHeader": "Everything in Essential, plus:",
+        "featuresHeader": "Includes Starter features, plus:",
         "features": {
-          "everythingInEssential": "Everything in Essential",
-          "xrayIntegration": "X-Ray Integration",
-          "insuranceClaims": "Insurance Claims Management",
-          "smsReminders": "SMS Reminders",
-          "inventoryManagement": "Inventory Management",
-          "advancedAnalytics": "Advanced Analytics"
+          "everythingInStarter": "All Starter Features",
+          "branches": "Up to 3 Branches",
+          "dentists": "Up to 10 Dentists",
+          "patients": "Up to 1,000 Patient Records",
+          "advancedAnalytics": "Advanced Analytics Dashboard",
+          "smsReminders": "Automated SMS Reminders"
         }
       },
       "enterprise": {
         "name": "Enterprise",
-        "description": "Complete solution for multi-location networks.",
+        "description": "Limitless possibilities for large medical centers.",
         "billing": "Billed annually",
-        "featuresHeader": "Everything in Professional, plus:",
+        "featuresHeader": "Includes Professional features, plus:",
         "features": {
-          "everythingInProfessional": "Everything in Professional",
-          "multiLocation": "Multi-Location Support",
-          "dedicatedSupport": "Dedicated Support Manager",
-          "customIntegrations": "Custom Integrations",
-          "staffTraining": "Staff Training Sessions",
-          "sla": "99.9% Uptime SLA"
+          "everythingInProfessional": "All Professional Features",
+          "unlimitedBranches": "Unlimited Branches",
+          "unlimitedDentists": "Unlimited Dentists",
+          "unlimitedPatients": "Unlimited Patient Records",
+          "dedicatedSupport": "Dedicated Account Manager",
+          "customIntegrations": "Custom Integrations"
+        }
+      }
+    }
+  },
+  "subscription": {
+    "success": {
+      "title": "Subscription Successful!",
+      "description": "Thank you for subscribing. Your account has been upgraded and you now have access to all features.",
+      "goToDashboard": "Go to Dashboard",
+      "goToSettings": "Manage Subscription"
+    },
+    "cancel": {
+      "title": "Checkout Cancelled",
+      "description": "Your checkout was cancelled. No charges were made. You can try again anytime.",
+      "tryAgain": "Try Again",
+      "goToDashboard": "Go to Dashboard"
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "description": "Manage your account settings and preferences",
+    "saveChanges": "Save changes",
+    "cancel": "Cancel",
+    "saveSuccess": "Settings saved successfully",
+    "saveError": "Failed to save settings",
+    "leaveWarning": "You are about to leave the page.",
+    "comingSoon": "Coming soon",
+    "tabs": {
+      "profile": "Profile",
+      "appearance": "Appearance",
+      "notifications": "Notifications",
+      "security": "Security",
+      "billing": "Billing"
+    },
+    "profile": {
+      "fullName": "Full name",
+      "userId": "User ID",
+      "email": "Email",
+      "phone": "Phone",
+      "role": "Role",
+      "change": "Change",
+      "copy": "Copy",
+      "viewDetails": "View details",
+      "idCopied": "User ID copied to clipboard",
+      "changePhoto": "Change photo",
+      "noName": "No name set",
+      "roles": {
+        "owner": "Owner",
+        "admin": "Admin",
+        "member": "Member"
+      }
+    },
+    "editNameDialog": {
+      "title": "Edit Name",
+      "nameLabel": "Full Name",
+      "namePlaceholder": "Enter your name",
+      "cancelButton": "Cancel",
+      "saveButton": "Save",
+      "validation": {
+        "nameMin": "Name must be at least 2 characters",
+        "nameMax": "Name must be at most 100 characters"
+      }
+    },
+    "appearance": {
+      "systemColor": {
+        "title": "System color",
+        "description": "Select your preferred accent color"
+      },
+      "fontSize": {
+        "title": "Font size",
+        "description": "Adjust the text size throughout the app",
+        "small": "Small",
+        "medium": "Medium",
+        "large": "Large"
+      },
+      "language": {
+        "title": "Language",
+        "description": "Choose your preferred language"
+      },
+      "themeMode": {
+        "title": "Theme",
+        "description": "Select how the app looks to you",
+        "light": "Light",
+        "lightDescription": "Bright and clear",
+        "dark": "Dark",
+        "darkDescription": "Easy on the eyes",
+        "system": "System",
+        "systemDescription": "Matches your device"
+      }
+    },
+    "billing": {
+      "perMonth": "per month",
+      "currentPlan": "Current plan",
+      "upgradePlan": "Upgrade plan",
+      "current": "Current",
+      "unlimited": "Unlimited",
+      "currentSubscription": "Current Subscription",
+      "manageBilling": "Manage Billing",
+      "plan": "Plan",
+      "statusLabel": "Status",
+      "noPlan": "No active plan",
+      "trialEnds": "Trial ends in",
+      "daysRemaining": "{{days}} days",
+      "availablePlans": "Available Plans",
+      "subscriptionHistory": "Subscription History",
+      "limits": {
+        "branches": "{{count}} branches",
+        "dentists": "{{count}} dentists",
+        "patients": "{{count}} patients"
+      },
+      "status": {
+        "active": "Active",
+        "trialing": "Trial",
+        "past_due": "Past Due",
+        "canceled": "Canceled",
+        "inactive": "Inactive"
+      },
+      "canceledNotice": {
+        "title": "Subscription Canceled",
+        "description": "Your subscription will end at the current billing period. You can restore it anytime before then."
+      },
+      "errors": {
+        "noOrganization": "No organization selected",
+        "upgradeFailed": "Failed to upgrade subscription",
+        "portalFailed": "Failed to open billing portal"
+      },
+      "plans": {
+        "starter": {
+          "name": "Starter",
+          "description": "Perfect for small practices getting started."
+        },
+        "professional": {
+          "name": "Professional",
+          "description": "Ideal for growing dental clinics."
+        },
+        "enterprise": {
+          "name": "Enterprise",
+          "description": "Complete solution for multi-location networks."
+        }
+      },
+      "history": {
+        "title": "Billing history",
+        "invoices": "invoices",
+        "invoice": "invoice",
+        "subscriptions": "subscriptions",
+        "subscription": "subscription",
+        "searchPlaceholder": "Search",
+        "filters": "Filters",
+        "downloadAll": "Download all",
+        "previous": "Previous",
+        "next": "Next",
+        "emptyTitle": "No subscription found",
+        "emptyDescription": "Subscribe to a plan to get started.",
+        "columns": {
+          "invoice": "Invoice",
+          "billingDate": "Billing date",
+          "plan": "Plan",
+          "users": "Users",
+          "status": "Status",
+          "renewalDate": "Renewal Date"
+        },
+        "actions": {
+          "viewInvoice": "View invoice",
+          "downloadCSV": "Download CSV",
+          "downloadPDF": "Download PDF",
+          "manage": "Manage subscription"
         }
       }
     }

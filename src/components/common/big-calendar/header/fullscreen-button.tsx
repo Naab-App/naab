@@ -12,8 +12,8 @@ export function FullScreenButton() {
       variant="outline"
       size="equal"
       className={cn(
-        'ms-1.5',
-        calendar.isFullScreen && 'bg-primary/10 hover:bg-primary/15 border-primary/20'
+        calendar.isFullScreen &&
+          'bg-primary/10 hover:bg-primary/15 border-primary/20'
       )}
       onClick={calendar.onFullScreenToggle}
       aria-label={

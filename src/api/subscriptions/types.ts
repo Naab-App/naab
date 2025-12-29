@@ -1,5 +1,19 @@
-import type { paths } from '@/@types/generated/api';
+import type { components, paths } from '@/@types/generated/api';
 import type { UseQueryOptions } from '@tanstack/react-query';
+
+export type Subscription = components['schemas']['Subscription'];
+
+export type SubscriptionStatus =
+  | 'active'
+  | 'trialing'
+  | 'past_due'
+  | 'canceled'
+  | 'incomplete'
+  | 'incomplete_expired'
+  | 'unpaid'
+  | 'paused';
+
+export type SubscriptionPlan = 'starter' | 'professional' | 'enterprise';
 
 export type UpgradeSubscriptionRequest = NonNullable<
   paths['/api/auth/subscription/upgrade']['post']['requestBody']

@@ -10,6 +10,9 @@ import { useTheme } from 'next-themes';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+import { applyFontSize, applyPrimaryColor } from '@/utils/common/apply-preferences';
+import { useUserPreferencesStore } from './user-preferences';
+
 export type ThemePreference = 'light' | 'dark' | 'system';
 
 type GlobalState = {
@@ -125,6 +128,9 @@ export function GlobalInitializer() {
   const themeContextSetter = themeContext.setTheme;
   const isSyncingTheme = useRef(false);
 
+  const primaryColor = useUserPreferencesStore((store) => store.appearance.primaryColor);
+  const fontSize = useUserPreferencesStore((store) => store.appearance.fontSize);
+
   useEffect(() => {
     if (themeContextSetter) {
       setThemeAdapter((newTheme) => {
@@ -178,6 +184,14 @@ export function GlobalInitializer() {
       i18n.off('languageChanged', handler);
     };
   }, [syncLanguage]);
+
+  useEffect(() => {
+    applyPrimaryColor(primaryColor);
+  }, [primaryColor]);
+
+  useEffect(() => {
+    applyFontSize(fontSize);
+  }, [fontSize]);
 
   return null;
 }

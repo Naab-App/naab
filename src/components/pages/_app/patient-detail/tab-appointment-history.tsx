@@ -1,9 +1,8 @@
-import { CalendarIcon } from '@phosphor-icons/react';
-import { useTranslation } from 'react-i18next';
-
+import type { CalendarEvent } from '@/@types/common/big-calendar';
 import { BigCalendar } from '@/components/common/big-calendar';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { useTabAppointmentHistory } from '@/hooks/pages/_app/patient-detail/tab-appointment-history';
+import { useCreateAppointmentDialogStore } from '@/stores/create-appointment-dialog';
 
 interface TabAppointmentHistoryProps {
   patientDetail: PatientDetailHook;
@@ -16,17 +15,64 @@ interface TabAppointmentHistoryComponentProps {
 export function TabAppointmentHistory(
   props: TabAppointmentHistoryComponentProps
 ) {
-  const { t } = useTranslation();
   const { patientDetail } = props.props;
-  const tabAppointmentHistory = useTabAppointmentHistory();
+  const tabAppointmentHistory = useTabAppointmentHistory(patientDetail.patientId);
+  const openCreateAppointmentDialog = useCreateAppointmentDialogStore(
+    (state) => state.open
+  );
+  const patient = patientDetail.patient;
+
+  const patientPayload = patient
+    ? {
+        id: patient.id,
+        firstName: patient.firstName,
+        lastName: patient.lastName,
+        customId: patient.customId ?? null,
+        photoUrl: patient.avatar ?? null,
+        primaryDentistId: patient.primaryDentistId ?? null,
+        organizationId: patient.organizationId
+      }
+    : null;
 
   return (
     <div className="flex flex-col h-full overflow-hidden bg-background-base">
       <BigCalendar
-        entriesLabel={t('patientDetail.appointmentHistory.entriesLabel')}
-        entriesIcon={CalendarIcon}
         events={tabAppointmentHistory.events}
         users={tabAppointmentHistory.users}
+        view={tabAppointmentHistory.view}
+        rangeDays={tabAppointmentHistory.rangeDays}
+        selectedDate={tabAppointmentHistory.selectedDate}
+        onViewChange={tabAppointmentHistory.setView}
+        onRangeDaysChange={tabAppointmentHistory.setRangeDays}
+        onSelectedDateChange={tabAppointmentHistory.setSelectedDate}
+        onEventDrop={tabAppointmentHistory.handleEventDrop}
+        onEventResize={tabAppointmentHistory.handleEventResize}
+        onEventPress={(event: CalendarEvent) => {
+          if (!event.patientId || !event.dentistId) return;
+          openCreateAppointmentDialog({
+            editData: {
+              id: String(event.id),
+              patientId: event.patientId,
+              dentistId: event.dentistId,
+              title: event.title,
+              startTime: event.startDate,
+              endTime: event.endDate
+            },
+            ...(patientPayload
+              ? { patientId: patientPayload.id, patient: patientPayload }
+              : {})
+          });
+        }}
+        onTimeSlotPress={(date, hour, minute) =>
+          openCreateAppointmentDialog({
+            date,
+            hour,
+            minute,
+            ...(patientPayload
+              ? { patientId: patientPayload.id, patient: patientPayload }
+              : {})
+          })
+        }
         classNames={{
           viewContainer: 'flex-1 overflow-hidden'
         }}

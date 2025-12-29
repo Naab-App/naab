@@ -26,20 +26,10 @@ const NAVIGATION_LINKS_1 = [
     icon: UserIcon,
     labelKey: 'commandPalette.items.dentists',
     href: '/dentists'
-  },
-  {
-    icon: CalendarIcon,
-    labelKey: 'commandPalette.items.appointments',
-    href: '/appointments'
   }
 ];
 
 const NAVIGATION_LINKS_2 = [
-  {
-    icon: UserIcon,
-    labelKey: 'commandPalette.items.profile',
-    href: '/profile'
-  },
   {
     icon: GearIcon,
     labelKey: 'commandPalette.items.settings',

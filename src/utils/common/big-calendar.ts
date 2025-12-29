@@ -1,28 +1,17 @@
 import {
   addDays,
   addMonths,
-  addWeeks,
   subDays,
   subMonths,
-  subWeeks,
-  isSameWeek,
   isSameDay,
   isSameMonth,
-  startOfWeek,
   startOfMonth,
   endOfMonth,
-  endOfWeek,
+  startOfDay,
+  endOfDay,
   format,
   parseISO,
   differenceInMinutes,
-  eachDayOfInterval,
-  startOfDay,
-  differenceInDays,
-  endOfYear,
-  startOfYear,
-  subYears,
-  addYears,
-  isSameYear,
   isWithinInterval,
   type Locale
 } from 'date-fns';
@@ -31,8 +20,10 @@ import type {
   CalendarCell,
   CalendarEvent,
   CalendarView,
+  RangeDays,
   VisibleHours,
-  WorkingHours
+  WorkingHours,
+  CalendarEventWithPosition
 } from '@/@types/common/big-calendar';
 
 export const DEFAULT_WORKING_HOURS: WorkingHours = {
@@ -51,7 +42,8 @@ export function rangeText(
   view: CalendarView,
   date: Date,
   weekStartsOn: 0 | 1 | 2 | 3 | 4 | 5 | 6 = 0,
-  locale?: Locale
+  locale?: Locale,
+  rangeDays: RangeDays = 1
 ) {
   const formatString = locale?.code === 'ar' ? 'd MMM, yyyy' : 'MMM d, yyyy';
   let start: Date;
@@ -62,12 +54,16 @@ export function rangeText(
       start = startOfMonth(date);
       end = endOfMonth(date);
       break;
-    case 'week':
-      start = startOfWeek(date, { weekStartsOn });
-      end = endOfWeek(date, { weekStartsOn });
+    case 'range': {
+      const rangeStart = getRangeStartDate(date, rangeDays, weekStartsOn);
+      if (rangeDays === 1) {
+        return format(rangeStart, formatString, { locale });
+      }
+      const rangeEnd = getRangeEndDate(rangeStart, rangeDays);
+      start = rangeStart;
+      end = rangeEnd;
       break;
-    case 'day':
-      return format(date, formatString, { locale });
+    }
     default:
       return 'Error while formatting';
   }
@@ -78,43 +74,28 @@ export function rangeText(
 export function navigateDate(
   date: Date,
   view: CalendarView,
-  direction: 'previous' | 'next'
+  direction: 'previous' | 'next',
+  rangeDays: RangeDays = 1
 ): Date {
-  const operations = {
-    month: direction === 'next' ? addMonths : subMonths,
-    week: direction === 'next' ? addWeeks : subWeeks,
-    day: direction === 'next' ? addDays : subDays
-  };
+  if (view === 'month') {
+    const operation = direction === 'next' ? addMonths : subMonths;
+    return operation(date, 1);
+  }
 
-  return operations[view](date, 1);
+  const operation = direction === 'next' ? addDays : subDays;
+  return operation(date, rangeDays);
 }
 
-export function getEventsCount(
-  events: CalendarEvent[],
+export function getRangeStartDate(
   date: Date,
-  view: CalendarView
-): number {
-  const compareFns = {
-    day: isSameDay,
-    week: isSameWeek,
-    month: isSameMonth
-  };
-
-  return events.filter((event) =>
-    compareFns[view](new Date(event.startDate), date)
-  ).length;
+  _rangeDays: RangeDays,
+  _weekStartsOn: 0 | 1 | 2 | 3 | 4 | 5 | 6 = 0
+) {
+  return startOfDay(date);
 }
 
-export function getCurrentEvents(events: CalendarEvent[]) {
-  const now = new Date();
-  return (
-    events.filter((event) =>
-      isWithinInterval(now, {
-        start: parseISO(event.startDate),
-        end: parseISO(event.endDate)
-      })
-    ) || null
-  );
+export function getRangeEndDate(rangeStart: Date, rangeDays: RangeDays) {
+  return endOfDay(addDays(rangeStart, rangeDays - 1));
 }
 
 export function groupEvents(dayEvents: CalendarEvent[]) {
@@ -152,25 +133,41 @@ export function getEventBlockStyle(
   visibleHoursRange?: { from: number; to: number }
 ) {
   const startDate = parseISO(event.startDate);
-  const dayStart = new Date(day.setHours(0, 0, 0, 0));
+  const endDate = parseISO(event.endDate);
+  const dayStart = new Date(day);
+  dayStart.setHours(0, 0, 0, 0);
+  const dayEnd = new Date(day);
+  dayEnd.setHours(23, 59, 59, 999);
+
   const eventStart = startDate < dayStart ? dayStart : startDate;
+  const eventEnd = endDate > dayEnd ? dayEnd : endDate;
+
   const startMinutes = differenceInMinutes(eventStart, dayStart);
+  const durationMinutes = differenceInMinutes(eventEnd, eventStart);
 
   let top;
+  let height;
 
   if (visibleHoursRange) {
     const visibleStartMinutes = visibleHoursRange.from * 60;
     const visibleEndMinutes = visibleHoursRange.to * 60;
     const visibleRangeMinutes = visibleEndMinutes - visibleStartMinutes;
     top = ((startMinutes - visibleStartMinutes) / visibleRangeMinutes) * 100;
+    height = (durationMinutes / visibleRangeMinutes) * 100;
   } else {
     top = (startMinutes / 1440) * 100;
+    height = (durationMinutes / 1440) * 100;
   }
 
   const width = 100 / groupSize;
   const left = groupIndex * width;
 
-  return { top: `${top}%`, width: `${width}%`, left: `${left}%` };
+  return {
+    top: `${top}%`,
+    height: `${height}%`,
+    width: `${width}%`,
+    left: `${left}%`
+  };
 }
 
 export function isWorkingHour(
@@ -185,12 +182,12 @@ export function isWorkingHour(
 
 export function getVisibleHours(
   visibleHours: VisibleHours,
-  singleDayEvents: CalendarEvent[]
+  events: CalendarEvent[]
 ) {
   let earliestEventHour = visibleHours.from;
   let latestEventHour = visibleHours.to;
 
-  singleDayEvents.forEach((event) => {
+  events.forEach((event) => {
     const startHour = parseISO(event.startDate).getHours();
     const endTime = parseISO(event.endDate);
     const endHour = endTime.getHours() + (endTime.getMinutes() > 0 ? 1 : 0);
@@ -254,102 +251,20 @@ export function getCalendarCells(
   return [...prevMonthCells, ...currentMonthCells, ...nextMonthCells];
 }
 
-export function calculateMonthEventPositions(
-  multiDayEvents: CalendarEvent[],
-  singleDayEvents: CalendarEvent[],
-  selectedDate: Date
-) {
-  const monthStart = startOfMonth(selectedDate);
-  const monthEnd = endOfMonth(selectedDate);
-
-  const eventPositions: { [key: string]: number } = {};
-  const occupiedPositions: { [key: string]: boolean[] } = {};
-
-  eachDayOfInterval({ start: monthStart, end: monthEnd }).forEach((day) => {
-    occupiedPositions[day.toISOString()] = [false, false, false];
-  });
-
-  const sortedEvents = [
-    ...multiDayEvents.sort((a, b) => {
-      const aDuration = differenceInDays(
-        parseISO(a.endDate),
-        parseISO(a.startDate)
-      );
-      const bDuration = differenceInDays(
-        parseISO(b.endDate),
-        parseISO(b.startDate)
-      );
-      return (
-        bDuration - aDuration ||
-        parseISO(a.startDate).getTime() - parseISO(b.startDate).getTime()
-      );
-    }),
-    ...singleDayEvents.sort(
+export function getMonthCellEvents(
+  date: Date,
+  events: CalendarEvent[]
+): CalendarEventWithPosition[] {
+  return events
+    .filter((event) => isSameDay(parseISO(event.startDate), date))
+    .sort(
       (a, b) =>
         parseISO(a.startDate).getTime() - parseISO(b.startDate).getTime()
     )
-  ];
-
-  sortedEvents.forEach((event) => {
-    const eventStart = parseISO(event.startDate);
-    const eventEnd = parseISO(event.endDate);
-    const eventDays = eachDayOfInterval({
-      start: eventStart < monthStart ? monthStart : eventStart,
-      end: eventEnd > monthEnd ? monthEnd : eventEnd
-    });
-
-    let position = -1;
-
-    for (let i = 0; i < 3; i++) {
-      if (
-        eventDays.every((day) => {
-          const dayPositions = occupiedPositions[startOfDay(day).toISOString()];
-          return dayPositions && !dayPositions[i];
-        })
-      ) {
-        position = i;
-        break;
-      }
-    }
-
-    if (position !== -1) {
-      eventDays.forEach((day) => {
-        const dayKey = startOfDay(day).toISOString();
-        occupiedPositions[dayKey][position] = true;
-      });
-      eventPositions[event.id] = position;
-    }
-  });
-
-  return eventPositions;
-}
-
-export function getMonthCellEvents(
-  date: Date,
-  events: CalendarEvent[],
-  eventPositions: Record<string, number>
-) {
-  const eventsForDate = events.filter((event) => {
-    const eventStart = parseISO(event.startDate);
-    const eventEnd = parseISO(event.endDate);
-    return (
-      (date >= eventStart && date <= eventEnd) ||
-      isSameDay(date, eventStart) ||
-      isSameDay(date, eventEnd)
-    );
-  });
-
-  return eventsForDate
-    .map((event) => ({
+    .map((event, index) => ({
       ...event,
-      position: eventPositions[event.id] ?? -1,
-      isMultiDay: event.startDate !== event.endDate
-    }))
-    .sort((a, b) => {
-      if (a.isMultiDay && !b.isMultiDay) return -1;
-      if (!a.isMultiDay && b.isMultiDay) return 1;
-      return a.position - b.position;
-    });
+      position: index
+    }));
 }
 
 export function filterEventsByView(
@@ -357,92 +272,31 @@ export function filterEventsByView(
   selectedDate: Date,
   selectedUserId: string | 'all',
   view: CalendarView,
-  weekStartsOn: 0 | 1 | 2 | 3 | 4 | 5 | 6 = 0
+  weekStartsOn: 0 | 1 | 2 | 3 | 4 | 5 | 6 = 0,
+  rangeDays: RangeDays = 1
 ) {
   return events.filter((event) => {
     const eventStartDate = parseISO(event.startDate);
-    const eventEndDate = parseISO(event.endDate);
+    const isUserMatch =
+      selectedUserId === 'all' || event.user.id === selectedUserId;
 
     if (view === 'month') {
-      const monthStart = new Date(
-        selectedDate.getFullYear(),
-        selectedDate.getMonth(),
-        1
-      );
-      const monthEnd = new Date(
-        selectedDate.getFullYear(),
-        selectedDate.getMonth() + 1,
-        0,
-        23,
-        59,
-        59,
-        999
-      );
-      const isInSelectedMonth =
-        eventStartDate <= monthEnd && eventEndDate >= monthStart;
-      const isUserMatch =
-        selectedUserId === 'all' || event.user.id === selectedUserId;
-      return isInSelectedMonth && isUserMatch;
+      return isSameMonth(eventStartDate, selectedDate) && isUserMatch;
     }
 
-    if (view === 'week') {
-      const weekStart = startOfWeek(selectedDate, { weekStartsOn });
-      weekStart.setHours(0, 0, 0, 0);
-
-      const weekEnd = endOfWeek(selectedDate, { weekStartsOn });
-      weekEnd.setHours(23, 59, 59, 999);
-
-      const isInSelectedWeek =
-        eventStartDate <= weekEnd && eventEndDate >= weekStart;
-      const isUserMatch =
-        selectedUserId === 'all' || event.user.id === selectedUserId;
-      return isInSelectedWeek && isUserMatch;
-    }
-
-    if (view === 'day') {
-      const dayStart = new Date(
-        selectedDate.getFullYear(),
-        selectedDate.getMonth(),
-        selectedDate.getDate(),
-        0,
-        0,
-        0
+    if (view === 'range') {
+      const rangeStart = getRangeStartDate(
+        selectedDate,
+        rangeDays,
+        weekStartsOn
       );
-      const dayEnd = new Date(
-        selectedDate.getFullYear(),
-        selectedDate.getMonth(),
-        selectedDate.getDate(),
-        23,
-        59,
-        59
+      const rangeEnd = getRangeEndDate(rangeStart, rangeDays);
+      return (
+        isWithinInterval(eventStartDate, { start: rangeStart, end: rangeEnd }) &&
+        isUserMatch
       );
-      const isInSelectedDay =
-        eventStartDate <= dayEnd && eventEndDate >= dayStart;
-      const isUserMatch =
-        selectedUserId === 'all' || event.user.id === selectedUserId;
-      return isInSelectedDay && isUserMatch;
     }
 
     return false;
   });
-}
-
-export function splitEventsByDuration(events: CalendarEvent[]) {
-  const singleDayEvents = events.filter((event) => {
-    const startDate = parseISO(event.startDate);
-    const endDate = parseISO(event.endDate);
-    return isSameDay(startDate, endDate);
-  });
-
-  const multiDayEvents = events.filter((event) => {
-    const startDate = parseISO(event.startDate);
-    const endDate = parseISO(event.endDate);
-    return !isSameDay(startDate, endDate);
-  });
-
-  return { singleDayEvents, multiDayEvents };
-}
-
-export function getEventStartDates(events: CalendarEvent[]) {
-  return events.map((event) => ({ ...event, endDate: event.startDate }));
 }

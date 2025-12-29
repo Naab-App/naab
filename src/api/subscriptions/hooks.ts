@@ -30,11 +30,13 @@ import type {
 
 export const subscriptions = {
   useListSubscriptions: (
+    referenceId?: string,
     options?: UseQueryOptions<ListSubscriptionsResponse, Error>
   ) => {
     return useQuery({
-      queryKey: subscriptionsKeys.list,
-      queryFn: listSubscriptionsFn,
+      queryKey: [...subscriptionsKeys.list, referenceId],
+      queryFn: () => listSubscriptionsFn(referenceId),
+      enabled: !!referenceId && (options?.enabled !== false),
       ...options
     });
   },
