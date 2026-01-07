@@ -3,6 +3,10 @@
   align-items: center;
 }
 
+@utility scrollbar-gutter-stable {
+  scrollbar-gutter: stable;
+}
+
 .direction-rtl {
   direction: rtl;
 }

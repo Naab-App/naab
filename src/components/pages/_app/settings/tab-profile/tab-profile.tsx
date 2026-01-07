@@ -1,6 +1,7 @@
 import { CheckCircleIcon, ShieldCheckIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
+import { DeleteAccountDialog } from './delete-account-dialog';
 import { EditNameDialog } from './edit-name-dialog';
 import { ProfileAvatar } from './profile-avatar';
 import { ProfileRow } from './profile-row';
@@ -11,7 +12,8 @@ export function TabProfile() {
   const profile = useProfile();
   const profileAvatarProps = {
     image: profile.profileData.image,
-    name: profile.profileData.name
+    name: profile.profileData.name,
+    avatarUpload: profile.avatarUpload
   };
 
   const formatRole = (role: string) => {
@@ -83,6 +85,28 @@ export function TabProfile() {
           isOpen: profile.isEditingName,
           onClose: profile.handleCloseEditName,
           currentName: profile.profileData.name
+        }}
+      />
+
+      <ProfileRow
+        props={{
+          label: t('settings.deleteAccount.label'),
+          value: (
+            <span className="text-text-secondary text-sm">
+              {t('settings.deleteAccount.description')}
+            </span>
+          ),
+          action: {
+            label: t('settings.deleteAccount.action'),
+            onClick: profile.handleDeleteAccount
+          }
+        }}
+      />
+
+      <DeleteAccountDialog
+        props={{
+          isOpen: profile.isDeletingAccount,
+          onClose: profile.handleCloseDeleteAccount
         }}
       />
     </div>

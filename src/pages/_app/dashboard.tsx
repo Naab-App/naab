@@ -1,5 +1,6 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
 
+import { AppointmentDetailsDialog } from '@/components/common/appointment-details-dialog';
 import { PageLayout } from '@/components/common/page-layout';
 import {
   PricingDialog,
@@ -68,6 +69,7 @@ export function DashboardPage() {
         onGoToSettings={handleGoToSettings}
       />
       <PricingDialog pricingDialog={pricingDialog} />
+      <AppointmentDetailsDialog />
     </PageLayout>
   );
 }

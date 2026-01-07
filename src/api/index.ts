@@ -1,7 +1,50 @@
+import { appointments } from './appointments';
 import { authClient } from './auth';
-import { clinics } from './clinics/hooks';
+import { branches } from './branches';
+import { clinics } from './clinics';
+import { dashboard } from './dashboard';
+import { dentists } from './dentists';
+import { health } from './health';
+import { invoices } from './invoices';
+import { notifications } from './notifications';
+import { patientAttachments } from './patient-attachments';
+import { patients } from './patients';
+import { subscriptions } from './subscriptions';
+import { treatmentPlans } from './treatment-plans';
+import { uploads } from './uploads';
+import { users } from './users';
 
-export const apiRequest = {
+export const api = {
+  appointments,
   auth: authClient,
-  clinics
+  branches,
+  clinics,
+  dashboard,
+  dentists,
+  health,
+  invoices,
+  notifications,
+  patientAttachments,
+  patients,
+  subscriptions,
+  treatmentPlans,
+  uploads,
+  users
 };
+
+export * from './appointments';
+export * from './auth';
+export * from './branches';
+export * from './clinics';
+export * from './dashboard';
+export * from './dentists';
+export * from './health';
+export * from './invoices';
+export * from './notifications';
+export * from './patient-attachments';
+export * from './patients';
+export * from './subscriptions';
+export * from './treatment-plans';
+export * from './uploads';
+export * from './users';
+export { apiClient } from './openapi-instance';

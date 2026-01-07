@@ -27,16 +27,19 @@ import type {
 } from '@/@types/common/big-calendar';
 
 export const DEFAULT_WORKING_HOURS: WorkingHours = {
-  0: { from: 8, to: 17 },
-  1: { from: 8, to: 17 },
-  2: { from: 8, to: 17 },
-  3: { from: 8, to: 17 },
-  4: { from: 8, to: 17 },
-  5: { from: 8, to: 17 },
-  6: { from: 8, to: 17 }
+  0: { from: 0, to: 24 },
+  1: { from: 0, to: 24 },
+  2: { from: 0, to: 24 },
+  3: { from: 0, to: 24 },
+  4: { from: 0, to: 24 },
+  5: { from: 0, to: 24 },
+  6: { from: 0, to: 24 }
 };
 
-export const DEFAULT_VISIBLE_HOURS: VisibleHours = { from: 7, to: 18 };
+export const DEFAULT_VISIBLE_HOURS: VisibleHours = { from: 0, to: 24 };
+
+export const PIXELS_PER_HOUR = 144;
+export const MINUTES_PER_SNAP = 15;
 
 export function rangeText(
   view: CalendarView,

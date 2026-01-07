@@ -14,7 +14,6 @@ export type AppointmentEditData = {
   id: string;
   patientId: string;
   dentistId: string;
-  title: string;
   startTime: string;
   endTime: string;
 };

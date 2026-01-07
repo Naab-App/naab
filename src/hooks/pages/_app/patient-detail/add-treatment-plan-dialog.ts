@@ -1,0 +1,465 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+
+import { useQuery } from '@tanstack/react-query';
+
+import { api } from '@/api';
+import { appointmentsListQueryOptions } from '@/api/appointments';
+import { branches as branchesApi } from '@/api/branches';
+import type {
+  TreatmentPlanListResponse,
+  TreatmentPlanResponse
+} from '@/api/treatment-plans/types';
+import { authClient } from '@/lib/auth-client';
+import {
+  type AddTreatmentPlanFormSchema,
+  type Visit,
+  type VisitDurationOption,
+  createAddTreatmentPlanFormSchema,
+  createEmptyVisit
+} from '@/schemas/pages/_app/patient-detail/add-treatment-plan-dialog';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { addMinutes } from 'date-fns';
+import { type Resolver, useFieldArray, useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
+
+export type UseAddTreatmentPlanDialogHook = ReturnType<
+  typeof useAddTreatmentPlanDialog
+>;
+
+export type TreatmentPlanToEdit = TreatmentPlanListResponse['data'][number];
+
+export interface UseAddTreatmentPlanDialogProps {
+  patientId: string;
+  dentistId: string;
+}
+
+function mapVisitsToProcedures(
+  visits: Visit[]
+): {
+  name: string;
+  description: string | null;
+  stepOrder: number;
+  status: 'pending';
+  cost: number;
+}[] {
+  return visits
+    .filter((visit) => visit.name.trim() !== '')
+    .map((visit, index) => ({
+      name: visit.name,
+      description: visit.description || null,
+      stepOrder: index + 1,
+      status: 'pending' as const,
+      cost: visit.price ?? 0
+    }));
+}
+
+function durationToMinutes(duration: VisitDurationOption): number {
+  const map: Record<VisitDurationOption, number> = {
+    '15m': 15,
+    '30m': 30,
+    '45m': 45,
+    '1h': 60,
+    '2h': 120
+  };
+  return map[duration];
+}
+
+type ProcedureItem = NonNullable<TreatmentPlanResponse['procedures']>[number];
+
+function mapProceduresToVisits(procedures: ProcedureItem[]): Visit[] {
+  return procedures
+    .sort((a, b) => a.stepOrder - b.stepOrder)
+    .map((proc) => ({
+      id: proc.id,
+      name: proc.name,
+      description: proc.description ?? undefined,
+      duration: '30m' as const,
+      scheduledDateTime: undefined,
+      price: proc.cost,
+      intervalValue: 1,
+      intervalUnit: 'day' as const,
+      teethData: {}
+    }));
+}
+
+export function useAddTreatmentPlanDialog({
+  patientId,
+  dentistId
+}: UseAddTreatmentPlanDialogProps) {
+  const { t } = useTranslation();
+  const [isOpen, setIsOpen] = useState(false);
+  const [visitsConfirmed, setVisitsConfirmed] = useState(false);
+  const [editingTreatmentPlan, setEditingTreatmentPlan] =
+    useState<TreatmentPlanToEdit | null>(null);
+  const closeDialogTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const sessionQuery = authClient.useSession();
+  const currentUserId = sessionQuery.data?.user?.id;
+  const isEditMode = !!editingTreatmentPlan;
+
+  // Always prefetch appointments (treatment procedures) for the patient
+  // This ensures data is ready before dialog can open
+  const appointmentsPrefetchQuery = useQuery({
+    ...appointmentsListQueryOptions({ patientId, limit: 100 }),
+    enabled: !!patientId
+  });
+
+  const isAppointmentsReady =
+    appointmentsPrefetchQuery.isSuccess || appointmentsPrefetchQuery.isError;
+
+  // Use mutations - they now handle optimistic updates automatically
+  const createTreatmentPlanMutation =
+    api.treatmentPlans.useCreateTreatmentPlan();
+  const updateTreatmentPlanMutation =
+    api.treatmentPlans.useUpdateTreatmentPlan();
+  const createInvoiceMutation = api.invoices.useCreateInvoice();
+  const createAppointmentMutation = api.appointments.useCreateAppointment();
+
+  const hasProceduresFromList =
+    editingTreatmentPlan?.procedures && editingTreatmentPlan.procedures.length > 0;
+  const shouldFetchTreatmentPlanDetail =
+    isOpen && isEditMode && !!editingTreatmentPlan && !hasProceduresFromList;
+  const treatmentPlanDetailQuery = api.treatmentPlans.useGetTreatmentPlan(
+    editingTreatmentPlan?.id ?? '',
+    { enabled: shouldFetchTreatmentPlanDetail }
+  );
+
+  // Use the prefetched appointments data in edit mode
+  // (keeping reference for backwards compatibility, but data comes from prefetch)
+  const appointmentsQuery = appointmentsPrefetchQuery;
+
+  const shouldFetchDentists = isOpen && !dentistId?.trim() && !!currentUserId;
+  const dentistsSummaryQuery = api.dentists.useGetDentistsSummary(
+    { page: 1, limit: 100 },
+    { enabled: shouldFetchDentists }
+  );
+
+  // Fetch branches for selection
+  const branchesQuery = branchesApi.useGetBranches(
+    { limit: 100, isActive: true },
+    { enabled: isOpen }
+  );
+
+  // Build branch options from branches query
+  const branchOptions = useMemo(() => {
+    return branchesQuery.data?.data ?? [];
+  }, [branchesQuery.data?.data]);
+
+  // Get first branch as default
+  const defaultBranchId = useMemo(() => {
+    const branches = branchOptions;
+    if (branches.length === 0) return '';
+    // Prefer main branch, otherwise first active one
+    const mainBranch = branches.find((b) => b.isMain);
+    return mainBranch?.id ?? branches[0]?.id ?? '';
+  }, [branchOptions]);
+
+  const fallbackDentistId = useMemo(() => {
+    if (!currentUserId) return null;
+    const dentists = dentistsSummaryQuery.data?.data ?? [];
+    return (
+      dentists.find((dentist) => dentist.userId === currentUserId)?.id ?? null
+    );
+  }, [currentUserId, dentistsSummaryQuery.data?.data]);
+
+  const resolvedDentistId = useMemo(() => {
+    const normalizedDentistId = dentistId?.trim();
+    return normalizedDentistId || fallbackDentistId || '';
+  }, [dentistId, fallbackDentistId]);
+
+  const formSchema = useMemo(() => createAddTreatmentPlanFormSchema(t), [t]);
+
+  const form = useForm<AddTreatmentPlanFormSchema>({
+    defaultValues: {
+      name: '',
+      description: '',
+      branchId: '',
+      hasMultipleVisits: false,
+      visits: [],
+      duration: undefined,
+      createInvoice: true
+    },
+    resolver: zodResolver(
+      formSchema
+    ) as unknown as Resolver<AddTreatmentPlanFormSchema>,
+    mode: 'onSubmit',
+    reValidateMode: 'onChange'
+  });
+
+  // Update branchId when defaultBranchId becomes available
+  useEffect(() => {
+    if (defaultBranchId && !form.getValues('branchId')) {
+      form.setValue('branchId', defaultBranchId);
+    }
+  }, [defaultBranchId, form]);
+
+  const {
+    fields: visits,
+    append,
+    remove,
+    move,
+    replace
+  } = useFieldArray({
+    control: form.control,
+    name: 'visits'
+  });
+
+  const hasMultipleVisits = form.watch('hasMultipleVisits');
+
+  // Track if we've already populated visits for the current treatment plan
+  const [visitsPopulatedForPlanId, setVisitsPopulatedForPlanId] = useState<
+    string | null
+  >(null);
+
+  const proceduresFromList = editingTreatmentPlan?.procedures;
+  const proceduresFromDetail = treatmentPlanDetailQuery.data?.procedures;
+  const proceduresToUse = proceduresFromList ?? proceduresFromDetail;
+  useEffect(() => {
+    if (
+      isEditMode &&
+      editingTreatmentPlan &&
+      proceduresToUse &&
+      visitsPopulatedForPlanId !== editingTreatmentPlan.id
+    ) {
+      const mappedVisits = mapProceduresToVisits(proceduresToUse);
+      if (mappedVisits.length > 0) {
+        replace(mappedVisits);
+        form.setValue('hasMultipleVisits', true);
+        setVisitsConfirmed(true);
+      }
+      setVisitsPopulatedForPlanId(editingTreatmentPlan.id);
+    }
+  }, [
+    isEditMode,
+    editingTreatmentPlan,
+    proceduresToUse,
+    visitsPopulatedForPlanId,
+    replace,
+    form
+  ]);
+
+  const openDialog = useCallback(
+    (treatmentPlan?: TreatmentPlanToEdit) => {
+      // Block dialog opening until appointments are prefetched
+      if (!isAppointmentsReady) {
+        toast.info(
+          t('patientDetail.treatmentPlanDialog.loadingProcedures'),
+          { duration: 2000 }
+        );
+        return;
+      }
+
+      // Cancel any pending close dialog timeout to prevent state reset race condition
+      if (closeDialogTimeoutRef.current) {
+        clearTimeout(closeDialogTimeoutRef.current);
+        closeDialogTimeoutRef.current = null;
+      }
+      if (treatmentPlan) {
+        setEditingTreatmentPlan(treatmentPlan);
+        form.reset({
+          name: treatmentPlan.title,
+          description: treatmentPlan.description ?? '',
+          branchId: defaultBranchId,
+          hasMultipleVisits: false,
+          visits: [],
+          duration: undefined
+        });
+      }
+      setIsOpen(true);
+    },
+    [form, isAppointmentsReady, t, defaultBranchId]
+  );
+
+  const closeDialog = useCallback(() => {
+    setIsOpen(false);
+    // Ensure we never stack multiple pending reset timeouts
+    if (closeDialogTimeoutRef.current) {
+      clearTimeout(closeDialogTimeoutRef.current);
+      closeDialogTimeoutRef.current = null;
+    }
+    // Store the timeout ID so it can be cancelled if dialog is re-opened
+    closeDialogTimeoutRef.current = setTimeout(() => {
+      closeDialogTimeoutRef.current = null;
+      form.reset();
+      setVisitsConfirmed(false);
+      setEditingTreatmentPlan(null);
+      setVisitsPopulatedForPlanId(null);
+    }, 300);
+  }, [form]);
+
+  const initializeVisits = useCallback(() => {
+    // Initialize with one empty visit if no visits exist
+    if (visits.length === 0) {
+      append(createEmptyVisit(), { shouldFocus: false });
+    }
+    form.setValue('hasMultipleVisits', true);
+  }, [visits.length, append, form]);
+
+  const addVisit = useCallback(() => {
+    append(createEmptyVisit(), { shouldFocus: false });
+  }, [append]);
+
+  const removeVisit = useCallback(
+    (index: number) => {
+      remove(index);
+      // If all visits removed, reset hasMultipleVisits
+      if (visits.length <= 1) {
+        form.setValue('hasMultipleVisits', false);
+      }
+    },
+    [remove, visits.length, form]
+  );
+
+  const moveVisit = useCallback(
+    (fromIndex: number, toIndex: number) => {
+      move(fromIndex, toIndex);
+    },
+    [move]
+  );
+
+  const clearVisits = useCallback(() => {
+    form.setValue('visits', []);
+    form.setValue('hasMultipleVisits', false);
+    setVisitsConfirmed(false);
+  }, [form]);
+
+  // Called when user confirms visits from step 2 (going back)
+  const confirmVisits = useCallback(() => {
+    // Only confirm if there are visits with content
+    const currentVisits = form.getValues('visits');
+    const hasValidVisits = currentVisits.some((v) => v.name.trim() !== '');
+    if (hasValidVisits) {
+      setVisitsConfirmed(true);
+    } else {
+      // If no valid visits, delay the cleanup until after the animation completes
+      // This prevents the UI from shrinking before the step transition animation finishes
+      setTimeout(() => {
+        form.setValue('visits', []);
+        form.setValue('hasMultipleVisits', false);
+        setVisitsConfirmed(false);
+      }, 300); // Match the DialogStack animation duration
+    }
+  }, [form]);
+
+  const onSubmit = form.handleSubmit(async (values) => {
+    if (!resolvedDentistId) {
+      toast.error(
+        t('patientDetail.addTreatmentPlanDialog.validation.dentistRequired')
+      );
+      return;
+    }
+
+    // Build procedures array from visits
+    const procedures = mapVisitsToProcedures(values.visits);
+
+    try {
+      if (isEditMode && editingTreatmentPlan) {
+        // Update mutation - estimatedCost is now auto-calculated by backend
+        await updateTreatmentPlanMutation.mutateAsync({
+          treatmentPlanId: editingTreatmentPlan.id,
+          body: {
+            title: values.name,
+            description: values.description || null
+          }
+        });
+        closeDialog();
+        return;
+      }
+
+      // Create mutation - estimatedCost is auto-calculated by backend from procedures
+      // branchId is removed as it's not supported by the treatment plan API
+      const treatmentPlan = await createTreatmentPlanMutation.mutateAsync({
+        patientId,
+        dentistId: resolvedDentistId,
+        title: values.name,
+        description: values.description || null,
+        procedures
+      });
+
+      // Create appointments in parallel for visits with scheduled dates
+      // Appointment mutations now handle optimistic updates automatically
+      if (values.hasMultipleVisits && values.visits.length > 0) {
+        const visitsWithDates = values.visits.filter(
+          (visit: Visit) => visit.scheduledDateTime
+        );
+
+        if (visitsWithDates.length > 0) {
+          const appointmentPromises = visitsWithDates.map((visit: Visit) => {
+            const startTime = visit.scheduledDateTime as Date;
+            const endTime = addMinutes(
+              startTime,
+              durationToMinutes(visit.duration)
+            );
+
+            return createAppointmentMutation.mutateAsync({
+              patientId,
+              dentistId: resolvedDentistId,
+              treatmentPlanId: treatmentPlan.id,
+              startTime: startTime.toISOString(),
+              endTime: endTime.toISOString(),
+              notes: visit.description || null,
+              status: 'scheduled'
+            });
+          });
+
+          try {
+            await Promise.all(appointmentPromises);
+          } catch {
+            toast.error(t('errors.default'));
+          }
+        }
+      }
+
+      // Create invoice optimistically if checkbox is checked - mutation handles it
+      if (values.createInvoice) {
+        try {
+          await createInvoiceMutation.mutateAsync({
+            patientId,
+            treatmentPlanId: treatmentPlan.id,
+            title: treatmentPlan.title,
+            totalAmount: treatmentPlan.estimatedCost,
+            notes: treatmentPlan.description ?? null
+          });
+        } catch {
+          toast.error(t('errors.default'));
+        }
+      }
+    } catch {
+      toast.error(t('errors.default'));
+    }
+    closeDialog();
+  });
+
+  const isSubmitting =
+    createTreatmentPlanMutation.isPending ||
+    updateTreatmentPlanMutation.isPending ||
+    createInvoiceMutation.isPending ||
+    createAppointmentMutation.isPending;
+
+  const isLoadingAppointments = appointmentsQuery.isLoading;
+
+  return {
+    isOpen,
+    openDialog,
+    closeDialog,
+    isEditMode,
+    editingTreatmentPlan,
+    form,
+    onSubmit,
+    isSubmitting,
+    isLoadingAppointments,
+    isAppointmentsReady,
+    hasMultipleVisits,
+    visits,
+    visitsConfirmed,
+    initializeVisits,
+    addVisit,
+    removeVisit,
+    moveVisit,
+    clearVisits,
+    confirmVisits,
+    patientId,
+    branches: branchOptions,
+    isBranchesLoading: branchesQuery.isFetching
+  };
+}

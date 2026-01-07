@@ -1,15 +1,18 @@
-import { i18n } from '@/integrations/i18n';
 import z from 'zod';
 
-export const formSchema = z.object({
-  name: z
-    .string()
-    .min(2, {
-      message: i18n.t('settings.editNameDialog.validation.nameMin')
-    })
-    .max(100, {
-      message: i18n.t('settings.editNameDialog.validation.nameMax')
-    })
-});
+import type { TFunction } from 'i18next';
 
-export type EditNameDialogFormSchema = z.infer<typeof formSchema>;
+export function createEditNameFormSchema(t: TFunction) {
+  return z.object({
+    name: z
+      .string()
+      .min(2, {
+        message: t('settings.editNameDialog.validation.nameMin')
+      })
+      .max(100, {
+        message: t('settings.editNameDialog.validation.nameMax')
+      })
+  });
+}
+
+export type EditNameDialogFormSchema = z.infer<ReturnType<typeof createEditNameFormSchema>>;

@@ -25,7 +25,7 @@ export interface CalendarEvent {
   id: number | string;
   startDate: string;
   endDate: string;
-  title: string;
+  patientName: string;
   color: EventColor;
   description: string;
   user: CalendarUser;

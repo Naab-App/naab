@@ -2,6 +2,7 @@ import type {
   DataTableAction,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
+import { useEffect } from 'react';
 import type { Icon } from '@phosphor-icons/react';
 import type { ColumnDef } from '@tanstack/react-table';
 
@@ -25,7 +26,7 @@ interface DataTablePageLabels {
   emptyIcon?: React.ElementType;
 }
 
-interface DataTablePageProps<TData, TValue> {
+interface DataTablePageProps<TData, TValue, TTab extends string = string> {
   columns: ColumnDef<TData, TValue>[];
   data: TData[];
   tabs?: DataTableTabsConfig<TData>;
@@ -33,15 +34,20 @@ interface DataTablePageProps<TData, TValue> {
   pageSize?: number;
   labels?: DataTablePageLabels;
   onRowClick?: (row: TData) => void;
+  onRowHover?: (row: TData) => void;
+  onVisibleRowsChange?: (rows: TData[]) => void;
   containerClassName?: string;
+  tabFilter?: TTab;
+  onTabFilterChange?: (value: TTab) => void;
+  onBulkDelete?: (selectedRows: TData[]) => void;
 }
 
-interface DataTablePageComponentProps<TData, TValue> {
-  props: DataTablePageProps<TData, TValue>;
+interface DataTablePageComponentProps<TData, TValue, TTab extends string = string> {
+  props: DataTablePageProps<TData, TValue, TTab>;
 }
 
-export function DataTablePage<TData, TValue = unknown>(
-  props: DataTablePageComponentProps<TData, TValue>
+export function DataTablePage<TData, TValue = unknown, TTab extends string = string>(
+  props: DataTablePageComponentProps<TData, TValue, TTab>
 ) {
   const pageProps = props.props;
 
@@ -49,11 +55,39 @@ export function DataTablePage<TData, TValue = unknown>(
     columns: pageProps.columns,
     data: pageProps.data,
     tabs: pageProps.tabs,
-    pageSize: pageProps.pageSize
+    pageSize: pageProps.pageSize,
+    initialTabFilter: pageProps.tabFilter,
+    onVisibleRowsChange: pageProps.onVisibleRowsChange
   });
 
+  const hasTabs = Boolean(pageProps.tabs);
+
+  const handleTabChange = (value: string) => {
+    if (value === dataTable.tabFilter) {
+      return;
+    }
+    dataTable.handleTabChange(value);
+    pageProps.onTabFilterChange?.(value as TTab);
+  };
+
+  useEffect(() => {
+    if (!hasTabs) {
+      return;
+    }
+    const nextTab = pageProps.tabFilter ?? 'all';
+    if (nextTab === dataTable.tabFilter) {
+      return;
+    }
+    dataTable.handleTabChange(nextTab);
+  }, [
+    dataTable.handleTabChange,
+    dataTable.tabFilter,
+    hasTabs,
+    pageProps.tabFilter
+  ]);
+
   const tabsProps = {
-    dataTable,
+    dataTable: { ...dataTable, handleTabChange },
     tabs: pageProps.tabs?.tabs || [],
     allLabel: pageProps.labels?.allTabLabel
   };
@@ -62,7 +96,8 @@ export function DataTablePage<TData, TValue = unknown>(
     dataTable,
     action: pageProps.action,
     entriesLabel: pageProps.labels?.entriesLabel,
-    entriesIcon: pageProps.labels?.entriesIcon
+    entriesIcon: pageProps.labels?.entriesIcon,
+    onBulkDelete: pageProps.onBulkDelete
   };
 
   const coreProps = {
@@ -70,7 +105,8 @@ export function DataTablePage<TData, TValue = unknown>(
     emptyTitle: pageProps.labels?.emptyTitle,
     emptyDescription: pageProps.labels?.emptyDescription,
     emptyIcon: pageProps.labels?.emptyIcon,
-    onRowClick: pageProps.onRowClick
+    onRowClick: pageProps.onRowClick,
+    onRowHover: pageProps.onRowHover
   };
 
   const paginationProps = {
@@ -89,7 +125,7 @@ export function DataTablePage<TData, TValue = unknown>(
       )}
     >
       {pageProps.tabs && <DataTableTabs props={tabsProps} />}
-      <div className='mt-4'>
+      <div className="mt-4">
         <DataTableActionBar props={actionBarProps} />
       </div>
       <div className="mt-6">

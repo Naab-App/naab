@@ -1,6 +1,6 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
-import { clinics as clinicsApi } from '@/api/clinics';
+import { branches as branchesApi } from '@/api/branches';
 import { dentists as dentistsApi } from '@/api/dentists';
 import { patients as patientsApi, patientsKeys } from '@/api/patients';
 import type {
@@ -10,10 +10,9 @@ import type {
 import { authClient } from '@/lib/auth-client';
 import {
   type CreateAppointmentDialogFormSchema,
-  formSchema
+  createAppointmentFormSchema
 } from '@/schemas/pages/_app/patient-detail/create-appointment-dialog';
 import {
-  type AppointmentEditData,
   type CreateAppointmentDialogOpenOptions,
   type CreateAppointmentDialogPatient,
   useCreateAppointmentDialogStore
@@ -37,7 +36,7 @@ interface UseCreateAppointmentDialogOptions {
 
 interface OptimisticAppointmentContext {
   previousQueries: Array<
-    [unknown[], PatientAppointmentsResponse | undefined]
+    [readonly unknown[], PatientAppointmentsResponse | undefined]
   >;
   tempId: string;
 }
@@ -53,16 +52,22 @@ type PatientOption = PatientSummaryListResponse['data'][number];
 const getDefaultValues = (
   options?: OpenDialogOptions,
   defaultPatientId?: string,
-  defaultDentistId?: string
+  defaultDentistId?: string,
+  defaultBranchId?: string
 ): CreateAppointmentDialogFormSchema => {
   if (options?.editData) {
     const editData = options.editData;
     const startDate = new Date(editData.startTime);
     const endDate = new Date(editData.endTime);
+    const durationMinutes = Math.round((endDate.getTime() - startDate.getTime()) / (1000 * 60));
     return {
       patientId: editData.patientId,
       dentistId: editData.dentistId,
-      title: editData.title,
+      branchId: '',
+      title: '',
+      notes: '',
+      scheduledDateTime: startDate,
+      duration: durationMinutes,
       date: format(startDate, 'yyyy-MM-dd'),
       startTime: format(startDate, 'HH:mm'),
       endTime: format(endDate, 'HH:mm')
@@ -86,7 +91,11 @@ const getDefaultValues = (
   return {
     patientId: options?.patientId ?? defaultPatientId ?? '',
     dentistId: defaultDentistId ?? '',
+    branchId: defaultBranchId ?? '',
     title: '',
+    notes: '',
+    scheduledDateTime: startDate,
+    duration: DEFAULT_DURATION_MINUTES,
     date: format(baseDate, 'yyyy-MM-dd'),
     startTime: format(startDate, 'HH:mm'),
     endTime: format(endDate, 'HH:mm')
@@ -101,6 +110,7 @@ export function useCreateAppointmentDialog(
   options: UseCreateAppointmentDialogOptions
 ) {
   const { t } = useTranslation();
+  const formSchema = useMemo(() => createAppointmentFormSchema(t), [t]);
   const queryClient = useQueryClient();
   const sessionQuery = authClient.useSession();
   const isOpen = useCreateAppointmentDialogStore((state) => state.isOpen);
@@ -120,26 +130,33 @@ export function useCreateAppointmentDialog(
 
   const currentUserId = sessionQuery.data?.user?.id;
 
+  // Date time picker state
+  const [isDateTimePickerOpen, setIsDateTimePickerOpen] = useState(false);
+  const dateTimePickerTriggerRef = useRef<HTMLButtonElement>(null);
+
   const dentistsSummaryQuery = dentistsApi.useGetDentistsSummary(
     { page: 1, limit: 100 },
     { enabled: isOpen }
   );
 
-  const clinicMembersQuery = clinicsApi.useListClinicMembers({
-    enabled: isOpen
-  });
+  // Fetch branches for selection
+  const branchesQuery = branchesApi.useGetBranches(
+    { limit: 100, isActive: true },
+    { enabled: isOpen }
+  );
 
   const createDentistMutation = dentistsApi.useCreateDentist();
 
-  // Build dentist options from both existing dentists and clinic members
+  // Build branch options from branches query
+  const branchOptions = useMemo(() => {
+    return branchesQuery.data?.data ?? [];
+  }, [branchesQuery.data?.data]);
+
+  // Build dentist options from existing dentists
   const dentistOptions = useMemo(() => {
     const existingDentists = dentistsSummaryQuery.data?.data ?? [];
-    const clinicMembers = (clinicMembersQuery.data as { members?: Array<{ id: string; userId: string; user: { id: string; name: string; image?: string | null } }> })?.members ?? [];
     
-    // Create a map of existing dentist userIds for quick lookup
-    const existingDentistUserIds = new Set(existingDentists.map((d) => d.userId));
-    
-    // Start with existing dentists
+    // Map dentists to options
     const options: Array<{
       id: string;
       userId: string;
@@ -154,29 +171,30 @@ export function useCreateAppointmentDialog(
       hasDentistProfile: true
     }));
     
-    // Add clinic members who don't have dentist profiles yet
-    for (const member of clinicMembers) {
-      if (!existingDentistUserIds.has(member.userId)) {
-        options.push({
-          id: `member-${member.userId}`, // Temporary ID for members without dentist profile
-          userId: member.userId,
-          name: member.user.name,
-          image: member.user.image,
-          hasDentistProfile: false
-        });
-      }
-    }
-    
     return options;
-  }, [dentistsSummaryQuery.data?.data, clinicMembersQuery.data]);
+  }, [dentistsSummaryQuery.data?.data]);
 
   const currentUserDentist = useMemo(() => {
     if (!currentUserId) return null;
     return dentistOptions.find((d) => d.userId === currentUserId) ?? null;
   }, [currentUserId, dentistOptions]);
 
+  // Get first branch as default
+  const defaultBranchId = useMemo(() => {
+    const branches = branchOptions;
+    if (branches.length === 0) return undefined;
+    // Prefer main branch, otherwise first active one
+    const mainBranch = branches.find((b) => b.isMain);
+    return mainBranch?.id ?? branches[0]?.id;
+  }, [branchOptions]);
+
   const form = useForm<CreateAppointmentDialogFormSchema>({
-    defaultValues: getDefaultValues(undefined, defaultPatientId, currentUserDentist?.id),
+    defaultValues: getDefaultValues(
+      undefined,
+      defaultPatientId,
+      currentUserDentist?.id,
+      defaultBranchId
+    ),
     resolver: zodResolver(formSchema),
     mode: 'onSubmit',
     reValidateMode: 'onChange'
@@ -184,8 +202,10 @@ export function useCreateAppointmentDialog(
 
   useEffect(() => {
     if (!isOpen) return;
-    form.reset(getDefaultValues(openOptions ?? undefined, defaultPatientId, currentUserDentist?.id));
-  }, [form, isOpen, openOptions, defaultPatientId, currentUserDentist?.id]);
+    form.reset(
+      getDefaultValues(openOptions ?? undefined, defaultPatientId, currentUserDentist?.id, defaultBranchId)
+    );
+  }, [form, isOpen, openOptions, defaultPatientId, currentUserDentist?.id, defaultBranchId]);
 
   const selectedPatientId = useWatch({
     control: form.control,
@@ -345,20 +365,26 @@ export function useCreateAppointmentDialog(
       }
 
       closeDialogState();
-      form.reset(getDefaultValues(undefined, defaultPatientId, currentUserDentist?.id));
+      setTimeout(() => form.reset(
+        getDefaultValues(undefined, defaultPatientId, currentUserDentist?.id, defaultBranchId)
+      ), 300);
     }
   });
 
   const updateAppointmentMutation = patientsApi.useUpdatePatientAppointment({
     onSuccess: () => {
       closeDialogState();
-      form.reset(getDefaultValues(undefined, defaultPatientId, currentUserDentist?.id));
+      setTimeout(() => form.reset(
+        getDefaultValues(undefined, defaultPatientId, currentUserDentist?.id, defaultBranchId)
+      ), 300);
     }
   });
 
   const closeDialog = () => {
     closeDialogState();
-    form.reset(getDefaultValues(undefined, defaultPatientId, currentUserDentist?.id));
+    setTimeout(() => form.reset(
+      getDefaultValues(undefined, defaultPatientId, currentUserDentist?.id, defaultBranchId)
+    ), 300);
   };
 
   const onSubmit = form.handleSubmit(async (values) => {
@@ -393,19 +419,21 @@ export function useCreateAppointmentDialog(
           appointmentId: editData.id,
           body: {
             dentistId,
+            branchId: values.branchId,
+            title: values.title || null,
             startTime: startDate.toISOString(),
-            endTime: endDate.toISOString(),
-            notes: values.title.trim()
+            endTime: endDate.toISOString()
           }
         });
       } else {
         await createAppointmentMutation.mutateAsync({
           patientId: values.patientId,
           dentistId,
+          branchId: values.branchId,
+          title: values.title || null,
           startTime: startDate.toISOString(),
           endTime: endDate.toISOString(),
-          status: 'scheduled',
-          notes: values.title.trim()
+          status: 'scheduled'
         });
       }
     } catch (error) {
@@ -423,13 +451,22 @@ export function useCreateAppointmentDialog(
     onSubmit,
     patients: patientOptions,
     dentists: dentistOptions,
+    branches: branchOptions,
     isPatientsLoading: patientsSummaryQuery.isFetching,
-    isDentistsLoading: dentistsSummaryQuery.isFetching || clinicMembersQuery.isFetching,
+    isDentistsLoading: dentistsSummaryQuery.isFetching,
+    isBranchesLoading: branchesQuery.isFetching,
     isPatientLoading:
       shouldFetchSelectedPatient &&
       selectedPatientQuery.isFetching &&
       !openPatient,
     hasPatientSelected: !!selectedPatientId,
-    isSubmitting: createAppointmentMutation.isPending || createDentistMutation.isPending || updateAppointmentMutation.isPending
+    isSubmitting:
+      createAppointmentMutation.isPending ||
+      createDentistMutation.isPending ||
+      updateAppointmentMutation.isPending,
+    // Date time picker state
+    isDateTimePickerOpen,
+    setIsDateTimePickerOpen,
+    dateTimePickerTriggerRef
   };
 }

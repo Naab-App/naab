@@ -1,15 +1,32 @@
 import { Outlet, createFileRoute } from '@tanstack/react-router';
 
+import { activeClinicMemberRoleQueryOptions } from '@/api/clinics';
+import { dentistsListQueryOptions } from '@/api/dentists';
+import { invoicesListQueryOptions } from '@/api/invoices';
+import { patientsListQueryOptions } from '@/api/patients';
 import { Sidebar } from '@/components/pages/_app';
+import { useSubscriptionUsageSync } from '@/hooks/common/use-subscription-usage-sync';
 
 export const Route = createFileRoute('/_app')({
   staticData: {
     noProtection: false
   },
+  loader: async ({ context }) => {
+    // Prefetch all sidebar page data for instant navigation
+    await Promise.all([
+      context.queryClient.prefetchQuery(patientsListQueryOptions()),
+      context.queryClient.prefetchQuery(dentistsListQueryOptions()),
+      context.queryClient.prefetchQuery(invoicesListQueryOptions()),
+      context.queryClient.prefetchQuery(activeClinicMemberRoleQueryOptions())
+    ]);
+  },
   component: RouteComponent
 });
 
 function RouteComponent() {
+  // Sync subscription usage data to the store
+  useSubscriptionUsageSync();
+
   return (
     <main className="flex-1 flex overflow-y-hidden h-screen">
       <Sidebar />

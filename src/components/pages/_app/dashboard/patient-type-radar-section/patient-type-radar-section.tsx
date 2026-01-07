@@ -1,69 +1,73 @@
+import { lazy, Suspense } from 'react';
+
+import { ChartPieIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import {
-  PolarAngleAxis,
-  PolarGrid,
-  Radar,
-  RadarChart,
-  ResponsiveContainer,
-  Tooltip
-} from 'recharts';
+import { useInView } from 'react-intersection-observer';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { usePatientTypeRadar } from '@/hooks/pages/_app/dashboard/patient-type-radar';
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle
+} from '@/components/ui/empty';
+import { Skeleton } from '@/components/ui/skeleton';
+import { usePopularTreatments } from '@/hooks/pages/_app/dashboard/patient-type-radar';
+
+const PieChartContent = lazy(() => import('./pie-chart-content'));
+
+function ChartSkeleton() {
+  return (
+    <div className="h-full w-full flex items-center justify-center">
+      <Skeleton className="h-64 w-64 rounded-full" />
+    </div>
+  );
+}
 
 export function PatientTypeRadarSection() {
   const { t } = useTranslation();
-  const { data } = usePatientTypeRadar();
+  const popularTreatments = usePopularTreatments();
+  const { ref, inView } = useInView({ triggerOnce: true, threshold: 0.1 });
 
   return (
     <Card className="flex flex-col gap-y-4">
       <CardHeader className="items-center">
         <CardTitle className="flex flex-col gap-y-0.5">
           <p className="text-text-primary text-base font-semibold">
-            {t('dashboard.patientTypeRadar.title')}
+            {t('dashboard.popularTreatments.title')}
           </p>
           <p className="text-text-tertiary text-sm font-normal">
-            {t('dashboard.patientTypeRadar.subtitle')}
+            {t('dashboard.popularTreatments.subtitle')}
           </p>
         </CardTitle>
       </CardHeader>
       <CardContent className="flex-1">
-        <div className="h-85 w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <RadarChart cx="50%" cy="50%" outerRadius="80%" data={data}>
-              <PolarGrid className="opacity-20" stroke="var(--color-primary)" />
-              <PolarAngleAxis
-                dataKey="subject"
-                tick={{ fill: 'currentColor', fontSize: 12 }}
-                className="text-muted-foreground font-medium"
-                tickFormatter={(value) =>
-                  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                  t(`dashboard.patientTypeRadar.types.${value}` as any)
-                }
+        <div ref={ref} className="h-85 w-full">
+          {popularTreatments.isEmpty ? (
+            <Empty className="h-full border-none">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <ChartPieIcon weight="duotone" />
+                </EmptyMedia>
+                <EmptyTitle>
+                  {t('dashboard.popularTreatments.emptyTitle')}
+                </EmptyTitle>
+                <EmptyDescription>
+                  {t('dashboard.popularTreatments.emptyDescription')}
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          ) : inView ? (
+            <Suspense fallback={<ChartSkeleton />}>
+              <PieChartContent
+                data={popularTreatments.data}
+                appointmentsLabel={t('dashboard.popularTreatments.appointments')}
               />
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: 'var(--color-background)',
-                  borderColor: 'var(--color-border)',
-                  borderRadius: 'var(--radius)',
-                  boxShadow: 'var(--shadow-sm)'
-                }}
-                itemStyle={{ color: 'var(--color-foreground)' }}
-                labelFormatter={(value) =>
-                  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                  t(`dashboard.patientTypeRadar.types.${value}` as any)
-                }
-              />
-              <Radar
-                name={t('dashboard.patientTypeRadar.patients')}
-                dataKey="A"
-                stroke="var(--color-primary)"
-                fill="var(--color-primary)"
-                fillOpacity={0.3}
-                className="drop-shadow-lg"
-              />
-            </RadarChart>
-          </ResponsiveContainer>
+            </Suspense>
+          ) : (
+            <ChartSkeleton />
+          )}
         </div>
       </CardContent>
     </Card>

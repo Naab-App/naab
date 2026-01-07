@@ -20,7 +20,7 @@ export function AllCustomersTableFooter(
   const table = footerProps.allCustomersTable;
 
   return (
-    <div className="flex flex-col gap-3 border-t border-border-default pt-4 text-sm text-text-secondary sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col w-full gap-3 border-t border-border-default pt-4 text-sm text-text-secondary sm:flex-row sm:items-center sm:justify-between">
       <span>
         {t('dashboard.allCustomers.pagination.summary', {
           start: table.startEntry,

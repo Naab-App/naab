@@ -1,64 +1,85 @@
 import { authClient } from '@/lib/auth-client';
 import {
-  BellIcon,
+  ArrowSquareOutIcon,
+  BuildingOfficeIcon,
   CaretDownIcon,
   CaretLeftIcon,
   CaretRightIcon,
   GearIcon,
+  LifebuoyIcon,
+  MonitorIcon,
   MoonIcon,
+  RocketLaunchIcon,
   SignOutIcon,
   SunIcon
 } from '@phosphor-icons/react';
-import { useNavigate } from '@tanstack/react-router';
+import { useQueryClient } from '@tanstack/react-query';
+import { useNavigate, useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
-import { Avatar, AvatarFallback } from '../ui/avatar';
+import { UserAvatar } from '../ui/avatar';
 import {
   Menu,
+  MenuGroup,
   MenuItem,
   MenuPopup,
   MenuSeparator,
   MenuTrigger
 } from '../ui/menu';
 import { Separator } from '../ui/separator';
-import { Switch } from '../ui/switch';
+import { Tabs, TabsList, TabsTab } from '../ui/tabs';
+import { NotificationsPopover } from './notifications-popover';
 import { Button } from '@/components/ui/button';
 import { useBreadcrumbs } from '@/hooks/core/breadcrumbs';
 import { useProfile } from '@/hooks/pages/_app/settings/profile';
+import type { ThemePreference } from '@/stores/global';
 import { useGlobalStore } from '@/stores/global';
+import { useSwitchClinicModalStore } from '@/stores/switch-clinic-modal';
 import { cn } from '@/utils/common';
 
 export function AppHeader() {
   const breadcrumbs = useBreadcrumbs();
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const router = useRouter();
+  const queryClient = useQueryClient();
   const theme = useGlobalStore((store) => store.theme);
   const setTheme = useGlobalStore((store) => store.setTheme);
 
   const profile = useProfile();
 
-  const isDarkMode = theme === 'dark';
-
-  const handleThemeToggle = () => {
-    document.body.classList.add('no-transitions');
-    setTheme(isDarkMode ? 'light' : 'dark');
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        document.body.classList.remove('no-transitions');
-      });
-    });
+  const handleThemeChange = (value: string | number | null) => {
+    if (value) {
+      setTheme(value as ThemePreference);
+    }
   };
 
-  const handleProfileSettings = () => {
-    navigate({ to: '/profile' });
+  const handlePrefetchSettings = () => {
+    router.preloadRoute({ to: '/settings' });
+  };
+
+  const handleSettings = () => {
+    navigate({ to: '/settings' });
   };
 
   const handleSignOut = async () => {
-    await authClient.signOut();
-    navigate({ to: '/sign-in' });
+    queryClient.clear();
+    navigate({ to: '/sign-in', replace: true });
+    try {
+      await authClient.signOut();
+    } catch {}
   };
 
-  const userInitial = profile.profileData.name?.[0] || profile.profileData.email?.[0] || '?';
+  const openSwitchClinicModal = useSwitchClinicModalStore(
+    (state) => state.open
+  );
+
+  const handleHelpCenter = () => {
+    window.open('https://help.example.com', '_blank');
+  };
+
+  const userName = profile.profileData.name || profile.profileData.email || '?';
+  const userEmail = profile.profileData.email || '';
 
   return (
     <div className="flex items-center justify-between ps-6 border-b border-border-default bg-background-base">
@@ -87,24 +108,14 @@ export function AppHeader() {
         ))}
       </nav>
       <div className="flex items-center">
-        <Button
-          className="size-16 hover:bg-primary/5 rounded-none active:bg-primary/8 p-0"
-          variant="ghost"
-          size="equal"
-        >
-          <BellIcon className="size-6 text-text-secondary" />
-        </Button>
+        <NotificationsPopover />
         <Separator orientation="vertical" containerClassName="h-16" />
         <Menu>
           <MenuTrigger
             className="h-16 p-0 hover:bg-primary/5 rounded-none active:bg-primary/8 ps-3 pe-5 flex items-center gap-2 cursor-pointer outline-none"
             render={<div />}
           >
-            <Avatar className="size-10">
-              <AvatarFallback className="bg-primary/15 uppercase">
-                {userInitial}
-              </AvatarFallback>
-            </Avatar>
+            <UserAvatar name={userName} size="md" />
             <div className="flex flex-col items-start max-w-32">
               <p className="text-sm group-hover:text-primary duration-200 transition-colors truncate w-full">
                 {profile.profileData.name || t('settings.profile.noName')}
@@ -118,43 +129,64 @@ export function AppHeader() {
             </div>
             <CaretDownIcon className="size-4.5 text-text-tertiary ms-1.5 group-hover:text-text-secondary duration-200 transition-colors" />
           </MenuTrigger>
-          <MenuPopup align="end" className="w-56">
-            <MenuItem
-              className="justify-between cursor-pointer"
-              closeOnClick={false}
-              onClick={handleThemeToggle}
-            >
-              <span className="flex items-center gap-2">
-                {isDarkMode ? (
-                  <MoonIcon className="size-5" />
-                ) : (
-                  <SunIcon className="size-5" />
-                )}
-                {t('header.darkMode', 'Dark Mode')}
-              </span>
-              <Switch
-                checked={isDarkMode}
-                onClick={(e) => e.stopPropagation()}
-                onCheckedChange={handleThemeToggle}
-              />
-            </MenuItem>
-            <MenuSeparator />
-            <MenuItem
-              className="cursor-pointer"
-              onClick={handleProfileSettings}
-            >
-              <GearIcon className="size-5" />
-              {t('header.profileSettings', 'Profile Settings')}
-            </MenuItem>
-            <MenuSeparator />
-            <MenuItem
-              className="cursor-pointer"
-              variant="destructive"
-              onClick={handleSignOut}
-            >
-              <SignOutIcon className="size-5" />
-              {t('header.signOut', 'Sign Out')}
-            </MenuItem>
+          <MenuPopup
+            align="end"
+            className="w-72 p-0 overflow-hidden bg-linear-to-b from-background-overlay via-background-overlay to-background-surface/50"
+          >
+            <div className="flex items-center gap-3 px-3 py-3 border-b border-border">
+              <UserAvatar name={userName} size="lg" />
+              <div className="flex flex-col min-w-0">
+                <p className="text-sm font-medium text-text-primary truncate">
+                  {profile.profileData.name || t('settings.profile.noName')}
+                </p>
+                <p className="text-xs text-text-tertiary truncate">
+                  {userEmail}
+                </p>
+              </div>
+            </div>
+            <div className="px-2 py-3 border-b border-border">
+              <Tabs value={theme} onValueChange={handleThemeChange}>
+                <TabsList className="w-full">
+                  <TabsTab value="light" className="flex-1 gap-1.5 text-xs">
+                    <SunIcon className="size-4" weight="duotone" />
+                    {t('header.theme.light')}
+                  </TabsTab>
+                  <TabsTab value="dark" className="flex-1 gap-1.5 text-xs">
+                    <MoonIcon className="size-4" weight="duotone" />
+                    {t('header.theme.dark')}
+                  </TabsTab>
+                  <TabsTab value="system" className="flex-1 gap-1.5 text-xs">
+                    <MonitorIcon className="size-4" weight="duotone" />
+                    {t('header.theme.system')}
+                  </TabsTab>
+                </TabsList>
+              </Tabs>
+            </div>
+            <MenuGroup className="p-1.5">
+              <MenuItem
+                className="cursor-pointer"
+                onClick={handleSettings}
+                onMouseEnter={handlePrefetchSettings}
+              >
+                <GearIcon className="size-5" weight="duotone" />
+                {t('header.settings')}
+              </MenuItem>
+              <MenuItem
+                className="cursor-pointer"
+                onClick={openSwitchClinicModal}
+              >
+                <BuildingOfficeIcon className="size-5" weight="duotone" />
+                {t('switchClinic.modal.title')}
+              </MenuItem>
+              <MenuItem
+                className="cursor-pointer"
+                variant="destructive"
+                onClick={handleSignOut}
+              >
+                <SignOutIcon className="size-5" />
+                {t('header.signOut')}
+              </MenuItem>
+            </MenuGroup>
           </MenuPopup>
         </Menu>
       </div>

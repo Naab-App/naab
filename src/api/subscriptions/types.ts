@@ -1,6 +1,15 @@
 import type { components, paths } from '@/@types/generated/api';
 import type { UseQueryOptions } from '@tanstack/react-query';
 
+type ResponseContent<TResponses, TCode extends number | string> =
+  TCode extends keyof TResponses
+    ? TResponses[TCode] extends {
+        content: { 'application/json': infer TContent };
+      }
+      ? TContent
+      : unknown
+    : unknown;
+
 export type Subscription = components['schemas']['Subscription'];
 
 export type SubscriptionStatus =
@@ -21,9 +30,7 @@ export type UpgradeSubscriptionRequest = NonNullable<
 type UpgradeSubscriptionResponses =
   paths['/api/auth/subscription/upgrade']['post']['responses'];
 export type UpgradeSubscriptionResponse =
-  200 extends keyof UpgradeSubscriptionResponses
-    ? UpgradeSubscriptionResponses[200]['content']['application/json']
-    : unknown;
+  ResponseContent<UpgradeSubscriptionResponses, 200>;
 
 export type CancelSubscriptionRequest = NonNullable<
   paths['/api/auth/subscription/cancel']['post']['requestBody']
@@ -31,9 +38,7 @@ export type CancelSubscriptionRequest = NonNullable<
 type CancelSubscriptionResponses =
   paths['/api/auth/subscription/cancel']['post']['responses'];
 export type CancelSubscriptionResponse =
-  200 extends keyof CancelSubscriptionResponses
-    ? CancelSubscriptionResponses[200]['content']['application/json']
-    : unknown;
+  ResponseContent<CancelSubscriptionResponses, 200>;
 
 export type RestoreSubscriptionRequest = NonNullable<
   paths['/api/auth/subscription/restore']['post']['requestBody']
@@ -41,16 +46,12 @@ export type RestoreSubscriptionRequest = NonNullable<
 type RestoreSubscriptionResponses =
   paths['/api/auth/subscription/restore']['post']['responses'];
 export type RestoreSubscriptionResponse =
-  200 extends keyof RestoreSubscriptionResponses
-    ? RestoreSubscriptionResponses[200]['content']['application/json']
-    : unknown;
+  ResponseContent<RestoreSubscriptionResponses, 200>;
 
 type ListSubscriptionsResponses =
   paths['/api/auth/subscription/list']['get']['responses'];
 export type ListSubscriptionsResponse =
-  200 extends keyof ListSubscriptionsResponses
-    ? ListSubscriptionsResponses[200]['content']['application/json']
-    : unknown;
+  ResponseContent<ListSubscriptionsResponses, 200>;
 
 export type CreateBillingPortalRequest = NonNullable<
   paths['/api/auth/subscription/billing-portal']['post']['requestBody']
@@ -58,13 +59,30 @@ export type CreateBillingPortalRequest = NonNullable<
 type CreateBillingPortalResponses =
   paths['/api/auth/subscription/billing-portal']['post']['responses'];
 export type CreateBillingPortalResponse =
-  200 extends keyof CreateBillingPortalResponses
-    ? CreateBillingPortalResponses[200]['content']['application/json']
-    : unknown;
+  ResponseContent<CreateBillingPortalResponses, 200>;
 
 export type SubscriptionsQueryOptions<TData> = Omit<
   UseQueryOptions<TData, unknown>,
   'queryFn' | 'queryKey'
 >;
+
+// Usage response types
+export interface UsageDetail {
+  used: number;
+  limit: number;
+  remaining: number;
+  unlimited: boolean;
+  percentUsed: number;
+}
+
+export interface SubscriptionUsageResponse {
+  branches: UsageDetail;
+  dentists: UsageDetail;
+  patients: UsageDetail;
+  appointmentsThisMonth: UsageDetail;
+  teamMembers: UsageDetail;
+}
+
+export type LimitType = 'branches' | 'dentists' | 'patients' | 'appointments' | 'teamMembers';
 
 

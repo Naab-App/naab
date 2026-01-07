@@ -21,10 +21,12 @@ export type BlockChartProps = {
   yAxisPosition?: 'start' | 'end';
   showYAxis?: boolean;
   showXAxis?: boolean;
+  disableAnimations?: boolean;
   formatYAxisLabel?: (value: number) => string;
   showXAxisLabel?: (dataPoint: BlockChartDataPoint, index: number) => boolean;
   renderTooltip?: (dataPoint: BlockChartDataPoint) => ReactNode;
   blockValue?: number;
+  onMouseLeave?: () => void;
 };
 
 export type BlockChartColumnProps = {
@@ -35,6 +37,7 @@ export type BlockChartColumnProps = {
   blockValue: number;
   isActive: boolean;
   isDimmed: boolean;
+  disableAnimations?: boolean;
   renderTooltip?: (dataPoint: BlockChartDataPoint) => ReactNode;
 };
 
@@ -60,4 +63,5 @@ export type BlockChartXAxisProps = {
   gap: number;
   showLabel: (dataPoint: BlockChartDataPoint, index: number) => boolean;
   activeIndex: number | null;
+  disableAnimations?: boolean;
 };

@@ -1,5 +1,11 @@
+import { useQueries, useQueryClient } from '@tanstack/react-query';
+import { useRouter } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+
+import { appointmentsListQueryOptions } from '@/api/appointments';
+import { patientDetailQueryOptions, patients as patientsApi } from '@/api/patients';
+import { formatDate } from '@/utils/common';
 
 const ROWS_PER_PAGE_OPTIONS = [5, 8, 10, 15];
 
@@ -7,16 +13,15 @@ export type PatientStatus = 'active' | 'followUp' | 'completed' | 'inactive';
 
 export type FilterStatus = PatientStatus | 'all';
 
-interface Patient {
+interface PatientBase {
   id: string;
   name: string;
-  email: string;
   phone: string;
   status: PatientStatus;
 }
 
-interface PatientSeed extends Omit<Patient, 'name'> {
-  nameKey: string;
+interface PatientRow extends PatientBase {
+  lastVisit: string;
 }
 
 const PATIENT_STATUS_META: Record<
@@ -41,118 +46,12 @@ const PATIENT_STATUS_META: Record<
   }
 };
 
-const PATIENTS: PatientSeed[] = [
-  {
-    id: 'CL-1023',
-    nameKey: 'dashboard.allCustomers.sampleNames.ahmadAlRashid',
-    email: 'ahmad.alrashid@clinic.com',
-    phone: '+966 55 123 4567',
-    status: 'active'
-  },
-  {
-    id: 'CL-1034',
-    nameKey: 'dashboard.allCustomers.sampleNames.sarahAlMutairi',
-    email: 'sarah.mutairi@clinic.com',
-    phone: '+966 50 221 9483',
-    status: 'followUp'
-  },
-  {
-    id: 'CL-1042',
-    nameKey: 'dashboard.allCustomers.sampleNames.lianAlEnezi',
-    email: 'lian.enezi@clinic.com',
-    phone: '+966 53 877 1350',
-    status: 'completed'
-  },
-  {
-    id: 'CL-1058',
-    nameKey: 'dashboard.allCustomers.sampleNames.yousefAlAbdullah',
-    email: 'yousef.abdullah@clinic.com',
-    phone: '+966 59 883 0945',
-    status: 'active'
-  },
-  {
-    id: 'CL-1089',
-    nameKey: 'dashboard.allCustomers.sampleNames.hindAlShammari',
-    email: 'hind.alshammari@clinic.com',
-    phone: '+966 52 774 6601',
-    status: 'inactive'
-  },
-  {
-    id: 'CL-1101',
-    nameKey: 'dashboard.allCustomers.sampleNames.mazenAlSubaie',
-    email: 'mazen.alsubaie@clinic.com',
-    phone: '+966 53 203 4410',
-    status: 'followUp'
-  },
-  {
-    id: 'CL-1110',
-    nameKey: 'dashboard.allCustomers.sampleNames.reemaAlDosari',
-    email: 'reema.aldosari@clinic.com',
-    phone: '+966 54 112 3045',
-    status: 'completed'
-  },
-  {
-    id: 'CL-1132',
-    nameKey: 'dashboard.allCustomers.sampleNames.noufAlZahrani',
-    email: 'nouf.alzahrani@clinic.com',
-    phone: '+966 51 885 3008',
-    status: 'active'
-  },
-  {
-    id: 'CL-1188',
-    nameKey: 'dashboard.allCustomers.sampleNames.rayyanAlTurki',
-    email: 'rayyan.alturki@clinic.com',
-    phone: '+966 54 667 2940',
-    status: 'followUp'
-  },
-  {
-    id: 'CL-1203',
-    nameKey: 'dashboard.allCustomers.sampleNames.daniaAlGhamdi',
-    email: 'dania.alghamdi@clinic.com',
-    phone: '+966 58 992 3460',
-    status: 'completed'
-  },
-  {
-    id: 'CL-1214',
-    nameKey: 'dashboard.allCustomers.sampleNames.meshaelAlQahtani',
-    email: 'meshail.alqahtani@clinic.com',
-    phone: '+966 55 304 8891',
-    status: 'inactive'
-  },
-  {
-    id: 'CL-1222',
-    nameKey: 'dashboard.allCustomers.sampleNames.lujeinAlHarbi',
-    email: 'lojein.alharbi@clinic.com',
-    phone: '+966 56 743 9825',
-    status: 'active'
-  },
-  {
-    id: 'CL-1235',
-    nameKey: 'dashboard.allCustomers.sampleNames.tariqAlHassan',
-    email: 'tariq.alhassan@clinic.com',
-    phone: '+966 55 735 4421',
-    status: 'followUp'
-  },
-  {
-    id: 'CL-1244',
-    nameKey: 'dashboard.allCustomers.sampleNames.mayadaAlAnsari',
-    email: 'mayada.alansari@clinic.com',
-    phone: '+966 55 120 0544',
-    status: 'completed'
-  },
-  {
-    id: 'CL-1250',
-    nameKey: 'dashboard.allCustomers.sampleNames.jawadAlOmr',
-    email: 'jawad.alomr@clinic.com',
-    phone: '+966 58 555 2033',
-    status: 'active'
-  }
-];
-
 export type AllCustomersTableHook = ReturnType<typeof useAllCustomersTable>;
 
 export function useAllCustomersTable() {
   const { t, i18n } = useTranslation();
+  const router = useRouter();
+  const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<FilterStatus>('all');
   const [rowsPerPage, setRowsPerPage] = useState(8);
@@ -161,26 +60,28 @@ export function useAllCustomersTable() {
     () => new Set()
   );
 
-  const patients = useMemo<Patient[]>(
-    () =>
-      PATIENTS.map((patient) => ({
-        id: patient.id,
-        name: t(patient.nameKey as never),
-        email: patient.email,
-        phone: patient.phone,
-        status: patient.status
-      })),
-    [t, i18n.language]
-  );
+  const patientsQuery = patientsApi.useGetPatients();
+
+  const patients = useMemo<PatientBase[]>(() => {
+    if (!patientsQuery.data?.data) return [];
+    return patientsQuery.data.data.map((patient) => ({
+      id: patient.id,
+      name: `${patient.firstName} ${patient.lastName}`.trim(),
+      phone: patient.phone ?? '',
+      status: 'active' as PatientStatus
+    }));
+  }, [patientsQuery.data]);
 
   const statusMeta = useMemo(() => {
-    return Object.fromEntries(
-      Object.entries(PATIENT_STATUS_META).map(([key, meta]) => [
-        key,
-        { label: t(meta.labelKey as never), badge: meta.badge }
-      ])
-    ) as Record<PatientStatus, { label: string; badge: string }>;
-  }, [t, i18n.language]);
+    return (Object.keys(PATIENT_STATUS_META) as PatientStatus[]).reduce(
+      (acc, key) => {
+        const meta = PATIENT_STATUS_META[key];
+        acc[key] = { label: t(meta.labelKey as never), badge: meta.badge };
+        return acc;
+      },
+      {} as Record<PatientStatus, { label: string; badge: string }>
+    );
+  }, [t]);
 
   const filteredPatients = useMemo(() => {
     const normalizedQuery = searchTerm.trim().toLowerCase();
@@ -193,8 +94,8 @@ export function useAllCustomersTable() {
       if (!normalizedQuery.length) {
         return true;
       }
-      return [patient.id, patient.name, patient.email, patient.phone].some(
-        (field) => field.toLowerCase().includes(normalizedQuery)
+      return [patient.name, patient.phone].some((field) =>
+        field.toLowerCase().includes(normalizedQuery)
       );
     });
   }, [patients, searchTerm, statusFilter]);
@@ -215,10 +116,36 @@ export function useAllCustomersTable() {
     return validIds;
   }, [selectedPatients, filteredPatientIds]);
 
-  const paginatedPatients = useMemo(() => {
+  const paginatedPatients = useMemo<PatientBase[]>(() => {
     const startIndex = (page - 1) * rowsPerPage;
     return filteredPatients.slice(startIndex, startIndex + rowsPerPage);
   }, [filteredPatients, page, rowsPerPage]);
+
+  const lastVisitQueries = useQueries({
+    queries: paginatedPatients.map((patient) => ({
+      ...appointmentsListQueryOptions({
+        patientId: patient.id,
+        status: 'completed',
+        past: true,
+        page: 1,
+        limit: 1
+      }),
+      enabled: !!patient.id
+    }))
+  });
+
+  const patientsWithLastVisit = useMemo<PatientRow[]>(() => {
+    return paginatedPatients.map((patient, index) => {
+      const lastAppointmentStartTime =
+        lastVisitQueries[index]?.data?.data?.[0]?.startTime ?? null;
+      const formattedLastVisit =
+        lastAppointmentStartTime != null
+          ? formatDate(i18n.language, lastAppointmentStartTime)
+          : '';
+      const lastVisit = formattedLastVisit.trim().length ? formattedLastVisit : '—';
+      return { ...patient, lastVisit };
+    });
+  }, [i18n.language, lastVisitQueries, paginatedPatients]);
 
   const hasResults = filteredPatients.length > 0;
   const totalPages = hasResults
@@ -289,8 +216,13 @@ export function useAllCustomersTable() {
     setPage((current) => Math.min(totalPages, current + 1));
   };
 
+  const handleRowHover = (patientId: string) => {
+    queryClient.prefetchQuery(patientDetailQueryOptions(patientId));
+    router.preloadRoute({ to: '/patients/$patientId', params: { patientId } });
+  };
+
   return {
-    patients: paginatedPatients,
+    patients: patientsWithLastVisit,
     statusMeta,
     searchTerm,
     statusFilter,
@@ -313,6 +245,8 @@ export function useAllCustomersTable() {
     handleRowSelection,
     isAllSelected,
     isIndeterminate,
-    selectedPatients: validSelectedPatients
+    selectedPatients: validSelectedPatients,
+    isLoading: patientsQuery.isLoading,
+    handleRowHover
   };
 }

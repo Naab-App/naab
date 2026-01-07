@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import type {
   ColumnDef,
@@ -22,6 +22,9 @@ interface UseDataTableOptions<TData, TValue> {
   data: TData[];
   tabs?: DataTableTabsConfig<TData>;
   pageSize?: number;
+  initialTabFilter?: string;
+  onVisibleRowsChange?: (rows: TData[]) => void;
+  autoResetPageIndex?: boolean;
 }
 
 export type DataTableHook<TData> = ReturnType<typeof useDataTable<TData>>;
@@ -29,7 +32,15 @@ export type DataTableHook<TData> = ReturnType<typeof useDataTable<TData>>;
 export function useDataTable<TData, TValue = unknown>(
   options: UseDataTableOptions<TData, TValue>
 ) {
-  const { columns, data, tabs, pageSize = 8 } = options;
+  const {
+    columns,
+    data,
+    tabs,
+    pageSize = 8,
+    initialTabFilter = 'all',
+    onVisibleRowsChange,
+    autoResetPageIndex = true
+  } = options;
 
   const [sorting, setSorting] = useState<SortingState>([]);
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
@@ -38,7 +49,7 @@ export function useDataTable<TData, TValue = unknown>(
     pageIndex: 0,
     pageSize
   });
-  const [tabFilter, setTabFilter] = useState<string>('all');
+  const [tabFilter, setTabFilter] = useState<string>(initialTabFilter);
 
   const filteredData = useMemo(() => {
     if (!tabs || tabFilter === 'all') {
@@ -63,6 +74,7 @@ export function useDataTable<TData, TValue = unknown>(
     onRowSelectionChange: setRowSelection,
     onColumnFiltersChange: setColumnFilters,
     onPaginationChange: setPagination,
+    autoResetPageIndex,
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
@@ -75,11 +87,14 @@ export function useDataTable<TData, TValue = unknown>(
   const startEntry = totalRows > 0 ? pagination.pageIndex * pageSize + 1 : 0;
   const endEntry = Math.min((pagination.pageIndex + 1) * pageSize, totalRows);
 
-  const handleTabChange = (value: string) => {
-    setTabFilter(value);
-    setPagination((prev) => ({ ...prev, pageIndex: 0 }));
-    setRowSelection({});
-  };
+  const handleTabChange = useCallback(
+    (value: string) => {
+      setTabFilter(value);
+      setPagination((prev) => ({ ...prev, pageIndex: 0 }));
+      setRowSelection({});
+    },
+    [setPagination, setRowSelection, setTabFilter]
+  );
 
   const goToNextPage = () => {
     table.nextPage();
@@ -112,6 +127,41 @@ export function useDataTable<TData, TValue = unknown>(
     table.toggleAllPageRowsSelected(checked);
   };
 
+  useEffect(() => {
+    if (autoResetPageIndex) {
+      return;
+    }
+
+    setPagination((prev) => {
+      const maxPageIndex = Math.max(
+        0,
+        Math.ceil(filteredData.length / prev.pageSize) - 1
+      );
+
+      if (prev.pageIndex > maxPageIndex) {
+        return { ...prev, pageIndex: maxPageIndex };
+      }
+
+      return prev;
+    });
+  }, [autoResetPageIndex, filteredData.length, setPagination]);
+
+  useEffect(() => {
+    if (!onVisibleRowsChange) {
+      return;
+    }
+    const visibleRows = table.getRowModel().rows.map((row) => row.original);
+    onVisibleRowsChange(visibleRows);
+  }, [
+    columnFilters,
+    filteredData,
+    onVisibleRowsChange,
+    pagination,
+    sorting,
+    tabFilter,
+    table
+  ]);
+
   return {
     table,
     tabFilter,
@@ -135,4 +185,3 @@ export function useDataTable<TData, TValue = unknown>(
     handleSelectAll
   };
 }
-

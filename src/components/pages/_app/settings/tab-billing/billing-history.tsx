@@ -1,5 +1,3 @@
-import { useTranslation } from 'react-i18next';
-
 import { DataTablePage } from '@/components/common/data-table';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { BillingHook } from '@/hooks/pages/_app/settings/billing';
@@ -14,7 +12,6 @@ interface BillingHistoryComponentProps {
 
 export function BillingHistory(props: BillingHistoryComponentProps) {
   const historyProps = props.props;
-  const { t } = useTranslation();
 
   if (historyProps.billing.isLoading) {
     return <Skeleton className="h-48 rounded-xl" />;

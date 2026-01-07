@@ -5,6 +5,7 @@ import type {
   SettingsTab
 } from '@/@types/pages/_app/settings';
 import { type Locale, getDirection } from '@/integrations/i18n/config';
+import { useBlocker, useNavigate, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
@@ -19,15 +20,20 @@ import {
   applyThemeMode
 } from '@/utils/common/apply-preferences';
 
+const DEFAULT_SETTINGS_TAB: SettingsTab = 'profile';
+
 export type SettingsHook = ReturnType<typeof useSettings>;
 
 export function useSettings() {
   const { t, i18n } = useTranslation();
   const store = useUserPreferencesStore();
+  const navigate = useNavigate();
+  const { tab } = useSearch({ from: '/_app/settings' });
+  const activeTab = tab ?? DEFAULT_SETTINGS_TAB;
 
-  const [activeTab, setActiveTab] = useState<SettingsTab>('profile');
   const [isDirty, setIsDirty] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const shouldWarnOnLeave = isDirty && activeTab === 'appearance';
 
   const [formState, setFormState] = useState<AppearanceSettings>({
     primaryColor: store.appearance.primaryColor,
@@ -51,21 +57,31 @@ export function useSettings() {
   ]);
 
   useEffect(() => {
-    if (!isDirty || activeTab !== 'appearance') {
+    if (tab) {
+      return;
+    }
+    navigate({
+      to: '/settings',
+      search: (prev) => ({ ...prev, tab: DEFAULT_SETTINGS_TAB }),
+      replace: true
+    });
+  }, [navigate, tab]);
+
+  useEffect(() => {
+    if (!shouldWarnOnLeave) {
       return;
     }
 
     const handleBeforeUnload = (event: BeforeUnloadEvent) => {
       event.preventDefault();
-      event.returnValue = t('settings.leaveWarning');
-      return t('settings.leaveWarning');
+      event.returnValue = '';
     };
 
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => {
       window.removeEventListener('beforeunload', handleBeforeUnload);
     };
-  }, [activeTab, isDirty, t]);
+  }, [shouldWarnOnLeave]);
 
   const checkDirty = useCallback(
     (newState: AppearanceSettings) => {
@@ -148,6 +164,39 @@ export function useSettings() {
     });
     setIsDirty(false);
   }, [store.appearance]);
+
+  useBlocker({
+    disabled: !shouldWarnOnLeave,
+    enableBeforeUnload: false,
+    shouldBlockFn: ({ current, next }) => {
+      const nextSearch = next.search;
+      const nextTab =
+        nextSearch && typeof nextSearch === 'object'
+          ? (nextSearch as Record<string, unknown>).tab
+          : undefined;
+      const isStayingInAppearance =
+        current.pathname === next.pathname && nextTab === 'appearance';
+
+      if (isStayingInAppearance) {
+        return false;
+      }
+
+      const shouldLeave = window.confirm(t('settings.leaveWarning'));
+      if (!shouldLeave) {
+        return true;
+      }
+
+      handleCancel();
+      return false;
+    }
+  });
+
+  const setActiveTab = useCallback(
+    (nextTab: SettingsTab) => {
+      navigate({ to: '/settings', search: (prev) => ({ ...prev, tab: nextTab }) });
+    },
+    [navigate]
+  );
 
   return {
     activeTab,

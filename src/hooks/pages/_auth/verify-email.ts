@@ -6,7 +6,7 @@ import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/verify-email';
 import {
   OTP_LENGTH,
   type VerifyEmailFormSchema,
-  formSchema
+  createVerifyEmailFormSchema
 } from '@/schemas/pages/_auth/verify-email';
 import { handleApiError } from '@/utils/common/handle-api-error';
 import {
@@ -18,6 +18,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useForm, useWatch } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 
 const RESEND_COOLDOWN_MS = 60_000;
 
@@ -32,9 +33,12 @@ const getSearchParams = () => {
 export type VerifyEmailHook = ReturnType<typeof useVerifyEmail>;
 
 export function useVerifyEmail() {
+  const { t } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
   const session = authClient.useSession();
+
+  const formSchema = useMemo(() => createVerifyEmailFormSchema(t), [t]);
 
   const [isVerifying, setIsVerifying] = useState(false);
   const [isResending, setIsResending] = useState(false);

@@ -1,5 +1,7 @@
 import {
-  CalendarIcon,
+  BuildingsIcon,
+  CalendarCheckIcon,
+  ChartLineUpIcon,
   GearIcon,
   HouseIcon,
   UserIcon,
@@ -16,6 +18,9 @@ export interface CommandPaletteItem {
   keywords?: string[];
   keywordsKey?: string;
   to?: string;
+  onSelect?: () => void;
+  onOpenSubLevel?: () => void;
+  closeOnSelect?: boolean;
 }
 
 export interface CommandPaletteGroup {
@@ -44,13 +49,6 @@ export const COMMAND_PALETTE_GROUPS: CommandPaletteGroup[] = [
         to: '/patients'
       },
       {
-        id: 'navigation.appointments',
-        labelKey: 'commandPalette.items.appointments',
-        icon: CalendarIcon,
-        keywordsKey: 'commandPalette.keywords.appointments',
-        to: '/appointments'
-      },
-      {
         id: 'navigation.dentists',
         labelKey: 'commandPalette.items.dentists',
         icon: UserIcon,
@@ -58,11 +56,25 @@ export const COMMAND_PALETTE_GROUPS: CommandPaletteGroup[] = [
         to: '/dentists'
       },
       {
-        id: 'navigation.profile',
-        labelKey: 'commandPalette.items.profile',
-        icon: UserIcon,
-        keywordsKey: 'commandPalette.keywords.profile',
-        to: '/profile'
+        id: 'navigation.branches',
+        labelKey: 'commandPalette.items.branches',
+        icon: BuildingsIcon,
+        keywordsKey: 'commandPalette.keywords.branches',
+        to: '/branches'
+      },
+      {
+        id: 'navigation.reservations',
+        labelKey: 'commandPalette.items.reservations',
+        icon: CalendarCheckIcon,
+        keywordsKey: 'commandPalette.keywords.reservations',
+        to: '/reservations'
+      },
+      {
+        id: 'navigation.sales',
+        labelKey: 'commandPalette.items.sales',
+        icon: ChartLineUpIcon,
+        keywordsKey: 'commandPalette.keywords.sales',
+        to: '/sales'
       },
       {
         id: 'navigation.settings',

@@ -4,7 +4,7 @@ import { getDirection, i18n, resolveLocale } from '@/integrations/i18n';
 import { RouterProvider, createRouter } from '@tanstack/react-router';
 import ReactDOM from 'react-dom/client';
 
-import { RootProviders } from './components/core';
+import { getContext, RootProviders } from './components/core';
 import { routeTree } from './routeTree.gen';
 import './styles.css';
 
@@ -22,7 +22,7 @@ if (typeof document !== 'undefined') {
 const router = createRouter({
   routeTree,
   context: {
-    ...RootProviders.getContext()
+    ...getContext()
   },
   defaultPreload: 'intent',
   scrollRestoration: true,
@@ -41,9 +41,9 @@ if (rootElement && !rootElement.innerHTML) {
   const root = ReactDOM.createRoot(rootElement);
   root.render(
     <StrictMode>
-      <RootProviders.Provider>
+      <RootProviders>
         <RouterProvider router={router} />
-      </RootProviders.Provider>
+      </RootProviders>
     </StrictMode>
   );
 }

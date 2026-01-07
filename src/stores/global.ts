@@ -10,7 +10,11 @@ import { useTheme } from 'next-themes';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import { applyFontSize, applyPrimaryColor } from '@/utils/common/apply-preferences';
+import {
+  applyFontSize,
+  applyPrimaryColor,
+  withTransitionsDisabled
+} from '@/utils/common/apply-preferences';
 import { useUserPreferencesStore } from './user-preferences';
 
 export type ThemePreference = 'light' | 'dark' | 'system';
@@ -57,7 +61,9 @@ export const useGlobalStore = create<GlobalStore>()(
         set({ theme });
         const adapter = get().themeAdapter;
         if (adapter) {
-          adapter(theme);
+          withTransitionsDisabled(() => {
+            adapter(theme);
+          });
         }
       },
       setThemeAdapter: (adapter) => {

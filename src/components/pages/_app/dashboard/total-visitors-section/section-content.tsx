@@ -1,225 +1,181 @@
 import { useMemo } from 'react';
 
+import { dashboard } from '@/api/dashboard';
+import type { CashFlowPeriod } from '@/api/dashboard/types';
 import { useTranslation } from 'react-i18next';
-
-import { CHART_DAYS } from './constants';
 import {
-  BlockChart,
-  type BlockChartDataPoint
-} from '@/components/common/block-chart';
+  Area,
+  AreaChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis
+} from 'recharts';
+
 import { CardContent } from '@/components/ui/card';
 
-type ChartDatum = {
-  day: number;
-  weekDay: number;
-  label: string;
-  visitors: number;
-  returning: number;
+interface SectionContentProps {
+  period: CashFlowPeriod;
+}
+
+interface SectionContentComponentProps {
+  props: SectionContentProps;
+}
+
+const CHART_COLORS = {
+  line: 'var(--primary)',
+  grid: 'var(--border-default)',
+  text: 'var(--text-tertiary)'
 };
 
-type MetricKey = 'visitors' | 'returning';
+const GRADIENT_ID = 'cashFlowGradient';
 
-type ChartConfig = Record<MetricKey, { label: string; color: string }>;
-
-function generateMonthlyData(
-  days: number,
-  formatter: Intl.DateTimeFormat
-): ChartDatum[] {
-  const now = new Date();
-  const startDate = new Date(now);
-  startDate.setDate(now.getDate() - days + 1);
-
-  const weekdayLift = [0, 15, 25, 30, 28, 20, 5];
-
-  return Array.from({ length: days }, (_, index) => {
-    const date = new Date(startDate);
-    date.setDate(startDate.getDate() + index);
-
-    const weekday = date.getDay();
-    const longTrend = (index / days) * 40;
-    const midWave = Math.sin(index / 2.2) * 25;
-    const fastWave = Math.cos(index / 0.8) * 15;
-    const noise = ((index * 13 + 5) % 20) - 10;
-
-    const campaignBoost =
-      index % 25 === 8
-        ? 55
-        : index % 35 === 18
-          ? 70
-          : index % 20 === 4
-            ? 40
-            : 0;
-
-    const baseVisitors = 70 + longTrend + midWave + fastWave + noise;
-
-    const visitors = Math.round(
-      Math.max(40, baseVisitors + weekdayLift[weekday] + campaignBoost)
-    );
-
-    const ratioWave = Math.sin(index / 4) * 0.12;
-    const returningRatio = 0.38 + ratioWave + ((index * 7) % 15) / 100;
-
-    const returning = Math.max(
-      0,
-      Math.min(Math.round(visitors * returningRatio), visitors - 10)
-    );
-
-    return {
-      day: date.getDate(),
-      weekDay: date.getDay(),
-      label: formatter.format(date),
-      visitors,
-      returning
-    };
-  });
-}
-
-function convertToBlockChartData(
-  data: ChartDatum[],
-  config: ChartConfig
-): BlockChartDataPoint[] {
-  return data.map((datum) => ({
-    label: datum.label,
-    xAxisLabel: datum.label,
-    segments: [
-      {
-        value: datum.returning,
-        color: config.returning.color,
-        label: config.returning.label
-      },
-      {
-        value: datum.visitors - datum.returning,
-        color: config.visitors.color,
-        label: config.visitors.label
-      }
-    ],
-    metadata: {
-      weekDay: datum.weekDay,
-      day: datum.day,
-      visitors: datum.visitors,
-      returning: datum.returning
-    }
-  }));
-}
-
-export function SectionContent() {
+export function SectionContent(componentProps: SectionContentComponentProps) {
   const { t, i18n } = useTranslation();
+  const period = componentProps.props.period;
 
-  const chartConfig = useMemo<ChartConfig>(
-    () => ({
-      returning: {
-        label: t('dashboard.totalVisitors.metrics.returning' as never),
-        color: 'var(--primary)'
-      },
-      visitors: {
-        label: t('dashboard.totalVisitors.metrics.new' as never),
-        color: 'var(--background-muted)'
-      }
-    }),
-    [t]
-  );
+  const { data: cashFlowData, isLoading } = dashboard.useGetCashFlow(period);
 
-  const dailyLabelFormatter = useMemo(
+  const currencyFormatter = useMemo(
     () =>
-      new Intl.DateTimeFormat(i18n.language, {
-        month: 'short',
-        day: 'numeric'
+      new Intl.NumberFormat(i18n.language, {
+        style: 'currency',
+        currency: 'ILS',
+        maximumFractionDigits: 0
       }),
     [i18n.language]
   );
 
-  const fullNumberFormatter = useMemo(
-    () => new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 0 }),
-    [i18n.language]
-  );
-
-  const compactNumberFormatter = useMemo(
+  const compactCurrencyFormatter = useMemo(
     () =>
       new Intl.NumberFormat(i18n.language, {
+        style: 'currency',
+        currency: 'ILS',
         notation: 'compact',
         maximumFractionDigits: 1
       }),
     [i18n.language]
   );
 
-  const rawData = useMemo(
-    () => generateMonthlyData(CHART_DAYS, dailyLabelFormatter),
-    [dailyLabelFormatter]
-  );
+  const chartData = useMemo(() => {
+    if (!cashFlowData?.data) return [];
+    return cashFlowData.data.map((item) => ({
+      label: item.label,
+      amount: item.amount
+    }));
+  }, [cashFlowData?.data]);
 
-  const chartData = useMemo(
-    () => convertToBlockChartData(rawData, chartConfig),
-    [rawData, chartConfig]
-  );
+  // Reverse data for RTL display (newest on the left)
+  const rtlChartData = useMemo(() => {
+    return [...chartData].reverse();
+  }, [chartData]);
 
-  const showXAxisLabel = (dataPoint: BlockChartDataPoint) => {
-    const weekDay = dataPoint.metadata?.weekDay as number | undefined;
-    return weekDay === 0;
-  };
-
-  const renderTooltip = (dataPoint: BlockChartDataPoint) => {
-    const visitors = dataPoint.metadata?.visitors as number;
-    const returning = dataPoint.metadata?.returning as number;
-    const newVisitors = visitors - returning;
-
+  if (isLoading) {
     return (
-      <>
-        <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-background opacity-60">
-          {dataPoint.label}
+      <CardContent className="mt-4 flex w-full flex-col items-center justify-center gap-4 p-0">
+        <div className="flex h-[200px] items-center justify-center text-sm text-text-tertiary">
+          {t('common.loading' as never)}
         </div>
-        <div className="mt-2 space-y-1.5">
-          <div className="flex items-center justify-between gap-4 text-background">
-            <div className="flex items-center gap-2">
-              <span
-                className="size-2.5 rounded-sm"
-                style={{ backgroundColor: chartConfig.returning.color }}
-              />
-              <span className="text-xs opacity-80">
-                {chartConfig.returning.label}
-              </span>
-            </div>
-            <span className="text-sm font-semibold tabular-nums">
-              {fullNumberFormatter.format(returning)}
-            </span>
-          </div>
-          <div className="flex items-center justify-between gap-4 text-background">
-            <div className="flex items-center gap-2">
-              <span
-                className="size-2.5 rounded-sm"
-                style={{ backgroundColor: chartConfig.visitors.color }}
-              />
-              <span className="text-xs opacity-80">
-                {chartConfig.visitors.label}
-              </span>
-            </div>
-            <span className="text-sm font-semibold tabular-nums">
-              {fullNumberFormatter.format(newVisitors)}
-            </span>
-          </div>
-          <div className="mt-1.5 border-t border-background/20 pt-1.5">
-            <div className="flex items-center justify-between gap-4 text-background">
-              <span className="text-xs font-medium opacity-70">Total</span>
-              <span className="text-sm font-bold tabular-nums">
-                {fullNumberFormatter.format(visitors)}
-              </span>
-            </div>
-          </div>
-        </div>
-      </>
+      </CardContent>
     );
-  };
+  }
+
+  if (!cashFlowData?.data || chartData.length === 0) {
+    return (
+      <CardContent className="mt-4 flex w-full flex-col items-center justify-center gap-4 p-0">
+        <div className="flex h-[200px] items-center justify-center text-sm text-text-tertiary">
+          {t('dashboard.cashFlow.noData' as never)}
+        </div>
+      </CardContent>
+    );
+  }
 
   return (
     <CardContent className="mt-4 flex w-full flex-col gap-4 p-0">
-      <BlockChart
-        data={chartData}
-        blockSize={22}
-        gap={3}
-        yAxisPosition="end"
-        formatYAxisLabel={(value) => compactNumberFormatter.format(value)}
-        showXAxisLabel={showXAxisLabel}
-        renderTooltip={renderTooltip}
-      />
+      <div className="w-full px-2" style={{ height: 200 }}>
+        <ResponsiveContainer width="100%" height="100%">
+          <AreaChart
+            data={rtlChartData}
+            margin={{ left: 12, right: 0, top: 12, bottom: 0 }}
+          >
+            <defs>
+              <linearGradient id={GRADIENT_ID} x1="0" y1="0" x2="0" y2="1">
+                <stop
+                  offset="0%"
+                  stopColor="var(--primary)"
+                  stopOpacity={0.3}
+                />
+                <stop
+                  offset="100%"
+                  stopColor="var(--primary)"
+                  stopOpacity={0.02}
+                />
+              </linearGradient>
+            </defs>
+            <CartesianGrid
+              vertical={false}
+              strokeDasharray="3 3"
+              stroke={CHART_COLORS.grid}
+            />
+            <XAxis
+              dataKey="label"
+              tickLine={false}
+              axisLine={false}
+              tickMargin={8}
+              tick={{ fontSize: 11, fill: CHART_COLORS.text }}
+              interval="preserveStartEnd"
+              reversed
+            />
+            <YAxis
+              orientation="right"
+              tickLine={false}
+              axisLine={false}
+              tickMargin={8}
+              tick={{ fontSize: 11, fill: CHART_COLORS.text }}
+              tickFormatter={(value) => compactCurrencyFormatter.format(value)}
+              width={55}
+            />
+            <Tooltip
+              content={(tooltipProps) => {
+                if (
+                  !tooltipProps.active ||
+                  !tooltipProps.payload ||
+                  tooltipProps.payload.length === 0
+                ) {
+                  return null;
+                }
+                const item = tooltipProps.payload[0];
+                const value = item?.value as number;
+                const label = tooltipProps.label;
+                return (
+                  <div className="rounded-lg border border-border-default bg-background-base px-3 py-2 shadow-lg">
+                    <p className="mb-1 text-xs font-medium text-text-secondary">
+                      {label}
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <span className="size-2.5 rounded-full bg-primary" />
+                      <span className="text-sm font-semibold text-text-primary">
+                        {currencyFormatter.format(value)}
+                      </span>
+                    </div>
+                  </div>
+                );
+              }}
+            />
+            <Area
+              dataKey="amount"
+              type="monotone"
+              stroke={CHART_COLORS.line}
+              strokeWidth={2}
+              fill={`url(#${GRADIENT_ID})`}
+              dot={{ fill: CHART_COLORS.line, strokeWidth: 0, r: 3 }}
+              activeDot={{ r: 5, strokeWidth: 0, fill: CHART_COLORS.line }}
+              isAnimationActive={false}
+            />
+          </AreaChart>
+        </ResponsiveContainer>
+      </div>
     </CardContent>
   );
 }

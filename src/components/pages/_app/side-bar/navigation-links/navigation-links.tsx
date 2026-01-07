@@ -1,5 +1,7 @@
 import {
-  CalendarIcon,
+  BuildingsIcon,
+  CalendarCheckIcon,
+  ChartLineUpIcon,
   GearIcon,
   HouseIcon,
   UserIcon,
@@ -26,6 +28,21 @@ const NAVIGATION_LINKS_1 = [
     icon: UserIcon,
     labelKey: 'commandPalette.items.dentists',
     href: '/dentists'
+  },
+  {
+    icon: BuildingsIcon,
+    labelKey: 'commandPalette.items.branches',
+    href: '/branches'
+  },
+  {
+    icon: CalendarCheckIcon,
+    labelKey: 'commandPalette.items.reservations',
+    href: '/reservations'
+  },
+  {
+    icon: ChartLineUpIcon,
+    labelKey: 'commandPalette.items.sales',
+    href: '/sales'
   }
 ];
 

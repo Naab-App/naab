@@ -31,10 +31,19 @@ const customFetch = async (input: RequestInfo, init?: RequestInit) => {
 
     try {
       const errorData = JSON.parse(text);
-      if (errorData?.message) {
+      // Backend returns errors as: { success: false, error: { message, code, status, details } }
+      if (errorData?.error?.message) {
+        errorMessage = errorData.error.message;
+      } else if (errorData?.message) {
         errorMessage = errorData.message;
       }
-      if (errorData?.code) {
+      // Get the specific error code from details (e.g., SUBSCRIPTION_LIMIT_REACHED)
+      // or fall back to the general error code (e.g., FORBIDDEN)
+      if (errorData?.error?.details?.code) {
+        errorCode = errorData.error.details.code;
+      } else if (errorData?.error?.code) {
+        errorCode = errorData.error.code;
+      } else if (errorData?.code) {
         errorCode = errorData.code;
       }
     } catch {

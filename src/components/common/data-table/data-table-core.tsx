@@ -30,6 +30,7 @@ interface DataTableCoreProps<TData> {
   emptyDescription?: string;
   emptyIcon?: React.ElementType;
   onRowClick?: (row: TData) => void;
+  onRowHover?: (row: TData) => void;
 }
 
 interface DataTableCoreComponentProps<TData> {
@@ -164,6 +165,7 @@ export function DataTableCore<TData>(
               )}
               data-state={row.getIsSelected() && 'selected'}
               onClick={(event) => handleRowClick(row.original, event)}
+              onMouseEnter={() => coreProps.onRowHover?.(row.original)}
             >
               <TableCell className="w-14">
                 <Checkbox
@@ -195,7 +197,7 @@ export function DataTableCore<TData>(
               colSpan={table.getAllColumns().length + 1}
               className="py-12 text-center"
             >
-              <Empty className="border-0 p-0 h-[500px]">
+              <Empty className="border-0 p-0 h-[420px]">
                 <EmptyHeader>
                   {EmptyIcon && (
                     <EmptyMedia variant="icon" className="mx-auto">

@@ -9,6 +9,7 @@ import { type BlockChartProps } from './types';
 
 const DEFAULT_BLOCK_SIZE = 22;
 const DEFAULT_GAP = 3;
+const DEFAULT_SHOW_X_LABEL = () => true;
 
 const getNiceStep = (value: number) => {
   if (!Number.isFinite(value) || value <= 0) {
@@ -53,9 +54,12 @@ export function BlockChart(props: BlockChartProps) {
   const showYAxis = props.showYAxis ?? true;
   const showXAxis = props.showXAxis ?? true;
   const yAxisPosition = props.yAxisPosition ?? 'end';
+  const disableAnimations = props.disableAnimations ?? false;
 
   const containerRef = useRef<HTMLDivElement>(null);
   const chartAreaRef = useRef<HTMLDivElement>(null);
+  const chartRectRef = useRef<DOMRect | null>(null);
+  const activeIndexRef = useRef<number | null>(null);
   const [containerWidth, setContainerWidth] = useState(0);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
@@ -73,6 +77,16 @@ export function BlockChart(props: BlockChartProps) {
     return () => observer.disconnect();
   }, []);
 
+  const updateChartRect = useCallback(() => {
+    const chartArea = chartAreaRef.current;
+    if (!chartArea) return;
+    chartRectRef.current = chartArea.getBoundingClientRect();
+  }, []);
+
+  useEffect(() => {
+    updateChartRect();
+  }, [updateChartRect, containerWidth, isRtl, yAxisPosition, blockSize, gap]);
+
   const yAxisWidth = showYAxis ? 32 : 0;
   const availableWidth = Math.max(0, containerWidth - yAxisWidth - gap);
   const columnPitch = blockSize + gap;
@@ -83,6 +97,9 @@ export function BlockChart(props: BlockChartProps) {
 
   const visibleData = useMemo(() => {
     if (maxVisibleColumns === 0) return [];
+    if (props.data.length <= maxVisibleColumns) {
+      return props.data;
+    }
     return props.data.slice(-maxVisibleColumns);
   }, [props.data, maxVisibleColumns]);
 
@@ -91,18 +108,44 @@ export function BlockChart(props: BlockChartProps) {
       const chartArea = chartAreaRef.current;
       if (!chartArea || visibleData.length === 0) return;
 
-      const rect = chartArea.getBoundingClientRect();
+      if (!chartRectRef.current) {
+        updateChartRect();
+      }
+      const rect = chartRectRef.current;
+      if (!rect) return;
       const x = isRtl ? rect.right - event.clientX : event.clientX - rect.left;
       const index = Math.floor(x / columnPitch);
       const clampedIndex = Math.max(0, Math.min(index, visibleData.length - 1));
+      if (activeIndexRef.current === clampedIndex) return;
+      activeIndexRef.current = clampedIndex;
       setActiveIndex(clampedIndex);
     },
-    [columnPitch, visibleData.length, isRtl]
+    [columnPitch, visibleData.length, isRtl, updateChartRect]
   );
 
   const handlePointerLeave = useCallback(() => {
+    activeIndexRef.current = null;
     setActiveIndex(null);
-  }, []);
+    props.onMouseLeave?.();
+  }, [props.onMouseLeave]);
+
+  useEffect(() => {
+    if (activeIndex === null) return;
+
+    const handleWindowInteraction = () => {
+      handlePointerLeave();
+    };
+
+    window.addEventListener('scroll', handleWindowInteraction, true);
+    window.addEventListener('resize', handleWindowInteraction);
+    window.addEventListener('blur', handleWindowInteraction);
+
+    return () => {
+      window.removeEventListener('scroll', handleWindowInteraction, true);
+      window.removeEventListener('resize', handleWindowInteraction);
+      window.removeEventListener('blur', handleWindowInteraction);
+    };
+  }, [activeIndex, handlePointerLeave]);
 
   const maxValue = useMemo(
     () =>
@@ -119,8 +162,7 @@ export function BlockChart(props: BlockChartProps) {
 
   const chartHeight = maxBlocks * blockSize + (maxBlocks - 1) * gap;
 
-  const defaultShowXLabel = () => true;
-  const showXLabel = props.showXAxisLabel ?? defaultShowXLabel;
+  const showXLabel = props.showXAxisLabel ?? DEFAULT_SHOW_X_LABEL;
 
   const flexDirection = useMemo(() => {
     if (yAxisPosition === 'start') {
@@ -133,7 +175,11 @@ export function BlockChart(props: BlockChartProps) {
     return (
       <div ref={containerRef} className="w-full">
         <div
-          className="animate-pulse rounded-xl bg-background-surface/70"
+          className={
+            disableAnimations
+              ? 'rounded-xl bg-background-surface/70'
+              : 'animate-pulse rounded-xl bg-background-surface/70'
+          }
           style={{ height: chartHeight + 30 }}
         />
       </div>
@@ -153,15 +199,24 @@ export function BlockChart(props: BlockChartProps) {
   ) : null;
 
   return (
-    <div ref={containerRef} className="flex w-full flex-col" style={{ gap }}>
+    <div
+      ref={containerRef}
+      className="flex w-full flex-col"
+      style={{ gap }}
+      onPointerLeave={handlePointerLeave}
+      onPointerCancel={handlePointerLeave}
+      onMouseLeave={handlePointerLeave}
+    >
       <div className="flex" style={{ gap, flexDirection }}>
         {yAxis}
         <div
           ref={chartAreaRef}
           className="flex cursor-pointer"
           style={{ gap }}
+          onPointerEnter={updateChartRect}
           onPointerMove={handlePointerMove}
           onPointerLeave={handlePointerLeave}
+          onMouseLeave={handlePointerLeave}
         >
           {visibleData.map((dataPoint, index) => (
             <BlockChartColumn
@@ -173,6 +228,7 @@ export function BlockChart(props: BlockChartProps) {
               blockValue={blockValue}
               isActive={activeIndex === index}
               isDimmed={activeIndex !== null && activeIndex !== index}
+              disableAnimations={disableAnimations}
               renderTooltip={props.renderTooltip}
             />
           ))}
@@ -200,6 +256,7 @@ export function BlockChart(props: BlockChartProps) {
             gap={gap}
             showLabel={showXLabel}
             activeIndex={activeIndex}
+            disableAnimations={disableAnimations}
           />
         </div>
       ) : null}

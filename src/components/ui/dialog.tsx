@@ -4,6 +4,9 @@ import { XIcon } from '@phosphor-icons/react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { AnimatePresence, motion } from 'framer-motion';
 
+import { LoadingSpinner } from '@/components/common/loading-spinner';
+import { useDialogSubmit } from '@/hooks/common/use-dialog-submit';
+import { useOpenDialogsStore } from '@/stores/open-dialogs';
 import { cn } from '@/utils/common';
 
 const OVERLAY_ANIMATION = {
@@ -11,6 +14,13 @@ const OVERLAY_ANIMATION = {
   animate: { opacity: 1 },
   exit: { opacity: 0 },
   transition: { duration: 0.15, ease: 'easeInOut' as const }
+};
+
+const LOADING_ANIMATION = {
+  initial: { opacity: 0 },
+  animate: { opacity: 1 },
+  exit: { opacity: 0 },
+  transition: { duration: 0.15 }
 };
 
 const CONTENT_ANIMATION = {
@@ -22,22 +32,64 @@ const CONTENT_ANIMATION = {
 
 type DialogContextValue = {
   open: boolean;
+  onEnterSubmit?: () => void;
+  isEnterDisabled?: () => boolean;
 };
 
 const DialogContext = React.createContext<DialogContextValue | null>(null);
+
+const INPUT_AUTOFOCUS_SELECTOR = 'input:not([type="hidden"]), textarea';
+
+const getFirstFocusableInput = (container: HTMLElement) => {
+  const candidates = container.querySelectorAll<HTMLElement>(
+    INPUT_AUTOFOCUS_SELECTOR
+  );
+
+  for (const candidate of candidates) {
+    if (
+      candidate.matches('[disabled], [hidden], [aria-hidden="true"]') ||
+      candidate.tabIndex < 0
+    ) {
+      continue;
+    }
+
+    return candidate;
+  }
+
+  return null;
+};
 
 function Dialog({
   open: openProp,
   defaultOpen,
   onOpenChange,
+  onEnterSubmit,
+  isEnterDisabled,
   ...props
-}: React.ComponentProps<typeof DialogPrimitive.Root>) {
+}: React.ComponentProps<typeof DialogPrimitive.Root> & {
+  onEnterSubmit?: () => void;
+  isEnterDisabled?: () => boolean;
+}) {
   const isControlled = openProp !== undefined;
   const [uncontrolledOpen, setUncontrolledOpen] = React.useState(
     defaultOpen ?? false
   );
+  const dialogIdRef = React.useRef(`dialog-${Math.random().toString(36).slice(2)}`);
 
   const open = isControlled ? openProp : uncontrolledOpen;
+
+  // Track open state in the global store
+  React.useEffect(() => {
+    const { register, unregister } = useOpenDialogsStore.getState();
+    if (open) {
+      register(dialogIdRef.current);
+    } else {
+      unregister(dialogIdRef.current);
+    }
+    return () => {
+      unregister(dialogIdRef.current);
+    };
+  }, [open]);
 
   const handleOpenChange = (nextOpen: boolean) => {
     if (!isControlled) setUncontrolledOpen(nextOpen);
@@ -45,7 +97,7 @@ function Dialog({
   };
 
   return (
-    <DialogContext.Provider value={{ open }}>
+    <DialogContext.Provider value={{ open, onEnterSubmit, isEnterDisabled }}>
       <DialogPrimitive.Root
         data-slot="dialog"
         open={openProp}
@@ -86,7 +138,7 @@ function DialogOverlay({
       <motion.div
         data-slot="dialog-overlay"
         className={cn(
-          'fixed inset-0 bg-black/40 backdrop-blur-[2px]',
+          'fixed inset-0 bg-black/40 transition-all duration-200 backdrop-blur-[2px]',
           className
         )}
         initial={OVERLAY_ANIMATION.initial}
@@ -102,13 +154,45 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  isLoading = false,
   style,
+  onOpenAutoFocus,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean;
+  isLoading?: boolean;
 }) {
   const dialog = React.useContext(DialogContext);
   const open = dialog?.open ?? false;
+
+  useDialogSubmit({
+    open,
+    onSubmit: dialog?.onEnterSubmit,
+    isDisabled: dialog?.isEnterDisabled
+  });
+
+  const handleOpenAutoFocus = React.useCallback(
+    (event: Event) => {
+      onOpenAutoFocus?.(event);
+
+      if (event.defaultPrevented) {
+        return;
+      }
+
+      const content = event.currentTarget as HTMLElement | null;
+      if (!content) {
+        return;
+      }
+
+      const firstInput = getFirstFocusableInput(content);
+      event.preventDefault();
+
+      if (firstInput) {
+        firstInput.focus({ preventScroll: true });
+      }
+    },
+    [onOpenAutoFocus]
+  );
 
   return (
     <DialogPortal>
@@ -116,13 +200,19 @@ function DialogContent({
         {open && (
           <div className="fixed inset-0 z-50" style={{ direction: 'rtl' }}>
             <DialogOverlay />
-            <DialogPrimitive.Content forceMount asChild {...props}>
+            <DialogPrimitive.Content
+              forceMount
+              asChild
+              onOpenAutoFocus={handleOpenAutoFocus}
+              {...props}
+            >
               <motion.div
                 data-slot="dialog-content"
                 className={cn(
                   'bg-background fixed top-[50%] left-[50%] grid w-full gap-6 rounded-3xl border p-6 shadow-lg',
                   className
                 )}
+                aria-busy={isLoading}
                 style={{ x: '-50%', y: '-50%', ...style }}
                 initial={CONTENT_ANIMATION.initial}
                 animate={CONTENT_ANIMATION.animate}
@@ -139,6 +229,22 @@ function DialogContent({
                     <span className="sr-only">Close</span>
                   </DialogPrimitive.Close>
                 )}
+                <AnimatePresence>
+                  {isLoading && (
+                    <motion.div
+                      className="absolute inset-0 z-10 flex items-center justify-center rounded-3xl bg-background/60 backdrop-blur-sm"
+                      role="status"
+                      aria-live="polite"
+                      initial={LOADING_ANIMATION.initial}
+                      animate={LOADING_ANIMATION.animate}
+                      exit={LOADING_ANIMATION.exit}
+                      transition={LOADING_ANIMATION.transition}
+                    >
+                      <LoadingSpinner color="primary" size="sm" removePadding />
+                      <span className="sr-only">Loading</span>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </motion.div>
             </DialogPrimitive.Content>
           </div>
@@ -163,7 +269,7 @@ function DialogFooter({ className, ...props }: React.ComponentProps<'div'>) {
     <div
       data-slot="dialog-footer"
       className={cn(
-        'flex flex-col-reverse gap-2 sm:flex-row sm:justify-end',
+        'flex flex-col-reverse gap-2 sm:flex-row sm:justify-end mt-3',
         className
       )}
       {...props}

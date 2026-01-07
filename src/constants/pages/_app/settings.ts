@@ -7,13 +7,8 @@ import type {
 
 export const COLOR_OPTIONS: ColorOption[] = [
   { value: '#2e6acd', label: 'Blue' },
-  { value: '#dc2626', label: 'Red' },
-  { value: '#ea580c', label: 'Orange' },
-  { value: '#ca8a04', label: 'Yellow' },
-  { value: '#16a34a', label: 'Green' },
-  { value: '#0d9488', label: 'Teal' },
   { value: '#0891b2', label: 'Cyan' },
-  { value: '#64748b', label: 'Slate' }
+  { value: '#0d9488', label: 'Teal' }
 ];
 
 export const FONT_SIZE_OPTIONS: FontSizeOption[] = [

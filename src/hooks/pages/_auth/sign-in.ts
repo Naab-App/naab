@@ -1,15 +1,16 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import { authKeys } from '@/api/auth';
 import { authClient } from '@/lib/auth-client';
 import {
   type SignInFormSchema,
-  formSchema
+  createSignInFormSchema
 } from '@/schemas/pages/_auth/sign-in';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/sign-in';
 import { handleApiError } from '@/utils/common/handle-api-error';
@@ -21,10 +22,13 @@ import {
 export type SignInHook = ReturnType<typeof useSignIn>;
 
 export function useSignIn() {
+  const { t } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
   const [isEmailLoading, setIsEmailLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+
+  const formSchema = useMemo(() => createSignInFormSchema(t), [t]);
 
   const form = useForm<SignInFormSchema>({
     defaultValues: FORM_DEFAULT_VALUES,
@@ -72,7 +76,7 @@ export function useSignIn() {
       });
       if (response?.error) {
         handleApiError(response.error);
-        return;
+        
       }
     } catch (error) {
       handleApiError(error);

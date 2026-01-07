@@ -2,12 +2,12 @@
 
 import { Toast } from "@base-ui/react/toast";
 import {
-  CircleAlertIcon,
-  CircleCheckIcon,
+  CheckCircleIcon,
+  CircleNotchIcon,
   InfoIcon,
-  LoaderCircleIcon,
-  TriangleAlertIcon,
-} from "lucide-react";
+  WarningCircleIcon,
+  WarningIcon,
+} from "@phosphor-icons/react";
 
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/utils/common";
@@ -16,11 +16,11 @@ const toastManager = Toast.createToastManager();
 const anchoredToastManager = Toast.createToastManager();
 
 const TOAST_ICONS = {
-  error: CircleAlertIcon,
+  error: WarningCircleIcon,
   info: InfoIcon,
-  loading: LoaderCircleIcon,
-  success: CircleCheckIcon,
-  warning: TriangleAlertIcon,
+  loading: CircleNotchIcon,
+  success: CheckCircleIcon,
+  warning: WarningIcon,
 } as const;
 
 type ToastPosition =

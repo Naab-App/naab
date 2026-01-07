@@ -11,7 +11,7 @@ import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
 import { CalendarX } from '@phosphor-icons/react';
 import { useDndMonitor } from '@dnd-kit/core';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -28,15 +28,14 @@ import {
   getRangeStartDate,
   getVisibleHours,
   groupEvents,
-  isWorkingHour
+  isWorkingHour,
+  MINUTES_PER_SNAP,
+  PIXELS_PER_HOUR
 } from '@/utils/common/big-calendar';
 
 import { useCalendarContext } from '../../calendar-context';
 import { CalendarTimeline } from '../../shared/calendar-timeline';
 import { DraggableEventBadge, EventDropIndicator } from '../../dnd';
-
-const PIXELS_PER_HOUR = 96;
-const MINUTES_PER_SNAP = 15;
 
 export function CalendarRangeView() {
   const { t, i18n } = useTranslation();
@@ -51,6 +50,8 @@ export function CalendarRangeView() {
   >(null);
   const [resizeDeltaMinutes, setResizeDeltaMinutes] = useState(0);
   const gridRef = useRef<HTMLDivElement>(null);
+  const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const hasScrolledToNow = useRef(false);
 
   const calculateSnappedMinutes = useCallback(
     (
@@ -230,6 +231,24 @@ export function CalendarRangeView() {
     calendar.onTimeSlotPress?.(day, hour, minute);
   };
 
+  const HOUR_HEIGHT_PX = 96;
+
+  useEffect(() => {
+    if (hasScrolledToNow.current) return;
+    const scrollArea = scrollAreaRef.current;
+    if (!scrollArea) return;
+
+    const viewport = scrollArea.querySelector('[data-slot="scroll-area-viewport"]');
+    if (!viewport) return;
+
+    const currentHour = new Date().getHours();
+    const targetHour = Math.max(0, currentHour - 1);
+    const scrollTop = targetHour * HOUR_HEIGHT_PX;
+
+    viewport.scrollTop = scrollTop;
+    hasScrolledToNow.current = true;
+  }, []);
+
   return (
     <>
       {showCompactNotice && (
@@ -280,6 +299,7 @@ export function CalendarRangeView() {
           </div>
         </div>
         <ScrollArea
+          ref={scrollAreaRef}
           className="flex-1 min-h-0"
           type="always"
         >

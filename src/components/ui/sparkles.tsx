@@ -71,7 +71,7 @@ export function SparklesCore(props: ParticlesProps) {
             interactivity: {
               events: {
                 onClick: {
-                  enable: true,
+                  enable: false,
                   mode: 'push'
                 },
                 onHover: {
@@ -226,7 +226,7 @@ export function SparklesCore(props: ParticlesProps) {
                 },
                 limit: {
                   mode: 'delete',
-                  value: 0
+                  value: particleDensity || 120
                 },
                 value: particleDensity || 120
               },

@@ -4,3 +4,8 @@ export * from './compute-text-direction';
 export * from './big-calendar';
 export * from './pending-email-verification';
 export * from './apply-preferences';
+export * from './date-format';
+export * from './measure-text-width';
+export * from './handle-resource-not-found';
+export * from './pluralize';
+export * from './stripe-locale';

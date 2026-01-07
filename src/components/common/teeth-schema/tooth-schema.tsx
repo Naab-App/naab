@@ -1,12 +1,5 @@
+import type { ToothStatus } from './types';
 import { cn } from '@/utils/common';
-import type { ToothStatus } from '@/hooks/pages/_app/patient-detail/tab-medical-record';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger
-} from '@/components/ui/tooltip';
-import { useTranslation } from 'react-i18next';
-import { Warning, FirstAid, Tooth as ToothIcon } from '@phosphor-icons/react';
 
 interface ToothSchemaProps {
   tooth: number;
@@ -984,89 +977,35 @@ function Tooth(props: ToothSchemaProps) {
   }
 }
 
-const getStatusConfig = (status: ToothStatus = 'healthy') => {
-  const configs = {
-    healthy: {
-      labelKey: 'patientDetail.medicalRecord.toothStatus.healthy',
-      icon: ToothIcon,
-      color: 'text-green-600',
-      bgColor: 'bg-green-100'
-    },
-    warning: {
-      labelKey: 'patientDetail.medicalRecord.toothStatus.warning',
-      icon: Warning,
-      color: 'text-amber-600',
-      bgColor: 'bg-amber-100'
-    },
-    danger: {
-      labelKey: 'patientDetail.medicalRecord.toothStatus.danger',
-      icon: FirstAid,
-      color: 'text-red-600',
-      bgColor: 'bg-red-100'
-    }
-  };
-  return configs[status];
-};
-
 export function ToothSchema(props: ToothSchemaProps) {
-  const { t } = useTranslation();
-
   const handleClick = () => {
-    if (props.onClick) {
-      props.onClick(props.tooth);
-    }
+    props.onClick?.(props.tooth);
   };
-
-  const statusConfig = getStatusConfig(props.status);
-  const StatusIcon = statusConfig.icon;
 
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <div
-          className={cn(
-            'relative h-fit w-fit',
-            props.onClick &&
-              'cursor-pointer transition-transform hover:scale-110',
-            props.isSelected && 'scale-110',
-            props.className
-          )}
-          onClick={handleClick}
-        >
-          <Tooth
-            tooth={props.tooth}
-            size={props.size}
-            status={props.status}
-            isSelected={props.isSelected}
-          />
-        </div>
-      </TooltipTrigger>
-      <TooltipContent
-        className="border border-border bg-background-surface p-3"
-        sideOffset={8}
-      >
-        <div className="flex items-center gap-3">
-          <div
-            className={cn(
-              'flex h-8 w-8 items-center justify-center rounded-lg',
-              statusConfig.bgColor
-            )}
-          >
-            <StatusIcon
-              weight="fill"
-              className={cn('h-4 w-4', statusConfig.color)}
-            />
-          </div>
-          <div className="flex flex-col">
-            <span className="text-sm font-semibold text-text-primary">
-              {t('patientDetail.medicalRecord.tooth')} #{props.tooth}
-            </span>
-            <span className={cn('text-xs font-medium', statusConfig.color)}>
-              {t(statusConfig.labelKey as never)}
-            </span>
-          </div>
-        </div>
-      </TooltipContent>
-    </Tooltip>
+    <div
+      role="button"
+      tabIndex={0}
+      className={cn(
+        'relative h-fit w-fit',
+        'cursor-pointer transition-transform hover:scale-110',
+        props.isSelected && 'scale-110',
+        props.className
+      )}
+      onClick={handleClick}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          handleClick();
+        }
+      }}
+    >
+      <Tooth
+        tooth={props.tooth}
+        size={props.size}
+        status={props.status}
+        isSelected={props.isSelected}
+      />
+    </div>
   );
 }

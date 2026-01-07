@@ -1,65 +1,22 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import type { DataTableAction } from '@/@types/common/data-table';
 import type { BillingPlan, BillingPlanId } from '@/@types/pages/_app/settings';
 import { clinics } from '@/api/clinics';
-import { subscriptions } from '@/api/subscriptions';
-import {
-  CreditCardIcon,
-  DotsThreeIcon,
-  ReceiptIcon
-} from '@phosphor-icons/react';
+import { onSettledSubscription, subscriptions } from '@/api/subscriptions';
+import { CreditCardIcon, ReceiptIcon } from '@phosphor-icons/react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
-import { format } from 'date-fns';
-import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
-import { Button } from '@/components/ui/button';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger
-} from '@/components/ui/popover';
+import { SubscriptionActionsCell } from '@/components/pages/_app/settings/tab-billing/subscription-actions-cell';
+import { AVAILABLE_PLANS } from '@/constants/pages/_app/settings/billing';
 import { useSubscription } from '@/hooks/common/use-subscription';
+import { formatDate, getStripeLocale } from '@/utils/common';
 
 export type BillingHook = ReturnType<typeof useBilling>;
-
-const AVAILABLE_PLANS: BillingPlan[] = [
-  {
-    id: 'starter',
-    nameKey: 'settings.billing.plans.starter.name',
-    descriptionKey: 'settings.billing.plans.starter.description',
-    price: 99,
-    priceAnnual: 79,
-    branchesLimit: 1,
-    dentistsLimit: 3,
-    patientsLimit: 100,
-    isCurrent: false
-  },
-  {
-    id: 'professional',
-    nameKey: 'settings.billing.plans.professional.name',
-    descriptionKey: 'settings.billing.plans.professional.description',
-    price: 199,
-    priceAnnual: 159,
-    branchesLimit: 3,
-    dentistsLimit: 10,
-    patientsLimit: 1000,
-    isCurrent: false
-  },
-  {
-    id: 'enterprise',
-    nameKey: 'settings.billing.plans.enterprise.name',
-    descriptionKey: 'settings.billing.plans.enterprise.description',
-    price: 399,
-    priceAnnual: 319,
-    branchesLimit: -1,
-    dentistsLimit: -1,
-    patientsLimit: -1,
-    isCurrent: false
-  }
-];
 
 interface SubscriptionInfo {
   id: string;
@@ -68,40 +25,11 @@ interface SubscriptionInfo {
   status: string;
 }
 
-function formatDate(dateString: string, language: string): string {
-  const date = new Date(dateString);
-  return format(date, 'MMM d, yyyy', { locale: language === 'ar' ? ar : enUS });
-}
-
-function SubscriptionActionsCell(props: {
-  subscription: SubscriptionInfo;
-  onManage: () => void;
-}) {
-  const { t } = useTranslation();
-
-  return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <Button variant="ghost" size="equal" className="size-8">
-          <DotsThreeIcon className="size-5 text-text-secondary" weight="bold" />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent align="end" className="w-48 p-1">
-        <button
-          type="button"
-          className="flex items-center gap-x-2 w-full px-3 py-2 text-sm text-text-primary hover:bg-background-surface rounded-md transition-colors"
-          onClick={props.onManage}
-        >
-          <CreditCardIcon className="size-4" />
-          {t('settings.billing.history.actions.manage')}
-        </button>
-      </PopoverContent>
-    </Popover>
-  );
-}
-
 export function useBilling() {
   const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
+  const search = useSearch({ from: '/_app/settings' });
+  const queryClient = useQueryClient();
   const [isUpgrading, setIsUpgrading] = useState(false);
   const [isOpeningPortal, setIsOpeningPortal] = useState(false);
 
@@ -111,6 +39,28 @@ export function useBilling() {
   const upgradeMutation = subscriptions.useUpgradeSubscription();
   const billingPortalMutation = subscriptions.useCreateBillingPortal();
   const currentPlanId = subscriptionData.plan;
+  const isTrialing = subscriptionData.isTrialing;
+  const isActive = subscriptionData.isActive;
+  const stripeSubscriptionId =
+    subscriptionData.subscription?.stripeSubscriptionId;
+
+  useEffect(() => {
+    // Check URL params for billing portal return
+    const urlParams = new URLSearchParams(window.location.search);
+    const billingParam = urlParams.get('billing');
+    
+    if (billingParam !== 'portal') {
+      return;
+    }
+
+    onSettledSubscription(queryClient);
+
+    navigate({
+      to: '/settings',
+      search: { tab: search.tab },
+      replace: true
+    });
+  }, [navigate, queryClient, search.tab]);
 
   const plans: BillingPlan[] = AVAILABLE_PLANS.map((plan) => ({
     ...plan,
@@ -126,9 +76,17 @@ export function useBilling() {
         return;
       }
 
+      if (isUpgrading) {
+        return;
+      }
+
       if (planId === currentPlanId) {
         return;
       }
+
+      // If user has an existing subscription (trialing or active), we must pass subscriptionId
+      // to avoid creating a duplicate subscription
+      const hasExistingSubscription = isTrialing || isActive;
 
       setIsUpgrading(true);
       try {
@@ -137,7 +95,10 @@ export function useBilling() {
           referenceId: organizationId,
           successUrl: `${window.location.origin}/dashboard?subscription=success`,
           cancelUrl: `${window.location.origin}/dashboard?subscription=cancelled`,
-          disableRedirect: false as unknown as string
+          disableRedirect: 'false',
+          ...(hasExistingSubscription && stripeSubscriptionId
+            ? { subscriptionId: stripeSubscriptionId }
+            : {})
         });
 
         const checkoutUrl = (result as { url?: string })?.url;
@@ -155,7 +116,16 @@ export function useBilling() {
         setIsUpgrading(false);
       }
     },
-    [organizationId, currentPlanId, upgradeMutation, t]
+    [
+      organizationId,
+      currentPlanId,
+      isUpgrading,
+      upgradeMutation,
+      t,
+      isTrialing,
+      isActive,
+      stripeSubscriptionId
+    ]
   );
 
   const handleOpenBillingPortal = useCallback(async () => {
@@ -164,11 +134,16 @@ export function useBilling() {
       return;
     }
 
+    if (isOpeningPortal) {
+      return;
+    }
+
     setIsOpeningPortal(true);
     try {
       const result = await billingPortalMutation.mutateAsync({
+        locale: getStripeLocale(i18n.language),
         referenceId: organizationId,
-        returnUrl: `${window.location.origin}/settings`
+        returnUrl: `${window.location.origin}/settings?tab=billing&billing=portal`
       });
 
       const portalUrl = (result as { url?: string })?.url;
@@ -185,16 +160,29 @@ export function useBilling() {
       toast.error(errorMessage);
       setIsOpeningPortal(false);
     }
-  }, [organizationId, billingPortalMutation, t]);
+  }, [
+    organizationId,
+    billingPortalMutation,
+    i18n.language,
+    isOpeningPortal,
+    t
+  ]);
+
+  const normalizedPlanId: BillingPlanId = subscriptionData.plan ?? 'starter';
+  const normalizedStatusKey =
+    subscriptionData.status &&
+    subscriptionData.status in
+      { active: true, trialing: true, past_due: true, canceled: true }
+      ? subscriptionData.status
+      : 'inactive';
 
   const subscriptionInfo: SubscriptionInfo | null =
     subscriptionData.subscription
       ? {
           id: subscriptionData.subscription.id ?? '',
-          plan:
-            (subscriptionData.subscription.plan as BillingPlanId) ?? 'starter',
+          plan: normalizedPlanId,
           periodEnd: subscriptionData.subscription.periodEnd ?? '',
-          status: subscriptionData.subscription.status ?? 'incomplete'
+          status: normalizedStatusKey
         }
       : null;
 
@@ -258,10 +246,7 @@ export function useBilling() {
       id: 'actions',
       header: '',
       cell: () => (
-        <SubscriptionActionsCell
-          subscription={subscriptionInfo!}
-          onManage={handleOpenBillingPortal}
-        />
+        <SubscriptionActionsCell onManage={handleOpenBillingPortal} />
       ),
       meta: {
         align: 'right' as const
@@ -298,7 +283,7 @@ export function useBilling() {
     isUpgrading,
     isOpeningPortal,
     subscriptionStatus: subscriptionData.status,
-    isTrialing: subscriptionData.isTrialing,
+    isTrialing,
     trialDaysRemaining: subscriptionData.trialDaysRemaining,
     cancelAtPeriodEnd: subscriptionData.cancelAtPeriodEnd,
     handleUpgrade,

@@ -1,6 +1,6 @@
 import type { DataTableTab } from '@/@types/common/data-table';
 
-import { Tabs } from '@/components/common/tabs';
+import { Tabs } from '@/components/common/custom-tabs';
 import type { DataTableHook } from '@/hooks/common/data-table';
 
 interface DataTableTabsProps<TData> {

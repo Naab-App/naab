@@ -1,4 +1,10 @@
-import type { CSSProperties } from 'react';
+import {
+  type CSSProperties,
+  useCallback,
+  useEffect,
+  useRef,
+  useState
+} from 'react';
 
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import { ToothIcon } from '@phosphor-icons/react';
@@ -16,6 +22,8 @@ interface MonthEventBadgeProps {
   style?: CSSProperties;
 }
 
+type BadgeLayout = 'full' | 'compact' | 'minimal';
+
 export function MonthEventBadge(props: MonthEventBadgeProps) {
   const { i18n } = useTranslation();
   const calendar = useCalendarContext();
@@ -24,6 +32,75 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
   const start = parseISO(props.event.startDate);
   const end = parseISO(props.event.endDate);
   const isSelected = calendar.isEventSelected(props.event.id);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const rafIdRef = useRef<number | null>(null);
+  const isRecalculatingRef = useRef(false);
+  const [layout, setLayout] = useState<BadgeLayout>('full');
+  const [layoutTick, setLayoutTick] = useState(0);
+
+  const triggerLayoutRecalc = useCallback(() => {
+    isRecalculatingRef.current = true;
+    setLayout('full');
+    setLayoutTick((prev) => prev + 1);
+  }, []);
+
+  const scheduleLayoutRecalc = useCallback(() => {
+    if (rafIdRef.current !== null) return;
+    rafIdRef.current = requestAnimationFrame(() => {
+      rafIdRef.current = null;
+      triggerLayoutRecalc();
+    });
+  }, [triggerLayoutRecalc]);
+
+  useEffect(() => {
+    triggerLayoutRecalc();
+  }, [
+    triggerLayoutRecalc,
+    i18n.language,
+    props.event.patientName,
+    props.event.startDate,
+    props.event.endDate
+  ]);
+
+  useEffect(() => {
+    const element = contentRef.current;
+    if (!element) return;
+    const observer = new ResizeObserver(() => {
+      scheduleLayoutRecalc();
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [scheduleLayoutRecalc]);
+
+  useEffect(() => {
+    return () => {
+      if (rafIdRef.current !== null) {
+        cancelAnimationFrame(rafIdRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isRecalculatingRef.current) return;
+    const element = contentRef.current;
+    if (!element) {
+      isRecalculatingRef.current = false;
+      return;
+    }
+    const isOverflowing = element.scrollHeight - element.clientHeight > 1;
+
+    if (isOverflowing && layout === 'full') {
+      setLayout('compact');
+      return;
+    }
+
+    if (isOverflowing && layout === 'compact') {
+      setLayout('minimal');
+      return;
+    }
+
+    isRecalculatingRef.current = false;
+  }, [layout, layoutTick]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -42,6 +119,36 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
     calendar.onEventPress?.(props.event);
   };
 
+  const timeLabel = `${format(start, 'h:mm a', { locale })} - ${format(
+    end,
+    'h:mm a',
+    { locale }
+  )}`;
+  const isCompact = layout === 'compact';
+  const isMinimal = layout === 'minimal';
+
+  const timeText = (
+    <span
+      className={cn(
+        'text-text-secondary',
+        (isCompact || isMinimal) && 'min-w-0 truncate'
+      )}
+    >
+      {timeLabel}
+    </span>
+  );
+
+  const tagBadge = (
+    <Badge
+      variant="outline"
+      className={cn(
+        (isCompact || isMinimal) && 'max-w-full min-w-0 truncate shrink'
+      )}
+    >
+      خلع سن
+    </Badge>
+  );
+
   return (
     <div
       role="button"
@@ -58,20 +165,33 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
       onKeyDown={handleKeyDown}
       onClick={handleClick}
     >
-      <div className="flex flex-col gap-0.5 w-full overflow-hidden">
-        <div className="flex gap-x-1 w-full justify-between">
-          <p className="flex-1 truncate font-semibold">{props.event.title}</p>
-          <div className="size-4.5 rounded-lg bg-primary/80 flex justify-center items-center">
+      <div
+        ref={contentRef}
+        className="flex min-h-0 w-full flex-col gap-0.5 overflow-hidden"
+      >
+        <div className="flex w-full items-start gap-x-1">
+          <div className="flex-1 flex flex-row gap-x-1.5">
+            <p className="min-w-fit truncate font-semibold">
+              {props.event.patientName}
+            </p>
+            {isMinimal && <p className="flex-1 mt-0.5">{timeText}</p>}
+          </div>
+          <div className="size-4.5 shrink-0 rounded-lg bg-primary/80 flex justify-center items-center">
             <ToothIcon weight="fill" color="white" />
           </div>
         </div>
-        <span className="text-text-secondary">
-          {format(start, 'h:mm a', { locale })} -{' '}
-          {format(end, 'h:mm a', { locale })}
-        </span>
-        <div className="mt-2">
-          <Badge variant="outline">خلع سن</Badge>
-        </div>
+        {!isMinimal &&
+          (isCompact ? (
+            <div className="flex min-w-0 items-center gap-1">
+              {timeText}
+              {tagBadge}
+            </div>
+          ) : (
+            <>
+              {timeText}
+              <div className="mt-2">{tagBadge}</div>
+            </>
+          ))}
       </div>
       <span className="pointer-events-none absolute inset-x-2 bottom-0 rounded-b border-b-2 border-dashed border-primary/50 opacity-0 group-hover:opacity-100" />
     </div>

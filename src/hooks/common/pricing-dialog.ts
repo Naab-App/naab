@@ -1,9 +1,10 @@
 import { useCallback, useState } from 'react';
 
-import { toast } from 'sonner';
-
 import { clinics } from '@/api/clinics';
 import { subscriptions } from '@/api/subscriptions';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
+
 import { useSubscription } from '@/hooks/common/use-subscription';
 
 export type PricingPlanFeature = {
@@ -71,11 +72,15 @@ const DEFAULT_PLANS: PricingPlan[] = [
     isPopular: true,
     featuresHeaderKey: 'pricingDialog.plans.professional.featuresHeader',
     features: [
-      { textKey: 'pricingDialog.plans.professional.features.everythingInStarter' },
+      {
+        textKey: 'pricingDialog.plans.professional.features.everythingInStarter'
+      },
       { textKey: 'pricingDialog.plans.professional.features.branches' },
       { textKey: 'pricingDialog.plans.professional.features.dentists' },
       { textKey: 'pricingDialog.plans.professional.features.patients' },
-      { textKey: 'pricingDialog.plans.professional.features.advancedAnalytics' },
+      {
+        textKey: 'pricingDialog.plans.professional.features.advancedAnalytics'
+      },
       { textKey: 'pricingDialog.plans.professional.features.smsReminders' }
     ]
   },
@@ -90,7 +95,10 @@ const DEFAULT_PLANS: PricingPlan[] = [
     buttonVariant: 'outline',
     featuresHeaderKey: 'pricingDialog.plans.enterprise.featuresHeader',
     features: [
-      { textKey: 'pricingDialog.plans.enterprise.features.everythingInProfessional' },
+      {
+        textKey:
+          'pricingDialog.plans.enterprise.features.everythingInProfessional'
+      },
       { textKey: 'pricingDialog.plans.enterprise.features.unlimitedBranches' },
       { textKey: 'pricingDialog.plans.enterprise.features.unlimitedDentists' },
       { textKey: 'pricingDialog.plans.enterprise.features.unlimitedPatients' },
@@ -101,6 +109,7 @@ const DEFAULT_PLANS: PricingPlan[] = [
 ];
 
 export function usePricingDialog(initialOpen = false): PricingDialogHook {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(initialOpen);
   const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
   const [isUpgrading, setIsUpgrading] = useState(false);
@@ -111,13 +120,16 @@ export function usePricingDialog(initialOpen = false): PricingDialogHook {
   const upgradeMutation = subscriptions.useUpgradeSubscription();
   const currentPlanId = subscriptionData.plan;
   const isTrialing = subscriptionData.isTrialing;
+  const isActive = subscriptionData.isActive;
   const trialDaysRemaining = subscriptionData.trialDaysRemaining;
   const isLoading = subscriptionData.isLoading;
+  const stripeSubscriptionId =
+    subscriptionData.subscription?.stripeSubscriptionId;
 
   const handlePlanAction = useCallback(
     async (planId: string) => {
       if (!organizationId) {
-        toast.error('No organization selected');
+        toast.error(t('errors.noOrganizationSelected'));
         return;
       }
 
@@ -128,13 +140,20 @@ export function usePricingDialog(initialOpen = false): PricingDialogHook {
       setSelectedPlanId(planId);
       setIsUpgrading(true);
 
+      // If user has an existing subscription (trialing or active), we must pass subscriptionId
+      // to avoid creating a duplicate subscription
+      const hasExistingSubscription = isTrialing || isActive;
+
       try {
         const result = await upgradeMutation.mutateAsync({
           plan: planId,
           referenceId: organizationId,
           successUrl: `${window.location.origin}/dashboard?subscription=success`,
           cancelUrl: `${window.location.origin}/dashboard?subscription=cancelled`,
-          disableRedirect: false as unknown as string
+          disableRedirect: 'false',
+          ...(hasExistingSubscription && stripeSubscriptionId
+            ? { subscriptionId: stripeSubscriptionId }
+            : {})
         });
 
         const checkoutUrl = (result as { url?: string })?.url;
@@ -146,13 +165,23 @@ export function usePricingDialog(initialOpen = false): PricingDialogHook {
         }
       } catch (error) {
         const errorMessage =
-          error instanceof Error ? error.message : 'Failed to create checkout session';
+          error instanceof Error
+            ? error.message
+            : t('errors.checkoutSessionFailed');
         toast.error(errorMessage);
         setSelectedPlanId(null);
         setIsUpgrading(false);
       }
     },
-    [organizationId, currentPlanId, upgradeMutation]
+    [
+      organizationId,
+      currentPlanId,
+      upgradeMutation,
+      t,
+      isTrialing,
+      isActive,
+      stripeSubscriptionId
+    ]
   );
 
   const plans = DEFAULT_PLANS.map((plan) => ({

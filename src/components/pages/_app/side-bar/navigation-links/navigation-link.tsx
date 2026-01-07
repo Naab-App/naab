@@ -1,7 +1,8 @@
-import { type Icon } from '@phosphor-icons/react';
-import { useRouter, useRouterState } from '@tanstack/react-router';
+import { type Icon, type IconProps } from '@phosphor-icons/react';
+import { Link, useRouter, useRouterState } from '@tanstack/react-router';
+import { useCallback } from 'react';
 
-import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 import type { SidebarHook } from '@/hooks/pages/_app';
 import { cn } from '@/utils/common';
 
@@ -18,6 +19,11 @@ function isPathActive(currentPath: string, targetPath: string) {
   return current.startsWith(`${target}/`);
 }
 
+const DEFAULT_ICON_PROPS: IconProps = {
+  weight: 'duotone',
+  className: 'size-5 flex-shrink-0'
+};
+
 interface NavigationLinkProps {
   icon: Icon;
   label: string;
@@ -31,17 +37,38 @@ export function NavigationLink(props: NavigationLinkProps) {
     select: (state) => state.location.pathname
   });
 
-  const handleNavigation = () => router.navigate({ to: props.href });
   const isActive = isPathActive(currentPathname, props.href);
+  const IconComponent = props.icon;
+
+  const handlePrefetch = useCallback(() => {
+    router.preloadRoute({ to: props.href });
+  }, [router, props.href]);
+
+  const handleMouseDown = useCallback(
+    (e: React.MouseEvent) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      router.navigate({ to: props.href });
+    },
+    [router, props.href]
+  );
 
   return (
-    <Button
-      variant={isActive ? 'secondary' : 'ghost'}
-      size="md"
-      className="justify-start rounded-lg overflow-hidden"
-      prefixIcon={props.icon}
-      onClick={handleNavigation}
+    <Link
+      to={props.href}
+      className={cn(
+        buttonVariants({
+          variant: isActive ? 'secondary' : 'ghost',
+          size: 'md'
+        }),
+        'justify-start rounded-lg overflow-hidden'
+      )}
+      onMouseEnter={handlePrefetch}
+      onFocus={handlePrefetch}
+      onMouseDown={handleMouseDown}
+      onClick={(e) => e.preventDefault()}
     >
+      <IconComponent {...DEFAULT_ICON_PROPS} />
       <p
         className={cn(
           'text-sm font-medium w-full text-start whitespace-nowrap transition-opacity duration-300',
@@ -50,6 +77,6 @@ export function NavigationLink(props: NavigationLinkProps) {
       >
         {props.label}
       </p>
-    </Button>
+    </Link>
   );
 }

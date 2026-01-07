@@ -1,13 +1,14 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import { patients as patientsApi } from '@/api/patients';
 import {
   type AddPatientDialogFormSchema,
-  formSchema
+  createAddPatientFormSchema
 } from '@/schemas/pages/_app/patients/add-patient-dialog';
 import { handleApiError } from '@/utils/common/handle-api-error';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 
 export type UseAddPatientDialogHook = ReturnType<typeof useAddPatientDialog>;
 
@@ -23,13 +24,26 @@ function splitFullName(
   return { firstName, lastName };
 }
 
+function formatDateToISO(date: Date | null | undefined): string | undefined {
+  if (!date) return undefined;
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 export function useAddPatientDialog() {
+  const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
+
+  const formSchema = useMemo(() => createAddPatientFormSchema(t), [t]);
 
   const form = useForm<AddPatientDialogFormSchema>({
     defaultValues: {
       name: '',
-      phone: ''
+      phone: '',
+      gender: null,
+      dateOfBirth: null
     },
     resolver: zodResolver(formSchema),
     mode: 'onSubmit',
@@ -39,7 +53,7 @@ export function useAddPatientDialog() {
   const createPatientMutation = patientsApi.useCreatePatient({
     onSuccess: () => {
       setIsOpen(false);
-      form.reset();
+      setTimeout(() => form.reset(), 300);
     }
   });
 
@@ -47,7 +61,7 @@ export function useAddPatientDialog() {
 
   const closeDialog = () => {
     setIsOpen(false);
-    form.reset();
+    setTimeout(() => form.reset(), 300);
   };
 
   const onSubmit = form.handleSubmit(async (values) => {
@@ -64,7 +78,9 @@ export function useAddPatientDialog() {
       await createPatientMutation.mutateAsync({
         firstName: names.firstName,
         lastName: names.lastName,
-        ...(values.phone?.trim() ? { phone: values.phone.trim() } : {})
+        ...(values.phone?.trim() ? { phone: values.phone.trim() } : {}),
+        ...(values.gender ? { gender: values.gender } : {}),
+        ...(values.dateOfBirth ? { dateOfBirth: formatDateToISO(values.dateOfBirth) } : {})
       });
     } catch (error) {
       handleApiError(error);

@@ -1,7 +1,7 @@
 'use client';
 
 import { Accordion as AccordionPrimitive } from '@base-ui/react/accordion';
-import { ChevronDownIcon } from 'lucide-react';
+import { CaretDownIcon } from '@phosphor-icons/react';
 
 import { useDirection } from '@/hooks/common';
 import { cn } from '@/utils/common';
@@ -44,7 +44,7 @@ function AccordionTrigger({
       >
         {children}
         <div className="size-6 rounded-md bg-muted flex items-center justify-center">
-          <ChevronDownIcon className="pointer-events-none size-4 shrink-0 text-text-secondary transition-transform duration-200 ease-in-out group-data-panel-open:-scale-y-100" />
+          <CaretDownIcon className="pointer-events-none size-4 shrink-0 text-text-secondary transition-transform duration-200 ease-in-out group-data-panel-open:-scale-y-100" />
         </div>
       </AccordionPrimitive.Trigger>
     </AccordionPrimitive.Header>

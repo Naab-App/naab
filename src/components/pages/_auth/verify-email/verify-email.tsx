@@ -1,7 +1,7 @@
 import type { VerifyEmailHook } from '@/hooks/pages/_auth/verify-email';
 import type { VerifyEmailFormSchema } from '@/schemas/pages/_auth/verify-email';
 
-import { Form } from '@/components/common/form';
+import { Form } from '@/components/common';
 import { AuthPageWrapper } from '@/components/pages/_auth/auth-page-wrapper';
 
 import { OtpInput } from './otp-input';

@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next';
 
 import { TabAppointmentHistory } from './tab-appointment-history';
-import { TabMedicalRecord } from './tab-medical-record';
 import { TabPatientInformation } from './tab-patient-information';
-import { type Tab, Tabs } from '@/components/common/tabs';
+import { TabTreatmentPlans } from './tab-treatment-plans';
+import { type Tab, Tabs } from '@/components/common/custom-tabs';
 import type {
   PatientDetailHook,
   PatientDetailTab
@@ -27,10 +27,13 @@ export function PatientTabs(props: PatientTabsComponentProps) {
       value: 'patient-information'
     },
     {
+      label: t('patientDetail.tabs.treatmentPlans'),
+      value: 'treatment-plans'
+    },
+    {
       label: t('patientDetail.tabs.appointmentHistory'),
       value: 'appointment-history'
-    },
-    { label: t('patientDetail.tabs.medicalRecord'), value: 'medical-record' }
+    }
   ];
 
   const handleTabChange = (value: string) => {
@@ -50,15 +53,13 @@ export function PatientTabs(props: PatientTabsComponentProps) {
         return (
           <TabPatientInformation patientDetail={tabsProps.patientDetail} />
         );
+      case 'treatment-plans':
+        return (
+          <TabTreatmentPlans props={{ patientDetail: tabsProps.patientDetail }} />
+        );
       case 'appointment-history':
         return (
           <TabAppointmentHistory
-            props={{ patientDetail: tabsProps.patientDetail }}
-          />
-        );
-      case 'medical-record':
-        return (
-          <TabMedicalRecord
             props={{ patientDetail: tabsProps.patientDetail }}
           />
         );

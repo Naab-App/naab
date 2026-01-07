@@ -1,13 +1,8 @@
-import { authClient } from '@/lib/auth-client';
+export * from './hooks';
+export * from './keys';
+export * from './query-options';
+export * from './requests';
+export * from './types';
 
-export { authClient };
-
-export const authKeys = {
-  all: ['auth'] as const,
-  getSession: ['auth', 'session'] as const
-};
-
-export async function getSessionFn() {
-  const session = await authClient.getSession();
-  return session;
-}
+export { authKeys } from './keys';
+export { authClient, getSessionFn } from './requests';

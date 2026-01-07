@@ -1,24 +1,37 @@
-import { CheckCircleIcon, LightningIcon } from '@phosphor-icons/react';
-import { ChevronLeftIcon } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
+import { lazy, Suspense } from 'react';
 
 import { clinics } from '@/api/clinics';
+import {
+  CaretLeftIcon,
+  CheckCircleIcon,
+  LightningIcon
+} from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
+
 import { PricingDialog } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
-import { SparklesCore } from '@/components/ui/sparkles';
 import { usePricingDialog } from '@/hooks/common/pricing-dialog';
 import { useSubscription } from '@/hooks/common/use-subscription';
 import type { SidebarHook } from '@/hooks/pages/_app';
 import { cn } from '@/utils/common';
+
+const SparklesCore = lazy(() =>
+  import('@/components/ui/sparkles').then((m) => ({ default: m.SparklesCore }))
+);
 
 interface UpgradeReminderProps {
   sidebar: SidebarHook;
 }
 
 const TRIAL_DURATION_DAYS = 14;
+const PLAN_LABEL_KEYS = {
+  starter: 'pricingDialog.plans.starter.name',
+  professional: 'pricingDialog.plans.professional.name',
+  enterprise: 'pricingDialog.plans.enterprise.name'
+} as const;
 
 export function UpgradeReminder(props: UpgradeReminderProps) {
   const { t } = useTranslation();
@@ -44,6 +57,10 @@ export function UpgradeReminder(props: UpgradeReminderProps) {
   }
 
   if (subscription.isActive && !subscription.cancelAtPeriodEnd) {
+    const planLabelKey = subscription.plan
+      ? PLAN_LABEL_KEYS[subscription.plan]
+      : null;
+
     return (
       <div className="mt-auto overflow-hidden">
         <Card
@@ -60,7 +77,7 @@ export function UpgradeReminder(props: UpgradeReminderProps) {
               {t('sidebar.upgradeReminder.activePlan')}
             </p>
             <p className="text-text-secondary text-sm">
-              {t(`pricingDialog.plans.${subscription.plan}.name`)}
+              {planLabelKey ? t(planLabelKey) : ''}
             </p>
           </CardContent>
         </Card>
@@ -71,7 +88,7 @@ export function UpgradeReminder(props: UpgradeReminderProps) {
 
   const trialDays = subscription.trialDaysRemaining ?? 0;
   const trialProgress = subscription.isTrialing
-    ? ((TRIAL_DURATION_DAYS - trialDays) / TRIAL_DURATION_DAYS) * 100
+    ? (trialDays / TRIAL_DURATION_DAYS) * 100
     : 0;
 
   const showTrialInfo = subscription.isTrialing && trialDays > 0;
@@ -89,19 +106,24 @@ export function UpgradeReminder(props: UpgradeReminderProps) {
         onClick={handleOpenPricing}
       >
         <div className="absolute top-0 start-0 w-28 h-28 pointer-events-none opacity-60">
-          <SparklesCore
-            background="transparent"
-            minSize={0.5}
-            maxSize={1.5}
-            particleDensity={800}
-            className="w-full h-full"
-            particleColor={sparkleColor}
-            speed={2}
-          />
+          <Suspense fallback={null}>
+            <SparklesCore
+              background="transparent"
+              minSize={0.5}
+              maxSize={1.5}
+              particleDensity={1200}
+              className="w-full h-full"
+              particleColor={sparkleColor}
+              speed={2}
+            />
+          </Suspense>
           <div className="absolute inset-0 bg-linear-to-bl from-transparent via-background-base/40 to-background-base pointer-events-none" />
         </div>
         <CardHeader className="flex gap-x-2 w-full">
-          <LightningIcon className="size-7" weight="duotone" />
+          <LightningIcon
+            className="size-7 transition-colors group-hover/upgrade:text-secondary-foreground"
+            weight="duotone"
+          />
         </CardHeader>
         <CardContent className="flex flex-col gap-y-3 w-full">
           {showTrialInfo && (
@@ -112,7 +134,7 @@ export function UpgradeReminder(props: UpgradeReminderProps) {
               <Progress value={trialProgress} className="h-1.5" />
               <div className="text-text-secondary text-sm">
                 <p>
-                  {t('sidebar.upgradeReminder.daysLeft', { days: trialDays })}
+                  {t('sidebar.upgradeReminder.daysLeft', { count: trialDays })}
                 </p>
                 <p>{t('sidebar.upgradeReminder.prompt')}</p>
               </div>
@@ -134,7 +156,9 @@ export function UpgradeReminder(props: UpgradeReminderProps) {
                 {t('sidebar.upgradeReminder.noSubscription')}
               </p>
               <div className="text-text-secondary text-sm">
-                <p className='relative z-100'>{t('sidebar.upgradeReminder.getStarted')}</p>
+                <p className="relative z-100">
+                  {t('sidebar.upgradeReminder.getStarted')}
+                </p>
               </div>
             </>
           )}
@@ -151,7 +175,8 @@ export function UpgradeReminder(props: UpgradeReminderProps) {
           <Button
             variant="link"
             size="link"
-            suffixIcon={<ChevronLeftIcon className="size-4" />}
+            className="transition-colors group-hover/upgrade:text-secondary-foreground"
+            suffixIcon={<CaretLeftIcon className="size-4" />}
           >
             {t('sidebar.upgradeReminder.choosePlan')}
           </Button>

@@ -1,14 +1,13 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 
-import { authKeys } from '@/api/auth';
 import { users } from '@/api/users';
 import {
   type EditNameDialogFormSchema,
-  formSchema
+  createEditNameFormSchema
 } from '@/schemas/pages/_app/settings/edit-name-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 
 import { handleApiError } from '@/utils/common/handle-api-error';
 
@@ -20,24 +19,10 @@ interface EditNameDialogOptions {
   onClose: () => void;
 }
 
-interface SessionData {
-  data: {
-    user: {
-      id: string;
-      name: string;
-      email: string;
-      image: string | null;
-      emailVerified: boolean;
-      createdAt: string;
-      updatedAt: string;
-    };
-    session: unknown;
-  } | null;
-  error: unknown;
-}
-
 export function useEditNameDialog(options: EditNameDialogOptions) {
-  const queryClient = useQueryClient();
+  const { t } = useTranslation();
+
+  const formSchema = useMemo(() => createEditNameFormSchema(t), [t]);
 
   const form = useForm<EditNameDialogFormSchema>({
     defaultValues: {
@@ -55,31 +40,6 @@ export function useEditNameDialog(options: EditNameDialogOptions) {
   }, [options.isOpen, options.currentName, form]);
 
   const updateUserMutation = users.useUpdateUser({
-    onMutate: async (variables) => {
-      await queryClient.cancelQueries({ queryKey: authKeys.getSession });
-      const previousSession = queryClient.getQueryData<SessionData>(
-        authKeys.getSession
-      );
-      if (previousSession?.data?.user && variables?.name) {
-        queryClient.setQueryData<SessionData>(authKeys.getSession, {
-          ...previousSession,
-          data: {
-            ...previousSession.data,
-            user: {
-              ...previousSession.data.user,
-              name: variables.name
-            }
-          }
-        });
-      }
-      return { previousSession };
-    },
-    onError: (_error, _variables, context) => {
-      const ctx = context as { previousSession: SessionData | undefined } | undefined;
-      if (ctx?.previousSession) {
-        queryClient.setQueryData(authKeys.getSession, ctx.previousSession);
-      }
-    },
     onSuccess: () => {
       options.onClose();
     }
@@ -87,7 +47,7 @@ export function useEditNameDialog(options: EditNameDialogOptions) {
 
   const handleClose = () => {
     options.onClose();
-    form.reset({ name: options.currentName });
+    setTimeout(() => form.reset({ name: options.currentName }), 300);
   };
 
   const onSubmit = form.handleSubmit(async (values) => {

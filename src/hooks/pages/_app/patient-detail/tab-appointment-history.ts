@@ -20,7 +20,7 @@ type AppointmentStatus = PatientAppointmentsResponse['data'][number]['status'];
 
 interface OptimisticUpdateContext {
   previousQueries: Array<
-    [unknown[], PatientAppointmentsResponse | undefined]
+    [readonly unknown[], PatientAppointmentsResponse | undefined]
   >;
 }
 
@@ -33,7 +33,10 @@ const STATUS_COLORS: Record<AppointmentStatus, CalendarEvent['color']> = {
   no_show: 'orange'
 };
 
-export function useTabAppointmentHistory(patientId: string) {
+export function useTabAppointmentHistory(
+  patientId: string,
+  fallbackPatientName?: string
+) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const storedPreferences = useUserPreferencesStore((state) => state.calendar);
@@ -149,7 +152,9 @@ export function useTabAppointmentHistory(patientId: string) {
   };
 
   const { users, events } = useMemo(() => {
-    const fallbackTitle = t('patientDetail.appointmentHistory.defaultTitle');
+    const resolvedFallbackPatientName =
+      fallbackPatientName?.trim() ||
+      t('patientDetail.appointmentHistory.unknownPatient');
     const fallbackDentist = t(
       'patientDetail.appointmentHistory.unknownDentist'
     );
@@ -175,10 +180,14 @@ export function useTabAppointmentHistory(patientId: string) {
     const mappedEvents: CalendarEvent[] = appointments.map((appointment) => {
       const userId = appointment.dentist?.id ?? appointment.dentistId;
       const user = userMap.get(userId) ?? fallbackUser;
+      const patientFullName = `${appointment.patient?.firstName ?? ''} ${
+        appointment.patient?.lastName ?? ''
+      }`.trim();
+      const patientName = patientFullName || resolvedFallbackPatientName;
 
       return {
         id: appointment.id,
-        title: appointment.notes?.trim() || fallbackTitle,
+        patientName,
         description: appointment.dentist?.user?.name ?? '',
         startDate: appointment.startTime,
         endDate: appointment.endTime,
@@ -193,7 +202,7 @@ export function useTabAppointmentHistory(patientId: string) {
       users: Array.from(userMap.values()),
       events: mappedEvents
     };
-  }, [appointmentsQuery.data, t]);
+  }, [appointmentsQuery.data, fallbackPatientName, t]);
 
   return {
     events,

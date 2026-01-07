@@ -22,6 +22,15 @@ export interface DataTableAction {
   label: string;
   onClick: () => void;
   icon?: Icon;
+  disabled?: boolean;
+  disabledReason?: string;
+}
+
+export interface DataTableBulkAction<TData> {
+  label: string;
+  onClick: (selectedRows: TData[]) => void;
+  icon?: Icon;
+  variant?: 'default' | 'destructive';
 }
 
 export interface DataTablePageProps<TData, TValue> {
@@ -31,6 +40,8 @@ export interface DataTablePageProps<TData, TValue> {
   action?: DataTableAction;
   pageSize?: number;
   emptyMessage?: string;
+  tabFilter?: string;
+  onTabFilterChange?: (value: string) => void;
 }
 
 export interface DataTableState {

@@ -1,24 +1,32 @@
-import { useState } from 'react';
+import { useMemo } from 'react';
 
-export interface PatientTypeData {
-  subject: string;
-  A: number;
+import { dashboard } from '@/api/dashboard';
+
+export interface PopularTreatmentData {
+  title: string;
+  count: number;
   fullMark: number;
 }
 
-const INITIAL_DATA: PatientTypeData[] = [
-  { subject: 'general', A: 120, fullMark: 150 },
-  { subject: 'specialist', A: 98, fullMark: 150 },
-  { subject: 'emergency', A: 86, fullMark: 150 },
-  { subject: 'checkup', A: 99, fullMark: 150 },
-  { subject: 'surgery', A: 85, fullMark: 150 },
-  { subject: 'telehealth', A: 65, fullMark: 150 }
-];
+export function usePopularTreatments() {
+  const query = dashboard.useGetPopularTreatments();
 
-export function usePatientTypeRadar() {
-  const [data] = useState<PatientTypeData[]>(INITIAL_DATA);
+  const data = useMemo<PopularTreatmentData[]>(() => {
+    if (!query.data?.data || query.data.data.length === 0) {
+      return [];
+    }
+    const maxCount = Math.max(...query.data.data.map((item) => item.count), 1);
+    const fullMark = Math.ceil(maxCount * 1.2);
+    return query.data.data.map((item) => ({
+      title: item.title,
+      count: item.count,
+      fullMark
+    }));
+  }, [query.data]);
 
   return {
-    data
+    data,
+    isLoading: query.isLoading,
+    isEmpty: data.length === 0
   };
 }

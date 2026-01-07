@@ -1,11 +1,66 @@
 'use client';
 
-import type * as React from 'react';
+import * as React from 'react';
+import { createContext, useCallback, useContext, useRef, useState } from 'react';
 
 import { Menu as MenuPrimitive } from '@base-ui/react/menu';
 import { CaretRightIcon, CheckIcon } from '@phosphor-icons/react';
+import { motion, AnimatePresence } from 'motion/react';
 
 import { cn } from '@/utils/common';
+
+// ============================================================================
+// Sliding Highlight Context
+// ============================================================================
+
+interface HighlightRect {
+  top: number;
+  left: number;
+  width: number;
+  height: number;
+}
+
+interface MenuHighlightContextValue {
+  highlightRect: HighlightRect | null;
+  setHighlightRect: (rect: HighlightRect | null) => void;
+  containerRef: React.RefObject<HTMLDivElement | null>;
+}
+
+const MenuHighlightContext = createContext<MenuHighlightContextValue | null>(
+  null
+);
+
+function useMenuHighlight() {
+  return useContext(MenuHighlightContext);
+}
+
+function useMenuItemHighlight() {
+  const highlightContext = useMenuHighlight();
+  const itemRef = useRef<HTMLDivElement>(null);
+
+  const onMouseEnter = useCallback(() => {
+    if (!highlightContext || !itemRef.current) return;
+
+    const container = highlightContext.containerRef.current;
+    if (!container) return;
+
+    const itemRect = itemRef.current.getBoundingClientRect();
+    const containerRect = container.getBoundingClientRect();
+
+    highlightContext.setHighlightRect({
+      top: itemRect.top - containerRect.top + container.scrollTop,
+      left: itemRect.left - containerRect.left + container.scrollLeft,
+      width: itemRect.width,
+      height: itemRect.height
+    });
+  }, [highlightContext]);
+
+  return { itemRef, onMouseEnter };
+}
+
+// ============================================================================
+// Menu Components
+// ============================================================================
 
 const Menu = MenuPrimitive.Root;
 
@@ -29,30 +84,74 @@ function MenuPopup({
   alignOffset?: MenuPrimitive.Positioner.Props['alignOffset'];
   side?: MenuPrimitive.Positioner.Props['side'];
 }) {
+  const [highlightRect, setHighlightRect] = useState<HighlightRect | null>(
+    null
+  );
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const contextValue = React.useMemo(
+    () => ({ highlightRect, setHighlightRect, containerRef }),
+    [highlightRect]
+  );
+
   return (
-    <MenuPrimitive.Portal>
-      <MenuPrimitive.Positioner
-        align={align}
-        alignOffset={alignOffset}
-        className="z-50"
-        data-slot="menu-positioner"
-        side={side}
-        sideOffset={sideOffset}
-      >
-        <MenuPrimitive.Popup
-          className={cn(
-            'relative flex not-[class*="w-"]:min-w-40 origin-(--transform-origin) rounded-xl border border-border-default bg-background-overlay text-text-primary shadow-lg outline-none transition-[scale,opacity] focus:outline-none has-data-starting-style:scale-98 has-data-starting-style:opacity-0',
-            className
-          )}
-          data-slot="menu-popup"
-          {...props}
+    <MenuHighlightContext.Provider value={contextValue}>
+      <MenuPrimitive.Portal>
+        <MenuPrimitive.Positioner
+          align={align}
+          alignOffset={alignOffset}
+          className="z-50"
+          data-slot="menu-positioner"
+          side={side}
+          sideOffset={sideOffset}
         >
-          <div className="max-h-(--available-height) w-full overflow-y-auto p-1.5">
-            {children}
-          </div>
-        </MenuPrimitive.Popup>
-      </MenuPrimitive.Positioner>
-    </MenuPrimitive.Portal>
+          <MenuPrimitive.Popup
+            className={cn(
+              'relative flex not-[class*="w-"]:min-w-40 origin-(--transform-origin) rounded-xl border border-border-default bg-background-overlay text-text-primary shadow-lg outline-none transition-[scale,opacity] focus:outline-none has-data-starting-style:scale-98 has-data-starting-style:opacity-0',
+              className
+            )}
+            data-slot="menu-popup"
+            {...props}
+          >
+            <div
+              ref={containerRef}
+              className="relative max-h-(--available-height) w-full overflow-y-auto p-1.5"
+              onMouseLeave={() => setHighlightRect(null)}
+            >
+              <AnimatePresence>
+                {highlightRect && (
+                  <motion.div
+                    key="menu-highlight"
+                    className="pointer-events-none absolute z-0 rounded-lg bg-secondary"
+                    initial={false}
+                    animate={{
+                      x: highlightRect.left,
+                      y: highlightRect.top,
+                      width: highlightRect.width,
+                      height: highlightRect.height,
+                      opacity: 1
+                    }}
+                    exit={{ opacity: 0 }}
+                    transition={{
+                      type: 'spring',
+                      stiffness: 400,
+                      damping: 25,
+                      mass: 1,
+                      opacity: { duration: 0.15 }
+                    }}
+                    style={{
+                      top: 0,
+                      left: 0
+                    }}
+                  />
+                )}
+              </AnimatePresence>
+              {children}
+            </div>
+          </MenuPrimitive.Popup>
+        </MenuPrimitive.Positioner>
+      </MenuPrimitive.Portal>
+    </MenuHighlightContext.Provider>
   );
 }
 
@@ -69,15 +168,19 @@ function MenuItem({
   inset?: boolean;
   variant?: 'default' | 'destructive';
 }) {
+  const { itemRef, onMouseEnter } = useMenuItemHighlight();
+
   return (
     <MenuPrimitive.Item
+      ref={itemRef}
       className={cn(
-        'flex min-h-10 cursor-pointer select-none items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-text-primary outline-none transition-colors duration-200 data-disabled:pointer-events-none data-highlighted:bg-secondary data-highlighted:text-secondary-foreground data-inset:ps-10 data-[variant=destructive]:text-error data-disabled:opacity-50 [&_svg:not([class*="size-"])]:size-5 [&_svg]:pointer-events-none [&_svg]:shrink-0',
+        'relative z-10 flex min-h-10 cursor-pointer select-none items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-text-primary outline-none transition-colors duration-200 data-disabled:pointer-events-none data-highlighted:text-secondary-foreground data-inset:ps-10 data-[variant=destructive]:text-error data-disabled:opacity-50 [&_svg:not([class*="size-"])]:size-5 [&_svg]:pointer-events-none [&_svg]:shrink-0',
         className
       )}
       data-inset={inset}
       data-slot="menu-item"
       data-variant={variant}
+      onMouseEnter={onMouseEnter}
       {...props}
     />
   );
@@ -89,14 +192,18 @@ function MenuCheckboxItem({
   checked,
   ...props
 }: MenuPrimitive.CheckboxItem.Props) {
+  const { itemRef, onMouseEnter } = useMenuItemHighlight();
+
   return (
     <MenuPrimitive.CheckboxItem
+      ref={itemRef}
       checked={checked}
       className={cn(
-        'grid min-h-10 in-data-[side=none]:min-w-[calc(var(--anchor-width)+1.25rem)] cursor-pointer grid-cols-[1.25rem_1fr] items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-text-primary outline-none transition-colors duration-200 data-disabled:pointer-events-none data-highlighted:bg-secondary data-highlighted:text-secondary-foreground data-disabled:opacity-50 [&_svg:not([class*="size-"])]:size-5 [&_svg]:pointer-events-none [&_svg]:shrink-0',
+        'relative z-10 grid min-h-10 in-data-[side=none]:min-w-[calc(var(--anchor-width)+1.25rem)] cursor-pointer grid-cols-[1.25rem_1fr] items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-text-primary outline-none transition-colors duration-200 data-disabled:pointer-events-none data-highlighted:text-secondary-foreground data-disabled:opacity-50 [&_svg:not([class*="size-"])]:size-5 [&_svg]:pointer-events-none [&_svg]:shrink-0',
         className
       )}
       data-slot="menu-checkbox-item"
+      onMouseEnter={onMouseEnter}
       {...props}
     >
       <MenuPrimitive.CheckboxItemIndicator className="col-start-1 flex full-center">
@@ -116,13 +223,17 @@ function MenuRadioItem({
   children,
   ...props
 }: MenuPrimitive.RadioItem.Props) {
+  const { itemRef, onMouseEnter } = useMenuItemHighlight();
+
   return (
     <MenuPrimitive.RadioItem
+      ref={itemRef}
       className={cn(
-        'grid min-h-10 in-data-[side=none]:min-w-[calc(var(--anchor-width)+1.25rem)] cursor-pointer grid-cols-[1.25rem_1fr] items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-text-primary outline-none transition-colors duration-200 data-disabled:pointer-events-none data-highlighted:bg-secondary data-highlighted:text-secondary-foreground data-disabled:opacity-50 [&_svg:not([class*="size-"])]:size-5 [&_svg]:pointer-events-none [&_svg]:shrink-0',
+        'relative z-10 grid min-h-10 in-data-[side=none]:min-w-[calc(var(--anchor-width)+1.25rem)] cursor-pointer grid-cols-[1.25rem_1fr] items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-text-primary outline-none transition-colors duration-200 data-disabled:pointer-events-none data-highlighted:text-secondary-foreground data-disabled:opacity-50 [&_svg:not([class*="size-"])]:size-5 [&_svg]:pointer-events-none [&_svg]:shrink-0',
         className
       )}
       data-slot="menu-radio-item"
+      onMouseEnter={onMouseEnter}
       {...props}
     >
       <MenuPrimitive.RadioItemIndicator className="col-start-1 flex full-center">
@@ -156,7 +267,7 @@ function MenuGroupLabel({
 function MenuSeparator({ className, ...props }: MenuPrimitive.Separator.Props) {
   return (
     <MenuPrimitive.Separator
-      className={cn('-mx-1.5 my-1.5 h-px bg-border-default', className)}
+      className={cn('-mx-1.5 my-1.5 h-px bg-border', className)}
       data-slot="menu-separator"
       {...props}
     />
@@ -188,14 +299,18 @@ function MenuSubTrigger({
 }: MenuPrimitive.SubmenuTrigger.Props & {
   inset?: boolean;
 }) {
+  const { itemRef, onMouseEnter } = useMenuItemHighlight();
+
   return (
     <MenuPrimitive.SubmenuTrigger
+      ref={itemRef}
       className={cn(
-        'flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-text-primary outline-none transition-colors duration-200 data-disabled:pointer-events-none data-highlighted:bg-secondary data-popup-open:bg-secondary data-inset:ps-10 data-highlighted:text-secondary-foreground data-popup-open:text-secondary-foreground data-disabled:opacity-50 [&_svg:not([class*="size-"])]:size-5 [&_svg]:pointer-events-none',
+        'relative z-10 flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-text-primary outline-none transition-colors duration-200 data-disabled:pointer-events-none data-popup-open:bg-secondary data-inset:ps-10 data-highlighted:text-secondary-foreground data-popup-open:text-secondary-foreground data-disabled:opacity-50 [&_svg:not([class*="size-"])]:size-5 [&_svg]:pointer-events-none',
         className
       )}
       data-inset={inset}
       data-slot="menu-sub-trigger"
+      onMouseEnter={onMouseEnter}
       {...props}
     >
       {children}

@@ -18,11 +18,15 @@ import { Route as AuthSignInRouteImport } from './routes/_auth/sign-in'
 import { Route as AuthSelectClinicRouteImport } from './routes/_auth/select-clinic'
 import { Route as AuthCreateClinicRouteImport } from './routes/_auth/create-clinic'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
+import { Route as AppSalesRouteImport } from './routes/_app/sales'
+import { Route as AppReservationsRouteImport } from './routes/_app/reservations'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AppPatientsRouteImport } from './routes/_app/patients'
 import { Route as AppDentistsRouteImport } from './routes/_app/dentists'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
+import { Route as AppBranchesRouteImport } from './routes/_app/branches'
 import { Route as AppAppointmentsRouteImport } from './routes/_app/appointments'
+import { Route as AuthAcceptInvitationInvitationIdRouteImport } from './routes/_auth/accept-invitation.$invitationId'
 import { Route as AppPatientsPatientIdRouteImport } from './routes/_app/patients_.$patientId'
 
 const AuthRoute = AuthRouteImport.update({
@@ -68,6 +72,16 @@ const AppSettingsRoute = AppSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSalesRoute = AppSalesRouteImport.update({
+  id: '/sales',
+  path: '/sales',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppReservationsRoute = AppReservationsRouteImport.update({
+  id: '/reservations',
+  path: '/reservations',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppProfileRoute = AppProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
@@ -88,11 +102,22 @@ const AppDashboardRoute = AppDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AppRoute,
 } as any)
+const AppBranchesRoute = AppBranchesRouteImport.update({
+  id: '/branches',
+  path: '/branches',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppAppointmentsRoute = AppAppointmentsRouteImport.update({
   id: '/appointments',
   path: '/appointments',
   getParentRoute: () => AppRoute,
 } as any)
+const AuthAcceptInvitationInvitationIdRoute =
+  AuthAcceptInvitationInvitationIdRouteImport.update({
+    id: '/accept-invitation/$invitationId',
+    path: '/accept-invitation/$invitationId',
+    getParentRoute: () => AuthRoute,
+  } as any)
 const AppPatientsPatientIdRoute = AppPatientsPatientIdRouteImport.update({
   id: '/patients_/$patientId',
   path: '/patients/$patientId',
@@ -102,10 +127,13 @@ const AppPatientsPatientIdRoute = AppPatientsPatientIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/appointments': typeof AppAppointmentsRoute
+  '/branches': typeof AppBranchesRoute
   '/dashboard': typeof AppDashboardRoute
   '/dentists': typeof AppDentistsRoute
   '/patients': typeof AppPatientsRoute
   '/profile': typeof AppProfileRoute
+  '/reservations': typeof AppReservationsRoute
+  '/sales': typeof AppSalesRoute
   '/settings': typeof AppSettingsRoute
   '/create-clinic': typeof AuthCreateClinicRoute
   '/select-clinic': typeof AuthSelectClinicRoute
@@ -113,14 +141,18 @@ export interface FileRoutesByFullPath {
   '/sign-up': typeof AuthSignUpRoute
   '/verify-email': typeof AuthVerifyEmailRoute
   '/patients/$patientId': typeof AppPatientsPatientIdRoute
+  '/accept-invitation/$invitationId': typeof AuthAcceptInvitationInvitationIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/appointments': typeof AppAppointmentsRoute
+  '/branches': typeof AppBranchesRoute
   '/dashboard': typeof AppDashboardRoute
   '/dentists': typeof AppDentistsRoute
   '/patients': typeof AppPatientsRoute
   '/profile': typeof AppProfileRoute
+  '/reservations': typeof AppReservationsRoute
+  '/sales': typeof AppSalesRoute
   '/settings': typeof AppSettingsRoute
   '/create-clinic': typeof AuthCreateClinicRoute
   '/select-clinic': typeof AuthSelectClinicRoute
@@ -128,6 +160,7 @@ export interface FileRoutesByTo {
   '/sign-up': typeof AuthSignUpRoute
   '/verify-email': typeof AuthVerifyEmailRoute
   '/patients/$patientId': typeof AppPatientsPatientIdRoute
+  '/accept-invitation/$invitationId': typeof AuthAcceptInvitationInvitationIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -135,10 +168,13 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/_auth': typeof AuthRouteWithChildren
   '/_app/appointments': typeof AppAppointmentsRoute
+  '/_app/branches': typeof AppBranchesRoute
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/dentists': typeof AppDentistsRoute
   '/_app/patients': typeof AppPatientsRoute
   '/_app/profile': typeof AppProfileRoute
+  '/_app/reservations': typeof AppReservationsRoute
+  '/_app/sales': typeof AppSalesRoute
   '/_app/settings': typeof AppSettingsRoute
   '/_auth/create-clinic': typeof AuthCreateClinicRoute
   '/_auth/select-clinic': typeof AuthSelectClinicRoute
@@ -146,16 +182,20 @@ export interface FileRoutesById {
   '/_auth/sign-up': typeof AuthSignUpRoute
   '/_auth/verify-email': typeof AuthVerifyEmailRoute
   '/_app/patients_/$patientId': typeof AppPatientsPatientIdRoute
+  '/_auth/accept-invitation/$invitationId': typeof AuthAcceptInvitationInvitationIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/appointments'
+    | '/branches'
     | '/dashboard'
     | '/dentists'
     | '/patients'
     | '/profile'
+    | '/reservations'
+    | '/sales'
     | '/settings'
     | '/create-clinic'
     | '/select-clinic'
@@ -163,14 +203,18 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/verify-email'
     | '/patients/$patientId'
+    | '/accept-invitation/$invitationId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/appointments'
+    | '/branches'
     | '/dashboard'
     | '/dentists'
     | '/patients'
     | '/profile'
+    | '/reservations'
+    | '/sales'
     | '/settings'
     | '/create-clinic'
     | '/select-clinic'
@@ -178,16 +222,20 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/verify-email'
     | '/patients/$patientId'
+    | '/accept-invitation/$invitationId'
   id:
     | '__root__'
     | '/'
     | '/_app'
     | '/_auth'
     | '/_app/appointments'
+    | '/_app/branches'
     | '/_app/dashboard'
     | '/_app/dentists'
     | '/_app/patients'
     | '/_app/profile'
+    | '/_app/reservations'
+    | '/_app/sales'
     | '/_app/settings'
     | '/_auth/create-clinic'
     | '/_auth/select-clinic'
@@ -195,6 +243,7 @@ export interface FileRouteTypes {
     | '/_auth/sign-up'
     | '/_auth/verify-email'
     | '/_app/patients_/$patientId'
+    | '/_auth/accept-invitation/$invitationId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -268,6 +317,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/sales': {
+      id: '/_app/sales'
+      path: '/sales'
+      fullPath: '/sales'
+      preLoaderRoute: typeof AppSalesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/reservations': {
+      id: '/_app/reservations'
+      path: '/reservations'
+      fullPath: '/reservations'
+      preLoaderRoute: typeof AppReservationsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/profile': {
       id: '/_app/profile'
       path: '/profile'
@@ -296,12 +359,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDashboardRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/branches': {
+      id: '/_app/branches'
+      path: '/branches'
+      fullPath: '/branches'
+      preLoaderRoute: typeof AppBranchesRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/appointments': {
       id: '/_app/appointments'
       path: '/appointments'
       fullPath: '/appointments'
       preLoaderRoute: typeof AppAppointmentsRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/_auth/accept-invitation/$invitationId': {
+      id: '/_auth/accept-invitation/$invitationId'
+      path: '/accept-invitation/$invitationId'
+      fullPath: '/accept-invitation/$invitationId'
+      preLoaderRoute: typeof AuthAcceptInvitationInvitationIdRouteImport
+      parentRoute: typeof AuthRoute
     }
     '/_app/patients_/$patientId': {
       id: '/_app/patients_/$patientId'
@@ -315,20 +392,26 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteChildren {
   AppAppointmentsRoute: typeof AppAppointmentsRoute
+  AppBranchesRoute: typeof AppBranchesRoute
   AppDashboardRoute: typeof AppDashboardRoute
   AppDentistsRoute: typeof AppDentistsRoute
   AppPatientsRoute: typeof AppPatientsRoute
   AppProfileRoute: typeof AppProfileRoute
+  AppReservationsRoute: typeof AppReservationsRoute
+  AppSalesRoute: typeof AppSalesRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppPatientsPatientIdRoute: typeof AppPatientsPatientIdRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppAppointmentsRoute: AppAppointmentsRoute,
+  AppBranchesRoute: AppBranchesRoute,
   AppDashboardRoute: AppDashboardRoute,
   AppDentistsRoute: AppDentistsRoute,
   AppPatientsRoute: AppPatientsRoute,
   AppProfileRoute: AppProfileRoute,
+  AppReservationsRoute: AppReservationsRoute,
+  AppSalesRoute: AppSalesRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppPatientsPatientIdRoute: AppPatientsPatientIdRoute,
 }
@@ -341,6 +424,7 @@ interface AuthRouteChildren {
   AuthSignInRoute: typeof AuthSignInRoute
   AuthSignUpRoute: typeof AuthSignUpRoute
   AuthVerifyEmailRoute: typeof AuthVerifyEmailRoute
+  AuthAcceptInvitationInvitationIdRoute: typeof AuthAcceptInvitationInvitationIdRoute
 }
 
 const AuthRouteChildren: AuthRouteChildren = {
@@ -349,6 +433,7 @@ const AuthRouteChildren: AuthRouteChildren = {
   AuthSignInRoute: AuthSignInRoute,
   AuthSignUpRoute: AuthSignUpRoute,
   AuthVerifyEmailRoute: AuthVerifyEmailRoute,
+  AuthAcceptInvitationInvitationIdRoute: AuthAcceptInvitationInvitationIdRoute,
 }
 
 const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)

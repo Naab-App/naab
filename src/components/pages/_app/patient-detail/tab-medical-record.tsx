@@ -1,12 +1,21 @@
+import { CheckSquare, Tooth, Check, Clock } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
+
 import { TeethSchema } from '@/components/common/teeth-schema/teeth-schema';
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle
+} from '@/components/ui/empty';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
+import { formatMonthShort } from '@/utils/common';
 import {
   useTabMedicalRecord,
   type ToothTreatment,
   type TabMedicalRecordHook
 } from '@/hooks/pages/_app/patient-detail/tab-medical-record';
-import { CheckSquare, Tooth, Check, Clock } from '@phosphor-icons/react';
-import { useTranslation } from 'react-i18next';
 
 interface TabMedicalRecordProps {
   patientDetail: PatientDetailHook;
@@ -25,13 +34,6 @@ function TreatmentCard(props: { props: TreatmentCardProps }) {
   const { t, i18n } = useTranslation();
   const treatment = props.props.treatment;
   const isDone = treatment.status === 'done';
-  const isRTL = i18n.dir() === 'rtl';
-
-  const formatMonth = (date: Date): string => {
-    return date
-      .toLocaleString(isRTL ? 'ar-SA' : 'en-US', { month: 'short' })
-      .toUpperCase();
-  };
 
   const formatDay = (date: Date): string => {
     return date.getDate().toString().padStart(2, '0');
@@ -42,7 +44,7 @@ function TreatmentCard(props: { props: TreatmentCardProps }) {
       <div className="flex items-start gap-6">
         <div className="flex flex-col items-center">
           <span className="text-[10px] font-medium text-text-secondary">
-            {formatMonth(treatment.date)}
+            {formatMonthShort(i18n.language, treatment.date).toUpperCase()}
           </span>
           <span className="text-2xl font-bold text-text-primary">
             {formatDay(treatment.date)}
@@ -166,14 +168,19 @@ export function TabMedicalRecord(_props: TabMedicalRecordComponentProps) {
             ))}
           </div>
         ) : (
-          <div className="flex h-full flex-col items-center justify-center gap-3 text-text-secondary">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-background-base">
-              <Tooth weight="duotone" className="h-8 w-8 text-text-secondary" />
-            </div>
-            <p className="text-sm">
-              {t('patientDetail.medicalRecord.noTreatments')}
-            </p>
-          </div>
+          <Empty className="border-0 h-full">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <Tooth weight="duotone" className="size-5" />
+              </EmptyMedia>
+              <EmptyTitle>
+                {t('patientDetail.medicalRecord.noTreatments')}
+              </EmptyTitle>
+              <EmptyDescription>
+                {t('patientDetail.medicalRecord.selectTooth')}
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
         )}
       </div>
     </div>

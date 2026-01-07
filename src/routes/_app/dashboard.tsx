@@ -1,15 +1,14 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { z } from 'zod';
 
+import { patientsListQueryOptions } from '@/api/patients';
 import { DashboardPage } from '@/pages/_app/dashboard';
-
-const dashboardSearchSchema = z.object({
-  subscription: z.enum(['cancelled', 'success']).optional()
-});
-
-export type DashboardSearch = z.infer<typeof dashboardSearchSchema>;
+import { dashboardSearchSchema } from '@/schemas/routes/_app/dashboard';
 
 export const Route = createFileRoute('/_app/dashboard')({
+  beforeLoad: async (options) => {
+    const { context } = options;
+    await context.queryClient.ensureQueryData(patientsListQueryOptions());
+  },
   component: DashboardPage,
   validateSearch: dashboardSearchSchema
 });

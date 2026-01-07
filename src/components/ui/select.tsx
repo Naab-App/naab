@@ -36,7 +36,7 @@ function SelectTrigger({
       data-slot="select-trigger"
       data-size={size}
       className={cn(
-        'h-10 flex items-center justify-between direction-rtl px-3 gap-x-3 rounded-lg outline-none focus-visible:ring-0.4 cursor-pointer transition-all border border-transparent duration-300 bg-background-base hover:bg-background-surface active:bg-background-elevated focus-visible:bg-background-surface border-border-default',
+        'h-10 flex items-center justify-between direction-rtl px-3 gap-x-3 rounded-lg outline-none focus-visible:ring-0.4 cursor-pointer transition-all border border-transparent duration-200 bg-background-base border-border-default',
         className
       )}
       {...props}

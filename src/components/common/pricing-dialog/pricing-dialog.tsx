@@ -1,11 +1,9 @@
-import { ClockIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { PricingCard } from './pricing-card';
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog';
@@ -25,9 +23,7 @@ export function PricingDialog(props: PricingDialogProps) {
     isUpgrading,
     selectedPlanId,
     currentPlanId,
-    isTrialing,
-    trialDaysRemaining,
-    isLoading
+    isTrialing
   } = props.pricingDialog;
 
   const handleOpenChange = (openState: boolean) => {
@@ -35,10 +31,6 @@ export function PricingDialog(props: PricingDialogProps) {
       setOpen(openState);
     }
   };
-
-  const currentPlanName = currentPlanId
-    ? currentPlanId.charAt(0).toUpperCase() + currentPlanId.slice(1)
-    : null;
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>

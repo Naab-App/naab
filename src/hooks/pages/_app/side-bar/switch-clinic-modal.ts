@@ -1,12 +1,15 @@
 import { useState } from 'react';
 
 import { clinics } from '@/api/clinics';
+import { useSwitchClinicModalStore } from '@/stores/switch-clinic-modal';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 export type SwitchClinicModalHook = ReturnType<typeof useSwitchClinicModal>;
 
 export function useSwitchClinicModal() {
-  const [isOpen, setIsOpen] = useState(false);
+  const isOpen = useSwitchClinicModalStore((state) => state.isOpen);
+  const storeOpen = useSwitchClinicModalStore((state) => state.open);
+  const storeClose = useSwitchClinicModalStore((state) => state.close);
   const [selectedClinicId, setSelectedClinicId] = useState<string | null>(null);
 
   const getClinics = clinics.useGetClinics();
@@ -17,11 +20,11 @@ export function useSwitchClinicModal() {
 
   const openModal = () => {
     setSelectedClinicId(activeClinicId);
-    setIsOpen(true);
+    storeOpen();
   };
 
   const closeModal = () => {
-    setIsOpen(false);
+    storeClose();
     setSelectedClinicId(null);
   };
 

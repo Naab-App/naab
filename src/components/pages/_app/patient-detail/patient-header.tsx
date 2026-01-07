@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 import {
   DotsThreeVerticalIcon,
   NoteIcon,
@@ -7,11 +9,19 @@ import {
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 
+import { DeletePatientDialog } from './delete-patient-dialog';
 import { EditNotesDialog } from './edit-notes-dialog';
+import { EditPatientDialog } from './edit-patient-dialog';
+import { AddTreatmentPlanDialog } from './treatment-plans';
+import { AvatarUpload } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from '@/components/ui/menu';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
+import { useAddTreatmentPlanDialog } from '@/hooks/pages/_app/patient-detail/add-treatment-plan-dialog';
+import { usePatientAvatarUpload } from '@/hooks/pages/_app/patient-detail/avatar-upload';
+import { useEditPatientDialog } from '@/hooks/pages/_app/patient-detail/edit-patient-dialog';
 import { useCreateAppointmentDialogStore } from '@/stores/create-appointment-dialog';
+import { handleApiError } from '@/utils/common/handle-api-error';
 
 interface PatientHeaderProps {
   patientDetail: PatientDetailHook;
@@ -28,6 +38,21 @@ export function PatientHeader(props: PatientHeaderComponentProps) {
   const openCreateAppointmentDialog = useCreateAppointmentDialogStore(
     (state) => state.open
   );
+  const [isDeletePatientOpen, setIsDeletePatientOpen] = useState(false);
+  const avatarUpload = usePatientAvatarUpload({
+    patientId: headerProps.patientDetail.patientId
+  });
+  const addTreatmentPlanDialog = useAddTreatmentPlanDialog({
+    patientId: headerProps.patientDetail.patientId,
+    dentistId: patient?.primaryDentistId ?? ''
+  });
+  const editPatientDialog = useEditPatientDialog({
+    patientId: headerProps.patientDetail.patientId,
+    patientName: patient?.name ?? '',
+    patientPhone: patient?.phone ?? null,
+    patientGender: patient?.gender ?? null,
+    patientDateOfBirth: patient?.dateOfBirth ?? null
+  });
 
   if (!patient) {
     return null;
@@ -43,22 +68,28 @@ export function PatientHeader(props: PatientHeaderComponentProps) {
     organizationId: patient.organizationId
   };
 
+  const openDeletePatientDialog = () => setIsDeletePatientOpen(true);
+  const closeDeletePatientDialog = () => setIsDeletePatientOpen(false);
+
   return (
     <div className="flex items-center justify-between px-6 py-6 border-b border-border-default">
       <div className="flex items-center gap-4">
-        <div className="size-18 rounded-full bg-primary/10 flex items-center justify-center overflow-hidden">
-          {patient.avatar ? (
-            <img
-              src={patient.avatar}
-              alt={patient.name}
-              className="size-full object-cover"
-            />
-          ) : (
-            <span className="text-2xl font-semibold text-primary">
-              {patient.name.charAt(0)}
-            </span>
-          )}
-        </div>
+        <AvatarUpload
+          name={patient.name}
+          imageUrl={patient.avatar}
+          avatarClassName="size-18"
+          initialsClassName="text-2xl font-semibold text-primary"
+          actionLabel={t('patientDetail.avatar.changePhoto')}
+          accept={avatarUpload.accept}
+          disabled={!avatarUpload.isStorageEnabled}
+          disabledReason={avatarUpload.disabledReason}
+          isUploading={avatarUpload.isUploading}
+          onValidate={avatarUpload.validateFile}
+          onUpload={avatarUpload.uploadAvatar}
+          onError={(error) =>
+            handleApiError(error, t('patientDetail.avatar.uploadFailed'))
+          }
+        />
         <div className="flex flex-col gap-1 items-start">
           <h1 className="text-xl font-semibold text-text-primary">
             {patient.name}
@@ -106,7 +137,7 @@ export function PatientHeader(props: PatientHeaderComponentProps) {
       </div>
       <div className="flex items-center gap-2">
         <Button
-          variant="outline"
+          variant="primary"
           onClick={() =>
             openCreateAppointmentDialog({
               patientId: patientPayload.id,
@@ -116,18 +147,29 @@ export function PatientHeader(props: PatientHeaderComponentProps) {
         >
           {t('patientDetail.createAppointment')}
         </Button>
-        {/* <Button variant="outline">
+        <Button
+          variant="outline"
+          onClick={() => addTreatmentPlanDialog.openDialog()}
+        >
           {t('patientDetail.createTreatmentPlan')}
-        </Button> */}
+        </Button>
         <Menu>
           <MenuTrigger render={<Button variant="outline" size="equal" />}>
             <DotsThreeVerticalIcon className="size-5" />
           </MenuTrigger>
           <MenuPopup align="end" className="w-48">
             <MenuItem
+              className="cursor-pointer"
+              onClick={editPatientDialog.openDialog}
+            >
+              <PencilSimpleIcon className="size-4" />
+              {t('patientDetail.edit')}
+            </MenuItem>
+            <MenuItem
               className="cursor-pointer text-error"
               variant="destructive"
-              onClick={headerProps.patientDetail.deletePatient}
+              disabled={headerProps.patientDetail.isDeletingPatient}
+              onClick={openDeletePatientDialog}
             >
               <TrashIcon className="size-4" />
               {t('patientDetail.delete')}
@@ -135,14 +177,31 @@ export function PatientHeader(props: PatientHeaderComponentProps) {
           </MenuPopup>
         </Menu>
       </div>
-      <EditNotesDialog
-        props={{
-          isOpen: headerProps.patientDetail.isEditNotesOpen,
-          onClose: headerProps.patientDetail.closeEditNotesDialog,
-          patientId: headerProps.patientDetail.patientId,
-          currentNotes: patient.notes ?? ''
-        }}
-      />
+      <div className="absolute">
+        <DeletePatientDialog
+          props={{
+            isOpen: isDeletePatientOpen,
+            onClose: closeDeletePatientDialog,
+            onConfirm: headerProps.patientDetail.deletePatient,
+            patientName: patient.name,
+            isDeleting: headerProps.patientDetail.isDeletingPatient
+          }}
+        />
+        <EditNotesDialog
+          props={{
+            isOpen: headerProps.patientDetail.isEditNotesOpen,
+            onClose: headerProps.patientDetail.closeEditNotesDialog,
+            patientId: headerProps.patientDetail.patientId,
+            currentNotes: patient.notes ?? ''
+          }}
+        />
+        <EditPatientDialog
+          props={{
+            editPatientDialog
+          }}
+        />
+        <AddTreatmentPlanDialog dialog={addTreatmentPlanDialog} />
+      </div>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
+import { formatDate, formatDateTime } from '@/utils/common';
 
 type BadgeVariant =
   | 'default'
@@ -25,29 +26,6 @@ export type TabPatientInformationHook = ReturnType<
 
 interface TabPatientInformationOptions {
   patientDetail: PatientDetailHook;
-}
-
-function formatDateSafe(locale: string, value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return value;
-  }
-  return new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: 'short',
-    day: '2-digit'
-  }).format(date);
-}
-
-function formatDateTimeSafe(locale: string, value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return value;
-  }
-  return new Intl.DateTimeFormat(locale, {
-    dateStyle: 'medium',
-    timeStyle: 'short'
-  }).format(date);
 }
 
 export function useTabPatientInformation(
@@ -77,7 +55,7 @@ export function useTabPatientInformation(
       return { value: notAvailable, isPlaceholder: true };
     }
     return {
-      value: formatDateSafe(i18n.language, value),
+      value: formatDate(i18n.language, value),
       isPlaceholder: false
     };
   };
@@ -87,45 +65,27 @@ export function useTabPatientInformation(
       return { value: notAvailable, isPlaceholder: true };
     }
     return {
-      value: formatDateTimeSafe(i18n.language, value),
+      value: formatDateTime(i18n.language, value),
       isPlaceholder: false
     };
   };
 
-  const getGenderLabel = (value: string | null | undefined) => {
-    if (!value) {
-      return t('patientDetail.patientInformation.gender.unknown');
-    }
-    return t(`patientDetail.patientInformation.gender.${value}`);
+  const genderLabels = {
+    male: t('patientDetail.patientInformation.gender.male'),
+    female: t('patientDetail.patientInformation.gender.female'),
+    other: t('patientDetail.patientInformation.gender.other'),
+    unknown: t('patientDetail.patientInformation.gender.unknown')
   };
 
-  const getGenderBadgeVariant = (
-    value: string | null | undefined
-  ): BadgeVariant => {
-    if (value === 'male') {
-      return 'default';
+  const getGenderLabel = (value: string | null | undefined) => {
+    if (value === 'male' || value === 'female' || value === 'other') {
+      return genderLabels[value];
     }
-    if (value === 'female') {
-      return 'secondary';
-    }
-    if (value === 'other') {
-      return 'outline';
-    }
-    return 'outline';
+    return genderLabels.unknown;
   };
 
   const personalItems: TabPatientInformationItem[] = patient
     ? [
-        {
-          label: t('patientDetail.patientInformation.fields.firstName'),
-          value: getTextValue(patient.firstName).value,
-          isPlaceholder: getTextValue(patient.firstName).isPlaceholder
-        },
-        {
-          label: t('patientDetail.patientInformation.fields.lastName'),
-          value: getTextValue(patient.lastName).value,
-          isPlaceholder: getTextValue(patient.lastName).isPlaceholder
-        },
         {
           label: t('patientDetail.patientInformation.fields.fullName'),
           value: getTextValue(patient.name).value,
@@ -239,6 +199,9 @@ export function useTabPatientInformation(
       system: {
         title: t('patientDetail.patientInformation.sections.system'),
         items: systemItems
+      },
+      attachments: {
+        title: t('patientDetail.attachments.title' as never)
       }
     }
   };

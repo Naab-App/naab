@@ -6,20 +6,24 @@ type TableProps = React.ComponentProps<'table'> & {
   containerClassName?: string;
 };
 
-function Table({ className, containerClassName, ...props }: TableProps) {
-  return (
-    <div
-      data-slot="table-container"
-      className={cn('relative w-full overflow-x-auto', containerClassName)}
-    >
-      <table
-        data-slot="table"
-        className={cn('w-full caption-bottom text-sm', className)}
-        {...props}
-      />
-    </div>
-  );
-}
+const Table = React.forwardRef<HTMLDivElement, TableProps>(
+  ({ className, containerClassName, ...props }, ref) => {
+    return (
+      <div
+        ref={ref}
+        data-slot="table-container"
+        className={cn('relative w-full overflow-x-auto', containerClassName)}
+      >
+        <table
+          data-slot="table"
+          className={cn('w-full caption-bottom text-sm', className)}
+          {...props}
+        />
+      </div>
+    );
+  }
+);
+Table.displayName = 'Table';
 
 function TableHeader({ className, ...props }: React.ComponentProps<'thead'>) {
   return (
@@ -59,7 +63,9 @@ function TableRow({ className, ...props }: React.ComponentProps<'tr'>) {
     <tr
       data-slot="table-row"
       className={cn(
-        'hover:bg-secondary/50 data-[state=selected]:bg-muted border-b transition-colors',
+        'border-b transition-all duration-150 ease-out',
+        'hover:bg-accent/50 hover:shadow-[inset_3px_0_0_0_var(--accent-primary)]',
+        'data-[state=selected]:bg-accent/30 data-[state=selected]:shadow-[inset_3px_0_0_0_var(--accent-primary)]',
         className
       )}
       {...props}

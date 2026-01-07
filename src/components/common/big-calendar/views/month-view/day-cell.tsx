@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 
 import type { CalendarCell, CalendarEvent } from '@/@types/common/big-calendar';
 import { isToday } from 'date-fns';
+import { useTranslation } from 'react-i18next';
 
 import { useCalendarContext } from '../../calendar-context';
 import { EventBullet } from '../../shared/event-bullet';
@@ -14,9 +15,10 @@ interface DayCellProps {
   events: CalendarEvent[];
 }
 
-const MAX_VISIBLE_EVENTS = 3;
+const MAX_VISIBLE_EVENTS = 1;
 
 export function DayCell(props: DayCellProps) {
+  const { t } = useTranslation();
   const calendar = useCalendarContext();
 
   const { day, currentMonth, date } = props.cell;
@@ -32,6 +34,8 @@ export function DayCell(props: DayCellProps) {
     calendar.setRangeDays(1);
     calendar.setView('range');
   };
+
+  const hiddenEventsCount = Math.max(0, cellEvents.length - MAX_VISIBLE_EVENTS);
 
   return (
     <div
@@ -57,7 +61,7 @@ export function DayCell(props: DayCellProps) {
           !currentMonth && 'opacity-50'
         )}
       >
-        {[0, 1, 2].map((position) => {
+        {Array.from({ length: MAX_VISIBLE_EVENTS }).map((_, position) => {
           const event = cellEvents.find((e) => e.position === position);
           const eventKey = event
             ? `event-${event.id}-${position}`
@@ -74,21 +78,22 @@ export function DayCell(props: DayCellProps) {
           );
         })}
       </div>
-      {cellEvents.length > MAX_VISIBLE_EVENTS && (
-        <p
+      {hiddenEventsCount > 0 && (
+        <button
+          type="button"
+          onClick={handleClick}
           className={cn(
-            'h-4.5 px-1.5 text-xs font-semibold text-muted-foreground',
+            'h-4.5 w-full px-1.5 text-start text-xs font-semibold text-muted-foreground rounded hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
             !currentMonth && 'opacity-50'
           )}
         >
           <span className="sm:hidden">
-            +{cellEvents.length - MAX_VISIBLE_EVENTS}
+            +{hiddenEventsCount}
           </span>
           <span className="hidden sm:inline">
-            {' '}
-            {cellEvents.length - MAX_VISIBLE_EVENTS} more...
+            {t('bigCalendar.monthView.more', { count: hiddenEventsCount })}
           </span>
-        </p>
+        </button>
       )}
     </div>
   );

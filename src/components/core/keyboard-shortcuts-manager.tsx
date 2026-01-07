@@ -1,9 +1,12 @@
 import { useEffect } from 'react';
 
+import { useDialogSubmitStore } from '@/stores/dialog-submit';
+import { useHealthCheckStore } from '@/stores/health-check';
 import {
   type KeyboardShortcut,
   useKeyboardShortcutsStore
 } from '@/stores/keyboard-shortcuts';
+import { useOpenDialogsStore } from '@/stores/open-dialogs';
 
 const EDITABLE_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
 
@@ -42,14 +45,51 @@ export function KeyboardShortcutsManager() {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing) return;
 
-      const { shortcuts } = useKeyboardShortcutsStore.getState();
-      const shortcutList = Object.values(shortcuts);
-      if (!shortcutList.length) return;
+      // Disable all shortcuts when backend is down (health check modal is open)
+      const isBackendDown = useHealthCheckStore.getState().isBackendDown;
+      if (isBackendDown) {
+        return;
+      }
 
       const target =
         (event.target as HTMLElement | null) ??
         (document.activeElement as HTMLElement | null);
       const isEditable = isEditableElement(target);
+
+      if (
+        normalizeKey(event.key) === 'enter' &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey &&
+        !event.shiftKey
+      ) {
+        if (!isEditable) {
+          const store = useDialogSubmitStore.getState();
+          const topHandler = store.getTopHandler();
+
+          // Set enter pressed state for visual feedback
+          if (topHandler && !topHandler.isDisabled?.()) {
+            store.setEnterPressed(true);
+          }
+
+          const triggered = store.triggerTopSubmit();
+          if (triggered) {
+            event.preventDefault();
+            event.stopPropagation();
+            return;
+          }
+        }
+      }
+
+      // Skip shortcut handling if a dialog is open
+      const hasOpenDialogs = useOpenDialogsStore.getState().hasOpenDialogs();
+      if (hasOpenDialogs) {
+        return;
+      }
+
+      const { shortcuts } = useKeyboardShortcutsStore.getState();
+      const shortcutList = Object.values(shortcuts);
+      if (!shortcutList.length) return;
 
       for (const shortcut of shortcutList) {
         if (shortcut.enabled === false) continue;
@@ -69,10 +109,18 @@ export function KeyboardShortcutsManager() {
       }
     };
 
+    const handleKeyUp = (event: KeyboardEvent) => {
+      if (normalizeKey(event.key) === 'enter') {
+        useDialogSubmitStore.getState().setEnterPressed(false);
+      }
+    };
+
     document.addEventListener('keydown', handleKeyDown, { capture: true });
+    document.addEventListener('keyup', handleKeyUp, { capture: true });
 
     return () => {
       document.removeEventListener('keydown', handleKeyDown, { capture: true });
+      document.removeEventListener('keyup', handleKeyUp, { capture: true });
     };
   }, []);
 

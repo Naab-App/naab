@@ -1,23 +1,21 @@
-import { i18n } from '@/integrations/i18n';
 import z from 'zod';
 
-export const formSchema = z.object({
-  name: z
-    .string({ message: i18n.t('dentists.addDentistDialog.validation.nameRequired') })
-    .min(1, {
-      message: i18n.t('dentists.addDentistDialog.validation.nameRequired')
-    })
-    .min(3, { message: i18n.t('dentists.addDentistDialog.validation.nameMin') })
-    .max(100, { message: i18n.t('dentists.addDentistDialog.validation.nameMax') }),
-  phone: z
-    .string()
-    .optional()
-    .refine(
-      (value) => !value || /^\+?[1-9]\d{1,14}$/.test(value),
-      {
-        message: i18n.t('dentists.addDentistDialog.validation.phoneInvalid')
-      }
-    )
-});
+import type { TFunction } from 'i18next';
 
-export type AddDentistDialogFormSchema = z.infer<typeof formSchema>;
+export function createInviteDentistFormSchema(t: TFunction) {
+  return z.object({
+    email: z
+      .string({ message: t('dentists.addDentistDialog.validation.emailRequired') })
+      .min(1, {
+        message: t('dentists.addDentistDialog.validation.emailRequired')
+      })
+      .email({ message: t('dentists.addDentistDialog.validation.emailInvalid') })
+      .max(255, { message: t('dentists.addDentistDialog.validation.emailMax') })
+  });
+}
+
+export type InviteDentistDialogFormSchema = z.infer<ReturnType<typeof createInviteDentistFormSchema>>;
+
+// Keep old exports for backwards compatibility during migration
+export const createAddDentistFormSchema = createInviteDentistFormSchema;
+export type AddDentistDialogFormSchema = InviteDentistDialogFormSchema;

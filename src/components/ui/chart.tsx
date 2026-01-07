@@ -69,7 +69,8 @@ export function ChartTooltipContent(props: ChartTooltipContentProps) {
       )}
       <div className="flex flex-col gap-1">
         {payload.map((item) => {
-          const key = (item.dataKey ?? '') as string;
+          // For pie charts, use item.name (from nameKey); for others, use dataKey
+          const key = (item.name ?? item.dataKey ?? '') as string;
           const meta = config ? config[key] : undefined;
           const itemLabel = meta ? meta.label : key;
           const value =

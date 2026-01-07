@@ -4,8 +4,10 @@ import type { CSSProperties } from 'react';
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import { useDraggable } from '@dnd-kit/core';
 
+import { useCalendarContext } from '../calendar-context';
 import { MonthEventBadge } from '../shared/month-event-badge';
 import { cn } from '@/utils/common';
+import { PIXELS_PER_HOUR } from '@/utils/common/big-calendar';
 
 interface DraggableEventBadgeProps {
   event: CalendarEvent;
@@ -14,16 +16,14 @@ interface DraggableEventBadgeProps {
   resizeDeltaMinutes?: number;
 }
 
-const PIXELS_PER_HOUR = 96;
-
 export function DraggableEventBadge(props: DraggableEventBadgeProps) {
   const nodeRef = useRef<HTMLDivElement>(null);
+  const calendar = useCalendarContext();
 
   const {
     attributes: moveAttributes,
     listeners: moveListeners,
-    setNodeRef: setMoveNodeRef,
-    isDragging: isMoving
+    setNodeRef: setMoveNodeRef
   } = useDraggable({
     id: `event-move-${props.event.id}`,
     data: {
@@ -46,6 +46,7 @@ export function DraggableEventBadge(props: DraggableEventBadgeProps) {
     }
   });
 
+  const isMoving = calendar.activeEventId === props.event.id;
   const isBeingResized = props.isResizing || isResizeDragging;
   const resizeHeightDelta = isBeingResized
     ? ((props.resizeDeltaMinutes ?? 0) / 60) * PIXELS_PER_HOUR

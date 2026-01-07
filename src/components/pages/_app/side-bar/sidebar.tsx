@@ -20,7 +20,6 @@ export function Sidebar() {
         <SideBarHeader sidebar={sideBar} />
         <GlobalSearch sidebar={sideBar} />
         <NavigationLinks sidebar={sideBar} />
-        {/* <NextAppointment sidebar={sideBar} /> */}
         <UpgradeReminder sidebar={sideBar} />
       </div>
       <ClinicSwitcher sidebar={sideBar} />

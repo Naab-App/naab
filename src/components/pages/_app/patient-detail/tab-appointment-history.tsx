@@ -16,11 +16,17 @@ export function TabAppointmentHistory(
   props: TabAppointmentHistoryComponentProps
 ) {
   const { patientDetail } = props.props;
-  const tabAppointmentHistory = useTabAppointmentHistory(patientDetail.patientId);
+  const patient = patientDetail.patient;
+  const patientName = patient
+    ? `${patient.firstName} ${patient.lastName}`.trim()
+    : undefined;
+  const tabAppointmentHistory = useTabAppointmentHistory(
+    patientDetail.patientId,
+    patientName
+  );
   const openCreateAppointmentDialog = useCreateAppointmentDialogStore(
     (state) => state.open
   );
-  const patient = patientDetail.patient;
 
   const patientPayload = patient
     ? {
@@ -54,7 +60,6 @@ export function TabAppointmentHistory(
               id: String(event.id),
               patientId: event.patientId,
               dentistId: event.dentistId,
-              title: event.title,
               startTime: event.startDate,
               endTime: event.endDate
             },

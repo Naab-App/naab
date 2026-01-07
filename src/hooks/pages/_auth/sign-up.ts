@@ -1,15 +1,16 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import { authKeys } from '@/api/auth';
 import { authClient } from '@/lib/auth-client';
 import {
   type SignUpFormSchema,
-  formSchema
+  createSignUpFormSchema
 } from '@/schemas/pages/_auth/sign-up';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/sign-up';
 import { handleApiError } from '@/utils/common/handle-api-error';
@@ -21,9 +22,12 @@ import {
 export type SignUpHook = ReturnType<typeof useSignUp>;
 
 export function useSignUp() {
+  const { t } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
   const [isLoading, setIsLoading] = useState(false);
+
+  const formSchema = useMemo(() => createSignUpFormSchema(t), [t]);
 
   const form = useForm<SignUpFormSchema>({
     defaultValues: FORM_DEFAULT_VALUES,

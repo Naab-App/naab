@@ -20,7 +20,7 @@ export function OtpInput(props: OtpInputProps) {
       control={verifyEmail.form.control}
       name="code"
       render={({ field }) => (
-        <FormItem className="flex w-full flex-col items-center gap-y-4 rounded-3xl border border-border-subtle bg-background-surface px-6 py-8 shadow-sm">
+        <FormItem className="flex w-full flex-col items-center gap-y-3">
           <FormControl>
             <InputOTP
               ref={(element) => {
@@ -40,13 +40,13 @@ export function OtpInput(props: OtpInputProps) {
               containerClassName="flex w-full justify-center"
               className="text-text-primary"
             >
-              <InputOTPGroup className="flex gap-x-3">
+              <InputOTPGroup className="flex gap-x-4">
                 {Array.from({ length: verifyEmail.otpLength }).map(
                   (_, index) => (
                     <InputOTPSlot
                       key={index}
                       index={index}
-                      className="flex h-14 w-14 items-center justify-center rounded-2xl border border-border-default bg-background-base text-2xl font-semibold text-text-primary shadow-xs transition-all duration-150 data-[active=true]:border-border-dark data-[active=true]:bg-background-surface data-[active=true]:shadow-[0_0_0_4px_rgba(10,10,10,0.05)]"
+                      className="flex h-14 w-14 items-center justify-center rounded-2xl border border-border-default bg-background-surface text-2xl font-semibold text-text-primary shadow-xs transition-all duration-150 data-[active=true]:border-border-dark data-[active=true]:bg-background-base data-[active=true]:shadow-[0_0_0_4px_rgba(10,10,10,0.05)]"
                     />
                   )
                 )}

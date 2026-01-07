@@ -1,0 +1,17 @@
+{
+  "folders": [
+	{
+		"path": "../../PalStitch/palstitch-manager-fe"
+	},
+	{
+		"path": "../../PalStitch/palstitch-manager-be"
+	},
+	{
+		"path": "../dms-be"
+	},
+	{
+		"path": "."
+	}
+],
+  "settings": {}
+}

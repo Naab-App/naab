@@ -1,27 +1,30 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
+import { clinics } from '@/api/clinics';
 import {
-  type AddDentistDialogFormSchema,
-  formSchema
+  type InviteDentistDialogFormSchema,
+  createInviteDentistFormSchema
 } from '@/schemas/pages/_app/dentists/add-dentist-dialog';
 import { handleApiError } from '@/utils/common/handle-api-error';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
-
-interface UseAddDentistDialogParams {
-  onCreate?: (values: AddDentistDialogFormSchema) => Promise<void> | void;
-}
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 
 export type UseAddDentistDialogHook = ReturnType<typeof useAddDentistDialog>;
 
-export function useAddDentistDialog(params: UseAddDentistDialogParams = {}) {
+export function useAddDentistDialog() {
+  const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const form = useForm<AddDentistDialogFormSchema>({
+  const { data: activeClinic } = clinics.useGetActiveClinic();
+  const inviteMutation = clinics.useInviteClinicMember();
+
+  const formSchema = useMemo(() => createInviteDentistFormSchema(t), [t]);
+
+  const form = useForm<InviteDentistDialogFormSchema>({
     defaultValues: {
-      name: '',
-      phone: ''
+      email: ''
     },
     resolver: zodResolver(formSchema),
     mode: 'onSubmit',
@@ -32,20 +35,27 @@ export function useAddDentistDialog(params: UseAddDentistDialogParams = {}) {
 
   const closeDialog = () => {
     setIsOpen(false);
-    form.reset();
+    setTimeout(() => form.reset(), 300);
   };
 
   const onSubmit = form.handleSubmit(async (values) => {
-    setIsSubmitting(true);
+    if (!activeClinic?.id) {
+      toast.error(t('errors.noOrganizationSelected'));
+      return;
+    }
 
     try {
-      await params.onCreate?.(values);
+      await inviteMutation.mutateAsync({
+        email: values.email,
+        role: 'member',
+        organizationId: activeClinic.id,
+        teamId: activeClinic.id
+      });
+      toast.success(t('dentists.addDentistDialog.invitationSent'));
       setIsOpen(false);
-      form.reset();
+      setTimeout(() => form.reset(), 300);
     } catch (error) {
       handleApiError(error);
-    } finally {
-      setIsSubmitting(false);
     }
   });
 
@@ -55,6 +65,6 @@ export function useAddDentistDialog(params: UseAddDentistDialogParams = {}) {
     closeDialog,
     form,
     onSubmit,
-    isSubmitting
+    isSubmitting: inviteMutation.isPending
   };
 }

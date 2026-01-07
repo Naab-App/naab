@@ -1,13 +1,8 @@
-import { TrendingUp } from 'lucide-react';
+import { lazy, Suspense } from 'react';
+
+import { TrendUpIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import {
-  Label,
-  type LabelProps,
-  PolarRadiusAxis,
-  RadialBar,
-  RadialBarChart,
-  ResponsiveContainer
-} from 'recharts';
+import { useInView } from 'react-intersection-observer';
 
 import {
   Card,
@@ -16,32 +11,23 @@ import {
   CardHeader,
   CardTitle
 } from '@/components/ui/card';
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent
-} from '@/components/ui/chart';
-import {
-  CUSTOMER_BREAKDOWN_META,
-  CUSTOMER_BREAKDOWN_ORDER
-} from '@/constants/pages/_app/dashboard';
-import {
-  type CustomerBreakdownHook,
-  useCustomerBreakdown
-} from '@/hooks/pages/_app/dashboard/customer-breakdown';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useCustomerBreakdown } from '@/hooks/pages/_app/dashboard/customer-breakdown';
 
-type CustomerBreakdownChartProps = {
-  customerBreakdown: CustomerBreakdownHook;
-};
+const CustomerBreakdownChart = lazy(() => import('./radial-chart-content'));
 
-type CustomerBreakdownChartComponentProps = {
-  props: CustomerBreakdownChartProps;
-};
+function ChartSkeleton() {
+  return (
+    <div className="mx-auto aspect-square w-full max-w-[260px] min-h-[220px] flex items-center justify-center">
+      <Skeleton className="h-52 w-52 rounded-full" />
+    </div>
+  );
+}
 
 export function CustomerBreakdownSection() {
   const { t } = useTranslation();
   const customerBreakdown = useCustomerBreakdown();
-  const chartProps = { customerBreakdown };
+  const { ref, inView } = useInView({ triggerOnce: true, threshold: 0.1 });
 
   return (
     <Card className="p-5">
@@ -75,89 +61,28 @@ export function CustomerBreakdownSection() {
             </div>
           ))}
         </div>
-        <div className="flex w-full items-center justify-center">
-          <CustomerBreakdownChart props={chartProps} />
+        <div ref={ref} className="flex w-full items-center justify-center">
+          {inView ? (
+            <Suspense fallback={<ChartSkeleton />}>
+              <CustomerBreakdownChart
+                chartData={customerBreakdown.chartData}
+                chartConfig={customerBreakdown.chartConfig}
+                totalFormatted={customerBreakdown.totalFormatted}
+                totalLabel={t('dashboard.customerBreakdown.totalLabel')}
+              />
+            </Suspense>
+          ) : (
+            <ChartSkeleton />
+          )}
         </div>
       </CardContent>
       <CardFooter className="flex flex-col items-start gap-1 text-[13px] text-text-tertiary">
         <div className="flex items-center gap-1 text-text-primary text-sm font-medium">
           <span>{t('dashboard.customerBreakdown.growth')}</span>
-          <TrendingUp className="size-4 text-success" />
+          <TrendUpIcon className="size-4 text-success" />
         </div>
         <p>{t('dashboard.customerBreakdown.footer')}</p>
       </CardFooter>
     </Card>
-  );
-}
-
-function CustomerBreakdownChart(props: CustomerBreakdownChartComponentProps) {
-  const { t } = useTranslation();
-  const chartProps = props.props;
-  const breakdown = chartProps.customerBreakdown;
-  const data = [...breakdown.chartData];
-  const totalLabel = breakdown.totalFormatted;
-  const config = breakdown.chartConfig;
-
-  const centerLabel = (labelProps: LabelProps) => {
-    const viewBox = labelProps.viewBox;
-    if (!viewBox || viewBox === null) {
-      return null;
-    }
-
-    const cx = 'cx' in viewBox ? viewBox.cx : undefined;
-    const cy = 'cy' in viewBox ? viewBox.cy : undefined;
-    if (typeof cx !== 'number' || typeof cy !== 'number') {
-      return null;
-    }
-
-    return (
-      <text x={cx} y={cy} textAnchor="middle">
-        <tspan
-          x={cx}
-          y={cy - 8}
-          className="fill-text-primary text-2xl font-bold"
-        >
-          {totalLabel}
-        </tspan>
-        <tspan x={cx} y={cy + 14} className="fill-text-secondary text-xs">
-          {t('dashboard.customerBreakdown.totalLabel')}
-        </tspan>
-      </text>
-    );
-  };
-
-  return (
-    <ChartContainer
-      config={config}
-      className="mx-auto aspect-square w-full max-w-[260px] min-h-[220px]"
-    >
-      <ResponsiveContainer width="100%" height="100%">
-        <RadialBarChart
-          data={data}
-          innerRadius={80}
-          outerRadius={130}
-          startAngle={220}
-          endAngle={-40}
-        >
-          <ChartTooltip
-            cursor={false}
-            content={<ChartTooltipContent hideLabel />}
-          />
-          <PolarRadiusAxis tick={false} tickLine={false} axisLine={false}>
-            <Label content={centerLabel} />
-          </PolarRadiusAxis>
-          {CUSTOMER_BREAKDOWN_ORDER.map((status) => (
-            <RadialBar
-              key={status}
-              dataKey={status}
-              stackId="a"
-              cornerRadius={12}
-              className="stroke-background-base stroke-6"
-              fill={CUSTOMER_BREAKDOWN_META[status].color}
-            />
-          ))}
-        </RadialBarChart>
-      </ResponsiveContainer>
-    </ChartContainer>
   );
 }

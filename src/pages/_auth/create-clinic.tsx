@@ -1,6 +1,6 @@
 import type { CreateClinicFormSchema } from '@/schemas/pages/_auth/create-clinic';
 
-import { Form } from '@/components/common/form';
+import { Form } from '@/components/common';
 import { AuthPageWrapper } from '@/components/pages/_auth';
 import {
   ClinicNameInput,

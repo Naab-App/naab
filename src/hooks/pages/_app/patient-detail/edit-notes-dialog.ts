@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 
 import { patients as patientsApi } from '@/api/patients';
 import {
@@ -8,11 +8,12 @@ import {
 } from '@/api/patients/cache-utils';
 import {
   type EditNotesDialogFormSchema,
-  formSchema
+  createEditNotesFormSchema
 } from '@/schemas/pages/_app/patient-detail/edit-notes-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 
 import { handleApiError } from '@/utils/common/handle-api-error';
 
@@ -26,7 +27,10 @@ interface EditNotesDialogOptions {
 }
 
 export function useEditNotesDialog(options: EditNotesDialogOptions) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
+
+  const formSchema = useMemo(() => createEditNotesFormSchema(t), [t]);
 
   const form = useForm<EditNotesDialogFormSchema>({
     defaultValues: {
@@ -63,7 +67,7 @@ export function useEditNotesDialog(options: EditNotesDialogOptions) {
 
   const handleClose = () => {
     options.onClose();
-    form.reset({ notes: options.currentNotes });
+    setTimeout(() => form.reset({ notes: options.currentNotes }), 300);
   };
 
   const onSubmit = form.handleSubmit(async (values) => {

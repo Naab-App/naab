@@ -1,4 +1,5 @@
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -59,6 +60,7 @@ function getPageNumbers(
 export function DataTablePagination<TData>(
   props: DataTablePaginationComponentProps<TData>
 ) {
+  const { t } = useTranslation();
   const paginationProps = props.props;
   const direction = useDirection();
   const isRtl = direction === 'rtl';
@@ -66,14 +68,16 @@ export function DataTablePagination<TData>(
   const previousLabel = paginationProps.previousLabel || 'Previous';
   const nextLabel = paginationProps.nextLabel || 'Next';
   const pageSizeOptions = paginationProps.pageSizeOptions || [8, 16, 24, 50, 100];
-  const documentsLabel = paginationProps.documentsLabel || 'documents';
-  const documentsSingularLabel = paginationProps.documentsSingularLabel || documentsLabel;
+  const documentsLabel =
+    paginationProps.documentsLabel || t('common.dataTable.documents');
+  const documentsSingularLabel =
+    paginationProps.documentsSingularLabel || t('common.dataTable.documentsSingular');
 
   const getDocumentsLabel = (count: number) => {
-    if (count >= 3 && count <= 10) {
-      return documentsLabel;
+    if (count === 1) {
+      return documentsSingularLabel;
     }
-    return documentsSingularLabel;
+    return documentsLabel;
   };
 
   const PreviousIcon = isRtl ? CaretRightIcon : CaretLeftIcon;

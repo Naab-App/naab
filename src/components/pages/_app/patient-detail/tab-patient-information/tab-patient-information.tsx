@@ -1,10 +1,12 @@
+import { useState } from 'react';
+
 import {
-  ClockIcon,
-  MapPinIcon,
+  PaperclipIcon,
   PhoneIcon,
   UserCircleIcon
 } from '@phosphor-icons/react';
 
+import { AttachmentsSection } from './attachments-section';
 import { InformationSection } from './information-section';
 import {
   Accordion,
@@ -13,15 +15,27 @@ import {
   AccordionTrigger
 } from '@/components/ui/accordion';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
+import { usePatientAttachments } from '@/hooks/pages/_app/patient-detail/patient-attachments';
 import { useTabPatientInformation } from '@/hooks/pages/_app/patient-detail/tab-patient-information';
+import { useUploadAttachmentsDialog } from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog';
 
 interface TabPatientInformationProps {
   patientDetail: PatientDetailHook;
 }
 
 export function TabPatientInformation(props: TabPatientInformationProps) {
+  const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
+
   const tabPatientInformation = useTabPatientInformation({
     patientDetail: props.patientDetail
+  });
+  const patientAttachments = usePatientAttachments({
+    patientDetail: props.patientDetail
+  });
+  const uploadAttachmentsDialog = useUploadAttachmentsDialog({
+    patientId: props.patientDetail.patient?.id ?? '',
+    isOpen: isUploadDialogOpen,
+    setOpen: setIsUploadDialogOpen
   });
   const sections = tabPatientInformation.sections;
 
@@ -107,59 +121,24 @@ export function TabPatientInformation(props: TabPatientInformationProps) {
             ))}
           </AccordionPanel>
         </AccordionItem>
-        <AccordionItem value="address">
+        <AccordionItem value="attachments">
           <AccordionTrigger>
             <InformationSection
               props={{
                 icon: (
-                  <MapPinIcon
+                  <PaperclipIcon
                     weight="duotone"
                     className="size-5 text-primary"
                   />
                 ),
-                title: sections.address.title
+                title: sections.attachments.title
               }}
             />
           </AccordionTrigger>
-          <AccordionPanel className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-x-6 gap-y-4">
-            {sections.address.items.map((item) => (
-              <div key={item.label} className="flex flex-col gap-1">
-                <span className="text-xs font-medium text-text-secondary">
-                  {item.label}
-                </span>
-                <span
-                  className={`text-sm ${item.isPlaceholder ? 'text-text-tertiary' : 'text-text-primary'}`}
-                >
-                  {item.value}
-                </span>
-              </div>
-            ))}
-          </AccordionPanel>
-        </AccordionItem>
-        <AccordionItem value="system">
-          <AccordionTrigger>
-            <InformationSection
-              props={{
-                icon: (
-                  <ClockIcon weight="duotone" className="size-5 text-primary" />
-                ),
-                title: sections.system.title
-              }}
+          <AccordionPanel>
+            <AttachmentsSection
+              props={{ patientAttachments, uploadAttachmentsDialog }}
             />
-          </AccordionTrigger>
-          <AccordionPanel className="grid grid-cols-2 gap-x-6 gap-y-4">
-            {sections.system.items.map((item) => (
-              <div key={item.label} className="flex flex-col gap-1">
-                <span className="text-xs font-medium text-text-secondary">
-                  {item.label}
-                </span>
-                <span
-                  className={`text-sm font-mono ${item.isPlaceholder ? 'text-text-tertiary' : 'text-text-primary'}`}
-                >
-                  {item.value}
-                </span>
-              </div>
-            ))}
           </AccordionPanel>
         </AccordionItem>
       </Accordion>

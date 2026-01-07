@@ -26,12 +26,14 @@ export function RangeDaysSelect() {
       }
     >
       <SelectTrigger className="w-24 text-sm">
-        <SelectValue>{calendar.rangeDays}</SelectValue>
+        <SelectValue>
+          {calendar.rangeDays} {t('bigCalendar.daysLabel')}
+        </SelectValue>
       </SelectTrigger>
       <SelectContent>
         {RANGE_OPTIONS.map((option) => (
           <SelectItem key={option} value={String(option)}>
-            {option}
+            {option} {t('bigCalendar.daysLabel')}
           </SelectItem>
         ))}
       </SelectContent>

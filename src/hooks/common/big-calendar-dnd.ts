@@ -4,8 +4,7 @@ import type { CalendarEvent } from '@/@types/common/big-calendar';
 import type { DragEndEvent, DragMoveEvent, DragStartEvent } from '@dnd-kit/core';
 import { addMinutes, differenceInMinutes, parseISO } from 'date-fns';
 
-const PIXELS_PER_HOUR = 96;
-const MINUTES_PER_SNAP = 15;
+import { MINUTES_PER_SNAP, PIXELS_PER_HOUR } from '@/utils/common/big-calendar';
 
 export interface DragState {
   activeEvent: CalendarEvent | null;

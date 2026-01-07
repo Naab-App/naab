@@ -5,6 +5,9 @@ import type {
   CalendarEvent,
   RangeDays
 } from '@/@types/common/big-calendar';
+import { AppointmentDetailsDialog } from '../appointment-details-dialog';
+import type { AppointmentDetails } from '@/stores/appointment-details-dialog';
+import { useAppointmentDetailsDialogStore } from '@/stores/appointment-details-dialog';
 import {
   DndContext,
   DragOverlay,
@@ -29,11 +32,10 @@ import { useBigCalendar } from '@/hooks/common/big-calendar';
 import { cn } from '@/utils/common';
 import {
   DEFAULT_VISIBLE_HOURS,
-  DEFAULT_WORKING_HOURS
+  DEFAULT_WORKING_HOURS,
+  MINUTES_PER_SNAP,
+  PIXELS_PER_HOUR
 } from '@/utils/common/big-calendar';
-
-const PIXELS_PER_HOUR = 96;
-const MINUTES_PER_SNAP = 15;
 
 export function BigCalendar(props: BigCalendarProps) {
   const { t } = useTranslation();
@@ -44,6 +46,7 @@ export function BigCalendar(props: BigCalendarProps) {
   const [selectedEventIds, setSelectedEventIds] = useState<
     Set<CalendarEvent['id']>
   >(() => new Set());
+  const openAppointmentDetailsDialog = useAppointmentDetailsDialogStore((state) => state.open);
 
   const { isFullScreen, onFullScreenToggle, onEventDrop, onEventResize } =
     props;
@@ -194,7 +197,7 @@ export function BigCalendar(props: BigCalendarProps) {
           onEventDrop(calendarEvent, newStartDate, newEndDate);
         }
 
-        setActiveEvent(null);
+        queueMicrotask(() => setActiveEvent(null));
       } else if (type === 'resize') {
         const snappedMinutes = calculateResizeMinutes(
           event.delta.y,
@@ -282,9 +285,36 @@ export function BigCalendar(props: BigCalendarProps) {
     clearSelectedEvents
   ]);
 
+  const handleInternalEventPress = useCallback((event: CalendarEvent) => {
+    if (props.onEventPress) {
+      props.onEventPress(event);
+      return;
+    }
+    const statuses: Array<'registered' | 'confirmed' | 'cancelled' | 'completed'> = ['registered', 'confirmed', 'completed'];
+    const paymentStatuses: Array<'unpaid' | 'partially_paid' | 'paid'> = ['unpaid', 'partially_paid', 'paid'];
+    const treatmentKeys = ['rootCanal', 'toothExtraction', 'dentalCleaning', 'crownPlacement', 'filling'] as const;
+    const randomTreatmentKey = treatmentKeys[Math.floor(Math.random() * treatmentKeys.length)];
+    const appointmentDetails: AppointmentDetails = {
+      ...event,
+      reservationId: `RSVA${String(event.id).padStart(4, '0')}`,
+      status: statuses[Math.floor(Math.random() * statuses.length)],
+      notes: event.description || t('appointmentDetails.noNotes'),
+      treatment: t(`appointmentDetails.treatments.${randomTreatmentKey}`),
+      paymentStatus: paymentStatuses[Math.floor(Math.random() * paymentStatuses.length)],
+      billId: `#${Math.floor(10000 + Math.random() * 90000)}`,
+      patientPhone: '+1 (409)-832-3913',
+      patientEmail: `${event.patientName.toLowerCase().replace(/\s+/g, '.')}@mail.com`,
+      patientBirthDate: 'January 21, 2002',
+      patientGender: 'male',
+      patientAddress: '4337 Lynn Ogden Lane, Beaumont, TX 77701'
+    };
+    openAppointmentDetailsDialog(appointmentDetails);
+  }, [props.onEventPress, openAppointmentDetailsDialog, t]);
+
   const contextValue = {
     ...calendarState,
-    onEventPress: props.onEventPress,
+    activeEventId: activeEvent?.id ?? null,
+    onEventPress: handleInternalEventPress,
     onEventDrop: props.onEventDrop,
     onEventResize: props.onEventResize,
     onEventsDelete: props.onEventsDelete,
@@ -446,6 +476,7 @@ export function BigCalendar(props: BigCalendarProps) {
             </div>
           ) : null}
         </DragOverlay>
+        <AppointmentDetailsDialog />
       </CalendarContext.Provider>
     </DndContext>
   );

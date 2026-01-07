@@ -78,7 +78,7 @@ export function NextAppointment(props: NextAppointmentProps) {
   if (!props.sidebar.isOpen) {
     return (
       <Tooltip>
-        <TooltipTrigger asChild>{card}</TooltipTrigger>
+        <TooltipTrigger render={<div />}>{card}</TooltipTrigger>
         <TooltipContent side="left">{tooltipLabel}</TooltipContent>
       </Tooltip>
     );

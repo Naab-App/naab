@@ -15,7 +15,7 @@ export function DateNavigator() {
   return (
     <div className="space-y-0.5">
       <div className="flex items-center gap-2">
-        <Button variant="ghost" size="equal" onClick={calendar.goToNext}>
+        <Button variant="ghost" size="equal" onClick={calendar.goToPrevious}>
           <CaretRightIcon className="size-6 text-text-tertiary" />
         </Button>
         <p className="text-lg text-text-primary">
@@ -27,7 +27,7 @@ export function DateNavigator() {
             calendar.rangeDays
           )}
         </p>
-        <Button variant="ghost" size="equal" onClick={calendar.goToPrevious}>
+        <Button variant="ghost" size="equal" onClick={calendar.goToNext}>
           <CaretLeftIcon className="size-6 text-text-tertiary" />
         </Button>
       </div>

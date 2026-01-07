@@ -16,13 +16,7 @@ export default function useAuth() {
   };
 
   const toggleTheme = () => {
-    document.body.classList.add('no-transitions');
     setTheme(theme === 'dark' ? 'light' : 'dark');
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        document.body.classList.remove('no-transitions');
-      });
-    });
   };
 
   return {

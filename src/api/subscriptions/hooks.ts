@@ -6,12 +6,17 @@ import {
   useQueryClient
 } from '@tanstack/react-query';
 
-import { authKeys } from '@/api/auth';
-
+import {
+  onErrorSubscription,
+  onMutateSubscriptionAction,
+  onSettledSubscription,
+  type SubscriptionOptimisticContext
+} from './cache-utils';
 import { subscriptionsKeys } from './keys';
 import {
   cancelSubscriptionFn,
   createBillingPortalFn,
+  getSubscriptionUsageFn,
   listSubscriptionsFn,
   restoreSubscriptionFn,
   upgradeSubscriptionFn
@@ -24,19 +29,34 @@ import type {
   ListSubscriptionsResponse,
   RestoreSubscriptionRequest,
   RestoreSubscriptionResponse,
+  SubscriptionUsageResponse,
   UpgradeSubscriptionRequest,
   UpgradeSubscriptionResponse
 } from './types';
 
+const STALE_TIME = 1000 * 60 * 5;
+
 export const subscriptions = {
+  useSubscriptionUsage: (
+    options?: Omit<UseQueryOptions<SubscriptionUsageResponse, Error>, 'queryKey' | 'queryFn'>
+  ) => {
+    return useQuery({
+      queryKey: subscriptionsKeys.usage,
+      queryFn: getSubscriptionUsageFn,
+      staleTime: 1000 * 60 * 2, // 2 minutes - usage data changes frequently
+      ...options
+    });
+  },
+
   useListSubscriptions: (
     referenceId?: string,
-    options?: UseQueryOptions<ListSubscriptionsResponse, Error>
+    options?: Omit<UseQueryOptions<ListSubscriptionsResponse, Error>, 'queryKey' | 'queryFn'>
   ) => {
     return useQuery({
       queryKey: [...subscriptionsKeys.list, referenceId],
       queryFn: () => listSubscriptionsFn(referenceId),
       enabled: !!referenceId && (options?.enabled !== false),
+      staleTime: STALE_TIME,
       ...options
     });
   },
@@ -45,7 +65,8 @@ export const subscriptions = {
     options?: UseMutationOptions<
       UpgradeSubscriptionResponse,
       Error,
-      UpgradeSubscriptionRequest
+      UpgradeSubscriptionRequest,
+      SubscriptionOptimisticContext
     >
   ) => {
     const queryClient = useQueryClient();
@@ -53,11 +74,21 @@ export const subscriptions = {
     return useMutation({
       mutationKey: subscriptionsKeys.upgrade,
       mutationFn: upgradeSubscriptionFn,
-      ...options,
-      onSuccess: (data, variables, onMutateResult, context) => {
-        queryClient.invalidateQueries({ queryKey: subscriptionsKeys.all });
-        queryClient.invalidateQueries({ queryKey: authKeys.getSession });
-        options?.onSuccess?.(data, variables, onMutateResult, context);
+      onMutate: async (request, mutationCtx) => {
+        const context = await onMutateSubscriptionAction(queryClient);
+        await options?.onMutate?.(request, mutationCtx);
+        return context;
+      },
+      onError: (error, variables, onMutateResult, mutationCtx) => {
+        onErrorSubscription(queryClient, onMutateResult);
+        options?.onError?.(error, variables, onMutateResult, mutationCtx);
+      },
+      onSettled: (data, error, variables, onMutateResult, mutationCtx) => {
+        onSettledSubscription(queryClient);
+        options?.onSettled?.(data, error, variables, onMutateResult, mutationCtx);
+      },
+      onSuccess: (data, variables, onMutateResult, mutationCtx) => {
+        options?.onSuccess?.(data, variables, onMutateResult, mutationCtx);
       }
     });
   },
@@ -66,7 +97,8 @@ export const subscriptions = {
     options?: UseMutationOptions<
       CancelSubscriptionResponse,
       Error,
-      CancelSubscriptionRequest
+      CancelSubscriptionRequest,
+      SubscriptionOptimisticContext
     >
   ) => {
     const queryClient = useQueryClient();
@@ -74,11 +106,21 @@ export const subscriptions = {
     return useMutation({
       mutationKey: subscriptionsKeys.cancel,
       mutationFn: cancelSubscriptionFn,
-      ...options,
-      onSuccess: (data, variables, onMutateResult, context) => {
-        queryClient.invalidateQueries({ queryKey: subscriptionsKeys.all });
-        queryClient.invalidateQueries({ queryKey: authKeys.getSession });
-        options?.onSuccess?.(data, variables, onMutateResult, context);
+      onMutate: async (request, mutationCtx) => {
+        const context = await onMutateSubscriptionAction(queryClient);
+        await options?.onMutate?.(request, mutationCtx);
+        return context;
+      },
+      onError: (error, variables, onMutateResult, mutationCtx) => {
+        onErrorSubscription(queryClient, onMutateResult);
+        options?.onError?.(error, variables, onMutateResult, mutationCtx);
+      },
+      onSettled: (data, error, variables, onMutateResult, mutationCtx) => {
+        onSettledSubscription(queryClient);
+        options?.onSettled?.(data, error, variables, onMutateResult, mutationCtx);
+      },
+      onSuccess: (data, variables, onMutateResult, mutationCtx) => {
+        options?.onSuccess?.(data, variables, onMutateResult, mutationCtx);
       }
     });
   },
@@ -87,7 +129,8 @@ export const subscriptions = {
     options?: UseMutationOptions<
       RestoreSubscriptionResponse,
       Error,
-      RestoreSubscriptionRequest
+      RestoreSubscriptionRequest,
+      SubscriptionOptimisticContext
     >
   ) => {
     const queryClient = useQueryClient();
@@ -95,11 +138,21 @@ export const subscriptions = {
     return useMutation({
       mutationKey: subscriptionsKeys.restore,
       mutationFn: restoreSubscriptionFn,
-      ...options,
-      onSuccess: (data, variables, onMutateResult, context) => {
-        queryClient.invalidateQueries({ queryKey: subscriptionsKeys.all });
-        queryClient.invalidateQueries({ queryKey: authKeys.getSession });
-        options?.onSuccess?.(data, variables, onMutateResult, context);
+      onMutate: async (request, mutationCtx) => {
+        const context = await onMutateSubscriptionAction(queryClient);
+        await options?.onMutate?.(request, mutationCtx);
+        return context;
+      },
+      onError: (error, variables, onMutateResult, mutationCtx) => {
+        onErrorSubscription(queryClient, onMutateResult);
+        options?.onError?.(error, variables, onMutateResult, mutationCtx);
+      },
+      onSettled: (data, error, variables, onMutateResult, mutationCtx) => {
+        onSettledSubscription(queryClient);
+        options?.onSettled?.(data, error, variables, onMutateResult, mutationCtx);
+      },
+      onSuccess: (data, variables, onMutateResult, mutationCtx) => {
+        options?.onSuccess?.(data, variables, onMutateResult, mutationCtx);
       }
     });
   },
@@ -118,5 +171,3 @@ export const subscriptions = {
     });
   }
 };
-
-

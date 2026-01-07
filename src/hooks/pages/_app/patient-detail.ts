@@ -1,15 +1,16 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { patients as patientsApi, type PatientResponse } from '@/api/patients';
-import { useNavigate, useParams } from '@tanstack/react-router';
+import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
 export type PatientDetailTab =
   | 'patient-information'
-  | 'appointment-history'
-  | 'next-treatment'
-  | 'medical-record';
+  | 'treatment-plans'
+  | 'appointment-history';
+
+const DEFAULT_PATIENT_TAB: PatientDetailTab = 'patient-information';
 
 export interface PatientData {
   id: string;
@@ -45,11 +46,10 @@ export function usePatientDetail(params: UsePatientDetailParams) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const routeParams = useParams({ from: '/_app/patients_/$patientId' });
+  const { tab } = useSearch({ from: '/_app/patients_/$patientId' });
   const patientId = routeParams.patientId;
+  const activeTab = tab ?? DEFAULT_PATIENT_TAB;
 
-  const [activeTab, setActiveTab] = useState<PatientDetailTab>(
-    'patient-information'
-  );
   const [isEditNotesOpen, setIsEditNotesOpen] = useState(false);
   const [isFullScreen, setIsFullScreen] = useState(false);
 
@@ -73,37 +73,63 @@ export function usePatientDetail(params: UsePatientDetailParams) {
 
   const patientData = patientQuery.data ?? params.patientData;
 
-  const patient: PatientData = {
-    id: patientData.id,
-    customId: patientData.customId ?? null,
-    firstName: patientData.firstName,
-    lastName: patientData.lastName,
-    name: `${patientData.firstName} ${patientData.lastName}`.trim(),
-    dateOfBirth: patientData.dateOfBirth ?? null,
-    age: patientData.age ?? null,
-    gender: patientData.gender ?? null,
-    phone: patientData.phone ?? null,
-    email: patientData.email ?? null,
-    address: patientData.address ?? null,
-    city: patientData.city ?? null,
-    state: patientData.state ?? null,
-    postalCode: patientData.postalCode ?? null,
-    country: patientData.country ?? null,
-    notes: patientData.notes ?? null,
-    avatar: patientData.photoUrl ?? null,
-    primaryDentistId: patientData.primaryDentistId ?? null,
-    organizationId: patientData.organizationId,
-    createdAt: patientData.createdAt,
-    updatedAt: patientData.updatedAt
-  };
+  const patient: PatientData = useMemo(
+    () => ({
+      id: patientData.id,
+      customId: patientData.customId ?? null,
+      firstName: patientData.firstName,
+      lastName: patientData.lastName,
+      name: `${patientData.firstName} ${patientData.lastName}`.trim(),
+      dateOfBirth: patientData.dateOfBirth ?? null,
+      age: patientData.age ?? null,
+      gender: patientData.gender ?? null,
+      phone: patientData.phone ?? null,
+      email: patientData.email ?? null,
+      address: patientData.address ?? null,
+      city: patientData.city ?? null,
+      state: patientData.state ?? null,
+      postalCode: patientData.postalCode ?? null,
+      country: patientData.country ?? null,
+      notes: patientData.notes ?? null,
+      avatar: patientData.photoUrl ?? null,
+      primaryDentistId: patientData.primaryDentistId ?? null,
+      organizationId: patientData.organizationId,
+      createdAt: patientData.createdAt,
+      updatedAt: patientData.updatedAt
+    }),
+    [patientData]
+  );
 
   const openEditNotesDialog = () => setIsEditNotesOpen(true);
   const closeEditNotesDialog = () => setIsEditNotesOpen(false);
   const toggleFullScreen = () => setIsFullScreen((prev) => !prev);
 
-  const handleSetActiveTab = (tab: PatientDetailTab) => {
-    setActiveTab(tab);
+  useEffect(() => {
+    if (tab || !patientId) {
+      return;
+    }
+    navigate({
+      to: '/patients/$patientId',
+      params: { patientId },
+      search: (prev) => ({ ...prev, tab: DEFAULT_PATIENT_TAB }),
+      replace: true
+    });
+  }, [navigate, patientId, tab]);
+
+  useEffect(() => {
     setIsFullScreen(false);
+  }, [activeTab]);
+
+  const handleSetActiveTab = (nextTab: PatientDetailTab) => {
+    if (!patientId || nextTab === activeTab) {
+      return;
+    }
+    setIsFullScreen(false);
+    navigate({
+      to: '/patients/$patientId',
+      params: { patientId },
+      search: (prev) => ({ ...prev, tab: nextTab })
+    });
   };
 
   return {

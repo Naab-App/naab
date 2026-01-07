@@ -23,7 +23,11 @@ const ERROR_CODE_TO_TRANSLATION_KEY: Record<string, string> = {
   UNAUTHORIZED: 'errors.unauthorized',
   FORBIDDEN: 'errors.forbidden',
   NOT_FOUND: 'errors.notFound',
-  VALIDATION_ERROR: 'errors.validationError'
+  VALIDATION_ERROR: 'errors.validationError',
+  SUBSCRIPTION_LIMIT_REACHED: 'errors.subscriptionLimitReached',
+  NO_SUBSCRIPTION: 'errors.noSubscription',
+  TRIAL_EXPIRED: 'errors.trialExpired',
+  SUBSCRIPTION_INACTIVE: 'errors.subscriptionInactive'
 };
 
 export function handleApiError(error: unknown, fallbackMessage?: string): void {

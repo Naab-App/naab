@@ -182,7 +182,7 @@ export async function getActiveClinicMemberRoleFn() {
   const response = await apiClient.GET('/api/auth/organization/get-active-member-role');
 
   // Spec is missing success response typing; keep best-effort.
-  return response.data as GetActiveClinicMemberRoleResponse;
+  return (response.data ?? {}) as GetActiveClinicMemberRoleResponse;
 }
 
 export async function listUserInvitationsFn() {

@@ -1,10 +1,14 @@
-import type { ToothStatus } from '@/hooks/pages/_app/patient-detail/tab-medical-record';
 import { ToothSchema } from './tooth-schema';
+import type { TeethData, ToothStatus } from './types';
+import { cn } from '@/utils/common';
 
 interface TeethSchemaProps {
   selectedTooth?: number | null;
   onToothSelect?: (toothNumber: number) => void;
   getToothStatus?: (toothNumber: number) => ToothStatus;
+  teethData?: TeethData;
+  /** 'vertical' (default) or 'horizontal' (rotated 90deg clockwise) */
+  orientation?: 'vertical' | 'horizontal';
 }
 
 const TEETH_CONFIG = [
@@ -43,23 +47,43 @@ const TEETH_CONFIG = [
 ];
 
 export function TeethSchema(props: TeethSchemaProps) {
+  const orientation = props.orientation ?? 'vertical';
+  const isHorizontal = orientation === 'horizontal';
+
   const getStatus = (toothNumber: number): ToothStatus => {
+    if (props.teethData && props.teethData[toothNumber]) {
+      return props.teethData[toothNumber].status;
+    }
     return props.getToothStatus ? props.getToothStatus(toothNumber) : 'healthy';
   };
 
+  // Vertical: standard dental chart layout
+  // Horizontal: rotated 90deg clockwise for compact horizontal display
   return (
-    <div className="relative h-100 w-95">
-      {TEETH_CONFIG.map((config) => (
-        <ToothSchema
-          key={config.tooth}
-          tooth={config.tooth}
-          size={config.size}
-          className={config.className}
-          status={getStatus(config.tooth)}
-          isSelected={props.selectedTooth === config.tooth}
-          onClick={props.onToothSelect}
-        />
-      ))}
+    <div
+      className={cn(
+        'flex items-center justify-center overflow-hidden',
+        isHorizontal ? 'h-60 w-full' : 'h-100 w-95'
+      )}
+    >
+      <div
+        className={cn(
+          'relative h-100 w-95',
+          isHorizontal && 'rotate-90 origin-center scale-[0.55]'
+        )}
+      >
+        {TEETH_CONFIG.map((config) => (
+          <ToothSchema
+            key={config.tooth}
+            tooth={config.tooth}
+            size={config.size}
+            className={config.className}
+            status={getStatus(config.tooth)}
+            isSelected={props.selectedTooth === config.tooth}
+            onClick={props.onToothSelect}
+          />
+        ))}
+      </div>
     </div>
   );
 }

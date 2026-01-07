@@ -1,17 +1,20 @@
-import { i18n } from '@/integrations/i18n';
 import z from 'zod';
+
+import type { TFunction } from 'i18next';
 
 export const OTP_LENGTH = 5;
 
-export const formSchema = z.object({
-  code: z
-    .string({ message: i18n.t('verifyEmail.validation.codeRequired') })
-    .length(OTP_LENGTH, {
-      message: i18n.t('verifyEmail.validation.codeLength')
-    })
-    .regex(/^[0-9]+$/, {
-      message: i18n.t('verifyEmail.validation.codeNumeric')
-    })
-});
+export function createVerifyEmailFormSchema(t: TFunction) {
+  return z.object({
+    code: z
+      .string({ message: t('verifyEmail.validation.codeRequired') })
+      .length(OTP_LENGTH, {
+        message: t('verifyEmail.validation.codeLength')
+      })
+      .regex(/^[0-9]+$/, {
+        message: t('verifyEmail.validation.codeNumeric')
+      })
+  });
+}
 
-export type VerifyEmailFormSchema = z.infer<typeof formSchema>;
+export type VerifyEmailFormSchema = z.infer<ReturnType<typeof createVerifyEmailFormSchema>>;

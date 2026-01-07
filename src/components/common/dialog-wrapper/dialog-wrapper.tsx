@@ -1,0 +1,111 @@
+import type { ReactNode } from 'react';
+
+import type { Icon } from '@phosphor-icons/react';
+
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle
+} from '@/components/ui/dialog';
+
+interface DialogWrapperProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  description?: string;
+  icon: Icon;
+  isLoading?: boolean;
+  showCloseButton?: boolean;
+  maxWidth?: string;
+  children: ReactNode;
+  footer?: ReactNode;
+  footerHint?: ReactNode;
+  cancelLabel?: string;
+  confirmLabel?: string;
+  onConfirm?: () => void;
+  confirmDisabled?: boolean;
+  confirmVariant?: 'primary' | 'secondary' | 'outline' | 'destructive';
+  confirmType?: 'button' | 'submit';
+  hideFooter?: boolean;
+  onEnterSubmit?: () => void;
+  isEnterDisabled?: () => boolean;
+}
+
+export function DialogWrapper(props: DialogWrapperProps) {
+  const IconComponent = props.icon;
+  const maxWidth = props.maxWidth ?? 'sm:max-w-[500px]';
+  const showCloseButton = props.showCloseButton ?? true;
+  const confirmType = props.confirmType ?? 'button';
+  const confirmVariant = props.confirmVariant ?? 'primary';
+
+  return (
+    <Dialog
+      open={props.open}
+      onOpenChange={props.onOpenChange}
+      onEnterSubmit={props.onEnterSubmit ?? props.onConfirm}
+      isEnterDisabled={
+        props.isEnterDisabled ??
+        (props.onConfirm
+          ? () => props.confirmDisabled ?? props.isLoading ?? false
+          : undefined)
+      }
+    >
+      <DialogContent
+        className={`${maxWidth} p-0 overflow-hidden`}
+        isLoading={props.isLoading}
+        showCloseButton={showCloseButton}
+      >
+        <DialogHeader className="flex flex-row items-center gap-2 px-6 pt-4 pb-3 bg-background-surface border-b border-border-subtle">
+          <div className="rounded-xl bg-background-base p-2 border">
+            <IconComponent size={24} weight="duotone" />
+          </div>
+          <DialogTitle>{props.title}</DialogTitle>
+        </DialogHeader>
+        {props.description && (
+          <div className="grid gap-2 px-6">
+            <DialogDescription className="text-base font-medium text-text-secondary">
+              {props.description}
+            </DialogDescription>
+          </div>
+        )}
+        {props.children}
+        {props.footer ? (
+          props.footer
+        ) : props.footerHint ? (
+          <div className="px-6 py-3 border-t border-border-subtle bg-background-surface">
+            <p className="text-xs text-text-tertiary text-center">
+              {props.footerHint}
+            </p>
+          </div>
+        ) : !props.hideFooter && props.cancelLabel && props.confirmLabel ? (
+          <DialogFooter className="px-6 py-5">
+            <DialogClose asChild>
+              <Button
+                type="button"
+                variant="outline"
+                className="min-w-18 flex-1"
+                disabled={props.isLoading}
+              >
+                {props.cancelLabel}
+              </Button>
+            </DialogClose>
+            <Button
+              type={confirmType}
+              variant={confirmVariant}
+              className="min-w-18 flex-1"
+              onClick={confirmType === 'button' ? props.onConfirm : undefined}
+              disabled={props.confirmDisabled ?? props.isLoading}
+            >
+              {props.confirmLabel}
+            </Button>
+          </DialogFooter>
+        ) : null}
+      </DialogContent>
+    </Dialog>
+  );
+}

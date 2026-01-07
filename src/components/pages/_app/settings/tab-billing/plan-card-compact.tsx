@@ -14,11 +14,6 @@ interface PlanCardCompactComponentProps {
   props: PlanCardCompactProps;
 }
 
-function formatLimit(limit: number, t: (key: string) => string): string {
-  if (limit === -1) return t('settings.billing.unlimited');
-  return limit.toString();
-}
-
 export function PlanCardCompact(props: PlanCardCompactComponentProps) {
   const cardProps = props.props;
   const { t } = useTranslation();
@@ -41,11 +36,11 @@ export function PlanCardCompact(props: PlanCardCompactComponentProps) {
       <div className="flex flex-col gap-y-1 mb-4">
         <div className="flex items-center gap-2">
           <h3 className="text-base font-semibold text-text-primary">
-            {t(cardProps.plan.nameKey)}
+            {t(cardProps.plan.nameKey as never)}
           </h3>
         </div>
         <p className="text-sm text-text-secondary">
-          {t(cardProps.plan.descriptionKey)}
+          {t(cardProps.plan.descriptionKey as never)}
         </p>
       </div>
       <div className="flex items-baseline gap-1 mb-4">
@@ -62,7 +57,7 @@ export function PlanCardCompact(props: PlanCardCompactComponentProps) {
         className="w-full"
         onClick={handleClick}
         disabled={cardProps.plan.isCurrent || cardProps.isUpgrading}
-        isLoading={cardProps.isUpgrading}
+        loading={cardProps.isUpgrading}
       >
         {cardProps.plan.isCurrent
           ? t('settings.billing.currentPlan')

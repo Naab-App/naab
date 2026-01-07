@@ -11,7 +11,7 @@ interface ContentSectionProps {
 }
 
 function getItemLabel(itemId: string, labelKey: string, t: (key: string) => string): string {
-  if (itemId.startsWith('patient.')) {
+  if (itemId.startsWith('patient.') || itemId.startsWith('dentist.')) {
     return labelKey;
   }
   return t(labelKey);

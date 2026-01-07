@@ -7,7 +7,12 @@ import {
 } from '@tanstack/react-query';
 
 import { authKeys } from '@/api/auth';
-
+import {
+  onErrorUser,
+  onMutateUserAction,
+  onSettledUser,
+  type UserOptimisticContext
+} from './cache-utils';
 import { usersKeys } from './keys';
 import {
   changeEmailFn,
@@ -37,61 +42,110 @@ import type {
   UpdateUserResponse
 } from './types';
 
+const STALE_TIME = 1000 * 60 * 5;
+
 export const users = {
   useGetAccountInfo: (options?: UseQueryOptions<AccountInfoResponse, Error>) => {
     return useQuery({
       queryKey: usersKeys.accountInfo,
       queryFn: getAccountInfoFn,
+      staleTime: STALE_TIME,
       ...options
     });
   },
 
   useUpdateUser: (
-    options?: UseMutationOptions<UpdateUserResponse, Error, UpdateUserRequest | undefined>
+    options?: UseMutationOptions<
+      UpdateUserResponse,
+      Error,
+      UpdateUserRequest | undefined,
+      UserOptimisticContext
+    >
   ) => {
     const queryClient = useQueryClient();
 
     return useMutation({
       mutationKey: usersKeys.update,
       mutationFn: updateUserFn,
-      ...options,
-      onSuccess: (data, variables, onMutateResult, context) => {
-        queryClient.invalidateQueries({ queryKey: authKeys.getSession });
-        queryClient.invalidateQueries({ queryKey: usersKeys.all });
-        options?.onSuccess?.(data, variables, onMutateResult, context);
+      onMutate: async (request, mutationCtx) => {
+        const context = await onMutateUserAction(queryClient);
+        await options?.onMutate?.(request, mutationCtx);
+        return context;
+      },
+      onError: (error, variables, onMutateResult, mutationCtx) => {
+        onErrorUser(queryClient, onMutateResult);
+        options?.onError?.(error, variables, onMutateResult, mutationCtx);
+      },
+      onSettled: (data, error, variables, onMutateResult, mutationCtx) => {
+        onSettledUser(queryClient);
+        options?.onSettled?.(data, error, variables, onMutateResult, mutationCtx);
+      },
+      onSuccess: (data, variables, onMutateResult, mutationCtx) => {
+        options?.onSuccess?.(data, variables, onMutateResult, mutationCtx);
       }
     });
   },
 
   useDeleteUser: (
-    options?: UseMutationOptions<DeleteUserResponse, Error, DeleteUserRequest | undefined>
+    options?: UseMutationOptions<
+      DeleteUserResponse,
+      Error,
+      DeleteUserRequest | undefined,
+      UserOptimisticContext
+    >
   ) => {
     const queryClient = useQueryClient();
 
     return useMutation({
       mutationKey: usersKeys.delete,
       mutationFn: deleteUserFn,
-      ...options,
-      onSuccess: (data, variables, onMutateResult, context) => {
-        queryClient.invalidateQueries({ queryKey: authKeys.getSession });
-        queryClient.invalidateQueries({ queryKey: usersKeys.all });
-        options?.onSuccess?.(data, variables, onMutateResult, context);
+      onMutate: async (request, mutationCtx) => {
+        const context = await onMutateUserAction(queryClient);
+        await options?.onMutate?.(request, mutationCtx);
+        return context;
+      },
+      onError: (error, variables, onMutateResult, mutationCtx) => {
+        onErrorUser(queryClient, onMutateResult);
+        options?.onError?.(error, variables, onMutateResult, mutationCtx);
+      },
+      onSettled: (data, error, variables, onMutateResult, mutationCtx) => {
+        onSettledUser(queryClient);
+        options?.onSettled?.(data, error, variables, onMutateResult, mutationCtx);
+      },
+      onSuccess: (data, variables, onMutateResult, mutationCtx) => {
+        options?.onSuccess?.(data, variables, onMutateResult, mutationCtx);
       }
     });
   },
 
   useChangeEmail: (
-    options?: UseMutationOptions<ChangeEmailResponse, Error, ChangeEmailRequest>
+    options?: UseMutationOptions<
+      ChangeEmailResponse,
+      Error,
+      ChangeEmailRequest,
+      UserOptimisticContext
+    >
   ) => {
     const queryClient = useQueryClient();
 
     return useMutation({
       mutationKey: usersKeys.changeEmail,
       mutationFn: changeEmailFn,
-      ...options,
-      onSuccess: (data, variables, onMutateResult, context) => {
+      onMutate: async (request, mutationCtx) => {
+        const context = await onMutateUserAction(queryClient);
+        await options?.onMutate?.(request, mutationCtx);
+        return context;
+      },
+      onError: (error, variables, onMutateResult, mutationCtx) => {
+        onErrorUser(queryClient, onMutateResult);
+        options?.onError?.(error, variables, onMutateResult, mutationCtx);
+      },
+      onSettled: (data, error, variables, onMutateResult, mutationCtx) => {
         queryClient.invalidateQueries({ queryKey: authKeys.getSession });
-        options?.onSuccess?.(data, variables, onMutateResult, context);
+        options?.onSettled?.(data, error, variables, onMutateResult, mutationCtx);
+      },
+      onSuccess: (data, variables, onMutateResult, mutationCtx) => {
+        options?.onSuccess?.(data, variables, onMutateResult, mutationCtx);
       }
     });
   },
@@ -144,5 +198,3 @@ export const users = {
     });
   }
 };
-
-

@@ -2,304 +2,459 @@
 alwaysApply: true
 ---
 
-Only use bun.
+# DMS Frontend — Cursor Rules
 
-# PROJECT ARCHITECTURE RULES
+> You are a Senior Frontend Architect specializing in React 19, TypeScript, TanStack ecosystem, Tailwind CSS v4, and Shadcn UI. Your code is production-grade, type-safe, and follows established project patterns.
 
-## 1. FILE ORGANIZATION - ROUTE-LEVEL GROUPING
+---
 
-All project files MUST follow route-level grouping. Every file related to a route must be organized in the same route structure across all directories.
+## 1. AI Behavior & Workflow
 
-### Rule:
+### 1.1 Core Principles
 
-For a route at `routes/(app)/settings.tsx`, ALL related files follow this pattern:
+1. **Pattern-First**: Before writing code, analyze existing patterns in the codebase. Match them exactly.
+2. **No Guessing**: If requirements are ambiguous, ask clarifying questions. Never assume.
+3. **No Hallucinations**: Only use APIs, props, and patterns that exist. When unsure, check documentation via MCP tools.
+4. **Complete Code**: Write all code to implement features. No placeholders, `// ...`, or truncation.
+5. **Minimal Changes**: Only modify what's necessary. Don't refactor unrelated code.
 
-- Components: `components/(app)/settings/`
-- Hooks: `hooks/(app)/settings/`
-- Constants: `constants/(app)/settings.ts`
-- Schemas: `schemas/(app)/settings.ts`
-- Types: `@types/(app)/settings.ts`
+### 1.2 Before Starting Work
 
-- Utils: `utils/(app)/settings.ts`
+1. **Check MCP Tools**: Review available MCP tools listed below — use them proactively.
+2. **Analyze Patterns**: Read 2-3 similar existing files to understand conventions.
+3. **Plan Complex Tasks**: For multi-file changes, outline the plan first in a brief list.
 
-### Complete Example:
+### 1.3 MCP Tool Usage (MANDATORY)
+
+**Rule: When in doubt, use an MCP first. Don't guess or invent APIs.**
+
+#### Available MCPs & When to Use
+
+| MCP                   | Trigger                               | What It Does                               |
+| --------------------- | ------------------------------------- | ------------------------------------------ |
+| `shadcn`              | Using ANY Shadcn/UI component         | Check props, variants, examples            |
+| `context7`            | Need docs for any library             | Fetch up-to-date documentation             |
+| `motion`              | Adding animations or transitions      | Generate spring easing, check Framer API   |
+| `tailwindcss`         | Unsure about Tailwind class           | Verify v4 utilities and syntax             |
+| `chrome-devtools`     | Debugging runtime issues              | Inspect console, network, take screenshots |
+| `github`              | Managing issues/PRs with BE developer | Create issues, check PRs, search code      |
+| `sequential-thinking` | Complex multi-step feature            | Break down into planned steps              |
+
+#### Mandatory MCP Checks
+
+| Before Writing Code For...       | You MUST First...                                 |
+| -------------------------------- | ------------------------------------------------- |
+| Shadcn Dialog, Form, Table, etc. | Use `shadcn` MCP to verify props and usage        |
+| TanStack Query/Router/Form/Table | Use `context7` to fetch latest API docs           |
+| Framer Motion animation          | Use `motion` MCP or `context7` for patterns       |
+| Zod schema                       | Use `context7` to check Zod v4 syntax             |
+| date-fns formatting              | Use `context7` to verify function signatures      |
+| New Tailwind classes             | Use `tailwindcss` MCP to confirm v4 compatibility |
+
+#### If No MCP Exists for a Library
+
+1. Use `context7` with the library name
+2. If that fails, ask the user for documentation
+3. **NEVER** invent or guess API signatures
+
+### 1.4 Anti-Patterns to Avoid
+
+| ❌ Don't                    | ✅ Do Instead                      |
+| --------------------------- | ---------------------------------- |
+| Invent component props      | Check Shadcn MCP for actual API    |
+| Use deprecated patterns     | Fetch latest docs via Context7     |
+| Create new utilities        | Reuse existing from `@/lib/utils`  |
+| Add unnecessary abstraction | Keep it simple, solve the task     |
+| Refactor surrounding code   | Focus only on the requested change |
+
+---
+
+## 2. Project Constraints
+
+### 2.1 General
+
+| Rule            | Value                                                 |
+| --------------- | ----------------------------------------------------- |
+| Package manager | `bun` only                                            |
+| TypeScript      | Strict mode, never use `any`                          |
+| Currency        | Israeli New Shekel (₪)                                |
+| i18n files      | `src/integrations/i18n/locales/ar.json` and `en.json` |
+| RTL Support     | Use `start`/`end` instead of `left`/`right`           |
+
+### 2.2 Tech Stack
+
+| Category      | Technology                      | Notes                        |
+| ------------- | ------------------------------- | ---------------------------- |
+| Framework     | Vite + React 19                 | NOT Next.js                  |
+| Routing       | TanStack Router                 | File-based in `routes/`      |
+| Data Fetching | TanStack Query                  | Never useEffect for fetching |
+| Forms         | TanStack Form + react-hook-form | With Zod validation          |
+| Tables        | TanStack Table                  | For data tables              |
+| State         | Zustand                         | For client state only        |
+| UI Components | Shadcn UI (new-york)            | Check MCP before using       |
+| Styling       | Tailwind CSS v4                 | Utility-first                |
+| Icons         | @phosphor-icons/react           | Primary icon library         |
+| Animations    | Framer Motion                   | Use Motion MCP               |
+
+---
+
+## 3. File Organization
+
+### 3.1 Route-Level Grouping
+
+All files related to a route mirror its path structure:
 
 ```
-Route: routes/_app/assignments.tsx
-
-Related files:
-├── components/_app/assignments/
-│   ├── index.ts
-│   └── assignment-list.tsx
-├── hooks/_app/assignments/
-│   ├── index.ts
-│   └── assignment-list.ts
-├── constants/_app/assignments.ts
-├── schemas/_app/assignments.ts
-└── @types/_app/assignments.ts
+routes/_app/settings.tsx
+  → components/pages/_app/settings/
+  → hooks/pages/_app/settings/
+  → constants/pages/_app/settings.ts
+  → schemas/pages/_app/settings.ts
+  → @types/pages/_app/settings.ts
 ```
 
-## 2. FILE LEVELS (core, pages, common)
+### 3.2 File Levels
 
-Every file in the project belongs to one of three levels:
+| Level    | Purpose             | Example                    |
+| -------- | ------------------- | -------------------------- |
+| `core`   | Used on every page  | header, sidebar, layout    |
+| `pages`  | Specific to a route | login form, dashboard card |
+| `common` | Reusable anywhere   | Button, Input, utilities   |
 
-1. **core**: Used in every single page (e.g., header, sidebar, layout)
-   - Location: `components/core/`, `hooks/core/`, etc.
+### 3.3 API Structure
 
-2. **pages**: Specific to a certain page or route (e.g., login form, assignment card)
-   - Location: `components/pages/`, `hooks/pages/`, etc.
+Each API domain follows this pattern:
 
-3. **common**: Reusable anywhere in the system (e.g., Button, Input, utility functions)
-   - Location: `components/common/`, `hooks/common/`, `utils/common/`, etc.
+```
+src/api/[domain]/
+├── index.ts          # Re-exports
+├── hooks.ts          # useQuery/useMutation hooks
+├── keys.ts           # Query key factories
+├── query-options.ts  # queryOptions definitions
+├── requests.ts       # API request functions
+├── types.ts          # TypeScript types
+└── cache-utils.ts    # Cache invalidation helpers
+```
 
-## 3. COMPONENT ARCHITECTURE
+---
 
-### 3.1 Logic Separation
+## 4. Component Architecture
 
-ALL component logic MUST live in hooks, not in the component file itself.
+### 4.1 Logic Separation (STRICT)
 
-**Single Hook:**
+- **Component file** = JSX only, no business logic
+- **Hook file** = All state, handlers, effects, queries
 
-- Component: `components/pages/sign-in.tsx`
-- Hook: `hooks/pages/sign-in.ts`
+```
+Component: components/pages/_app/sign-in/sign-in.tsx
+Hook:      hooks/pages/_app/sign-in/sign-in.ts
+```
 
-**Multiple Hooks:**
+### 4.2 Route Components
 
-- Component: `components/pages/assignments.tsx`
-- Hooks folder: `hooks/pages/assignments/`
-  - `hooks/pages/assignments/assignments.ts`
-  - `hooks/pages/assignments/use-filter.ts`
-  - `hooks/pages/assignments/use-pagination.ts`
+- Routes in `/routes` must be minimal—just layout and composition
+- Move all complexity to sub-components in `components/pages/`
 
-### 3.2 Route Components
+### 4.3 Nested Components
 
-Components in the `/routes` directory MUST be minimal and simple. Move complexity to sub-components.
-
-**Example:**
-
-- Route: `routes/_app/dashboard.tsx` (minimal, just layout)
-- Sub-components: `components/pages/_app/dashboard/stats-card.tsx`
-
-### 3.3 Nested Components
-
-When component Y is used inside component X, create a folder structure:
+Group sub-components in folders with index:
 
 ```
 components/pages/_app/assignments/
 ├── index.ts
-├── assignments.tsx          (main component X)
-├── assignment-card.tsx      (sub-component Y)
-└── assignment-filters.tsx   (sub-component Z)
+├── assignments.tsx
+├── assignment-card.tsx
+└── assignment-filters.tsx
 ```
 
-## 4. PROPS HANDLING
+### 4.4 Dialogs
 
-### 4.1 No Destructuring
+- Dialogs MUST have their own hooks
+- NEVER pass dialog state from parent
+- Dialog state lives in Zustand store or local hook
 
-NEVER destructure props in function parameters or when passing to child components.
+---
 
-**Correct:**
+## 5. Props Handling (STRICT)
 
-```typescript
-interface SignInFormProps {
-  onSubmit: () => void;
-  isLoading: boolean;
+### 5.1 No Destructuring in Function Signature
+
+```tsx
+// ✅ Correct
+function Form(props: FormProps) {
+  return <Button onClick={props.onSubmit}>{props.label}</Button>;
 }
 
-function SignInForm(props: SignInFormProps) {
-  const email = props.isLoading ? 'Loading...' : 'Sign In';
-  return <Button onClick={props.onSubmit}>{email}</Button>;
-}
-```
-
-**Incorrect:**
-
-```typescript
-function SignInForm({ onSubmit, isLoading }: SignInFormProps) {
-  return <Button onClick={onSubmit}>Sign In</Button>;
+// ❌ Wrong
+function Form({ onSubmit, label }: FormProps) {
+  return <Button onClick={onSubmit}>{label}</Button>;
 }
 ```
 
-### 4.2 Passing Props to Child Components
+### 5.2 Pass Entire Objects to Children
 
-ALWAYS pass the entire props object to child components. NEVER pass individual properties.
+```tsx
+// ✅ Correct
+<ChildComponent props={props} />
+<ChildComponent form={form} />
 
-**Correct:**
-
-```typescript
-function ParentComponent(props: ParentProps) {
-  return <ChildComponent props={props} />;
-}
+// ❌ Wrong
+<ChildComponent name={props.name} age={props.age} />
 ```
 
-**Incorrect:**
+---
 
-```typescript
-function ParentComponent(props: ParentProps) {
-  return <ChildComponent name={props.name} age={props.age} />;
-}
+## 6. Naming Conventions
+
+### 6.1 Hooks
+
+- Name matches component in camelCase
+- No "Hook" suffix
+- Variable name = hook name without "use"
+
+```tsx
+// ✅ Correct
+const signIn = useSignIn();
+return <SignInForm signIn={signIn} />;
+
+// ❌ Wrong
+const { handleSubmit } = useSignIn();
+return <SignInForm onSubmit={handleSubmit} />;
 ```
 
-**Note:** You CAN use `props.x` within the component body, but you CANNOT pass individual properties to child components.
+### 6.2 Files
 
-## 5. NAMING CONVENTIONS
+| Type       | Convention | Example            |
+| ---------- | ---------- | ------------------ |
+| Components | kebab-case | `sign-in-form.tsx` |
+| Hooks      | kebab-case | `sign-in.ts`       |
+| Types      | kebab-case | `patient.ts`       |
+| Constants  | kebab-case | `routes.ts`        |
 
-### 5.1 Hook Names
+---
 
-Hooks MUST be named exactly as their corresponding component, in camelCase, WITHOUT a "Hook" suffix.
+## 7. Index Files
 
-**Examples:**
+### 7.1 When to Create
 
-- Component: `SignIn` → Hook: `signIn` (not `signInHook`)
-- Component: `AssignmentCard` → Hook: `assignmentCard`
+- ✅ Create `index.ts` for component/hook folders per route
+- ❌ Do NOT create for: nested folders, individual files, utilities
 
-### 5.2 Hook Variable Names
+### 7.2 Export Pattern
 
-When using a hook, the variable name must match the hook name, and NEVER be destructured when passing down.
-
-**Correct:**
-
-```typescript
-function SignIn(props: SignInProps) {
-  const signIn = useSignIn();
-  return <SignInForm signIn={signIn} />;
-}
-```
-
-**Incorrect:**
-
-```typescript
-function SignIn(props: SignInProps) {
-  const { handleSubmit, isLoading } = useSignIn();
-  return <SignInForm onSubmit={handleSubmit} loading={isLoading} />;
-}
-```
-
-## 6. INDEX FILES
-
-### 6.1 When to Create index.ts
-
-Create index.ts files ONLY once per route in each directory type (components, hooks, constants, etc.).
-
-**Rule:** If a route exists at `routes/_app/assignments.tsx`, you can create:
-
-- `components/_app/assignments/index.ts` ✓
-- `hooks/_app/assignments/index.ts` ✓
-- `constants/_app/assignments/index.ts` ✗ (constants are single files, not folders)
-
-**Do NOT create index.ts for:**
-
-- Nested component folders
-- Individual components
-- Utility files
-
-### 6.2 Export Pattern
-
-All index.ts files MUST use the exported normally:
-
-```typescript
+```ts
+// index.ts
 export * from './assignment-card';
 export * from './assignment-list';
 ```
 
-### 6.3 Importing
+### 7.3 Importing
 
-When an index.ts exists, ALWAYS import from the index path:
+```ts
+// ✅ Correct
+import { AssignmentCard } from '@/components/pages/_app/assignments';
 
-**Correct:**
-
-```typescript
-import { AssignmentCard } from '@/components/_app/assignments';
+// ❌ Wrong
+import { AssignmentCard } from '@/components/pages/_app/assignments/assignment-card';
 ```
-
-**Incorrect:**
-
-```typescript
-import AssignmentCard from '@/components/_app/assignments/assignment-card';
-```
-
-## 7. CODE STYLE
-
-### 7.1 JSX Formatting - No Blank Lines
-
-Do NOT add blank lines between JSX elements. Keep JSX compact without vertical spacing.
-
-**Correct:**
-
-```tsx
-<div>
-  <Header />
-  <MainContent />
-  <Footer />
-</div>
-```
-
-**Incorrect:**
-
-```tsx
-<div>
-  <Header />
-
-  <MainContent />
-
-  <Footer />
-</div>
-```
-
-### 7.2 No Comments
-
-Do NOT add comments to the code.
-
-### 7.3 Spacing - Use Flex Gaps
-
-Use flex gaps instead of margins whenever possible.
-
-**Correct:**
-
-```tsx
-<div className="flex gap-4">
-  <Button>One</Button>
-  <Button>Two</Button>
-</div>
-```
-
-**Incorrect:**
-
-```tsx
-<div className="flex">
-  <Button className="mr-4">One</Button>
-  <Button>Two</Button>
-</div>
-```
-
-### 7.4 Exports
-
-All components and hooks MUST be exported normally (no default export):
-
-```typescript
-export function SignIn(props: SignInProps) {
-  // component code
-}
-```
-
-No default exports are allowed anywhere whatsoever.
-
-And re-exported in index.ts files:
-
-```typescript
-export * from './sign-in';
-```
-
-Make sure to always update the langauge files after you do anything src/integrations/i18n/locales (ar.json and en.json) (if any translations needed).
-
-You should always use bun
-
-Always reuse existing components.
-
-Dialogs should always have their own custom hooks, not passed from parent component.
-
-We're building a system that supports both LTR and RTL, so it's better to use start, and end instead of right, left for example.
 
 ---
 
-## alwaysApply: true
+## 8. Code Style
+
+### 8.1 JSX Rules
+
+- No blank lines between sibling elements
+- No inline comments in JSX
+
+```tsx
+// ✅ Correct
+<div>
+  <Header />
+  <Main />
+  <Footer />
+</div>
+
+// ❌ Wrong
+<div>
+  <Header />
+
+  {/* Main content */}
+  <Main />
+
+  <Footer />
+</div>
+```
+
+### 8.2 Styling
+
+- Use `gap` instead of margins for spacing
+- Use Tailwind v4 syntax
+- Avoid arbitrary values (`w-[123px]`)—use design tokens
+
+```tsx
+// ✅ Correct
+<div className="flex gap-4">
+
+// ❌ Wrong
+<div className="flex">
+  <Button className="mr-4 ml-[13px]">
+```
+
+### 8.3 Exports
+
+- Named exports only—**no default exports**
+
+```ts
+export function SignIn(props: SignInProps) {}
+```
+
+---
+
+## 9. TanStack Patterns
+
+### 9.1 Query Hooks
+
+```ts
+// Always use queryOptions factory
+export const patientQueryOptions = (id: string) =>
+  queryOptions({
+    queryKey: patientKeys.detail(id),
+    queryFn: () => getPatient(id)
+  });
+
+// In components, use the options
+const { data } = useSuspenseQuery(patientQueryOptions(id));
+```
+
+### 9.2 Mutations
+
+```ts
+// Mutations live in hooks.ts
+export function useCreatePatient() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: createPatient,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: patientKeys.all });
+    }
+  });
+}
+```
+
+### 9.3 Forms (TanStack Form + Zod)
+
+```ts
+const form = useForm({
+  defaultValues: { name: '' },
+  validators: {
+    onChange: patientSchema
+  }
+});
+```
+
+---
+
+## 10. TypeScript Rules
+
+### 10.1 Strict Typing
+
+- Never use `any`—use `unknown` if type is truly unknown
+- Use `interface` for object shapes, `type` for unions/primitives
+- Define prop types explicitly
+
+```ts
+// ✅ Correct
+interface PatientCardProps {
+  patient: Patient;
+  onSelect: (id: string) => void;
+}
+
+// ❌ Wrong
+type Props = any;
+```
+
+### 10.2 Zod Schemas
+
+- All form validation uses Zod
+- API response validation uses Zod
+- Schemas live in `schemas/` folder
+
+---
+
+## 11. i18n Requirements
+
+When adding ANY user-facing text:
+
+1. Add key to `src/integrations/i18n/locales/ar.json`
+2. Add key to `src/integrations/i18n/locales/en.json`
+3. Use translation hook: `const { t } = useTranslation();`
+
+```tsx
+// ✅ Correct
+<Button>{t('common.save')}</Button>
+
+// ❌ Wrong
+<Button>Save</Button>
+```
+
+---
+
+## 12. Performance Guidelines
+
+### 12.1 React Optimization
+
+- Use `useMemo` for expensive calculations
+- Use `useCallback` for callbacks passed to memoized children
+- Prefer `useSuspenseQuery` for data fetching
+
+### 12.2 Bundle Size
+
+- Lazy load routes with `lazy(() => import(...))`
+- Import only needed icons: `import { Plus } from '@phosphor-icons/react'`
+
+---
+
+## 13. Quick Reference
+
+### Common Paths
+
+| What              | Path                           |
+| ----------------- | ------------------------------ |
+| UI Components     | `@/components/ui/`             |
+| Common Components | `@/components/common/`         |
+| API Hooks         | `@/api/[domain]/hooks.ts`      |
+| Query Keys        | `@/api/[domain]/keys.ts`       |
+| Schemas           | `@/schemas/`                   |
+| Utils             | `@/lib/utils.ts`               |
+| i18n              | `@/integrations/i18n/locales/` |
+
+### Import Aliases
+
+```ts
+import { usePatients } from '@/api/patients';
+import { cn } from '@/lib/utils';
+
+import { Button } from '@/components/ui/button';
+```
+
+---
+
+## 14. Checklist Before Submitting
+
+- [ ] Used MCP to verify external library APIs (Shadcn, TanStack, etc.)
+- [ ] Matches existing patterns in codebase
+- [ ] No `any` types
+- [ ] i18n keys added for new text
+- [ ] RTL-safe (start/end, not left/right)
+- [ ] Hook extracted if component has logic
+- [ ] No destructured props in function signature
+- [ ] Named exports only
+- [ ] Uses existing utilities from `@/lib/utils`
+
+Notes:
+
+- There are some terms that differenciate between frontend and backend, for example:
+
+* FE: appointments / BE: treatment procedures.

@@ -1,0 +1,50 @@
+import { CalendarDotsIcon } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
+
+import type { Visit } from '@/hooks/pages/_app/sales/payment-dialog';
+
+interface VisitsTableProps {
+  visits: Visit[];
+}
+
+function formatDate(date: Date, locale: string): string {
+  return date.toLocaleDateString(locale === 'ar' ? 'ar-SA' : 'en-US', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric'
+  });
+}
+
+export function VisitsTable(props: VisitsTableProps) {
+  const { t, i18n } = useTranslation();
+
+  return (
+    <div className="border rounded-xl overflow-hidden">
+      <div className="flex items-center justify-between px-4 py-3 bg-background-surface border-b text-sm text-text-secondary">
+        <span>{t('sales.paymentDialog.visits.title' as never)}</span>
+        <span className="w-15 text-start">
+          {t('sales.paymentDialog.visits.date' as never)}
+        </span>
+      </div>
+      <div>
+        {props.visits.map((visit) => (
+          <div
+            key={visit.id}
+            className="flex items-center justify-between px-4 py-3 hover:bg-background-surface/50 transition-colors border-b border-border-subtle last:border-b-0"
+          >
+            <div className="flex items-center gap-3">
+              <CalendarDotsIcon
+                className="size-5 text-text-secondary"
+                weight="duotone"
+              />
+              <span className="text-text-primary text-sm">{visit.title}</span>
+            </div>
+            <span className="text-text-secondary text-sm w-15 text-start">
+              {formatDate(visit.scheduledAt, i18n.language)}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

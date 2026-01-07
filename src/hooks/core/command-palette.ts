@@ -1,32 +1,106 @@
-import { useEffect, useMemo, useState } from 'react';
+import { type KeyboardEvent as ReactKeyboardEvent, useCallback, useEffect, useMemo, useState } from 'react';
 
+import {
+  ArrowDownIcon,
+  CalendarCheckIcon,
+  CalendarIcon,
+  ChartLineUpIcon,
+  GearIcon,
+  StethoscopeIcon,
+  UserIcon
+} from '@phosphor-icons/react';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
-import { UserIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 
-import { patients as patientsApi } from '@/api/patients';
+import { dentistsKeys, getDentistsSummaryFn } from '@/api/dentists';
+import { getPatientsSummaryFn, patientsKeys } from '@/api/patients';
 import type {
   CommandPaletteGroup,
   CommandPaletteItem
 } from '@/constants/core/command-palette';
 import { COMMAND_PALETTE_GROUPS } from '@/constants/core/command-palette';
 import { useDebounce } from '@/hooks/common';
+import type { PatientDetailTab } from '@/hooks/pages/_app/patient-detail';
+import type { SettingsTab } from '@/@types/pages/_app/settings';
 import { useCommandPaletteStore } from '@/stores/command-palette';
 
 export type CommandPaletteHook = ReturnType<typeof useCommandPalette>;
 
-const MIN_SEARCH_LENGTH = 3;
+type SalesTab = 'all' | 'pending' | 'partial' | 'paid' | 'overdue';
+
+type CommandPaletteLevelType =
+  | 'root'
+  | 'patients'
+  | 'patientTabs'
+  | 'dentists'
+  | 'dentistActions'
+  | 'settings'
+  | 'sales';
+
+interface CommandPaletteLevelBase {
+  type: CommandPaletteLevelType;
+  query: string;
+  selectedId?: string;
+}
+
+interface CommandPaletteRootLevel extends CommandPaletteLevelBase {
+  type: 'root';
+}
+
+interface CommandPalettePatientsLevel extends CommandPaletteLevelBase {
+  type: 'patients';
+}
+
+interface CommandPalettePatientTabsLevel extends CommandPaletteLevelBase {
+  type: 'patientTabs';
+  patientId: string;
+  patientName: string;
+}
+
+interface CommandPaletteDentistsLevel extends CommandPaletteLevelBase {
+  type: 'dentists';
+}
+
+interface CommandPaletteDentistActionsLevel extends CommandPaletteLevelBase {
+  type: 'dentistActions';
+  dentistId: string;
+  dentistName: string;
+}
+
+interface CommandPaletteSettingsLevel extends CommandPaletteLevelBase {
+  type: 'settings';
+}
+
+interface CommandPaletteSalesLevel extends CommandPaletteLevelBase {
+  type: 'sales';
+}
+
+type CommandPaletteLevelState =
+  | CommandPaletteRootLevel
+  | CommandPalettePatientsLevel
+  | CommandPalettePatientTabsLevel
+  | CommandPaletteDentistsLevel
+  | CommandPaletteDentistActionsLevel
+  | CommandPaletteSettingsLevel
+  | CommandPaletteSalesLevel;
+
+const ROOT_LEVEL: CommandPaletteRootLevel = {
+  type: 'root',
+  query: '',
+  selectedId: undefined
+};
+
 const DEBOUNCE_DELAY = 150;
+const SUMMARY_LIST_LIMIT = 100;
+const STALE_TIME = 1000 * 60 * 5;
 
 function normalizeQuery(value: string) {
   return value.trim().toLowerCase();
 }
 
-function computeItemSearchText(
-  item: CommandPaletteItem,
-  t: TFunction
-) {
+function computeItemSearchText(item: CommandPaletteItem, t: TFunction) {
   const label = t(item.labelKey as never);
   const resolvedKeywords = resolveKeywords(item, t);
   return normalizeQuery([label, ...resolvedKeywords].join(' '));
@@ -76,61 +150,561 @@ function filterGroups(params: {
     .filter((group) => group.items.length > 0);
 }
 
+function stripQuery(value: string) {
+  return value.trim();
+}
+
 export function useCommandPalette() {
   const { t } = useTranslation();
   const router = useRouter();
 
   const close = useCommandPaletteStore((state) => state.close);
+  const isOpen = useCommandPaletteStore((state) => state.isOpen);
 
-  const [query, setQuery] = useState('');
-  const [selectedId, setSelectedId] = useState<string | undefined>(undefined);
+  const [levelStack, setLevelStack] = useState<CommandPaletteLevelState[]>([
+    ROOT_LEVEL
+  ]);
 
-  const debouncedQuery = useDebounce(query, DEBOUNCE_DELAY);
-  const shouldSearchPatients = debouncedQuery.trim().length >= MIN_SEARCH_LENGTH;
+  const currentLevel = levelStack[levelStack.length - 1] ?? ROOT_LEVEL;
 
-  const patientsQuery = patientsApi.useGetPatientsSummary(
-    { search: debouncedQuery.trim() },
-    { enabled: shouldSearchPatients }
+  useEffect(() => {
+    if (isOpen) {
+      return;
+    }
+    setLevelStack([ROOT_LEVEL]);
+  }, [isOpen]);
+
+  const updateCurrentLevel = useCallback(
+    (updater: (level: CommandPaletteLevelState) => CommandPaletteLevelState) => {
+      setLevelStack((prev) => {
+        const existing = prev.length ? prev : [ROOT_LEVEL];
+        const current = existing[existing.length - 1] ?? ROOT_LEVEL;
+        const next = updater(current);
+        return [...existing.slice(0, -1), next];
+      });
+    },
+    []
   );
 
-  const navigationGroups = useMemo(() => {
-    return filterGroups({
-      groups: COMMAND_PALETTE_GROUPS,
-      query,
-      t
-    });
-  }, [query, t]);
+  const setQuery = useCallback(
+    (value: string) => {
+      updateCurrentLevel((level) => ({ ...level, query: value }));
+    },
+    [updateCurrentLevel]
+  );
 
-  const patientsGroup = useMemo<CommandPaletteGroup | null>(() => {
-    const currentQueryMeetsMinLength = query.trim().length >= MIN_SEARCH_LENGTH;
-    if (!currentQueryMeetsMinLength || !patientsQuery.data?.data?.length) {
-      return null;
+  const setSelectedId = useCallback(
+    (value: string | undefined) => {
+      updateCurrentLevel((level) => ({ ...level, selectedId: value }));
+    },
+    [updateCurrentLevel]
+  );
+
+  const pushLevel = useCallback((next: CommandPaletteLevelState) => {
+    setLevelStack((prev) => [...prev, next]);
+  }, []);
+
+  const goBack = useCallback(() => {
+    setLevelStack((prev) => {
+      if (prev.length <= 1) return prev.length ? prev : [ROOT_LEVEL];
+      return prev.slice(0, -1);
+    });
+  }, []);
+
+  const canGoBack = levelStack.length > 1;
+
+  const openPatientsLevel = useCallback(() => {
+    pushLevel({ type: 'patients', query: '', selectedId: undefined });
+  }, [pushLevel]);
+
+  const openDentistsLevel = useCallback(() => {
+    pushLevel({ type: 'dentists', query: '', selectedId: undefined });
+  }, [pushLevel]);
+
+  const openSettingsLevel = useCallback(() => {
+    pushLevel({ type: 'settings', query: '', selectedId: undefined });
+  }, [pushLevel]);
+
+  const openSalesLevel = useCallback(() => {
+    pushLevel({ type: 'sales', query: '', selectedId: undefined });
+  }, [pushLevel]);
+
+  const openPatientTabsLevel = useCallback(
+    (params: { patientId: string; patientName: string }) => {
+      pushLevel({
+        type: 'patientTabs',
+        patientId: params.patientId,
+        patientName: params.patientName,
+        query: '',
+        selectedId: undefined
+      });
+    },
+    [pushLevel]
+  );
+
+  const openDentistActionsLevel = useCallback(
+    (params: { dentistId: string; dentistName: string }) => {
+      pushLevel({
+        type: 'dentistActions',
+        dentistId: params.dentistId,
+        dentistName: params.dentistName,
+        query: '',
+        selectedId: undefined
+      });
+    },
+    [pushLevel]
+  );
+
+  const patientsSearchValue =
+    currentLevel.type === 'patients' ? stripQuery(currentLevel.query) : '';
+  const debouncedPatientsSearch = useDebounce(
+    patientsSearchValue,
+    DEBOUNCE_DELAY
+  );
+
+  const dentistsSearchValue =
+    currentLevel.type === 'dentists' ? stripQuery(currentLevel.query) : '';
+  const debouncedDentistsSearch = useDebounce(
+    dentistsSearchValue,
+    DEBOUNCE_DELAY
+  );
+
+  const patientsSummaryQuery = useInfiniteQuery({
+    queryKey: [
+      ...patientsKeys.summaries(),
+      {
+        search: debouncedPatientsSearch.length ? debouncedPatientsSearch : undefined,
+        limit: SUMMARY_LIST_LIMIT
+      }
+    ],
+    enabled: currentLevel.type === 'patients',
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) => {
+      return getPatientsSummaryFn({
+        page: pageParam,
+        limit: SUMMARY_LIST_LIMIT,
+        search: debouncedPatientsSearch.length ? debouncedPatientsSearch : undefined
+      });
+    },
+    getNextPageParam: (lastPage) => {
+      if (!lastPage.meta.hasNextPage) {
+        return undefined;
+      }
+      return lastPage.meta.page + 1;
+    },
+    staleTime: STALE_TIME
+  });
+
+  const dentistsSummaryQuery = useInfiniteQuery({
+    queryKey: [
+      ...dentistsKeys.summaries(),
+      {
+        search: debouncedDentistsSearch.length ? debouncedDentistsSearch : undefined,
+        limit: SUMMARY_LIST_LIMIT
+      }
+    ],
+    enabled: currentLevel.type === 'dentists',
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) => {
+      return getDentistsSummaryFn({
+        page: pageParam,
+        limit: SUMMARY_LIST_LIMIT,
+        search: debouncedDentistsSearch.length ? debouncedDentistsSearch : undefined
+      });
+    },
+    getNextPageParam: (lastPage) => {
+      if (!lastPage.meta.hasNextPage) {
+        return undefined;
+      }
+      return lastPage.meta.page + 1;
+    },
+    staleTime: STALE_TIME
+  });
+
+  const isPatientsWaitingForDebounce =
+    currentLevel.type === 'patients' &&
+    patientsSearchValue.length > 0 &&
+    patientsSearchValue !== debouncedPatientsSearch;
+
+  const isDentistsWaitingForDebounce =
+    currentLevel.type === 'dentists' &&
+    dentistsSearchValue.length > 0 &&
+    dentistsSearchValue !== debouncedDentistsSearch;
+
+  const isFetching =
+    (currentLevel.type === 'patients' &&
+      (isPatientsWaitingForDebounce || patientsSummaryQuery.isFetching)) ||
+    (currentLevel.type === 'dentists' &&
+      (isDentistsWaitingForDebounce || dentistsSummaryQuery.isFetching));
+
+  const patientsGroupItems = useMemo<CommandPaletteItem[]>(() => {
+    if (currentLevel.type !== 'patients') {
+      return [];
     }
 
-    const patientItems: CommandPaletteItem[] = patientsQuery.data.data.map(
-      (patient) => ({
+    const patients = patientsSummaryQuery.data?.pages.flatMap((page) => page.data) ?? [];
+    const baseItems: CommandPaletteItem[] = patients.map((patient) => {
+      const name = `${patient.firstName} ${patient.lastName}`.trim();
+      const patientName = name.length ? name : String(patient.customId ?? patient.id);
+
+      return {
         id: `patient.${patient.id}`,
-        labelKey: `${patient.firstName} ${patient.lastName}`,
+        labelKey: patientName,
         icon: UserIcon,
         keywords: [patient.firstName, patient.lastName, patient.customId ?? ''],
-        to: `/patients_/${patient.id}`
-      })
-    );
+        onSelect: () => {
+          router.navigate({
+            to: '/patients/$patientId',
+            params: { patientId: patient.id }
+          });
+        },
+        onOpenSubLevel: () => {
+          openPatientTabsLevel({
+            patientId: patient.id,
+            patientName
+          });
+        }
+      };
+    });
 
-    return {
-      id: 'patients',
-      labelKey: 'commandPalette.groups.patients',
-      items: patientItems
-    };
-  }, [query, patientsQuery.data]);
-
-  const groups = useMemo(() => {
-    const result = [...navigationGroups];
-    if (patientsGroup) {
-      result.push(patientsGroup);
+    if (!patientsSummaryQuery.hasNextPage) {
+      return baseItems;
     }
-    return result;
-  }, [navigationGroups, patientsGroup]);
+
+    const loadMoreItem: CommandPaletteItem = {
+      id: 'patients.loadMore',
+      labelKey: 'commandPalette.items.loadMore',
+      icon: ArrowDownIcon,
+      closeOnSelect: false,
+      onSelect: () => {
+        if (patientsSummaryQuery.isFetchingNextPage) {
+          return;
+        }
+        if (!patientsSummaryQuery.hasNextPage) {
+          return;
+        }
+        void patientsSummaryQuery.fetchNextPage();
+      }
+    };
+
+    return [...baseItems, loadMoreItem];
+  }, [
+    currentLevel.type,
+    openPatientTabsLevel,
+    patientsSummaryQuery.data,
+    patientsSummaryQuery.fetchNextPage,
+    patientsSummaryQuery.hasNextPage,
+    patientsSummaryQuery.isFetchingNextPage,
+    router
+  ]);
+
+  const dentistsGroupItems = useMemo<CommandPaletteItem[]>(() => {
+    if (currentLevel.type !== 'dentists') {
+      return [];
+    }
+
+    const dentists = dentistsSummaryQuery.data?.pages.flatMap((page) => page.data) ?? [];
+    const baseItems: CommandPaletteItem[] = dentists.map((dentist) => {
+      const dentistName = dentist.user.name;
+
+      return {
+        id: `dentist.${dentist.id}`,
+        labelKey: dentistName,
+        icon: StethoscopeIcon,
+        keywords: [dentist.user.name, dentist.specialization ?? ''].filter(Boolean),
+        onSelect: () => {
+          router.navigate({
+            to: '/reservations',
+            search: (prev) => ({ ...prev, dentistId: dentist.id })
+          });
+        },
+        onOpenSubLevel: () => {
+          openDentistActionsLevel({
+            dentistId: dentist.id,
+            dentistName
+          });
+        }
+      };
+    });
+
+    if (!dentistsSummaryQuery.hasNextPage) {
+      return baseItems;
+    }
+
+    const loadMoreItem: CommandPaletteItem = {
+      id: 'dentists.loadMore',
+      labelKey: 'commandPalette.items.loadMore',
+      icon: ArrowDownIcon,
+      closeOnSelect: false,
+      onSelect: () => {
+        if (dentistsSummaryQuery.isFetchingNextPage) {
+          return;
+        }
+        if (!dentistsSummaryQuery.hasNextPage) {
+          return;
+        }
+        void dentistsSummaryQuery.fetchNextPage();
+      }
+    };
+
+    return [...baseItems, loadMoreItem];
+  }, [
+    currentLevel.type,
+    dentistsSummaryQuery.data,
+    dentistsSummaryQuery.fetchNextPage,
+    dentistsSummaryQuery.hasNextPage,
+    dentistsSummaryQuery.isFetchingNextPage,
+    openDentistActionsLevel,
+    router
+  ]);
+
+  const breadcrumb = useMemo(() => {
+    switch (currentLevel.type) {
+      case 'root':
+        return undefined;
+      case 'patients':
+        return t('commandPalette.items.patients');
+      case 'patientTabs':
+        return `${t('commandPalette.items.patients')} / ${currentLevel.patientName}`;
+      case 'dentists':
+        return t('commandPalette.items.dentists');
+      case 'dentistActions':
+        return `${t('commandPalette.items.dentists')} / ${currentLevel.dentistName}`;
+      case 'settings':
+        return t('commandPalette.items.settings');
+      case 'sales':
+        return t('commandPalette.items.sales');
+      default:
+        return undefined;
+    }
+  }, [currentLevel, t]);
+
+  const settingsGroupItems = useMemo<CommandPaletteItem[]>(() => {
+    if (currentLevel.type !== 'settings') {
+      return [];
+    }
+
+    const tabs: Array<{ tab: SettingsTab; labelKey: string; icon: CommandPaletteItem['icon'] }> = [
+      { tab: 'profile', labelKey: 'settings.tabs.profile', icon: UserIcon },
+      { tab: 'appearance', labelKey: 'settings.tabs.appearance', icon: GearIcon },
+      { tab: 'billing', labelKey: 'settings.tabs.billing', icon: GearIcon }
+    ];
+
+    return tabs.map((tabItem) => ({
+      id: `settings.${tabItem.tab}`,
+      labelKey: tabItem.labelKey,
+      icon: tabItem.icon,
+      onSelect: () => {
+        router.navigate({
+          to: '/settings',
+          search: (prev) => ({ ...prev, tab: tabItem.tab })
+        });
+      }
+    }));
+  }, [currentLevel.type, router]);
+
+  const salesGroupItems = useMemo<CommandPaletteItem[]>(() => {
+    if (currentLevel.type !== 'sales') {
+      return [];
+    }
+
+    const tabs: Array<{ tab: SalesTab; labelKey: string }> = [
+      { tab: 'all', labelKey: 'sales.table.tabs.all' },
+      { tab: 'pending', labelKey: 'sales.table.tabs.pending' },
+      { tab: 'partial', labelKey: 'sales.table.tabs.partial' },
+      { tab: 'paid', labelKey: 'sales.table.tabs.paid' },
+      { tab: 'overdue', labelKey: 'sales.table.tabs.overdue' }
+    ];
+
+    return tabs.map((tabItem) => ({
+      id: `sales.${tabItem.tab}`,
+      labelKey: tabItem.labelKey,
+      icon: ChartLineUpIcon,
+      onSelect: () => {
+        router.navigate({
+          to: '/sales',
+          search: (prev) => ({ ...prev, tab: tabItem.tab })
+        });
+      }
+    }));
+  }, [currentLevel.type, router]);
+
+  const patientTabsGroupItems = useMemo<CommandPaletteItem[]>(() => {
+    if (currentLevel.type !== 'patientTabs') {
+      return [];
+    }
+
+    const tabs: Array<{ tab: PatientDetailTab; labelKey: string; icon: CommandPaletteItem['icon'] }> = [
+      {
+        tab: 'patient-information',
+        labelKey: 'patientDetail.tabs.patientInformation',
+        icon: UserIcon
+      },
+      {
+        tab: 'treatment-plans',
+        labelKey: 'patientDetail.tabs.treatmentPlans',
+        icon: CalendarCheckIcon
+      },
+      {
+        tab: 'appointment-history',
+        labelKey: 'patientDetail.tabs.appointmentHistory',
+        icon: CalendarIcon
+      }
+    ];
+
+    return tabs.map((tabItem) => ({
+      id: `patientTabs.${currentLevel.patientId}.${tabItem.tab}`,
+      labelKey: tabItem.labelKey,
+      icon: tabItem.icon,
+      onSelect: () => {
+        router.navigate({
+          to: '/patients/$patientId',
+          params: { patientId: currentLevel.patientId },
+          search: (prev) => ({ ...prev, tab: tabItem.tab })
+        });
+      }
+    }));
+  }, [currentLevel, router]);
+
+  const dentistActionsGroupItems = useMemo<CommandPaletteItem[]>(() => {
+    if (currentLevel.type !== 'dentistActions') {
+      return [];
+    }
+
+    const dentistId = currentLevel.dentistId;
+
+    const items: CommandPaletteItem[] = [
+      {
+        id: `dentistActions.${dentistId}.reservations`,
+        labelKey: 'commandPalette.items.reservations',
+        icon: CalendarCheckIcon,
+        onSelect: () => {
+          router.navigate({
+            to: '/reservations',
+            search: (prev) => ({ ...prev, dentistId })
+          });
+        }
+      },
+      {
+        id: `dentistActions.${dentistId}.dentists`,
+        labelKey: 'commandPalette.items.dentists',
+        icon: StethoscopeIcon,
+        onSelect: () => {
+          router.navigate({ to: '/dentists' });
+        }
+      }
+    ];
+
+    return items;
+  }, [currentLevel, router]);
+
+  const augmentedRootGroups = useMemo<CommandPaletteGroup[]>(() => {
+    return COMMAND_PALETTE_GROUPS.map((group) => ({
+      ...group,
+      items: group.items.map((item) => {
+        if (item.id === 'navigation.patients') {
+          return { ...item, onOpenSubLevel: openPatientsLevel };
+        }
+        if (item.id === 'navigation.dentists') {
+          return { ...item, onOpenSubLevel: openDentistsLevel };
+        }
+        if (item.id === 'navigation.settings') {
+          return { ...item, onOpenSubLevel: openSettingsLevel };
+        }
+        if (item.id === 'navigation.sales') {
+          return { ...item, onOpenSubLevel: openSalesLevel };
+        }
+        return item;
+      })
+    }));
+  }, [openDentistsLevel, openPatientsLevel, openSalesLevel, openSettingsLevel]);
+
+  const groups = useMemo<CommandPaletteGroup[]>(() => {
+    switch (currentLevel.type) {
+      case 'root':
+        return filterGroups({
+          groups: augmentedRootGroups,
+          query: currentLevel.query,
+          t
+        });
+      case 'patients':
+        return [
+          {
+            id: 'patients',
+            labelKey: 'commandPalette.groups.patients',
+            items: patientsGroupItems
+          }
+        ];
+      case 'patientTabs':
+        return filterGroups({
+          groups: [
+            {
+              id: 'patientTabs',
+              labelKey: 'commandPalette.groups.patientTabs',
+              items: patientTabsGroupItems
+            }
+          ],
+          query: currentLevel.query,
+          t
+        });
+      case 'dentists':
+        return [
+          {
+            id: 'dentists',
+            labelKey: 'commandPalette.groups.dentists',
+            items: dentistsGroupItems
+          }
+        ];
+      case 'dentistActions':
+        return filterGroups({
+          groups: [
+            {
+              id: 'dentistActions',
+              labelKey: 'commandPalette.groups.doctorActions',
+              items: dentistActionsGroupItems
+            }
+          ],
+          query: currentLevel.query,
+          t
+        });
+      case 'settings':
+        return filterGroups({
+          groups: [
+            {
+              id: 'settings',
+              labelKey: 'commandPalette.groups.settings',
+              items: settingsGroupItems
+            }
+          ],
+          query: currentLevel.query,
+          t
+        });
+      case 'sales':
+        return filterGroups({
+          groups: [
+            {
+              id: 'sales',
+              labelKey: 'commandPalette.groups.sales',
+              items: salesGroupItems
+            }
+          ],
+          query: currentLevel.query,
+          t
+        });
+      default:
+        return [];
+    }
+  }, [
+    augmentedRootGroups,
+    currentLevel,
+    dentistActionsGroupItems,
+    dentistsGroupItems,
+    patientTabsGroupItems,
+    patientsGroupItems,
+    salesGroupItems,
+    settingsGroupItems,
+    t
+  ]);
 
   const flatItems = useMemo(
     () => groups.flatMap((group) => group.items),
@@ -139,37 +713,94 @@ export function useCommandPalette() {
 
   useEffect(() => {
     if (!flatItems.length) {
-      if (selectedId !== undefined) {
+      if (currentLevel.selectedId !== undefined) {
         setSelectedId(undefined);
       }
       return;
     }
-    const exists = flatItems.some((item) => item.id === selectedId);
+
+    const exists = flatItems.some((item) => item.id === currentLevel.selectedId);
     if (!exists) {
       setSelectedId(flatItems[0].id);
     }
-  }, [flatItems, selectedId]);
+  }, [currentLevel.selectedId, flatItems, setSelectedId]);
 
   const hasResults = groups.some((group) => group.items.length > 0);
 
-  const isWaitingForDebounce =
-    query.trim().length >= MIN_SEARCH_LENGTH && query !== debouncedQuery;
-  const isFetching = isWaitingForDebounce || patientsQuery.isFetching;
+  const onSelectItem = useCallback(
+    (item: CommandPaletteItem) => {
+      if (item.onSelect) {
+        if (item.closeOnSelect !== false) {
+          close();
+        }
+        item.onSelect();
+        return;
+      }
 
-  const onSelectItem = (item: CommandPaletteItem) => {
-    if (!item.to) return;
-    close();
-    router.navigate({ to: item.to });
-  };
+      if (!item.to) return;
+      close();
+      router.navigate({ to: item.to });
+    },
+    [close, router]
+  );
+
+  const openSubLevel = useCallback(() => {
+    const selected = flatItems.find((item) => item.id === currentLevel.selectedId);
+    if (!selected?.onOpenSubLevel) {
+      return false;
+    }
+    selected.onOpenSubLevel();
+    return true;
+  }, [currentLevel.selectedId, flatItems]);
+
+  const canOpenSubLevel = useMemo(() => {
+    const selected = flatItems.find((item) => item.id === currentLevel.selectedId);
+    return Boolean(selected?.onOpenSubLevel);
+  }, [currentLevel.selectedId, flatItems]);
+
+  const drillInKey: 'ArrowLeft' = 'ArrowLeft';
+  const backKey: 'ArrowRight' = 'ArrowRight';
+
+  const onKeyDown = useCallback(
+    (event: ReactKeyboardEvent) => {
+      if (event.key === drillInKey) {
+        const didOpen = openSubLevel();
+        if (didOpen) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+        return;
+      }
+
+      const shouldGoBack =
+        event.key === backKey || event.key === 'Backspace';
+      if (!shouldGoBack || !canGoBack) {
+        return;
+      }
+
+      event.preventDefault();
+      event.stopPropagation();
+      goBack();
+    },
+    [backKey, canGoBack, drillInKey, goBack, openSubLevel]
+  );
 
   return {
-    query,
+    query: currentLevel.query,
     setQuery,
     groups,
     hasResults,
-    selectedId,
+    selectedId: currentLevel.selectedId,
     setSelectedId,
     onSelectItem,
-    isFetching
+    isFetching,
+    breadcrumb,
+    canGoBack,
+    goBack,
+    openSubLevel,
+    canOpenSubLevel,
+    drillInKey,
+    backKey,
+    onKeyDown
   };
 }

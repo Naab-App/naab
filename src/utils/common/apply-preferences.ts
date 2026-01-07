@@ -1,37 +1,90 @@
 import { getDirection, type Locale } from '@/integrations/i18n/config';
 import type { FontSize, ThemeMode } from '@/stores/user-preferences';
 
-export function applyThemeMode(theme: ThemeMode) {
-  const root = document.documentElement;
-  const isDark =
-    theme === 'dark' ||
-    (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+const NO_TRANSITIONS_CLASS = 'no-transitions';
+let transitionDisableToken = 0;
 
-  if (isDark) {
-    root.classList.add('dark');
-  } else {
-    root.classList.remove('dark');
+const DEFAULT_PRIMARY_COLOR = '#2e6acd';
+const ACCENT_OVERRIDES_STYLE_ID = 'dms-accent-overrides';
+
+export function withTransitionsDisabled(action: () => void) {
+  if (typeof document === 'undefined') {
+    action();
+    return;
+  }
+
+  const root = document.documentElement;
+  if (!root) {
+    action();
+    return;
+  }
+
+  root.classList.add(NO_TRANSITIONS_CLASS);
+  const currentToken = ++transitionDisableToken;
+
+  try {
+    action();
+  } finally {
+    const schedule = (callback: () => void) => {
+      if (typeof window !== 'undefined' && window.requestAnimationFrame) {
+        window.requestAnimationFrame(callback);
+      } else {
+        setTimeout(callback, 0);
+      }
+    };
+
+    schedule(() => {
+      schedule(() => {
+        if (currentToken === transitionDisableToken) {
+          root.classList.remove(NO_TRANSITIONS_CLASS);
+        }
+      });
+    });
   }
 }
 
+export function applyThemeMode(theme: ThemeMode) {
+  if (typeof document === 'undefined' || typeof window === 'undefined') {
+    return;
+  }
+
+  withTransitionsDisabled(() => {
+    const root = document.documentElement;
+    const isDark =
+      theme === 'dark' ||
+      (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+
+    if (isDark) {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+  });
+}
+
 export function applyPrimaryColor(color: string) {
+  if (typeof document === 'undefined') {
+    return;
+  }
+
   const root = document.documentElement;
+  if (!root) {
+    return;
+  }
+
   root.style.setProperty('--primary', color);
 
   const hoverColor = adjustBrightness(color, -5);
   const activeColor = adjustBrightness(color, 10);
   root.style.setProperty('--primary-hover', hoverColor);
   root.style.setProperty('--primary-active', activeColor);
+
+  applyAccentPalette(color);
 }
 
 export function applyFontSize(size: FontSize) {
   const root = document.documentElement;
-  const sizeMap: Record<FontSize, string> = {
-    small: '14px',
-    medium: '16px',
-    large: '18px'
-  };
-  root.style.setProperty('--base-font-size', sizeMap[size]);
+  root.dataset.fontSize = size;
 }
 
 export function applyLanguageDirection(language: Locale) {
@@ -47,6 +100,214 @@ function adjustBrightness(hex: string, percent: number): string {
   const G = Math.max(0, Math.min(255, ((num >> 8) & 0x00ff) + amt));
   const B = Math.max(0, Math.min(255, (num & 0x0000ff) + amt));
   return `#${((1 << 24) | (R << 16) | (G << 8) | B).toString(16).slice(1)}`;
+}
+
+type AccentPalette = {
+  primaryLight: string;
+  primaryLightActive: string;
+  light: {
+    secondary: string;
+    secondaryHover: string;
+    secondaryActive: string;
+    secondaryForeground: string;
+    textStatePrimary: string;
+  };
+  dark: {
+    secondary: string;
+    secondaryHover: string;
+    secondaryActive: string;
+    secondaryForeground: string;
+    textStatePrimary: string;
+  };
+};
+
+type Rgb = { r: number; g: number; b: number };
+
+function applyAccentPalette(primary: string) {
+  const normalizedPrimary = normalizeHexColor(primary);
+  if (!normalizedPrimary) {
+    clearAccentOverrides();
+    return;
+  }
+
+  if (normalizedPrimary === DEFAULT_PRIMARY_COLOR) {
+    clearAccentOverrides();
+    return;
+  }
+
+  const palette = buildAccentPalette(normalizedPrimary);
+  if (!palette) {
+    clearAccentOverrides();
+    return;
+  }
+
+  const cssText = buildAccentOverridesCss(palette);
+  setAccentOverrides(cssText);
+}
+
+function buildAccentPalette(primary: string): AccentPalette | null {
+  const primaryRgb = parseHexColor(primary);
+  if (!primaryRgb) {
+    return null;
+  }
+
+  const white: Rgb = { r: 255, g: 255, b: 255 };
+  const black: Rgb = { r: 0, g: 0, b: 0 };
+
+  const primaryLight = rgbToHex(mixRgb(primaryRgb, white, 0.9));
+  const primaryLightActive = rgbToHex(mixRgb(primaryRgb, white, 0.8));
+
+  const lightSecondary = rgbToHex(mixRgb(primaryRgb, white, 0.93));
+  const lightSecondaryHover = rgbToHex(mixRgb(primaryRgb, white, 0.91));
+  const lightSecondaryActive = rgbToHex(mixRgb(primaryRgb, white, 0.89));
+  const lightSecondaryForeground = rgbToHex(mixRgb(primaryRgb, black, 0.25));
+
+  const darkSecondaryBase = parseHexColor('#161a22');
+  const darkSecondaryHoverBase = parseHexColor('#1c202a');
+  const darkSecondaryActiveBase = parseHexColor('#222836');
+
+  if (!darkSecondaryBase || !darkSecondaryHoverBase || !darkSecondaryActiveBase) {
+    return null;
+  }
+
+  const darkSecondary = rgbToHex(mixRgb(darkSecondaryBase, primaryRgb, 0.08));
+  const darkSecondaryHover = rgbToHex(mixRgb(darkSecondaryHoverBase, primaryRgb, 0.1));
+  const darkSecondaryActive = rgbToHex(mixRgb(darkSecondaryActiveBase, primaryRgb, 0.12));
+  const darkSecondaryForeground = rgbToHex(mixRgb(primaryRgb, white, 0.75));
+
+  return {
+    primaryLight,
+    primaryLightActive,
+    light: {
+      secondary: lightSecondary,
+      secondaryHover: lightSecondaryHover,
+      secondaryActive: lightSecondaryActive,
+      secondaryForeground: lightSecondaryForeground,
+      textStatePrimary: lightSecondaryForeground
+    },
+    dark: {
+      secondary: darkSecondary,
+      secondaryHover: darkSecondaryHover,
+      secondaryActive: darkSecondaryActive,
+      secondaryForeground: darkSecondaryForeground,
+      textStatePrimary: darkSecondaryForeground
+    }
+  };
+}
+
+function buildAccentOverridesCss(palette: AccentPalette) {
+  return `
+:root {
+  --primary-light: ${palette.primaryLight};
+  --primary-light-active: ${palette.primaryLightActive};
+  --secondary: ${palette.light.secondary};
+  --secondary-hover: ${palette.light.secondaryHover};
+  --secondary-active: ${palette.light.secondaryActive};
+  --secondary-foreground: ${palette.light.secondaryForeground};
+  --text-state-primary: ${palette.light.textStatePrimary};
+}
+
+.dark {
+  --secondary: ${palette.dark.secondary};
+  --secondary-hover: ${palette.dark.secondaryHover};
+  --secondary-active: ${palette.dark.secondaryActive};
+  --secondary-foreground: ${palette.dark.secondaryForeground};
+  --text-state-primary: ${palette.dark.textStatePrimary};
+}
+`.trim();
+}
+
+function setAccentOverrides(cssText: string) {
+  if (typeof document === 'undefined') {
+    return;
+  }
+
+  const head = document.head;
+  if (!head) {
+    return;
+  }
+
+  const existing = document.getElementById(ACCENT_OVERRIDES_STYLE_ID);
+  if (existing && existing instanceof HTMLStyleElement) {
+    existing.textContent = cssText;
+    return;
+  }
+
+  const style = document.createElement('style');
+  style.id = ACCENT_OVERRIDES_STYLE_ID;
+  style.type = 'text/css';
+  style.textContent = cssText;
+  head.appendChild(style);
+}
+
+function clearAccentOverrides() {
+  if (typeof document === 'undefined') {
+    return;
+  }
+
+  const existing = document.getElementById(ACCENT_OVERRIDES_STYLE_ID);
+  existing?.parentElement?.removeChild(existing);
+}
+
+function normalizeHexColor(input: string): string | null {
+  const trimmed = input.trim();
+  if (!trimmed.startsWith('#')) {
+    return null;
+  }
+
+  const raw = trimmed.slice(1);
+  if (raw.length === 3) {
+    const r = raw[0];
+    const g = raw[1];
+    const b = raw[2];
+    return `#${r}${r}${g}${g}${b}${b}`.toLowerCase();
+  }
+
+  if (raw.length === 6) {
+    const isValid = /^[0-9a-fA-F]{6}$/.test(raw);
+    if (!isValid) {
+      return null;
+    }
+    return `#${raw}`.toLowerCase();
+  }
+
+  return null;
+}
+
+function parseHexColor(hex: string): Rgb | null {
+  const normalized = normalizeHexColor(hex);
+  if (!normalized) {
+    return null;
+  }
+
+  const value = normalized.slice(1);
+  const num = Number.parseInt(value, 16);
+  if (Number.isNaN(num)) {
+    return null;
+  }
+
+  return {
+    r: (num >> 16) & 0xff,
+    g: (num >> 8) & 0xff,
+    b: num & 0xff
+  };
+}
+
+function mixRgb(a: Rgb, b: Rgb, amount: number): Rgb {
+  const t = Math.max(0, Math.min(1, amount));
+  return {
+    r: Math.round(a.r * (1 - t) + b.r * t),
+    g: Math.round(a.g * (1 - t) + b.g * t),
+    b: Math.round(a.b * (1 - t) + b.b * t)
+  };
+}
+
+function rgbToHex(rgb: Rgb): string {
+  const clamp = (value: number) => Math.max(0, Math.min(255, Math.round(value)));
+  const r = clamp(rgb.r).toString(16).padStart(2, '0');
+  const g = clamp(rgb.g).toString(16).padStart(2, '0');
+  const b = clamp(rgb.b).toString(16).padStart(2, '0');
+  return `#${r}${g}${b}`;
 }
 
 export interface UserPreferences {

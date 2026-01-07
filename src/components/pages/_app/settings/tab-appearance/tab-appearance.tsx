@@ -69,7 +69,6 @@ export function TabAppearance(props: TabAppearanceComponentProps) {
           size="lg"
           onClick={tabProps.settings.handleSave}
           disabled={!isDirty || isSaving}
-          loading={isSaving}
         >
           {t('settings.saveChanges')}
         </Button>

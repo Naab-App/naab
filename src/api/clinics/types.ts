@@ -2,9 +2,20 @@ import type { paths } from '@/@types/generated/api';
 import type { UseQueryOptions } from '@tanstack/react-query';
 
 /**
- * NOTE: In this project, FE “clinics” map to auth “organizations”.
+ * NOTE: In this project, FE "clinics" map to auth "organizations".
  * The OpenAPI spec exposes these under `/api/auth/organization/*`.
  */
+type ResponseContent<TResponses, TCode extends number | string> =
+  TCode extends keyof TResponses
+    ? TResponses[TCode] extends {
+        content: { 'application/json': infer TContent };
+      }
+      ? TContent
+      : unknown
+    : unknown;
+
+type FallbackIfUnknown<TValue, TFallback> =
+  unknown extends TValue ? TFallback : TValue;
 
 export type ClinicListResponse =
   paths['/api/auth/organization/list']['get']['responses']['200']['content']['application/json'];
@@ -53,9 +64,7 @@ export type CancelClinicInvitationRequest = NonNullable<
 type CancelClinicInvitationResponses =
   paths['/api/auth/organization/cancel-invitation']['post']['responses'];
 export type CancelClinicInvitationResponse =
-  200 extends keyof CancelClinicInvitationResponses
-    ? CancelClinicInvitationResponses[200]['content']['application/json']
-    : unknown;
+  ResponseContent<CancelClinicInvitationResponses, 200>;
 
 export type AcceptClinicInvitationRequest = NonNullable<
   paths['/api/auth/organization/accept-invitation']['post']['requestBody']
@@ -77,9 +86,7 @@ export type GetClinicInvitationResponse =
 type ListClinicInvitationsResponses =
   paths['/api/auth/organization/list-invitations']['get']['responses'];
 export type ListClinicInvitationsResponse =
-  200 extends keyof ListClinicInvitationsResponses
-    ? ListClinicInvitationsResponses[200]['content']['application/json']
-    : unknown;
+  ResponseContent<ListClinicInvitationsResponses, 200>;
 
 export type GetActiveClinicMemberResponse =
   paths['/api/auth/organization/get-active-member']['get']['responses']['200']['content']['application/json'];
@@ -90,9 +97,7 @@ export type ListUserInvitationsResponse =
 type ListClinicMembersResponses =
   paths['/api/auth/organization/list-members']['get']['responses'];
 export type ListClinicMembersResponse =
-  200 extends keyof ListClinicMembersResponses
-    ? ListClinicMembersResponses[200]['content']['application/json']
-    : unknown;
+  ResponseContent<ListClinicMembersResponses, 200>;
 
 export type RemoveClinicMemberRequest = NonNullable<
   paths['/api/auth/organization/remove-member']['post']['requestBody']
@@ -112,9 +117,7 @@ export type LeaveClinicRequest = NonNullable<
 type LeaveClinicResponses =
   paths['/api/auth/organization/leave']['post']['responses'];
 export type LeaveClinicResponse =
-  200 extends keyof LeaveClinicResponses
-    ? LeaveClinicResponses[200]['content']['application/json']
-    : unknown;
+  ResponseContent<LeaveClinicResponses, 200>;
 
 export type CheckClinicSlugRequest = NonNullable<
   paths['/api/auth/organization/check-slug']['post']['requestBody']
@@ -122,9 +125,7 @@ export type CheckClinicSlugRequest = NonNullable<
 type CheckClinicSlugResponses =
   paths['/api/auth/organization/check-slug']['post']['responses'];
 export type CheckClinicSlugResponse =
-  200 extends keyof CheckClinicSlugResponses
-    ? CheckClinicSlugResponses[200]['content']['application/json']
-    : unknown;
+  ResponseContent<CheckClinicSlugResponses, 200>;
 
 export type HasClinicPermissionRequest = NonNullable<
   paths['/api/auth/organization/has-permission']['post']['requestBody']
@@ -134,10 +135,12 @@ export type HasClinicPermissionResponse =
 
 type GetActiveClinicMemberRoleResponses =
   paths['/api/auth/organization/get-active-member-role']['get']['responses'];
+export type ClinicMemberRole = 'owner' | 'admin' | 'member';
 export type GetActiveClinicMemberRoleResponse =
-  200 extends keyof GetActiveClinicMemberRoleResponses
-    ? GetActiveClinicMemberRoleResponses[200]['content']['application/json']
-    : unknown;
+  FallbackIfUnknown<
+    ResponseContent<GetActiveClinicMemberRoleResponses, 200>,
+    { role?: ClinicMemberRole }
+  >;
 
 export type ClinicsQueryOptions<TData> = Omit<
   UseQueryOptions<TData, unknown>,

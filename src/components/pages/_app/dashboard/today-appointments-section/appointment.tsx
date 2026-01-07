@@ -1,19 +1,32 @@
 import { useCallback, useState } from 'react';
 
-import { CaretLeftIcon, FlowerTulipIcon } from '@phosphor-icons/react';
-import { differenceInHours } from 'date-fns';
+import { CaretLeftIcon, ToothIcon } from '@phosphor-icons/react';
+import { differenceInHours, format } from 'date-fns';
+import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
 
 import { CountDown, type CountDownSegment } from '@/components/common';
 import { Card, CardContent } from '@/components/ui/card';
+import type { TodayAppointment } from '@/hooks/pages/_app/dashboard';
 import { cn } from '@/utils/common';
 
-const COUNTDOWN_TARGET = new Date('2025-12-10T19:00:00Z');
+interface AppointmentProps {
+  appointment: TodayAppointment;
+  onClick: (appointment: TodayAppointment) => void;
+}
 
-export function Appointment() {
-  const { t } = useTranslation();
+interface AppointmentComponentProps {
+  props: AppointmentProps;
+}
+
+export function Appointment(componentProps: AppointmentComponentProps) {
+  const props = componentProps.props;
+  const { i18n, t } = useTranslation();
+  const locale = i18n.language === 'ar' ? ar : enUS;
+  const appointment = props.appointment;
+
   const [hasHoursSegment, setHasHoursSegment] = useState(
-    () => differenceInHours(COUNTDOWN_TARGET, new Date()) > 0
+    () => differenceInHours(appointment.startTime, new Date()) > 0
   );
 
   const handleDisplaySegmentsChange = useCallback(
@@ -28,37 +41,58 @@ export function Appointment() {
     []
   );
 
+  const handleClick = () => {
+    props.onClick(appointment);
+  };
+
+  const formattedTime = format(appointment.startTime, 'h:mm', { locale });
+  const isPast = appointment.startTime < new Date();
+  const treatmentLabel = appointment.treatment || t('dashboard.todayAppointments.defaultTreatment' as never);
+
   return (
-    <Card className="group px-4 cursor-pointer bg-background-base">
+    <Card
+      className="group px-4 cursor-pointer bg-background-base hover:bg-background-surface transition-colors"
+      onClick={handleClick}
+    >
       <CardContent className="flex gap-x-3 items-center">
         <div
           className={cn(
-            'relative flex justify-center items-center h-11 w-[73px] transition-all duration-250 bg-secondary group-hover:bg-error-bg rounded-3xl px-4 overflow-hidden',
-            hasHoursSegment && 'group-hover:w-[90px]'
+            'relative flex justify-center items-center h-11 w-[73px] transition-all duration-250 rounded-3xl px-4 overflow-hidden',
+            isPast
+              ? 'bg-muted'
+              : 'bg-secondary group-hover:bg-error-bg',
+            hasHoursSegment && !isPast && 'group-hover:w-[90px]'
           )}
         >
-          <p className="absolute transition-all duration-250 translate-y-0 group-hover:-translate-y-7 text-secondary-foreground font-medium">
-            13:35
+          <p
+            className={cn(
+              'absolute transition-all duration-250 font-medium',
+              isPast
+                ? 'text-muted-foreground translate-y-0'
+                : 'translate-y-0 group-hover:-translate-y-7 text-secondary-foreground'
+            )}
+          >
+            {formattedTime}
           </p>
-          <CountDown
-            targetDate={COUNTDOWN_TARGET}
-            className="absolute transition-all duration-250 translate-y-8.5 group-hover:translate-y-0 text-error"
-            onDisplaySegmentsChange={handleDisplaySegmentsChange}
-          />
+          {!isPast && (
+            <CountDown
+              targetDate={appointment.startTime}
+              className="absolute transition-all duration-250 translate-y-8.5 group-hover:translate-y-0 text-error"
+              onDisplaySegmentsChange={handleDisplaySegmentsChange}
+            />
+          )}
         </div>
-        <div className="flex flex-col ms-1">
-          <p className="text-text-primary text-base">
-            {t('dashboard.todayAppointments.sample.name')}
+        <div className="flex flex-col ms-1 min-w-0 flex-1">
+          <p className="text-text-primary text-base truncate">
+            {appointment.patientName}
           </p>
-          <p className="flex gap-x-0.5 items-center text-text-tertiary text-sm">
-            <span>
-              <FlowerTulipIcon />
-            </span>
-            {t('dashboard.todayAppointments.sample.session')}
+          <p className="flex gap-x-1 items-center text-text-tertiary text-sm">
+            <ToothIcon className="size-4 shrink-0" />
+            <span className="truncate">{treatmentLabel}</span>
           </p>
         </div>
-        <div className="ms-auto">
-          <CaretLeftIcon className="size-5 text-text-tertiary" />
+        <div className="ms-auto shrink-0">
+          <CaretLeftIcon className="size-5 text-text-tertiary rtl:rotate-180" />
         </div>
       </CardContent>
     </Card>

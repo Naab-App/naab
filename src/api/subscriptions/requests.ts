@@ -8,23 +8,22 @@ import type {
   ListSubscriptionsResponse,
   RestoreSubscriptionRequest,
   RestoreSubscriptionResponse,
+  SubscriptionUsageResponse,
   UpgradeSubscriptionRequest,
   UpgradeSubscriptionResponse
 } from './types';
 
 export async function listSubscriptionsFn(referenceId?: string) {
-  const url = referenceId
-    ? `/api/auth/subscription/list?referenceId=${encodeURIComponent(referenceId)}`
-    : '/api/auth/subscription/list';
-  const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}${url}`, {
-    method: 'GET',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' }
+  // The referenceId query param is supported by better-auth but not documented in OpenAPI spec
+  const response = await apiClient.GET('/api/auth/subscription/list', {
+    params: referenceId ? { query: { referenceId } as Record<string, string> } : undefined
   });
-  if (!response.ok) {
-    throw new Error(`Failed to fetch subscriptions: ${response.status}`);
+
+  if (response.data === undefined) {
+    throw new Error('No data returned from list subscriptions');
   }
-  return response.json() as Promise<ListSubscriptionsResponse>;
+
+  return response.data as ListSubscriptionsResponse;
 }
 
 export async function upgradeSubscriptionFn(body: UpgradeSubscriptionRequest) {
@@ -47,6 +46,11 @@ export async function createBillingPortalFn(body: CreateBillingPortalRequest) {
     body
   });
   return response.data as CreateBillingPortalResponse;
+}
+
+export async function getSubscriptionUsageFn() {
+  const response = await apiClient.GET('/api/v1/subscription/usage');
+  return response.data as SubscriptionUsageResponse;
 }
 
 // Callback-style endpoints (typically redirects). Exposed as request helpers for completeness.

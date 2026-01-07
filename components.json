@@ -30,6 +30,7 @@
       "url": "https://shadcnstudio.com/r/themes/{name}.json"
     },
     "@coss": "https://coss.com/ui/r/{name}.json",
-    "@kibo-ui": "https://www.kibo-ui.com/r/{name}.json"
+    "@kibo-ui": "https://www.kibo-ui.com/r/{name}.json",
+    "@kokonutui": "https://kokonutui.com/r/{name}.json"
   }
 }

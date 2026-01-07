@@ -4,8 +4,18 @@ import type { UseQueryOptions } from '@tanstack/react-query';
 export type InvoiceListResponse =
   paths['/api/v1/invoices']['get']['responses']['200']['content']['application/json'];
 
+export type InvoiceListItem = InvoiceListResponse['data'][number];
+
 export type InvoiceResponse =
   paths['/api/v1/invoices/{invoiceId}']['get']['responses']['200']['content']['application/json'];
+
+export type InvoiceStatus = InvoiceResponse['status'];
+
+export type InvoicePayment = NonNullable<InvoiceResponse['payments']>[number];
+
+export type InvoicePatient = NonNullable<InvoiceResponse['patient']>;
+
+export type InvoiceTreatmentPlan = NonNullable<InvoiceResponse['treatmentPlan']>;
 
 export type CreateInvoiceRequest = NonNullable<
   paths['/api/v1/invoices']['post']['requestBody']

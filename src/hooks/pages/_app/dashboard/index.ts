@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { authClient } from '@/lib/auth-client';
 import { useQueryClient } from '@tanstack/react-query';
@@ -8,6 +9,7 @@ import { toast } from 'sonner';
 export type DashboardHook = ReturnType<typeof useDashboard>;
 
 export function useDashboard() {
+  const { t } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
   const [isSigningOut, setIsSigningOut] = useState(false);
@@ -22,7 +24,7 @@ export function useDashboard() {
       const errorMessage =
         error instanceof Error
           ? error.message
-          : 'Failed to sign out. Please try again.';
+          : t('errors.signOutFailed');
       toast.error(errorMessage);
     } finally {
       setIsSigningOut(false);
@@ -34,3 +36,5 @@ export function useDashboard() {
     isSigningOut
   };
 }
+
+export * from './today-appointments-section';

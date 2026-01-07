@@ -1,0 +1,271 @@
+'use client';
+
+import * as React from 'react';
+
+import { ArrowLeftIcon, XIcon } from '@phosphor-icons/react';
+import * as DialogPrimitive from '@radix-ui/react-dialog';
+import { AnimatePresence, motion } from 'framer-motion';
+
+import {
+  CONTENT_ANIMATION,
+  getFirstFocusableInput,
+  LOADING_ANIMATION,
+  StepsDialogContext
+} from './context';
+import { StepsDialogOverlay, StepsDialogPortal } from './steps-dialog-primitives';
+import { LoadingSpinner } from '@/components/common/loading-spinner';
+import { Button } from '@/components/ui/button';
+import { useDialogSubmit } from '@/hooks/common/use-dialog-submit';
+import { cn } from '@/utils/common';
+
+interface StepsDialogContentProps
+  extends React.ComponentProps<typeof DialogPrimitive.Content> {
+  showCloseButton?: boolean;
+  maxWidth?: string;
+  children: React.ReactNode;
+}
+
+export function StepsDialogContent(props: StepsDialogContentProps) {
+  const showCloseButton = props.showCloseButton ?? true;
+  const maxWidth = props.maxWidth ?? 'sm:max-w-[500px]';
+
+  const context = React.useContext(StepsDialogContext);
+  const open = context?.open ?? false;
+  const visualOpen = context?.visualOpen ?? false;
+  const activeStep = context?.activeStep ?? 0;
+  const isFirstStep = context?.isFirstStep ?? true;
+  const stepConfigs = context?.stepConfigs ?? new Map();
+  const goPrevious = context?.goPrevious;
+  const goNext = context?.goNext;
+
+  const activeConfig = stepConfigs.get(activeStep);
+
+  const handleNext = React.useCallback(async () => {
+    const result = activeConfig?.onNext?.();
+    if (result instanceof Promise) {
+      const shouldAdvance = await result;
+      if (shouldAdvance === false) return;
+    } else if (result === false) {
+      return;
+    }
+    goNext?.();
+  }, [activeConfig, goNext]);
+
+  const isNextDisabled = React.useCallback(
+    () =>
+      (activeConfig?.nextDisabled ?? false) ||
+      (activeConfig?.isLoading ?? false),
+    [activeConfig]
+  );
+
+  useDialogSubmit({
+    open,
+    onSubmit: handleNext,
+    isDisabled: isNextDisabled
+  });
+
+  const [displayConfig, setDisplayConfig] =
+    React.useState<typeof activeConfig>(activeConfig);
+  React.useLayoutEffect(() => {
+    if (activeConfig) {
+      setDisplayConfig(activeConfig);
+    }
+  }, [activeConfig]);
+  const displayIcon = displayConfig?.icon;
+  const displayIconWeight = displayConfig?.iconWeight ?? 'duotone';
+  const isLoading = activeConfig?.isLoading ?? false;
+  const showBackButton = activeConfig?.showBackButton ?? true;
+  const hideFooter = activeConfig?.hideFooter ?? false;
+  const backLabel = activeConfig?.backLabel ?? 'Back';
+  const nextLabel = activeConfig?.nextLabel ?? 'Next';
+  const nextDisabled = activeConfig?.nextDisabled ?? false;
+  const preventBack = activeConfig?.preventBack ?? false;
+  const shouldShowIcon = isFirstStep || preventBack;
+
+  const handleOpenAutoFocus = React.useCallback(
+    (event: Event) => {
+      props.onOpenAutoFocus?.(event);
+
+      if (event.defaultPrevented) {
+        return;
+      }
+
+      const content = event.currentTarget as HTMLElement | null;
+      if (!content) {
+        return;
+      }
+
+      const firstInput = getFirstFocusableInput(content);
+      event.preventDefault();
+
+      if (firstInput) {
+        firstInput.focus({ preventScroll: true });
+      }
+    },
+    [props.onOpenAutoFocus]
+  );
+
+  const handleBack = () => {
+    activeConfig?.onBack?.();
+    goPrevious?.();
+  };
+
+  return (
+    <StepsDialogPortal>
+      <AnimatePresence>
+        {visualOpen && (
+          <div className="fixed inset-0 z-50" style={{ direction: 'rtl' }}>
+            <StepsDialogOverlay />
+            <DialogPrimitive.Content
+              forceMount
+              asChild
+              onOpenAutoFocus={handleOpenAutoFocus}
+            >
+              <motion.div
+                data-slot="steps-dialog-content"
+                className={cn(
+                  'bg-background fixed top-[50%] left-[50%] w-full rounded-3xl border shadow-lg overflow-hidden p-0',
+                  maxWidth,
+                  props.className
+                )}
+                aria-busy={isLoading}
+                style={{ x: '-50%', y: '-50%', ...props.style }}
+                initial={CONTENT_ANIMATION.initial}
+                animate={CONTENT_ANIMATION.animate}
+                exit={CONTENT_ANIMATION.exit}
+                transition={CONTENT_ANIMATION.transition}
+              >
+                {displayConfig && (
+                  <div className="flex flex-row items-center gap-2 px-6 pt-4 pb-3 bg-background-surface border-b border-border-subtle">
+                    <button
+                      type="button"
+                      disabled={shouldShowIcon}
+                      className={cn(
+                        'relative rounded-xl bg-background-base p-2 border flex items-center justify-center overflow-hidden transition-colors size-10',
+                        !shouldShowIcon &&
+                          'cursor-pointer hover:bg-secondary-hover/50',
+                        shouldShowIcon && 'cursor-default'
+                      )}
+                      onClick={handleBack}
+                    >
+                      <AnimatePresence mode="popLayout">
+                        {shouldShowIcon && displayIcon && (
+                          <motion.div
+                            key={`icon-${displayIcon.displayName || displayIcon.name || 'default'}`}
+                            className="absolute inset-0 flex items-center justify-center"
+                            initial={{ scale: 0.7, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            exit={{ scale: 0.7, opacity: 0 }}
+                            transition={{ duration: 0.2, ease: 'easeInOut' }}
+                          >
+                            {React.createElement(displayIcon, {
+                              size: 24,
+                              weight: displayIconWeight
+                            })}
+                          </motion.div>
+                        )}
+                        {!shouldShowIcon && (
+                          <motion.div
+                            key="back"
+                            className="absolute inset-0 flex items-center justify-center"
+                            initial={{ scale: 0.7, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            exit={{ scale: 0.7, opacity: 0 }}
+                            transition={{ duration: 0.2, ease: 'easeInOut' }}
+                          >
+                            <ArrowLeftIcon
+                              size={24}
+                              weight="regular"
+                              className="rtl:rotate-180"
+                            />
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </button>
+                    <DialogPrimitive.Title
+                      data-slot="steps-dialog-title"
+                      className="text-lg leading-none font-medium text-start flex-1"
+                    >
+                      {displayConfig.title}
+                    </DialogPrimitive.Title>
+                    {displayConfig.headerAction}
+                    {showCloseButton && (
+                      <DialogPrimitive.Close
+                        data-slot="steps-dialog-close"
+                        className="ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+                      >
+                        <XIcon className="size-5" />
+                        <span className="sr-only">Close</span>
+                      </DialogPrimitive.Close>
+                    )}
+                  </div>
+                )}
+                {!activeConfig && showCloseButton && (
+                  <DialogPrimitive.Close
+                    data-slot="steps-dialog-close"
+                    className="ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-4 end-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 z-10"
+                  >
+                    <XIcon className="size-5" />
+                    <span className="sr-only">Close</span>
+                  </DialogPrimitive.Close>
+                )}
+                <div className="relative">
+                  {props.children}
+                  <AnimatePresence>
+                    {isLoading && (
+                      <motion.div
+                        className="absolute inset-0 z-10 flex items-center justify-center bg-background/60 backdrop-blur-sm"
+                        role="status"
+                        aria-live="polite"
+                        initial={LOADING_ANIMATION.initial}
+                        animate={LOADING_ANIMATION.animate}
+                        exit={LOADING_ANIMATION.exit}
+                        transition={LOADING_ANIMATION.transition}
+                      >
+                        <LoadingSpinner
+                          color="primary"
+                          size="sm"
+                          removePadding
+                        />
+                        <span className="sr-only">Loading</span>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+                {activeConfig?.footer
+                  ? activeConfig.footer
+                  : activeConfig &&
+                    !hideFooter && (
+                      <div className="flex flex-row gap-2 px-6 py-5 border-t border-border-subtle">
+                        {showBackButton && !shouldShowIcon && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="xl"
+                            className="flex-1 text-base font-medium"
+                            disabled={isLoading}
+                            onClick={handleBack}
+                          >
+                            {backLabel}
+                          </Button>
+                        )}
+                        <Button
+                          type="button"
+                          variant="primary"
+                          size="xl"
+                          className="flex-1 text-base font-medium"
+                          disabled={nextDisabled || isLoading}
+                          onClick={handleNext}
+                        >
+                          {nextLabel}
+                        </Button>
+                      </div>
+                    )}
+              </motion.div>
+            </DialogPrimitive.Content>
+          </div>
+        )}
+      </AnimatePresence>
+    </StepsDialogPortal>
+  );
+}

@@ -1,33 +1,27 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import type {
   DataTableAction,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
+import { clinics } from '@/api/clinics';
 import type { DentistListResponse } from '@/api/dentists';
-import type { AddDentistDialogFormSchema } from '@/schemas/pages/_app/dentists/add-dentist-dialog';
+import { handleApiError } from '@/utils/common/handle-api-error';
 import { UserIcon } from '@phosphor-icons/react';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 
 import { useAddDentistDialog } from './dentists/add-dentist-dialog';
+import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
+import { useSubscriptionUsageStore } from '@/stores/subscription-usage';
 import { cn } from '@/utils/common';
 
 export type DentistEmploymentType = 'full-time' | 'part-time';
 
-const AVATAR_COLORS = [
-  'bg-blue-300',
-  'bg-blue-400',
-  'bg-blue-500',
-  'bg-blue-600',
-  'bg-blue-700',
-  'bg-sky-300',
-  'bg-sky-400',
-  'bg-sky-500',
-  'bg-sky-600',
-  'bg-cyan-500'
-];
+const DEFAULT_TAB_FILTER = 'all';
 
 const WORKING_DAY_KEYS = [
   'sun',
@@ -66,19 +60,6 @@ function hashString(value: string): number {
   return Math.abs(hash);
 }
 
-function getInitials(name: string): string {
-  const parts = name.split(' ');
-  if (parts.length >= 2) {
-    return `${parts[0][0]}${parts[1][0]}`;
-  }
-  return name.substring(0, 2);
-}
-
-function getAvatarColor(name: string): string {
-  const hash = hashString(name);
-  return AVATAR_COLORS[hash % AVATAR_COLORS.length];
-}
-
 function getWorkingDays(seed: string): WorkingDayKey[] {
   const hash = hashString(seed);
   const activeCount = 4 + (hash % 3);
@@ -93,35 +74,38 @@ function getEmploymentType(seed: string): DentistEmploymentType {
   return hashString(seed) % 3 === 0 ? 'part-time' : 'full-time';
 }
 
-function createLocalDentistId() {
-  return `dentist-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`;
-}
-
 export function useDentists(params: UseDentistsParams) {
   const { t } = useTranslation();
-  const [customDentists, setCustomDentists] = useState<Dentist[]>([]);
+  const navigate = useNavigate();
+  const { tab } = useSearch({ from: '/_app/dentists' });
+  const tabFilter = tab ?? DEFAULT_TAB_FILTER;
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
+  const [resendingId, setResendingId] = useState<string | null>(null);
 
-  const handleCreateDentist = (values: AddDentistDialogFormSchema) => {
-    const name = values.name.trim();
-    if (!name) return;
-
-    const seed = `${name}-${values.phone ?? ''}`;
-    const dentist: Dentist = {
-      id: createLocalDentistId(),
-      name,
-      phone: values.phone?.trim() ?? '',
-      email: '',
-      specialization: t('dentists.defaults.specialization'),
-      workingDays: getWorkingDays(seed),
-      employmentType: getEmploymentType(seed)
+  const addDentistDialog = useAddDentistDialog();
+  const clinicInvitations = clinics.useListClinicInvitations();
+  const cancelInvitation = clinics.useCancelClinicInvitation();
+  const inviteMember = clinics.useInviteClinicMember();
+  const usage = useSubscriptionUsageStore((state) => state.usage);
+  const dentistLimit = useMemo(() => {
+    if (!usage) {
+      return { allowed: true, message: null };
+    }
+    const detail = usage.dentists;
+    if (!detail || detail.unlimited) {
+      return { allowed: true, message: null };
+    }
+    const allowed = detail.remaining > 0;
+    return {
+      allowed,
+      message: allowed
+        ? null
+        : t('subscriptionLimits.dentists', {
+            used: detail.used,
+            limit: detail.limit
+          })
     };
-
-    setCustomDentists((prev) => [dentist, ...prev]);
-  };
-
-  const addDentistDialog = useAddDentistDialog({
-    onCreate: handleCreateDentist
-  });
+  }, [usage, t]);
 
   const employmentTypeMeta = {
     'full-time': {
@@ -136,11 +120,10 @@ export function useDentists(params: UseDentistsParams) {
 
   const weekDays = WORKING_DAY_KEYS.map((dayKey) => ({
     key: dayKey,
-    label: t(`bigCalendar.weekDays.${dayKey}` as never)
+    label: String(t(`bigCalendar.weekDays.${dayKey}` as never))
   }));
 
   const data: Dentist[] = [
-    ...customDentists,
     ...(params.dentistsData.data?.map((dentist) => {
       const name = dentist.user?.name?.trim() || t('dentists.defaults.name');
       const seed = dentist.id || name;
@@ -166,26 +149,13 @@ export function useDentists(params: UseDentistsParams) {
       meta: { align: 'left' },
       cell: (info) => {
         const dentist = info.row.original;
-        const initials = getInitials(dentist.name);
-        const avatarColor = getAvatarColor(dentist.name);
         return (
           <div className="flex items-center gap-3">
-            {dentist.avatar ? (
-              <img
-                src={dentist.avatar}
-                alt={dentist.name}
-                className="size-10 rounded-full object-cover"
-              />
-            ) : (
-              <div
-                className={cn(
-                  'size-10 rounded-full flex items-center justify-center text-white text-sm font-medium',
-                  avatarColor
-                )}
-              >
-                {initials}
-              </div>
-            )}
+            <UserAvatar
+              name={dentist.name}
+              imageUrl={dentist.avatar}
+              size="md"
+            />
             <span className="font-medium text-text-primary">
               {dentist.name}
             </span>
@@ -290,7 +260,9 @@ export function useDentists(params: UseDentistsParams) {
 
   const action: DataTableAction = {
     label: t('dentists.action.addDentist'),
-    onClick: addDentistDialog.openDialog
+    onClick: addDentistDialog.openDialog,
+    disabled: !dentistLimit.allowed,
+    disabledReason: dentistLimit.message ?? undefined
   };
 
   const labels = {
@@ -299,12 +271,67 @@ export function useDentists(params: UseDentistsParams) {
     entriesIcon: UserIcon,
     previousLabel: t('dentists.labels.previous'),
     nextLabel: t('dentists.labels.next'),
-    documentsLabel: t('dentists.labels.documents'),
-    documentsSingularLabel: t('dentists.labels.documentsSingular'),
     emptyTitle: t('dentists.labels.emptyMessage'),
     emptyDescription: t('dentists.labels.emptyDescription'),
     emptyIcon: UserIcon
   };
+
+  useEffect(() => {
+    if (tab) {
+      return;
+    }
+    navigate({
+      to: '/dentists',
+      search: (prev) => ({ ...prev, tab: DEFAULT_TAB_FILTER }),
+      replace: true
+    });
+  }, [navigate, tab]);
+
+  const handleTabFilterChange = (value: 'all' | 'full-time' | 'part-time') => {
+    navigate({ to: '/dentists', search: (prev) => ({ ...prev, tab: value }) });
+  };
+
+  const handleCancelInvitation = useCallback(
+    async (invitationId: string) => {
+      setCancellingId(invitationId);
+      try {
+        await cancelInvitation.mutateAsync({ invitationId });
+        toast.success(t('toasts.invitationCancelled'));
+        await clinicInvitations.refetch();
+      } catch (error) {
+        handleApiError(error);
+      } finally {
+        setCancellingId(null);
+      }
+    },
+    [cancelInvitation, t, clinicInvitations]
+  );
+
+  const handleResendInvitation = useCallback(
+    async (invitation: { email: string; role: string; organizationId: string }) => {
+      setResendingId(invitation.email);
+      try {
+        await inviteMember.mutateAsync({
+          email: invitation.email,
+          role: invitation.role,
+          organizationId: invitation.organizationId,
+          resend: true
+        });
+        toast.success(t('toasts.invitationSent'));
+        await clinicInvitations.refetch();
+      } catch (error) {
+        handleApiError(error);
+      } finally {
+        setResendingId(null);
+      }
+    },
+    [inviteMember, t, clinicInvitations]
+  );
+
+  const pendingInvitations =
+    clinicInvitations.data?.filter(
+      (inv: { status: string }) => inv.status === 'pending'
+    ) ?? [];
 
   return {
     columns,
@@ -312,6 +339,14 @@ export function useDentists(params: UseDentistsParams) {
     tabs,
     action,
     labels,
-    addDentistDialog
+    addDentistDialog,
+    tabFilter,
+    handleTabFilterChange,
+    pendingInvitations,
+    isLoadingInvitations: clinicInvitations.isLoading,
+    handleCancelInvitation,
+    handleResendInvitation,
+    cancellingId,
+    resendingId
   };
 }

@@ -1,16 +1,16 @@
-import { CalendarPlus } from '@phosphor-icons/react';
+import { useRef } from 'react';
+
+import {
+  CalendarIcon,
+  CalendarPlusIcon,
+  PencilSimpleIcon
+} from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
-import { Form } from '@/components/common/form';
+import { DateTimePicker } from '@/components/common/date-time-picker';
+import { DialogStackWrapper } from '@/components/common/dialog-wrapper';
+import { Form } from '@/components/common';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle
-} from '@/components/ui/dialog';
 import {
   FormControl,
   FormField,
@@ -26,211 +26,290 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import {
+  DialogStack,
+  DialogStackBody,
+  DialogStackOverlay
+} from '@/components/vendor/kibo-ui/dialog-stack';
 import type { CreateAppointmentDialogHook } from '@/hooks/pages/_app/patient-detail/create-appointment-dialog';
+import { formatDurationHumanReadable } from '@/utils/common';
 
 interface CreateAppointmentDialogProps {
   createAppointmentDialog: CreateAppointmentDialogHook;
 }
 
 export function CreateAppointmentDialog(props: CreateAppointmentDialogProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const dateTimePickerTriggerRef = useRef<HTMLButtonElement>(null);
+
   const isSaveDisabled =
     props.createAppointmentDialog.isSubmitting ||
     props.createAppointmentDialog.isPatientLoading ||
     !props.createAppointmentDialog.hasPatientSelected;
 
+  const dialogTitle = props.createAppointmentDialog.isEditMode
+    ? t('patientDetail.createAppointmentDialog.editTitle')
+    : t('patientDetail.createAppointmentDialog.title');
+
+  const dialogIcon = props.createAppointmentDialog.isEditMode
+    ? PencilSimpleIcon
+    : CalendarPlusIcon;
+
+  const scheduledDateTime = props.createAppointmentDialog.form.watch('scheduledDateTime');
+  const duration = props.createAppointmentDialog.form.watch('duration');
+  const notes = props.createAppointmentDialog.form.watch('notes') ?? '';
+  const charCount = notes.length;
+
+  const durationDisplay = duration
+    ? formatDurationHumanReadable(duration, i18n.language === 'ar' ? 'ar' : 'en')
+    : '';
+
+  const handleDateTimeChange = (date: Date) => {
+    props.createAppointmentDialog.form.setValue('scheduledDateTime', date, {
+      shouldDirty: true
+    });
+    // Also update the date and startTime fields for backwards compatibility
+    const dateStr = date.toISOString().split('T')[0];
+    const hours = String(date.getHours()).padStart(2, '0');
+    const minutes = String(date.getMinutes()).padStart(2, '0');
+    props.createAppointmentDialog.form.setValue('date', dateStr, {
+      shouldDirty: true
+    });
+    props.createAppointmentDialog.form.setValue('startTime', `${hours}:${minutes}`, {
+      shouldDirty: true
+    });
+    // Update end time based on duration
+    if (duration) {
+      const endDate = new Date(date.getTime() + duration * 60 * 1000);
+      const endHours = String(endDate.getHours()).padStart(2, '0');
+      const endMinutes = String(endDate.getMinutes()).padStart(2, '0');
+      props.createAppointmentDialog.form.setValue('endTime', `${endHours}:${endMinutes}`, {
+        shouldDirty: true
+      });
+    }
+  };
+
+  const handleDurationChange = (minutes: number) => {
+    props.createAppointmentDialog.form.setValue('duration', minutes, {
+      shouldDirty: true
+    });
+    // Update end time based on new duration
+    if (scheduledDateTime) {
+      const endDate = new Date(scheduledDateTime.getTime() + minutes * 60 * 1000);
+      const endHours = String(endDate.getHours()).padStart(2, '0');
+      const endMinutes = String(endDate.getMinutes()).padStart(2, '0');
+      props.createAppointmentDialog.form.setValue('endTime', `${endHours}:${endMinutes}`, {
+        shouldDirty: true
+      });
+    }
+  };
+
+  const handleCloseDialog = () => {
+    props.createAppointmentDialog.closeDialog();
+  };
+
   return (
-    <Dialog
-      open={props.createAppointmentDialog.isOpen}
-      onOpenChange={(nextOpen) => {
-        if (!nextOpen) {
-          props.createAppointmentDialog.closeDialog();
-        }
-      }}
+    <Form
+      form={props.createAppointmentDialog.form}
+      onSubmit={props.createAppointmentDialog.onSubmit}
     >
-      <DialogContent className="sm:max-w-[520px] p-0 overflow-hidden">
-        <Form
-          form={props.createAppointmentDialog.form}
-          onSubmit={props.createAppointmentDialog.onSubmit}
-          className="space-y-0"
-        >
-          <DialogHeader className="flex flex-row items-center gap-2 px-6 pt-4 pb-3 bg-background-surface border-b border-border-subtle">
-            <div className="rounded-xl bg-background-base p-2 border">
-              <CalendarPlus size={24} weight="duotone" />
-            </div>
-            <DialogTitle>
-              {props.createAppointmentDialog.isEditMode
-                ? t('patientDetail.createAppointmentDialog.editTitle')
-                : t('patientDetail.createAppointmentDialog.title')}
-            </DialogTitle>
-          </DialogHeader>
-          <div className="grid gap-5 px-6 py-6">
-            <FormField
-              control={props.createAppointmentDialog.form.control}
-              name="patientId"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>
-                    {t('patientDetail.createAppointmentDialog.patientLabel')}
-                  </FormLabel>
-                  <Select
-                    value={field.value ?? ''}
-                    onValueChange={field.onChange}
-                    disabled={props.createAppointmentDialog.isSubmitting}
-                  >
-                    <FormControl>
-                      <SelectTrigger className="w-full">
-                        <SelectValue
-                          placeholder={t(
-                            'patientDetail.createAppointmentDialog.patientPlaceholder'
-                          )}
-                        />
-                      </SelectTrigger>
-                    </FormControl>
-                  <SelectContent>
-                    {props.createAppointmentDialog.patients.length ? (
-                      props.createAppointmentDialog.patients.map((patient) => {
-                        const patientName =
-                          `${patient.firstName} ${patient.lastName}`.trim();
-                        const label = patient.customId
-                          ? `${patientName} (${patient.customId})`
-                          : patientName;
-                        return (
-                          <SelectItem key={patient.id} value={patient.id}>
-                            {label}
-                          </SelectItem>
-                        );
-                      })
-                    ) : props.createAppointmentDialog.isPatientsLoading ? (
-                      <SelectItem value="loading" disabled>
-                        {t('commandPalette.loading')}
-                      </SelectItem>
-                    ) : (
-                      <SelectItem value="empty" disabled>
-                        {t('commandPalette.empty')}
-                      </SelectItem>
-                    )}
-                    {props.createAppointmentDialog.isPatientsLoading &&
-                    props.createAppointmentDialog.patients.length ? (
-                      <SelectItem value="loading" disabled>
-                        {t('commandPalette.loading')}
-                      </SelectItem>
-                    ) : null}
-                  </SelectContent>
-                </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={props.createAppointmentDialog.form.control}
-              name="dentistId"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>
-                    {t('patientDetail.createAppointmentDialog.dentistLabel')}
-                  </FormLabel>
-                  <Select
-                    value={field.value ?? ''}
-                    onValueChange={field.onChange}
-                    disabled={props.createAppointmentDialog.isSubmitting}
-                  >
-                    <FormControl>
-                      <SelectTrigger className="w-full">
-                        <SelectValue
-                          placeholder={t(
-                            'patientDetail.createAppointmentDialog.dentistPlaceholder'
-                          )}
-                        />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {props.createAppointmentDialog.dentists.length ? (
-                        props.createAppointmentDialog.dentists.map((dentist) => (
-                          <SelectItem key={dentist.id} value={dentist.id}>
-                            {dentist.name}
-                          </SelectItem>
-                        ))
-                      ) : props.createAppointmentDialog.isDentistsLoading ? (
-                        <SelectItem value="loading" disabled>
-                          {t('commandPalette.loading')}
-                        </SelectItem>
-                      ) : (
-                        <SelectItem value="empty" disabled>
-                          {t('commandPalette.empty')}
-                        </SelectItem>
-                      )}
-                      {props.createAppointmentDialog.isDentistsLoading &&
-                      props.createAppointmentDialog.dentists.length ? (
-                        <SelectItem value="loading" disabled>
-                          {t('commandPalette.loading')}
-                        </SelectItem>
-                      ) : null}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={props.createAppointmentDialog.form.control}
-              name="title"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>
-                    {t('patientDetail.createAppointmentDialog.titleLabel')}
-                  </FormLabel>
-                  <FormControl>
-                    <Input
-                      autoFocus
-                      placeholder={t(
-                        'patientDetail.createAppointmentDialog.titlePlaceholder'
-                      )}
-                      disabled={props.createAppointmentDialog.isSubmitting}
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={props.createAppointmentDialog.form.control}
-              name="date"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>
-                    {t('patientDetail.createAppointmentDialog.dateLabel')}
-                  </FormLabel>
-                  <FormControl>
-                    <Input
-                      type="date"
-                      preferredDir="ltr"
-                      disabled={props.createAppointmentDialog.isSubmitting}
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <div className="grid gap-4 sm:grid-cols-2">
+      <DialogStack
+        open={props.createAppointmentDialog.isOpen}
+        onOpenChange={(open) => {
+          if (!open && props.createAppointmentDialog.isOpen) {
+            props.createAppointmentDialog.closeDialog();
+          }
+        }}
+        clickable
+      >
+        <DialogStackOverlay />
+        <DialogStackBody>
+          <DialogStackWrapper
+            index={0}
+            title={dialogTitle}
+            icon={dialogIcon}
+            isLoading={props.createAppointmentDialog.isSubmitting}
+            showBackButton={true}
+            backLabel={t('patientDetail.createAppointmentDialog.cancelButton')}
+            onBack={handleCloseDialog}
+            nextLabel={t('patientDetail.createAppointmentDialog.saveButton')}
+            nextDisabled={isSaveDisabled}
+            onNext={() => props.createAppointmentDialog.onSubmit()}
+          >
+            <div className="space-y-4 p-4 max-h-[60vh] overflow-y-auto">
               <FormField
                 control={props.createAppointmentDialog.form.control}
-                name="startTime"
+                name="patientId"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>
-                      {t(
-                        'patientDetail.createAppointmentDialog.startTimeLabel'
-                      )}
+                      {t('patientDetail.createAppointmentDialog.patientLabel')}
+                    </FormLabel>
+                    <Select
+                      value={field.value ?? ''}
+                      onValueChange={field.onChange}
+                      disabled={props.createAppointmentDialog.isSubmitting}
+                    >
+                      <FormControl>
+                        <SelectTrigger className="w-full">
+                          <SelectValue
+                            placeholder={t(
+                              'patientDetail.createAppointmentDialog.patientPlaceholder'
+                            )}
+                          />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {props.createAppointmentDialog.patients.length ? (
+                          props.createAppointmentDialog.patients.map((patient) => {
+                            const patientName =
+                              `${patient.firstName} ${patient.lastName}`.trim();
+                            const label = patient.customId
+                              ? `${patientName} (${patient.customId})`
+                              : patientName;
+                            return (
+                              <SelectItem key={patient.id} value={patient.id}>
+                                {label}
+                              </SelectItem>
+                            );
+                          })
+                        ) : props.createAppointmentDialog.isPatientsLoading ? (
+                          <SelectItem value="loading" disabled>
+                            {t('commandPalette.loading')}
+                          </SelectItem>
+                        ) : (
+                          <SelectItem value="empty" disabled>
+                            {t('commandPalette.empty')}
+                          </SelectItem>
+                        )}
+                        {props.createAppointmentDialog.isPatientsLoading &&
+                        props.createAppointmentDialog.patients.length ? (
+                          <SelectItem value="loading" disabled>
+                            {t('commandPalette.loading')}
+                          </SelectItem>
+                        ) : null}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={props.createAppointmentDialog.form.control}
+                name="dentistId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>
+                      {t('patientDetail.createAppointmentDialog.dentistLabel')}
+                    </FormLabel>
+                    <Select
+                      value={field.value ?? ''}
+                      onValueChange={field.onChange}
+                      disabled={props.createAppointmentDialog.isSubmitting}
+                    >
+                      <FormControl>
+                        <SelectTrigger className="w-full">
+                          <SelectValue
+                            placeholder={t(
+                              'patientDetail.createAppointmentDialog.dentistPlaceholder'
+                            )}
+                          />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {props.createAppointmentDialog.dentists.length ? (
+                          props.createAppointmentDialog.dentists.map((dentist) => (
+                            <SelectItem key={dentist.id} value={dentist.id}>
+                              {dentist.name}
+                            </SelectItem>
+                          ))
+                        ) : props.createAppointmentDialog.isDentistsLoading ? (
+                          <SelectItem value="loading" disabled>
+                            {t('commandPalette.loading')}
+                          </SelectItem>
+                        ) : (
+                          <SelectItem value="empty" disabled>
+                            {t('commandPalette.empty')}
+                          </SelectItem>
+                        )}
+                        {props.createAppointmentDialog.isDentistsLoading &&
+                        props.createAppointmentDialog.dentists.length ? (
+                          <SelectItem value="loading" disabled>
+                            {t('commandPalette.loading')}
+                          </SelectItem>
+                        ) : null}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={props.createAppointmentDialog.form.control}
+                name="branchId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>
+                      {t('patientDetail.createAppointmentDialog.branchLabel')}
+                    </FormLabel>
+                    <Select
+                      value={field.value ?? ''}
+                      onValueChange={field.onChange}
+                      disabled={props.createAppointmentDialog.isSubmitting}
+                    >
+                      <FormControl>
+                        <SelectTrigger className="w-full">
+                          <SelectValue
+                            placeholder={t(
+                              'patientDetail.createAppointmentDialog.branchPlaceholder'
+                            )}
+                          />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {props.createAppointmentDialog.branches.length ? (
+                          props.createAppointmentDialog.branches.map((branch) => (
+                            <SelectItem key={branch.id} value={branch.id}>
+                              {branch.name}
+                            </SelectItem>
+                          ))
+                        ) : props.createAppointmentDialog.isBranchesLoading ? (
+                          <SelectItem value="loading" disabled>
+                            {t('commandPalette.loading')}
+                          </SelectItem>
+                        ) : (
+                          <SelectItem value="empty" disabled>
+                            {t('commandPalette.empty')}
+                          </SelectItem>
+                        )}
+                        {props.createAppointmentDialog.isBranchesLoading &&
+                        props.createAppointmentDialog.branches.length ? (
+                          <SelectItem value="loading" disabled>
+                            {t('commandPalette.loading')}
+                          </SelectItem>
+                        ) : null}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={props.createAppointmentDialog.form.control}
+                name="title"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>
+                      {t('patientDetail.createAppointmentDialog.titleLabel')}
                     </FormLabel>
                     <FormControl>
                       <Input
-                        type="time"
-                        preferredDir="ltr"
-                        disabled={props.createAppointmentDialog.isSubmitting}
+                        placeholder={t(
+                          'patientDetail.createAppointmentDialog.titlePlaceholder'
+                        )}
                         {...field}
+                        value={field.value ?? ''}
                       />
                     </FormControl>
                     <FormMessage />
@@ -239,51 +318,96 @@ export function CreateAppointmentDialog(props: CreateAppointmentDialogProps) {
               />
               <FormField
                 control={props.createAppointmentDialog.form.control}
-                name="endTime"
+                name="notes"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>
-                      {t(
-                        'patientDetail.createAppointmentDialog.endTimeLabel'
-                      )}
-                    </FormLabel>
+                    <div className="flex items-center justify-between">
+                      <FormLabel>
+                        {t('patientDetail.createAppointmentDialog.notesLabel')}
+                      </FormLabel>
+                      <span className="text-xs text-text-tertiary">
+                        {charCount}/200
+                      </span>
+                    </div>
                     <FormControl>
-                      <Input
-                        type="time"
-                        preferredDir="ltr"
-                        disabled={props.createAppointmentDialog.isSubmitting}
+                      <Textarea
+                        placeholder={t(
+                          'patientDetail.createAppointmentDialog.notesPlaceholder'
+                        )}
+                        className="min-h-20 resize-none"
+                        maxLength={200}
                         {...field}
+                        value={field.value ?? ''}
                       />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
+              <FormItem>
+                <FormLabel>
+                  {t('patientDetail.createAppointmentDialog.dateTimeLabel')}
+                </FormLabel>
+                <Button
+                  ref={dateTimePickerTriggerRef}
+                  type="button"
+                  variant="outline"
+                  size="lgp"
+                  className="w-full justify-start text-sm font-normal px-3 gap-2"
+                  onClick={() => props.createAppointmentDialog.setIsDateTimePickerOpen(true)}
+                >
+                  <CalendarIcon size={18} weight="regular" />
+                  {scheduledDateTime ? (
+                    <span>
+                      {scheduledDateTime.toLocaleDateString(
+                        i18n.language === 'ar' ? 'ar-SA' : 'en-US',
+                        {
+                          day: 'numeric',
+                          month: 'long',
+                          year: 'numeric'
+                        }
+                      )}
+                      {', '}
+                      {i18n.language === 'ar' ? 'الساعة' : 'at'}{' '}
+                      {scheduledDateTime.toLocaleTimeString(
+                        i18n.language === 'ar' ? 'ar-SA' : 'en-US',
+                        {
+                          hour: 'numeric',
+                          minute: '2-digit',
+                          hour12: true
+                        }
+                      )}
+                    </span>
+                  ) : (
+                    <span className="text-text-tertiary">
+                      {t('patientDetail.createAppointmentDialog.dateTimePlaceholder')}
+                    </span>
+                  )}
+                </Button>
+                {scheduledDateTime && durationDisplay && (
+                  <button
+                    type="button"
+                    onClick={() => props.createAppointmentDialog.setIsDateTimePickerOpen(true)}
+                    className="text-xs flex justify-start items-start font-semibold text-primary ms-2 -mt-1 cursor-pointer"
+                  >
+                    {i18n.language === 'ar' ? 'لمدة' : 'Duration:'}{' '}
+                    {durationDisplay}
+                  </button>
+                )}
+                <DateTimePicker
+                  open={props.createAppointmentDialog.isDateTimePickerOpen}
+                  onOpenChange={props.createAppointmentDialog.setIsDateTimePickerOpen}
+                  value={scheduledDateTime}
+                  onChange={handleDateTimeChange}
+                  duration={duration}
+                  onDurationChange={handleDurationChange}
+                  triggerRef={dateTimePickerTriggerRef}
+                />
+              </FormItem>
             </div>
-          </div>
-          <DialogFooter className="px-6 py-5">
-            <DialogClose asChild>
-              <Button
-                type="button"
-                variant="outline"
-                className="min-w-18 flex-1"
-                disabled={props.createAppointmentDialog.isSubmitting}
-              >
-                {t('patientDetail.createAppointmentDialog.cancelButton')}
-              </Button>
-            </DialogClose>
-            <Button
-              type="submit"
-              variant="primary"
-              className="min-w-18 flex-1"
-              disabled={isSaveDisabled}
-              loading={props.createAppointmentDialog.isSubmitting}
-            >
-              {t('patientDetail.createAppointmentDialog.saveButton')}
-            </Button>
-          </DialogFooter>
-        </Form>
-      </DialogContent>
-    </Dialog>
+          </DialogStackWrapper>
+        </DialogStackBody>
+      </DialogStack>
+    </Form>
   );
 }

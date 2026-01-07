@@ -1,10 +1,21 @@
+import { CalendarBlankIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { Appointment } from './appointment';
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle
+} from '@/components/ui/empty';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useTodayAppointmentsSection } from '@/hooks/pages/_app/dashboard';
 
 export function TodayAppointmentsSection() {
   const { t } = useTranslation();
+  const todayAppointments = useTodayAppointmentsSection();
 
   return (
     <Card className="p-5 gap-y-4">
@@ -18,11 +29,38 @@ export function TodayAppointmentsSection() {
           </p>
         </CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col gap-y-2 max-h-64 overflow-y-scroll hide-scrollbar">
-        <Appointment />
-        <Appointment />
-        <Appointment />
-        <Appointment />
+      <CardContent className="flex flex-col gap-y-2 max-h-64 overflow-y-auto hide-scrollbar">
+        {todayAppointments.isLoading ? (
+          <>
+            <Skeleton className="h-16 rounded-xl" />
+            <Skeleton className="h-16 rounded-xl" />
+            <Skeleton className="h-16 rounded-xl" />
+          </>
+        ) : todayAppointments.isEmpty ? (
+          <Empty className="py-8 border-0">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <CalendarBlankIcon weight="duotone" className="size-5" />
+              </EmptyMedia>
+              <EmptyTitle className="text-base">
+                {t('dashboard.todayAppointments.empty.title' as never)}
+              </EmptyTitle>
+              <EmptyDescription>
+                {t('dashboard.todayAppointments.empty.description' as never)}
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        ) : (
+          todayAppointments.appointments.map((appointment) => (
+            <Appointment
+              key={appointment.id}
+              props={{
+                appointment,
+                onClick: todayAppointments.handleAppointmentClick
+              }}
+            />
+          ))
+        )}
       </CardContent>
     </Card>
   );

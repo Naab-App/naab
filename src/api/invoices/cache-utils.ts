@@ -1,0 +1,38 @@
+import type { QueryClient } from '@tanstack/react-query';
+
+import { dashboardKeys } from '@/api/dashboard/keys';
+
+import { createCacheUtils, type OptimisticContext } from '../common';
+import { invoicesKeys } from './keys';
+import type {
+  InvoiceListResponse,
+  InvoiceResponse,
+  CreateInvoiceRequest,
+  UpdateInvoiceRequest
+} from './types';
+
+export type InvoiceOptimisticContext = OptimisticContext<InvoiceResponse, InvoiceListResponse>;
+
+const cacheUtils = createCacheUtils<
+  InvoiceResponse,
+  InvoiceListResponse,
+  CreateInvoiceRequest,
+  UpdateInvoiceRequest
+>({
+  keys: {
+    all: invoicesKeys.all,
+    lists: invoicesKeys.lists,
+    detail: invoicesKeys.detail
+  }
+});
+
+export const onMutateCreateInvoice = cacheUtils.onMutateCreate;
+export const onMutateUpdateInvoice = cacheUtils.onMutateUpdate;
+export const onMutateDeleteInvoice = cacheUtils.onMutateDelete;
+export const onMutateInvoiceAction = cacheUtils.onMutateDelete;
+export const onErrorInvoice = cacheUtils.onError;
+
+export function onSettledInvoice(queryClient: QueryClient, invoiceId?: string): void {
+  cacheUtils.onSettled(queryClient, invoiceId);
+  queryClient.invalidateQueries({ queryKey: dashboardKeys.stats() });
+}

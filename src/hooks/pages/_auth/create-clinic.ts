@@ -1,15 +1,16 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 
 import { clinics } from '@/api/clinics';
 import { authClient } from '@/lib/auth-client';
 import {
   type CreateClinicFormSchema,
-  formSchema
+  createClinicFormSchema
 } from '@/schemas/pages/_auth/create-clinic';
 import { handleApiError } from '@/utils/common/handle-api-error';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from '@tanstack/react-router';
 import { useForm, useWatch } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/create-clinic';
 
@@ -26,9 +27,12 @@ function generateSlug(name: string): string {
 }
 
 export function useCreateClinic() {
+  const { t } = useTranslation();
   const router = useRouter();
   const session = authClient.useSession();
   const createClinicMutation = clinics.useCreateClinic();
+
+  const formSchema = useMemo(() => createClinicFormSchema(t), [t]);
 
   const form = useForm<CreateClinicFormSchema>({
     defaultValues: FORM_DEFAULT_VALUES,

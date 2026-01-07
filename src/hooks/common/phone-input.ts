@@ -33,8 +33,8 @@ export function usePhoneInput(options: UsePhoneInputOptions = {}) {
   const searchInputRef = React.useRef<HTMLInputElement>(null);
 
   const getCountryLabel = React.useCallback(
-    (country: Country, lng?: string) =>
-      t(`countries.${country.code}` as never, { lng }),
+    (country: Country, lng?: string): string =>
+      String(t(`countries.${country.code}` as never, { lng })),
     [t]
   );
 

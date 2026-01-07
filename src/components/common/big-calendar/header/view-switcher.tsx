@@ -1,5 +1,6 @@
 import type { CalendarView } from '@/@types/common/big-calendar';
 import { ListIcon, SquaresFourIcon } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
 
 import { useCalendarContext } from '../calendar-context';
 import { Button } from '@/components/ui/button';
@@ -13,6 +14,7 @@ const VIEW_ICONS: Record<CalendarView, React.ElementType> = {
 const VIEW_ORDER: CalendarView[] = ['range', 'month'];
 
 export function ViewSwitcher() {
+  const { t } = useTranslation();
   const calendar = useCalendarContext();
 
   return (
@@ -29,7 +31,9 @@ export function ViewSwitcher() {
         const Icon = VIEW_ICONS[viewOption];
         const isSelected = viewOption === calendar.view;
         const viewLabel =
-          viewOption === 'range' ? 'View by days' : 'View by month';
+          viewOption === 'range'
+            ? t('bigCalendar.viewByDays')
+            : t('bigCalendar.viewByMonth');
 
         return (
           <Button

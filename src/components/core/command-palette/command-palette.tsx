@@ -16,10 +16,17 @@ function CommandPaletteContent() {
       className="flex w-full flex-col"
       value={commandPalette.selectedId}
       onValueChange={commandPalette.setSelectedId}
+      onKeyDown={commandPalette.onKeyDown}
     >
       <HeaderSection commandPalette={commandPalette} />
       <ContentSection commandPalette={commandPalette} />
-      <FooterSection isFetching={commandPalette.isFetching} />
+      <FooterSection
+        isFetching={commandPalette.isFetching}
+        canGoBack={commandPalette.canGoBack}
+        canOpenSubLevel={commandPalette.canOpenSubLevel}
+        drillInKey={commandPalette.drillInKey}
+        backKey={commandPalette.backKey}
+      />
     </Command>
   );
 }

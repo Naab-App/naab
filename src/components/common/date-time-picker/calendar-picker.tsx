@@ -1,0 +1,152 @@
+import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
+
+import { Button } from '@/components/ui/button';
+import type { UseDateTimePickerReturn } from '@/hooks/common/date-time-picker';
+import { cn } from '@/utils/common';
+
+interface CalendarPickerProps {
+  dateTimePicker: UseDateTimePickerReturn;
+}
+
+const WEEK_DAY_KEYS = ['su', 'mo', 'tu', 'we', 'th', 'fr', 'sa'] as const;
+
+export function CalendarPicker(props: CalendarPickerProps) {
+  const { t } = useTranslation();
+
+  return (
+    <div className="p-4 pt-3">
+      <div className="flex items-center justify-between mb-3">
+        <span className="text-base font-semibold text-foreground ms-2">
+          {props.dateTimePicker.monthName}
+        </span>
+        <div className="flex items-center gap-x-1">
+          <Button
+            type="button"
+            variant="ghost"
+            size="equal"
+            className="h-7 w-7 p-0"
+            onClick={props.dateTimePicker.prevMonth}
+          >
+            <CaretLeftIcon className="w-4 h-4 rtl:rotate-180" />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="equal"
+            className="h-7 w-7 p-0"
+            onClick={props.dateTimePicker.nextMonth}
+          >
+            <CaretRightIcon className="w-4 h-4 rtl:rotate-180" />
+          </Button>
+        </div>
+      </div>
+      <div className="grid grid-cols-7 gap-1 mb-2">
+        {WEEK_DAY_KEYS.map((dayKey) => (
+          <div
+            key={dayKey}
+            className="w-9 h-6 flex items-center justify-center text-sm font-medium text-muted-foreground"
+          >
+            {t(`common.dateTimePicker.weekDays.${dayKey}`)}
+          </div>
+        ))}
+      </div>
+      <div className="grid grid-cols-7 gap-1">
+        {props.dateTimePicker.prevMonthTrailingDays.map((day) => {
+          const selected = props.dateTimePicker.isSelectedDay(day, -1);
+          const today = props.dateTimePicker.isToday(day, -1);
+          return (
+            <button
+              key={`prev-${day}`}
+              type="button"
+              onClick={() =>
+                props.dateTimePicker.handleDateSelectWithOffset(day, -1)
+              }
+              className={cn(
+                'size-8.5 flex flex-col items-center justify-center text-sm rounded-xl cursor-pointer',
+                selected
+                  ? 'bg-primary text-primary-foreground font-medium shadow-sm'
+                  : today
+                    ? 'text-primary/50 font-medium hover:bg-secondary-hover ring-1 ring-primary/30 hover:ring-primary/50'
+                    : 'text-muted-foreground/50 hover:bg-secondary-hover hover:ring-1 hover:ring-primary hover:text-muted-foreground'
+              )}
+            >
+              <span>{day}</span>
+              {today && (
+                <span
+                  className={cn(
+                    'w-1 h-1 rounded-xl -mt-0.5',
+                    selected ? 'bg-primary-foreground' : 'bg-primary/50'
+                  )}
+                />
+              )}
+            </button>
+          );
+        })}
+        {Array.from({ length: props.dateTimePicker.daysInMonth }).map(
+          (_, i) => {
+            const day = i + 1;
+            const selected = props.dateTimePicker.isSelectedDay(day);
+            const today = props.dateTimePicker.isToday(day);
+            return (
+              <button
+                key={day}
+                type="button"
+                onClick={() => props.dateTimePicker.handleDateSelect(day)}
+                className={cn(
+                  'size-8.5 flex flex-col items-center justify-center text-sm rounded-xl cursor-pointer',
+                  selected
+                    ? 'bg-primary text-primary-foreground font-medium shadow-sm'
+                    : today
+                      ? 'text-primary font-medium hover:bg-secondary-hover ring-1 ring-primary/50 hover:ring-primary'
+                      : 'text-foreground hover:bg-secondary-hover hover:ring-1 hover:ring-primary'
+                )}
+              >
+                <span>{day}</span>
+                {today && (
+                  <span
+                    className={cn(
+                      'w-1 h-1 rounded-xl -mt-0.5',
+                      selected ? 'bg-primary-foreground' : 'bg-primary'
+                    )}
+                  />
+                )}
+              </button>
+            );
+          }
+        )}
+        {props.dateTimePicker.nextMonthLeadingDays.map((day) => {
+          const selected = props.dateTimePicker.isSelectedDay(day, 1);
+          const today = props.dateTimePicker.isToday(day, 1);
+          return (
+            <button
+              key={`prev-${day}`}
+              type="button"
+              onClick={() =>
+                props.dateTimePicker.handleDateSelectWithOffset(day, -1)
+              }
+              className={cn(
+                'size-8.5 flex flex-col items-center justify-center text-sm rounded-xl cursor-pointer',
+                selected
+                  ? 'bg-primary text-primary-foreground font-medium shadow-sm'
+                  : today
+                    ? 'text-primary/50 font-medium hover:bg-secondary-hover ring-1 ring-primary/30 hover:ring-primary/50'
+                    : 'text-muted-foreground/50 hover:bg-secondary-hover hover:ring-1 hover:ring-primary hover:text-muted-foreground'
+              )}
+            >
+              <span>{day}</span>
+              {today && (
+                <span
+                  className={cn(
+                    'w-1 h-1 rounded-xl -mt-0.5',
+                    selected ? 'bg-primary-foreground' : 'bg-primary/50'
+                  )}
+                />
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

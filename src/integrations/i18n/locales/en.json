@@ -1,30 +1,98 @@
 {
   "common": {
     "appName": "My Clinic",
+    "loading": "Loading...",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "view": "View",
+    "search": "Search",
+    "filter": "Filter",
+    "apply": "Apply",
+    "reset": "Reset",
     "language": {
       "english": "English",
       "arabic": "Arabic"
+    },
+    "dateTimePicker": {
+      "cancel": "Cancel",
+      "apply": "Apply",
+      "sessionDuration": "Session Duration",
+      "durationFor": "Duration:",
+      "am": "AM",
+      "pm": "PM",
+      "weekDays": {
+        "su": "Su",
+        "mo": "Mo",
+        "tu": "Tu",
+        "we": "We",
+        "th": "Th",
+        "fr": "Fr",
+        "sa": "Sa"
+      },
+      "durations": {
+        "15m": "15 minutes",
+        "30m": "30 minutes",
+        "45m": "45 minutes",
+        "1h": "1 hour",
+        "2h": "2 hours",
+        "3h": "3 hours"
+      }
+    },
+    "dataTable": {
+      "documents": "documents",
+      "documentsSingular": "document"
+    },
+    "bulkActions": {
+      "selected": "{{count}} selected",
+      "delete": "Delete",
+      "clearSelection": "Clear selection"
+    },
+    "bulkDeleteDialog": {
+      "title": "Delete items",
+      "description": "Are you sure you want to delete {{count}} {{itemName}}? This action cannot be undone.",
+      "cancel": "Cancel",
+      "confirm": "Delete"
+    },
+    "backendDown": {
+      "title": "Connection Lost",
+      "description": "We're having trouble connecting to our servers. Please check your internet connection and try again.",
+      "tryAgain": "Try Again",
+      "reconnecting": "Reconnecting..."
     }
   },
   "commandPalette": {
     "searchPlaceholder": "Search actions",
     "groups": {
       "navigation": "Navigate to",
-      "patients": "Patients"
+      "patients": "Patients",
+      "dentists": "Dentists",
+      "branches": "Branches",
+      "patientTabs": "Patient Tabs",
+      "doctorActions": "Doctor Actions",
+      "settings": "Settings",
+      "sales": "Sales"
     },
     "items": {
       "dashboard": "Dashboard",
       "patients": "Patients",
       "appointments": "Appointments",
       "dentists": "Dentists",
+      "branches": "Branches",
+      "sales": "Sales",
+      "reservations": "Reservations",
       "profile": "Profile",
-      "settings": "Settings"
+      "settings": "Settings",
+      "loadMore": "Load more..."
     },
     "empty": "No results found.",
     "loading": "Loading...",
     "footer": {
       "navigate": "Navigate",
       "select": "Select",
+      "openSubLevel": "Open submenu",
+      "back": "Back",
       "close": "Close"
     },
     "keywords": {
@@ -32,42 +100,48 @@
       "patients": ["patients", "customers", "people"],
       "appointments": ["appointments", "calendar", "schedule"],
       "dentists": ["dentists", "doctors", "staff"],
+      "sales": ["sales", "revenue", "profit"],
+      "reservations": ["reservations", "schedule", "doctors"],
       "profile": ["profile", "account", "me"],
       "settings": ["settings", "preferences", "config"]
     }
   },
   "header": {
-    "darkMode": "Dark Mode",
-    "profileSettings": "Profile Settings",
+    "theme": {
+      "light": "Light",
+      "dark": "Dark",
+      "system": "System"
+    },
+    "settings": "Settings",
+    "documentation": "Documentation",
+    "helpCenter": "Help Center",
+    "plan": {
+      "starter": "Starter Plan",
+      "usage": "100 patients per month",
+      "upgrade": "Upgrade"
+    },
     "signOut": "Sign Out"
   },
   "dashboard": {
-    "patientTypeRadar": {
-      "title": "Patient Demographics",
-      "subtitle": "Distribution by Appointment Type",
-      "patients": "Patients",
-      "types": {
-        "general": "General",
-        "specialist": "Specialist",
-        "emergency": "Emergency",
-        "checkup": "Checkup",
-        "surgery": "Surgery",
-        "telehealth": "Telehealth"
-      }
+    "popularTreatments": {
+      "title": "Popular Treatments",
+      "subtitle": "Based on appointment titles",
+      "appointments": "Appointments",
+      "empty": "No data available"
     },
     "greeting": "Welcome back, Dr. Ahmed",
     "kpiCards": {
-      "newUsers": {
-        "title": "New users",
-        "description": "Number of new users"
+      "newPatients": {
+        "title": "New Patients",
+        "description": "This week"
       },
-      "churnedUsers": {
-        "title": "Stalled users",
-        "description": "Number of stalled users"
+      "outstandingInvoices": {
+        "title": "Outstanding Invoices",
+        "description": "Total amounts due"
       },
-      "deletedUsers": {
-        "title": "Deleted users",
-        "description": "Number of deleted users"
+      "activeTreatmentPlans": {
+        "title": "Active Treatment Plans",
+        "description": "In progress"
       }
     },
     "customerBreakdown": {
@@ -106,7 +180,12 @@
     },
     "todayAppointments": {
       "title": "Upcoming appointments",
-      "subtitle": "Upcoming patient appointments for your clinic",
+      "subtitle": "Today's patient appointments",
+      "defaultTreatment": "General checkup",
+      "empty": {
+        "title": "No appointments today",
+        "description": "You have no scheduled appointments for today"
+      },
       "sample": {
         "name": "Ahmad Mohammed Al-Tamimi",
         "session": "Second session"
@@ -125,22 +204,37 @@
         "30d": "Last 30 days",
         "3m": "Last 3 months"
       },
-      "weekLabel": "Week {{week}}"
+      "weekLabel": "Week {{week}}",
+      "tooltip": {
+        "total": "Total"
+      }
+    },
+    "cashFlow": {
+      "title": "Cash Flow",
+      "subtitle": "Payment income over time",
+      "totalLabel": "total",
+      "noData": "No payment data available for this period",
+      "periods": {
+        "weekly": "Weekly",
+        "monthly": "Monthly"
+      },
+      "metrics": {
+        "amount": "Amount"
+      }
     },
     "allCustomers": {
       "title": "All patients",
       "filters": {
-        "searchPlaceholder": "Search by name, phone, or email",
+        "searchPlaceholder": "Search by patient name or phone number",
         "statusPlaceholder": "All statuses",
         "allStatuses": "All statuses",
         "reset": "Clear filters"
       },
       "table": {
         "headers": {
-          "id": "ID",
-          "name": "Name",
-          "email": "Email",
-          "phone": "Phone",
+          "name": "Patient Name",
+          "phone": "Phone Number",
+          "lastVisit": "Last visit",
           "status": "Status"
         },
         "selectAllAria": "Select all patients",
@@ -183,7 +277,6 @@
   "signIn": {
     "pageHeader": {
       "title": "Welcome back",
-      "titleHighlight": "Patients.",
       "subtitle": "Sign in to continue."
     },
     "formContent": {
@@ -211,7 +304,6 @@
   "signUp": {
     "pageHeader": {
       "title": "Welcome to our platform",
-      "titleHighlight": "Patients.",
       "subtitle": "Create your account to continue."
     },
     "formContent": {
@@ -234,9 +326,14 @@
     },
     "validation": {
       "nameRequired": "Please enter your full name",
+      "nameMin": "Name must be at least 2 characters",
+      "nameMax": "Name must be at most 100 characters",
       "emailRequired": "Please enter your email",
       "emailInvalid": "Invalid email address",
-      "passwordRequired": "Please enter your password"
+      "emailMax": "Email must be at most 255 characters",
+      "passwordRequired": "Please enter your password",
+      "passwordMin": "Password must be at least 8 characters",
+      "passwordMax": "Password must be at most 128 characters"
     }
   },
   "verifyEmail": {
@@ -284,7 +381,15 @@
       "title": "Select Your Clinic",
       "subtitle": "Choose the clinic you want to work with"
     },
-    "continueButton": "Continue"
+    "continueButton": "Continue",
+    "invitations": {
+      "title": "Pending Invitations",
+      "roleLabel": "Role: {{role}}",
+      "accept": "Accept",
+      "accepting": "Accepting...",
+      "decline": "Decline",
+      "declining": "Declining..."
+    }
   },
   "switchClinic": {
     "modal": {
@@ -309,7 +414,7 @@
       "partTime": "Part-Time"
     },
     "action": {
-      "addDentist": "Add Dentist"
+      "addDentist": "Invite Dentist"
     },
     "labels": {
       "entries": "dentists",
@@ -321,19 +426,17 @@
       "emptyDescription": "Try adjusting your search or filters to find what you're looking for."
     },
     "addDentistDialog": {
-      "title": "Add New Dentist",
-      "description": "Enter the new dentist's information. Click save when you're done.",
-      "nameLabel": "Name",
-      "namePlaceholder": "Enter dentist name",
-      "phoneLabel": "Phone",
-      "phonePlaceholder": "Enter phone number",
+      "title": "Invite Dentist",
+      "description": "Enter the email address of the dentist you want to invite to your clinic.",
+      "emailLabel": "Email Address",
+      "emailPlaceholder": "Enter email address",
       "cancelButton": "Cancel",
-      "saveButton": "Save",
+      "inviteButton": "Send Invitation",
+      "invitationSent": "Invitation sent successfully",
       "validation": {
-        "nameRequired": "Please enter the dentist name",
-        "nameMin": "Dentist name must be at least 3 characters",
-        "nameMax": "Dentist name must be at most 100 characters",
-        "phoneInvalid": "Invalid phone number"
+        "emailRequired": "Please enter an email address",
+        "emailInvalid": "Please enter a valid email address",
+        "emailMax": "Email must be at most 255 characters"
       }
     },
     "employment": {
@@ -343,6 +446,18 @@
     "defaults": {
       "specialization": "General Dentistry",
       "name": "Unnamed Dentist"
+    },
+    "bulkDelete": {
+      "itemName": "dentists"
+    },
+    "pendingInvitations": {
+      "title": "Pending Invitations",
+      "count": "{{count}} pending",
+      "expired": "expired",
+      "resend": "Resend",
+      "resending": "Resending...",
+      "cancel": "Cancel",
+      "cancelling": "Cancelling..."
     }
   },
   "patients": {
@@ -381,6 +496,13 @@
       "namePlaceholder": "Enter patient name",
       "phoneLabel": "Phone",
       "phonePlaceholder": "Enter phone number",
+      "genderLabel": "Gender",
+      "gender": {
+        "male": "Male",
+        "female": "Female"
+      },
+      "dateOfBirthLabel": "Date of Birth",
+      "dateOfBirthPlaceholder": "Select date of birth",
       "cancelButton": "Cancel",
       "saveButton": "Save",
       "validation": {
@@ -389,6 +511,58 @@
         "nameMax": "Patient name must be at most 100 characters",
         "phoneInvalid": "Invalid phone number"
       }
+    },
+    "bulkDelete": {
+      "itemName": "patients"
+    }
+  },
+  "toast": {
+    "success": {
+      "patientCreated": "Patient created successfully",
+      "patientUpdated": "Patient updated successfully",
+      "patientDeleted": "Patient deleted successfully",
+      "dentistCreated": "Dentist added successfully",
+      "dentistUpdated": "Dentist updated successfully",
+      "dentistDeleted": "Dentist removed successfully",
+      "appointmentCreated": "Appointment scheduled successfully",
+      "appointmentUpdated": "Appointment updated successfully",
+      "appointmentDeleted": "Appointment cancelled successfully",
+      "treatmentPlanCreated": "Treatment plan created successfully",
+      "treatmentPlanUpdated": "Treatment plan updated successfully",
+      "treatmentPlanDeleted": "Treatment plan removed successfully",
+      "procedureAdded": "Procedure added successfully",
+      "procedureUpdated": "Procedure updated successfully",
+      "procedureDeleted": "Procedure removed successfully",
+      "invoiceCreated": "Invoice created successfully",
+      "invoiceUpdated": "Invoice updated successfully",
+      "invoiceCancelled": "Invoice cancelled successfully",
+      "paymentAdded": "Payment recorded successfully",
+      "paymentDeleted": "Payment removed successfully",
+      "branchCreated": "Branch created successfully",
+      "branchUpdated": "Branch updated successfully",
+      "branchDeleted": "Branch removed successfully",
+      "clinicCreated": "Clinic created successfully",
+      "clinicUpdated": "Clinic settings saved",
+      "clinicDeleted": "Clinic removed successfully",
+      "invitationSent": "Invitation sent successfully",
+      "invitationCancelled": "Invitation cancelled",
+      "invitationAccepted": "You've joined the clinic",
+      "invitationRejected": "Invitation declined",
+      "memberRemoved": "Team member removed",
+      "roleUpdated": "Role updated successfully",
+      "profileUpdated": "Profile updated successfully",
+      "passwordChanged": "Password changed successfully",
+      "emailChanged": "Email updated successfully",
+      "settingsSaved": "Settings saved successfully",
+      "copied": "Copied to clipboard"
+    },
+    "error": {
+      "generic": "Something went wrong. Please try again.",
+      "networkError": "Network error. Please check your connection.",
+      "saveFailed": "Failed to save. Please try again.",
+      "deleteFailed": "Failed to delete. Please try again.",
+      "loadFailed": "Failed to load data. Please refresh.",
+      "unauthorized": "You don't have permission to do this."
     }
   },
   "errors": {
@@ -409,12 +583,140 @@
     "unauthorized": "Unauthorized access.",
     "forbidden": "Access forbidden.",
     "notFound": "Resource not found.",
-    "validationError": "Validation error. Please check your input."
+    "validationError": "Validation error. Please check your input.",
+    "noOrganizationSelected": "No organization selected",
+    "signOutFailed": "Failed to sign out. Please try again.",
+    "checkoutSessionFailed": "Failed to create checkout session",
+    "subscriptionLimitReached": "You've reached your plan limit. Please upgrade to continue.",
+    "noSubscription": "No active subscription. Please subscribe to a plan.",
+    "trialExpired": "Your free trial has expired. Please subscribe to continue.",
+    "subscriptionInactive": "Your subscription is not active. Please renew.",
+    "resourceNotFound": {
+      "patient": "Patient not found"
+    }
+  },
+  "subscriptionLimits": {
+    "branches": "Branch limit reached ({{used}}/{{limit}}). Upgrade your plan to add more.",
+    "dentists": "Dentist limit reached ({{used}}/{{limit}}). Upgrade your plan to add more.",
+    "patients": "Patient limit reached ({{used}}/{{limit}}). Upgrade your plan to add more.",
+    "appointments": "Monthly appointment limit reached ({{used}}/{{limit}}). Upgrade or wait until next month.",
+    "teamMembers": "Team member limit reached ({{used}}/{{limit}}). Upgrade your plan to add more."
+  },
+  "branches": {
+    "columns": {
+      "name": "Branch Name",
+      "phone": "Phone",
+      "address": "Address",
+      "createdAt": "Created At",
+      "status": "Status"
+    },
+    "tabs": {
+      "all": "All Branches",
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "action": {
+      "addBranch": "Add Branch"
+    },
+    "labels": {
+      "entries": "branches",
+      "previous": "Previous",
+      "next": "Next",
+      "emptyMessage": "No branches found.",
+      "emptyDescription": "Create a branch to get started."
+    },
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "addBranchDialog": {
+      "title": "Add New Branch",
+      "editTitle": "Edit Branch",
+      "nameLabel": "Branch Name",
+      "namePlaceholder": "Enter branch name",
+      "phoneLabel": "Phone",
+      "phonePlaceholder": "Enter phone number",
+      "addressLabel": "Address",
+      "addressPlaceholder": "Enter address",
+      "isActiveLabel": "Active branch",
+      "cancelButton": "Cancel",
+      "saveButton": "Save",
+      "updateButton": "Update",
+      "validation": {
+        "nameRequired": "Please enter the branch name",
+        "nameMin": "Branch name must be at least 2 characters",
+        "nameMax": "Branch name must be at most 100 characters"
+      }
+    },
+    "bulkDelete": {
+      "itemName": "branches"
+    }
   },
   "phoneInput": {
     "searchPlaceholder": "Search countries...",
     "noCountriesFound": "No countries found",
     "phonePlaceholder": "Phone number"
+  },
+  "appointmentDetails": {
+    "reservationId": "Reservation ID",
+    "manualAppointment": "MANUAL APPOINTMENT",
+    "patientName": "Patient name",
+    "changeStatus": "Change Status",
+    "edit": "Edit",
+    "noNotes": "No notes available",
+    "treatment": "TREATMENT",
+    "dateAndTime": "DATE AND TIME",
+    "dentist": "DENTIST",
+    "generalCheckup": "General Checkup",
+    "payment": "Payment",
+    "sendReminder": "Send Reminder",
+    "generalInfo": "General info",
+    "fullName": "FULL NAME",
+    "phoneNumber": "PHONE NUMBER",
+    "age": "AGE",
+    "email": "EMAIL",
+    "gender": "GENDER",
+    "address": "ADDRESS",
+    "cancel": "Cancel",
+    "reschedule": "Reschedule",
+    "notAvailable": "Not available",
+    "status": {
+      "registered": "Registered",
+      "confirmed": "Confirmed",
+      "cancelled": "Cancelled",
+      "completed": "Completed"
+    },
+    "paymentStatus": {
+      "unpaid": "UNPAID",
+      "partiallyPaid": "PARTIAL",
+      "paid": "PAID"
+    },
+    "genderValues": {
+      "male": "Male",
+      "female": "Female",
+      "other": "Other"
+    },
+    "treatments": {
+      "rootCanal": "Root Canal",
+      "toothExtraction": "Tooth Extraction",
+      "dentalCleaning": "Dental Cleaning",
+      "crownPlacement": "Crown Placement",
+      "filling": "Filling"
+    },
+    "attachments": "Attachments",
+    "medicalRecord": "Medical Record"
+  },
+  "medicalRecord": {
+    "title": "Medical Record",
+    "medical": "Medical",
+    "cosmetic": "Cosmetic",
+    "hasTreatmentBefore": "Has treatment before",
+    "pendingTreatment": "Pending Treatment"
+  },
+  "treatmentAttachments": {
+    "title": "Attachment",
+    "addNotes": "+ Add notes",
+    "empty": "No attachments yet"
   },
   "bigCalendar": {
     "events": "events",
@@ -434,11 +736,18 @@
       "sat": "Sat"
     },
     "daysLabel": "Days",
+    "viewByDays": "View by days",
+    "viewByMonth": "View by month",
+    "upcomingAppointments": "Upcoming Appointments",
+    "deleteSelected": "Delete selected",
     "weekViewNotAvailable": "Multi-day view is not available on smaller devices.",
     "switchToOtherView": "Please switch to the 1-day or monthly view.",
     "happeningNow": "Happening now",
     "noCurrentEvents": "No appointments or consultations at the moment",
     "noEventsScheduled": "No events scheduled for the selected month",
+    "monthView": {
+      "more": "{{count}} more"
+    },
     "fullScreen": {
       "escapeHint": "to exit full screen"
     }
@@ -447,15 +756,35 @@
     "breadcrumb": "Patient details",
     "tabs": {
       "patientInformation": "Patient Information",
-      "appointmentHistory": "Appointment History",
-      "medicalRecord": "Medical Record"
+      "treatmentPlans": "Treatment Plans",
+      "appointmentHistory": "Appointment History"
     },
     "createAppointment": "Create Appointment",
     "createTreatmentPlan": "Create Treatment Plan",
-    "edit": "Edit",
+    "edit": "Edit Patient",
     "delete": "Delete Patient",
+    "editPatientDialog": {
+      "title": "Edit Patient",
+      "saveButton": "Save Changes"
+    },
     "deleteSuccess": "Patient deleted successfully",
+    "deleteDialog": {
+      "title": "Delete patient?",
+      "description": "This will permanently remove {{name}} and all related records from your clinic.",
+      "patientLabel": "Patient",
+      "warningTitle": "This action is permanent",
+      "warningDescription": "Deleted data cannot be recovered.",
+      "cancelButton": "Cancel",
+      "confirmButton": "Delete patient"
+    },
     "noNotes": "No notes available",
+    "avatar": {
+      "changePhoto": "Change photo",
+      "uploadDisabled": "Photo uploads are disabled.",
+      "invalidType": "Unsupported file type. Allowed: {{types}}",
+      "fileTooLarge": "Image is too large. Max size: {{size}} MB",
+      "uploadFailed": "Unable to upload photo. Please try again."
+    },
     "editNotesDialog": {
       "title": "Edit Notes",
       "notesLabel": "Notes",
@@ -475,8 +804,13 @@
       "loadingPatient": "Loading patient...",
       "dentistLabel": "Dentist",
       "dentistPlaceholder": "Select a dentist",
+      "clinicLabel": "Clinic",
       "titleLabel": "Title",
-      "titlePlaceholder": "Appointment title",
+      "titlePlaceholder": "Appointment title (optional)",
+      "notesLabel": "Notes",
+      "notesPlaceholder": "Add any notes about the appointment...",
+      "dateTimeLabel": "Date & Time",
+      "dateTimePlaceholder": "Select date and time",
       "dateLabel": "Date",
       "startTimeLabel": "Start time",
       "endTimeLabel": "End time",
@@ -485,13 +819,25 @@
       "validation": {
         "patientRequired": "Patient is required",
         "dentistRequired": "Dentist is required",
-        "titleRequired": "Title is required",
-        "titleMax": "Title must be at most 120 characters",
         "dateRequired": "Date is required",
         "startTimeRequired": "Start time is required",
         "endTimeRequired": "End time is required",
         "endAfterStart": "End time must be after start time",
         "missingDentist": "Assign a dentist before creating an appointment"
+      }
+    },
+    "addTreatmentPlanDialog": {
+      "validation": {
+        "treatmentNameRequired": "Treatment name is required",
+        "visitNameRequired": "Visit name is required",
+        "dentistRequired": "Assign a dentist before creating a treatment plan",
+        "branchRequired": "Branch is required",
+        "visitsRequired": "At least one visit is required"
+      }
+    },
+    "treatmentPlans": {
+      "bulkDelete": {
+        "itemName": "treatment plans"
       }
     },
     "patientInformation": {
@@ -532,50 +878,116 @@
         "unknown": "Unknown"
       }
     },
+    "attachments": {
+      "title": "Attachments",
+      "count": "{{count}} files",
+      "upload": "Upload",
+      "empty": "No attachments yet",
+      "types": {
+        "image": "Image",
+        "document": "Document",
+        "xray": "X-Ray",
+        "labResult": "Lab Result",
+        "other": "Other"
+      }
+    },
+    "uploadAttachmentsDialog": {
+      "title": "Upload Attachments",
+      "description": "Upload files to this patient's record",
+      "uploadDisabled": "File uploads are currently disabled",
+      "fileTooLarge": "File is too large. Maximum size: {{size}} MB",
+      "uploadFailed": "Failed to upload file. Please try again.",
+      "storageDisabled": "File storage is currently unavailable"
+    },
     "appointmentHistory": {
       "entriesLabel": "Displayed appointments",
-      "defaultTitle": "Appointment",
-      "unknownDentist": "Dentist",
-      "mock": {
-        "users": {
-          "ahmadHassan": "Dr. Ahmad Hassan",
-          "sarahAli": "Dr. Sarah Ali",
-          "omarKhaled": "Dr. Omar Khaled"
-        },
-        "events": {
-          "dentalCheckup": {
-            "title": "Dental checkup",
-            "description": "Routine dental exam and cleaning"
-          },
-          "rootCanal": {
-            "title": "Root canal treatment",
-            "description": "Root canal treatment - first session"
-          },
-          "teethWhitening": {
-            "title": "Teeth whitening",
-            "description": "Professional teeth whitening session"
-          },
-          "followUp": {
-            "title": "Follow-up consultation",
-            "description": "Post-treatment follow-up"
-          },
-          "bracesAdjustment": {
-            "title": "Braces adjustment",
-            "description": "Adjustment and check-up"
-          },
-          "implantConsultation": {
-            "title": "Dental implant consultation",
-            "description": "Initial dental implant consultation"
-          },
-          "multiDayTreatment": {
-            "title": "Multi-day treatment",
-            "description": "Treatment spanning multiple days"
-          },
-          "emergencyCare": {
-            "title": "Emergency dental care",
-            "description": "Treatment for an urgent dental issue"
-          }
-        }
+      "unknownPatient": "Patient",
+      "unknownDentist": "Dentist"
+    },
+    "treatmentPlanDialog": {
+      "title": "Add Treatment Plan",
+      "editTitle": "Edit Treatment Plan",
+      "multipleVisitsTitle": "Set Multiple Visits",
+      "loadingProcedures": "Loading procedures, please wait...",
+      "treatmentName": "Treatment Name",
+      "treatmentNamePlaceholder": "Enter treatment name",
+      "treatmentDescription": "Treatment Description",
+      "treatmentDescriptionPlaceholder": "Enter description...",
+      "branchLabel": "Branch",
+      "branchPlaceholder": "Select branch",
+      "visitTitle": "Visit Title",
+      "visitTitlePlaceholder": "Enter visit title",
+      "visitDescription": "Visit Description",
+      "visitDateTime": "Visit Date & Time",
+      "visitDateTimePlaceholder": "Select date and time",
+      "visitPrice": "Visit Price",
+      "visitPricePlaceholder": "Enter visit price",
+      "scheduledVisit": "#{{number}} Scheduled Visit",
+      "visitWithTitle": "#{{number}} {{title}}",
+      "setMultipleVisits": "Set Multiple Visits",
+      "setMultipleVisitsDescription": "Set multiple visits if the treatment requires multiple visits",
+      "setup": "Setup",
+      "priceDuration": "Price & Duration",
+      "priceLabel": "Price Treatment",
+      "pricePlaceholder": "Enter price",
+      "durationLabel": "Estimate Duration Treatment",
+      "durationPlaceholder": "Select time",
+      "cancelButton": "Cancel",
+      "saveButton": "Save",
+      "createInvoice": "Automatically create invoice for this treatment plan",
+      "backButton": "Back",
+      "saveVisitsButton": "Save Visits",
+      "visitationSettings": "Visitation Settings",
+      "addNewVisit": "Add New Visit",
+      "visitNumber": "Visit #{{number}}",
+      "visitNamePlaceholder": "Enter visit title here",
+      "visitDescriptionPlaceholder": "Oral hygiene is the practice of keeping your mouth clean and disease-free...",
+      "visits_one": "{{count}} visit",
+      "visits_other": "{{count}} visits",
+      "edit": "Edit",
+      "remove": "Remove",
+      "duration": {
+        "15m": "15 minutes",
+        "30m": "30 minutes",
+        "45m": "45 minutes",
+        "1h": "1 hour",
+        "2h": "2 hours",
+        "15min": "15 minutes",
+        "30min": "30 minutes",
+        "1hour": "1 hour",
+        "1hour30min": "1 hour 30 minutes",
+        "2hours": "2 hours",
+        "2hours30min": "2 hours 30 minutes",
+        "3hours": "3 hours",
+        "3hours30min": "3 hours 30 minutes",
+        "4hours": "4 hours"
+      },
+      "durationShort": {
+        "15m": "15 min",
+        "30m": "30 min",
+        "45m": "45 min"
+      },
+      "interval": {
+        "day": "Day(s)",
+        "week": "Week(s)",
+        "month": "Month(s)"
+      },
+      "emptyVisitsTitle": "No visits yet",
+      "emptyVisitsDescription": "Add your first visit using the button above.",
+      "teethDiagram": "Teeth Diagram",
+      "teethMarked": "{{count}} teeth marked",
+      "noTeethMarked": "No teeth marked"
+    },
+    "teethSchema": {
+      "tooth": "Tooth",
+      "selectStatus": "Select status",
+      "addComment": "Add comment (optional)",
+      "commentPlaceholder": "Notes about this tooth...",
+      "save": "Save",
+      "status": {
+        "healthy": "Healthy",
+        "warning": "Needs Work",
+        "danger": "Urgent"
       }
     },
     "medicalRecord": {
@@ -624,6 +1036,37 @@
       "reasons": {
         "notEnoughTime": "Not enough time"
       }
+    },
+    "treatmentPlansTable": {
+      "title": "Treatment Plans",
+      "unknownDentist": "Unknown Dentist",
+      "loadingAppointments": "Loading appointments, please wait...",
+      "columns": {
+        "title": "Treatment Name",
+        "dentist": "Dentist",
+        "status": "Status",
+        "estimatedCost": "Estimated Cost",
+        "balance": "Balance",
+        "createdAt": "Created At"
+      },
+      "status": {
+        "pending": "Pending",
+        "inProgress": "In Progress",
+        "completed": "Completed",
+        "cancelled": "Cancelled"
+      },
+      "action": {
+        "add": "Add Treatment Plan"
+      },
+      "labels": {
+        "entries": "treatment plans",
+        "previous": "Previous",
+        "next": "Next",
+        "documents": "documents",
+        "documentsSingular": "document",
+        "emptyMessage": "No treatment plans found.",
+        "emptyDescription": "Create a treatment plan to get started."
+      }
     }
   },
   "sidebar": {
@@ -634,7 +1077,8 @@
     },
     "upgradeReminder": {
       "title": "Trial version",
-      "daysLeft": "You have {{days}} days left.",
+      "daysLeft_one": "You have {{count}} day left.",
+      "daysLeft_other": "You have {{count}} days left.",
       "prompt": "Upgrade to continue",
       "choosePlan": "Choose a plan",
       "activePlan": "Active Subscription",
@@ -659,6 +1103,8 @@
     "trialPlan": "Trial Plan",
     "monthly": "/month",
     "billedMonthly": "billed monthly",
+    "enterprisePrompt": "Need an enterprise plan?",
+    "bookDemo": "Book a demo",
     "plans": {
       "starter": {
         "name": "Starter",
@@ -709,7 +1155,12 @@
       "title": "Subscription Successful!",
       "description": "Thank you for subscribing. Your account has been upgraded and you now have access to all features.",
       "goToDashboard": "Go to Dashboard",
-      "goToSettings": "Manage Subscription"
+      "goToSettings": "Manage Subscription",
+      "verifyingTitle": "Verifying Payment...",
+      "verifyingDescription": "Please wait while we confirm your payment with Stripe. This may take a few moments.",
+      "timeoutTitle": "Verification Taking Longer",
+      "timeoutDescription": "Your payment may still be processing. Please check your subscription status in settings or try refreshing.",
+      "retry": "Check Again"
     },
     "cancel": {
       "title": "Checkout Cancelled",
@@ -725,7 +1176,7 @@
     "cancel": "Cancel",
     "saveSuccess": "Settings saved successfully",
     "saveError": "Failed to save settings",
-    "leaveWarning": "You are about to leave the page.",
+    "leaveWarning": "Changes you made may not be saved.",
     "comingSoon": "Coming soon",
     "tabs": {
       "profile": "Profile",
@@ -750,6 +1201,12 @@
         "owner": "Owner",
         "admin": "Admin",
         "member": "Member"
+      },
+      "avatar": {
+        "uploadDisabled": "Photo uploads are disabled.",
+        "invalidType": "Unsupported file type. Allowed: {{types}}",
+        "fileTooLarge": "Image is too large. Max size: {{size}} MB",
+        "uploadFailed": "Unable to upload photo. Please try again."
       }
     },
     "editNameDialog": {
@@ -762,6 +1219,20 @@
         "nameMin": "Name must be at least 2 characters",
         "nameMax": "Name must be at most 100 characters"
       }
+    },
+    "deleteAccount": {
+      "dangerZone": "Danger Zone",
+      "label": "Delete Account",
+      "description": "Permanently delete your account and all associated data",
+      "action": "Delete",
+      "title": "Delete Account",
+      "warningTitle": "This action cannot be undone",
+      "warningDescription": "Deleting your account will permanently remove all your data, including your profile, settings, and any associated information. This action is irreversible.",
+      "confirmationPrompt": "To confirm, type \"delete\" below:",
+      "confirmationPlaceholder": "Type delete to confirm",
+      "cancelButton": "Cancel",
+      "confirmButton": "Delete Account",
+      "success": "Your account has been deleted successfully"
     },
     "appearance": {
       "systemColor": {
@@ -802,7 +1273,8 @@
       "statusLabel": "Status",
       "noPlan": "No active plan",
       "trialEnds": "Trial ends in",
-      "daysRemaining": "{{days}} days",
+      "daysRemaining_one": "{{count}} day",
+      "daysRemaining_other": "{{count}} days",
       "availablePlans": "Available Plans",
       "subscriptionHistory": "Subscription History",
       "limits": {
@@ -1059,5 +1531,261 @@
     "VN": "Vietnam",
     "ZM": "Zambia",
     "ZW": "Zimbabwe"
+  },
+  "reservations": {
+    "title": "Reservations",
+    "today": "Today",
+    "noAppointments": "No appointments for this day",
+    "doctorNoAppointmentsToday": "This doctor has no appointments today"
+  },
+  "sales": {
+    "stats": {
+      "revenue": {
+        "title": "Revenue this month"
+      },
+      "profit": {
+        "title": "Profit this month"
+      },
+      "transactions": {
+        "title": "Transactions this month"
+      },
+      "averageOrder": {
+        "title": "Average order value"
+      }
+    },
+    "table": {
+      "columns": {
+        "billId": "Bill ID",
+        "invoiceNumber": "Invoice #",
+        "patientName": "Patient Name",
+        "title": "Title",
+        "reservationNumber": "Reservation Number",
+        "reservationDate": "Reservation Date",
+        "createdAt": "Date",
+        "totalAmount": "Total Amount",
+        "balance": "Balance",
+        "status": "Status"
+      },
+      "tabs": {
+        "all": "All",
+        "bill": "Bill",
+        "paymentReceived": "Payment Received",
+        "draft": "Draft",
+        "pending": "Pending",
+        "partial": "Partial",
+        "paid": "Paid",
+        "overdue": "Overdue",
+        "cancelled": "Cancelled"
+      },
+      "action": {
+        "export": "Export"
+      },
+      "actions": {
+        "download": "Download",
+        "togglePayments": "Show/Hide Payments",
+        "delete": "Delete"
+      },
+      "paymentHistory": {
+        "title": "Payment History",
+        "date": "Date",
+        "amount": "Amount",
+        "method": "Method",
+        "receipt": "Payment #",
+        "noPayments": "No payments found for this invoice.",
+        "error": "Failed to load payments.",
+        "methods": {
+          "cash": "Cash",
+          "credit_card": "Credit Card",
+          "bank_transfer": "Bank Transfer"
+        }
+      },
+      "paymentStatus": {
+        "unpaid": "Unpaid",
+        "partially_paid": "Partially Paid",
+        "paid": "Paid"
+      },
+      "status": {
+        "draft": "Draft",
+        "pending": "Pending",
+        "partial": "Partial",
+        "paid": "Paid",
+        "overdue": "Overdue",
+        "cancelled": "Cancelled"
+      },
+      "labels": {
+        "entries": "transactions",
+        "previous": "Previous",
+        "next": "Next",
+        "emptyMessage": "No transactions found.",
+        "emptyDescription": "Try adjusting your search filters to find what you're looking for."
+      },
+      "newBadge": "NEW"
+    },
+    "deleteInvoiceDialog": {
+      "title": "Delete invoice",
+      "description": "Are you sure you want to delete invoice {{invoiceNumber}}? This action cannot be undone.",
+      "cancelButton": "Cancel",
+      "confirmButton": "Delete",
+      "success": "Invoice deleted successfully."
+    },
+    "bulkDelete": {
+      "itemName": "invoices"
+    },
+    "paymentDialog": {
+      "billId": "Bill ID",
+      "invoiceNumber": "Invoice #",
+      "selectPatient": "Select Patient",
+      "selectPatientPlaceholder": "Select a patient",
+      "billTo": "BILL TO",
+      "billDate": "BILL DATE",
+      "unpaid": "UNPAID",
+      "addTreatment": "Add Treatment Plan",
+      "addTreatmentPlaceholder": "Select treatment to add",
+      "addNote": "Add Note (Optional)",
+      "notePlaceholder": "Type a message...",
+      "subtotal": "Subtotal",
+      "tax": "Tax",
+      "total": "Total",
+      "secureMessage": "All your transactions are secure and fast.",
+      "payWithCash": "Pay with Cash",
+      "loading": "Loading...",
+      "cashPayment": "Cash Payment",
+      "amountReceived": "Amount Received",
+      "confirmPayment": "Confirm Payment",
+      "change": "Change",
+      "paymentComplete": "Payment Complete",
+      "billItems": {
+        "billName": "Bill Name",
+        "amount": "Amount",
+        "total": "Total",
+        "addTreatmentPlan": "Add Treatment Plan",
+        "selectTreatments": "Select Treatments"
+      },
+      "visits": {
+        "title": "Visit",
+        "date": "Date"
+      },
+      "paymentMethods": {
+        "cash": "Cash",
+        "creditCard": "Credit card"
+      },
+      "cashStep": {
+        "totalPayment": "Total Payment",
+        "inputAmount": "Custom amount",
+        "exactAmount": "Exact Amount",
+        "notes": "Notes (Optional)",
+        "notesPlaceholder": "Add a comment or note...",
+        "amountMustBeGreaterThanZero": "Amount must be greater than zero",
+        "pay": "Pay"
+      },
+      "successStep": {
+        "title": "Payment successfully",
+        "amount": "Amount",
+        "datePrefix": "Date",
+        "paymentDetails": "Invoice Details",
+        "detailTransaction": "DETAIL TRANSACTION",
+        "amountPaid": "Amount paid",
+        "changeMoney": "Change money",
+        "totalPaid": "Total Paid",
+        "remaining": "Change",
+        "hoursSpent": "Duration",
+        "paymentMethod": "Payment method",
+        "backToCalendar": "Back to Calendar",
+        "printReceipt": "Print Receipt"
+      }
+    }
+  },
+  "keyboardShortcuts": {
+    "title": "Keyboard Shortcuts",
+    "description": "Navigate faster using keyboard shortcuts",
+    "hint": "Press to toggle this dialog",
+    "groups": {
+      "general": "General",
+      "actions": "Actions"
+    },
+    "shortcuts": {
+      "openSearch": "Open search",
+      "openKeyboardShortcuts": "Open keyboard shortcuts",
+      "toggleTheme": "Toggle theme",
+      "createAppointment": "Create appointment",
+      "switchClinic": "Switch clinic"
+    }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "markAllAsRead": "Mark all as read",
+    "showAll": "Show all",
+    "empty": "No notifications",
+    "types": {
+      "invoiceCreated": {
+        "title": "New Invoice Created",
+        "description": "Invoice {{invoiceNumber}} created for {{patientName}}"
+      },
+      "paymentReceived": {
+        "title": "Payment Received",
+        "description": "Payment of ₪{{amount}} received for invoice {{invoiceNumber}}"
+      },
+      "firstPatient": {
+        "title": "Congratulations!",
+        "description": "You just added your first patient to the system"
+      },
+      "appointmentAssigned": {
+        "title": "New Appointment Assigned",
+        "description": "{{assignedBy}} assigned you an appointment with {{patientName}}"
+      }
+    }
+  },
+  "dataTable": {
+    "bulkActions": {
+      "selected": "{{count}} selected",
+      "delete": "Delete",
+      "clear": "Clear"
+    }
+  },
+  "healthCheck": {
+    "title": "Connection Lost",
+    "description": "We're having trouble connecting to the server. Please check your internet connection or try again.",
+    "tryAgain": "Try Again",
+    "checking": "Checking connection..."
+  },
+  "fileUpload": {
+    "dragAndDropOr": "Drag and drop or",
+    "defaultFileTypes": "SVG, PNG, JPG or GIF",
+    "upTo": "up to {{size}}",
+    "uploadFile": "Upload File",
+    "orDragAndDrop": "or drag and drop your file here",
+    "cancel": "Cancel",
+    "uploading": "Uploading..."
+  },
+  "invoicePdf": {
+    "issueDate": "Issue Date",
+    "invoice": "Invoice",
+    "customer": "Customer",
+    "invoiceDetails": "Invoice Details",
+    "invoiceNo": "Invoice No.",
+    "invoiceDate": "Invoice Date",
+    "title": "Title",
+    "payment": "Payment",
+    "dueDate": "Due Date",
+    "description": "Description",
+    "qty": "Qty",
+    "price": "Price",
+    "amount": "Amount",
+    "subtotal": "Subtotal",
+    "total": "Total",
+    "months": {
+      "january": "January",
+      "february": "February",
+      "march": "March",
+      "april": "April",
+      "may": "May",
+      "june": "June",
+      "july": "July",
+      "august": "August",
+      "september": "September",
+      "october": "October",
+      "november": "November",
+      "december": "December"
+    }
   }
 }

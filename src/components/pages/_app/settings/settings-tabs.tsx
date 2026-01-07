@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { TabAppearance } from './tab-appearance';
 import { TabBilling } from './tab-billing';
 import { TabProfile } from './tab-profile';
-import { type Tab, Tabs } from '@/components/common/tabs';
+import { type Tab, Tabs } from '@/components/common/custom-tabs';
 import type { SettingsHook } from '@/hooks/pages/_app/settings';
 
 interface SettingsTabsProps {
@@ -40,18 +40,6 @@ export function SettingsTabs(props: SettingsTabsComponentProps) {
     }
 
     const nextTab = value as SettingsTab;
-    const isLeavingAppearance =
-      tabsProps.settings.activeTab === 'appearance' &&
-      nextTab !== 'appearance';
-
-    if (isLeavingAppearance && tabsProps.settings.isDirty) {
-      const shouldLeave = window.confirm(t('settings.leaveWarning'));
-      if (!shouldLeave) {
-        return;
-      }
-      tabsProps.settings.handleCancel();
-    }
-
     tabsProps.settings.setActiveTab(nextTab);
   };
 

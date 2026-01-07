@@ -1,19 +1,28 @@
 import { type ReactNode } from 'react';
 
 import { I18nProvider } from '@/integrations/i18n';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  getContext as getTanstackQueryContext,
+  Provider as TanstackQueryProvider
+} from '@/integrations/tanstack-query/root-provider';
 import { ThemeProvider } from 'next-themes';
 
+import { BulkDeleteDialog } from '@/components/common/bulk-delete-dialog';
 import { GlobalInitializer } from '@/stores/global';
 
-const queryClient = new QueryClient();
-export function getContext() {
-  return {
-    queryClient
-  };
+import { SessionWatcher } from './session-watcher';
+
+// Re-export getContext with optimized QueryClient defaults
+export const getContext = getTanstackQueryContext;
+
+interface RootProvidersProps {
+  children: ReactNode;
 }
 
-function Provider({ children }: { children: ReactNode }) {
+// Get the optimized QueryClient instance
+const { queryClient } = getContext();
+
+export function RootProviders(props: RootProvidersProps) {
   return (
     <ThemeProvider
       attribute="class"
@@ -23,12 +32,12 @@ function Provider({ children }: { children: ReactNode }) {
     >
       <I18nProvider>
         <GlobalInitializer />
-        <QueryClientProvider client={queryClient}>
-          {children}
-        </QueryClientProvider>
+        <TanstackQueryProvider queryClient={queryClient}>
+          <SessionWatcher />
+          {props.children}
+          <BulkDeleteDialog />
+        </TanstackQueryProvider>
       </I18nProvider>
     </ThemeProvider>
   );
 }
-
-export default { getContext, Provider };

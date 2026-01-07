@@ -3,14 +3,18 @@ import type {
   DataTableTabsConfig
 } from '@/@types/common/data-table';
 import type { PatientListResponse } from '@/api/patients';
-import { useNavigate } from '@tanstack/react-router';
+import { patientDetailQueryOptions } from '@/api/patients';
+import { StethoscopeIcon } from '@phosphor-icons/react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useNavigate, useRouter, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
-import { format } from 'date-fns';
-import { ar } from 'date-fns/locale';
-import { StethoscopeIcon } from 'lucide-react';
+import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useAddPatientDialog } from './patients/add-patient-dialog';
+import { UserAvatar } from '@/components/ui/avatar';
+import { useSubscriptionUsageStore } from '@/stores/subscription-usage';
+import { formatDate } from '@/utils/common';
 
 export type PatientStatus = 'active' | 'inactive';
 
@@ -29,39 +33,7 @@ export interface Patient {
   avatar?: string;
 }
 
-const AVATAR_COLORS = [
-  'bg-blue-300',
-  'bg-blue-400',
-  'bg-blue-500',
-  'bg-blue-600',
-  'bg-blue-700',
-  'bg-sky-300',
-  'bg-sky-400',
-  'bg-sky-500',
-  'bg-sky-600',
-  'bg-cyan-500'
-];
-
-function getInitials(name: string): string {
-  const parts = name.split(' ');
-  if (parts.length >= 2) {
-    return `${parts[0][0]}${parts[1][0]}`;
-  }
-  return name.substring(0, 2);
-}
-
-function getAvatarColor(name: string): string {
-  let hash = 0;
-  for (let i = 0; i < name.length; i++) {
-    hash = name.charCodeAt(i) + ((hash << 5) - hash);
-  }
-  return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
-}
-
-function formatDate(dateString: string): string {
-  const date = new Date(dateString);
-  return format(date, 'd MMM yyyy', { locale: ar });
-}
+const DEFAULT_TAB_FILTER = 'all';
 
 function formatCurrency(amount: number): string {
   return '₪' + amount.toLocaleString();
@@ -74,10 +46,34 @@ interface UsePatientsParams {
 export type PatientsHook = ReturnType<typeof usePatients>;
 
 export function usePatients(params: UsePatientsParams) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { tab } = useSearch({ from: '/_app/patients' });
+  const tabFilter = tab ?? DEFAULT_TAB_FILTER;
 
   const addPatientDialog = useAddPatientDialog();
+  const usage = useSubscriptionUsageStore((state) => state.usage);
+  const patientLimit = useMemo(() => {
+    if (!usage) {
+      return { allowed: true, message: null };
+    }
+    const detail = usage.patients;
+    if (!detail || detail.unlimited) {
+      return { allowed: true, message: null };
+    }
+    const allowed = detail.remaining > 0;
+    return {
+      allowed,
+      message: allowed
+        ? null
+        : t('subscriptionLimits.patients', {
+            used: detail.used,
+            limit: detail.limit
+          })
+    };
+  }, [usage, t]);
 
   const data: Patient[] =
     params.patientsData.data?.map((p) => {
@@ -108,23 +104,13 @@ export function usePatients(params: UsePatientsParams) {
       header: t('patients.columns.name'),
       cell: (info) => {
         const patient = info.row.original;
-        const initials = getInitials(patient.name);
-        const avatarColor = getAvatarColor(patient.name);
         return (
           <div className="flex items-center gap-3">
-            {patient.avatar ? (
-              <img
-                src={patient.avatar}
-                alt={patient.name}
-                className="size-10 rounded-full object-cover"
-              />
-            ) : (
-              <div
-                className={`size-10 rounded-full flex items-center justify-center text-white text-sm font-medium ${avatarColor}`}
-              >
-                {initials}
-              </div>
-            )}
+            <UserAvatar
+              name={patient.name}
+              imageUrl={patient.avatar}
+              size="md"
+            />
             <span className="font-medium text-text-primary">
               {patient.name}
             </span>
@@ -144,7 +130,7 @@ export function usePatients(params: UsePatientsParams) {
       header: t('patients.columns.lastVisit'),
       cell: (info) => (
         <span className="text-text-primary">
-          {formatDate(info.getValue<string>())}
+          {formatDate(i18n.language, info.getValue<string>())}
         </span>
       )
     },
@@ -158,6 +144,7 @@ export function usePatients(params: UsePatientsParams) {
     {
       accessorKey: 'totalPaid',
       header: t('patients.columns.totalPaid'),
+      meta: { align: 'center' },
       cell: (info) => (
         <span className="text-success font-medium">
           {formatCurrency(info.getValue<number>())}
@@ -167,6 +154,7 @@ export function usePatients(params: UsePatientsParams) {
     {
       accessorKey: 'totalUnpaid',
       header: t('patients.columns.totalUnpaid'),
+      meta: { align: 'center' },
       cell: (info) => {
         const value = info.getValue<number>();
         return (
@@ -192,7 +180,9 @@ export function usePatients(params: UsePatientsParams) {
 
   const action: DataTableAction = {
     label: t('patients.action.addPatient'),
-    onClick: addPatientDialog.openDialog
+    onClick: addPatientDialog.openDialog,
+    disabled: !patientLimit.allowed,
+    disabledReason: patientLimit.message ?? undefined
   };
 
   const labels = {
@@ -201,15 +191,33 @@ export function usePatients(params: UsePatientsParams) {
     entriesIcon: StethoscopeIcon,
     previousLabel: t('patients.labels.previous'),
     nextLabel: t('patients.labels.next'),
-    documentsLabel: t('patients.labels.documents'),
-    documentsSingularLabel: t('patients.labels.documentsSingular'),
     emptyTitle: t('patients.labels.emptyMessage'),
     emptyDescription: t('patients.labels.emptyDescription'),
     emptyIcon: StethoscopeIcon
   };
 
+  useEffect(() => {
+    if (tab) {
+      return;
+    }
+    navigate({
+      to: '/patients',
+      search: (prev) => ({ ...prev, tab: DEFAULT_TAB_FILTER }),
+      replace: true
+    });
+  }, [navigate, tab]);
+
+  const handleTabFilterChange = (value: 'all' | 'active' | 'inactive') => {
+    navigate({ to: '/patients', search: (prev) => ({ ...prev, tab: value }) });
+  };
+
   const handleRowClick = (patient: Patient) => {
     navigate({ to: '/patients/$patientId', params: { patientId: patient.id } });
+  };
+
+  const handleRowHover = (patient: Patient) => {
+    queryClient.prefetchQuery(patientDetailQueryOptions(patient.id));
+    router.preloadRoute({ to: '/patients/$patientId', params: { patientId: patient.id } });
   };
 
   return {
@@ -219,6 +227,9 @@ export function usePatients(params: UsePatientsParams) {
     action,
     labels,
     addPatientDialog,
-    handleRowClick
+    tabFilter,
+    handleTabFilterChange,
+    handleRowClick,
+    handleRowHover
   };
 }

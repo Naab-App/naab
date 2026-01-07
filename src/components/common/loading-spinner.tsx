@@ -1,7 +1,7 @@
 import { type RefAttributes } from 'react';
 
+import { type IconProps, SpinnerIcon } from '@phosphor-icons/react';
 import { type VariantProps, cva } from 'class-variance-authority';
-import { CircleNotchIcon, type IconProps } from '@phosphor-icons/react';
 
 import { cn } from '@/utils/common';
 
@@ -15,7 +15,7 @@ const loadingSpinnerVariants = cva('animate-spin', {
     size: {
       xxs: 'size-5',
       xs: 'size-7',
-      sm: 'size-10',
+      sm: 'size-9',
       md: 'size-12',
       lg: 'size-16'
     },
@@ -34,17 +34,17 @@ export type LoadingSpinnerProps = Omit<IconProps, 'ref'> &
   RefAttributes<SVGSVGElement> &
   VariantProps<typeof loadingSpinnerVariants>;
 
-export default function LoadingSpinner({
-  color,
-  size,
-  removePadding = false,
-  ...props
-}: LoadingSpinnerProps) {
+export function LoadingSpinner(props: LoadingSpinnerProps) {
+  const removePadding = props.removePadding ?? false;
   const className = cn(
     'animate-spin',
-    loadingSpinnerVariants({ color, size, removePadding }),
+    loadingSpinnerVariants({
+      color: props.color,
+      size: props.size,
+      removePadding
+    }),
     props.className
   );
 
-  return <CircleNotchIcon {...props} className={className} weight="bold" />;
+  return <SpinnerIcon className={className} weight="regular" />;
 }

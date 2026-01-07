@@ -1,4 +1,5 @@
 import { DatabaseIcon, Trash } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
 
 import { useCalendarContext } from '../calendar-context';
 import { DateNavigator } from './date-navigator';
@@ -9,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/utils/common';
 
 export function CalendarHeader() {
+  const { t } = useTranslation();
   const calendar = useCalendarContext();
   const hasSelection = calendar.selectedEventIds.size > 0;
   const canDelete = Boolean(calendar.onEventsDelete);
@@ -31,7 +33,7 @@ export function CalendarHeader() {
           <p className="text-2xl font-semibold text-text-primary">
             {calendar.selectedEventIds.size}
           </p>
-          <p className="mt-0.5">مواعيد قادمة</p>
+          <p className="mt-0.5">{t('bigCalendar.upcomingAppointments')}</p>
         </div>
       </div>
       <div className="flex items-center gap-3">
@@ -41,8 +43,8 @@ export function CalendarHeader() {
         <div className="flex w-full items-center gap-1.5">
           {hasSelection && (
             <Button
-              aria-label="Delete selected appointments"
-              title="Delete selected appointments"
+              aria-label={t('bigCalendar.deleteSelected')}
+              title={t('bigCalendar.deleteSelected')}
               size="equal"
               variant="outline"
               disabled={!canDelete}

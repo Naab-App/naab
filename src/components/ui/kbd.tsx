@@ -58,7 +58,10 @@ function KbdGroup(props: React.ComponentProps<'div'>) {
   return (
     <kbd
       data-slot="kbd-group"
-      className={cn('inline-flex items-center gap-1', className)}
+      className={cn(
+        'inline-flex flex-row-reverse items-center gap-1',
+        className
+      )}
       {...(kbdGroupProps as React.ComponentProps<'div'>)}
     />
   );

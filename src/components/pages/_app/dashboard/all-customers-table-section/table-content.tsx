@@ -1,4 +1,4 @@
-import { Users } from 'lucide-react';
+import { UsersIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { Checkbox } from '@/components/ui/checkbox';
@@ -65,16 +65,13 @@ export function AllCustomersTableDataTable(
               />
             </TableHead>
             <TableHead className="text-center text-sm font-semibold">
-              {t('dashboard.allCustomers.table.headers.id')}
-            </TableHead>
-            <TableHead className="text-center text-sm font-semibold">
               {t('dashboard.allCustomers.table.headers.name')}
             </TableHead>
             <TableHead className="text-center text-sm font-semibold">
-              {t('dashboard.allCustomers.table.headers.email')}
+              {t('dashboard.allCustomers.table.headers.phone')}
             </TableHead>
             <TableHead className="text-center text-sm font-semibold">
-              {t('dashboard.allCustomers.table.headers.phone')}
+              {t('dashboard.allCustomers.table.headers.lastVisit')}
             </TableHead>
             <TableHead className="text-center text-sm font-semibold">
               {t('dashboard.allCustomers.table.headers.status')}
@@ -83,7 +80,11 @@ export function AllCustomersTableDataTable(
         </TableHeader>
         <TableBody>
           {table.patients.map((patient) => (
-            <TableRow key={patient.id} className="h-14">
+            <TableRow
+              key={patient.id}
+              className="h-14"
+              onMouseEnter={() => table.handleRowHover(patient.id)}
+            >
               <TableCell className="text-center">
                 <Checkbox
                   aria-label={t('dashboard.allCustomers.table.selectRowAria', {
@@ -95,19 +96,16 @@ export function AllCustomersTableDataTable(
                   }
                 />
               </TableCell>
-              <TableCell className="text-center text-sm font-semibold text-text-primary">
-                {patient.id}
-              </TableCell>
               <TableCell className="text-center text-sm text-text-primary">
                 {patient.name}
               </TableCell>
               <TableCell className="text-center text-sm text-text-secondary">
-                <span dir="ltr" className="font-mono text-xs sm:text-sm">
-                  {patient.email}
-                </span>
+                <span dir="ltr">{patient.phone}</span>
               </TableCell>
               <TableCell className="text-center text-sm text-text-secondary">
-                <span dir="ltr">{patient.phone}</span>
+                <span dir="ltr" className="font-mono text-xs sm:text-sm">
+                  {patient.lastVisit}
+                </span>
               </TableCell>
               <TableCell className="text-center">
                 <span
@@ -123,11 +121,11 @@ export function AllCustomersTableDataTable(
           ))}
           {!table.patients.length && (
             <tr className="hover:bg-transparent">
-              <TableCell colSpan={6} className="py-12 text-center">
+              <TableCell colSpan={5} className="py-12 text-center">
                 <Empty className="border-0 p-0 min-h-[400px]">
                   <EmptyHeader>
                     <EmptyMedia variant="icon" className="mx-auto">
-                      <Users className="size-5" />
+                      <UsersIcon className="size-5" />
                     </EmptyMedia>
                     <EmptyTitle>
                       {t('dashboard.allCustomers.table.emptyMessage')}

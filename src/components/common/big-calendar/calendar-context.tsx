@@ -8,6 +8,7 @@ import type {
 import type { UseBigCalendarReturn } from '@/hooks/common/big-calendar';
 
 export interface CalendarContextValue extends UseBigCalendarReturn {
+  activeEventId: CalendarEvent['id'] | null;
   onEventPress?: (event: CalendarEvent) => void;
   onEventDrop?: (
     event: CalendarEvent,

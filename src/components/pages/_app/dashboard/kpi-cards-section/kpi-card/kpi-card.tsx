@@ -16,14 +16,21 @@ export interface KpiCardProps {
 }
 
 export function KpiCard(props: KpiCardProps) {
+  const headerProps = {
+    title: props.title,
+    icon: props.icon,
+    change: props.change
+  };
+
+  const contentProps = {
+    value: props.value,
+    description: props.description
+  };
+
   return (
     <Card className="group flex-1 text-text-primary gap-y-4 border transition-transform duration-300 hover:scale-[1.03] active:scale-[1.025] cursor-pointer">
-      <KpiCardHeader
-        title={props.title}
-        icon={props.icon}
-        change={props.change}
-      />
-      <KpiCardContent value={props.value} description={props.description} />
+      <KpiCardHeader props={headerProps} />
+      <KpiCardContent props={contentProps} />
     </Card>
   );
 }

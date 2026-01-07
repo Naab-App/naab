@@ -7,7 +7,7 @@ import {
   redirect
 } from '@tanstack/react-router';
 
-import LoadingSpinner from '@/components/common/loading-spinner';
+import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { Layout, TopLoadingBar } from '@/components/core';
 
 interface MyRouterContext {
