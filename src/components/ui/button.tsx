@@ -159,7 +159,7 @@ function Button(props: ButtonProps) {
           roundness,
           disabled: disabled || loading
         }),
-        showEnterAnimation && 'scale-[0.97]',
+        showEnterAnimation && 'scale-[0.99]',
         className
       )}
       disabled={disabled || loading}

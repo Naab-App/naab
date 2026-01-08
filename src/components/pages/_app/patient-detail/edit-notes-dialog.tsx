@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 
-import { NoteIcon } from '@phosphor-icons/react';
+import { CheckIcon, NoteIcon, XIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { DialogWrapper, Form } from '@/components/common';
@@ -97,12 +97,14 @@ export function EditNotesDialog(props: EditNotesDialogComponentProps) {
             )}
           />
         </div>
-        <DialogFooter className="px-6 py-5">
+        <DialogFooter className="px-6 py-5 border-t border-border-subtle">
           <DialogClose asChild>
             <Button
               type="button"
               variant="outline"
+              size="xl"
               className="min-w-18 flex-1"
+              prefixIcon={XIcon}
               disabled={editNotesDialog.isSubmitting}
             >
               {t('patientDetail.editNotesDialog.cancelButton')}
@@ -111,7 +113,9 @@ export function EditNotesDialog(props: EditNotesDialogComponentProps) {
           <Button
             type="submit"
             variant="primary"
+            size="xl"
             className="min-w-18 flex-1"
+            prefixIcon={CheckIcon}
             disabled={editNotesDialog.isSubmitting}
           >
             {t('patientDetail.editNotesDialog.saveButton')}

@@ -27,7 +27,7 @@ export function LimitedActionButton(props: LimitedActionButtonProps) {
           {Icon && <Icon weight="regular" className="size-5" />}
           {props.action.label}
         </TooltipTrigger>
-        <TooltipContent className="max-w-xs">
+        <TooltipContent variant="error" className="max-w-xs">
           {props.action.disabledReason}
         </TooltipContent>
       </Tooltip>

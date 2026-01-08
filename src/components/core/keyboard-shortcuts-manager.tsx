@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 
+import { useCommandPaletteStore } from '@/stores/command-palette';
 import { useDialogSubmitStore } from '@/stores/dialog-submit';
 import { useHealthCheckStore } from '@/stores/health-check';
 import {
@@ -79,6 +80,12 @@ export function KeyboardShortcutsManager() {
             return;
           }
         }
+      }
+
+      // Skip shortcut handling if command palette is open
+      const isCommandPaletteOpen = useCommandPaletteStore.getState().isOpen;
+      if (isCommandPaletteOpen) {
+        return;
       }
 
       // Skip shortcut handling if a dialog is open

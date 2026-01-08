@@ -122,7 +122,7 @@ export function usePatients(params: UsePatientsParams) {
       accessorKey: 'phone',
       header: t('patients.columns.phone'),
       cell: (info) => (
-        <span className="text-text-primary">{info.getValue<string>()}</span>
+        <span className="text-text-primary">{info.getValue<string>() || '-'}</span>
       )
     },
     {
@@ -138,7 +138,7 @@ export function usePatients(params: UsePatientsParams) {
       accessorKey: 'lastTreatment',
       header: t('patients.columns.lastTreatment'),
       cell: (info) => (
-        <span className="text-text-primary">{info.getValue<string>()}</span>
+        <span className="text-text-primary">{info.getValue<string>() || '-'}</span>
       )
     },
     {

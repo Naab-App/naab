@@ -74,7 +74,9 @@ function Dialog({
   const [uncontrolledOpen, setUncontrolledOpen] = React.useState(
     defaultOpen ?? false
   );
-  const dialogIdRef = React.useRef(`dialog-${Math.random().toString(36).slice(2)}`);
+  const dialogIdRef = React.useRef(
+    `dialog-${Math.random().toString(36).slice(2)}`
+  );
 
   const open = isControlled ? openProp : uncontrolledOpen;
 

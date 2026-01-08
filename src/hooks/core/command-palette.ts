@@ -168,7 +168,7 @@ export function useCommandPalette() {
   const currentLevel = levelStack[levelStack.length - 1] ?? ROOT_LEVEL;
 
   useEffect(() => {
-    if (isOpen) {
+    if (!isOpen) {
       return;
     }
     setLevelStack([ROOT_LEVEL]);

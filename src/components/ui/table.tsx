@@ -16,7 +16,7 @@ const Table = React.forwardRef<HTMLDivElement, TableProps>(
       >
         <table
           data-slot="table"
-          className={cn('w-full caption-bottom text-sm', className)}
+          className={cn('relative w-full caption-bottom text-sm', className)}
           {...props}
         />
       </div>
@@ -63,8 +63,7 @@ function TableRow({ className, ...props }: React.ComponentProps<'tr'>) {
     <tr
       data-slot="table-row"
       className={cn(
-        'border-b transition-all duration-150 ease-out',
-        'hover:bg-accent/50 hover:shadow-[inset_3px_0_0_0_var(--accent-primary)]',
+        'border-b transition-colors [&:hover>td]:bg-secondary-hover/30',
         'data-[state=selected]:bg-accent/30 data-[state=selected]:shadow-[inset_3px_0_0_0_var(--accent-primary)]',
         className
       )}
@@ -91,7 +90,7 @@ function TableCell({ className, ...props }: React.ComponentProps<'td'>) {
     <td
       data-slot="table-cell"
       className={cn(
-        'p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0',
+        'p-2 align-middle whitespace-nowrap transition-colors [&:has([role=checkbox])]:pr-0',
         className
       )}
       {...props}

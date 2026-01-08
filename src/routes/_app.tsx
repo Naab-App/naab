@@ -1,6 +1,9 @@
 import { Outlet, createFileRoute } from '@tanstack/react-router';
 
+import { appointmentsByDateQueryOptions } from '@/api/appointments';
+import { branchesListQueryOptions } from '@/api/branches';
 import { activeClinicMemberRoleQueryOptions } from '@/api/clinics';
+import { salesStatsQueryOptions } from '@/api/dashboard';
 import { dentistsListQueryOptions } from '@/api/dentists';
 import { invoicesListQueryOptions } from '@/api/invoices';
 import { patientsListQueryOptions } from '@/api/patients';
@@ -17,7 +20,10 @@ export const Route = createFileRoute('/_app')({
       context.queryClient.prefetchQuery(patientsListQueryOptions()),
       context.queryClient.prefetchQuery(dentistsListQueryOptions()),
       context.queryClient.prefetchQuery(invoicesListQueryOptions()),
-      context.queryClient.prefetchQuery(activeClinicMemberRoleQueryOptions())
+      context.queryClient.prefetchQuery(activeClinicMemberRoleQueryOptions()),
+      context.queryClient.prefetchQuery(salesStatsQueryOptions()),
+      context.queryClient.prefetchQuery(branchesListQueryOptions()),
+      context.queryClient.prefetchQuery(appointmentsByDateQueryOptions(new Date()))
     ]);
   },
   component: RouteComponent

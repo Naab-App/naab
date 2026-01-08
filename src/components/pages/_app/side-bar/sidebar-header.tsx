@@ -17,16 +17,12 @@ export function SideBarHeader(props: SideBarHeaderProps) {
   const { t } = useTranslation();
 
   return (
-    <div className="flex justify-between items-center p-1 overflow-hidden">
+    <div
+      className="flex justify-between items-center p-1 overflow-hidden cursor-pointer"
+      onClick={props.sidebar.toggleOpen}
+    >
       <div className="p-0.5 flex flex-1 items-center justify-start gap-x-2">
-        <div
-          className={cn(
-            'relative flex size-8 rounded-2xl bg-secondary text-secondary-foreground justify-center items-center',
-            !props.sidebar.isOpen &&
-              'cursor-pointer hover:bg-secondary-hover active:bg-secondary-active'
-          )}
-          onClick={!props.sidebar.isOpen ? props.sidebar.toggleOpen : undefined}
-        >
+        <div className="relative flex size-8 rounded-2xl bg-secondary text-secondary-foreground justify-center items-center">
           <CaretDoubleLeftIcon
             weight="bold"
             className={cn(
@@ -54,10 +50,9 @@ export function SideBarHeader(props: SideBarHeaderProps) {
       <Button
         variant="ghost"
         size="equal"
-        className="p-0.5 text-text-secondary"
+        className="p-0.5 text-text-secondary pointer-events-none"
         prefixIcon={CaretDoubleRightIcon}
         prefixIconProps={{ className: 'size-4.5', weight: 'regular' }}
-        onClick={props.sidebar.toggleOpen}
       />
     </div>
   );

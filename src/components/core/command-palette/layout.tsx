@@ -3,6 +3,7 @@ import { type PropsWithChildren, useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 
 import { useCommandPaletteStore } from '@/stores/command-palette';
+import { useOpenDialogsStore } from '@/stores/open-dialogs';
 
 const OVERLAY_ANIMATION = {
   initial: { opacity: 0 },
@@ -18,11 +19,27 @@ const CONTENT_ANIMATION = {
   transition: { duration: 0.15, ease: 'easeInOut' as const }
 };
 
+const COMMAND_PALETTE_DIALOG_ID = 'command-palette';
+
 export function CommandPaletteLayout(props: PropsWithChildren) {
   const isOpen = useCommandPaletteStore((state) => state.isOpen);
   const toggle = useCommandPaletteStore((state) => state.toggle);
+  const open = useCommandPaletteStore((state) => state.open);
   const close = useCommandPaletteStore((state) => state.close);
   const contentRef = useRef<HTMLDivElement | null>(null);
+
+  // Register command palette with open dialogs store
+  useEffect(() => {
+    const { register, unregister } = useOpenDialogsStore.getState();
+    if (isOpen) {
+      register(COMMAND_PALETTE_DIALOG_ID);
+    } else {
+      unregister(COMMAND_PALETTE_DIALOG_ID);
+    }
+    return () => {
+      unregister(COMMAND_PALETTE_DIALOG_ID);
+    };
+  }, [isOpen]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -31,7 +48,20 @@ export function CommandPaletteLayout(props: PropsWithChildren) {
       if (isKShortcut) {
         event.preventDefault();
         event.stopPropagation();
-        toggle();
+        
+        // If command palette is already open, close it
+        if (isOpen) {
+          close();
+          return;
+        }
+        
+        // Don't open if another dialog is open
+        const hasOpenDialogs = useOpenDialogsStore.getState().hasOpenDialogs();
+        if (hasOpenDialogs) {
+          return;
+        }
+        
+        open();
         return;
       }
 
@@ -47,7 +77,7 @@ export function CommandPaletteLayout(props: PropsWithChildren) {
     return () => {
       document.removeEventListener('keydown', handleKeyDown, { capture: true });
     };
-  }, [toggle, close, isOpen]);
+  }, [toggle, open, close, isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;

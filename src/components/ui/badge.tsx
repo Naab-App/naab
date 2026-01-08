@@ -10,12 +10,13 @@ const badgeVariants = cva(
   {
     variants: {
       variant: {
-        default: 'border-transparent bg-primary text-text-inverted',
-        secondary: 'border-transparent bg-secondary text-secondary-foreground',
-        destructive: 'border-transparent bg-error text-text-inverted',
-        outline: 'bg-background-base text-text-secondary',
-        success: 'border-transparent bg-success-bg text-success',
-        warning: 'border-transparent bg-warning-bg text-warning'
+        default: 'border-primary/30 bg-primary text-text-inverted',
+        secondary:
+          'border-secondary-foreground/20 bg-secondary text-secondary-foreground',
+        destructive: 'border-error/30 bg-error text-text-inverted',
+        outline: 'border-border-default bg-background-base text-text-secondary',
+        success: 'border-success/30 bg-success-bg text-success',
+        warning: 'border-warning/30 bg-warning-bg text-warning'
       }
     },
     defaultVariants: {
@@ -24,22 +25,35 @@ const badgeVariants = cva(
   }
 );
 
-function Badge({
-  className,
-  variant,
-  asChild = false,
-  ...props
-}: React.ComponentProps<'span'> &
-  VariantProps<typeof badgeVariants> & { asChild?: boolean }) {
+interface BadgeProps
+  extends React.ComponentProps<'span'>,
+    VariantProps<typeof badgeVariants> {
+  asChild?: boolean;
+  icon?: React.ReactNode;
+}
+
+function Badge(props: BadgeProps) {
+  const {
+    className,
+    variant,
+    asChild = false,
+    icon,
+    children,
+    ...restProps
+  } = props;
   const Comp = asChild ? Slot : 'span';
 
   return (
     <Comp
       data-slot="badge"
       className={cn(badgeVariants({ variant }), className)}
-      {...props}
-    />
+      {...restProps}
+    >
+      {icon}
+      {children}
+    </Comp>
   );
 }
 
 export { Badge, badgeVariants };
+export type { BadgeProps };

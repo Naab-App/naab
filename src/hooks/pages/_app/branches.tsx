@@ -5,7 +5,7 @@ import type {
   DataTableTabsConfig
 } from '@/@types/common/data-table';
 import type { BranchListResponse } from '@/api/branches';
-import { BuildingsIcon } from '@phosphor-icons/react';
+import { BuildingsIcon, CheckCircle, MinusCircle } from '@phosphor-icons/react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
@@ -103,7 +103,7 @@ export function useBranches(params: UseBranchesParams) {
             dir="ltr"
             className={value ? 'text-text-primary' : 'text-text-tertiary'}
           >
-            {value || '--'}
+            {value || '-'}
           </span>
         );
       }
@@ -115,7 +115,7 @@ export function useBranches(params: UseBranchesParams) {
         const value = info.getValue<string>();
         return (
           <span className={value ? 'text-text-primary' : 'text-text-tertiary'}>
-            {value || '--'}
+            {value || '-'}
           </span>
         );
       }
@@ -139,6 +139,13 @@ export function useBranches(params: UseBranchesParams) {
         return (
           <Badge
             variant={branch.isActive ? 'success' : 'secondary'}
+            icon={
+              branch.isActive ? (
+                <CheckCircle weight="bold" />
+              ) : (
+                <MinusCircle weight="bold" />
+              )
+            }
             className="uppercase tracking-wide"
           >
             {branch.isActive

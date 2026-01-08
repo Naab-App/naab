@@ -3,6 +3,7 @@ import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { AddDentistDialog } from './add-dentist-dialog';
+import { EditDentistDialog } from './edit-dentist-dialog';
 import { PendingInvitations } from './pending-invitations';
 import { DataTablePage } from '@/components/common/data-table';
 import { useBulkDeleteDialog } from '@/hooks/common/bulk-delete-dialog';
@@ -47,7 +48,8 @@ export function DentistsTable(props: DentistsTableComponentProps) {
     pageSize: 8,
     tabFilter: tableProps.dentists.tabFilter,
     onTabFilterChange: tableProps.dentists.handleTabFilterChange,
-    onBulkDelete: handleBulkDelete
+    onBulkDelete: handleBulkDelete,
+    onRowClick: tableProps.dentists.handleRowClick
   };
 
   return (
@@ -56,6 +58,9 @@ export function DentistsTable(props: DentistsTableComponentProps) {
       <DataTablePage props={dataTableProps} />
       <AddDentistDialog
         addDentistDialog={tableProps.dentists.addDentistDialog}
+      />
+      <EditDentistDialog
+        editDentistDialog={tableProps.dentists.editDentistDialog}
       />
     </>
   );

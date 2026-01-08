@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 
-import { CaretLeftIcon, ToothIcon } from '@phosphor-icons/react';
+import { CaretRightIcon, ToothIcon } from '@phosphor-icons/react';
 import { differenceInHours, format } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
@@ -47,7 +47,9 @@ export function Appointment(componentProps: AppointmentComponentProps) {
 
   const formattedTime = format(appointment.startTime, 'h:mm', { locale });
   const isPast = appointment.startTime < new Date();
-  const treatmentLabel = appointment.treatment || t('dashboard.todayAppointments.defaultTreatment' as never);
+  const treatmentLabel =
+    appointment.treatment ||
+    t('dashboard.todayAppointments.defaultTreatment' as never);
 
   return (
     <Card
@@ -58,9 +60,7 @@ export function Appointment(componentProps: AppointmentComponentProps) {
         <div
           className={cn(
             'relative flex justify-center items-center h-11 w-[73px] transition-all duration-250 rounded-3xl px-4 overflow-hidden',
-            isPast
-              ? 'bg-muted'
-              : 'bg-secondary group-hover:bg-error-bg',
+            isPast ? 'bg-muted' : 'bg-secondary group-hover:bg-error-bg',
             hasHoursSegment && !isPast && 'group-hover:w-[90px]'
           )}
         >
@@ -92,7 +92,7 @@ export function Appointment(componentProps: AppointmentComponentProps) {
           </p>
         </div>
         <div className="ms-auto shrink-0">
-          <CaretLeftIcon className="size-5 text-text-tertiary rtl:rotate-180" />
+          <CaretRightIcon className="size-5 text-text-tertiary rtl:rotate-180" />
         </div>
       </CardContent>
     </Card>

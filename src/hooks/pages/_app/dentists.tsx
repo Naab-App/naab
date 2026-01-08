@@ -7,13 +7,17 @@ import type {
 import { clinics } from '@/api/clinics';
 import type { DentistListResponse } from '@/api/dentists';
 import { handleApiError } from '@/utils/common/handle-api-error';
-import { UserIcon } from '@phosphor-icons/react';
+import { Briefcase, Clock, UserIcon } from '@phosphor-icons/react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
 import { useAddDentistDialog } from './dentists/add-dentist-dialog';
+import {
+  useEditDentistDialog,
+  type EditDentistData
+} from './dentists/edit-dentist-dialog';
 import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { useSubscriptionUsageStore } from '@/stores/subscription-usage';
@@ -37,10 +41,12 @@ type WorkingDayKey = (typeof WORKING_DAY_KEYS)[number];
 
 export interface Dentist {
   id: string;
+  userId: string;
   name: string;
   phone: string;
   email: string;
   specialization: string;
+  rawSpecialization: string | null;
   workingDays: WorkingDayKey[];
   employmentType: DentistEmploymentType;
   avatar?: string;
@@ -83,6 +89,7 @@ export function useDentists(params: UseDentistsParams) {
   const [resendingId, setResendingId] = useState<string | null>(null);
 
   const addDentistDialog = useAddDentistDialog();
+  const editDentistDialog = useEditDentistDialog();
   const clinicInvitations = clinics.useListClinicInvitations();
   const cancelInvitation = clinics.useCancelClinicInvitation();
   const inviteMember = clinics.useInviteClinicMember();
@@ -110,11 +117,13 @@ export function useDentists(params: UseDentistsParams) {
   const employmentTypeMeta = {
     'full-time': {
       label: t('dentists.employment.fullTime'),
-      variant: 'success' as const
+      variant: 'success' as const,
+      icon: <Briefcase weight="bold" />
     },
     'part-time': {
       label: t('dentists.employment.partTime'),
-      variant: 'warning' as const
+      variant: 'warning' as const,
+      icon: <Clock weight="bold" />
     }
   };
 
@@ -130,11 +139,13 @@ export function useDentists(params: UseDentistsParams) {
 
       return {
         id: dentist.id,
+        userId: dentist.userId,
         name,
         phone: dentist.phone ?? '',
         email: dentist.user?.email ?? '',
         specialization:
           dentist.specialization ?? t('dentists.defaults.specialization'),
+        rawSpecialization: dentist.specialization ?? null,
         workingDays: getWorkingDays(seed),
         employmentType: getEmploymentType(seed),
         avatar: dentist.user?.image ?? undefined
@@ -180,7 +191,7 @@ export function useDentists(params: UseDentistsParams) {
                 !phoneValue && 'text-text-tertiary font-normal'
               )}
             >
-              {phoneValue || '--'}
+              {phoneValue || '-'}
             </span>
             <span
               dir="ltr"
@@ -189,7 +200,7 @@ export function useDentists(params: UseDentistsParams) {
                 !emailValue && 'text-text-tertiary'
               )}
             >
-              {emailValue || '--'}
+              {emailValue || '-'}
             </span>
           </div>
         );
@@ -242,7 +253,11 @@ export function useDentists(params: UseDentistsParams) {
         const dentist = info.row.original;
         const meta = employmentTypeMeta[dentist.employmentType];
         return (
-          <Badge variant={meta.variant} className="uppercase tracking-wide">
+          <Badge
+            variant={meta.variant}
+            icon={meta.icon}
+            className="uppercase tracking-wide"
+          >
             {meta.label}
           </Badge>
         );
@@ -333,6 +348,23 @@ export function useDentists(params: UseDentistsParams) {
       (inv: { status: string }) => inv.status === 'pending'
     ) ?? [];
 
+  const handleRowClick = useCallback(
+    (dentist: Dentist) => {
+      if (!editDentistDialog.isOwner) {
+        return;
+      }
+      const editData: EditDentistData = {
+        dentistId: dentist.id,
+        userId: dentist.userId,
+        name: dentist.name,
+        email: dentist.email,
+        specialization: dentist.rawSpecialization
+      };
+      editDentistDialog.openDialog(editData);
+    },
+    [editDentistDialog]
+  );
+
   return {
     columns,
     data,
@@ -340,8 +372,10 @@ export function useDentists(params: UseDentistsParams) {
     action,
     labels,
     addDentistDialog,
+    editDentistDialog,
     tabFilter,
     handleTabFilterChange,
+    handleRowClick,
     pendingInvitations,
     isLoadingInvitations: clinicInvitations.isLoading,
     handleCancelInvitation,

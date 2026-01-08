@@ -1,3 +1,8 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+import type { CalendarEvent } from '@/@types/common/big-calendar';
+import { useDndMonitor } from '@dnd-kit/core';
+import { CalendarX, Plus } from '@phosphor-icons/react';
 import {
   addDays,
   areIntervalsOverlapping,
@@ -9,33 +14,28 @@ import {
 } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
-import { CalendarX } from '@phosphor-icons/react';
-import { useDndMonitor } from '@dnd-kit/core';
-import { useCallback, useEffect, useRef, useState } from 'react';
 
-import type { CalendarEvent } from '@/@types/common/big-calendar';
+import { useCalendarContext } from '../../calendar-context';
+import { DraggableEventBadge, EventDropIndicator } from '../../dnd';
+import { CalendarTimeline } from '../../shared/calendar-timeline';
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle
+} from '@/components/ui/empty';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/utils/common';
 import {
-  Empty,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-  EmptyDescription
-} from '@/components/ui/empty';
-import {
+  MINUTES_PER_SNAP,
+  PIXELS_PER_HOUR,
   getEventBlockStyle,
   getRangeStartDate,
   getVisibleHours,
   groupEvents,
-  isWorkingHour,
-  MINUTES_PER_SNAP,
-  PIXELS_PER_HOUR
+  isWorkingHour
 } from '@/utils/common/big-calendar';
-
-import { useCalendarContext } from '../../calendar-context';
-import { CalendarTimeline } from '../../shared/calendar-timeline';
-import { DraggableEventBadge, EventDropIndicator } from '../../dnd';
 
 export function CalendarRangeView() {
   const { t, i18n } = useTranslation();
@@ -231,19 +231,19 @@ export function CalendarRangeView() {
     calendar.onTimeSlotPress?.(day, hour, minute);
   };
 
-  const HOUR_HEIGHT_PX = 96;
-
   useEffect(() => {
     if (hasScrolledToNow.current) return;
     const scrollArea = scrollAreaRef.current;
     if (!scrollArea) return;
 
-    const viewport = scrollArea.querySelector('[data-slot="scroll-area-viewport"]');
+    const viewport = scrollArea.querySelector(
+      '[data-slot="scroll-area-viewport"]'
+    );
     if (!viewport) return;
 
     const currentHour = new Date().getHours();
     const targetHour = Math.max(0, currentHour - 1);
-    const scrollTop = targetHour * HOUR_HEIGHT_PX;
+    const scrollTop = targetHour * PIXELS_PER_HOUR;
 
     viewport.scrollTop = scrollTop;
     hasScrolledToNow.current = true;
@@ -266,14 +266,14 @@ export function CalendarRangeView() {
           </Empty>
         </div>
       )}
-        <div
-          className={cn(
-            showCompactNotice
-              ? 'hidden h-full min-h-0 flex-col overflow-hidden sm:flex'
-              : 'flex h-full min-h-0 flex-col overflow-hidden',
-            viewClassName
-          )}
-        >
+      <div
+        className={cn(
+          showCompactNotice
+            ? 'hidden h-full min-h-0 flex-col overflow-hidden sm:flex'
+            : 'flex h-full min-h-0 flex-col overflow-hidden',
+          viewClassName
+        )}
+      >
         <div>
           <div className="relative z-20 flex border-b">
             <div className="w-18" />
@@ -306,7 +306,7 @@ export function CalendarRangeView() {
           <div className="flex overflow-hidden">
             <div className="relative w-18">
               {hours.map((hour, index) => (
-                <div key={hour} className="relative" style={{ height: '96px' }}>
+                <div key={hour} className="relative" style={{ height: `${PIXELS_PER_HOUR}px` }}>
                   <div className="absolute -top-3 end-2 flex h-6 items-center">
                     {index !== 0 && (
                       <span className="text-xs text-muted-foreground">
@@ -347,7 +347,7 @@ export function CalendarRangeView() {
                               isDisabled &&
                                 'pointer-events-none bg-muted/50 calendar-off-hours'
                             )}
-                            style={{ height: '96px' }}
+                            style={{ height: `${PIXELS_PER_HOUR}px` }}
                           >
                             {index !== 0 && (
                               <div className="pointer-events-none absolute inset-x-0 top-0 border-b" />
@@ -355,29 +355,39 @@ export function CalendarRangeView() {
                             {!isDisabled && (
                               <>
                                 <div
-                                  className="absolute inset-x-0 top-0 h-[24px] cursor-pointer transition-colors hover:bg-accent"
+                                  className="group absolute inset-x-0 top-0 cursor-pointer transition-colors hover:bg-accent"
+                                  style={{ height: `${PIXELS_PER_HOUR / 2}px` }}
                                   onClick={() =>
                                     handleTimeSlotClick(day, hour, 0)
                                   }
-                                />
+                                >
+                                  <div className="flex h-full items-center justify-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100">
+                                    <Plus
+                                      className="size-4 text-muted-foreground"
+                                      weight="bold"
+                                    />
+                                    <span className="text-xs font-medium text-muted-foreground">
+                                      {t('bigCalendar.addAppointment')}
+                                    </span>
+                                  </div>
+                                </div>
                                 <div
-                                  className="absolute inset-x-0 top-[24px] h-[24px] cursor-pointer transition-colors hover:bg-accent"
-                                  onClick={() =>
-                                    handleTimeSlotClick(day, hour, 15)
-                                  }
-                                />
-                                <div
-                                  className="absolute inset-x-0 top-[48px] h-[24px] cursor-pointer transition-colors hover:bg-accent"
+                                  className="group absolute inset-x-0 cursor-pointer transition-colors hover:bg-accent"
+                                  style={{ top: `${PIXELS_PER_HOUR / 2}px`, height: `${PIXELS_PER_HOUR / 2}px` }}
                                   onClick={() =>
                                     handleTimeSlotClick(day, hour, 30)
                                   }
-                                />
-                                <div
-                                  className="absolute inset-x-0 top-[72px] h-[24px] cursor-pointer transition-colors hover:bg-accent"
-                                  onClick={() =>
-                                    handleTimeSlotClick(day, hour, 45)
-                                  }
-                                />
+                                >
+                                  <div className="flex h-full items-center justify-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100">
+                                    <Plus
+                                      className="size-4 text-muted-foreground"
+                                      weight="bold"
+                                    />
+                                    <span className="text-xs font-medium text-muted-foreground">
+                                      {t('bigCalendar.addAppointment')}
+                                    </span>
+                                  </div>
+                                </div>
                               </>
                             )}
                             <div className="pointer-events-none absolute inset-x-0 top-1/2 border-b border-dashed" />
@@ -419,7 +429,7 @@ export function CalendarRangeView() {
                           return (
                             <div
                               key={event.id}
-                              className="absolute p-1"
+                              className="absolute z-10 p-1"
                               style={style}
                             >
                               <DraggableEventBadge

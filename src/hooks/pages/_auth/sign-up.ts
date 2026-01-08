@@ -8,7 +8,7 @@ import {
 } from '@/schemas/pages/_auth/sign-up';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
-import { useRouter } from '@tanstack/react-router';
+import { useRouter, useSearch } from '@tanstack/react-router';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
@@ -25,6 +25,7 @@ export function useSignUp() {
   const { t } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { invitationId } = useSearch({ from: '/_auth/sign-up' });
   const [isLoading, setIsLoading] = useState(false);
 
   const formSchema = useMemo(() => createSignUpFormSchema(t), [t]);
@@ -52,6 +53,10 @@ export function useSignUp() {
       if (emailVerified) {
         clearPendingEmailVerification();
         await queryClient.invalidateQueries({ queryKey: authKeys.getSession });
+        if (invitationId) {
+          router.navigate({ to: `/accept-invitation/${invitationId}`, replace: true });
+          return;
+        }
         router.navigate({ to: '/dashboard', replace: true });
       } else {
         // Send OTP for email verification
@@ -68,6 +73,10 @@ export function useSignUp() {
           createdAt: Date.now()
         });
         await queryClient.invalidateQueries({ queryKey: authKeys.getSession });
+        if (invitationId) {
+          router.navigate({ to: '/verify-email', replace: true, search: { invitationId } });
+          return;
+        }
         router.navigate({ to: '/verify-email', replace: true });
       }
     } catch (error) {
@@ -80,9 +89,12 @@ export function useSignUp() {
   const onGoogleLogin = async () => {
     setIsLoading(true);
     try {
+      const callbackUrl = invitationId
+        ? `${window.location.origin}/accept-invitation/${invitationId}`
+        : `${window.location.origin}/dashboard`;
       const response = await authClient.signIn.social({
         provider: 'google',
-        callbackURL: `${window.location.origin}/dashboard`
+        callbackURL: callbackUrl
       });
       if (response?.error) {
         handleApiError(response.error);
@@ -98,6 +110,7 @@ export function useSignUp() {
     form,
     onSubmit,
     onGoogleLogin,
-    isLoading
+    isLoading,
+    invitationId
   };
 }

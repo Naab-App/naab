@@ -136,7 +136,7 @@ export function PatientHeader(props: PatientHeaderComponentProps) {
         </div>
       </div>
       <div className="flex items-center gap-2">
-        <Button
+        {/* <Button
           variant="primary"
           onClick={() =>
             openCreateAppointmentDialog({
@@ -146,9 +146,9 @@ export function PatientHeader(props: PatientHeaderComponentProps) {
           }
         >
           {t('patientDetail.createAppointment')}
-        </Button>
+        </Button> */}
         <Button
-          variant="outline"
+          variant="primary"
           onClick={() => addTreatmentPlanDialog.openDialog()}
         >
           {t('patientDetail.createTreatmentPlan')}

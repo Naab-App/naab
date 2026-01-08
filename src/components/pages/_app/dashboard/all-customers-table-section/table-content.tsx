@@ -1,6 +1,13 @@
-import { UsersIcon } from '@phosphor-icons/react';
+import {
+  ArrowClockwise,
+  CheckCircle,
+  CheckSquare,
+  UsersIcon,
+  XCircle
+} from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
+import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   Empty,
@@ -18,7 +25,7 @@ import {
   TableRow
 } from '@/components/ui/table';
 import type { AllCustomersTableHook } from '@/hooks/pages/_app/dashboard/all-customers-table';
-import { cn } from '@/utils/common';
+import type { PatientStatus } from '@/hooks/pages/_app/dashboard/all-customers-table';
 
 interface AllCustomersTableDataTableProps {
   allCustomersTable: AllCustomersTableHook;
@@ -27,6 +34,13 @@ interface AllCustomersTableDataTableProps {
 interface AllCustomersTableDataTableComponentProps {
   props: AllCustomersTableDataTableProps;
 }
+
+const STATUS_ICONS: Record<PatientStatus, React.ReactNode> = {
+  active: <CheckCircle weight="bold" />,
+  followUp: <ArrowClockwise weight="bold" />,
+  completed: <CheckSquare weight="bold" />,
+  inactive: <XCircle weight="bold" />
+};
 
 export function AllCustomersTableDataTable(
   props: AllCustomersTableDataTableComponentProps
@@ -100,7 +114,7 @@ export function AllCustomersTableDataTable(
                 {patient.name}
               </TableCell>
               <TableCell className="text-center text-sm text-text-secondary">
-                <span dir="ltr">{patient.phone}</span>
+                <span dir="ltr">{patient.phone || '-'}</span>
               </TableCell>
               <TableCell className="text-center text-sm text-text-secondary">
                 <span dir="ltr" className="font-mono text-xs sm:text-sm">
@@ -108,14 +122,12 @@ export function AllCustomersTableDataTable(
                 </span>
               </TableCell>
               <TableCell className="text-center">
-                <span
-                  className={cn(
-                    'inline-flex items-center justify-center rounded-xl px-3 py-1 text-xs',
-                    table.statusMeta[patient.status].badge
-                  )}
+                <Badge
+                  variant={table.statusMeta[patient.status].variant}
+                  icon={STATUS_ICONS[patient.status]}
                 >
                   {table.statusMeta[patient.status].label}
-                </span>
+                </Badge>
               </TableCell>
             </TableRow>
           ))}

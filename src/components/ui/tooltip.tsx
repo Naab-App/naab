@@ -1,31 +1,52 @@
 'use client';
 
 import { Tooltip as TooltipPrimitive } from '@base-ui/react/tooltip';
+import { type VariantProps, cva } from 'class-variance-authority';
 
 import { cn } from '@/utils/common';
 
 const TooltipCreateHandle = TooltipPrimitive.createHandle;
 
-const TooltipProvider = TooltipPrimitive.Provider;
+function TooltipProvider(props: TooltipPrimitive.Provider.Props) {
+  return <TooltipPrimitive.Provider delay={0} {...props} />;
+}
 
-const Tooltip = TooltipPrimitive.Root;
+function Tooltip(props: TooltipPrimitive.Root.Props) {
+  return <TooltipPrimitive.Root {...props} />;
+}
 
 function TooltipTrigger(props: TooltipPrimitive.Trigger.Props) {
   return <TooltipPrimitive.Trigger data-slot="tooltip-trigger" {...props} />;
 }
+
+const tooltipPopupVariants = cva(
+  'relative flex h-(--popup-height,auto) w-(--popup-width,auto) origin-(--transform-origin) text-balance rounded-md border bg-clip-padding text-xs shadow-black/5 shadow-md transition-[width,height,scale,opacity] before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-md)-1px)] before:shadow-[0_1px_--theme(--color-black/4%)] data-ending-style:scale-98 data-starting-style:scale-98 data-ending-style:opacity-0 data-starting-style:opacity-0 data-instant:duration-0 dark:bg-clip-border dark:before:shadow-[0_-1px_--theme(--color-white/8%)]',
+  {
+    variants: {
+      variant: {
+        default: 'bg-popover text-popover-foreground',
+        error: 'border-black/10 bg-[var(--error-bg)] text-[var(--error)]'
+      }
+    },
+    defaultVariants: {
+      variant: 'default'
+    }
+  }
+);
 
 function TooltipPopup({
   className,
   align = 'center',
   sideOffset = 4,
   side = 'top',
+  variant,
   children,
   ...props
 }: TooltipPrimitive.Popup.Props & {
   align?: TooltipPrimitive.Positioner.Props['align'];
   side?: TooltipPrimitive.Positioner.Props['side'];
   sideOffset?: TooltipPrimitive.Positioner.Props['sideOffset'];
-}) {
+} & VariantProps<typeof tooltipPopupVariants>) {
   return (
     <TooltipPrimitive.Portal>
       <TooltipPrimitive.Positioner
@@ -36,10 +57,7 @@ function TooltipPopup({
         sideOffset={sideOffset}
       >
         <TooltipPrimitive.Popup
-          className={cn(
-            'relative flex h-(--popup-height,auto) w-(--popup-width,auto) origin-(--transform-origin) text-balance rounded-md border bg-popover bg-clip-padding text-popover-foreground text-xs shadow-black/5 shadow-md transition-[width,height,scale,opacity] before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-md)-1px)] before:shadow-[0_1px_--theme(--color-black/4%)] data-ending-style:scale-98 data-starting-style:scale-98 data-ending-style:opacity-0 data-starting-style:opacity-0 data-instant:duration-0 dark:bg-clip-border dark:before:shadow-[0_-1px_--theme(--color-white/8%)]',
-            className
-          )}
+          className={cn(tooltipPopupVariants({ variant }), className)}
           data-slot="tooltip-popup"
           {...props}
         >

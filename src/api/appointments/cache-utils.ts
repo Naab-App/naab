@@ -34,6 +34,8 @@ export const onErrorAppointment = cacheUtils.onError;
 export function onSettledAppointment(queryClient: QueryClient, appointmentId?: string): void {
   cacheUtils.onSettled(queryClient, appointmentId);
   queryClient.invalidateQueries({ queryKey: dashboardKeys.popularTreatments() });
+  queryClient.invalidateQueries({ queryKey: dashboardKeys.stats() });
+  queryClient.invalidateQueries({ queryKey: [...dashboardKeys.all, 'visitor-stats'] });
 }
 
 export async function optimisticUpdateAppointment(

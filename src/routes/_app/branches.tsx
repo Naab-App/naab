@@ -3,18 +3,12 @@ import { createFileRoute } from '@tanstack/react-router';
 import { branchesListQueryOptions } from '@/api/branches';
 import { BranchesPage } from '@/pages/_app/branches';
 import { branchesSearchSchema } from '@/schemas/routes/_app/branches';
+import { withRouteErrorHandling } from '@/utils/common';
 
 export const Route = createFileRoute('/_app/branches')({
-  beforeLoad: async (options) => {
-    const { context } = options;
+  loader: withRouteErrorHandling(async ({ context }) => {
     await context.queryClient.ensureQueryData(branchesListQueryOptions());
-  },
-  loader: async ({ context }) => {
-    const branchesData = await context.queryClient.ensureQueryData(
-      branchesListQueryOptions()
-    );
-    return { branchesData };
-  },
+  }),
   component: BranchesPage,
   validateSearch: branchesSearchSchema
 });

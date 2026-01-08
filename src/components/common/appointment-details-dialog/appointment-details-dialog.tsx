@@ -161,12 +161,9 @@ function AttachmentsNavButton() {
   );
 }
 
-interface AppointmentDetailsStepProps {
-  onOpenInvoice: () => void;
-}
-
-function AppointmentDetailsStep(props: AppointmentDetailsStepProps) {
+function AppointmentDetailsStep() {
   const { t } = useTranslation();
+  const { setActiveStep } = useStepsDialog();
   const appointmentDetails = useAppointmentDetailsDialog();
   const appointment = appointmentDetails.appointment;
 
@@ -174,6 +171,13 @@ function AppointmentDetailsStep(props: AppointmentDetailsStepProps) {
 
   const dialogTitle = appointment.title || t('appointmentDetails.defaultTitle' as never);
   const hasInvoice = !!appointment.invoiceId;
+  const isPaid = appointment.invoiceStatus === 'paid';
+
+  const handleOpenInvoice = useCallback(() => {
+    if (hasInvoice) {
+      setActiveStep(isPaid ? 4 : 2);
+    }
+  }, [hasInvoice, isPaid, setActiveStep]);
 
   return (
     <StepsDialogStep
@@ -285,7 +289,7 @@ function AppointmentDetailsStep(props: AppointmentDetailsStepProps) {
             variant="outline"
             size="sm"
             className="text-xs gap-1.5"
-            onClick={props.onOpenInvoice}
+            onClick={handleOpenInvoice}
             disabled={!hasInvoice}
           >
             <ReceiptIcon className="size-4" />
@@ -472,19 +476,12 @@ function InvoicePaymentStep(props: InvoicePaymentStepProps) {
 
 interface CashPaymentStepProps {
   invoiceId: string;
-  onPaymentComplete: (result: PaymentResult) => void;
-}
-
-interface PaymentResult {
-  amountPaid: number;
-  amountReceived: number;
-  changeMoney: number;
-  paidAt: Date;
 }
 
 function CashPaymentStep(props: CashPaymentStepProps) {
   const { t } = useTranslation();
   const { goPrevious, goNext } = useStepsDialog();
+  const setPaymentResult = useAppointmentDetailsDialogStore((s) => s.setPaymentResult);
   const invoiceQuery = api.invoices.useGetInvoice(props.invoiceId);
   const addPaymentMutation = api.invoices.useAddInvoicePayment();
   const [cashAmount, setCashAmount] = useState('');
@@ -519,7 +516,7 @@ function CashPaymentStep(props: CashPaymentStepProps) {
       console.error('Failed to add payment:', error);
     }
 
-    props.onPaymentComplete({
+    setPaymentResult({
       amountPaid,
       amountReceived,
       changeMoney,
@@ -593,12 +590,12 @@ function CashPaymentStep(props: CashPaymentStepProps) {
 
 interface PaymentSuccessStepProps {
   invoiceId: string;
-  paymentResult: PaymentResult | null;
 }
 
 function PaymentSuccessStepContent(props: PaymentSuccessStepProps) {
   const { t, i18n } = useTranslation();
   const [isPrinting, setIsPrinting] = useState(false);
+  const storedPaymentResult = useAppointmentDetailsDialogStore((s) => s.paymentResult);
   const invoiceQuery = api.invoices.useGetInvoice(props.invoiceId);
   const invoice = invoiceQuery.data;
 
@@ -606,7 +603,7 @@ function PaymentSuccessStepContent(props: PaymentSuccessStepProps) {
   const tax = 0;
   const total = subtotal + tax;
 
-  const paymentResult = props.paymentResult ?? {
+  const paymentResult = storedPaymentResult ?? {
     amountPaid: invoice?.paidAmount ?? 0,
     amountReceived: invoice?.paidAmount ?? 0,
     changeMoney: 0,
@@ -731,62 +728,18 @@ function PaymentSuccessStepContent(props: PaymentSuccessStepProps) {
   );
 }
 
-function AppointmentDialogContent() {
-  const appointmentDetails = useAppointmentDetailsDialog();
-  const appointment = appointmentDetails.appointment;
-  const [paymentResult, setPaymentResult] = useState<PaymentResult | null>(null);
-  const { setActiveStep } = useStepsDialog();
-
-  if (!appointment) return null;
-
-  const invoiceId = appointment.invoiceId;
-  const isPaid = appointment.invoiceStatus === 'paid';
-
-  const handleOpenInvoice = () => {
-    if (invoiceId) {
-      setActiveStep(isPaid ? 4 : 2);
-    }
-  };
-
-  const handlePaymentComplete = (result: PaymentResult) => {
-    setPaymentResult(result);
-  };
-
-  return (
-    <>
-      <AppointmentDetailsStep onOpenInvoice={handleOpenInvoice} />
-      <AttachmentsStep />
-      {invoiceId && (
-        <>
-          <InvoicePaymentStep invoiceId={invoiceId} onPayWithCash={() => {}} />
-          <CashPaymentStep
-            invoiceId={invoiceId}
-            onPaymentComplete={handlePaymentComplete}
-          />
-          <PaymentSuccessStepContent
-            invoiceId={invoiceId}
-            paymentResult={paymentResult}
-          />
-        </>
-      )}
-    </>
-  );
-}
-
 export function AppointmentDetailsDialog() {
   const appointmentDetails = useAppointmentDetailsDialog();
   const appointment = appointmentDetails.appointment;
 
   if (!appointment) return null;
 
-  const isPaid = appointment.invoiceStatus === 'paid';
-  const hasInvoice = !!appointment.invoiceId;
-  const defaultStep = 0;
+  const invoiceId = appointment.invoiceId;
 
   return (
     <StepsDialog
       key={`appointment-${appointment.id}`}
-      defaultStep={defaultStep}
+      defaultStep={0}
       open={appointmentDetails.isOpen}
       onOpenChange={(open) => {
         if (!open) {
@@ -796,7 +749,11 @@ export function AppointmentDetailsDialog() {
     >
       <StepsDialogContent className="sm:max-w-[500px]" showCloseButton>
         <StepsDialogBodyWithIndexProvider>
-          <AppointmentDialogContent />
+          <AppointmentDetailsStep />
+          <AttachmentsStep />
+          {invoiceId && <InvoicePaymentStep invoiceId={invoiceId} onPayWithCash={() => {}} />}
+          {invoiceId && <CashPaymentStep invoiceId={invoiceId} />}
+          {invoiceId && <PaymentSuccessStepContent invoiceId={invoiceId} />}
         </StepsDialogBodyWithIndexProvider>
       </StepsDialogContent>
     </StepsDialog>

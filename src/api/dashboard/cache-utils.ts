@@ -39,3 +39,27 @@ export function invalidateCashFlow(
 export function invalidateAllDashboard(queryClient: QueryClient): void {
   queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
 }
+
+export function invalidateSalesStats(queryClient: QueryClient): void {
+  queryClient.invalidateQueries({ queryKey: dashboardKeys.salesStats() });
+}
+
+/**
+ * Invalidates all sales-related dashboard stats.
+ * Use this for mutations that affect financial metrics (invoices, payments, etc.)
+ */
+export function invalidateSalesRelatedStats(queryClient: QueryClient): void {
+  queryClient.invalidateQueries({ queryKey: dashboardKeys.stats() });
+  queryClient.invalidateQueries({ queryKey: dashboardKeys.salesStats() });
+  queryClient.invalidateQueries({ queryKey: [...dashboardKeys.all, 'cash-flow'] });
+}
+
+/**
+ * Invalidates all appointment-related dashboard stats.
+ * Use this for mutations that affect appointment/visitor metrics.
+ */
+export function invalidateAppointmentRelatedStats(queryClient: QueryClient): void {
+  queryClient.invalidateQueries({ queryKey: dashboardKeys.stats() });
+  queryClient.invalidateQueries({ queryKey: dashboardKeys.popularTreatments() });
+  queryClient.invalidateQueries({ queryKey: [...dashboardKeys.all, 'visitor-stats'] });
+}

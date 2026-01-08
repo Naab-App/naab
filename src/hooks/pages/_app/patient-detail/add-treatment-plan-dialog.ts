@@ -5,6 +5,8 @@ import { useQuery } from '@tanstack/react-query';
 import { api } from '@/api';
 import { appointmentsListQueryOptions } from '@/api/appointments';
 import { branches as branchesApi } from '@/api/branches';
+import { patients as patientsApi } from '@/api/patients';
+import type { PatientSummaryListResponse } from '@/api/patients/types';
 import type {
   TreatmentPlanListResponse,
   TreatmentPlanResponse
@@ -17,9 +19,13 @@ import {
   createAddTreatmentPlanFormSchema,
   createEmptyVisit
 } from '@/schemas/pages/_app/patient-detail/add-treatment-plan-dialog';
+import {
+  type AddTreatmentPlanDialogPatient,
+  useAddTreatmentPlanDialogStore
+} from '@/stores/add-treatment-plan-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { addMinutes } from 'date-fns';
-import { type Resolver, useFieldArray, useForm } from 'react-hook-form';
+import { type Resolver, useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
@@ -30,9 +36,14 @@ export type UseAddTreatmentPlanDialogHook = ReturnType<
 export type TreatmentPlanToEdit = TreatmentPlanListResponse['data'][number];
 
 export interface UseAddTreatmentPlanDialogProps {
-  patientId: string;
-  dentistId: string;
+  patientId?: string;
+  dentistId?: string;
+  defaultPatient?: AddTreatmentPlanDialogPatient | null;
+  /** When true, uses the global Zustand store for dialog state (for keyboard shortcut). When false, uses local state. */
+  useStore?: boolean;
 }
+
+type PatientOption = PatientSummaryListResponse['data'][number];
 
 function mapVisitsToProcedures(
   visits: Visit[]
@@ -83,12 +94,27 @@ function mapProceduresToVisits(procedures: ProcedureItem[]): Visit[] {
     }));
 }
 
-export function useAddTreatmentPlanDialog({
-  patientId,
-  dentistId
-}: UseAddTreatmentPlanDialogProps) {
+export function useAddTreatmentPlanDialog(props: UseAddTreatmentPlanDialogProps = {}) {
   const { t } = useTranslation();
-  const [isOpen, setIsOpen] = useState(false);
+  const { useStore = false } = props;
+  
+  // Store integration (only used when useStore is true)
+  const storeIsOpen = useAddTreatmentPlanDialogStore((state) => state.isOpen);
+  const storeOpenOptions = useAddTreatmentPlanDialogStore((state) => state.openOptions);
+  const isFromKeyboardShortcut = useAddTreatmentPlanDialogStore((state) => state.isFromKeyboardShortcut);
+  const storeClose = useAddTreatmentPlanDialogStore((state) => state.close);
+  
+  // Local state for when not using store (backwards compatibility)
+  const [localIsOpen, setLocalIsOpen] = useState(false);
+  
+  // Determine if using store or local state based on useStore prop
+  const isOpen = useStore ? storeIsOpen : localIsOpen;
+  const showPatientSelect = useStore && isFromKeyboardShortcut;
+  
+  // Resolve patient ID from props, store options, or form
+  const propsPatientId = props.patientId ?? storeOpenOptions?.patientId ?? '';
+  const propsDentistId = props.dentistId ?? storeOpenOptions?.dentistId ?? '';
+  
   const [visitsConfirmed, setVisitsConfirmed] = useState(false);
   const [editingTreatmentPlan, setEditingTreatmentPlan] =
     useState<TreatmentPlanToEdit | null>(null);
@@ -97,15 +123,121 @@ export function useAddTreatmentPlanDialog({
   const currentUserId = sessionQuery.data?.user?.id;
   const isEditMode = !!editingTreatmentPlan;
 
+  const formSchema = useMemo(() => createAddTreatmentPlanFormSchema(t), [t]);
+
+  const form = useForm<AddTreatmentPlanFormSchema>({
+    defaultValues: {
+      patientId: propsPatientId,
+      name: '',
+      description: '',
+      branchId: '',
+      hasMultipleVisits: false,
+      visits: [],
+      duration: undefined,
+      createInvoice: true
+    },
+    resolver: zodResolver(
+      formSchema
+    ) as unknown as Resolver<AddTreatmentPlanFormSchema>,
+    mode: 'onSubmit',
+    reValidateMode: 'onChange'
+  });
+
+  // Watch the selected patient ID from form
+  const selectedPatientId = useWatch({
+    control: form.control,
+    name: 'patientId'
+  });
+
+  // Resolve the effective patient ID (form value takes precedence when showPatientSelect is true)
+  const effectivePatientId = showPatientSelect 
+    ? (selectedPatientId ?? propsPatientId) 
+    : propsPatientId;
+
+  // Reset form when store opens (only when useStore is true)
+  useEffect(() => {
+    if (useStore && storeIsOpen) {
+      const patientId = storeOpenOptions?.patientId ?? props.patientId ?? '';
+      form.reset({
+        patientId,
+        name: '',
+        description: '',
+        branchId: '',
+        hasMultipleVisits: false,
+        visits: [],
+        duration: undefined,
+        createInvoice: true
+      });
+    }
+  }, [useStore, storeIsOpen, storeOpenOptions?.patientId, props.patientId, form]);
+
+  // Fetch patients list when opened from keyboard shortcut
+  const patientsSummaryQuery = patientsApi.useGetPatientsSummary(
+    { page: 1, limit: 100 },
+    { enabled: isOpen && showPatientSelect }
+  );
+
+  // Build patient options
+  const patientOptions = useMemo<PatientOption[]>(() => {
+    const summary = patientsSummaryQuery.data?.data ?? [];
+    const seeded: PatientOption[] = [];
+
+    const addPatient = (patient?: AddTreatmentPlanDialogPatient | null) => {
+      if (!patient) return;
+      if (seeded.some((item) => item.id === patient.id)) return;
+      seeded.push({
+        id: patient.id,
+        firstName: patient.firstName,
+        lastName: patient.lastName,
+        customId: patient.customId ?? null,
+        photoUrl: patient.photoUrl ?? null
+      });
+    };
+
+    addPatient(storeOpenOptions?.patient ?? null);
+    addPatient(props.defaultPatient ?? null);
+
+    const combined = [...seeded];
+    summary.forEach((patient) => {
+      if (!combined.some((item) => item.id === patient.id)) {
+        combined.push(patient);
+      }
+    });
+
+    if (
+      selectedPatientId &&
+      !combined.some((item) => item.id === selectedPatientId)
+    ) {
+      combined.unshift({
+        id: selectedPatientId,
+        firstName: t('patientDetail.treatmentPlanDialog.loadingPatient'),
+        lastName: '',
+        customId: null,
+        photoUrl: null
+      });
+    }
+
+    return combined;
+  }, [
+    storeOpenOptions?.patient,
+    props.defaultPatient,
+    patientsSummaryQuery.data,
+    selectedPatientId,
+    t
+  ]);
+
   // Always prefetch appointments (treatment procedures) for the patient
   // This ensures data is ready before dialog can open
   const appointmentsPrefetchQuery = useQuery({
-    ...appointmentsListQueryOptions({ patientId, limit: 100 }),
-    enabled: !!patientId
+    ...appointmentsListQueryOptions({ patientId: effectivePatientId, limit: 100 }),
+    enabled: !!effectivePatientId
   });
 
-  const isAppointmentsReady =
-    appointmentsPrefetchQuery.isSuccess || appointmentsPrefetchQuery.isError;
+  // When not showing patient select, require appointments to be ready
+  // When showing patient select, don't block on appointments until patient is selected
+  const isAppointmentsReady = showPatientSelect 
+    ? (!effectivePatientId || appointmentsPrefetchQuery.isSuccess || appointmentsPrefetchQuery.isError)
+    : (appointmentsPrefetchQuery.isSuccess || appointmentsPrefetchQuery.isError);
 
   // Use mutations - they now handle optimistic updates automatically
   const createTreatmentPlanMutation =
@@ -128,7 +260,7 @@ export function useAddTreatmentPlanDialog({
   // (keeping reference for backwards compatibility, but data comes from prefetch)
   const appointmentsQuery = appointmentsPrefetchQuery;
 
-  const shouldFetchDentists = isOpen && !dentistId?.trim() && !!currentUserId;
+  const shouldFetchDentists = isOpen && !propsDentistId?.trim() && !!currentUserId;
   const dentistsSummaryQuery = api.dentists.useGetDentistsSummary(
     { page: 1, limit: 100 },
     { enabled: shouldFetchDentists }
@@ -163,28 +295,9 @@ export function useAddTreatmentPlanDialog({
   }, [currentUserId, dentistsSummaryQuery.data?.data]);
 
   const resolvedDentistId = useMemo(() => {
-    const normalizedDentistId = dentistId?.trim();
+    const normalizedDentistId = propsDentistId?.trim();
     return normalizedDentistId || fallbackDentistId || '';
-  }, [dentistId, fallbackDentistId]);
-
-  const formSchema = useMemo(() => createAddTreatmentPlanFormSchema(t), [t]);
-
-  const form = useForm<AddTreatmentPlanFormSchema>({
-    defaultValues: {
-      name: '',
-      description: '',
-      branchId: '',
-      hasMultipleVisits: false,
-      visits: [],
-      duration: undefined,
-      createInvoice: true
-    },
-    resolver: zodResolver(
-      formSchema
-    ) as unknown as Resolver<AddTreatmentPlanFormSchema>,
-    mode: 'onSubmit',
-    reValidateMode: 'onChange'
-  });
+  }, [propsDentistId, fallbackDentistId]);
 
   // Update branchId when defaultBranchId becomes available
   useEffect(() => {
@@ -240,8 +353,8 @@ export function useAddTreatmentPlanDialog({
 
   const openDialog = useCallback(
     (treatmentPlan?: TreatmentPlanToEdit) => {
-      // Block dialog opening until appointments are prefetched
-      if (!isAppointmentsReady) {
+      // Block dialog opening until appointments are prefetched (only when not showing patient select)
+      if (!showPatientSelect && !isAppointmentsReady) {
         toast.info(
           t('patientDetail.treatmentPlanDialog.loadingProcedures'),
           { duration: 2000 }
@@ -257,6 +370,7 @@ export function useAddTreatmentPlanDialog({
       if (treatmentPlan) {
         setEditingTreatmentPlan(treatmentPlan);
         form.reset({
+          patientId: propsPatientId,
           name: treatmentPlan.title,
           description: treatmentPlan.description ?? '',
           branchId: defaultBranchId,
@@ -265,13 +379,19 @@ export function useAddTreatmentPlanDialog({
           duration: undefined
         });
       }
-      setIsOpen(true);
+      setLocalIsOpen(true);
     },
-    [form, isAppointmentsReady, t, defaultBranchId]
+    [form, isAppointmentsReady, showPatientSelect, t, defaultBranchId, propsPatientId]
   );
 
   const closeDialog = useCallback(() => {
-    setIsOpen(false);
+    // Close store or local state based on mode
+    if (useStore) {
+      storeClose();
+    } else {
+      setLocalIsOpen(false);
+    }
+    
     // Ensure we never stack multiple pending reset timeouts
     if (closeDialogTimeoutRef.current) {
       clearTimeout(closeDialogTimeoutRef.current);
@@ -285,7 +405,7 @@ export function useAddTreatmentPlanDialog({
       setEditingTreatmentPlan(null);
       setVisitsPopulatedForPlanId(null);
     }, 300);
-  }, [form]);
+  }, [form, storeClose, useStore]);
 
   const initializeVisits = useCallback(() => {
     // Initialize with one empty visit if no visits exist
@@ -342,6 +462,16 @@ export function useAddTreatmentPlanDialog({
   }, [form]);
 
   const onSubmit = form.handleSubmit(async (values) => {
+    // Get the patient ID to use (from form or props)
+    const patientIdToUse = showPatientSelect ? values.patientId : effectivePatientId;
+    
+    if (!patientIdToUse) {
+      toast.error(
+        t('patientDetail.treatmentPlanDialog.validation.patientRequired')
+      );
+      return;
+    }
+    
     if (!resolvedDentistId) {
       toast.error(
         t('patientDetail.addTreatmentPlanDialog.validation.dentistRequired')
@@ -369,7 +499,7 @@ export function useAddTreatmentPlanDialog({
       // Create mutation - estimatedCost is auto-calculated by backend from procedures
       // branchId is removed as it's not supported by the treatment plan API
       const treatmentPlan = await createTreatmentPlanMutation.mutateAsync({
-        patientId,
+        patientId: patientIdToUse,
         dentistId: resolvedDentistId,
         title: values.name,
         description: values.description || null,
@@ -392,7 +522,7 @@ export function useAddTreatmentPlanDialog({
             );
 
             return createAppointmentMutation.mutateAsync({
-              patientId,
+              patientId: patientIdToUse,
               dentistId: resolvedDentistId,
               treatmentPlanId: treatmentPlan.id,
               startTime: startTime.toISOString(),
@@ -414,7 +544,7 @@ export function useAddTreatmentPlanDialog({
       if (values.createInvoice) {
         try {
           await createInvoiceMutation.mutateAsync({
-            patientId,
+            patientId: patientIdToUse,
             treatmentPlanId: treatmentPlan.id,
             title: treatmentPlan.title,
             totalAmount: treatmentPlan.estimatedCost,
@@ -458,8 +588,13 @@ export function useAddTreatmentPlanDialog({
     moveVisit,
     clearVisits,
     confirmVisits,
-    patientId,
+    patientId: effectivePatientId,
     branches: branchOptions,
-    isBranchesLoading: branchesQuery.isFetching
+    isBranchesLoading: branchesQuery.isFetching,
+    // Patient selection props (for global dialog)
+    showPatientSelect,
+    patients: patientOptions,
+    isPatientsLoading: patientsSummaryQuery.isFetching,
+    hasPatientSelected: !!effectivePatientId
   };
 }

@@ -46,7 +46,7 @@ export function useAcceptInvitation() {
     setStatus('loading');
     try {
       const data = await getClinicInvitationFn({ id: invitationId });
-      
+
       if (!data) {
         setStatus('not-found');
         return;
@@ -115,17 +115,17 @@ export function useAcceptInvitation() {
   }, [invitationId, isAuthenticated, rejectMutation, t, router]);
 
   const handleSignIn = useCallback(() => {
-    // Store invitation ID so user can return after authentication
     if (invitationId) {
-      sessionStorage.setItem('pendingInvitationId', invitationId);
+      router.navigate({ to: '/sign-in', search: { invitationId } });
+      return;
     }
     router.navigate({ to: '/sign-in' });
   }, [router, invitationId]);
 
   const handleSignUp = useCallback(() => {
-    // Store invitation ID so user can return after authentication
     if (invitationId) {
-      sessionStorage.setItem('pendingInvitationId', invitationId);
+      router.navigate({ to: '/sign-up', search: { invitationId } });
+      return;
     }
     router.navigate({ to: '/sign-up' });
   }, [router, invitationId]);

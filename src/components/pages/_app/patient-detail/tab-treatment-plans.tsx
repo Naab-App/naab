@@ -1,6 +1,5 @@
 import { useRef } from 'react';
 
-import { StethoscopeIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { AddTreatmentPlanDialog } from './treatment-plans';
@@ -58,11 +57,7 @@ export function TabTreatmentPlans(props: TabTreatmentPlansComponentProps) {
   const dataTableProps = {
     columns: treatmentPlansTable.columns,
     data: treatmentPlansTable.data,
-    action: treatmentPlansTable.action,
-    labels: {
-      ...treatmentPlansTable.labels,
-      emptyIcon: StethoscopeIcon
-    },
+    labels: treatmentPlansTable.labels,
     pageSize: 10,
     onRowClick: treatmentPlansTable.handleRowClick,
     onBulkDelete: handleBulkDelete

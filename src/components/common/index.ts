@@ -15,3 +15,4 @@ export * from './steps-dialog';
 export * from './limited-action-button';
 export * from './date-picker';
 export * from './gender-select';
+export * from './card-select';

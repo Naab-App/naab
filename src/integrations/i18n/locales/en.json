@@ -127,7 +127,9 @@
       "title": "Popular Treatments",
       "subtitle": "Based on appointment titles",
       "appointments": "Appointments",
-      "empty": "No data available"
+      "empty": "No data available",
+      "emptyTitle": "No treatments yet",
+      "emptyDescription": "Popular treatments will appear here once you add appointments."
     },
     "greeting": "Welcome back, Dr. Ahmed",
     "kpiCards": {
@@ -274,6 +276,39 @@
       }
     }
   },
+  "acceptInvitation": {
+    "title": "You have an invitation!",
+    "description": "You've been invited to join a clinic.",
+    "clinic": "Clinic",
+    "invitedBy": "Invited by",
+    "role": "Your role",
+    "accept": "Accept Invitation",
+    "accepting": "Accepting...",
+    "decline": "Decline",
+    "declining": "Declining...",
+    "signInRequired": "Please sign in or create an account to accept this invitation.",
+    "signIn": "Sign In",
+    "signUp": "Create Account",
+    "expired": {
+      "title": "Invitation Expired",
+      "description": "This invitation is no longer valid. Please request a new invitation from the clinic administrator.",
+      "clinic": "The invitation was for: {{clinic}}",
+      "goHome": "Go Home"
+    },
+    "notFound": {
+      "title": "Invitation Not Found",
+      "description": "This invitation does not exist or has already been used.",
+      "goHome": "Go Home"
+    },
+    "loading": {
+      "title": "Loading Invitation",
+      "description": "Please wait while we fetch the invitation details..."
+    }
+  },
+  "invitationBanner": {
+    "title": "Accepting an invitation",
+    "description": "Signing in or creating an account will continue your clinic invitation."
+  },
   "signIn": {
     "pageHeader": {
       "title": "Welcome back",
@@ -396,6 +431,7 @@
       "title": "Select Clinic",
       "subtitle": "Choose the clinic you want to work with",
       "switchButton": "Switch Clinic",
+      "createButton": "Create New Clinic",
       "currentLabel": "Current",
       "noAddress": "No address"
     }
@@ -437,6 +473,32 @@
         "emailRequired": "Please enter an email address",
         "emailInvalid": "Please enter a valid email address",
         "emailMax": "Email must be at most 255 characters"
+      }
+    },
+    "editDentistDialog": {
+      "title": "Edit Dentist",
+      "roleLabel": "Role",
+      "rolePlaceholder": "Select role",
+      "specializationLabel": "Specialization",
+      "specializationPlaceholder": "Enter specialization (e.g., Orthodontics)",
+      "saveButton": "Save Changes",
+      "removeButton": "Remove Dentist",
+      "deleteButton": "Delete",
+      "deleteConfirmTitle": "Remove Dentist",
+      "deleteConfirmDescription": "Are you sure you want to remove {{name}} from your clinic?",
+      "deleteWarning": "This action will remove the dentist from your clinic and delete their profile. This cannot be undone.",
+      "updateSuccess": "Dentist updated successfully",
+      "roleUpdateSuccess": "Role updated successfully",
+      "deleteSuccess": "Dentist removed successfully",
+      "ownerOnly": "Only the clinic owner can edit dentists",
+      "roles": {
+        "owner": "Owner",
+        "admin": "Admin",
+        "member": "Member"
+      },
+      "validation": {
+        "roleRequired": "Please select a role",
+        "specializationMax": "Specialization must be at most 255 characters"
       }
     },
     "employment": {
@@ -593,6 +655,11 @@
     "subscriptionInactive": "Your subscription is not active. Please renew.",
     "resourceNotFound": {
       "patient": "Patient not found"
+    },
+    "route": {
+      "title": "Something went wrong",
+      "description": "We couldn't load this page. Please try again.",
+      "retry": "Try Again"
     }
   },
   "subscriptionLimits": {
@@ -750,7 +817,8 @@
     },
     "fullScreen": {
       "escapeHint": "to exit full screen"
-    }
+    },
+    "addAppointment": "Add"
   },
   "patientDetail": {
     "breadcrumb": "Patient details",
@@ -909,6 +977,12 @@
       "editTitle": "Edit Treatment Plan",
       "multipleVisitsTitle": "Set Multiple Visits",
       "loadingProcedures": "Loading procedures, please wait...",
+      "loadingPatient": "Loading patient...",
+      "patientLabel": "Patient",
+      "patientPlaceholder": "Select patient",
+      "validation": {
+        "patientRequired": "Please select a patient"
+      },
       "treatmentName": "Treatment Name",
       "treatmentNamePlaceholder": "Enter treatment name",
       "treatmentDescription": "Treatment Description",
@@ -1707,7 +1781,7 @@
       "openSearch": "Open search",
       "openKeyboardShortcuts": "Open keyboard shortcuts",
       "toggleTheme": "Toggle theme",
-      "createAppointment": "Create appointment",
+      "createTreatmentPlan": "Create treatment plan",
       "switchClinic": "Switch clinic"
     }
   },

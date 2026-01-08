@@ -1,5 +1,4 @@
-import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
-
+import { AddTreatmentPlanDialogManager } from './add-treatment-plan-dialog-manager';
 import { AuthGuard } from './auth-guard';
 import { CommandPalette } from './command-palette/command-palette';
 import { CreateAppointmentDialogManager } from './create-appointment-dialog-manager';
@@ -12,12 +11,13 @@ import { Toaster } from '@/components/ui/sonner';
 export function Layout() {
   return (
     <>
-      <ReactQueryDevtools buttonPosition="bottom-left" />
+      {/* <ReactQueryDevtools buttonPosition="bottom-left" /> */}
       <Toaster />
       <AuthGuard />
       <HealthCheckModal />
       <CommandPalette />
       <CreateAppointmentDialogManager />
+      <AddTreatmentPlanDialogManager />
       <KeyboardShortcutsManager />
       <KeyboardShortcutsDialog />
       <KeyboardShortcutsButton />

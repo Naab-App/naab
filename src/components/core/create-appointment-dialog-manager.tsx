@@ -3,7 +3,6 @@ import { useMemo } from 'react';
 import { useRouterState } from '@tanstack/react-router';
 
 import { CreateAppointmentDialog } from '@/components/pages/_app/patient-detail/create-appointment-dialog';
-import { useKeyboardShortcut } from '@/hooks/core/keyboard-shortcuts';
 import { useCreateAppointmentDialog } from '@/hooks/pages/_app/patient-detail/create-appointment-dialog';
 import { patients as patientsApi } from '@/api/patients';
 import type { CreateAppointmentDialogPatient } from '@/stores/create-appointment-dialog';
@@ -40,22 +39,6 @@ export function CreateAppointmentDialogManager() {
   const createAppointmentDialog = useCreateAppointmentDialog({
     defaultPatientId: routePatientId,
     defaultPatient
-  });
-
-  useKeyboardShortcut({
-    id: 'global.create-appointment',
-    key: 'i',
-    ctrl: true,
-    preventDefault: true,
-    handler: () =>
-      createAppointmentDialog.openDialog(
-        routePatientId
-          ? {
-              patientId: routePatientId,
-              ...(defaultPatient ? { patient: defaultPatient } : {})
-            }
-          : undefined
-      )
   });
 
   return (

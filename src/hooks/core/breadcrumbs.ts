@@ -1,4 +1,5 @@
 import {
+  BuildingsIcon,
   CalendarCheckIcon,
   CalendarIcon,
   ChartLineUpIcon,
@@ -33,6 +34,7 @@ type BreadcrumbLabelKey =
   | 'commandPalette.items.dentists'
   | 'commandPalette.items.reservations'
   | 'commandPalette.items.sales'
+  | 'commandPalette.items.branches'
   | 'commandPalette.items.profile'
   | 'commandPalette.items.settings'
   | 'patientDetail.breadcrumb';
@@ -60,6 +62,10 @@ const ROUTE_METADATA: Record<
   '/sales': {
     labelKey: 'commandPalette.items.sales',
     icon: ChartLineUpIcon
+  },
+  '/branches': {
+    labelKey: 'commandPalette.items.branches',
+    icon: BuildingsIcon
   },
   '/profile': {
     labelKey: 'commandPalette.items.profile',

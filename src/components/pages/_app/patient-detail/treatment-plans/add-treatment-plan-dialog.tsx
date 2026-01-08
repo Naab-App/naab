@@ -34,7 +34,8 @@ export function AddTreatmentPlanDialog({
     ? t('patientDetail.treatmentPlanDialog.editTitle')
     : t('patientDetail.treatmentPlanDialog.title');
   const dialogIcon = dialog.isEditMode ? PencilSimpleIcon : StethoscopeIcon;
-  const hasVisitsError = !!dialog.form.formState.errors.visits?.message;
+  const hasVisitsError = !!dialog.form.formState.errors.visits?.root?.message;
+  const isSaveDisabled = dialog.showPatientSelect && !dialog.hasPatientSelected;
 
   const teethDialogTitle =
     teethDialog.visitIndex !== null
@@ -83,6 +84,7 @@ export function AddTreatmentPlanDialog({
             backLabel={t('patientDetail.treatmentPlanDialog.cancelButton')}
             onBack={handleCloseDialog}
             nextLabel={t('patientDetail.treatmentPlanDialog.saveButton')}
+            nextDisabled={isSaveDisabled}
             onNext={() => dialog.onSubmit()}
           >
             <StepBasicInfo
@@ -95,6 +97,9 @@ export function AddTreatmentPlanDialog({
               onSetupMultipleVisits={handleSetupMultipleVisits}
               onEditVisits={handleSetupMultipleVisits}
               onRemoveVisits={dialog.clearVisits}
+              showPatientSelect={dialog.showPatientSelect}
+              patients={dialog.patients}
+              isPatientsLoading={dialog.isPatientsLoading}
             />
           </DialogStackWrapper>
           <DialogStackWrapper

@@ -38,7 +38,7 @@ export const DEFAULT_WORKING_HOURS: WorkingHours = {
 
 export const DEFAULT_VISIBLE_HOURS: VisibleHours = { from: 0, to: 24 };
 
-export const PIXELS_PER_HOUR = 144;
+export const PIXELS_PER_HOUR = 216;
 export const MINUTES_PER_SNAP = 15;
 
 export function rangeText(

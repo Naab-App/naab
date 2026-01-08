@@ -1,3 +1,4 @@
+import { PlusIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
@@ -12,7 +13,17 @@ export function ModalFooter(props: ModalFooterProps) {
   const { t } = useTranslation();
 
   return (
-    <DialogFooter className="sm:justify-stretch px-6 pb-6">
+    <DialogFooter className="sm:justify-stretch px-6 pb-6 flex-col gap-3">
+      <Button
+        type="button"
+        variant="outline"
+        className="font-medium w-full"
+        size="xl"
+        onClick={props.switchClinicModal.handleCreateClinic}
+        iconLeft={PlusIcon}
+      >
+        {t('switchClinic.modal.createButton')}
+      </Button>
       <Button
         type="button"
         variant="primary"

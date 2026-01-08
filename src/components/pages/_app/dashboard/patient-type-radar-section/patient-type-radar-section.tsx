@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react';
 
-import { ChartPieIcon } from '@phosphor-icons/react';
+import { ChartBarIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { useInView } from 'react-intersection-observer';
 
@@ -15,12 +15,16 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { usePopularTreatments } from '@/hooks/pages/_app/dashboard/patient-type-radar';
 
-const PieChartContent = lazy(() => import('./pie-chart-content'));
+const BarChartContent = lazy(() => import('./bar-chart-content'));
 
 function ChartSkeleton() {
   return (
-    <div className="h-full w-full flex items-center justify-center">
-      <Skeleton className="h-64 w-64 rounded-full" />
+    <div className="h-full w-full flex flex-col gap-3 p-4">
+      <Skeleton className="h-8 w-full rounded-md" />
+      <Skeleton className="h-8 w-4/5 rounded-md" />
+      <Skeleton className="h-8 w-3/4 rounded-md" />
+      <Skeleton className="h-8 w-2/3 rounded-md" />
+      <Skeleton className="h-8 w-1/2 rounded-md" />
     </div>
   );
 }
@@ -48,7 +52,7 @@ export function PatientTypeRadarSection() {
             <Empty className="h-full border-none">
               <EmptyHeader>
                 <EmptyMedia variant="icon">
-                  <ChartPieIcon weight="duotone" />
+                  <ChartBarIcon weight="duotone" />
                 </EmptyMedia>
                 <EmptyTitle>
                   {t('dashboard.popularTreatments.emptyTitle')}
@@ -60,7 +64,7 @@ export function PatientTypeRadarSection() {
             </Empty>
           ) : inView ? (
             <Suspense fallback={<ChartSkeleton />}>
-              <PieChartContent
+              <BarChartContent
                 data={popularTreatments.data}
                 appointmentsLabel={t('dashboard.popularTreatments.appointments')}
               />

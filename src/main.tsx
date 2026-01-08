@@ -4,7 +4,7 @@ import { getDirection, i18n, resolveLocale } from '@/integrations/i18n';
 import { RouterProvider, createRouter } from '@tanstack/react-router';
 import ReactDOM from 'react-dom/client';
 
-import { getContext, RootProviders } from './components/core';
+import { getContext, RootProviders, RouteErrorFallback } from './components/core';
 import { routeTree } from './routeTree.gen';
 import './styles.css';
 
@@ -27,7 +27,11 @@ const router = createRouter({
   defaultPreload: 'intent',
   scrollRestoration: true,
   defaultStructuralSharing: true,
-  defaultPreloadStaleTime: 0
+  defaultPreloadStaleTime: 0,
+  // Keep previous page visible during navigation (TopLoadingBar shows progress)
+  defaultPendingMs: Infinity,
+  // Safety fallback for uncaught errors
+  defaultErrorComponent: RouteErrorFallback
 });
 
 declare module '@tanstack/react-router' {

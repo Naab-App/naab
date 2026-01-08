@@ -1,3 +1,4 @@
+import { dashboardKeys } from '@/api/dashboard/keys';
 import { invoicesKeys } from '@/api/invoices/keys';
 import {
   type UseMutationOptions,
@@ -389,6 +390,9 @@ export const treatmentPlans = {
         queryClient.invalidateQueries({ queryKey: treatmentPlansKeys.all });
         // Invalidate invoices since procedure costs affect linked invoice totalAmount
         queryClient.invalidateQueries({ queryKey: invoicesKeys.all });
+        // Invalidate dashboard stats since procedures affect popular treatments
+        queryClient.invalidateQueries({ queryKey: dashboardKeys.stats() });
+        queryClient.invalidateQueries({ queryKey: dashboardKeys.popularTreatments() });
         options?.onSettled?.(data, error, variables, onMutateResult, context);
       },
       onSuccess: (data, variables, onMutateResult, context) => {
@@ -468,6 +472,9 @@ export const treatmentPlans = {
         queryClient.invalidateQueries({ queryKey: treatmentPlansKeys.all });
         // Invalidate invoices since procedure costs affect linked invoice totalAmount
         queryClient.invalidateQueries({ queryKey: invoicesKeys.all });
+        // Invalidate dashboard stats since procedures affect popular treatments
+        queryClient.invalidateQueries({ queryKey: dashboardKeys.stats() });
+        queryClient.invalidateQueries({ queryKey: dashboardKeys.popularTreatments() });
         options?.onSettled?.(data, error, variables, onMutateResult, context);
       },
       onSuccess: (data, variables, onMutateResult, context) => {
@@ -538,6 +545,9 @@ export const treatmentPlans = {
         queryClient.invalidateQueries({ queryKey: treatmentPlansKeys.all });
         // Invalidate invoices since procedure costs affect linked invoice totalAmount
         queryClient.invalidateQueries({ queryKey: invoicesKeys.all });
+        // Invalidate dashboard stats since procedures affect popular treatments
+        queryClient.invalidateQueries({ queryKey: dashboardKeys.stats() });
+        queryClient.invalidateQueries({ queryKey: dashboardKeys.popularTreatments() });
         options?.onSettled?.(data, error, variables, onMutateResult, context);
       },
       onSuccess: (data, variables, onMutateResult, context) => {

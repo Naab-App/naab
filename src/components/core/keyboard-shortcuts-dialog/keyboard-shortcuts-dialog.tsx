@@ -40,7 +40,7 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
     titleKey: 'keyboardShortcuts.groups.actions',
     shortcuts: [
       {
-        labelKey: 'keyboardShortcuts.shortcuts.createAppointment',
+        labelKey: 'keyboardShortcuts.shortcuts.createTreatmentPlan',
         keys: ['ctrl', 'I']
       },
       {

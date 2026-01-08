@@ -1,3 +1,11 @@
+export {
+  type PatientAttachmentOptimisticContext,
+  onErrorPatientAttachment,
+  onMutateCreatePatientAttachment,
+  onMutateDeletePatientAttachment,
+  onMutateUpdatePatientAttachment,
+  onSettledPatientAttachment
+} from './cache-utils';
 export { patientAttachments } from './hooks';
 export { patientAttachmentsKeys } from './keys';
 export {

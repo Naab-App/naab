@@ -7,7 +7,7 @@ import {
 } from 'react';
 
 import type { CalendarEvent } from '@/@types/common/big-calendar';
-import { ToothIcon } from '@phosphor-icons/react';
+import { Tag, ToothIcon } from '@phosphor-icons/react';
 import { format, parseISO } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
@@ -141,6 +141,7 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
   const tagBadge = (
     <Badge
       variant="outline"
+      icon={<Tag weight="bold" />}
       className={cn(
         (isCompact || isMinimal) && 'max-w-full min-w-0 truncate shrink'
       )}

@@ -42,6 +42,7 @@ export type Visit = z.infer<ReturnType<typeof createVisitSchema>>;
 export function createAddTreatmentPlanFormSchema(t: TFunction) {
   return z
     .object({
+      patientId: z.string().optional(),
       name: z
         .string()
         .min(

@@ -24,16 +24,27 @@ export interface AppointmentDetails extends CalendarEvent {
   invoiceStatus?: InvoiceStatus;
 }
 
+export interface PaymentResult {
+  amountPaid: number;
+  amountReceived: number;
+  changeMoney: number;
+  paidAt: Date;
+}
+
 interface AppointmentDetailsDialogState {
   isOpen: boolean;
   appointment: AppointmentDetails | null;
+  paymentResult: PaymentResult | null;
   open: (appointment: AppointmentDetails) => void;
   close: () => void;
+  setPaymentResult: (result: PaymentResult) => void;
 }
 
 export const useAppointmentDetailsDialogStore = create<AppointmentDetailsDialogState>((set) => ({
   isOpen: false,
   appointment: null,
-  open: (appointment) => set({ isOpen: true, appointment }),
-  close: () => set({ isOpen: false, appointment: null })
+  paymentResult: null,
+  open: (appointment) => set({ isOpen: true, appointment, paymentResult: null }),
+  close: () => set({ isOpen: false, appointment: null, paymentResult: null }),
+  setPaymentResult: (result) => set({ paymentResult: result })
 }));

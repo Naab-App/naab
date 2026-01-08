@@ -5,7 +5,6 @@ import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
-import type { DataTableAction } from '@/@types/common/data-table';
 import { api } from '@/api';
 import { appointmentsListQueryOptions } from '@/api/appointments';
 import type { TreatmentPlanListResponse } from '@/api/treatment-plans/types';
@@ -184,13 +183,9 @@ export function useTreatmentPlansTable(props: UseTreatmentPlansTableProps) {
     [isAppointmentsReady, props, t]
   );
 
-  const action: DataTableAction = {
-    label: t('patientDetail.treatmentPlansTable.action.add'),
-    onClick: () => openDialogIfReady()
-  };
-
   const labels = {
     entriesLabel: t('patientDetail.treatmentPlansTable.labels.entries'),
+    entriesIcon: StethoscopeIcon,
     previousLabel: t('patientDetail.treatmentPlansTable.labels.previous'),
     nextLabel: t('patientDetail.treatmentPlansTable.labels.next'),
     documentsLabel: t('patientDetail.treatmentPlansTable.labels.documents'),
@@ -210,7 +205,6 @@ export function useTreatmentPlansTable(props: UseTreatmentPlansTableProps) {
   return {
     columns,
     data,
-    action,
     labels,
     handleRowClick,
     isLoading: treatmentPlansQuery.isLoading,

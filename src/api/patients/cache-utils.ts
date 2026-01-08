@@ -302,6 +302,7 @@ export function onSettledPatient(
 ): void {
   queryClient.invalidateQueries({ queryKey: patientsKeys.all });
   queryClient.invalidateQueries({ queryKey: dashboardKeys.stats() });
+  queryClient.invalidateQueries({ queryKey: [...dashboardKeys.all, 'visitor-stats'] });
   if (patientId) {
     queryClient.invalidateQueries({ queryKey: patientsKeys.detail(patientId) });
   }

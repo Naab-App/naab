@@ -1,4 +1,4 @@
-import { AuthPageWrapper } from '@/components/pages/_auth';
+import { AuthPageWrapper, InvitationBanner } from '@/components/pages/_auth';
 import {
   FormContent,
   FormFooter,
@@ -12,8 +12,9 @@ export function SignInPage() {
   return (
     <AuthPageWrapper>
       <PageHeader />
+      <InvitationBanner invitationId={signIn.invitationId} />
       <FormContent signIn={signIn} />
-      <FormFooter />
+      <FormFooter invitationId={signIn.invitationId} />
     </AuthPageWrapper>
   );
 }

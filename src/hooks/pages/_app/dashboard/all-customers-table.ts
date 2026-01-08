@@ -24,25 +24,27 @@ interface PatientRow extends PatientBase {
   lastVisit: string;
 }
 
+type BadgeVariant = 'success' | 'secondary' | 'outline' | 'destructive';
+
 const PATIENT_STATUS_META: Record<
   PatientStatus,
-  { labelKey: string; badge: string }
+  { labelKey: string; variant: BadgeVariant }
 > = {
   active: {
     labelKey: 'dashboard.allCustomers.status.active',
-    badge: 'bg-[var(--success-bg)] text-[var(--success)]'
+    variant: 'success'
   },
   followUp: {
     labelKey: 'dashboard.allCustomers.status.followUp',
-    badge: 'bg-secondary text-secondary-foreground'
+    variant: 'secondary'
   },
   completed: {
     labelKey: 'dashboard.allCustomers.status.completed',
-    badge: 'bg-background-muted text-text-primary'
+    variant: 'outline'
   },
   inactive: {
     labelKey: 'dashboard.allCustomers.status.inactive',
-    badge: 'bg-[var(--error-bg)] text-[var(--error)]'
+    variant: 'destructive'
   }
 };
 
@@ -76,10 +78,10 @@ export function useAllCustomersTable() {
     return (Object.keys(PATIENT_STATUS_META) as PatientStatus[]).reduce(
       (acc, key) => {
         const meta = PATIENT_STATUS_META[key];
-        acc[key] = { label: t(meta.labelKey as never), badge: meta.badge };
+        acc[key] = { label: t(meta.labelKey as never), variant: meta.variant };
         return acc;
       },
-      {} as Record<PatientStatus, { label: string; badge: string }>
+      {} as Record<PatientStatus, { label: string; variant: BadgeVariant }>
     );
   }, [t]);
 
@@ -142,7 +144,7 @@ export function useAllCustomersTable() {
         lastAppointmentStartTime != null
           ? formatDate(i18n.language, lastAppointmentStartTime)
           : '';
-      const lastVisit = formattedLastVisit.trim().length ? formattedLastVisit : '—';
+      const lastVisit = formattedLastVisit.trim().length ? formattedLastVisit : '-';
       return { ...patient, lastVisit };
     });
   }, [i18n.language, lastVisitQueries, paginatedPatients]);

@@ -151,7 +151,7 @@ export function HealthCheckModal() {
             <DialogTitle className="text-xl font-semibold text-text-primary">
               {t('common.backendDown.title' as never)}
             </DialogTitle>
-            <DialogDescription className="mt-3 max-w-xs text-sm leading-relaxed text-text-secondary">
+            <DialogDescription className="mt-3 max-w-xs text-sm leading-relaxed text-text-secondary text-center">
               {t('common.backendDown.description' as never)}
             </DialogDescription>
             <div className="mt-8 w-full">

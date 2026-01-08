@@ -24,6 +24,14 @@ import { DialogStackNext } from '@/components/vendor/kibo-ui/dialog-stack';
 import type { UseAddTreatmentPlanDialogHook } from '@/hooks/pages/_app/patient-detail/add-treatment-plan-dialog';
 import { cn } from '@/utils/common';
 
+interface PatientOption {
+  id: string;
+  firstName: string;
+  lastName: string;
+  customId?: string | null;
+  photoUrl?: string | null;
+}
+
 interface StepBasicInfoProps {
   form: UseAddTreatmentPlanDialogHook['form'];
   visitsConfirmed: boolean;
@@ -34,6 +42,9 @@ interface StepBasicInfoProps {
   onSetupMultipleVisits: () => void;
   onEditVisits: () => void;
   onRemoveVisits: () => void;
+  showPatientSelect?: boolean;
+  patients?: PatientOption[];
+  isPatientsLoading?: boolean;
 }
 
 export function StepBasicInfo(props: StepBasicInfoProps) {
@@ -44,6 +55,64 @@ export function StepBasicInfo(props: StepBasicInfoProps) {
 
   return (
     <div className="flex flex-col gap-5 px-6 py-4">
+      {props.showPatientSelect && (
+        <FormField
+          control={props.form.control}
+          name="patientId"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>
+                {t('patientDetail.treatmentPlanDialog.patientLabel')}
+              </FormLabel>
+              <Select
+                value={field.value ?? ''}
+                onValueChange={field.onChange}
+                disabled={props.isSubmitting}
+              >
+                <FormControl>
+                  <SelectTrigger className="w-full">
+                    <SelectValue
+                      placeholder={t(
+                        'patientDetail.treatmentPlanDialog.patientPlaceholder'
+                      )}
+                    />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  {props.patients?.length ? (
+                    props.patients.map((patient) => {
+                      const patientName =
+                        `${patient.firstName} ${patient.lastName}`.trim();
+                      const label = patient.customId
+                        ? `${patientName} (${patient.customId})`
+                        : patientName;
+                      return (
+                        <SelectItem key={patient.id} value={patient.id}>
+                          {label}
+                        </SelectItem>
+                      );
+                    })
+                  ) : props.isPatientsLoading ? (
+                    <SelectItem value="loading" disabled>
+                      {t('commandPalette.loading')}
+                    </SelectItem>
+                  ) : (
+                    <SelectItem value="empty" disabled>
+                      {t('commandPalette.empty')}
+                    </SelectItem>
+                  )}
+                  {props.isPatientsLoading && props.patients?.length ? (
+                    <SelectItem value="loading" disabled>
+                      {t('commandPalette.loading')}
+                    </SelectItem>
+                  ) : null}
+                </SelectContent>
+              </Select>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+      )}
       <FormField
         name="name"
         render={({ field }) => (
@@ -53,7 +122,7 @@ export function StepBasicInfo(props: StepBasicInfoProps) {
             </FormLabel>
             <FormControl>
               <Input
-                autoFocus
+                autoFocus={!props.showPatientSelect}
                 placeholder={t(
                   'patientDetail.treatmentPlanDialog.treatmentNamePlaceholder'
                 )}
@@ -144,9 +213,7 @@ export function StepBasicInfo(props: StepBasicInfoProps) {
           <div
             className={cn(
               'border rounded-xl p-4 flex items-center justify-between cursor-pointer hover:bg-background-surface transition-colors',
-              props.hasVisitsError
-                ? 'border-destructive'
-                : 'border-border-default'
+              props.hasVisitsError ? 'border-error' : 'border-border-default'
             )}
             onClick={props.onSetupMultipleVisits}
           >

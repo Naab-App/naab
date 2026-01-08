@@ -63,7 +63,7 @@
     }
   },
   "commandPalette": {
-    "searchPlaceholder": "ابحث عن الأوامر ..",
+    "searchPlaceholder": "ابحث عن أي شيء ..",
     "groups": {
       "navigation": "انتقل إلى",
       "patients": "المرضى",
@@ -306,6 +306,10 @@
       "description": "يرجى الانتظار بينما نجلب تفاصيل الدعوة..."
     }
   },
+  "invitationBanner": {
+    "title": "قبول الدعوة",
+    "description": "سيؤدي تسجيل الدخول أو إنشاء حساب إلى متابعة دعوة العيادة."
+  },
   "signIn": {
     "pageHeader": {
       "title": "مرحباً بعودتك",
@@ -428,6 +432,7 @@
       "title": "اختر عيادة",
       "subtitle": "اختر العيادة التي تريد العمل بها",
       "switchButton": "تبديل العيادة",
+      "createButton": "إنشاء عيادة جديدة",
       "currentLabel": "الحالية",
       "noAddress": "لا يوجد عنوان"
     }
@@ -469,6 +474,32 @@
         "emailRequired": "يرجى إدخال البريد الإلكتروني",
         "emailInvalid": "يرجى إدخال بريد إلكتروني صالح",
         "emailMax": "يجب ألا يتجاوز البريد الإلكتروني 255 حرفاً"
+      }
+    },
+    "editDentistDialog": {
+      "title": "تعديل الطبيب",
+      "roleLabel": "الدور",
+      "rolePlaceholder": "اختر الدور",
+      "specializationLabel": "التخصص",
+      "specializationPlaceholder": "أدخل التخصص (مثل: تقويم الأسنان)",
+      "saveButton": "حفظ التغييرات",
+      "removeButton": "إزالة الطبيب",
+      "deleteButton": "حذف",
+      "deleteConfirmTitle": "إزالة الطبيب",
+      "deleteConfirmDescription": "هل أنت متأكد من إزالة {{name}} من عيادتك؟",
+      "deleteWarning": "هذا الإجراء سيزيل الطبيب من عيادتك ويحذف ملفه الشخصي. لا يمكن التراجع عن هذا الإجراء.",
+      "updateSuccess": "تم تحديث الطبيب بنجاح",
+      "roleUpdateSuccess": "تم تحديث الدور بنجاح",
+      "deleteSuccess": "تم إزالة الطبيب بنجاح",
+      "ownerOnly": "فقط مالك العيادة يمكنه تعديل الأطباء",
+      "roles": {
+        "owner": "مالك",
+        "admin": "مدير",
+        "member": "عضو"
+      },
+      "validation": {
+        "roleRequired": "يرجى اختيار الدور",
+        "specializationMax": "يجب ألا يتجاوز التخصص 255 حرفاً"
       }
     },
     "employment": {
@@ -675,14 +706,19 @@
     "subscriptionInactive": "اشتراكك غير نشط. يرجى التجديد.",
     "resourceNotFound": {
       "patient": "لم يتم العثور على المريض"
+    },
+    "route": {
+      "title": "حدث خطأ ما",
+      "description": "لم نتمكن من تحميل هذه الصفحة. يرجى المحاولة مرة أخرى.",
+      "retry": "حاول مرة أخرى"
     }
   },
   "subscriptionLimits": {
-    "branches": "تم الوصول للحد الأقصى للفروع ({{used}}/{{limit}}). قم بترقية خطتك لإضافة المزيد.",
-    "dentists": "تم الوصول للحد الأقصى للأطباء ({{used}}/{{limit}}). قم بترقية خطتك لإضافة المزيد.",
-    "patients": "تم الوصول للحد الأقصى للمرضى ({{used}}/{{limit}}). قم بترقية خطتك لإضافة المزيد.",
-    "appointments": "تم الوصول للحد الأقصى للمواعيد الشهرية ({{used}}/{{limit}}). قم بالترقية أو انتظر الشهر القادم.",
-    "teamMembers": "تم الوصول للحد الأقصى لأعضاء الفريق ({{used}}/{{limit}}). قم بترقية خطتك لإضافة المزيد."
+    "branches": "لقد وصلت للحد الأقصى من الفروع",
+    "dentists": "لقد وصلت للحد الأقصى من الأطباء",
+    "patients": "لقد وصلت للحد الأقصى من المرضى",
+    "appointments": "لقد وصلت للحد الأقصى من المواعيد الشهرية",
+    "teamMembers": "لقد وصلت للحد الأقصى من أعضاء الفريق"
   },
   "branches": {
     "columns": {
@@ -852,7 +888,8 @@
     },
     "fullScreen": {
       "escapeHint": "للخروج من ملء الشاشة"
-    }
+    },
+    "addAppointment": "إضافة موعد"
   },
   "patientDetail": {
     "breadcrumb": "تفاصيل المريض",
@@ -1013,6 +1050,12 @@
       "editTitle": "تعديل خطة علاجية",
       "multipleVisitsTitle": "إعداد زيارات متعددة",
       "loadingProcedures": "جارٍ تحميل الإجراءات، يرجى الانتظار...",
+      "loadingPatient": "جارٍ تحميل المريض...",
+      "patientLabel": "المريض",
+      "patientPlaceholder": "اختر مريضاً",
+      "validation": {
+        "patientRequired": "يرجى اختيار مريض"
+      },
       "treatmentName": "اسم العلاج",
       "treatmentNamePlaceholder": "أدخل اسم العلاج",
       "treatmentDescription": "وصف العلاج",
@@ -1182,7 +1225,7 @@
   "sidebar": {
     "brandName": "عيادتي الذكية",
     "globalSearch": {
-      "placeholder": "ابحث عن أي شيء بسرعة",
+      "placeholder": "ابحث عن أي شيء",
       "ariaLabel": "فتح لوحة الأوامر"
     },
     "upgradeReminder": {
@@ -1820,7 +1863,7 @@
         "hoursSpent": "مجموع مدة الجلسات",
         "paymentMethod": "طريقة الدفع",
         "backToCalendar": "العودة للتقويم",
-        "printReceipt": "طباعة الإيصال"
+        "printReceipt": "تحميل الإيصال"
       }
     }
   },
@@ -1836,7 +1879,7 @@
       "openSearch": "فتح البحث",
       "openKeyboardShortcuts": "فتح اختصارات لوحة المفاتيح",
       "toggleTheme": "تبديل المظهر",
-      "createAppointment": "إنشاء موعد",
+      "createTreatmentPlan": "إنشاء خطة علاجية",
       "switchClinic": "تبديل العيادة"
     }
   },

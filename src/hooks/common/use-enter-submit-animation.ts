@@ -6,6 +6,6 @@ export function useEnterSubmitAnimation() {
 
   return {
     isEnterPressed: isEnterPressed && hasHandlers,
-    animationClassName: isEnterPressed && hasHandlers ? 'scale-[0.97]' : ''
+    animationClassName: isEnterPressed && hasHandlers ? 'scale-[0.99]' : ''
   };
 }

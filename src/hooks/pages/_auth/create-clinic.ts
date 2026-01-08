@@ -6,8 +6,10 @@ import {
   type CreateClinicFormSchema,
   createClinicFormSchema
 } from '@/schemas/pages/_auth/create-clinic';
+import { clearQueryCacheExceptAuth } from '@/utils/common';
 import { handleApiError } from '@/utils/common/handle-api-error';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -29,8 +31,10 @@ function generateSlug(name: string): string {
 export function useCreateClinic() {
   const { t } = useTranslation();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const session = authClient.useSession();
   const createClinicMutation = clinics.useCreateClinic();
+  const userInvitations = clinics.useListUserInvitations();
 
   const formSchema = useMemo(() => createClinicFormSchema(t), [t]);
 
@@ -43,6 +47,25 @@ export function useCreateClinic() {
 
   const inputRef = useRef<HTMLInputElement | null>(null);
 
+  // Check for pending invitation from session storage (redirected from accept-invitation page)
+  // Also check if user has any pending invitations they can accept instead of creating a new clinic
+  useEffect(() => {
+    const pendingId = sessionStorage.getItem('pendingInvitationId');
+    if (pendingId) {
+      sessionStorage.removeItem('pendingInvitationId');
+      router.navigate({ to: `/accept-invitation/${pendingId}`, replace: true });
+      return;
+    }
+
+    // If user has pending invitations, redirect to select-clinic to show them
+    const pendingInvitations = userInvitations.data?.filter(
+      (inv) => inv.status === 'pending'
+    );
+    if (pendingInvitations && pendingInvitations.length > 0) {
+      router.navigate({ to: '/select-clinic', replace: true });
+    }
+  }, [router, userInvitations.data]);
+
   useEffect(() => {
     inputRef.current?.focus();
   }, []);
@@ -53,7 +76,9 @@ export function useCreateClinic() {
     createClinicMutation.mutate(
       { name: values.clinicName, slug },
       {
-        onSuccess: () => {
+        onSuccess: async () => {
+          await clearQueryCacheExceptAuth(queryClient);
+          router.clearCache();
           router.navigate({ to: '/dashboard', replace: true });
         },
         onError: (error) => {

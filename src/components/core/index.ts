@@ -9,3 +9,4 @@ export * from './health-check-modal';
 export * from './health-check-provider';
 export * from './session-watcher';
 export * from './notifications-popover';
+export * from './route-error-fallback';

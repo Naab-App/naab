@@ -163,12 +163,18 @@ function MenuItem({
   className,
   inset,
   variant = 'default',
+  onMouseEnter: onMouseEnterProp,
   ...props
 }: MenuPrimitive.Item.Props & {
   inset?: boolean;
   variant?: 'default' | 'destructive';
 }) {
   const { itemRef, onMouseEnter } = useMenuItemHighlight();
+
+  const handleMouseEnter: MenuPrimitive.Item.Props['onMouseEnter'] = (e) => {
+    onMouseEnter();
+    onMouseEnterProp?.(e);
+  };
 
   return (
     <MenuPrimitive.Item
@@ -180,7 +186,7 @@ function MenuItem({
       data-inset={inset}
       data-slot="menu-item"
       data-variant={variant}
-      onMouseEnter={onMouseEnter}
+      onMouseEnter={handleMouseEnter}
       {...props}
     />
   );
@@ -190,9 +196,17 @@ function MenuCheckboxItem({
   className,
   children,
   checked,
+  onMouseEnter: onMouseEnterProp,
   ...props
 }: MenuPrimitive.CheckboxItem.Props) {
   const { itemRef, onMouseEnter } = useMenuItemHighlight();
+
+  const handleMouseEnter: MenuPrimitive.CheckboxItem.Props['onMouseEnter'] = (
+    e
+  ) => {
+    onMouseEnter();
+    onMouseEnterProp?.(e);
+  };
 
   return (
     <MenuPrimitive.CheckboxItem
@@ -203,7 +217,7 @@ function MenuCheckboxItem({
         className
       )}
       data-slot="menu-checkbox-item"
-      onMouseEnter={onMouseEnter}
+      onMouseEnter={handleMouseEnter}
       {...props}
     >
       <MenuPrimitive.CheckboxItemIndicator className="col-start-1 flex full-center">
@@ -221,9 +235,17 @@ function MenuRadioGroup(props: MenuPrimitive.RadioGroup.Props) {
 function MenuRadioItem({
   className,
   children,
+  onMouseEnter: onMouseEnterProp,
   ...props
 }: MenuPrimitive.RadioItem.Props) {
   const { itemRef, onMouseEnter } = useMenuItemHighlight();
+
+  const handleMouseEnter: MenuPrimitive.RadioItem.Props['onMouseEnter'] = (
+    e
+  ) => {
+    onMouseEnter();
+    onMouseEnterProp?.(e);
+  };
 
   return (
     <MenuPrimitive.RadioItem
@@ -233,7 +255,7 @@ function MenuRadioItem({
         className
       )}
       data-slot="menu-radio-item"
-      onMouseEnter={onMouseEnter}
+      onMouseEnter={handleMouseEnter}
       {...props}
     >
       <MenuPrimitive.RadioItemIndicator className="col-start-1 flex full-center">
@@ -295,11 +317,18 @@ function MenuSubTrigger({
   className,
   inset,
   children,
+  onMouseEnter: onMouseEnterProp,
   ...props
 }: MenuPrimitive.SubmenuTrigger.Props & {
   inset?: boolean;
 }) {
   const { itemRef, onMouseEnter } = useMenuItemHighlight();
+
+  const handleMouseEnter: MenuPrimitive.SubmenuTrigger.Props['onMouseEnter'] =
+    (e) => {
+      onMouseEnter();
+      onMouseEnterProp?.(e);
+    };
 
   return (
     <MenuPrimitive.SubmenuTrigger
@@ -310,7 +339,7 @@ function MenuSubTrigger({
       )}
       data-inset={inset}
       data-slot="menu-sub-trigger"
-      onMouseEnter={onMouseEnter}
+      onMouseEnter={handleMouseEnter}
       {...props}
     >
       {children}

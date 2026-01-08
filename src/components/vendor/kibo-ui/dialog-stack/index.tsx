@@ -48,6 +48,8 @@ type DialogStackContextType = {
   setActiveIndex: Dispatch<SetStateAction<number>>;
   totalDialogs: number;
   setTotalDialogs: Dispatch<SetStateAction<number>>;
+  heights: number[];
+  setHeight: (index: number, height: number) => void;
   isOpen: boolean;
   setIsOpen: Dispatch<SetStateAction<boolean>>;
   clickable: boolean;
@@ -59,6 +61,8 @@ export const DialogStackContext = createContext<DialogStackContextType>({
   setActiveIndex: () => {},
   totalDialogs: 0,
   setTotalDialogs: () => {},
+  heights: [],
+  setHeight: () => {},
   isOpen: false,
   setIsOpen: () => {},
   clickable: false,
@@ -143,6 +147,8 @@ export const DialogStack = ({
         setActiveIndex,
         totalDialogs: 0,
         setTotalDialogs: () => {},
+        heights: [],
+        setHeight: () => {},
         isOpen: isOpen ?? false,
         setIsOpen: (value) => setIsOpen(Boolean(value)),
         clickable,
@@ -274,17 +280,43 @@ export const DialogStackBody = ({
 }: DialogStackBodyProps) => {
   const context = useContext(DialogStackContext);
   const [totalDialogs, setTotalDialogs] = useState(Children.count(children));
+  const [heights, setHeights] = useState<number[]>([]);
+
+  const setHeight = useCallback((index: number, height: number) => {
+    setHeights((prev) => {
+      const nextHeight = Math.max(0, Math.round(height));
+      const currentHeight = prev[index];
+      if (currentHeight === nextHeight) {
+        return prev;
+      }
+
+      if (index < 0) {
+        return prev;
+      }
+
+      const next =
+        prev.length > index
+          ? [...prev]
+          : [...prev, ...Array.from({ length: index + 1 - prev.length }, () => 0)];
+      next[index] = nextHeight;
+      return next;
+    });
+  }, []);
 
   if (!context) {
     throw new Error('DialogStackBody must be used within a DialogStack');
   }
+
+  const activeHeight = heights[context.activeIndex] ?? 0;
 
   return (
     <DialogStackContext.Provider
       value={{
         ...context,
         totalDialogs,
-        setTotalDialogs
+        setTotalDialogs,
+        heights,
+        setHeight
       }}
     >
       <Portal.Root>
@@ -302,7 +334,13 @@ export const DialogStackBody = ({
               transition={CONTENT_ANIMATION.transition}
               {...props}
             >
-              <div className="pointer-events-auto relative flex w-full flex-col items-center justify-center">
+              <div
+                className="pointer-events-auto relative flex w-full flex-col items-center justify-center"
+                style={{
+                  height: activeHeight || 'auto',
+                  transition: 'height 300ms ease-in-out'
+                }}
+              >
                 {Children.map(children, (child, index) => {
                   const childElement = child as ReactElement<{
                     index: number;
@@ -337,10 +375,38 @@ export const DialogStackContent = ({
   ...props
 }: DialogStackContentProps) => {
   const context = useContext(DialogStackContext);
+  const contentRef = useRef<HTMLDivElement>(null);
 
   if (!context) {
     throw new Error('DialogStackContent must be used within a DialogStack');
   }
+
+  // Measure and report height to context using ResizeObserver
+  useEffect(() => {
+    const element = contentRef.current;
+    if (!element) return;
+
+    const reportHeight = () => {
+      const height = element.offsetHeight;
+      if (height > 0) {
+        context.setHeight(index, height);
+      }
+    };
+
+    // Initial measurement
+    reportHeight();
+
+    // Observe size changes
+    const resizeObserver = new ResizeObserver(() => {
+      reportHeight();
+    });
+
+    resizeObserver.observe(element);
+
+    return () => {
+      resizeObserver.disconnect();
+    };
+  }, [index, context.setHeight]);
 
   const handleClick = () => {
     if (context.clickable && context.activeIndex > index) {
@@ -361,6 +427,7 @@ export const DialogStackContent = ({
     // biome-ignore lint/a11y/noStaticElementInteractions: "This is a clickable dialog"
     // biome-ignore lint/a11y/useKeyWithClickEvents: "This is a clickable dialog"
     <div
+      ref={contentRef}
       className={cn(
         'bg-background grid h-auto w-full gap-6 rounded-3xl border p-6 shadow-lg transition-all duration-300',
         className
@@ -372,7 +439,7 @@ export const DialogStackContent = ({
         transform: `translateY(${translateY})`,
         width: `calc(100% - ${Math.abs(distanceFromActive) * 10}px)`,
         zIndex: 50 - Math.abs(context.activeIndex - (index ?? 0)),
-        position: distanceFromActive ? 'absolute' : 'relative',
+        position: 'absolute',
         opacity: distanceFromActive > 0 ? 0 : 1,
         cursor:
           context.clickable && context.activeIndex > index

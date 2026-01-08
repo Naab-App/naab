@@ -35,4 +35,6 @@ export const onErrorInvoice = cacheUtils.onError;
 export function onSettledInvoice(queryClient: QueryClient, invoiceId?: string): void {
   cacheUtils.onSettled(queryClient, invoiceId);
   queryClient.invalidateQueries({ queryKey: dashboardKeys.stats() });
+  queryClient.invalidateQueries({ queryKey: dashboardKeys.salesStats() });
+  queryClient.invalidateQueries({ queryKey: [...dashboardKeys.all, 'cash-flow'] });
 }

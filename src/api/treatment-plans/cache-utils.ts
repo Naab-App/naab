@@ -35,4 +35,5 @@ export const onErrorTreatmentPlan = cacheUtils.onError;
 export function onSettledTreatmentPlan(queryClient: QueryClient, treatmentPlanId?: string): void {
   cacheUtils.onSettled(queryClient, treatmentPlanId);
   queryClient.invalidateQueries({ queryKey: dashboardKeys.stats() });
+  queryClient.invalidateQueries({ queryKey: dashboardKeys.popularTreatments() });
 }

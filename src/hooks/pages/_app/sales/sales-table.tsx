@@ -10,21 +10,30 @@ import type {
 import {
   CaretDownIcon,
   CaretLeftIcon,
+  CheckCircleIcon,
+  ClockIcon,
   DownloadSimpleIcon,
+  PencilSimpleIcon,
+  PercentIcon,
   ProhibitIcon,
-  ReceiptIcon
+  ReceiptIcon,
+  StarIcon,
+  WarningCircleIcon
 } from '@phosphor-icons/react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 
 import { UserAvatar } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
 import { cn, formatDate } from '@/utils/common';
 import { downloadInvoice } from '@/utils/pages/sales';
 
 export type { InvoiceStatus, InvoicePayment };
 
 export type InvoiceTabFilter = 'all' | 'draft' | 'pending' | 'partial' | 'paid' | 'overdue' | 'cancelled';
+
+type BadgeVariant = 'default' | 'secondary' | 'destructive' | 'outline' | 'success' | 'warning';
 
 // Payment types for PaymentHistoryRow
 export type PaymentMethodType = string;
@@ -117,9 +126,9 @@ export function useSalesTable(options?: UseSalesTableOptions) {
               {invoice.invoiceNumber}
             </span>
             {isNew && (
-              <span className="text-xs text-secondary-foreground font-medium px-1.5 py-0.5 bg-secondary rounded">
+              <Badge variant="secondary" icon={<StarIcon weight="fill" />}>
                 {t('sales.table.newBadge' as never)}
-              </span>
+              </Badge>
             )}
           </div>
         );
@@ -184,21 +193,25 @@ export function useSalesTable(options?: UseSalesTableOptions) {
       header: t('sales.table.columns.status' as never),
       cell: (info) => {
         const status = info.getValue<InvoiceStatus>();
-        const statusConfig: Record<InvoiceStatus, { bg: string; text: string }> = {
-          draft: { bg: 'bg-gray-100', text: 'text-gray-700' },
-          pending: { bg: 'bg-yellow-100', text: 'text-yellow-700' },
-          partial: { bg: 'bg-blue-100', text: 'text-blue-700' },
-          paid: { bg: 'bg-green-100', text: 'text-green-700' },
-          overdue: { bg: 'bg-red-100', text: 'text-red-700' },
-          cancelled: { bg: 'bg-gray-200', text: 'text-gray-500' }
+        const statusMeta: Record<
+          InvoiceStatus,
+          { variant: BadgeVariant; icon: JSX.Element }
+        > = {
+          draft: { variant: 'outline', icon: <PencilSimpleIcon weight="bold" /> },
+          pending: { variant: 'warning', icon: <ClockIcon weight="bold" /> },
+          partial: { variant: 'default', icon: <PercentIcon weight="bold" /> },
+          paid: { variant: 'success', icon: <CheckCircleIcon weight="bold" /> },
+          overdue: {
+            variant: 'destructive',
+            icon: <WarningCircleIcon weight="bold" />
+          },
+          cancelled: { variant: 'secondary', icon: <ProhibitIcon weight="bold" /> }
         };
-        const config = statusConfig[status];
+        const meta = statusMeta[status];
         return (
-          <span
-            className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${config.bg} ${config.text}`}
-          >
+          <Badge variant={meta.variant} icon={meta.icon}>
             {t(`sales.table.status.${status}` as never)}
-          </span>
+          </Badge>
         );
       }
     },
