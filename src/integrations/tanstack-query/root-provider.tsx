@@ -4,7 +4,19 @@ const STALE_TIME_DEFAULT = 1000 * 60 * 5;
 const GC_TIME_DEFAULT = 1000 * 60 * 30;
 
 export function getContext() {
-  const queryClient = new QueryClient({
+  return {
+    queryClient: getQueryClient()
+  };
+}
+
+let queryClient: QueryClient | null = null;
+
+function getQueryClient() {
+  if (queryClient) {
+    return queryClient;
+  }
+
+  queryClient = new QueryClient({
     defaultOptions: {
       queries: {
         staleTime: STALE_TIME_DEFAULT,
@@ -20,9 +32,8 @@ export function getContext() {
       }
     }
   });
-  return {
-    queryClient
-  };
+
+  return queryClient;
 }
 
 export function Provider({

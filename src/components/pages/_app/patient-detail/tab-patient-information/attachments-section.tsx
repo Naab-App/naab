@@ -86,7 +86,7 @@ function AttachmentCard(cardProps: {
         {getFileIcon(cardProps.attachment.type, extension)}
       </div>
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium text-text-primary truncate">
+        <p className="text-sm font-medium text-text-primary truncate max-w-[200px]">
           {cardProps.attachment.name}
         </p>
         <div className="flex items-center gap-2 text-xs text-text-secondary">

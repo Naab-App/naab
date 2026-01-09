@@ -490,16 +490,6 @@ export default function FileUpload({
                       <h3 className="font-semibold text-gray-900 text-lg tracking-tight dark:text-white">
                         {t('fileUpload.dragAndDropOr')}
                       </h3>
-                      <p className="text-gray-500 text-xs dark:text-gray-400">
-                        {acceptedFileTypes?.length
-                          ? `${acceptedFileTypes
-                              .map((type) => type.split('/')[1])
-                              .join(', ')
-                              .toUpperCase()}`
-                          : t('fileUpload.defaultFileTypes')}{' '}
-                        {maxFileSize &&
-                          t('fileUpload.upTo', { size: formatBytes(maxFileSize) })}
-                      </p>
                     </div>
 
                     <button

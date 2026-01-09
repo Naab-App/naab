@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import { clinics } from '@/api/clinics';
+import { authKeys } from '@/api/auth';
+import { clinics, clinicsKeys } from '@/api/clinics';
 import { handleApiError } from '@/utils/common/handle-api-error';
+import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -11,6 +13,7 @@ export type SelectClinicHook = ReturnType<typeof useSelectClinic>;
 export function useSelectClinic() {
   const { t } = useTranslation();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [selectedClinicId, setSelectedClinicId] = useState<string | null>(null);
   const [acceptingId, setAcceptingId] = useState<string | null>(null);
   const [rejectingId, setRejectingId] = useState<string | null>(null);
@@ -34,22 +37,18 @@ export function useSelectClinic() {
     setSelectedClinicId(clinicId);
   };
 
-  const handleContinue = () => {
+  const handleContinue = async () => {
     if (!selectedClinicId) {
       return;
     }
-
-    switchClinic.mutate(
-      { organizationId: selectedClinicId },
-      {
-        onSuccess: () => {
-          router.navigate({ to: '/dashboard', replace: true });
-        },
-        onError: (error) => {
-          handleApiError(error);
-        }
-      }
-    );
+    try {
+      await switchClinic.mutateAsync({ organizationId: selectedClinicId });
+      queryClient.removeQueries({ queryKey: clinicsKeys.active });
+      queryClient.removeQueries({ queryKey: authKeys.getSession });
+      router.navigate({ to: '/dashboard', replace: true });
+    } catch (error) {
+      handleApiError(error);
+    }
   };
 
   const handleAcceptInvitation = useCallback(

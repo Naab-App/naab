@@ -1954,7 +1954,7 @@
     "checking": "جارٍ التحقق من الاتصال..."
   },
   "fileUpload": {
-    "dragAndDropOr": "اسحب وأفلت أو",
+    "dragAndDropOr": "اسحب الملف إلى هذه المنطقة",
     "defaultFileTypes": "SVG, PNG, JPG أو GIF",
     "upTo": "حتى {{size}}",
     "uploadFile": "رفع ملف",

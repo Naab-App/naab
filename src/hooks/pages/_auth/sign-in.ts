@@ -58,7 +58,7 @@ export function useSignIn() {
         return;
       }
       clearPendingEmailVerification();
-      await queryClient.invalidateQueries({ queryKey: authKeys.getSession });
+      queryClient.removeQueries({ queryKey: authKeys.getSession });
       router.navigate({ to: '/dashboard', replace: true });
     } catch (error) {
       handleApiError(error);

@@ -23,22 +23,23 @@ export function UploadAttachmentsDialog(
       open={props.uploadAttachmentsDialog.isOpen}
       onOpenChange={props.uploadAttachmentsDialog.handleOpenChange}
     >
-      <DialogContent className="sm:max-w-[480px] p-0 overflow-hidden" showCloseButton>
-        <div className="p-6">
-          <FileUpload
-            onUploadSuccess={props.uploadAttachmentsDialog.handleUploadSuccess}
-            acceptedFileTypes={props.uploadAttachmentsDialog.acceptedFileTypes}
-            maxFileSize={props.uploadAttachmentsDialog.maxFileSize}
-            validateFile={props.uploadAttachmentsDialog.validateFile}
-            uploadDelay={0}
-            className="max-w-none"
-          />
-          {!props.uploadAttachmentsDialog.isStorageEnabled && (
-            <p className="mt-3 text-sm text-text-tertiary text-center">
-              {t('patientDetail.uploadAttachmentsDialog.storageDisabled')}
-            </p>
-          )}
-        </div>
+      <DialogContent
+        className="sm:max-w-[480px] p-0 overflow-hidden"
+        showCloseButton
+      >
+        <FileUpload
+          onUploadSuccess={props.uploadAttachmentsDialog.handleUploadSuccess}
+          acceptedFileTypes={props.uploadAttachmentsDialog.acceptedFileTypes}
+          maxFileSize={props.uploadAttachmentsDialog.maxFileSize}
+          validateFile={props.uploadAttachmentsDialog.validateFile}
+          uploadDelay={0}
+          className="max-w-none"
+        />
+        {!props.uploadAttachmentsDialog.isStorageEnabled && (
+          <p className="mt-3 text-sm text-text-tertiary text-center">
+            {t('patientDetail.uploadAttachmentsDialog.storageDisabled')}
+          </p>
+        )}
       </DialogContent>
     </Dialog>
   );

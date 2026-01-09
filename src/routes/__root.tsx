@@ -55,8 +55,6 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
         retry: false
       });
     } catch {
-      // If fetch fails significantly (network etc), treat as unauth or handle error
-      // For now, assuming failure means unauthenticated or unable to verify
       sessionPayload = null;
     }
 
