@@ -8,7 +8,7 @@ import {
 } from '@/schemas/pages/_auth/sign-in';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
-import { useRouter, useSearch } from '@tanstack/react-router';
+import { useRouter } from '@tanstack/react-router';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
@@ -25,7 +25,6 @@ export function useSignIn() {
   const { t } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { invitationId } = useSearch({ from: '/_auth/sign-in' });
   const [isEmailLoading, setIsEmailLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
 
@@ -60,10 +59,6 @@ export function useSignIn() {
       }
       clearPendingEmailVerification();
       await queryClient.invalidateQueries({ queryKey: authKeys.getSession });
-      if (invitationId) {
-        router.navigate({ to: `/accept-invitation/${invitationId}`, replace: true });
-        return;
-      }
       router.navigate({ to: '/dashboard', replace: true });
     } catch (error) {
       handleApiError(error);
@@ -75,12 +70,9 @@ export function useSignIn() {
   const onGoogleLogin = async () => {
     setIsGoogleLoading(true);
     try {
-      const callbackUrl = invitationId
-        ? `${window.location.origin}/accept-invitation/${invitationId}`
-        : `${window.location.origin}/dashboard`;
       const response = await authClient.signIn.social({
         provider: 'google',
-        callbackURL: callbackUrl
+        callbackURL: `${window.location.origin}/dashboard`
       });
       if (response?.error) {
         handleApiError(response.error);
@@ -97,7 +89,6 @@ export function useSignIn() {
     onSubmit,
     onGoogleLogin,
     isEmailLoading,
-    isGoogleLoading,
-    invitationId
+    isGoogleLoading
   };
 }

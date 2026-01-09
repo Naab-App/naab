@@ -1,9 +1,7 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { clinics } from '@/api/clinics';
-import { clearQueryCacheExceptAuth } from '@/utils/common';
 import { handleApiError } from '@/utils/common/handle-api-error';
-import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -13,7 +11,6 @@ export type SelectClinicHook = ReturnType<typeof useSelectClinic>;
 export function useSelectClinic() {
   const { t } = useTranslation();
   const router = useRouter();
-  const queryClient = useQueryClient();
   const [selectedClinicId, setSelectedClinicId] = useState<string | null>(null);
   const [acceptingId, setAcceptingId] = useState<string | null>(null);
   const [rejectingId, setRejectingId] = useState<string | null>(null);
@@ -23,6 +20,15 @@ export function useSelectClinic() {
   const userInvitations = clinics.useListUserInvitations();
   const acceptInvitation = clinics.useAcceptClinicInvitation();
   const rejectInvitation = clinics.useRejectClinicInvitation();
+
+  // Check for pending invitation from session storage (redirected from accept-invitation page)
+  useEffect(() => {
+    const pendingId = sessionStorage.getItem('pendingInvitationId');
+    if (pendingId) {
+      sessionStorage.removeItem('pendingInvitationId');
+      router.navigate({ to: `/accept-invitation/${pendingId}` });
+    }
+  }, [router]);
 
   const handleSelect = (clinicId: string) => {
     setSelectedClinicId(clinicId);
@@ -36,9 +42,7 @@ export function useSelectClinic() {
     switchClinic.mutate(
       { organizationId: selectedClinicId },
       {
-        onSuccess: async () => {
-          await clearQueryCacheExceptAuth(queryClient);
-          router.clearCache();
+        onSuccess: () => {
           router.navigate({ to: '/dashboard', replace: true });
         },
         onError: (error) => {
