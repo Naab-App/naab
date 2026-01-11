@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+
 import type {
   DataTableAction,
   DataTableTabsConfig
@@ -8,12 +10,12 @@ import { StethoscopeIcon } from '@phosphor-icons/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useRouter, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
-import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useAddPatientDialog } from './patients/add-patient-dialog';
+import { CopyableText } from '@/components/common';
 import { UserAvatar } from '@/components/ui/avatar';
-import { useSubscriptionUsageStore } from '@/stores/subscription-usage';
+import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
 import { formatDate } from '@/utils/common';
 
 export type PatientStatus = 'active' | 'inactive';
@@ -54,26 +56,7 @@ export function usePatients(params: UsePatientsParams) {
   const tabFilter = tab ?? DEFAULT_TAB_FILTER;
 
   const addPatientDialog = useAddPatientDialog();
-  const usage = useSubscriptionUsageStore((state) => state.usage);
-  const patientLimit = useMemo(() => {
-    if (!usage) {
-      return { allowed: true, message: null };
-    }
-    const detail = usage.patients;
-    if (!detail || detail.unlimited) {
-      return { allowed: true, message: null };
-    }
-    const allowed = detail.remaining > 0;
-    return {
-      allowed,
-      message: allowed
-        ? null
-        : t('subscriptionLimits.patients', {
-            used: detail.used,
-            limit: detail.limit
-          })
-    };
-  }, [usage, t]);
+  const patientLimit = useSubscriptionLimit('patients');
 
   const data: Patient[] =
     params.patientsData.data?.map((p) => {
@@ -121,9 +104,13 @@ export function usePatients(params: UsePatientsParams) {
     {
       accessorKey: 'phone',
       header: t('patients.columns.phone'),
-      cell: (info) => (
-        <span className="text-text-primary">{info.getValue<string>() || '-'}</span>
-      )
+      cell: (info) => {
+        const phone = info.getValue<string>();
+        if (!phone) {
+          return <span className="text-text-primary">-</span>;
+        }
+        return <CopyableText value={phone} textClassName="text-text-primary" />;
+      }
     },
     {
       accessorKey: 'lastVisit',
@@ -138,7 +125,9 @@ export function usePatients(params: UsePatientsParams) {
       accessorKey: 'lastTreatment',
       header: t('patients.columns.lastTreatment'),
       cell: (info) => (
-        <span className="text-text-primary">{info.getValue<string>() || '-'}</span>
+        <span className="text-text-primary">
+          {info.getValue<string>() || '-'}
+        </span>
       )
     },
     {
@@ -146,7 +135,7 @@ export function usePatients(params: UsePatientsParams) {
       header: t('patients.columns.totalPaid'),
       meta: { align: 'center' },
       cell: (info) => (
-        <span className="text-success font-medium">
+        <span dir="ltr" className="text-success font-medium">
           {formatCurrency(info.getValue<number>())}
         </span>
       )
@@ -159,6 +148,7 @@ export function usePatients(params: UsePatientsParams) {
         const value = info.getValue<number>();
         return (
           <span
+            dir="ltr"
             className={
               value > 0 ? 'text-error font-medium' : 'text-text-primary'
             }
@@ -217,7 +207,10 @@ export function usePatients(params: UsePatientsParams) {
 
   const handleRowHover = (patient: Patient) => {
     queryClient.prefetchQuery(patientDetailQueryOptions(patient.id));
-    router.preloadRoute({ to: '/patients/$patientId', params: { patientId: patient.id } });
+    router.preloadRoute({
+      to: '/patients/$patientId',
+      params: { patientId: patient.id }
+    });
   };
 
   return {

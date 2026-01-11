@@ -9,6 +9,7 @@ interface TimeSegmentProps {
   onNext?: () => void;
   hasError?: boolean;
   className?: string;
+  autoFocus?: boolean;
 }
 
 export const TimeSegment = React.forwardRef<
@@ -36,6 +37,13 @@ export const TimeSegment = React.forwardRef<
       setEditValue(props.value);
     }
   }, [props.value, isEditing]);
+
+  React.useEffect(() => {
+    if (props.autoFocus) {
+      setIsEditing(true);
+      setEditValue(props.value);
+    }
+  }, []);
 
   React.useEffect(() => {
     if (isEditing && inputRef.current) {

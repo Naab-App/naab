@@ -1,35 +1,30 @@
-import type { Doctor } from '@/hooks/pages/_app/reservations';
+import type { CalendarDoctor, CalendarEvent } from '@/@types/common/big-calendar';
 import { UserAvatar } from '@/components/ui/avatar';
 import { cn } from '@/utils/common';
 
 interface DoctorHeaderRowProps {
-  doctors: Doctor[];
-  doctorsWithoutAppointments: Set<string>;
+  doctors: CalendarDoctor[];
+  eventsByDoctorId: Map<string, CalendarEvent[]>;
   columnWidth: number;
 }
 
-interface DoctorHeaderRowComponentProps {
-  props: DoctorHeaderRowProps;
-}
-
-export function DoctorHeaderRow(componentProps: DoctorHeaderRowComponentProps) {
-  const props = componentProps.props;
-
+export function DoctorHeaderRow(props: DoctorHeaderRowProps) {
   return (
     <>
       {props.doctors.map((doctor) => {
-        const isNoAppointmentsToday = props.doctorsWithoutAppointments.has(doctor.id);
+        const doctorEvents = props.eventsByDoctorId.get(doctor.id);
+        const hasNoAppointments = !doctorEvents || doctorEvents.length === 0;
 
         return (
           <div
             key={doctor.id}
             className={cn(
               'shrink-0 border-e last:border-e-0 h-14 px-3 py-2 bg-background-surface/50',
-              isNoAppointmentsToday && 'bg-muted/50'
+              hasNoAppointments && 'bg-muted/50'
             )}
             style={{ width: `${props.columnWidth}px` }}
           >
-            <div className={cn('flex items-center gap-2', isNoAppointmentsToday && 'opacity-50 grayscale')}>
+            <div className={cn('flex items-center gap-2', hasNoAppointments && 'opacity-50 grayscale')}>
               <UserAvatar
                 name={doctor.name}
                 imageUrl={doctor.avatar}

@@ -47,14 +47,19 @@ export function useSignUp() {
       });
       if (response.error) {
         handleApiError(response.error);
+        setIsLoading(false);
         return;
       }
       const emailVerified = response.data?.user?.emailVerified ?? false;
       if (emailVerified) {
         clearPendingEmailVerification();
         await queryClient.invalidateQueries({ queryKey: authKeys.getSession });
+        // Keep loading state until navigation completes for better UX
         if (invitationId) {
-          router.navigate({ to: `/accept-invitation/${invitationId}`, replace: true });
+          router.navigate({
+            to: `/accept-invitation/${invitationId}`,
+            replace: true
+          });
           return;
         }
         router.navigate({ to: '/dashboard', replace: true });
@@ -66,6 +71,7 @@ export function useSignUp() {
         });
         if (otpResponse.error) {
           handleApiError(otpResponse.error);
+          setIsLoading(false);
           return;
         }
         setPendingEmailVerification({
@@ -73,15 +79,19 @@ export function useSignUp() {
           createdAt: Date.now()
         });
         await queryClient.invalidateQueries({ queryKey: authKeys.getSession });
+        // Keep loading state until navigation completes for better UX
         if (invitationId) {
-          router.navigate({ to: '/verify-email', replace: true, search: { invitationId } });
+          router.navigate({
+            to: '/verify-email',
+            replace: true,
+            search: { invitationId }
+          });
           return;
         }
         router.navigate({ to: '/verify-email', replace: true });
       }
     } catch (error) {
       handleApiError(error);
-    } finally {
       setIsLoading(false);
     }
   });

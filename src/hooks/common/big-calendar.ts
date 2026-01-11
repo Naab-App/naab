@@ -9,6 +9,7 @@ import {
 
 import type {
   BadgeVariant,
+  CalendarDoctor,
   CalendarEvent,
   CalendarUser,
   CalendarView,
@@ -30,6 +31,7 @@ export interface UseBigCalendarReturn {
   setSelectedUserId: (userId: string | 'all') => void;
   filteredEvents: CalendarEvent[];
   users: CalendarUser[];
+  doctors: CalendarDoctor[];
   events: CalendarEvent[];
   workingHours: WorkingHours;
   visibleHours: VisibleHours;
@@ -54,6 +56,7 @@ export function useBigCalendar(
   const {
     events,
     users,
+    doctors = [],
     view: controlledView,
     defaultView,
     onViewChange,
@@ -168,6 +171,7 @@ export function useBigCalendar(
     setSelectedUserId,
     filteredEvents,
     users,
+    doctors,
     events,
     workingHours,
     visibleHours,

@@ -5,17 +5,19 @@ import {
   type InviteDentistDialogFormSchema,
   createInviteDentistFormSchema
 } from '@/schemas/pages/_app/dentists/add-dentist-dialog';
-import { handleApiError } from '@/utils/common/handle-api-error';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+
+import { handleApiError } from '@/utils/common/handle-api-error';
 
 export type UseAddDentistDialogHook = ReturnType<typeof useAddDentistDialog>;
 
 export function useAddDentistDialog() {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
+  const [isSuccessClosing, setIsSuccessClosing] = useState(false);
 
   const { data: activeClinic } = clinics.useGetActiveClinic();
   const inviteMutation = clinics.useInviteClinicMember();
@@ -35,6 +37,7 @@ export function useAddDentistDialog() {
 
   const closeDialog = () => {
     setIsOpen(false);
+    setIsSuccessClosing(false);
     setTimeout(() => form.reset(), 300);
   };
 
@@ -52,12 +55,20 @@ export function useAddDentistDialog() {
         teamId: activeClinic.id
       });
       toast.success(t('dentists.addDentistDialog.invitationSent'));
+      // Keep loading state until dialog closes for better UX
+      setIsSuccessClosing(true);
       setIsOpen(false);
-      setTimeout(() => form.reset(), 300);
+      setTimeout(() => {
+        form.reset();
+        setIsSuccessClosing(false);
+      }, 300);
     } catch (error) {
       handleApiError(error);
     }
   });
+
+  // Combined loading state: show loading during mutation OR after success while closing
+  const isSubmitting = inviteMutation.isPending || isSuccessClosing;
 
   return {
     isOpen,
@@ -65,6 +76,6 @@ export function useAddDentistDialog() {
     closeDialog,
     form,
     onSubmit,
-    isSubmitting: inviteMutation.isPending
+    isSubmitting
   };
 }

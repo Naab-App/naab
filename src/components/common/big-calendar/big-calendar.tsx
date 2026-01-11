@@ -28,6 +28,7 @@ import { CalendarHeader } from './header/calendar-header';
 import { MonthEventBadge } from './shared/month-event-badge';
 import { CalendarMonthView } from './views/month-view/calendar-month-view';
 import { CalendarRangeView } from './views/range-view/calendar-range-view';
+import { CalendarDoctorView } from './views/doctor-view/calendar-doctor-view';
 import { useBigCalendar } from '@/hooks/common/big-calendar';
 import { cn } from '@/utils/common';
 import {
@@ -228,6 +229,7 @@ export function BigCalendar(props: BigCalendarProps) {
   const calendarState = useBigCalendar({
     events: props.events,
     users: props.users,
+    doctors: props.doctors,
     view: props.view,
     defaultView: props.defaultView,
     onViewChange: props.onViewChange,
@@ -320,6 +322,7 @@ export function BigCalendar(props: BigCalendarProps) {
     onEventsDelete: props.onEventsDelete,
     onDatePress: props.onDatePress,
     onTimeSlotPress: props.onTimeSlotPress,
+    onTimeSlotWithDoctorPress: props.onTimeSlotWithDoctorPress,
     onFullScreenToggle: props.onFullScreenToggle,
     isFullScreen: props.isFullScreen,
     classNames: props.classNames,
@@ -449,6 +452,7 @@ export function BigCalendar(props: BigCalendarProps) {
           >
             {calendarState.view === 'month' && <CalendarMonthView />}
             {calendarState.view === 'range' && <CalendarRangeView />}
+            {calendarState.view === 'doctor' && <CalendarDoctorView />}
           </div>
           {props.isFullScreen && (
             <AnimatePresence>

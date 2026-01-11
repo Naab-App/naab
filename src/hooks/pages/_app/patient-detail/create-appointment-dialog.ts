@@ -7,6 +7,7 @@ import type {
   PatientAppointmentsResponse,
   PatientSummaryListResponse
 } from '@/api/patients/types';
+import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
 import { authClient } from '@/lib/auth-client';
 import {
   type CreateAppointmentDialogFormSchema,
@@ -113,6 +114,7 @@ export function useCreateAppointmentDialog(
   const formSchema = useMemo(() => createAppointmentFormSchema(t), [t]);
   const queryClient = useQueryClient();
   const sessionQuery = authClient.useSession();
+  const appointmentLimit = useSubscriptionLimit('appointments');
   const isOpen = useCreateAppointmentDialogStore((state) => state.isOpen);
   const openDialog = useCreateAppointmentDialogStore((state) => state.open);
   const closeDialogState = useCreateAppointmentDialogStore(
@@ -441,6 +443,8 @@ export function useCreateAppointmentDialog(
     }
   });
 
+  const isLimitReached = !isEditMode && !appointmentLimit.allowed;
+
   return {
     isOpen,
     isEditMode,
@@ -464,9 +468,10 @@ export function useCreateAppointmentDialog(
       createAppointmentMutation.isPending ||
       createDentistMutation.isPending ||
       updateAppointmentMutation.isPending,
-    // Date time picker state
     isDateTimePickerOpen,
     setIsDateTimePickerOpen,
-    dateTimePickerTriggerRef
+    dateTimePickerTriggerRef,
+    appointmentLimit,
+    isLimitReached
   };
 }

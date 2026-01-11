@@ -109,26 +109,28 @@ export function AddBranchDialog(props: AddBranchDialogProps) {
               </FormItem>
             )}
           />
-          <div className="flex items-center gap-6 pt-2">
-            <FormField
-              control={props.addBranchDialog.form.control}
-              name="isActive"
-              render={({ field }) => (
-                <FormItem className="flex items-center gap-2 space-y-0">
-                  <FormControl>
-                    <Checkbox
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                      disabled={props.addBranchDialog.isSubmitting}
-                    />
-                  </FormControl>
-                  <FormLabel className="text-sm font-normal cursor-pointer">
-                    {t('branches.addBranchDialog.isActiveLabel')}
-                  </FormLabel>
-                </FormItem>
-              )}
-            />
-          </div>
+          {props.addBranchDialog.isEditMode && (
+            <div className="flex items-center gap-6 pt-2">
+              <FormField
+                control={props.addBranchDialog.form.control}
+                name="isActive"
+                render={({ field }) => (
+                  <FormItem className="flex items-center gap-2 space-y-0">
+                    <FormControl>
+                      <Checkbox
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                        disabled={props.addBranchDialog.isSubmitting}
+                      />
+                    </FormControl>
+                    <FormLabel className="text-sm font-normal cursor-pointer">
+                      {t('branches.addBranchDialog.isActiveLabel')}
+                    </FormLabel>
+                  </FormItem>
+                )}
+              />
+            </div>
+          )}
         </div>
         <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
           <DialogClose asChild>

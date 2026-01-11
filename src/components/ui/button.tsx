@@ -145,8 +145,10 @@ function Button(props: ButtonProps) {
   const { className: loadingClassName, ...restLoadingProps } =
     loadingProps ?? {};
 
+  const isLinkVariant = variant === 'link';
   const hasPrefixIcon = Boolean(prefixIcon);
-  const showInlineSpinner = loading && !hasPrefixIcon;
+  const showInlineSpinner = loading && !hasPrefixIcon && !isLinkVariant;
+  const showPrefixSpinner = loading && hasPrefixIcon && !isLinkVariant;
 
   return (
     <button
@@ -160,6 +162,8 @@ function Button(props: ButtonProps) {
           disabled: disabled || loading
         }),
         showEnterAnimation && 'scale-[0.99]',
+        isLinkVariant && 'transition-opacity duration-150',
+        isLinkVariant && loading && 'opacity-70',
         className
       )}
       disabled={disabled || loading}
@@ -168,7 +172,7 @@ function Button(props: ButtonProps) {
       {hasPrefixIcon && (
         <span className="relative flex items-center justify-center size-5 shrink-0">
           <AnimatePresence mode="wait" initial={false}>
-            {loading ? (
+            {showPrefixSpinner ? (
               <motion.span
                 key="spinner"
                 className="absolute inset-0 flex items-center justify-center"

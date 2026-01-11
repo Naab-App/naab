@@ -10,6 +10,7 @@ interface ItemRowProps {
   item: CommandPaletteItem;
   label: string;
   onSelect: () => void;
+  onPointerMove?: () => void;
 }
 
 export function ItemRow(props: ItemRowProps) {
@@ -24,11 +25,16 @@ export function ItemRow(props: ItemRowProps) {
     }
   }, [router, props.item.to]);
 
+  const handlePointerMove = useCallback(() => {
+    props.onPointerMove?.();
+    handlePrefetch();
+  }, [props, handlePrefetch]);
+
   return (
     <Command.Item
       value={props.item.id}
       onSelect={props.onSelect}
-      onMouseEnter={handlePrefetch}
+      onPointerMove={handlePointerMove}
       className="group flex items-center gap-x-3 rounded-lg px-3 py-3 text-md font-medium border border-transparent cursor-pointer data-[selected=true]:bg-secondary data-[selected=true]:border-[#0000000d]"
     >
       <span className="flex items-center gap-x-3 flex-1 min-w-0">

@@ -49,6 +49,12 @@
   --secondary-hover: #e9f4ff;
   --secondary-active: #e6f2fe;
   --secondary-foreground: #0053d9;
+
+  /* Purple (for invitations) */
+  --purple: #9333ea;
+  --purple-hover: #7c3aed;
+  --purple-bg: #f3e8ff;
+  --purple-foreground: #ffffff;
 }
 
 .dark {
@@ -98,4 +104,10 @@
   --secondary-hover: #1c202a;
   --secondary-active: #222836;
   --secondary-foreground: #e2e8f0;
+
+  /* Purple (for invitations) */
+  --purple: #a855f7;
+  --purple-hover: #9333ea;
+  --purple-bg: #2e1065;
+  --purple-foreground: #ffffff;
 }

@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 
+import { WarningCircleIcon } from '@phosphor-icons/react';
 import {
   CalendarIcon,
   CalendarPlusIcon,
@@ -10,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { DateTimePicker } from '@/components/common/date-time-picker';
 import { DialogStackWrapper } from '@/components/common/dialog-wrapper';
 import { Form } from '@/components/common';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
   FormControl,
@@ -46,7 +48,8 @@ export function CreateAppointmentDialog(props: CreateAppointmentDialogProps) {
   const isSaveDisabled =
     props.createAppointmentDialog.isSubmitting ||
     props.createAppointmentDialog.isPatientLoading ||
-    !props.createAppointmentDialog.hasPatientSelected;
+    !props.createAppointmentDialog.hasPatientSelected ||
+    props.createAppointmentDialog.isLimitReached;
 
   const dialogTitle = props.createAppointmentDialog.isEditMode
     ? t('patientDetail.createAppointmentDialog.editTitle')
@@ -138,6 +141,14 @@ export function CreateAppointmentDialog(props: CreateAppointmentDialogProps) {
             onNext={() => props.createAppointmentDialog.onSubmit()}
           >
             <div className="space-y-4 p-4 max-h-[60vh] overflow-y-auto">
+              {props.createAppointmentDialog.isLimitReached && (
+                <Alert variant="destructive">
+                  <WarningCircleIcon weight="bold" className="size-4" />
+                  <AlertDescription>
+                    {props.createAppointmentDialog.appointmentLimit.message}
+                  </AlertDescription>
+                </Alert>
+              )}
               <FormField
                 control={props.createAppointmentDialog.form.control}
                 name="patientId"

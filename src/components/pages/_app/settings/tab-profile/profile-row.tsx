@@ -8,6 +8,7 @@ interface ProfileRowProps {
   action?: {
     label: string;
     onClick: () => void;
+    disabled?: boolean;
   };
 }
 
@@ -27,7 +28,12 @@ export function ProfileRow(props: ProfileRowComponentProps) {
         <div className="text-sm text-text-primary">{rowProps.value}</div>
       </div>
       {rowProps.action && (
-        <Button variant="outline" size="lg" onClick={rowProps.action.onClick}>
+        <Button
+          variant="outline"
+          size="lg"
+          onClick={rowProps.action.onClick}
+          disabled={rowProps.action.disabled}
+        >
           {rowProps.action.label}
         </Button>
       )}

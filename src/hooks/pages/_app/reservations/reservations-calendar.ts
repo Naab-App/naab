@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearch } from '@tanstack/react-router';
-import { addDays, isToday, subDays } from 'date-fns';
 
 import type {
+  CalendarDoctor,
   CalendarEvent,
+  CalendarUser,
   EventColor,
   VisibleHours,
   WorkingHours
@@ -18,14 +19,6 @@ import {
   type AppointmentStatus
 } from '@/stores/appointment-details-dialog';
 
-export interface Doctor {
-  id: string;
-  name: string;
-  avatar: string | null;
-  specialty: string;
-  color: string;
-}
-
 const DOCTOR_COLORS = [
   '#4f46e5', // indigo
   '#059669', // emerald
@@ -38,8 +31,6 @@ const DOCTOR_COLORS = [
   '#ea580c', // orange
   '#2563eb' // blue
 ];
-
-const EMPTY_APPOINTMENTS: CalendarEvent[] = [];
 
 function generateDoctorColor(index: number): string {
   return DOCTOR_COLORS[index % DOCTOR_COLORS.length];
@@ -80,7 +71,7 @@ function mapApiStatusToDialogStatus(status: ApiAppointmentStatus): AppointmentSt
 type ApiDentist = DentistListResponse['data'][number];
 type ApiAppointment = AppointmentListResponse['data'][number];
 
-function transformDentistToDoctor(dentist: ApiDentist, index: number): Doctor {
+function transformDentistToCalendarDoctor(dentist: ApiDentist, index: number): CalendarDoctor {
   return {
     id: dentist.id,
     name: dentist.user?.name ?? 'Unknown',
@@ -125,12 +116,11 @@ const DEFAULT_WORKING_HOURS: WorkingHours = {
   6: { from: 9, to: 17 }
 };
 
-export type DoctorScheduleCalendarHook = ReturnType<typeof useDoctorScheduleCalendar>;
+export type ReservationsCalendarHook = ReturnType<typeof useReservationsCalendar>;
 
-export function useDoctorScheduleCalendar() {
+export function useReservationsCalendar() {
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [isFullScreen, setIsFullScreen] = useState(false);
-  const [hideEscapeHint, setHideEscapeHint] = useState(true);
   const appointmentDetailsStore = useAppointmentDetailsDialogStore();
   const { dentistId } = useSearch({ from: '/_app/reservations' });
 
@@ -143,7 +133,7 @@ export function useDoctorScheduleCalendar() {
 
   const doctors = useMemo(() => {
     const allDoctors = (dentistsQuery.data?.data ?? []).map(
-      transformDentistToDoctor
+      transformDentistToCalendarDoctor
     );
     if (!dentistId) {
       return allDoctors;
@@ -164,94 +154,44 @@ export function useDoctorScheduleCalendar() {
     ];
   }, [dentistId, dentistsQuery.data]);
 
-  const appointments = useMemo(() => {
+  const events = useMemo(() => {
     if (!appointmentsQuery.data) return [];
     return appointmentsQuery.data.data.map(transformAppointmentToCalendarEvent);
   }, [appointmentsQuery.data]);
 
-  const isAppointmentsLoaded = appointmentsQuery.data !== undefined;
+  const users: CalendarUser[] = useMemo(() => {
+    return doctors.map((doctor) => ({
+      id: doctor.id,
+      name: doctor.name,
+      picturePath: doctor.avatar
+    }));
+  }, [doctors]);
 
-  const appointmentsByDoctorId = useMemo(() => {
-    const result = new Map<string, CalendarEvent[]>();
-    for (const appointment of appointments) {
-      const dentistId = appointment.dentistId;
-      if (!dentistId) continue;
-      const existing = result.get(dentistId);
-      if (existing) {
-        existing.push(appointment);
-        continue;
-      }
-      result.set(dentistId, [appointment]);
-    }
-    return result;
-  }, [appointments]);
-
-  const visibleHours = DEFAULT_VISIBLE_HOURS;
-  const workingHours = DEFAULT_WORKING_HOURS;
-
-  const hours = useMemo(() => {
-    const result: number[] = [];
-    for (let h = visibleHours.from; h <= visibleHours.to; h++) {
-      result.push(h);
-    }
-    return result;
-  }, [visibleHours]);
-
-  const getAppointmentsByDoctor = useCallback(
-    (doctorId: string) => {
-      return appointmentsByDoctorId.get(doctorId) ?? EMPTY_APPOINTMENTS;
-    },
-    [appointmentsByDoctorId]
-  );
-
-  const doctorsWithoutAppointments = useMemo(() => {
-    if (!isAppointmentsLoaded) return new Set<string>();
-    const result = new Set<string>();
-    for (const doctor of doctors) {
-      if (!appointmentsByDoctorId.get(doctor.id)?.length) {
-        result.add(doctor.id);
-      }
-    }
-    return result;
-  }, [appointmentsByDoctorId, doctors, isAppointmentsLoaded]);
-
-  const goToToday = useCallback(() => {
-    setSelectedDate(new Date());
-  }, []);
-
-  const goToPrevious = useCallback(() => {
-    setSelectedDate((prev) => subDays(prev, 1));
-  }, []);
-
-  const goToNext = useCallback(() => {
-    setSelectedDate((prev) => addDays(prev, 1));
-  }, []);
-
-  const toggleFullScreen = useCallback(() => {
-    setIsFullScreen((prev) => !prev);
-  }, []);
-
-  const handleDateChange = useCallback((date: Date) => {
+  const handleSelectedDateChange = useCallback((date: Date) => {
     setSelectedDate(date);
   }, []);
 
-  const handleTimeSlotClick = useCallback(
-    (_doctorId: string, _hour: number, _minute: number) => {
-      // TODO: Implement time slot click handler
+  const handleFullScreenToggle = useCallback(() => {
+    setIsFullScreen((prev) => !prev);
+  }, []);
+
+  const handleTimeSlotWithDoctorPress = useCallback(
+    (_date: Date, _hour: number, _minute: number, _doctorId: string) => {
+      // TODO: Implement time slot click handler - open new appointment dialog
     },
     []
   );
 
-  const handleAppointmentClick = useCallback(
-    (appointment: CalendarEvent & { status?: ApiAppointmentStatus }) => {
+  const handleEventPress = useCallback(
+    (event: CalendarEvent) => {
       const apiAppointment = appointmentsQuery.data?.data.find(
-        (a) => a.id === appointment.id
+        (a) => a.id === event.id
       );
       const status = apiAppointment?.status ?? 'scheduled';
 
       appointmentDetailsStore.open({
-        ...appointment,
-        reservationId: String(appointment.id),
+        ...event,
+        reservationId: String(event.id),
         status: mapApiStatusToDialogStatus(status),
         notes: apiAppointment?.notes ?? undefined
       });
@@ -259,58 +199,18 @@ export function useDoctorScheduleCalendar() {
     [appointmentDetailsStore, appointmentsQuery.data]
   );
 
-  useEffect(() => {
-    if (!isFullScreen) return;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [isFullScreen]);
-
-  useEffect(() => {
-    if (!isFullScreen) return;
-    const showTimer = setTimeout(() => setHideEscapeHint(false), 0);
-    const hideTimer = setTimeout(() => setHideEscapeHint(true), 3000);
-
-    return () => {
-      clearTimeout(showTimer);
-      clearTimeout(hideTimer);
-    };
-  }, [isFullScreen]);
-
-  useEffect(() => {
-    if (!isFullScreen) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      setIsFullScreen(false);
-    };
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [isFullScreen]);
-
   return {
-    selectedDate,
-    isSelectedDateToday: isToday(selectedDate),
+    events,
+    users,
     doctors,
-    appointments,
-    hours,
-    visibleHours,
-    workingHours,
-    isLoading: appointmentsQuery.isLoading,
-    isFetching: appointmentsQuery.isFetching,
-    isAppointmentsLoaded,
+    selectedDate,
     isFullScreen,
-    hideEscapeHint,
-    getAppointmentsByDoctor,
-    doctorsWithoutAppointments,
-    goToToday,
-    goToPrevious,
-    goToNext,
-    toggleFullScreen,
-    handleDateChange,
-    handleTimeSlotClick,
-    handleAppointmentClick
+    visibleHours: DEFAULT_VISIBLE_HOURS,
+    workingHours: DEFAULT_WORKING_HOURS,
+    isLoading: appointmentsQuery.isLoading,
+    handleSelectedDateChange,
+    handleFullScreenToggle,
+    handleTimeSlotWithDoctorPress,
+    handleEventPress
   };
 }

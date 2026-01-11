@@ -1,11 +1,14 @@
 import { useMemo } from 'react';
 
+import { useQuery } from '@tanstack/react-query';
 import { useRouterState } from '@tanstack/react-router';
 
+import { dentistsListQueryOptions } from '@/api/dentists';
+import { patients as patientsApi } from '@/api/patients';
 import { AddTreatmentPlanDialog } from '@/components/pages/_app/patient-detail/treatment-plans/add-treatment-plan-dialog';
+import { useToast } from '@/hooks/common/use-toast';
 import { useKeyboardShortcut } from '@/hooks/core/keyboard-shortcuts';
 import { useAddTreatmentPlanDialog } from '@/hooks/pages/_app/patient-detail/add-treatment-plan-dialog';
-import { patients as patientsApi } from '@/api/patients';
 import type { AddTreatmentPlanDialogPatient } from '@/stores/add-treatment-plan-dialog';
 import { useAddTreatmentPlanDialogStore } from '@/stores/add-treatment-plan-dialog';
 import { useCommandPaletteStore } from '@/stores/command-palette';
@@ -46,6 +49,8 @@ export function AddTreatmentPlanDialogManager() {
     defaultPatient,
     useStore: true
   });
+  const dentistsQuery = useQuery(dentistsListQueryOptions());
+  const toast = useToast();
 
   useKeyboardShortcut({
     id: 'global.add-treatment-plan',
@@ -53,18 +58,20 @@ export function AddTreatmentPlanDialogManager() {
     ctrl: true,
     preventDefault: true,
     handler: () => {
-      // Don't open if command palette is open
       const isCommandPaletteOpen = useCommandPaletteStore.getState().isOpen;
       if (isCommandPaletteOpen) {
         return;
       }
-
-      // Don't open if another dialog is open
       const hasOpenDialogs = useOpenDialogsStore.getState().hasOpenDialogs();
       if (hasOpenDialogs) {
         return;
       }
-
+      const hasDoctors =
+        dentistsQuery.data?.data && dentistsQuery.data.data.length > 0;
+      if (!hasDoctors) {
+        toast.error('noDoctorsWarning');
+        return;
+      }
       useAddTreatmentPlanDialogStore.getState().open({
         patientId: routePatientId,
         patient: defaultPatient ?? undefined,

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ComponentType } from 'react';
+import { type ComponentType, useEffect, useRef } from 'react';
 
 import { cn } from '@/utils/common';
 
@@ -60,7 +60,7 @@ export function CardSelect<T extends string>(props: CardSelectProps<T>) {
             disabled={props.disabled}
             onClick={() => handleSelect(option.value)}
             className={cn(
-              'flex-1 flex items-center justify-center gap-1 h-10 px-4 rounded-lg border transition-all duration-150',
+              'flex-1 cursor-pointer flex items-center justify-center gap-1 h-10 px-4 rounded-lg border transition-all duration-150',
               'focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
               isSelected
                 ? 'border-primary bg-primary/10 text-primary'

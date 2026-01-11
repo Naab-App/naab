@@ -14,4 +14,3 @@ export * from './date-time-picker';
 export * from './date-time-input';
 export * from './virtual-number-input';
 export * from './avatar-upload';
-export * from './date-picker';

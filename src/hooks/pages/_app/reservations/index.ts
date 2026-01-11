@@ -1,2 +1,1 @@
-export * from './doctor-schedule-calendar';
-export * from './doctor-schedule-calendar-layout';
+export * from './reservations-calendar';

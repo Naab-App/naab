@@ -8,6 +8,13 @@ import { useTranslation } from 'react-i18next';
 import { NotificationItem } from './notification-item';
 import { Button } from '@/components/ui/button';
 import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle
+} from '@/components/ui/empty';
+import {
   Popover,
   PopoverContent,
   PopoverTrigger
@@ -126,12 +133,19 @@ export function NotificationsPopover() {
               ))}
             </div>
           ) : (
-            <div className="flex flex-col items-center justify-center py-12 px-4">
-              <BellIcon className="size-12 text-text-tertiary mb-3" />
-              <p className="text-sm text-text-secondary">
-                {t('notifications.empty')}
-              </p>
-            </div>
+            <Empty className="border-0 py-8">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <BellIcon className="size-5" weight="duotone" />
+                </EmptyMedia>
+                <EmptyTitle className="text-base">
+                  {t('notifications.empty')}
+                </EmptyTitle>
+                <EmptyDescription>
+                  {t('notifications.emptyDescription')}
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           )}
         </ScrollArea>
       </PopoverContent>

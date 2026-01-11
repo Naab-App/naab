@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { clinics } from '@/api/clinics';
 import { authClient } from '@/lib/auth-client';
@@ -6,8 +6,6 @@ import {
   type CreateClinicFormSchema,
   createClinicFormSchema
 } from '@/schemas/pages/_auth/create-clinic';
-import { clearQueryCacheExceptAuth } from '@/utils/common';
-import { handleApiError } from '@/utils/common/handle-api-error';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
@@ -15,6 +13,8 @@ import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/create-clinic';
+import { clearQueryCacheExceptAuth } from '@/utils/common';
+import { handleApiError } from '@/utils/common/handle-api-error';
 
 export type CreateClinicHook = ReturnType<typeof useCreateClinic>;
 
@@ -35,6 +35,7 @@ export function useCreateClinic() {
   const session = authClient.useSession();
   const createClinicMutation = clinics.useCreateClinic();
   const userInvitations = clinics.useListUserInvitations();
+  const [isNavigating, setIsNavigating] = useState(false);
 
   const formSchema = useMemo(() => createClinicFormSchema(t), [t]);
 
@@ -79,6 +80,8 @@ export function useCreateClinic() {
         onSuccess: async () => {
           await clearQueryCacheExceptAuth(queryClient);
           router.clearCache();
+          // Keep loading state until navigation completes for better UX
+          setIsNavigating(true);
           router.navigate({ to: '/dashboard', replace: true });
         },
         onError: (error) => {
@@ -90,10 +93,11 @@ export function useCreateClinic() {
 
   const clinicName =
     useWatch({ control: form.control, name: 'clinicName' }) || '';
-  const isValid =
-    form.formState.isValid &&
-    clinicName.length > 0 &&
-    !createClinicMutation.isPending;
+
+  // Combined loading state: show loading during mutation OR during navigation
+  const isLoading = createClinicMutation.isPending || isNavigating;
+
+  const isValid = form.formState.isValid && clinicName.length > 0 && !isLoading;
 
   const profile = {
     name: session.data?.user?.name || '',
@@ -105,7 +109,7 @@ export function useCreateClinic() {
     onSubmit,
     inputRef,
     isValid,
-    isLoading: createClinicMutation.isPending,
+    isLoading,
     profile
   };
 }

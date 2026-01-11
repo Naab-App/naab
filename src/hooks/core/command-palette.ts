@@ -96,6 +96,11 @@ const DEBOUNCE_DELAY = 150;
 const SUMMARY_LIST_LIMIT = 100;
 const STALE_TIME = 1000 * 60 * 5;
 
+// Routes that support deep search (search through sub-items at root level)
+// Add new routes here to enable deep search for them
+const DEEP_SEARCH_ROUTES = ['settings', 'sales'] as const;
+type DeepSearchRoute = (typeof DEEP_SEARCH_ROUTES)[number];
+
 function normalizeQuery(value: string) {
   return value.trim().toLowerCase();
 }
@@ -148,6 +153,44 @@ function filterGroups(params: {
       };
     })
     .filter((group) => group.items.length > 0);
+}
+
+interface DeepSearchConfig {
+  route: DeepSearchRoute;
+  parentLabelKey: string;
+  items: CommandPaletteItem[];
+}
+
+function getDeepSearchItems(params: {
+  configs: DeepSearchConfig[];
+  query: string;
+  t: TFunction;
+}): CommandPaletteItem[] {
+  const normalized = normalizeQuery(params.query);
+  if (!normalized.length) return [];
+
+  const results: CommandPaletteItem[] = [];
+
+  for (const config of params.configs) {
+    const parentLabel = params.t(config.parentLabelKey as never);
+
+    for (const item of config.items) {
+      const searchText = computeItemSearchText(item, params.t);
+      if (searchText.includes(normalized)) {
+        // Create a new item with breadcrumb-style label
+        const itemLabel = params.t(item.labelKey as never);
+        results.push({
+          ...item,
+          id: `deepSearch.${item.id}`,
+          labelKey: `${parentLabel} › ${itemLabel}`,
+          // Mark this as a deep search result so we know to use the labelKey directly
+          keywords: [...(item.keywords ?? []), parentLabel, itemLabel]
+        });
+      }
+    }
+  }
+
+  return results;
 }
 
 function stripQuery(value: string) {
@@ -459,31 +502,29 @@ export function useCommandPalette() {
   ]);
 
   const breadcrumb = useMemo(() => {
+    // Only show breadcrumb when we have at least 2 breadcrumb segments
+    // (e.g., "Patients / John Doe" but not just "Settings")
     switch (currentLevel.type) {
       case 'root':
-        return undefined;
       case 'patients':
-        return t('commandPalette.items.patients');
-      case 'patientTabs':
-        return `${t('commandPalette.items.patients')} / ${currentLevel.patientName}`;
       case 'dentists':
-        return t('commandPalette.items.dentists');
-      case 'dentistActions':
-        return `${t('commandPalette.items.dentists')} / ${currentLevel.dentistName}`;
       case 'settings':
-        return t('commandPalette.items.settings');
       case 'sales':
-        return t('commandPalette.items.sales');
+        // Single segment breadcrumbs - don't show
+        return undefined;
+      case 'patientTabs':
+        // 2 segments: "Patients / [Patient Name]"
+        return `${t('commandPalette.items.patients')} / ${currentLevel.patientName}`;
+      case 'dentistActions':
+        // 2 segments: "Dentists / [Dentist Name]"
+        return `${t('commandPalette.items.dentists')} / ${currentLevel.dentistName}`;
       default:
         return undefined;
     }
   }, [currentLevel, t]);
 
-  const settingsGroupItems = useMemo<CommandPaletteItem[]>(() => {
-    if (currentLevel.type !== 'settings') {
-      return [];
-    }
-
+  // Generate settings items (used for both sub-level and deep search)
+  const allSettingsItems = useMemo<CommandPaletteItem[]>(() => {
     const tabs: Array<{ tab: SettingsTab; labelKey: string; icon: CommandPaletteItem['icon'] }> = [
       { tab: 'profile', labelKey: 'settings.tabs.profile', icon: UserIcon },
       { tab: 'appearance', labelKey: 'settings.tabs.appearance', icon: GearIcon },
@@ -501,13 +542,17 @@ export function useCommandPalette() {
         });
       }
     }));
-  }, [currentLevel.type, router]);
+  }, [router]);
 
-  const salesGroupItems = useMemo<CommandPaletteItem[]>(() => {
-    if (currentLevel.type !== 'sales') {
+  const settingsGroupItems = useMemo<CommandPaletteItem[]>(() => {
+    if (currentLevel.type !== 'settings') {
       return [];
     }
+    return allSettingsItems;
+  }, [currentLevel.type, allSettingsItems]);
 
+  // Generate sales items (used for both sub-level and deep search)
+  const allSalesItems = useMemo<CommandPaletteItem[]>(() => {
     const tabs: Array<{ tab: SalesTab; labelKey: string }> = [
       { tab: 'all', labelKey: 'sales.table.tabs.all' },
       { tab: 'pending', labelKey: 'sales.table.tabs.pending' },
@@ -527,7 +572,30 @@ export function useCommandPalette() {
         });
       }
     }));
-  }, [currentLevel.type, router]);
+  }, [router]);
+
+  const salesGroupItems = useMemo<CommandPaletteItem[]>(() => {
+    if (currentLevel.type !== 'sales') {
+      return [];
+    }
+    return allSalesItems;
+  }, [currentLevel.type, allSalesItems]);
+
+  // Deep search configuration for routes that support it
+  const deepSearchConfigs = useMemo<DeepSearchConfig[]>(() => {
+    return [
+      {
+        route: 'settings',
+        parentLabelKey: 'commandPalette.items.settings',
+        items: allSettingsItems
+      },
+      {
+        route: 'sales',
+        parentLabelKey: 'commandPalette.items.sales',
+        items: allSalesItems
+      }
+    ];
+  }, [allSettingsItems, allSalesItems]);
 
   const patientTabsGroupItems = useMemo<CommandPaletteItem[]>(() => {
     if (currentLevel.type !== 'patientTabs') {
@@ -621,12 +689,45 @@ export function useCommandPalette() {
 
   const groups = useMemo<CommandPaletteGroup[]>(() => {
     switch (currentLevel.type) {
-      case 'root':
-        return filterGroups({
+      case 'root': {
+        const filteredGroups = filterGroups({
           groups: augmentedRootGroups,
           query: currentLevel.query,
           t
         });
+
+        // Add deep search results when there's a query
+        if (currentLevel.query.trim().length > 0) {
+          const deepSearchResults = getDeepSearchItems({
+            configs: deepSearchConfigs,
+            query: currentLevel.query,
+            t
+          });
+
+          if (deepSearchResults.length > 0) {
+            // Add deep search results to the navigation group or create a new group
+            const navigationGroup = filteredGroups.find(
+              (g) => g.id === 'navigation'
+            );
+            if (navigationGroup) {
+              // Append deep search results to existing navigation group
+              navigationGroup.items = [
+                ...navigationGroup.items,
+                ...deepSearchResults
+              ];
+            } else {
+              // Create a new group for deep search results
+              filteredGroups.push({
+                id: 'navigation',
+                labelKey: 'commandPalette.groups.navigation',
+                items: deepSearchResults
+              });
+            }
+          }
+        }
+
+        return filteredGroups;
+      }
       case 'patients':
         return [
           {
@@ -697,6 +798,7 @@ export function useCommandPalette() {
   }, [
     augmentedRootGroups,
     currentLevel,
+    deepSearchConfigs,
     dentistActionsGroupItems,
     dentistsGroupItems,
     patientTabsGroupItems,

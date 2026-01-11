@@ -55,14 +55,15 @@ export function useSignIn() {
           return;
         }
         handleApiError(response.error);
+        setIsEmailLoading(false);
         return;
       }
       clearPendingEmailVerification();
       queryClient.removeQueries({ queryKey: authKeys.getSession });
+      // Keep loading state until navigation completes for better UX
       router.navigate({ to: '/dashboard', replace: true });
     } catch (error) {
       handleApiError(error);
-    } finally {
       setIsEmailLoading(false);
     }
   });
@@ -76,10 +77,11 @@ export function useSignIn() {
       });
       if (response?.error) {
         handleApiError(response.error);
+        setIsGoogleLoading(false);
       }
+      // Keep loading state until redirect completes for better UX
     } catch (error) {
       handleApiError(error);
-    } finally {
       setIsGoogleLoading(false);
     }
   };

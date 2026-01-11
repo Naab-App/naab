@@ -1,7 +1,9 @@
 import type { CalendarEvent } from '@/@types/common/big-calendar';
+import { dentistsListQueryOptions } from '@/api/dentists';
 import { BigCalendar } from '@/components/common/big-calendar';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { useTabAppointmentHistory } from '@/hooks/pages/_app/patient-detail/tab-appointment-history';
+import { useQuery } from '@tanstack/react-query';
 import { useCreateAppointmentDialogStore } from '@/stores/create-appointment-dialog';
 
 interface TabAppointmentHistoryProps {
@@ -27,6 +29,9 @@ export function TabAppointmentHistory(
   const openCreateAppointmentDialog = useCreateAppointmentDialogStore(
     (state) => state.open
   );
+  const dentistsQuery = useQuery(dentistsListQueryOptions());
+  const hasDoctors =
+    dentistsQuery.data?.data && dentistsQuery.data.data.length > 0;
 
   const patientPayload = patient
     ? {
@@ -68,15 +73,18 @@ export function TabAppointmentHistory(
               : {})
           });
         }}
-        onTimeSlotPress={(date, hour, minute) =>
-          openCreateAppointmentDialog({
-            date,
-            hour,
-            minute,
-            ...(patientPayload
-              ? { patientId: patientPayload.id, patient: patientPayload }
-              : {})
-          })
+        onTimeSlotPress={
+          hasDoctors
+            ? (date, hour, minute) =>
+                openCreateAppointmentDialog({
+                  date,
+                  hour,
+                  minute,
+                  ...(patientPayload
+                    ? { patientId: patientPayload.id, patient: patientPayload }
+                    : {})
+                })
+            : undefined
         }
         classNames={{
           viewContainer: 'flex-1 overflow-hidden'

@@ -6,6 +6,7 @@ import {
   PencilSimpleIcon,
   TrashIcon
 } from '@phosphor-icons/react';
+import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 
@@ -13,9 +14,15 @@ import { DeletePatientDialog } from './delete-patient-dialog';
 import { EditNotesDialog } from './edit-notes-dialog';
 import { EditPatientDialog } from './edit-patient-dialog';
 import { AddTreatmentPlanDialog } from './treatment-plans';
+import { dentistsListQueryOptions } from '@/api/dentists';
 import { AvatarUpload } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from '@/components/ui/menu';
+import {
+  Tooltip,
+  TooltipPopup,
+  TooltipTrigger
+} from '@/components/ui/tooltip';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { useAddTreatmentPlanDialog } from '@/hooks/pages/_app/patient-detail/add-treatment-plan-dialog';
 import { usePatientAvatarUpload } from '@/hooks/pages/_app/patient-detail/avatar-upload';
@@ -53,6 +60,9 @@ export function PatientHeader(props: PatientHeaderComponentProps) {
     patientGender: patient?.gender ?? null,
     patientDateOfBirth: patient?.dateOfBirth ?? null
   });
+  const dentistsQuery = useQuery(dentistsListQueryOptions());
+  const hasDoctors =
+    dentistsQuery.data?.data && dentistsQuery.data.data.length > 0;
 
   if (!patient) {
     return null;
@@ -136,23 +146,24 @@ export function PatientHeader(props: PatientHeaderComponentProps) {
         </div>
       </div>
       <div className="flex items-center gap-2">
-        {/* <Button
-          variant="primary"
-          onClick={() =>
-            openCreateAppointmentDialog({
-              patientId: patientPayload.id,
-              patient: patientPayload
-            })
-          }
-        >
-          {t('patientDetail.createAppointment')}
-        </Button> */}
-        <Button
-          variant="primary"
-          onClick={() => addTreatmentPlanDialog.openDialog()}
-        >
-          {t('patientDetail.createTreatmentPlan')}
-        </Button>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                variant="primary"
+                disabled={!hasDoctors}
+                onClick={() => addTreatmentPlanDialog.openDialog()}
+              >
+                {t('patientDetail.createTreatmentPlan')}
+              </Button>
+            }
+          />
+          {!hasDoctors && (
+            <TooltipPopup variant="error">
+              {t('common.noDoctorsTooltip')}
+            </TooltipPopup>
+          )}
+        </Tooltip>
         <Menu>
           <MenuTrigger render={<Button variant="outline" size="equal" />}>
             <DotsThreeVerticalIcon className="size-5" />

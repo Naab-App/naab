@@ -34,15 +34,19 @@ export function PageFooter(props: PageFooterProps) {
           <span>{t('verifyEmail.pageFooter.resendUnavailable')}</span>
         ) : verifyEmail.isResendCooldownActive &&
           verifyEmail.resendAvailableAt ? (
-          <span className="flex items-center gap-x-2">
+          <span className="flex items-center gap-x-1">
             {t('verifyEmail.pageFooter.resendIn')}
-            <CountDown targetDate={verifyEmail.resendAvailableAt} />
+            <CountDown
+              targetDate={verifyEmail.resendAvailableAt}
+              className="w-[35px]"
+            />
           </span>
         ) : (
           <Button
             type="button"
             variant="link"
             size="link"
+            className="text-sm"
             onClick={verifyEmail.onResend}
             disabled={verifyEmail.isResending}
             loading={verifyEmail.isResending}

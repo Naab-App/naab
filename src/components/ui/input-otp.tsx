@@ -1,7 +1,7 @@
 import * as React from 'react';
 
-import { OTPInput, OTPInputContext } from 'input-otp';
 import { MinusIcon } from '@phosphor-icons/react';
+import { OTPInput, OTPInputContext } from 'input-otp';
 
 import { cn } from '@/utils/common';
 
@@ -13,15 +13,17 @@ function InputOTP({
   containerClassName?: string;
 }) {
   return (
-    <OTPInput
-      data-slot="input-otp"
-      containerClassName={cn(
-        'flex items-center gap-x-3 has-disabled:opacity-50',
-        containerClassName
-      )}
-      className={cn('disabled:cursor-not-allowed', className)}
-      {...props}
-    />
+    <div dir="ltr">
+      <OTPInput
+        data-slot="input-otp"
+        containerClassName={cn(
+          'flex items-center gap-x-3 has-disabled:opacity-50',
+          containerClassName
+        )}
+        className={cn('disabled:cursor-not-allowed', className)}
+        {...props}
+      />
+    </div>
   );
 }
 
@@ -29,7 +31,7 @@ function InputOTPGroup({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot="input-otp-group"
-      className={cn('flex items-center', className)}
+      className={cn('flex items-center justify-between w-full', className)}
       {...props}
     />
   );

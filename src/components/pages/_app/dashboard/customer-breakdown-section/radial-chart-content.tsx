@@ -85,6 +85,7 @@ export default function RadialChartContent(props: RadialChartContentProps) {
               cornerRadius={12}
               className="stroke-background-base stroke-6"
               fill={CUSTOMER_BREAKDOWN_META[status].color}
+              isAnimationActive={false}
             />
           ))}
         </RadialBarChart>

@@ -2,23 +2,24 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { authKeys } from '@/api/auth';
 import { authClient } from '@/lib/auth-client';
-import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/verify-email';
 import {
   OTP_LENGTH,
   type VerifyEmailFormSchema,
   createVerifyEmailFormSchema
 } from '@/schemas/pages/_auth/verify-email';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useQueryClient } from '@tanstack/react-query';
+import { useRouter } from '@tanstack/react-router';
+import { useForm, useWatch } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
+
+import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/verify-email';
 import { handleApiError } from '@/utils/common/handle-api-error';
 import {
   clearPendingEmailVerification,
   getPendingEmailVerification,
   updatePendingEmailVerification
 } from '@/utils/common/pending-email-verification';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useQueryClient } from '@tanstack/react-query';
-import { useRouter } from '@tanstack/react-router';
-import { useForm, useWatch } from 'react-hook-form';
-import { useTranslation } from 'react-i18next';
 
 const RESEND_COOLDOWN_MS = 60_000;
 
@@ -46,10 +47,14 @@ export function useVerifyEmail() {
     const stored = getPendingEmailVerification();
     return stored?.email ?? null;
   });
-  const [resendAvailableAt, setResendAvailableAt] = useState<Date | null>(() => {
-    const stored = getPendingEmailVerification();
-    return stored?.resendAvailableAt ? new Date(stored.resendAvailableAt) : null;
-  });
+  const [resendAvailableAt, setResendAvailableAt] = useState<Date | null>(
+    () => {
+      const stored = getPendingEmailVerification();
+      return stored?.resendAvailableAt
+        ? new Date(stored.resendAvailableAt)
+        : null;
+    }
+  );
 
   const form = useForm<VerifyEmailFormSchema>({
     defaultValues: FORM_DEFAULT_VALUES,
@@ -125,6 +130,7 @@ export function useVerifyEmail() {
 
         if (response.error) {
           handleApiError(response.error);
+          setIsVerifying(false);
           return;
         }
 
@@ -135,6 +141,7 @@ export function useVerifyEmail() {
         await queryClient.invalidateQueries({ queryKey: authKeys.getSession });
         const sessionPayload = await authClient.getSession();
 
+        // Keep loading state until navigation completes for better UX
         if (sessionPayload?.data) {
           router.navigate({ to: '/dashboard', replace: true });
         } else {
@@ -142,7 +149,6 @@ export function useVerifyEmail() {
         }
       } catch (error) {
         handleApiError(error);
-      } finally {
         setIsVerifying(false);
       }
     },

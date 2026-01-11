@@ -1,6 +1,7 @@
 import { ClinicList } from './clinic-list';
 import { ModalFooter } from './modal-footer';
 import { ModalHeader } from './modal-header';
+import { PendingInvitationsList } from './pending-invitations-list';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import type { SwitchClinicModalHook } from '@/hooks/pages/_app/side-bar/switch-clinic-modal';
 
@@ -21,6 +22,7 @@ export function SwitchClinicModal(props: SwitchClinicModalProps) {
       <DialogContent className="sm:max-w-[500px] flex flex-col gap-y-8 p-0 overflow-hidden">
         <ModalHeader />
         <ClinicList switchClinicModal={props.switchClinicModal} />
+        <PendingInvitationsList switchClinicModal={props.switchClinicModal} />
         <ModalFooter switchClinicModal={props.switchClinicModal} />
       </DialogContent>
     </Dialog>

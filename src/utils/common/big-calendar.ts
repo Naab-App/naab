@@ -67,6 +67,8 @@ export function rangeText(
       end = rangeEnd;
       break;
     }
+    case 'doctor':
+      return format(startOfDay(date), formatString, { locale });
     default:
       return 'Error while formatting';
   }
@@ -82,6 +84,11 @@ export function navigateDate(
 ): Date {
   if (view === 'month') {
     const operation = direction === 'next' ? addMonths : subMonths;
+    return operation(date, 1);
+  }
+
+  if (view === 'doctor') {
+    const operation = direction === 'next' ? addDays : subDays;
     return operation(date, 1);
   }
 
@@ -298,6 +305,10 @@ export function filterEventsByView(
         isWithinInterval(eventStartDate, { start: rangeStart, end: rangeEnd }) &&
         isUserMatch
       );
+    }
+
+    if (view === 'doctor') {
+      return isSameDay(eventStartDate, selectedDate);
     }
 
     return false;

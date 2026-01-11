@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { Suspense, lazy } from 'react';
 
 import { clinics } from '@/api/clinics';
 import {
@@ -108,6 +108,7 @@ export function UpgradeReminder(props: UpgradeReminderProps) {
         <div className="absolute top-0 start-0 w-28 h-28 pointer-events-none opacity-60">
           <Suspense fallback={null}>
             <SparklesCore
+              id="upgrade-reminder-sparkles"
               background="transparent"
               minSize={0.5}
               maxSize={1.5}
@@ -156,7 +157,7 @@ export function UpgradeReminder(props: UpgradeReminderProps) {
                 {t('sidebar.upgradeReminder.noSubscription')}
               </p>
               <div className="text-text-secondary text-sm">
-                <p className="relative z-100">
+                <p className="relative">
                   {t('sidebar.upgradeReminder.getStarted')}
                 </p>
               </div>

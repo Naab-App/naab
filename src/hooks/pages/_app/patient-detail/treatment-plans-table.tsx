@@ -135,7 +135,7 @@ export function useTreatmentPlansTable(props: UseTreatmentPlansTableProps) {
         header: t('patientDetail.treatmentPlansTable.columns.estimatedCost'),
         meta: { align: 'center' },
         cell: (info) => (
-          <span className="text-text-primary font-medium">
+          <span dir="ltr" className="text-text-primary font-medium">
             {formatCurrency(info.getValue<number>())}
           </span>
         )
@@ -148,6 +148,7 @@ export function useTreatmentPlansTable(props: UseTreatmentPlansTableProps) {
           const value = info.getValue<number>();
           return (
             <span
+              dir="ltr"
               className={
                 value > 0 ? 'text-error font-medium' : 'text-success font-medium'
               }

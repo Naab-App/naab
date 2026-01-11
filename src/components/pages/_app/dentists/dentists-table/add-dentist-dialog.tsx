@@ -51,7 +51,9 @@ export function AddDentistDialog(props: AddDentistDialogProps) {
                   <Input
                     type="email"
                     autoFocus
-                    placeholder={t('dentists.addDentistDialog.emailPlaceholder')}
+                    placeholder={t(
+                      'dentists.addDentistDialog.emailPlaceholder'
+                    )}
                     disabled={props.addDentistDialog.isSubmitting}
                     {...field}
                   />
@@ -77,6 +79,8 @@ export function AddDentistDialog(props: AddDentistDialogProps) {
             variant="primary"
             className="min-w-18 flex-1"
             disabled={props.addDentistDialog.isSubmitting}
+            loading={props.addDentistDialog.isSubmitting}
+            loadingProps={{ color: 'white' }}
           >
             {t('dentists.addDentistDialog.inviteButton')}
           </Button>

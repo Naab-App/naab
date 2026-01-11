@@ -2,8 +2,10 @@ import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
+import { accountDeletion } from '@/api/account-deletion';
 import { authKeys, getSessionFn } from '@/api/auth';
 import { clinics } from '@/api/clinics';
+import { handleApiError } from '@/utils/common/handle-api-error';
 import { useQuery } from '@tanstack/react-query';
 import { useUserAvatarUpload } from './avatar-upload';
 
@@ -19,6 +21,8 @@ export function useProfile() {
     queryFn: getSessionFn
   });
   const memberRoleQuery = clinics.useGetActiveClinicMemberRole();
+  const pendingDeletionQuery = accountDeletion.useGetPendingDeletionStatus();
+  const cancelDeletionMutation = accountDeletion.useCancelAccountDeletion();
 
   const user = sessionQuery.data?.data?.user;
   const memberRole = memberRoleQuery.data?.role;
@@ -60,15 +64,31 @@ export function useProfile() {
     setIsDeletingAccount(false);
   }, []);
 
+  const handleCancelPendingDeletion = useCallback(async () => {
+    try {
+      await cancelDeletionMutation.mutateAsync();
+      toast.success(t('settings.deleteAccount.cancelSuccess'));
+    } catch (error) {
+      handleApiError(error);
+    }
+  }, [cancelDeletionMutation, t]);
+
+  const hasPendingDeletion = pendingDeletionQuery.data?.hasPendingDeletion ?? false;
+  const pendingDeletion = pendingDeletionQuery.data?.pendingDeletion ?? null;
+
   return {
     profileData,
     avatarUpload,
     isEditingName,
     isDeletingAccount,
+    hasPendingDeletion,
+    pendingDeletion,
+    isCancellingDeletion: cancelDeletionMutation.isPending,
     handleCopyId,
     handleEditName,
     handleCloseEditName,
     handleDeleteAccount,
-    handleCloseDeleteAccount
+    handleCloseDeleteAccount,
+    handleCancelPendingDeletion
   };
 }

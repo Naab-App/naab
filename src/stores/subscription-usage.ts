@@ -1,9 +1,19 @@
+import type {
+  LimitType,
+  SubscriptionPlan,
+  SubscriptionUsageResponse,
+  UsageDetail
+} from '@/api/subscriptions/types';
+import { i18n } from '@/integrations/i18n';
 import { create } from 'zustand';
 
-import type { LimitType, SubscriptionUsageResponse, UsageDetail } from '@/api/subscriptions/types';
-import { i18n } from '@/integrations/i18n';
+import {
+  type LimitType as ConstantLimitType,
+  getLimitForType,
+  isUnlimited
+} from '@/constants/subscription-limits';
 
-interface LimitCheckResult {
+export interface LimitCheckResult {
   allowed: boolean;
   used: number;
   limit: number;
@@ -14,14 +24,19 @@ interface LimitCheckResult {
 
 interface SubscriptionUsageState {
   usage: SubscriptionUsageResponse | null;
+  plan: SubscriptionPlan | null;
   isLoading: boolean;
   setUsage: (usage: SubscriptionUsageResponse | null) => void;
+  setPlan: (plan: SubscriptionPlan | null) => void;
   setLoading: (loading: boolean) => void;
   canCreate: (type: LimitType) => LimitCheckResult;
   getUsageDetail: (type: LimitType) => UsageDetail | null;
 }
 
-const LIMIT_TYPE_TO_USAGE_KEY: Record<LimitType, keyof SubscriptionUsageResponse> = {
+const LIMIT_TYPE_TO_USAGE_KEY: Record<
+  LimitType,
+  keyof SubscriptionUsageResponse
+> = {
   branches: 'branches',
   dentists: 'dentists',
   patients: 'patients',
@@ -37,77 +52,92 @@ const LIMIT_TYPE_TO_TRANSLATION_KEY: Record<LimitType, string> = {
   teamMembers: 'subscriptionLimits.teamMembers'
 };
 
-export const useSubscriptionUsageStore = create<SubscriptionUsageState>((set, get) => ({
-  usage: null,
-  isLoading: false,
+const DEFAULT_PLAN: SubscriptionPlan = 'starter';
 
-  setUsage: (usage) => set({ usage }),
+export const useSubscriptionUsageStore = create<SubscriptionUsageState>(
+  (set, get) => ({
+    usage: null,
+    plan: null,
+    isLoading: false,
 
-  setLoading: (loading) => set({ isLoading: loading }),
+    setUsage: (usage) => set({ usage }),
 
-  getUsageDetail: (type) => {
-    const { usage } = get();
-    if (!usage) return null;
-    const key = LIMIT_TYPE_TO_USAGE_KEY[type];
-    return usage[key] ?? null;
-  },
+    setPlan: (plan) => set({ plan }),
 
-  canCreate: (type) => {
-    const { usage } = get();
+    setLoading: (loading) => set({ isLoading: loading }),
 
-    // If no usage data yet, allow action (will be checked server-side)
-    if (!usage) {
-      return {
-        allowed: true,
-        used: 0,
-        limit: 0,
-        remaining: 0,
-        unlimited: false,
-        message: null
-      };
-    }
+    getUsageDetail: (type) => {
+      const { usage } = get();
+      if (!usage) return null;
+      const key = LIMIT_TYPE_TO_USAGE_KEY[type];
+      return usage[key] ?? null;
+    },
 
-    const key = LIMIT_TYPE_TO_USAGE_KEY[type];
-    const detail = usage[key];
+    canCreate: (type) => {
+      const { usage, plan } = get();
+      const effectivePlan = plan ?? DEFAULT_PLAN;
+      const tierLimit = getLimitForType(
+        effectivePlan,
+        type as ConstantLimitType
+      );
+      const tierUnlimited = isUnlimited(tierLimit);
 
-    if (!detail) {
-      return {
-        allowed: true,
-        used: 0,
-        limit: 0,
-        remaining: 0,
-        unlimited: false,
-        message: null
-      };
-    }
+      if (tierUnlimited) {
+        const detail = usage?.[LIMIT_TYPE_TO_USAGE_KEY[type]];
+        return {
+          allowed: true,
+          used: detail?.used ?? 0,
+          limit: -1,
+          remaining: -1,
+          unlimited: true,
+          message: null
+        };
+      }
 
-    // Unlimited means no restriction
-    if (detail.unlimited) {
-      return {
-        allowed: true,
-        used: detail.used,
-        limit: detail.limit,
-        remaining: detail.remaining,
-        unlimited: true,
-        message: null
-      };
-    }
+      if (usage) {
+        const key = LIMIT_TYPE_TO_USAGE_KEY[type];
+        const detail = usage[key];
 
-    // Check if user has remaining quota
-    const allowed = detail.remaining > 0;
+        if (detail) {
+          if (detail.unlimited) {
+            return {
+              allowed: true,
+              used: detail.used,
+              limit: detail.limit,
+              remaining: detail.remaining,
+              unlimited: true,
+              message: null
+            };
+          }
 
-    return {
-      allowed,
-      used: detail.used,
-      limit: detail.limit,
-      remaining: detail.remaining,
-      unlimited: false,
-      message: allowed
-        ? null
-        : i18n.t(LIMIT_TYPE_TO_TRANSLATION_KEY[type], {
+          const allowed = detail.remaining > 0;
+          const translationKey = LIMIT_TYPE_TO_TRANSLATION_KEY[
+            type
+          ] as 'subscriptionLimits.branches';
+          return {
+            allowed,
             used: detail.used,
-            limit: detail.limit
-          })
-    };
-  }
-}));
+            limit: detail.limit,
+            remaining: detail.remaining,
+            unlimited: false,
+            message: allowed
+              ? null
+              : i18n.t(translationKey, {
+                  used: detail.used,
+                  limit: detail.limit
+                })
+          };
+        }
+      }
+
+      return {
+        allowed: true,
+        used: 0,
+        limit: tierLimit,
+        remaining: tierLimit,
+        unlimited: false,
+        message: null
+      };
+    }
+  })
+);

@@ -4,11 +4,12 @@ import { authKeys } from '@/api/auth';
 import { clinics, getClinicInvitationFn } from '@/api/clinics';
 import type { GetClinicInvitationResponse } from '@/api/clinics/types';
 import { authClient } from '@/lib/auth-client';
-import { handleApiError } from '@/utils/common/handle-api-error';
 import { useQueryClient } from '@tanstack/react-query';
 import { useParams, useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+
+import { handleApiError } from '@/utils/common/handle-api-error';
 
 export type AcceptInvitationHook = ReturnType<typeof useAcceptInvitation>;
 
@@ -21,7 +22,8 @@ export function useAcceptInvitation() {
   const params = useParams({ from: '/_auth/accept-invitation/$invitationId' });
   const session = authClient.useSession();
 
-  const [invitation, setInvitation] = useState<GetClinicInvitationResponse | null>(null);
+  const [invitation, setInvitation] =
+    useState<GetClinicInvitationResponse | null>(null);
   const [status, setStatus] = useState<InvitationStatus>('loading');
   const [isAccepting, setIsAccepting] = useState(false);
   const [isRejecting, setIsRejecting] = useState(false);
@@ -89,10 +91,10 @@ export function useAcceptInvitation() {
       await acceptMutation.mutateAsync({ invitationId });
       toast.success(t('toasts.invitationAccepted'));
       await queryClient.invalidateQueries({ queryKey: authKeys.getSession });
+      // Keep loading state until navigation completes for better UX
       router.navigate({ to: '/dashboard', replace: true });
     } catch (error) {
       handleApiError(error);
-    } finally {
       setIsAccepting(false);
     }
   }, [invitationId, isAuthenticated, acceptMutation, t, queryClient, router]);
@@ -106,10 +108,10 @@ export function useAcceptInvitation() {
     try {
       await rejectMutation.mutateAsync({ invitationId });
       toast.success(t('toasts.invitationRejected'));
+      // Keep loading state until navigation completes for better UX
       router.navigate({ to: '/select-clinic', replace: true });
     } catch (error) {
       handleApiError(error);
-    } finally {
       setIsRejecting(false);
     }
   }, [invitationId, isAuthenticated, rejectMutation, t, router]);

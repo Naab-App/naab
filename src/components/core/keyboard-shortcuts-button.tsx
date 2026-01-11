@@ -1,6 +1,9 @@
 import { KeyboardIcon } from '@phosphor-icons/react';
+import { useRouterState } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
+import { Kbd } from '@/components/ui/kbd';
 import {
   Tooltip,
   TooltipContent,
@@ -9,8 +12,29 @@ import {
 } from '@/components/ui/tooltip';
 import { useKeyboardShortcutsDialogStore } from '@/stores/keyboard-shortcuts-dialog';
 
+const AUTH_ROUTES = [
+  '/sign-in',
+  '/sign-up',
+  '/verify-email',
+  '/create-clinic',
+  '/select-clinic',
+  '/accept-invitation'
+];
+
+function isAuthRoute(pathname: string): boolean {
+  return AUTH_ROUTES.some((route) => pathname.startsWith(route));
+}
+
 export function KeyboardShortcutsButton() {
+  const { t } = useTranslation();
   const open = useKeyboardShortcutsDialogStore((state) => state.open);
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname
+  });
+
+  if (isAuthRoute(pathname)) {
+    return null;
+  }
 
   return (
     <TooltipProvider>
@@ -30,10 +54,8 @@ export function KeyboardShortcutsButton() {
         />
         <TooltipContent side="top" sideOffset={8}>
           <span className="flex items-center gap-1.5">
-            Keyboard Shortcuts
-            <kbd className="rounded bg-background-muted px-1.5 py-0.5 text-xs font-medium">
-              Ctrl + .
-            </kbd>
+            {t('keyboardShortcuts.button.tooltip')}
+            <Kbd>Ctrl + .</Kbd>
           </span>
         </TooltipContent>
       </Tooltip>

@@ -13,26 +13,37 @@ import { useDateTimePicker } from '@/hooks/common/date-time-picker';
 import { useDialogSubmit } from '@/hooks/common/use-dialog-submit';
 import { cn } from '@/utils/common';
 
+type DateTimePickerMode = 'date' | 'time' | 'datetime';
+
 interface DateTimePickerProps {
-  value?: Date;
-  onChange?: (date: Date) => void;
+  value?: Date | null;
+  onChange?: (date: Date | null) => void;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   duration?: number;
   onDurationChange?: (minutes: number) => void;
   triggerRef?: React.RefObject<HTMLElement | null>;
   className?: string;
+  mode?: DateTimePickerMode;
+  showDuration?: boolean;
 }
 
-const PICKER_HEIGHT = 420;
+const PICKER_HEIGHT_DATETIME = 420;
+const PICKER_HEIGHT_DATE = 340;
+const PICKER_HEIGHT_TIME = 300;
 const PICKER_GAP = 8;
 const CENTER_OFFSET = 40;
 
 export function DateTimePicker(props: DateTimePickerProps) {
   const { t, i18n } = useTranslation();
+  const mode = props.mode ?? 'datetime';
+  const includesDate = mode === 'date' || mode === 'datetime';
+  const includesTime = mode === 'time' || mode === 'datetime';
+  const showDuration = (props.showDuration ?? true) && includesTime;
+
   const pickerRef = React.useRef<HTMLDivElement>(null);
   const durationInputRef = React.useRef<{ focus: () => void }>(null);
-  const dateTimeInputRef = React.useRef<{ focusTime: () => void }>(null);
+  const dateTimeInputRef = React.useRef<{ focusTime: () => void; focusDate: () => void }>(null);
   const [position, setPosition] = React.useState<{
     top?: number;
     bottom?: number;
@@ -46,8 +57,16 @@ export function DateTimePicker(props: DateTimePickerProps) {
     value: props.value,
     onChange: props.onChange,
     duration: props.duration,
-    locale: i18n.language === 'ar' ? 'ar-SA' : 'en-US'
+    locale: i18n.language === 'ar' ? 'ar-SA' : 'en-US',
+    mode
   });
+
+  // Determine picker height based on mode
+  const getPickerHeight = () => {
+    if (mode === 'date') return PICKER_HEIGHT_DATE;
+    if (mode === 'time') return PICKER_HEIGHT_TIME;
+    return PICKER_HEIGHT_DATETIME;
+  };
 
   // Calculate position synchronously when open changes
   React.useLayoutEffect(() => {
@@ -55,13 +74,15 @@ export function DateTimePicker(props: DateTimePickerProps) {
       setIsAnimating(true);
       setIsVisible(false);
 
+      const pickerHeight = getPickerHeight();
+
       if (props.triggerRef?.current) {
         const triggerRect = props.triggerRef.current.getBoundingClientRect();
         const spaceAbove = triggerRect.top;
         const spaceBelow = window.innerHeight - triggerRect.bottom;
         const right = window.innerWidth - triggerRect.right;
         if (
-          spaceBelow >= PICKER_HEIGHT + PICKER_GAP ||
+          spaceBelow >= pickerHeight + PICKER_GAP ||
           spaceBelow >= spaceAbove
         ) {
           setOpensUpward(false);
@@ -85,7 +106,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
         });
       }
     }
-  }, [props.open, props.triggerRef]);
+  }, [props.open, props.triggerRef, mode]);
 
   // Trigger animation after element is in the DOM
   React.useEffect(() => {
@@ -140,23 +161,26 @@ export function DateTimePicker(props: DateTimePickerProps) {
     requestAnimationFrame(() => {
       const finalDate = dateTimePicker.getFinalDateTime();
       props.onChange?.(finalDate);
-      if (dateTimePicker.selectedDuration !== undefined) {
+      if (showDuration && dateTimePicker.selectedDuration !== undefined) {
         props.onDurationChange?.(dateTimePicker.selectedDuration);
       }
       props.onOpenChange(false);
     });
-  }, [dateTimePicker, props]);
+  }, [dateTimePicker, props, showDuration]);
 
   useDialogSubmit({
     open: props.open,
     onSubmit: handleApply,
     isDisabled: () =>
-      dateTimePicker.dateInputError || dateTimePicker.timeInputError
+      (includesDate && dateTimePicker.dateInputError) ||
+      (includesTime && dateTimePicker.timeInputError)
   });
 
   const handleTimeNext = React.useCallback(() => {
-    durationInputRef.current?.focus();
-  }, []);
+    if (showDuration) {
+      durationInputRef.current?.focus();
+    }
+  }, [showDuration]);
 
   const handleDurationPrev = React.useCallback(() => {
     dateTimeInputRef.current?.focusTime();
@@ -204,41 +228,49 @@ export function DateTimePicker(props: DateTimePickerProps) {
       >
         <div className="flex gap-x-2">
           <div className="flex flex-col">
-            <div className="px-4 pt-4">
-              <DateTimeInput
-                ref={dateTimeInputRef}
-                date={dateTimePicker.selectedDate}
-                hours={dateTimePicker.hours}
-                minutes={dateTimePicker.minutes}
-                onDateInput={dateTimePicker.handleFlexibleDateInput}
-                onTimeInput={dateTimePicker.handleFlexibleTimeInput}
-                onTimeNext={handleTimeNext}
-                dateError={dateTimePicker.dateInputError}
-                timeError={dateTimePicker.timeInputError}
-                autoFocus={true}
-                className="w-full"
-              />
-            </div>
-            <CalendarPicker dateTimePicker={dateTimePicker} />
-          </div>
-          <div className="w-px bg-border my-4" />
-          <div className="flex flex-col p-4 max-h-94 overflow-y-auto">
-            <div className="flex flex-col gap-1 mb-4">
-              <div className="flex items-center gap-3 bg-background-base rounded-lg px-3 py-2 border border-border-default hover:border-border-dark focus-within:border-border-dark transition-colors duration-150">
-                <DurationInput
-                  ref={durationInputRef}
-                  hours={dateTimePicker.durationHours}
-                  minutes={dateTimePicker.durationMinutes}
-                  onInput={dateTimePicker.handleDurationInput}
-                  onPrev={handleDurationPrev}
+            {(includesDate || includesTime) && (
+              <div className="px-4 pt-4">
+                <DateTimeInput
+                  ref={dateTimeInputRef}
+                  date={dateTimePicker.selectedDate}
+                  hours={dateTimePicker.hours}
+                  minutes={dateTimePicker.minutes}
+                  onDateInput={dateTimePicker.handleFlexibleDateInput}
+                  onTimeInput={dateTimePicker.handleFlexibleTimeInput}
+                  onTimeNext={handleTimeNext}
+                  dateError={dateTimePicker.dateInputError}
+                  timeError={dateTimePicker.timeInputError}
+                  autoFocus={true}
+                  showDate={includesDate}
+                  showTime={includesTime}
+                  className="w-full"
                 />
               </div>
-            </div>
-            <DurationTiles
-              selectedDuration={dateTimePicker.selectedDuration}
-              onSelect={dateTimePicker.handleDurationSelect}
-            />
+            )}
+            {includesDate && <CalendarPicker dateTimePicker={dateTimePicker} />}
           </div>
+          {showDuration && (
+            <>
+              <div className="w-px bg-border my-4" />
+              <div className="flex flex-col p-4 max-h-94 overflow-y-auto">
+                <div className="flex flex-col gap-1 mb-4">
+                  <div className="flex items-center gap-3 bg-background-base rounded-lg px-3 py-2 border border-border-default hover:border-border-dark focus-within:border-border-dark transition-colors duration-150">
+                    <DurationInput
+                      ref={durationInputRef}
+                      hours={dateTimePicker.durationHours}
+                      minutes={dateTimePicker.durationMinutes}
+                      onInput={dateTimePicker.handleDurationInput}
+                      onPrev={handleDurationPrev}
+                    />
+                  </div>
+                </div>
+                <DurationTiles
+                  selectedDuration={dateTimePicker.selectedDuration}
+                  onSelect={dateTimePicker.handleDurationSelect}
+                />
+              </div>
+            </>
+          )}
         </div>
         <div className="flex items-center justify-end gap-2 px-4 py-3 border-t border-border-default">
           <Button

@@ -60,7 +60,8 @@
       "description": "We're having trouble connecting to our servers. Please check your internet connection and try again.",
       "tryAgain": "Try Again",
       "reconnecting": "Reconnecting..."
-    }
+    },
+    "noDoctorsTooltip": "You must create a doctor before creating a treatment plan"
   },
   "commandPalette": {
     "searchPlaceholder": "Search actions",
@@ -216,6 +217,9 @@
       "subtitle": "Payment income over time",
       "totalLabel": "total",
       "noData": "No payment data available for this period",
+      "noDataTitle": "No data available",
+      "noDataWeekly": "No payment data available for this week",
+      "noDataMonthly": "No payment data available for this month",
       "periods": {
         "weekly": "Weekly",
         "monthly": "Monthly"
@@ -434,6 +438,14 @@
       "createButton": "Create New Clinic",
       "currentLabel": "Current",
       "noAddress": "No address"
+    },
+    "invitations": {
+      "sectionTitle": "Pending Invitations",
+      "invitedBy": "Invited by {{email}}",
+      "ownerTransfer": "Ownership Transfer",
+      "acceptButton": "Accept",
+      "invitationAccepted": "Invitation accepted successfully",
+      "ownershipAccepted": "Ownership transferred successfully"
     }
   },
   "dentists": {
@@ -624,7 +636,8 @@
       "saveFailed": "Failed to save. Please try again.",
       "deleteFailed": "Failed to delete. Please try again.",
       "loadFailed": "Failed to load data. Please refresh.",
-      "unauthorized": "You don't have permission to do this."
+      "unauthorized": "You don't have permission to do this.",
+      "noDoctorsWarning": "You must create a doctor first"
     }
   },
   "errors": {
@@ -805,6 +818,10 @@
     "daysLabel": "Days",
     "viewByDays": "View by days",
     "viewByMonth": "View by month",
+    "viewByDoctor": "View by doctor",
+    "doctorNoAppointmentsToday": "No appointments today",
+    "noDoctors": "No doctors available",
+    "noDoctorsDescription": "Add doctors to see their schedules",
     "upcomingAppointments": "Upcoming Appointments",
     "deleteSelected": "Delete selected",
     "weekViewNotAvailable": "Multi-day view is not available on smaller devices.",
@@ -1302,11 +1319,32 @@
       "title": "Delete Account",
       "warningTitle": "This action cannot be undone",
       "warningDescription": "Deleting your account will permanently remove all your data, including your profile, settings, and any associated information. This action is irreversible.",
+      "ownerWarningDescription": "You are the owner of one or more clinics. You can either transfer ownership to another user or delete all your clinics along with your account.",
+      "confirmEmailPrompt": "To confirm, enter your email address:",
       "confirmationPrompt": "To confirm, type \"delete\" below:",
       "confirmationPlaceholder": "Type delete to confirm",
       "cancelButton": "Cancel",
       "confirmButton": "Delete Account",
-      "success": "Your account has been deleted successfully"
+      "success": "Your account has been deleted successfully",
+      "newOwnerEmailLabel": "Transfer ownership to (optional)",
+      "newOwnerEmailPlaceholder": "Enter new owner's email",
+      "newOwnerEmailHint": "Leave empty to delete all your clinics, or enter an email to transfer ownership before deletion",
+      "ownershipTransferInitiated": "Ownership transfer initiated. Your account will be deleted when the new owner accepts.",
+      "clinicsDeleted": "Your account and all owned clinics have been deleted",
+      "cancelSuccess": "Account deletion cancelled successfully",
+      "clinicWarning": {
+        "title": "Delete Clinics",
+        "alertTitle": "All your clinics will be deleted",
+        "alertDescription": "You own {{count}} clinic(s) that will be permanently deleted along with all their data.",
+        "clinicsToDelete": "Clinics to be deleted:",
+        "backButton": "Go Back",
+        "confirmButton": "Delete Everything"
+      },
+      "pending": {
+        "status": "Pending",
+        "transferTo": "Awaiting ownership transfer to {{email}}",
+        "cancelAction": "Cancel"
+      }
     },
     "appearance": {
       "systemColor": {
@@ -1773,6 +1811,9 @@
     "title": "Keyboard Shortcuts",
     "description": "Navigate faster using keyboard shortcuts",
     "hint": "Press to toggle this dialog",
+    "button": {
+      "tooltip": "Keyboard Shortcuts"
+    },
     "groups": {
       "general": "General",
       "actions": "Actions"
@@ -1790,6 +1831,7 @@
     "markAllAsRead": "Mark all as read",
     "showAll": "Show all",
     "empty": "No notifications",
+    "emptyDescription": "Notifications will appear here when something happens",
     "types": {
       "invoiceCreated": {
         "title": "New Invoice Created",

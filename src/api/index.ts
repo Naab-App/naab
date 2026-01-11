@@ -1,3 +1,4 @@
+import { accountDeletion } from './account-deletion';
 import { appointments } from './appointments';
 import { authClient } from './auth';
 import { branches } from './branches';
@@ -15,6 +16,7 @@ import { uploads } from './uploads';
 import { users } from './users';
 
 export const api = {
+  accountDeletion,
   appointments,
   auth: authClient,
   branches,
@@ -32,6 +34,7 @@ export const api = {
   users
 };
 
+export * from './account-deletion';
 export * from './appointments';
 export * from './auth';
 export * from './branches';

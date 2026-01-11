@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+
 import { REGEXP_ONLY_DIGITS } from 'input-otp';
 
 import { FormControl, FormField, FormItem } from '@/components/ui/form';
@@ -14,7 +16,17 @@ interface OtpInputProps {
 
 export function OtpInput(props: OtpInputProps) {
   const verifyEmail = props.verifyEmail;
-
+  useEffect(() => {
+    const handleClick = () => {
+      if (!verifyEmail.isVerifying) {
+        verifyEmail.inputRef.current?.focus();
+      }
+    };
+    document.addEventListener('click', handleClick);
+    return () => {
+      document.removeEventListener('click', handleClick);
+    };
+  }, [verifyEmail.isVerifying, verifyEmail.inputRef]);
   return (
     <FormField
       control={verifyEmail.form.control}
@@ -30,6 +42,9 @@ export function OtpInput(props: OtpInputProps) {
               value={field.value ?? ''}
               onChange={(value) => {
                 field.onChange(value);
+              }}
+              onComplete={() => {
+                verifyEmail.onSubmit();
               }}
               onBlur={field.onBlur}
               maxLength={verifyEmail.otpLength}

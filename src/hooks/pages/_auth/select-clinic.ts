@@ -2,11 +2,12 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { authKeys } from '@/api/auth';
 import { clinics, clinicsKeys } from '@/api/clinics';
-import { handleApiError } from '@/utils/common/handle-api-error';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+
+import { handleApiError } from '@/utils/common/handle-api-error';
 
 export type SelectClinicHook = ReturnType<typeof useSelectClinic>;
 
@@ -17,6 +18,7 @@ export function useSelectClinic() {
   const [selectedClinicId, setSelectedClinicId] = useState<string | null>(null);
   const [acceptingId, setAcceptingId] = useState<string | null>(null);
   const [rejectingId, setRejectingId] = useState<string | null>(null);
+  const [isNavigating, setIsNavigating] = useState(false);
 
   const getClinics = clinics.useGetClinics();
   const switchClinic = clinics.useSwitchClinic();
@@ -45,6 +47,8 @@ export function useSelectClinic() {
       await switchClinic.mutateAsync({ organizationId: selectedClinicId });
       queryClient.removeQueries({ queryKey: clinicsKeys.active });
       queryClient.removeQueries({ queryKey: authKeys.getSession });
+      // Keep loading state until navigation completes for better UX
+      setIsNavigating(true);
       router.navigate({ to: '/dashboard', replace: true });
     } catch (error) {
       handleApiError(error);
@@ -94,7 +98,9 @@ export function useSelectClinic() {
   const pendingInvitations =
     userInvitations.data?.filter((inv) => inv.status === 'pending') ?? [];
 
-  const canContinue = selectedClinicId !== null && !switchClinic.isPending;
+  // Combined loading state: show loading during mutation OR during navigation
+  const isSwitching = switchClinic.isPending || isNavigating;
+  const canContinue = selectedClinicId !== null && !isSwitching;
 
   return {
     selectedClinicId,
@@ -102,7 +108,7 @@ export function useSelectClinic() {
     handleContinue,
     clinics: clinicsList,
     isLoading: getClinics.isLoading,
-    isSwitching: switchClinic.isPending,
+    isSwitching,
     canContinue,
     pendingInvitations,
     isLoadingInvitations: userInvitations.isLoading,
@@ -112,4 +118,3 @@ export function useSelectClinic() {
     rejectingId
   };
 }
-

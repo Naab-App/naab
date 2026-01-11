@@ -49,7 +49,8 @@ type ToastErrorKey =
   | 'saveFailed'
   | 'deleteFailed'
   | 'loadFailed'
-  | 'unauthorized';
+  | 'unauthorized'
+  | 'noDoctorsWarning';
 
 export function useToast() {
   const { t } = useTranslation();

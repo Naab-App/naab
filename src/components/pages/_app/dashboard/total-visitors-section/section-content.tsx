@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 
+import { ChartLineIcon } from '@phosphor-icons/react';
 import { dashboard } from '@/api/dashboard';
 import type { CashFlowPeriod } from '@/api/dashboard/types';
 import { useTranslation } from 'react-i18next';
@@ -12,6 +13,14 @@ import {
   ChartTooltipContent,
   type ChartConfig
 } from '@/components/ui/chart';
+import {
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+  EmptyDescription
+} from '@/components/ui/empty';
+import { useDirection } from '@/hooks/common/use-direction';
 
 interface SectionContentProps {
   period: CashFlowPeriod;
@@ -32,6 +41,8 @@ const GRADIENT_ID = 'cashFlowGradient';
 
 export function SectionContent(componentProps: SectionContentComponentProps) {
   const { t, i18n } = useTranslation();
+  const direction = useDirection();
+  const isRTL = direction === 'rtl';
   const period = componentProps.props.period;
 
   const { data: cashFlowData, isLoading } = dashboard.useGetCashFlow(period);
@@ -57,13 +68,37 @@ export function SectionContent(componentProps: SectionContentComponentProps) {
     [i18n.language]
   );
 
+  const dateFormatter = useMemo(
+    () =>
+      new Intl.DateTimeFormat(i18n.language, {
+        month: 'short',
+        day: 'numeric'
+      }),
+    [i18n.language]
+  );
+
   const chartData = useMemo(() => {
     if (!cashFlowData?.data) return [];
-    return cashFlowData.data.map((item) => ({
-      label: item.label,
-      amount: item.amount
-    }));
-  }, [cashFlowData?.data]);
+    const data = cashFlowData.data.map((item) => {
+      // Try to parse the label as a date and format it in the current language
+      const dateMatch = item.label.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      let formattedLabel = item.label;
+      if (dateMatch) {
+        try {
+          const date = new Date(item.label);
+          formattedLabel = dateFormatter.format(date);
+        } catch {
+          // Keep original label if parsing fails
+        }
+      }
+      return {
+        label: formattedLabel,
+        amount: item.amount
+      };
+    });
+    // Reverse data for RTL so the chart reads right-to-left
+    return isRTL ? [...data].reverse() : data;
+  }, [cashFlowData?.data, dateFormatter, isRTL]);
 
   if (isLoading) {
     return (
@@ -76,11 +111,26 @@ export function SectionContent(componentProps: SectionContentComponentProps) {
   }
 
   if (!cashFlowData?.data || chartData.length === 0) {
+    const emptyMessageKey =
+      period === 'weekly'
+        ? 'dashboard.cashFlow.noDataWeekly'
+        : 'dashboard.cashFlow.noDataMonthly';
+
     return (
       <CardContent className="mt-4 flex w-full flex-col items-center justify-center gap-4 p-0">
-        <div className="flex h-[280px] items-center justify-center text-sm text-text-tertiary">
-          {t('dashboard.cashFlow.noData' as never)}
-        </div>
+        <Empty className="h-[280px] border-0">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <ChartLineIcon className="size-5" weight="duotone" />
+            </EmptyMedia>
+            <EmptyTitle className="text-base">
+              {t('dashboard.cashFlow.noDataTitle')}
+            </EmptyTitle>
+            <EmptyDescription>
+              {t(emptyMessageKey)}
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       </CardContent>
     );
   }
@@ -115,6 +165,7 @@ export function SectionContent(componentProps: SectionContentComponentProps) {
             tickMargin={8}
             tick={{ fontSize: 11, fill: 'var(--text-tertiary)' }}
             interval="preserveStartEnd"
+            reversed={isRTL}
           />
           <YAxis
             tickLine={false}
@@ -123,6 +174,7 @@ export function SectionContent(componentProps: SectionContentComponentProps) {
             tick={{ fontSize: 11, fill: 'var(--text-tertiary)' }}
             tickFormatter={(value) => compactCurrencyFormatter.format(value)}
             width={60}
+            orientation={isRTL ? 'right' : 'left'}
           />
           <ChartTooltip
             cursor={false}
@@ -139,6 +191,7 @@ export function SectionContent(componentProps: SectionContentComponentProps) {
             stroke="var(--color-amount)"
             strokeWidth={2}
             fill={`url(#${GRADIENT_ID})`}
+            isAnimationActive={false}
           />
         </AreaChart>
       </ChartContainer>

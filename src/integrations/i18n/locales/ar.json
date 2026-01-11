@@ -60,7 +60,8 @@
       "description": "نواجه صعوبة في الاتصال بالخوادم. يرجى التحقق من اتصالك بالإنترنت والمحاولة مرة أخرى.",
       "tryAgain": "حاول مرة أخرى",
       "reconnecting": "جاري إعادة الاتصال..."
-    }
+    },
+    "noDoctorsTooltip": "يجب إنشاء طبيب أولاً قبل إنشاء خطة علاج"
   },
   "commandPalette": {
     "searchPlaceholder": "ابحث عن أي شيء ..",
@@ -217,6 +218,9 @@
       "subtitle": "الدخل من المدفوعات بمرور الوقت",
       "totalLabel": "الإجمالي",
       "noData": "لا توجد بيانات دفع متاحة لهذه الفترة",
+      "noDataTitle": "لا توجد بيانات",
+      "noDataWeekly": "لا توجد بيانات دفع متاحة لهذا الأسبوع",
+      "noDataMonthly": "لا توجد بيانات دفع متاحة لهذا الشهر",
       "periods": {
         "weekly": "أسبوعي",
         "monthly": "شهري"
@@ -435,6 +439,14 @@
       "createButton": "إنشاء عيادة جديدة",
       "currentLabel": "الحالية",
       "noAddress": "لا يوجد عنوان"
+    },
+    "invitations": {
+      "sectionTitle": "الدعوات المعلقة",
+      "invitedBy": "دعوة من {{email}}",
+      "ownerTransfer": "نقل الملكية",
+      "acceptButton": "قبول",
+      "invitationAccepted": "تم قبول الدعوة بنجاح",
+      "ownershipAccepted": "تم نقل الملكية بنجاح"
     }
   },
   "dentists": {
@@ -675,7 +687,8 @@
       "saveFailed": "فشل الحفظ. حاول مرة أخرى.",
       "deleteFailed": "فشل الحذف. حاول مرة أخرى.",
       "loadFailed": "فشل تحميل البيانات. قم بتحديث الصفحة.",
-      "unauthorized": "ليس لديك صلاحية للقيام بهذا الإجراء."
+      "unauthorized": "ليس لديك صلاحية للقيام بهذا الإجراء.",
+      "noDoctorsWarning": "يجب عليك إنشاء طبيب أولاً"
     }
   },
   "errors": {
@@ -876,6 +889,10 @@
     "daysLabel": "الأيام",
     "viewByDays": "عرض الأيام",
     "viewByMonth": "عرض الشهر",
+    "viewByDoctor": "عرض الأطباء",
+    "doctorNoAppointmentsToday": "لا توجد مواعيد اليوم",
+    "noDoctors": "لا يوجد أطباء",
+    "noDoctorsDescription": "أضف أطباء لعرض جداولهم",
     "upcomingAppointments": "المواعيد القادمة",
     "deleteSelected": "حذف المحدد",
     "weekViewNotAvailable": "العرض متعدد الأيام غير متاح على الشاشات الصغيرة.",
@@ -1385,11 +1402,32 @@
       "title": "حذف الحساب",
       "warningTitle": "لا يمكن التراجع عن هذا الإجراء",
       "warningDescription": "سيؤدي حذف حسابك إلى إزالة جميع بياناتك نهائياً، بما في ذلك ملفك الشخصي والإعدادات وأي معلومات مرتبطة. هذا الإجراء لا رجعة فيه.",
+      "ownerWarningDescription": "أنت مالك عيادة واحدة أو أكثر. يمكنك إما نقل الملكية إلى مستخدم آخر أو حذف جميع عياداتك مع حسابك.",
+      "confirmEmailPrompt": "للتأكيد، أدخل بريدك الإلكتروني:",
       "confirmationPrompt": "للتأكيد، اكتب \"delete\" أدناه:",
       "confirmationPlaceholder": "اكتب delete للتأكيد",
       "cancelButton": "إلغاء",
       "confirmButton": "حذف الحساب",
-      "success": "تم حذف حسابك بنجاح"
+      "success": "تم حذف حسابك بنجاح",
+      "newOwnerEmailLabel": "نقل الملكية إلى (اختياري)",
+      "newOwnerEmailPlaceholder": "أدخل البريد الإلكتروني للمالك الجديد",
+      "newOwnerEmailHint": "اتركه فارغاً لحذف جميع عياداتك، أو أدخل بريداً إلكترونياً لنقل الملكية قبل الحذف",
+      "ownershipTransferInitiated": "تم بدء نقل الملكية. سيتم حذف حسابك عندما يقبل المالك الجديد.",
+      "clinicsDeleted": "تم حذف حسابك وجميع العيادات المملوكة",
+      "cancelSuccess": "تم إلغاء حذف الحساب بنجاح",
+      "clinicWarning": {
+        "title": "حذف العيادات",
+        "alertTitle": "سيتم حذف جميع عياداتك",
+        "alertDescription": "أنت تملك {{count}} عيادة سيتم حذفها نهائياً مع جميع بياناتها.",
+        "clinicsToDelete": "العيادات التي سيتم حذفها:",
+        "backButton": "رجوع",
+        "confirmButton": "حذف الكل"
+      },
+      "pending": {
+        "status": "قيد الانتظار",
+        "transferTo": "في انتظار نقل الملكية إلى {{email}}",
+        "cancelAction": "إلغاء"
+      }
     },
     "appearance": {
       "systemColor": {
@@ -1871,6 +1909,9 @@
     "title": "اختصارات لوحة المفاتيح",
     "description": "تنقل بشكل أسرع باستخدام اختصارات لوحة المفاتيح",
     "hint": "اضغط لإظهار أو إخفاء هذه النافذة",
+    "button": {
+      "tooltip": "اختصارات لوحة المفاتيح"
+    },
     "groups": {
       "general": "عام",
       "actions": "الإجراءات"
@@ -1946,12 +1987,6 @@
       "delete": "حذف",
       "clear": "إلغاء"
     }
-  },
-  "healthCheck": {
-    "title": "انقطع الاتصال",
-    "description": "نواجه صعوبة في الاتصال بالخادم. يرجى التحقق من اتصالك بالإنترنت أو المحاولة مرة أخرى.",
-    "tryAgain": "حاول مرة أخرى",
-    "checking": "جارٍ التحقق من الاتصال..."
   },
   "fileUpload": {
     "dragAndDropOr": "اسحب الملف إلى هذه المنطقة",

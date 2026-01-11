@@ -107,7 +107,7 @@ function MenuPopup({
         >
           <MenuPrimitive.Popup
             className={cn(
-              'relative flex not-[class*="w-"]:min-w-40 origin-(--transform-origin) rounded-xl border border-border-default bg-background-overlay text-text-primary shadow-lg outline-none transition-[scale,opacity] focus:outline-none has-data-starting-style:scale-98 has-data-starting-style:opacity-0',
+              'relative flex not-[class*="w-"]:min-w-40 origin-(--transform-origin) rounded-xl border border-border-default bg-background-overlay text-text-primary shadow-lg outline-none transition-[opacity,transform] focus:outline-none has-data-starting-style:opacity-0 has-data-starting-style:-translate-y-1',
               className
             )}
             data-slot="menu-popup"

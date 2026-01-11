@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-export type CalendarView = 'range' | 'month';
+export type CalendarView = 'range' | 'month' | 'doctor';
 
 export type RangeDays = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
@@ -19,6 +19,14 @@ export interface CalendarUser {
   id: string;
   name: string;
   picturePath: string | null;
+}
+
+export interface CalendarDoctor {
+  id: string;
+  name: string;
+  avatar: string | null;
+  specialty: string;
+  color: string;
 }
 
 export interface CalendarEvent {
@@ -56,6 +64,7 @@ export interface CalendarClassNames {
   rangeView?: string;
   weekView?: string;
   dayView?: string;
+  doctorView?: string;
 }
 
 export interface CalendarRenderers {
@@ -65,6 +74,7 @@ export interface CalendarRenderers {
 export interface BigCalendarProps {
   events: CalendarEvent[];
   users: CalendarUser[];
+  doctors?: CalendarDoctor[];
   view?: CalendarView;
   defaultView?: CalendarView;
   onViewChange?: (view: CalendarView) => void;
@@ -94,6 +104,7 @@ export interface BigCalendarProps {
   onEventsDelete?: (events: CalendarEvent[]) => void;
   onDatePress?: (date: Date) => void;
   onTimeSlotPress?: (date: Date, hour: number, minute: number) => void;
+  onTimeSlotWithDoctorPress?: (date: Date, hour: number, minute: number, doctorId: string) => void;
   onFullScreenToggle?: () => void;
   isFullScreen?: boolean;
   showViewSwitcher?: boolean;
@@ -104,6 +115,7 @@ export interface BigCalendarProps {
 export interface UseBigCalendarOptions {
   events: CalendarEvent[];
   users: CalendarUser[];
+  doctors?: CalendarDoctor[];
   view?: CalendarView;
   defaultView?: CalendarView;
   onViewChange?: (view: CalendarView) => void;

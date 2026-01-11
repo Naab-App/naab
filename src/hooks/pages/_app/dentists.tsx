@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import type {
   DataTableAction,
@@ -6,7 +6,6 @@ import type {
 } from '@/@types/common/data-table';
 import { clinics } from '@/api/clinics';
 import type { DentistListResponse } from '@/api/dentists';
-import { handleApiError } from '@/utils/common/handle-api-error';
 import { Briefcase, Clock, UserIcon } from '@phosphor-icons/react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -15,13 +14,15 @@ import { toast } from 'sonner';
 
 import { useAddDentistDialog } from './dentists/add-dentist-dialog';
 import {
-  useEditDentistDialog,
-  type EditDentistData
+  type EditDentistData,
+  useEditDentistDialog
 } from './dentists/edit-dentist-dialog';
+import { CopyableText } from '@/components/common';
 import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { useSubscriptionUsageStore } from '@/stores/subscription-usage';
+import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
 import { cn } from '@/utils/common';
+import { handleApiError } from '@/utils/common/handle-api-error';
 
 export type DentistEmploymentType = 'full-time' | 'part-time';
 
@@ -93,26 +94,7 @@ export function useDentists(params: UseDentistsParams) {
   const clinicInvitations = clinics.useListClinicInvitations();
   const cancelInvitation = clinics.useCancelClinicInvitation();
   const inviteMember = clinics.useInviteClinicMember();
-  const usage = useSubscriptionUsageStore((state) => state.usage);
-  const dentistLimit = useMemo(() => {
-    if (!usage) {
-      return { allowed: true, message: null };
-    }
-    const detail = usage.dentists;
-    if (!detail || detail.unlimited) {
-      return { allowed: true, message: null };
-    }
-    const allowed = detail.remaining > 0;
-    return {
-      allowed,
-      message: allowed
-        ? null
-        : t('subscriptionLimits.dentists', {
-            used: detail.used,
-            limit: detail.limit
-          })
-    };
-  }, [usage, t]);
+  const dentistLimit = useSubscriptionLimit('dentists');
 
   const employmentTypeMeta = {
     'full-time': {
@@ -184,24 +166,22 @@ export function useDentists(params: UseDentistsParams) {
         const emailValue = dentist.email.trim();
         return (
           <div className="flex flex-col items-center gap-1 text-center">
-            <span
-              dir="ltr"
-              className={cn(
-                'text-text-primary font-medium',
-                !phoneValue && 'text-text-tertiary font-normal'
-              )}
-            >
-              {phoneValue || '-'}
-            </span>
-            <span
-              dir="ltr"
-              className={cn(
-                'text-xs text-text-state-primary',
-                !emailValue && 'text-text-tertiary'
-              )}
-            >
-              {emailValue || '-'}
-            </span>
+            {phoneValue ? (
+              <CopyableText
+                value={phoneValue}
+                textClassName={cn('text-text-primary font-medium')}
+              />
+            ) : (
+              <span className="text-text-tertiary font-normal">-</span>
+            )}
+            {emailValue ? (
+              <CopyableText
+                value={emailValue}
+                textClassName={cn('text-xs text-text-state-primary')}
+              />
+            ) : (
+              <span className="text-xs text-text-tertiary">-</span>
+            )}
           </div>
         );
       }
@@ -323,7 +303,11 @@ export function useDentists(params: UseDentistsParams) {
   );
 
   const handleResendInvitation = useCallback(
-    async (invitation: { email: string; role: string; organizationId: string }) => {
+    async (invitation: {
+      email: string;
+      role: string;
+      organizationId: string;
+    }) => {
       setResendingId(invitation.email);
       try {
         await inviteMember.mutateAsync({

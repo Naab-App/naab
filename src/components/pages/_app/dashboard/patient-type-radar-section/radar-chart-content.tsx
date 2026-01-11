@@ -77,6 +77,7 @@ export default function RadarChartContent(props: RadarChartContentProps) {
             fill: 'var(--chart-1)',
             fillOpacity: 1
           }}
+          isAnimationActive={false}
         />
       </RadarChart>
     </ChartContainer>

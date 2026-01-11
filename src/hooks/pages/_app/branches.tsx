@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect } from 'react';
 
 import type {
   DataTableAction,
@@ -11,8 +11,9 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 
 import { useAddBranchDialog } from './branches/add-branch-dialog';
+import { CopyableText } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
-import { useSubscriptionUsageStore } from '@/stores/subscription-usage';
+import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
 import { formatDate } from '@/utils/common';
 
 export type BranchStatus = 'active' | 'inactive';
@@ -42,26 +43,7 @@ export function useBranches(params: UseBranchesParams) {
   const tabFilter = tab ?? DEFAULT_TAB_FILTER;
 
   const addBranchDialog = useAddBranchDialog();
-  const usage = useSubscriptionUsageStore((state) => state.usage);
-  const branchLimit = useMemo(() => {
-    if (!usage) {
-      return { allowed: true, message: null };
-    }
-    const detail = usage.branches;
-    if (!detail || detail.unlimited) {
-      return { allowed: true, message: null };
-    }
-    const allowed = detail.remaining > 0;
-    return {
-      allowed,
-      message: allowed
-        ? null
-        : t('subscriptionLimits.branches', {
-            used: detail.used,
-            limit: detail.limit
-          })
-    };
-  }, [usage, t]);
+  const branchLimit = useSubscriptionLimit('branches');
 
   const data: Branch[] =
     params.branchesData.data?.map((branch) => {
@@ -98,14 +80,10 @@ export function useBranches(params: UseBranchesParams) {
       meta: { align: 'center' },
       cell: (info) => {
         const value = info.getValue<string>();
-        return (
-          <span
-            dir="ltr"
-            className={value ? 'text-text-primary' : 'text-text-tertiary'}
-          >
-            {value || '-'}
-          </span>
-        );
+        if (!value) {
+          return <span className="text-text-tertiary">-</span>;
+        }
+        return <CopyableText value={value} textClassName="text-text-primary" />;
       }
     },
     {
