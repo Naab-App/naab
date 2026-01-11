@@ -10,6 +10,7 @@ import {
   GenderSelect,
   PhoneInput
 } from '@/components/common';
+import { LimitedButton } from '@/components/common/limited-button';
 import { Button } from '@/components/ui/button';
 import { DialogClose, DialogFooter } from '@/components/ui/dialog';
 import {
@@ -191,14 +192,15 @@ export function AddPatientDialog(props: AddPatientDialogProps) {
               {t('patients.addPatientDialog.cancelButton')}
             </Button>
           </DialogClose>
-          <Button
+          <LimitedButton
             type="submit"
             variant="primary"
             className="min-w-18 flex-1"
-            disabled={props.addPatientDialog.isSubmitting}
+            disabled={props.addPatientDialog.isSubmitting || props.addPatientDialog.isLimitReached}
+            disabledReason={props.addPatientDialog.isLimitReached ? props.addPatientDialog.patientLimit.message : null}
           >
             {t('patients.addPatientDialog.saveButton')}
-          </Button>
+          </LimitedButton>
         </DialogFooter>
       </Form>
     </DialogWrapper>

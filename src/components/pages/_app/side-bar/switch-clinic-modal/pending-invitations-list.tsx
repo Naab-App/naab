@@ -1,7 +1,7 @@
 import {
   EnvelopeSimpleIcon,
   SpinnerIcon,
-  StethoscopeIcon,
+  StethoscopeIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
@@ -10,7 +10,7 @@ import {
   Empty,
   EmptyHeader,
   EmptyMedia,
-  EmptyTitle,
+  EmptyTitle
 } from '@/components/ui/empty';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import type { SwitchClinicModalHook } from '@/hooks/pages/_app/side-bar/switch-clinic-modal';
@@ -47,7 +47,7 @@ function InvitationCard(props: InvitationCardComponentProps) {
           </p>
           <p className="text-text-secondary text-xs">
             {t('switchClinic.invitations.invitedBy', {
-              email: cardProps.inviterEmail,
+              email: cardProps.inviterEmail
             })}
           </p>
           {cardProps.role === 'owner' && (
@@ -93,10 +93,7 @@ export function PendingInvitationsList(props: PendingInvitationsListProps) {
   return (
     <div className="px-6">
       <div className="flex items-center gap-x-2 mb-3">
-        <EnvelopeSimpleIcon
-          className="size-4 text-purple"
-          weight="duotone"
-        />
+        <EnvelopeSimpleIcon className="size-4 text-purple" weight="duotone" />
         <p className="text-sm font-medium text-text-secondary">
           {t('switchClinic.invitations.sectionTitle')}
         </p>
@@ -114,7 +111,7 @@ export function PendingInvitationsList(props: PendingInvitationsListProps) {
                 isAccepting:
                   props.switchClinicModal.acceptingInvitationId ===
                   invitation.id,
-                onAccept: props.switchClinicModal.handleAcceptInvitation,
+                onAccept: props.switchClinicModal.handleAcceptInvitation
               }}
             />
           ))}

@@ -128,7 +128,7 @@ export function CreateAppointmentDialog(props: CreateAppointmentDialogProps) {
       >
         <DialogStackOverlay />
         <DialogStackBody>
-          <DialogStackWrapper
+            <DialogStackWrapper
             index={0}
             title={dialogTitle}
             icon={dialogIcon}
@@ -138,6 +138,7 @@ export function CreateAppointmentDialog(props: CreateAppointmentDialogProps) {
             onBack={handleCloseDialog}
             nextLabel={t('patientDetail.createAppointmentDialog.saveButton')}
             nextDisabled={isSaveDisabled}
+            nextDisabledReason={props.createAppointmentDialog.isLimitReached ? props.createAppointmentDialog.appointmentLimit.message : null}
             onNext={() => props.createAppointmentDialog.onSubmit()}
           >
             <div className="space-y-4 p-4 max-h-[60vh] overflow-y-auto">

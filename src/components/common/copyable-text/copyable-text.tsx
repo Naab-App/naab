@@ -17,7 +17,9 @@ export function CopyableText(props: CopyableTextProps) {
     toast.success('copied');
   };
   return (
-    <span className={cn('inline-flex items-center gap-1 group', props.className)}>
+    <span
+      className={cn('inline-flex items-center gap-1 group', props.className)}
+    >
       <span dir="ltr" className={props.textClassName}>
         {props.value}
       </span>

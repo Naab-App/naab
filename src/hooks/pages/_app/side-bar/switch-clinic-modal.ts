@@ -1,14 +1,16 @@
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 
 import { accountDeletion } from '@/api/account-deletion';
 import { clinics } from '@/api/clinics';
+import { useQueryClient } from '@tanstack/react-query';
+import { useRouter } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
+
+import { useNotificationsStore } from '@/stores/notifications';
 import { useSwitchClinicModalStore } from '@/stores/switch-clinic-modal';
 import { clearQueryCacheExceptAuth } from '@/utils/common';
 import { handleApiError } from '@/utils/common/handle-api-error';
-import { useQueryClient } from '@tanstack/react-query';
-import { useRouter } from '@tanstack/react-router';
 
 export type SwitchClinicModalHook = ReturnType<typeof useSwitchClinicModal>;
 
@@ -19,8 +21,11 @@ export function useSwitchClinicModal() {
   const isOpen = useSwitchClinicModalStore((state) => state.isOpen);
   const storeOpen = useSwitchClinicModalStore((state) => state.open);
   const storeClose = useSwitchClinicModalStore((state) => state.close);
+  const resetNotifications = useNotificationsStore((state) => state.reset);
   const [selectedClinicId, setSelectedClinicId] = useState<string | null>(null);
-  const [acceptingInvitationId, setAcceptingInvitationId] = useState<string | null>(null);
+  const [acceptingInvitationId, setAcceptingInvitationId] = useState<
+    string | null
+  >(null);
 
   const getClinics = clinics.useGetClinics();
   const getActiveClinic = clinics.useGetActiveClinic();
@@ -54,6 +59,8 @@ export function useSwitchClinicModal() {
       { organizationId: selectedClinicId },
       {
         onSuccess: () => {
+          toast.dismiss();
+          resetNotifications();
           closeModal();
           void (async () => {
             await clearQueryCacheExceptAuth(queryClient);
@@ -62,7 +69,9 @@ export function useSwitchClinicModal() {
           })();
         },
         onError: (error) => {
-          handleApiError(error);
+          handleApiError(error, {
+            endpoint: '/api/auth/organization/set-active'
+          });
         }
       }
     );
@@ -87,11 +96,13 @@ export function useSwitchClinicModal() {
       organizationId: inv.organizationId,
       inviterEmail: inv.inviterEmail,
       role: inv.role,
-      status: inv.status,
+      status: inv.status
     })) ?? [];
 
   const handleAcceptInvitation = async (invitationId: string) => {
-    const invitation = pendingInvitations.find((inv) => inv.id === invitationId);
+    const invitation = pendingInvitations.find(
+      (inv) => inv.id === invitationId
+    );
     if (!invitation) return;
 
     setAcceptingInvitationId(invitationId);
@@ -105,7 +116,11 @@ export function useSwitchClinicModal() {
       }
       await queryClient.invalidateQueries({ queryKey: ['clinics'] });
     } catch (error) {
-      handleApiError(error);
+      const endpoint =
+        invitation.role === 'owner'
+          ? '/api/v1/account-deletion/accept-ownership-transfer'
+          : '/api/auth/organization/accept-invitation';
+      handleApiError(error, { endpoint });
     } finally {
       setAcceptingInvitationId(null);
     }
@@ -136,4 +151,3 @@ export function useSwitchClinicModal() {
     canSwitch
   };
 }
-

@@ -1,7 +1,7 @@
 import {
   CheckCircleIcon,
   ClockIcon,
-  ShieldCheckIcon,
+  ShieldCheckIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
@@ -99,14 +99,17 @@ export function TabProfile() {
           value: profile.hasPendingDeletion ? (
             <div className="flex flex-col gap-y-1">
               <div className="flex items-center gap-x-2">
-                <Badge variant="outline" className="text-warning border-warning">
+                <Badge
+                  variant="outline"
+                  className="text-warning border-warning"
+                >
                   <ClockIcon className="size-3 me-1" weight="fill" />
                   {t('settings.deleteAccount.pending.status')}
                 </Badge>
               </div>
               <span className="text-text-tertiary text-xs">
                 {t('settings.deleteAccount.pending.transferTo', {
-                  email: profile.pendingDeletion?.newOwnerEmail,
+                  email: profile.pendingDeletion?.newOwnerEmail
                 })}
               </span>
             </div>
@@ -119,12 +122,12 @@ export function TabProfile() {
             ? {
                 label: t('settings.deleteAccount.pending.cancelAction'),
                 onClick: profile.handleCancelPendingDeletion,
-                disabled: profile.isCancellingDeletion,
+                disabled: profile.isCancellingDeletion
               }
             : {
                 label: t('settings.deleteAccount.action'),
-                onClick: profile.handleDeleteAccount,
-              },
+                onClick: profile.handleDeleteAccount
+              }
         }}
       />
 

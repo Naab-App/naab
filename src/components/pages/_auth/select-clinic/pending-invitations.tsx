@@ -1,12 +1,13 @@
-import {
-  CheckIcon,
-  EnvelopeSimpleIcon,
-  XIcon
-} from '@phosphor-icons/react';
+import { CheckIcon, EnvelopeSimpleIcon, XIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger
+} from '@/components/ui/tooltip';
 import type { SelectClinicHook } from '@/hooks/pages/_auth/select-clinic';
 
 interface PendingInvitationsProps {
@@ -33,48 +34,58 @@ function InvitationCard(props: InvitationCardProps) {
   const isDisabled = props.isAccepting || props.isRejecting;
 
   return (
-    <div className="flex flex-col gap-y-3 rounded-2xl border border-primary/20 bg-primary/5 px-4 py-3">
+    <div className="flex items-center justify-between bg-background-surface/50 rounded-2xl px-5 border py-4 w-full">
       <div className="flex items-center gap-x-3">
-        <div className="flex size-10 items-center justify-center rounded-full bg-primary/10">
+        <div className="flex size-11 rounded-full bg-background-elevated full-center">
           <EnvelopeSimpleIcon
-            className="size-5 text-primary"
-            weight="duotone"
+            className="size-6 text-text-secondary"
+            weight="regular"
           />
         </div>
-        <div className="flex flex-col gap-y-0.5">
-          <p className="text-sm font-medium text-text-primary">
+        <div className="flex flex-col gap-y-1">
+          <p className="text-text-primary text-sm font-medium">
             {invitation.organizationName}
           </p>
-          <p className="text-xs text-text-secondary capitalize">
+          <p className="text-text-secondary text-xs capitalize">
             {t('selectClinic.invitations.roleLabel', { role: invitation.role })}
           </p>
         </div>
       </div>
-      <div className="flex gap-x-2">
-        <Button
-          variant="outline"
-          size="sm"
-          className="flex-1"
-          onClick={() => props.onReject(invitation.id)}
-          disabled={isDisabled}
-          prefixIcon={XIcon}
-        >
-          {props.isRejecting
-            ? t('selectClinic.invitations.declining')
-            : t('selectClinic.invitations.decline')}
-        </Button>
-        <Button
-          variant="primary"
-          size="sm"
-          className="flex-1"
-          onClick={() => props.onAccept(invitation.id)}
-          disabled={isDisabled}
-          prefixIcon={CheckIcon}
-        >
-          {props.isAccepting
-            ? t('selectClinic.invitations.accepting')
-            : t('selectClinic.invitations.accept')}
-        </Button>
+      <div className="flex items-center gap-x-1">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size="equal"
+              onClick={() => props.onReject(invitation.id)}
+              disabled={isDisabled}
+              loading={props.isRejecting}
+              className="size-9 text-text-secondary hover:text-destructive"
+            >
+              <XIcon className="size-5" weight="bold" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>
+            {t('selectClinic.invitations.decline')}
+          </TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size="equal"
+              onClick={() => props.onAccept(invitation.id)}
+              disabled={isDisabled}
+              loading={props.isAccepting}
+              className="size-9 text-text-secondary hover:text-primary"
+            >
+              <CheckIcon className="size-5" weight="bold" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>
+            {t('selectClinic.invitations.accept')}
+          </TooltipContent>
+        </Tooltip>
       </div>
     </div>
   );
@@ -97,7 +108,7 @@ export function PendingInvitations(props: PendingInvitationsProps) {
         {t('selectClinic.invitations.title')}
       </h3>
       <ScrollArea className="max-h-[200px]">
-        <div className="flex flex-col gap-y-2">
+        <div className="flex flex-col gap-y-3">
           {selectClinic.pendingInvitations.map((invitation) => (
             <InvitationCard
               key={invitation.id}

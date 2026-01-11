@@ -1,13 +1,14 @@
-import { StethoscopeIcon } from '@phosphor-icons/react';
-import { useQuery } from '@tanstack/react-query';
-import type { ColumnDef } from '@tanstack/react-table';
 import { useCallback, useMemo } from 'react';
-import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 
 import { api } from '@/api';
 import { appointmentsListQueryOptions } from '@/api/appointments';
 import type { TreatmentPlanListResponse } from '@/api/treatment-plans/types';
+import { StethoscopeIcon } from '@phosphor-icons/react';
+import { useQuery } from '@tanstack/react-query';
+import type { ColumnDef } from '@tanstack/react-table';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
+
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { formatDate } from '@/utils/common';
 
@@ -56,7 +57,9 @@ export function useTreatmentPlansTable(props: UseTreatmentPlansTableProps) {
     appointmentsQuery.isSuccess || appointmentsQuery.isError;
 
   const treatmentPlansData = treatmentPlansQuery.data?.data;
-  const unknownDentistLabel = t('patientDetail.treatmentPlansTable.unknownDentist');
+  const unknownDentistLabel = t(
+    'patientDetail.treatmentPlansTable.unknownDentist'
+  );
   const data: TreatmentPlanRow[] = useMemo(() => {
     if (!treatmentPlansData) {
       return [];
@@ -150,7 +153,9 @@ export function useTreatmentPlansTable(props: UseTreatmentPlansTableProps) {
             <span
               dir="ltr"
               className={
-                value > 0 ? 'text-error font-medium' : 'text-success font-medium'
+                value > 0
+                  ? 'text-error font-medium'
+                  : 'text-success font-medium'
               }
             >
               {formatCurrency(value)}
@@ -190,9 +195,13 @@ export function useTreatmentPlansTable(props: UseTreatmentPlansTableProps) {
     previousLabel: t('patientDetail.treatmentPlansTable.labels.previous'),
     nextLabel: t('patientDetail.treatmentPlansTable.labels.next'),
     documentsLabel: t('patientDetail.treatmentPlansTable.labels.documents'),
-    documentsSingularLabel: t('patientDetail.treatmentPlansTable.labels.documentsSingular'),
+    documentsSingularLabel: t(
+      'patientDetail.treatmentPlansTable.labels.documentsSingular'
+    ),
     emptyTitle: t('patientDetail.treatmentPlansTable.labels.emptyMessage'),
-    emptyDescription: t('patientDetail.treatmentPlansTable.labels.emptyDescription'),
+    emptyDescription: t(
+      'patientDetail.treatmentPlansTable.labels.emptyDescription'
+    ),
     emptyIcon: StethoscopeIcon
   };
 

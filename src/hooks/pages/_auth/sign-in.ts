@@ -54,7 +54,7 @@ export function useSignIn() {
           router.navigate({ to: '/verify-email', replace: true });
           return;
         }
-        handleApiError(response.error);
+        handleApiError(response.error, { endpoint: '/api/auth/sign-in/email' });
         setIsEmailLoading(false);
         return;
       }
@@ -63,7 +63,7 @@ export function useSignIn() {
       // Keep loading state until navigation completes for better UX
       router.navigate({ to: '/dashboard', replace: true });
     } catch (error) {
-      handleApiError(error);
+      handleApiError(error, { endpoint: '/api/auth/sign-in/email' });
       setIsEmailLoading(false);
     }
   });
@@ -76,12 +76,13 @@ export function useSignIn() {
         callbackURL: `${window.location.origin}/dashboard`
       });
       if (response?.error) {
-        handleApiError(response.error);
+        handleApiError(response.error, {
+          endpoint: '/api/auth/sign-in/social'
+        });
         setIsGoogleLoading(false);
       }
-      // Keep loading state until redirect completes for better UX
     } catch (error) {
-      handleApiError(error);
+      handleApiError(error, { endpoint: '/api/auth/sign-in/social' });
       setIsGoogleLoading(false);
     }
   };

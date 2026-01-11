@@ -306,7 +306,11 @@ export function CalendarRangeView() {
           <div className="flex overflow-hidden">
             <div className="relative w-18">
               {hours.map((hour, index) => (
-                <div key={hour} className="relative" style={{ height: `${PIXELS_PER_HOUR}px` }}>
+                <div
+                  key={hour}
+                  className="relative"
+                  style={{ height: `${PIXELS_PER_HOUR}px` }}
+                >
                   <div className="absolute -top-3 end-2 flex h-6 items-center">
                     {index !== 0 && (
                       <span className="text-xs text-muted-foreground">
@@ -334,7 +338,7 @@ export function CalendarRangeView() {
                   return (
                     <div key={dayIndex} className="relative">
                       {hours.map((hour, index) => {
-                        const isDisabled = !isWorkingHour(
+                        const isOffHours = !isWorkingHour(
                           day,
                           hour,
                           calendar.workingHours
@@ -344,52 +348,46 @@ export function CalendarRangeView() {
                             key={hour}
                             className={cn(
                               'relative',
-                              isDisabled &&
-                                'pointer-events-none bg-muted/50 calendar-off-hours'
+                              isOffHours && 'bg-muted/50 calendar-off-hours'
                             )}
                             style={{ height: `${PIXELS_PER_HOUR}px` }}
                           >
                             {index !== 0 && (
                               <div className="pointer-events-none absolute inset-x-0 top-0 border-b" />
                             )}
-                            {!isDisabled && (
-                              <>
-                                <div
-                                  className="group absolute inset-x-0 top-0 cursor-pointer transition-colors hover:bg-accent"
-                                  style={{ height: `${PIXELS_PER_HOUR / 2}px` }}
-                                  onClick={() =>
-                                    handleTimeSlotClick(day, hour, 0)
-                                  }
-                                >
-                                  <div className="flex h-full items-center justify-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100">
-                                    <Plus
-                                      className="size-4 text-muted-foreground"
-                                      weight="bold"
-                                    />
-                                    <span className="text-xs font-medium text-muted-foreground">
-                                      {t('bigCalendar.addAppointment')}
-                                    </span>
-                                  </div>
-                                </div>
-                                <div
-                                  className="group absolute inset-x-0 cursor-pointer transition-colors hover:bg-accent"
-                                  style={{ top: `${PIXELS_PER_HOUR / 2}px`, height: `${PIXELS_PER_HOUR / 2}px` }}
-                                  onClick={() =>
-                                    handleTimeSlotClick(day, hour, 30)
-                                  }
-                                >
-                                  <div className="flex h-full items-center justify-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100">
-                                    <Plus
-                                      className="size-4 text-muted-foreground"
-                                      weight="bold"
-                                    />
-                                    <span className="text-xs font-medium text-muted-foreground">
-                                      {t('bigCalendar.addAppointment')}
-                                    </span>
-                                  </div>
-                                </div>
-                              </>
-                            )}
+                            <div
+                              className="group absolute inset-x-0 top-0 cursor-pointer transition-colors hover:bg-accent"
+                              style={{ height: `${PIXELS_PER_HOUR / 2}px` }}
+                              onClick={() => handleTimeSlotClick(day, hour, 0)}
+                            >
+                              <div className="flex h-full items-center justify-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100">
+                                <Plus
+                                  className="size-4 text-muted-foreground"
+                                  weight="bold"
+                                />
+                                <span className="text-xs font-medium text-muted-foreground">
+                                  {t('bigCalendar.addAppointment')}
+                                </span>
+                              </div>
+                            </div>
+                            <div
+                              className="group absolute inset-x-0 cursor-pointer transition-colors hover:bg-accent"
+                              style={{
+                                top: `${PIXELS_PER_HOUR / 2}px`,
+                                height: `${PIXELS_PER_HOUR / 2}px`
+                              }}
+                              onClick={() => handleTimeSlotClick(day, hour, 30)}
+                            >
+                              <div className="flex h-full items-center justify-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100">
+                                <Plus
+                                  className="size-4 text-muted-foreground"
+                                  weight="bold"
+                                />
+                                <span className="text-xs font-medium text-muted-foreground">
+                                  {t('bigCalendar.addAppointment')}
+                                </span>
+                              </div>
+                            </div>
                             <div className="pointer-events-none absolute inset-x-0 top-1/2 border-b border-dashed" />
                           </div>
                         );

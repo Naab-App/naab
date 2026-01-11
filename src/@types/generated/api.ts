@@ -3829,6 +3829,678 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/account-deletion/owned-clinics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get owned clinics
+         * @description Get list of all clinics the user owns
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Owned clinics retrieved successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            clinics: {
+                                /** @example org_123 */
+                                id: string;
+                                /** @example My Dental Clinic */
+                                name: string;
+                                /** @example my-dental-clinic */
+                                slug: string;
+                            }[];
+                            /** @example true */
+                            isOwner: boolean;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: unknown;
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: unknown;
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account-deletion/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get pending deletion status
+         * @description Get the current pending account deletion status
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Pending deletion status retrieved successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @example true */
+                            hasPendingDeletion: boolean;
+                            pendingDeletion: {
+                                /** @example pd_123 */
+                                id: string;
+                                /**
+                                 * Format: email
+                                 * @example newowner@example.com
+                                 */
+                                newOwnerEmail: string;
+                                /**
+                                 * @example pending
+                                 * @enum {string}
+                                 */
+                                status: "pending" | "completed" | "cancelled";
+                                /** @example 2024-01-15T00:00:00.000Z */
+                                createdAt: string;
+                            } | null;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: unknown;
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: unknown;
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account-deletion/initiate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Initiate account deletion
+         * @description Start account deletion with optional ownership transfer
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: email
+                         * @description Email of the new owner to transfer clinics to. If not provided, clinics will be deleted.
+                         * @example newowner@example.com
+                         */
+                        newOwnerEmail?: string;
+                        /**
+                         * Format: email
+                         * @description User must confirm with their own email address
+                         * @example user@example.com
+                         */
+                        confirmEmail: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Account deletion initiated successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @example true */
+                            success: boolean;
+                            /** @example Account deletion initiated */
+                            message: string;
+                            /** @example pd_123 */
+                            pendingDeletionId?: string;
+                            /** @example false */
+                            clinicsDeleted?: boolean;
+                        };
+                    };
+                };
+                /** @description Bad request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: unknown;
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: unknown;
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: unknown;
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: unknown;
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: unknown;
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account-deletion/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel pending account deletion
+         * @description Cancel a pending account deletion request
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Account deletion cancelled successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @example true */
+                            success: boolean;
+                            /** @example Account deletion cancelled */
+                            message: string;
+                        };
+                    };
+                };
+                /** @description Bad request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: unknown;
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: unknown;
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: unknown;
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: unknown;
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: unknown;
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account-deletion/accept-ownership-transfer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept ownership transfer invitation
+         * @description Accept an owner invitation and trigger account deletion of previous owner
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /**
+                         * @description The ID of the owner invitation to accept
+                         * @example inv_123
+                         */
+                        invitationId: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Ownership transferred successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @example true */
+                            success: boolean;
+                            /** @example Ownership transferred successfully */
+                            message: string;
+                            /** @example org_123 */
+                            organizationId: string;
+                        };
+                    };
+                };
+                /** @description Bad request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: unknown;
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: unknown;
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: unknown;
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: unknown;
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: unknown;
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/branches": {
         parameters: {
             query?: never;
@@ -4810,8 +5482,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get sales statistics
-         * @description Returns sales metrics (revenue, profit, transactions, average order value) comparing current month vs previous month
+         * Get dentist sales statistics
+         * @description Returns sales metrics for the current dentist: total sales and payment count this month, and total unpaid balance
          */
         get: {
             parameters: {
@@ -4829,59 +5501,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            /** @description Total revenue from paid invoices */
-                            revenue: {
-                                /** @description Current period value in agorot/cents */
-                                current: number;
-                                /** @description Previous period value in agorot/cents */
-                                previous: number;
-                                /** @description Absolute change (current - previous) in agorot/cents */
-                                change: number;
-                                /** @description Percentage change from previous period */
-                                changePercent: number;
-                            };
-                            /** @description Total payments received (paidAmount) */
-                            profit: {
-                                /** @description Current period value in agorot/cents */
-                                current: number;
-                                /** @description Previous period value in agorot/cents */
-                                previous: number;
-                                /** @description Absolute change (current - previous) in agorot/cents */
-                                change: number;
-                                /** @description Percentage change from previous period */
-                                changePercent: number;
-                            };
-                            /** @description Number of paid invoices */
-                            transactions: {
-                                /** @description Current period value in agorot/cents */
-                                current: number;
-                                /** @description Previous period value in agorot/cents */
-                                previous: number;
-                                /** @description Absolute change (current - previous) in agorot/cents */
-                                change: number;
-                                /** @description Percentage change from previous period */
-                                changePercent: number;
-                            };
-                            /** @description Average invoice value */
-                            averageOrderValue: {
-                                /** @description Current period value in agorot/cents */
-                                current: number;
-                                /** @description Previous period value in agorot/cents */
-                                previous: number;
-                                /** @description Absolute change (current - previous) in agorot/cents */
-                                change: number;
-                                /** @description Percentage change from previous period */
-                                changePercent: number;
-                            };
+                            /** @description Total amount received this month in agorot/cents */
+                            totalSales: number;
+                            /** @description Number of payments received this month */
+                            totalPayments: number;
+                            /** @description Total unpaid balance in agorot/cents */
+                            totalUnpaid: number;
                             period: {
-                                current: {
-                                    start: string;
-                                    end: string;
-                                };
-                                previous: {
-                                    start: string;
-                                    end: string;
-                                };
+                                start: string;
+                                end: string;
                             };
                         };
                     };
@@ -5743,7 +6371,7 @@ export interface paths {
         };
         /**
          * List dentists
-         * @description Retrieves a paginated list of dentists in the active organization
+         * @description Retrieves a paginated list of dentists and pending invitations in the active organization. Each item includes a status field (active or pending).
          */
         get: {
             parameters: {
@@ -5769,20 +6397,27 @@ export interface paths {
                     content: {
                         "application/json": {
                             data: {
-                                /** Format: uuid */
                                 id: string;
-                                userId: string;
+                                userId?: string | null;
                                 licenseNumber?: string | null;
                                 specialization?: string | null;
                                 phone?: string | null;
                                 bio?: string | null;
                                 organizationId: string;
+                                /** @enum {string} */
+                                status: "active" | "pending";
+                                invitationId?: string | null;
+                                invitationEmail?: string | null;
+                                /** Format: date */
+                                invitationExpiresAt?: string | null;
+                                /** Format: date */
+                                invitationCreatedAt?: string | null;
                                 user?: {
                                     id: string;
                                     name: string;
                                     email: string;
                                     image?: string | null;
-                                };
+                                } | null;
                                 createdAt: string;
                                 updatedAt: string;
                             }[];
@@ -5872,20 +6507,27 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            /** Format: uuid */
                             id: string;
-                            userId: string;
+                            userId?: string | null;
                             licenseNumber?: string | null;
                             specialization?: string | null;
                             phone?: string | null;
                             bio?: string | null;
                             organizationId: string;
+                            /** @enum {string} */
+                            status: "active" | "pending";
+                            invitationId?: string | null;
+                            invitationEmail?: string | null;
+                            /** Format: date */
+                            invitationExpiresAt?: string | null;
+                            /** Format: date */
+                            invitationCreatedAt?: string | null;
                             user?: {
                                 id: string;
                                 name: string;
                                 email: string;
                                 image?: string | null;
-                            };
+                            } | null;
                             createdAt: string;
                             updatedAt: string;
                         };
@@ -6077,20 +6719,27 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            /** Format: uuid */
                             id: string;
-                            userId: string;
+                            userId?: string | null;
                             licenseNumber?: string | null;
                             specialization?: string | null;
                             phone?: string | null;
                             bio?: string | null;
                             organizationId: string;
+                            /** @enum {string} */
+                            status: "active" | "pending";
+                            invitationId?: string | null;
+                            invitationEmail?: string | null;
+                            /** Format: date */
+                            invitationExpiresAt?: string | null;
+                            /** Format: date */
+                            invitationCreatedAt?: string | null;
                             user?: {
                                 id: string;
                                 name: string;
                                 email: string;
                                 image?: string | null;
-                            };
+                            } | null;
                             createdAt: string;
                             updatedAt: string;
                         };
@@ -6325,20 +6974,27 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            /** Format: uuid */
                             id: string;
-                            userId: string;
+                            userId?: string | null;
                             licenseNumber?: string | null;
                             specialization?: string | null;
                             phone?: string | null;
                             bio?: string | null;
                             organizationId: string;
+                            /** @enum {string} */
+                            status: "active" | "pending";
+                            invitationId?: string | null;
+                            invitationEmail?: string | null;
+                            /** Format: date */
+                            invitationExpiresAt?: string | null;
+                            /** Format: date */
+                            invitationCreatedAt?: string | null;
                             user?: {
                                 id: string;
                                 name: string;
                                 email: string;
                                 image?: string | null;
-                            };
+                            } | null;
                             createdAt: string;
                             updatedAt: string;
                         };
@@ -8391,7 +9047,7 @@ export interface paths {
                     patientId?: string;
                     treatmentPlanId?: string;
                     status?: "draft" | "pending" | "partial" | "paid" | "overdue" | "cancelled";
-                    include?: "payments";
+                    include?: string;
                 };
                 header?: never;
                 path?: never;
@@ -8449,6 +9105,14 @@ export interface paths {
                                     createdAt: string;
                                     updatedAt: string;
                                 }[];
+                                appointments?: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    title?: string | null;
+                                    startTime: string;
+                                    endTime: string;
+                                }[];
+                                totalDurationMinutes?: number;
                                 createdAt: string;
                                 updatedAt: string;
                             }[];
@@ -8584,6 +9248,14 @@ export interface paths {
                                 createdAt: string;
                                 updatedAt: string;
                             }[];
+                            appointments?: {
+                                /** Format: uuid */
+                                id: string;
+                                title?: string | null;
+                                startTime: string;
+                                endTime: string;
+                            }[];
+                            totalDurationMinutes?: number;
                             createdAt: string;
                             updatedAt: string;
                         };
@@ -8710,6 +9382,14 @@ export interface paths {
                                 createdAt: string;
                                 updatedAt: string;
                             }[];
+                            appointments?: {
+                                /** Format: uuid */
+                                id: string;
+                                title?: string | null;
+                                startTime: string;
+                                endTime: string;
+                            }[];
+                            totalDurationMinutes?: number;
                             createdAt: string;
                             updatedAt: string;
                         };
@@ -8882,6 +9562,14 @@ export interface paths {
                                 createdAt: string;
                                 updatedAt: string;
                             }[];
+                            appointments?: {
+                                /** Format: uuid */
+                                id: string;
+                                title?: string | null;
+                                startTime: string;
+                                endTime: string;
+                            }[];
+                            totalDurationMinutes?: number;
                             createdAt: string;
                             updatedAt: string;
                         };
@@ -9048,6 +9736,14 @@ export interface paths {
                                 createdAt: string;
                                 updatedAt: string;
                             }[];
+                            appointments?: {
+                                /** Format: uuid */
+                                id: string;
+                                title?: string | null;
+                                startTime: string;
+                                endTime: string;
+                            }[];
+                            totalDurationMinutes?: number;
                             createdAt: string;
                             updatedAt: string;
                         };
@@ -9197,6 +9893,14 @@ export interface paths {
                                 createdAt: string;
                                 updatedAt: string;
                             }[];
+                            appointments?: {
+                                /** Format: uuid */
+                                id: string;
+                                title?: string | null;
+                                startTime: string;
+                                endTime: string;
+                            }[];
+                            totalDurationMinutes?: number;
                             createdAt: string;
                             updatedAt: string;
                         };

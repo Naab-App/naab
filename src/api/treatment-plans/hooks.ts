@@ -1,5 +1,6 @@
 import { dashboardKeys } from '@/api/dashboard/keys';
 import { invoicesKeys } from '@/api/invoices/keys';
+import type { InvoiceListResponse } from '@/api/invoices/types';
 import {
   type UseMutationOptions,
   useMutation,
@@ -40,10 +41,6 @@ import type {
 
 const STALE_TIME = 1000 * 60 * 5;
 
-/**
- * Saves all list queries matching the treatment plans lists key to a Map for rollback.
- * Must be called BEFORE any mutations to capture the original state.
- */
 function saveAllListQueries(
   queryClient: ReturnType<typeof useQueryClient>
 ): Map<string, TreatmentPlanListResponse> {
@@ -58,6 +55,32 @@ function saveAllListQueries(
         JSON.stringify(key),
         data as TreatmentPlanListResponse
       ])
+  );
+}
+
+function updateLinkedInvoiceCache(
+  queryClient: ReturnType<typeof useQueryClient>,
+  treatmentPlanId: string,
+  newEstimatedCost: number
+): void {
+  queryClient.setQueriesData<InvoiceListResponse>(
+    { queryKey: invoicesKeys.lists() },
+    (old) => {
+      if (!old) return old;
+      return {
+        ...old,
+        data: old.data.map((invoice) => {
+          if (invoice.treatmentPlanId !== treatmentPlanId) return invoice;
+          const newBalance = newEstimatedCost - invoice.paidAmount;
+          return {
+            ...invoice,
+            totalAmount: newEstimatedCost,
+            balance: newBalance,
+            updatedAt: new Date().toISOString()
+          };
+        })
+      };
+    }
   );
 }
 
@@ -336,13 +359,18 @@ export const treatmentPlans = {
         await queryClient.cancelQueries({
           queryKey: treatmentPlansKeys.detail(treatmentPlanId)
         });
+        await queryClient.cancelQueries({
+          queryKey: treatmentPlansKeys.lists()
+        });
 
         const previousDetail = queryClient.getQueryData<TreatmentPlanResponse>(
           treatmentPlansKeys.detail(treatmentPlanId)
         );
 
-        // Save ALL list queries BEFORE mutation (for consistency)
         const previousLists = saveAllListQueries(queryClient);
+        const procedureCost = body.cost ?? 0;
+        const newEstimatedCost =
+          (previousDetail?.estimatedCost ?? 0) + procedureCost;
 
         if (previousDetail) {
           const optimisticProcedure = {
@@ -354,7 +382,7 @@ export const treatmentPlans = {
             status: body.status ?? 'pending',
             stepOrder:
               body.stepOrder ?? (previousDetail.procedures?.length ?? 0) + 1,
-            cost: body.cost ?? 0,
+            cost: procedureCost,
             notes: body.notes ?? null,
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString()
@@ -364,6 +392,7 @@ export const treatmentPlans = {
             treatmentPlansKeys.detail(treatmentPlanId),
             {
               ...previousDetail,
+              estimatedCost: newEstimatedCost,
               procedures: [
                 ...(previousDetail.procedures ?? []),
                 optimisticProcedure
@@ -371,6 +400,31 @@ export const treatmentPlans = {
             }
           );
         }
+
+        queryClient.setQueriesData<TreatmentPlanListResponse>(
+          { queryKey: treatmentPlansKeys.lists() },
+          (old) => {
+            if (!old) return old;
+            return {
+              ...old,
+              data: old.data.map((item) =>
+                item.id === treatmentPlanId
+                  ? {
+                      ...item,
+                      estimatedCost: newEstimatedCost,
+                      updatedAt: new Date().toISOString()
+                    }
+                  : item
+              )
+            };
+          }
+        );
+
+        updateLinkedInvoiceCache(
+          queryClient,
+          treatmentPlanId,
+          newEstimatedCost
+        );
 
         return { previousDetail, previousLists };
       },
@@ -381,6 +435,11 @@ export const treatmentPlans = {
             onMutateResult.previousDetail
           );
         }
+        if (onMutateResult?.previousLists) {
+          onMutateResult.previousLists.forEach((data, key) => {
+            queryClient.setQueryData(JSON.parse(key), data);
+          });
+        }
         options?.onError?.(error, variables, onMutateResult, context);
       },
       onSettled: (data, error, variables, onMutateResult, context) => {
@@ -388,11 +447,11 @@ export const treatmentPlans = {
           queryKey: treatmentPlansKeys.detail(variables.treatmentPlanId)
         });
         queryClient.invalidateQueries({ queryKey: treatmentPlansKeys.all });
-        // Invalidate invoices since procedure costs affect linked invoice totalAmount
         queryClient.invalidateQueries({ queryKey: invoicesKeys.all });
-        // Invalidate dashboard stats since procedures affect popular treatments
         queryClient.invalidateQueries({ queryKey: dashboardKeys.stats() });
-        queryClient.invalidateQueries({ queryKey: dashboardKeys.popularTreatments() });
+        queryClient.invalidateQueries({
+          queryKey: dashboardKeys.popularTreatments()
+        });
         options?.onSettled?.(data, error, variables, onMutateResult, context);
       },
       onSuccess: (data, variables, onMutateResult, context) => {
@@ -432,15 +491,38 @@ export const treatmentPlans = {
         await queryClient.cancelQueries({
           queryKey: treatmentPlansKeys.detail(treatmentPlanId)
         });
+        await queryClient.cancelQueries({
+          queryKey: treatmentPlansKeys.lists()
+        });
 
         const previousDetail = queryClient.getQueryData<TreatmentPlanResponse>(
           treatmentPlansKeys.detail(treatmentPlanId)
         );
 
-        // Save ALL list queries BEFORE mutation (for consistency)
         const previousLists = saveAllListQueries(queryClient);
+        let newEstimatedCost = previousDetail?.estimatedCost ?? 0;
 
-        if (previousDetail?.procedures) {
+        if (previousDetail?.procedures && body.cost !== undefined) {
+          const oldProcedure = previousDetail.procedures.find(
+            (p) => p.id === procedureId
+          );
+          const oldCost = oldProcedure?.cost ?? 0;
+          const costDiff = body.cost - oldCost;
+          newEstimatedCost = (previousDetail.estimatedCost ?? 0) + costDiff;
+
+          queryClient.setQueryData<TreatmentPlanResponse>(
+            treatmentPlansKeys.detail(treatmentPlanId),
+            {
+              ...previousDetail,
+              estimatedCost: newEstimatedCost,
+              procedures: previousDetail.procedures.map((proc) =>
+                proc.id === procedureId
+                  ? { ...proc, ...body, updatedAt: new Date().toISOString() }
+                  : proc
+              )
+            }
+          );
+        } else if (previousDetail?.procedures) {
           queryClient.setQueryData<TreatmentPlanResponse>(
             treatmentPlansKeys.detail(treatmentPlanId),
             {
@@ -454,6 +536,31 @@ export const treatmentPlans = {
           );
         }
 
+        queryClient.setQueriesData<TreatmentPlanListResponse>(
+          { queryKey: treatmentPlansKeys.lists() },
+          (old) => {
+            if (!old) return old;
+            return {
+              ...old,
+              data: old.data.map((item) =>
+                item.id === treatmentPlanId
+                  ? {
+                      ...item,
+                      estimatedCost: newEstimatedCost,
+                      updatedAt: new Date().toISOString()
+                    }
+                  : item
+              )
+            };
+          }
+        );
+
+        updateLinkedInvoiceCache(
+          queryClient,
+          treatmentPlanId,
+          newEstimatedCost
+        );
+
         return { previousDetail, previousLists };
       },
       onError: (error, variables, onMutateResult, context) => {
@@ -463,6 +570,11 @@ export const treatmentPlans = {
             onMutateResult.previousDetail
           );
         }
+        if (onMutateResult?.previousLists) {
+          onMutateResult.previousLists.forEach((data, key) => {
+            queryClient.setQueryData(JSON.parse(key), data);
+          });
+        }
         options?.onError?.(error, variables, onMutateResult, context);
       },
       onSettled: (data, error, variables, onMutateResult, context) => {
@@ -470,11 +582,11 @@ export const treatmentPlans = {
           queryKey: treatmentPlansKeys.detail(variables.treatmentPlanId)
         });
         queryClient.invalidateQueries({ queryKey: treatmentPlansKeys.all });
-        // Invalidate invoices since procedure costs affect linked invoice totalAmount
         queryClient.invalidateQueries({ queryKey: invoicesKeys.all });
-        // Invalidate dashboard stats since procedures affect popular treatments
         queryClient.invalidateQueries({ queryKey: dashboardKeys.stats() });
-        queryClient.invalidateQueries({ queryKey: dashboardKeys.popularTreatments() });
+        queryClient.invalidateQueries({
+          queryKey: dashboardKeys.popularTreatments()
+        });
         options?.onSettled?.(data, error, variables, onMutateResult, context);
       },
       onSuccess: (data, variables, onMutateResult, context) => {
@@ -507,25 +619,63 @@ export const treatmentPlans = {
         await queryClient.cancelQueries({
           queryKey: treatmentPlansKeys.detail(treatmentPlanId)
         });
+        await queryClient.cancelQueries({
+          queryKey: treatmentPlansKeys.lists()
+        });
 
         const previousDetail = queryClient.getQueryData<TreatmentPlanResponse>(
           treatmentPlansKeys.detail(treatmentPlanId)
         );
 
-        // Save ALL list queries BEFORE mutation (for consistency)
         const previousLists = saveAllListQueries(queryClient);
+        let newEstimatedCost = previousDetail?.estimatedCost ?? 0;
 
         if (previousDetail?.procedures) {
+          const deletedProcedure = previousDetail.procedures.find(
+            (p) => p.id === procedureId
+          );
+          const deletedCost = deletedProcedure?.cost ?? 0;
+          newEstimatedCost = Math.max(
+            0,
+            (previousDetail.estimatedCost ?? 0) - deletedCost
+          );
+
           queryClient.setQueryData<TreatmentPlanResponse>(
             treatmentPlansKeys.detail(treatmentPlanId),
             {
               ...previousDetail,
+              estimatedCost: newEstimatedCost,
               procedures: previousDetail.procedures.filter(
                 (proc) => proc.id !== procedureId
               )
             }
           );
         }
+
+        queryClient.setQueriesData<TreatmentPlanListResponse>(
+          { queryKey: treatmentPlansKeys.lists() },
+          (old) => {
+            if (!old) return old;
+            return {
+              ...old,
+              data: old.data.map((item) =>
+                item.id === treatmentPlanId
+                  ? {
+                      ...item,
+                      estimatedCost: newEstimatedCost,
+                      updatedAt: new Date().toISOString()
+                    }
+                  : item
+              )
+            };
+          }
+        );
+
+        updateLinkedInvoiceCache(
+          queryClient,
+          treatmentPlanId,
+          newEstimatedCost
+        );
 
         return { previousDetail, previousLists };
       },
@@ -536,6 +686,11 @@ export const treatmentPlans = {
             onMutateResult.previousDetail
           );
         }
+        if (onMutateResult?.previousLists) {
+          onMutateResult.previousLists.forEach((data, key) => {
+            queryClient.setQueryData(JSON.parse(key), data);
+          });
+        }
         options?.onError?.(error, variables, onMutateResult, context);
       },
       onSettled: (data, error, variables, onMutateResult, context) => {
@@ -543,11 +698,11 @@ export const treatmentPlans = {
           queryKey: treatmentPlansKeys.detail(variables.treatmentPlanId)
         });
         queryClient.invalidateQueries({ queryKey: treatmentPlansKeys.all });
-        // Invalidate invoices since procedure costs affect linked invoice totalAmount
         queryClient.invalidateQueries({ queryKey: invoicesKeys.all });
-        // Invalidate dashboard stats since procedures affect popular treatments
         queryClient.invalidateQueries({ queryKey: dashboardKeys.stats() });
-        queryClient.invalidateQueries({ queryKey: dashboardKeys.popularTreatments() });
+        queryClient.invalidateQueries({
+          queryKey: dashboardKeys.popularTreatments()
+        });
         options?.onSettled?.(data, error, variables, onMutateResult, context);
       },
       onSuccess: (data, variables, onMutateResult, context) => {

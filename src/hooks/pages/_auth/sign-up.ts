@@ -46,7 +46,7 @@ export function useSignUp() {
         password: values.password
       });
       if (response.error) {
-        handleApiError(response.error);
+        handleApiError(response.error, { endpoint: '/api/auth/sign-up/email' });
         setIsLoading(false);
         return;
       }
@@ -70,7 +70,9 @@ export function useSignUp() {
           type: 'email-verification'
         });
         if (otpResponse.error) {
-          handleApiError(otpResponse.error);
+          handleApiError(otpResponse.error, {
+            endpoint: '/api/auth/email-otp/send-verification-otp'
+          });
           setIsLoading(false);
           return;
         }
@@ -91,7 +93,7 @@ export function useSignUp() {
         router.navigate({ to: '/verify-email', replace: true });
       }
     } catch (error) {
-      handleApiError(error);
+      handleApiError(error, { endpoint: '/api/auth/sign-up/email' });
       setIsLoading(false);
     }
   });
@@ -107,11 +109,13 @@ export function useSignUp() {
         callbackURL: callbackUrl
       });
       if (response?.error) {
-        handleApiError(response.error);
+        handleApiError(response.error, {
+          endpoint: '/api/auth/sign-in/social'
+        });
         setIsLoading(false);
       }
     } catch (error) {
-      handleApiError(error);
+      handleApiError(error, { endpoint: '/api/auth/sign-in/social' });
       setIsLoading(false);
     }
   };

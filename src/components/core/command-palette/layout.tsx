@@ -32,14 +32,14 @@ export function CommandPaletteLayout(props: PropsWithChildren) {
   useEffect(() => {
     const { register, unregister } = useOpenDialogsStore.getState();
     if (isOpen) {
-      register(COMMAND_PALETTE_DIALOG_ID);
+      register(COMMAND_PALETTE_DIALOG_ID, close);
     } else {
       unregister(COMMAND_PALETTE_DIALOG_ID);
     }
     return () => {
       unregister(COMMAND_PALETTE_DIALOG_ID);
     };
-  }, [isOpen]);
+  }, [isOpen, close]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -55,10 +55,10 @@ export function CommandPaletteLayout(props: PropsWithChildren) {
           return;
         }
         
-        // Don't open if another dialog is open
-        const hasOpenDialogs = useOpenDialogsStore.getState().hasOpenDialogs();
-        if (hasOpenDialogs) {
-          return;
+        // Close any other open dialogs first, then open command palette
+        const openDialogsStore = useOpenDialogsStore.getState();
+        if (openDialogsStore.hasOpenDialogs()) {
+          openDialogsStore.closeAll();
         }
         
         open();

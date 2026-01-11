@@ -61,8 +61,7 @@ export function useUserAvatarUpload(options: UseUserAvatarUploadOptions) {
       const presigned = await getPresignedUploadUrlFn({
         category: 'patient-photo',
         fileName,
-        contentType: file.type,
-        entityId: options.userId
+        contentType: file.type
       });
 
       await uploadToPresignedUrlFn(presigned.uploadUrl, file);

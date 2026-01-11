@@ -1,9 +1,10 @@
 import { useCallback, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 
 import { accountDeletion } from '@/api/account-deletion';
 import { authClient } from '@/lib/auth-client';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
+
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 export type DeleteAccountDialogHook = ReturnType<typeof useDeleteAccountDialog>;
@@ -24,7 +25,7 @@ export function useDeleteAccountDialog(options: DeleteAccountDialogOptions) {
   const userEmail = session.data?.user?.email ?? '';
 
   const ownedClinicsQuery = accountDeletion.useGetOwnedClinics({
-    enabled: options.isOpen,
+    enabled: options.isOpen
   });
   const initiateDeletionMutation = accountDeletion.useInitiateAccountDeletion();
 
@@ -57,7 +58,7 @@ export function useDeleteAccountDialog(options: DeleteAccountDialogOptions) {
     try {
       const response = await initiateDeletionMutation.mutateAsync({
         confirmEmail: confirmationEmail,
-        newOwnerEmail: newOwnerEmail || undefined,
+        newOwnerEmail: newOwnerEmail || undefined
       });
 
       if (response.pendingDeletionId) {
@@ -69,7 +70,7 @@ export function useDeleteAccountDialog(options: DeleteAccountDialogOptions) {
         window.location.href = '/sign-in';
       }
     } catch (error) {
-      handleApiError(error);
+      handleApiError(error, { endpoint: '/api/v1/account-deletion/initiate' });
     } finally {
       setIsDeleting(false);
     }
@@ -80,7 +81,7 @@ export function useDeleteAccountDialog(options: DeleteAccountDialogOptions) {
     initiateDeletionMutation,
     confirmationEmail,
     t,
-    handleClose,
+    handleClose
   ]);
 
   const handleCancelWarning = useCallback(() => {
@@ -91,7 +92,7 @@ export function useDeleteAccountDialog(options: DeleteAccountDialogOptions) {
     setIsDeleting(true);
     try {
       const response = await initiateDeletionMutation.mutateAsync({
-        confirmEmail: confirmationEmail,
+        confirmEmail: confirmationEmail
       });
 
       if (response.clinicsDeleted) {
@@ -102,7 +103,7 @@ export function useDeleteAccountDialog(options: DeleteAccountDialogOptions) {
       await authClient.signOut();
       window.location.href = '/sign-in';
     } catch (error) {
-      handleApiError(error);
+      handleApiError(error, { endpoint: '/api/v1/account-deletion/initiate' });
     } finally {
       setIsDeleting(false);
       setShowClinicWarning(false);
@@ -111,7 +112,8 @@ export function useDeleteAccountDialog(options: DeleteAccountDialogOptions) {
 
   const isEmailConfirmationValid =
     confirmationEmail.toLowerCase() === userEmail.toLowerCase();
-  const canDelete = isEmailConfirmationValid && !isDeleting && !isLoadingClinics;
+  const canDelete =
+    isEmailConfirmationValid && !isDeleting && !isLoadingClinics;
 
   return {
     confirmationEmail,
@@ -129,6 +131,6 @@ export function useDeleteAccountDialog(options: DeleteAccountDialogOptions) {
     handleConfirmWithoutTransfer,
     isDeleting,
     canDelete,
-    isEmailConfirmationValid,
+    isEmailConfirmationValid
   };
 }

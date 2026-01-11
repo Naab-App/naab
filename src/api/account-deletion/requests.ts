@@ -7,11 +7,13 @@ import type {
   InitiateAccountDeletionRequest,
   InitiateAccountDeletionResponse,
   OwnedClinicsResponse,
-  PendingDeletionStatusResponse,
+  PendingDeletionStatusResponse
 } from './types';
 
 export async function getOwnedClinicsFn(): Promise<OwnedClinicsResponse> {
-  const response = await apiClient.GET('/api/v1/account-deletion/owned-clinics');
+  const response = await apiClient.GET(
+    '/api/v1/account-deletion/owned-clinics'
+  );
 
   if (response.data === undefined) {
     throw new Error('No data returned from get owned clinics');
@@ -34,7 +36,7 @@ export async function initiateAccountDeletionFn(
   body: InitiateAccountDeletionRequest
 ): Promise<InitiateAccountDeletionResponse> {
   const response = await apiClient.POST('/api/v1/account-deletion/initiate', {
-    body,
+    body
   });
 
   if (response.data === undefined) {
@@ -57,9 +59,12 @@ export async function cancelAccountDeletionFn(): Promise<CancelAccountDeletionRe
 export async function acceptOwnershipTransferFn(
   body: AcceptOwnershipTransferRequest
 ): Promise<AcceptOwnershipTransferResponse> {
-  const response = await apiClient.POST('/api/v1/account-deletion/accept-ownership-transfer', {
-    body,
-  });
+  const response = await apiClient.POST(
+    '/api/v1/account-deletion/accept-ownership-transfer',
+    {
+      body
+    }
+  );
 
   if (response.data === undefined) {
     throw new Error('No data returned from accept ownership transfer');

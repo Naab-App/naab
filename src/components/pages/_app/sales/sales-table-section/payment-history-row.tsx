@@ -1,6 +1,8 @@
 import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { ArrowCounterClockwiseIcon } from '@phosphor-icons/react';
+
 import { TableCell, TableRow } from '@/components/ui/table';
 import type {
   PaymentMethodType,
@@ -11,6 +13,9 @@ import { formatDate } from '@/utils/common';
 interface PaymentHistoryRowProps {
   payments: PaymentRecord[];
   colSpan: number;
+  onRefund?: (paymentId: string) => void;
+  isRefunding?: boolean;
+  refundingPaymentId?: string | null;
 }
 
 interface PaymentHistoryRowComponentProps {
@@ -31,7 +36,7 @@ export function PaymentHistoryRow(componentProps: PaymentHistoryRowComponentProp
     return label === key ? method : label;
   };
 
-  const baseColumnsCount = 5; // spacer + receipt + date + amount + method
+  const baseColumnsCount = 6; // spacer + receipt + date + amount + method + actions
   const fillerColSpan = Math.max(1, props.colSpan - baseColumnsCount);
 
   return (
@@ -52,6 +57,11 @@ export function PaymentHistoryRow(componentProps: PaymentHistoryRowComponentProp
         <TableCell className="text-xs py-2.5 text-text-secondary uppercase tracking-wider font-medium">
           {t('sales.table.paymentHistory.method' as never)}
         </TableCell>
+        {props.onRefund && (
+          <TableCell className="text-xs py-2.5 text-text-secondary uppercase tracking-wider font-medium">
+            {t('sales.table.paymentHistory.actions' as never)}
+          </TableCell>
+        )}
         <TableCell className="text-xs py-2.5" colSpan={fillerColSpan} />
       </TableRow>
       {props.payments.length === 0 && (
@@ -67,31 +77,52 @@ export function PaymentHistoryRow(componentProps: PaymentHistoryRowComponentProp
           </TableCell>
         </TableRow>
       )}
-      {props.payments.map((payment) => (
-        <TableRow
-          key={payment.id}
-          className="border-b border-border-default/40 bg-background-surface/10 hover:bg-background-surface/20"
-        >
-          <TableCell className="w-14 ps-4">
-            <div className="w-5" />
-          </TableCell>
-          <TableCell className="text-[15px] py-3 text-text-secondary font-mono text-sm">
-            {payment.receiptNumber}
-          </TableCell>
-          <TableCell className="text-[15px] py-3 text-text-primary">
-            {formatDate(i18n.language, payment.paymentDate)}
-          </TableCell>
-          <TableCell className="text-[15px] py-3 text-text-primary font-medium">
-            {formatCurrency(payment.amount)}
-          </TableCell>
-          <TableCell className="text-[15px] py-3">
-            <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-secondary/50 text-secondary-foreground text-xs font-medium">
-              {getPaymentMethodLabel(payment.paymentMethod)}
-            </span>
-          </TableCell>
-          <TableCell className="text-[15px] py-3" colSpan={fillerColSpan} />
-        </TableRow>
-      ))}
+      {props.payments.map((payment) => {
+        const isCurrentlyRefunding = props.isRefunding && props.refundingPaymentId === payment.id;
+        return (
+          <TableRow
+            key={payment.id}
+            className="border-b border-border-default/40 bg-background-surface/10 hover:bg-background-surface/20"
+          >
+            <TableCell className="w-14 ps-4">
+              <div className="w-5" />
+            </TableCell>
+            <TableCell className="text-[15px] py-3 text-text-secondary font-mono text-sm">
+              {payment.receiptNumber}
+            </TableCell>
+            <TableCell className="text-[15px] py-3 text-text-primary">
+              {formatDate(i18n.language, payment.paymentDate)}
+            </TableCell>
+            <TableCell className="text-[15px] py-3 text-text-primary font-medium">
+              {formatCurrency(payment.amount)}
+            </TableCell>
+            <TableCell className="text-[15px] py-3">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-secondary/50 text-secondary-foreground text-xs font-medium">
+                {getPaymentMethodLabel(payment.paymentMethod)}
+              </span>
+            </TableCell>
+            {props.onRefund && (
+              <TableCell className="text-[15px] py-3">
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    props.onRefund?.(payment.id);
+                  }}
+                  disabled={props.isRefunding}
+                  className="p-1.5 rounded-lg hover:bg-destructive/10 transition-colors text-text-secondary hover:text-destructive disabled:opacity-50 disabled:cursor-not-allowed"
+                  title={t('sales.table.paymentHistory.refundTooltip' as never)}
+                >
+                  <ArrowCounterClockwiseIcon 
+                    className={`size-4 ${isCurrentlyRefunding ? 'animate-spin' : ''}`} 
+                    weight="bold" 
+                  />
+                </button>
+              </TableCell>
+            )}
+            <TableCell className="text-[15px] py-3" colSpan={fillerColSpan} />
+          </TableRow>
+        );
+      })}
     </Fragment>
   );
 }

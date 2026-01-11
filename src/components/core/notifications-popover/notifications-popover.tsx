@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useMemo } from 'react';
 
 import { api } from '@/api';
 import { BellIcon, ChecksIcon } from '@phosphor-icons/react';
@@ -25,12 +25,9 @@ import { useNotificationsStore } from '@/stores/notifications';
 
 export function NotificationsPopover() {
   const { t } = useTranslation();
-  const notifications = useNotificationsStore((state) => state.notifications);
-  const setNotifications = useNotificationsStore(
-    (state) => state.setNotifications
+  const storeNotifications = useNotificationsStore(
+    (state) => state.notifications
   );
-  const setUnreadCount = useNotificationsStore((state) => state.setUnreadCount);
-  const unreadCount = useNotificationsStore((state) => state.unreadCount);
   const isOpen = useNotificationsStore((state) => state.isOpen);
   const toggle = useNotificationsStore((state) => state.toggle);
   const close = useNotificationsStore((state) => state.close);
@@ -46,16 +43,15 @@ export function NotificationsPopover() {
   const { data: unreadCountData } = api.notifications.useGetUnreadCount();
   const markAsReadMutation = api.notifications.useMarkAsRead();
   const markAllAsReadMutation = api.notifications.useMarkAllAsRead();
-  useEffect(() => {
-    if (notificationsData?.data) {
-      setNotifications(notificationsData.data);
-    }
-  }, [notificationsData, setNotifications]);
-  useEffect(() => {
-    if (unreadCountData?.count !== undefined) {
-      setUnreadCount(unreadCountData.count);
-    }
-  }, [unreadCountData, setUnreadCount]);
+  const notifications = useMemo(() => {
+    const rqNotifications = notificationsData?.data ?? [];
+    const rqIds = new Set(rqNotifications.map((n) => n.id));
+    const sseOnlyNotifications = storeNotifications.filter(
+      (n) => !rqIds.has(n.id)
+    );
+    return [...sseOnlyNotifications, ...rqNotifications];
+  }, [notificationsData?.data, storeNotifications]);
+  const unreadCount = unreadCountData?.count ?? 0;
   const handleMarkAsRead = (id: string) => {
     storeMarkAsRead(id);
     markAsReadMutation.mutate(id);

@@ -25,7 +25,6 @@ import { AnimatePresence, type HTMLMotionProps, motion } from 'framer-motion';
 import { Portal } from 'radix-ui';
 
 import { useDirection } from '@/hooks/common';
-import { useKeyboardShortcut } from '@/hooks/core/keyboard-shortcuts';
 import { useOpenDialogsStore } from '@/stores/open-dialogs';
 import { cn } from '@/utils/common';
 
@@ -99,18 +98,23 @@ export const DialogStack = ({
   });
   const dialogIdRef = useRef(`dialog-stack-${Math.random().toString(36).slice(2)}`);
 
+  // Close handler for the closeAll system
+  const closeDialog = useCallback(() => {
+    setIsOpen(false);
+  }, [setIsOpen]);
+
   // Track open state in the global store
   useEffect(() => {
     const { register, unregister } = useOpenDialogsStore.getState();
     if (isOpen) {
-      register(dialogIdRef.current);
+      register(dialogIdRef.current, closeDialog);
     } else {
       unregister(dialogIdRef.current);
     }
     return () => {
       unregister(dialogIdRef.current);
     };
-  }, [isOpen]);
+  }, [isOpen, closeDialog]);
 
   useEffect(() => {
     if (onOpenChange && isOpen !== undefined) {
@@ -124,21 +128,28 @@ export const DialogStack = ({
     }
   }, [isOpen]);
 
-  useKeyboardShortcut({
-    id: 'dialog-stack-escape',
-    key: 'Escape',
-    enabled: isOpen,
-    preventDefault: true,
-    stopPropagation: true,
-    handler: () => {
-      if (activeIndex > 0) {
-        onOverlayBack?.(activeIndex);
-        setActiveIndex((prev) => prev - 1);
-      } else {
-        setIsOpen(false);
+  // Direct Escape key handler (bypasses the global shortcut system for dialog-specific behavior)
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        if (activeIndex > 0) {
+          onOverlayBack?.(activeIndex);
+          setActiveIndex((prev) => prev - 1);
+        } else {
+          setIsOpen(false);
+        }
       }
-    }
-  });
+    };
+
+    document.addEventListener('keydown', handleEscape, { capture: true });
+    return () => {
+      document.removeEventListener('keydown', handleEscape, { capture: true });
+    };
+  }, [isOpen, activeIndex, onOverlayBack, setActiveIndex, setIsOpen]);
 
   return (
     <DialogStackContext.Provider

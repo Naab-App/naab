@@ -1,14 +1,18 @@
 import { useMemo, useState } from 'react';
 
+import { refetchNotifications } from '@/api/notifications';
 import { patients as patientsApi } from '@/api/patients';
 import {
   type AddPatientDialogFormSchema,
   createAddPatientFormSchema
 } from '@/schemas/pages/_app/patients/add-patient-dialog';
-import { handleApiError } from '@/utils/common/handle-api-error';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+
+import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
+import { handleApiError } from '@/utils/common/handle-api-error';
 
 export type UseAddPatientDialogHook = ReturnType<typeof useAddPatientDialog>;
 
@@ -34,7 +38,10 @@ function formatDateToISO(date: Date | null | undefined): string | undefined {
 
 export function useAddPatientDialog() {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const [isOpen, setIsOpen] = useState(false);
+  const patientLimit = useSubscriptionLimit('patients');
+  const isLimitReached = !patientLimit.allowed;
 
   const formSchema = useMemo(() => createAddPatientFormSchema(t), [t]);
 
@@ -52,6 +59,7 @@ export function useAddPatientDialog() {
 
   const createPatientMutation = patientsApi.useCreatePatient({
     onSuccess: () => {
+      refetchNotifications(queryClient);
       setIsOpen(false);
       setTimeout(() => form.reset(), 300);
     }
@@ -80,7 +88,9 @@ export function useAddPatientDialog() {
         lastName: names.lastName,
         ...(values.phone?.trim() ? { phone: values.phone.trim() } : {}),
         ...(values.gender ? { gender: values.gender } : {}),
-        ...(values.dateOfBirth ? { dateOfBirth: formatDateToISO(values.dateOfBirth) } : {})
+        ...(values.dateOfBirth
+          ? { dateOfBirth: formatDateToISO(values.dateOfBirth) }
+          : {})
       });
     } catch (error) {
       handleApiError(error);
@@ -93,8 +103,8 @@ export function useAddPatientDialog() {
     closeDialog,
     form,
     onSubmit,
-    isSubmitting: createPatientMutation.isPending
+    isSubmitting: createPatientMutation.isPending,
+    patientLimit,
+    isLimitReached
   };
 }
-
-

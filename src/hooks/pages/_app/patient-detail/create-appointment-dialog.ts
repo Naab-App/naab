@@ -7,24 +7,25 @@ import type {
   PatientAppointmentsResponse,
   PatientSummaryListResponse
 } from '@/api/patients/types';
-import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
 import { authClient } from '@/lib/auth-client';
 import {
   type CreateAppointmentDialogFormSchema,
   createAppointmentFormSchema
 } from '@/schemas/pages/_app/patient-detail/create-appointment-dialog';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useQueryClient } from '@tanstack/react-query';
+import { addMinutes, format } from 'date-fns';
+import { useForm, useWatch } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
+
+import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
 import {
   type CreateAppointmentDialogOpenOptions,
   type CreateAppointmentDialogPatient,
   useCreateAppointmentDialogStore
 } from '@/stores/create-appointment-dialog';
 import { handleApiError } from '@/utils/common/handle-api-error';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useQueryClient } from '@tanstack/react-query';
-import { addMinutes, format } from 'date-fns';
-import { useTranslation } from 'react-i18next';
-import { useForm, useWatch } from 'react-hook-form';
-import { toast } from 'sonner';
 
 const DEFAULT_DURATION_MINUTES = 30;
 
@@ -60,7 +61,9 @@ const getDefaultValues = (
     const editData = options.editData;
     const startDate = new Date(editData.startTime);
     const endDate = new Date(editData.endTime);
-    const durationMinutes = Math.round((endDate.getTime() - startDate.getTime()) / (1000 * 60));
+    const durationMinutes = Math.round(
+      (endDate.getTime() - startDate.getTime()) / (1000 * 60)
+    );
     return {
       patientId: editData.patientId,
       dentistId: editData.dentistId,
@@ -91,7 +94,7 @@ const getDefaultValues = (
 
   return {
     patientId: options?.patientId ?? defaultPatientId ?? '',
-    dentistId: defaultDentistId ?? '',
+    dentistId: options?.dentistId ?? defaultDentistId ?? '',
     branchId: defaultBranchId ?? '',
     title: '',
     notes: '',
@@ -157,7 +160,7 @@ export function useCreateAppointmentDialog(
   // Build dentist options from existing dentists
   const dentistOptions = useMemo(() => {
     const existingDentists = dentistsSummaryQuery.data?.data ?? [];
-    
+
     // Map dentists to options
     const options: Array<{
       id: string;
@@ -172,7 +175,7 @@ export function useCreateAppointmentDialog(
       image: dentist.user.image,
       hasDentistProfile: true
     }));
-    
+
     return options;
   }, [dentistsSummaryQuery.data?.data]);
 
@@ -205,9 +208,21 @@ export function useCreateAppointmentDialog(
   useEffect(() => {
     if (!isOpen) return;
     form.reset(
-      getDefaultValues(openOptions ?? undefined, defaultPatientId, currentUserDentist?.id, defaultBranchId)
+      getDefaultValues(
+        openOptions ?? undefined,
+        defaultPatientId,
+        currentUserDentist?.id,
+        defaultBranchId
+      )
     );
-  }, [form, isOpen, openOptions, defaultPatientId, currentUserDentist?.id, defaultBranchId]);
+  }, [
+    form,
+    isOpen,
+    openOptions,
+    defaultPatientId,
+    currentUserDentist?.id,
+    defaultBranchId
+  ]);
 
   const selectedPatientId = useWatch({
     control: form.control,
@@ -215,10 +230,7 @@ export function useCreateAppointmentDialog(
   });
 
   const openPatient = useMemo(() => {
-    if (
-      openOptions?.patient &&
-      openOptions.patient.id === selectedPatientId
-    ) {
+    if (openOptions?.patient && openOptions.patient.id === selectedPatientId) {
       return openOptions.patient;
     }
     if (
@@ -310,18 +322,19 @@ export function useCreateAppointmentDialog(
     onMutate: async (variables) => {
       const tempId = `temp-${Date.now()}`;
       const nowIso = new Date().toISOString();
-      const optimisticAppointment: PatientAppointmentsResponse['data'][number] = {
-        id: tempId,
-        patientId: variables.patientId,
-        dentistId: variables.dentistId,
-        organizationId: selectedPatient?.organizationId ?? '',
-        startTime: variables.startTime ?? nowIso,
-        endTime: variables.endTime ?? nowIso,
-        status: variables.status ?? 'scheduled',
-        notes: variables.notes ?? null,
-        createdAt: nowIso,
-        updatedAt: nowIso
-      };
+      const optimisticAppointment: PatientAppointmentsResponse['data'][number] =
+        {
+          id: tempId,
+          patientId: variables.patientId,
+          dentistId: variables.dentistId,
+          organizationId: selectedPatient?.organizationId ?? '',
+          startTime: variables.startTime ?? nowIso,
+          endTime: variables.endTime ?? nowIso,
+          status: variables.status ?? 'scheduled',
+          notes: variables.notes ?? null,
+          createdAt: nowIso,
+          updatedAt: nowIso
+        };
 
       const baseKey = patientsKeys.appointmentLists();
       await queryClient.cancelQueries({ queryKey: baseKey });
@@ -367,26 +380,53 @@ export function useCreateAppointmentDialog(
       }
 
       closeDialogState();
-      setTimeout(() => form.reset(
-        getDefaultValues(undefined, defaultPatientId, currentUserDentist?.id, defaultBranchId)
-      ), 300);
+      setTimeout(
+        () =>
+          form.reset(
+            getDefaultValues(
+              undefined,
+              defaultPatientId,
+              currentUserDentist?.id,
+              defaultBranchId
+            )
+          ),
+        300
+      );
     }
   });
 
   const updateAppointmentMutation = patientsApi.useUpdatePatientAppointment({
     onSuccess: () => {
       closeDialogState();
-      setTimeout(() => form.reset(
-        getDefaultValues(undefined, defaultPatientId, currentUserDentist?.id, defaultBranchId)
-      ), 300);
+      setTimeout(
+        () =>
+          form.reset(
+            getDefaultValues(
+              undefined,
+              defaultPatientId,
+              currentUserDentist?.id,
+              defaultBranchId
+            )
+          ),
+        300
+      );
     }
   });
 
   const closeDialog = () => {
     closeDialogState();
-    setTimeout(() => form.reset(
-      getDefaultValues(undefined, defaultPatientId, currentUserDentist?.id, defaultBranchId)
-    ), 300);
+    setTimeout(
+      () =>
+        form.reset(
+          getDefaultValues(
+            undefined,
+            defaultPatientId,
+            currentUserDentist?.id,
+            defaultBranchId
+          )
+        ),
+      300
+    );
   };
 
   const onSubmit = form.handleSubmit(async (values) => {

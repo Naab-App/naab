@@ -4,5 +4,5 @@ export const accountDeletionKeys = {
   status: ['account-deletion', 'status'] as const,
   initiate: ['account-deletion', 'initiate'] as const,
   cancel: ['account-deletion', 'cancel'] as const,
-  acceptOwnership: ['account-deletion', 'accept-ownership'] as const,
+  acceptOwnership: ['account-deletion', 'accept-ownership'] as const
 };

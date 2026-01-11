@@ -9,6 +9,8 @@
 @import './styles/fonts.css';
 
 @custom-variant dark (&:is(.dark *));
+@custom-variant starting (&[data-starting-style]);
+@custom-variant ending (&[data-ending-style]);
 
 :root {
   --destructive-foreground: var(--color-red-700);

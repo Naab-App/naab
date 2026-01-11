@@ -6,9 +6,17 @@ import type {
 } from '@/@types/common/data-table';
 import { clinics } from '@/api/clinics';
 import type { DentistListResponse } from '@/api/dentists';
-import { Briefcase, Clock, UserIcon } from '@phosphor-icons/react';
+import {
+  ArrowsClockwiseIcon,
+  CheckCircleIcon,
+  ClockIcon,
+  UserIcon,
+  XIcon
+} from '@phosphor-icons/react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
+import { formatDistanceToNow } from 'date-fns';
+import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
@@ -20,11 +28,12 @@ import {
 import { CopyableText } from '@/components/common';
 import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
 import { cn } from '@/utils/common';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
-export type DentistEmploymentType = 'full-time' | 'part-time';
+export type DentistStatus = 'active' | 'pending';
 
 const DEFAULT_TAB_FILTER = 'all';
 
@@ -42,15 +51,21 @@ type WorkingDayKey = (typeof WORKING_DAY_KEYS)[number];
 
 export interface Dentist {
   id: string;
-  userId: string;
+  odataId: string;
+  odataUserId: string | null;
   name: string;
   phone: string;
   email: string;
   specialization: string;
   rawSpecialization: string | null;
   workingDays: WorkingDayKey[];
-  employmentType: DentistEmploymentType;
+  status: DentistStatus;
   avatar?: string;
+  invitationId: string | null;
+  invitationEmail: string | null;
+  invitationExpiresAt: Date | null;
+  invitationCreatedAt: Date | null;
+  organizationId: string;
 }
 
 interface UseDentistsParams {
@@ -77,35 +92,32 @@ function getWorkingDays(seed: string): WorkingDayKey[] {
   });
 }
 
-function getEmploymentType(seed: string): DentistEmploymentType {
-  return hashString(seed) % 3 === 0 ? 'part-time' : 'full-time';
-}
-
 export function useDentists(params: UseDentistsParams) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { tab } = useSearch({ from: '/_app/dentists' });
   const tabFilter = tab ?? DEFAULT_TAB_FILTER;
   const [cancellingId, setCancellingId] = useState<string | null>(null);
   const [resendingId, setResendingId] = useState<string | null>(null);
+  const locale = i18n.language as 'ar' | 'en';
+  const dateLocale = locale === 'ar' ? ar : enUS;
 
   const addDentistDialog = useAddDentistDialog();
   const editDentistDialog = useEditDentistDialog();
-  const clinicInvitations = clinics.useListClinicInvitations();
   const cancelInvitation = clinics.useCancelClinicInvitation();
   const inviteMember = clinics.useInviteClinicMember();
   const dentistLimit = useSubscriptionLimit('dentists');
 
-  const employmentTypeMeta = {
-    'full-time': {
-      label: t('dentists.employment.fullTime'),
+  const statusMeta = {
+    active: {
+      label: t('dentists.status.active'),
       variant: 'success' as const,
-      icon: <Briefcase weight="bold" />
+      icon: <CheckCircleIcon weight="bold" />
     },
-    'part-time': {
-      label: t('dentists.employment.partTime'),
+    pending: {
+      label: t('dentists.status.pending'),
       variant: 'warning' as const,
-      icon: <Clock weight="bold" />
+      icon: <ClockIcon weight="bold" />
     }
   };
 
@@ -116,24 +128,82 @@ export function useDentists(params: UseDentistsParams) {
 
   const data: Dentist[] = [
     ...(params.dentistsData.data?.map((dentist) => {
-      const name = dentist.user?.name?.trim() || t('dentists.defaults.name');
+      const isActive = dentist.status === 'active';
+      const name = isActive
+        ? dentist.user?.name?.trim() || t('dentists.defaults.name')
+        : dentist.invitationEmail || t('dentists.defaults.name');
       const seed = dentist.id || name;
 
       return {
         id: dentist.id,
-        userId: dentist.userId,
+        odataId: dentist.id,
+        odataUserId: dentist.userId ?? null,
         name,
         phone: dentist.phone ?? '',
-        email: dentist.user?.email ?? '',
-        specialization:
-          dentist.specialization ?? t('dentists.defaults.specialization'),
+        email: isActive
+          ? dentist.user?.email ?? ''
+          : dentist.invitationEmail ?? '',
+        specialization: isActive
+          ? dentist.specialization ?? t('dentists.defaults.specialization')
+          : t('dentists.status.pending'),
         rawSpecialization: dentist.specialization ?? null,
-        workingDays: getWorkingDays(seed),
-        employmentType: getEmploymentType(seed),
-        avatar: dentist.user?.image ?? undefined
+        workingDays: isActive ? getWorkingDays(seed) : [],
+        status: dentist.status as DentistStatus,
+        avatar: dentist.user?.image ?? undefined,
+        invitationId: dentist.invitationId ?? null,
+        invitationEmail: dentist.invitationEmail ?? null,
+        invitationExpiresAt: dentist.invitationExpiresAt
+          ? new Date(dentist.invitationExpiresAt)
+          : null,
+        invitationCreatedAt: dentist.invitationCreatedAt
+          ? new Date(dentist.invitationCreatedAt)
+          : null,
+        organizationId: dentist.organizationId
       };
     }) ?? [])
   ];
+
+  const handleCancelInvitation = useCallback(
+    async (invitationId: string, e: React.MouseEvent) => {
+      e.stopPropagation();
+      setCancellingId(invitationId);
+      try {
+        await cancelInvitation.mutateAsync({ invitationId });
+        toast.success(t('toasts.invitationCancelled'));
+      } catch (error) {
+        handleApiError(error, {
+          endpoint: '/api/auth/organization/cancel-invitation'
+        });
+      } finally {
+        setCancellingId(null);
+      }
+    },
+    [cancelInvitation, t]
+  );
+
+  const handleResendInvitation = useCallback(
+    async (dentist: Dentist, e: React.MouseEvent) => {
+      e.stopPropagation();
+      if (!dentist.invitationEmail) return;
+      setResendingId(dentist.invitationEmail);
+      try {
+        await inviteMember.mutateAsync({
+          email: dentist.invitationEmail,
+          role: 'member',
+          organizationId: dentist.organizationId,
+          resend: true
+        });
+        toast.success(t('toasts.invitationSent'));
+      } catch (error) {
+        handleApiError(error, {
+          endpoint: '/api/auth/organization/invite-member'
+        });
+      } finally {
+        setResendingId(null);
+      }
+    },
+    [inviteMember, t]
+  );
 
   const columns: ColumnDef<Dentist>[] = [
     {
@@ -142,6 +212,7 @@ export function useDentists(params: UseDentistsParams) {
       meta: { align: 'left' },
       cell: (info) => {
         const dentist = info.row.original;
+        const isPending = dentist.status === 'pending';
         return (
           <div className="flex items-center gap-3">
             <UserAvatar
@@ -149,9 +220,25 @@ export function useDentists(params: UseDentistsParams) {
               imageUrl={dentist.avatar}
               size="md"
             />
-            <span className="font-medium text-text-primary">
-              {dentist.name}
-            </span>
+            <div className="flex flex-col">
+              <span
+                dir={isPending ? 'ltr' : undefined}
+                className={cn(
+                  'font-medium',
+                  isPending ? 'text-text-secondary' : 'text-text-primary'
+                )}
+              >
+                {dentist.name}
+              </span>
+              {isPending && dentist.invitationCreatedAt && (
+                <span className="text-xs text-text-tertiary">
+                  {formatDistanceToNow(dentist.invitationCreatedAt, {
+                    addSuffix: true,
+                    locale: dateLocale
+                  })}
+                </span>
+              )}
+            </div>
           </div>
         );
       }
@@ -193,6 +280,9 @@ export function useDentists(params: UseDentistsParams) {
       enableSorting: false,
       cell: (info) => {
         const dentist = info.row.original;
+        if (dentist.status === 'pending') {
+          return <span className="text-text-tertiary">-</span>;
+        }
         return (
           <div className="flex items-center justify-center gap-1.5">
             {weekDays.map((day) => {
@@ -221,17 +311,23 @@ export function useDentists(params: UseDentistsParams) {
       accessorKey: 'specialization',
       header: t('dentists.columns.specialization'),
       meta: { align: 'center' },
-      cell: (info) => (
-        <span className="text-text-primary">{info.getValue<string>()}</span>
-      )
+      cell: (info) => {
+        const dentist = info.row.original;
+        if (dentist.status === 'pending') {
+          return <span className="text-text-tertiary">-</span>;
+        }
+        return (
+          <span className="text-text-primary">{info.getValue<string>()}</span>
+        );
+      }
     },
     {
-      accessorKey: 'employmentType',
+      accessorKey: 'status',
       header: t('dentists.columns.status'),
       meta: { align: 'center' },
       cell: (info) => {
         const dentist = info.row.original;
-        const meta = employmentTypeMeta[dentist.employmentType];
+        const meta = statusMeta[dentist.status];
         return (
           <Badge
             variant={meta.variant}
@@ -242,129 +338,15 @@ export function useDentists(params: UseDentistsParams) {
           </Badge>
         );
       }
-    }
-  ];
-
-  const tabs: DataTableTabsConfig<Dentist> = {
-    field: 'employmentType',
-    tabs: [
-      { label: t('dentists.tabs.fullTime'), value: 'full-time' },
-      { label: t('dentists.tabs.partTime'), value: 'part-time' }
-    ]
-  };
-
-  const action: DataTableAction = {
-    label: t('dentists.action.addDentist'),
-    onClick: addDentistDialog.openDialog,
-    disabled: !dentistLimit.allowed,
-    disabledReason: dentistLimit.message ?? undefined
-  };
-
-  const labels = {
-    allTabLabel: t('dentists.tabs.all'),
-    entriesLabel: t('dentists.labels.entries'),
-    entriesIcon: UserIcon,
-    previousLabel: t('dentists.labels.previous'),
-    nextLabel: t('dentists.labels.next'),
-    emptyTitle: t('dentists.labels.emptyMessage'),
-    emptyDescription: t('dentists.labels.emptyDescription'),
-    emptyIcon: UserIcon
-  };
-
-  useEffect(() => {
-    if (tab) {
-      return;
-    }
-    navigate({
-      to: '/dentists',
-      search: (prev) => ({ ...prev, tab: DEFAULT_TAB_FILTER }),
-      replace: true
-    });
-  }, [navigate, tab]);
-
-  const handleTabFilterChange = (value: 'all' | 'full-time' | 'part-time') => {
-    navigate({ to: '/dentists', search: (prev) => ({ ...prev, tab: value }) });
-  };
-
-  const handleCancelInvitation = useCallback(
-    async (invitationId: string) => {
-      setCancellingId(invitationId);
-      try {
-        await cancelInvitation.mutateAsync({ invitationId });
-        toast.success(t('toasts.invitationCancelled'));
-        await clinicInvitations.refetch();
-      } catch (error) {
-        handleApiError(error);
-      } finally {
-        setCancellingId(null);
-      }
     },
-    [cancelInvitation, t, clinicInvitations]
-  );
-
-  const handleResendInvitation = useCallback(
-    async (invitation: {
-      email: string;
-      role: string;
-      organizationId: string;
-    }) => {
-      setResendingId(invitation.email);
-      try {
-        await inviteMember.mutateAsync({
-          email: invitation.email,
-          role: invitation.role,
-          organizationId: invitation.organizationId,
-          resend: true
-        });
-        toast.success(t('toasts.invitationSent'));
-        await clinicInvitations.refetch();
-      } catch (error) {
-        handleApiError(error);
-      } finally {
-        setResendingId(null);
-      }
-    },
-    [inviteMember, t, clinicInvitations]
-  );
-
-  const pendingInvitations =
-    clinicInvitations.data?.filter(
-      (inv: { status: string }) => inv.status === 'pending'
-    ) ?? [];
-
-  const handleRowClick = useCallback(
-    (dentist: Dentist) => {
-      if (!editDentistDialog.isOwner) {
-        return;
-      }
-      const editData: EditDentistData = {
-        dentistId: dentist.id,
-        userId: dentist.userId,
-        name: dentist.name,
-        email: dentist.email,
-        specialization: dentist.rawSpecialization
-      };
-      editDentistDialog.openDialog(editData);
-    },
-    [editDentistDialog]
-  );
-
-  return {
-    columns,
-    data,
-    tabs,
-    action,
-    labels,
-    addDentistDialog,
-    editDentistDialog,
-    tabFilter,
-    handleTabFilterChange,
-    handleRowClick,
-    pendingInvitations,
-    isLoadingInvitations: clinicInvitations.isLoading,
-    handleCancelInvitation,
-    handleResendInvitation,
-    cancellingId,
-    resendingId
-  };
-}
+    {
+      id: 'actions',
+      header: '',
+      meta: { align: 'center' },
+      cell: (info) => {
+        const dentist = info.row.original;
+        if (dentist.status !== 'pending' || !dentist.invitationId) {
+          return null;
+        }
+        const isDisabled =
+          cancellingId

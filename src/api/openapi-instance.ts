@@ -10,11 +10,26 @@ interface HttpError extends Error {
   };
   status: number;
   code?: string;
+  endpoint?: string;
 }
 
 const commonHeaders = {
   'Content-Type': 'application/json'
 };
+
+function extractEndpoint(input: RequestInfo): string {
+  const url = typeof input === 'string' ? input : input.url;
+  try {
+    const urlObj = new URL(url);
+    return urlObj.pathname;
+  } catch {
+    if (url.startsWith('/')) {
+      return url.split('?')[0];
+    }
+    const pathMatch = url.match(/\/api\/[^?]*/);
+    return pathMatch ? pathMatch[0] : url;
+  }
+}
 
 const customFetch = async (input: RequestInfo, init?: RequestInit) => {
   const requestInit: RequestInit = {
@@ -31,14 +46,11 @@ const customFetch = async (input: RequestInfo, init?: RequestInit) => {
 
     try {
       const errorData = JSON.parse(text);
-      // Backend returns errors as: { success: false, error: { message, code, status, details } }
       if (errorData?.error?.message) {
         errorMessage = errorData.error.message;
       } else if (errorData?.message) {
         errorMessage = errorData.message;
       }
-      // Get the specific error code from details (e.g., SUBSCRIPTION_LIMIT_REACHED)
-      // or fall back to the general error code (e.g., FORBIDDEN)
       if (errorData?.error?.details?.code) {
         errorCode = errorData.error.details.code;
       } else if (errorData?.error?.code) {
@@ -59,6 +71,7 @@ const customFetch = async (input: RequestInfo, init?: RequestInit) => {
       data: errorMessage
     };
     error.status = res.status;
+    error.endpoint = extractEndpoint(input);
     if (errorCode) {
       error.code = errorCode;
     }

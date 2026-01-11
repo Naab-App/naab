@@ -32,6 +32,7 @@ export function useKeyboardShortcut(shortcut: KeyboardShortcut) {
     shortcut.stopPropagation,
     shortcut.allowRepeat,
     shortcut.enabled,
+    shortcut.global,
     shortcut.handler
   ]);
 }

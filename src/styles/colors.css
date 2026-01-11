@@ -55,6 +55,13 @@
   --purple-hover: #7c3aed;
   --purple-bg: #f3e8ff;
   --purple-foreground: #ffffff;
+
+  /* Charts */
+  --chart-1: #2e6acd;
+  --chart-2: #5b8dd8;
+  --chart-3: #88b0e3;
+  --chart-4: #b5d3ee;
+  --chart-5: #d5e1f5;
 }
 
 .dark {
@@ -110,4 +117,11 @@
   --purple-hover: #9333ea;
   --purple-bg: #2e1065;
   --purple-foreground: #ffffff;
+
+  /* Charts */
+  --chart-1: #9bb5ff;
+  --chart-2: #7a9be8;
+  --chart-3: #5981d1;
+  --chart-4: #3867ba;
+  --chart-5: #2e5a9e;
 }

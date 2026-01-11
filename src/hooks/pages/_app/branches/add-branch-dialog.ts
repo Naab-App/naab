@@ -12,6 +12,8 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
+import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
+
 export type BranchToEdit = BranchListResponse['data'][number];
 
 export type UseAddBranchDialogHook = ReturnType<typeof useAddBranchDialog>;
@@ -21,6 +23,8 @@ export function useAddBranchDialog() {
   const [isOpen, setIsOpen] = useState(false);
   const [editingBranch, setEditingBranch] = useState<BranchToEdit | null>(null);
   const isEditMode = !!editingBranch;
+  const branchLimit = useSubscriptionLimit('branches');
+  const isLimitReached = !isEditMode && !branchLimit.allowed;
 
   const formSchema = useMemo(() => createAddBranchFormSchema(t), [t]);
 
@@ -121,6 +125,8 @@ export function useAddBranchDialog() {
     closeDialog,
     form,
     onSubmit,
-    isSubmitting: createBranchMutation.isPending || updateBranchMutation.isPending
+    isSubmitting: createBranchMutation.isPending || updateBranchMutation.isPending,
+    branchLimit,
+    isLimitReached
   };
 }

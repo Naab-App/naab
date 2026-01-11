@@ -62,6 +62,7 @@ export function KeyboardShortcutsDialog() {
     key: '.',
     ctrl: true,
     preventDefault: true,
+    global: true,
     handler: () => useKeyboardShortcutsDialogStore.getState().toggle()
   });
 
@@ -70,7 +71,8 @@ export function KeyboardShortcutsDialog() {
     key: 'o',
     ctrl: true,
     preventDefault: true,
-    handler: () => useSwitchClinicModalStore.getState().open()
+    global: true,
+    handler: () => useSwitchClinicModalStore.getState().toggle()
   });
 
   useKeyboardShortcut({
@@ -78,6 +80,7 @@ export function KeyboardShortcutsDialog() {
     key: 'm',
     ctrl: true,
     preventDefault: true,
+    global: true,
     handler: () => {
       const currentTheme = useGlobalStore.getState().theme;
       if (currentTheme === 'light') {

@@ -3,7 +3,7 @@ import { useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
-import { Kbd } from '@/components/ui/kbd';
+import { Kbd, KbdGroup } from '@/components/ui/kbd';
 import {
   Tooltip,
   TooltipContent,
@@ -55,7 +55,10 @@ export function KeyboardShortcutsButton() {
         <TooltipContent side="top" sideOffset={8}>
           <span className="flex items-center gap-1.5">
             {t('keyboardShortcuts.button.tooltip')}
-            <Kbd>Ctrl + .</Kbd>
+            <KbdGroup>
+              <Kbd>Ctrl</Kbd>
+              <Kbd>.</Kbd>
+            </KbdGroup>
           </span>
         </TooltipContent>
       </Tooltip>

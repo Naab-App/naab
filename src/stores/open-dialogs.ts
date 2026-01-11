@@ -1,26 +1,38 @@
 import { create } from 'zustand';
 
+interface DialogEntry {
+  closeCallback: () => void;
+}
+
 interface OpenDialogsState {
-  openDialogIds: Set<string>;
-  register: (id: string) => void;
+  dialogs: Map<string, DialogEntry>;
+  register: (id: string, closeCallback: () => void) => void;
   unregister: (id: string) => void;
   hasOpenDialogs: () => boolean;
+  closeAll: () => void;
 }
 
 export const useOpenDialogsStore = create<OpenDialogsState>()((set, get) => ({
-  openDialogIds: new Set(),
-  register: (id: string) =>
+  dialogs: new Map(),
+  register: (id: string, closeCallback: () => void) =>
     set((state) => {
-      const next = new Set(state.openDialogIds);
-      next.add(id);
-      return { openDialogIds: next };
+      const next = new Map(state.dialogs);
+      next.set(id, { closeCallback });
+      return { dialogs: next };
     }),
   unregister: (id: string) =>
     set((state) => {
-      if (!state.openDialogIds.has(id)) return state;
-      const next = new Set(state.openDialogIds);
+      if (!state.dialogs.has(id)) return state;
+      const next = new Map(state.dialogs);
       next.delete(id);
-      return { openDialogIds: next };
+      return { dialogs: next };
     }),
-  hasOpenDialogs: () => get().openDialogIds.size > 0
+  hasOpenDialogs: () => get().dialogs.size > 0,
+  closeAll: () => {
+    const { dialogs } = get();
+    // Call all close callbacks
+    for (const entry of dialogs.values()) {
+      entry.closeCallback();
+    }
+  }
 }));

@@ -85,7 +85,7 @@ export function useCreateClinic() {
           router.navigate({ to: '/dashboard', replace: true });
         },
         onError: (error) => {
-          handleApiError(error);
+          handleApiError(error, { endpoint: '/api/auth/organization/create' });
         }
       }
     );

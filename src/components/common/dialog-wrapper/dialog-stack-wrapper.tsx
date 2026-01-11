@@ -6,6 +6,7 @@ import {
   type IconWeight
 } from '@phosphor-icons/react';
 
+import { LimitedButton } from '../limited-button';
 import { LoadingSpinner } from '../loading-spinner';
 import { useDialogSubmit } from '@/hooks/common/use-dialog-submit';
 import {
@@ -34,6 +35,7 @@ interface DialogStackWrapperProps {
   nextLabel?: string;
   onNext?: () => void;
   nextDisabled?: boolean;
+  nextDisabledReason?: string | null;
   nextAsStackNext?: boolean;
   nextAsStackPrevious?: boolean;
   backAsStackPrevious?: boolean;
@@ -135,15 +137,16 @@ export function DialogStackWrapper(props: DialogStackWrapperProps) {
               {nextLabel}
             </DialogStackNext>
           ) : (
-            <Button
+            <LimitedButton
               type="button"
               variant="primary"
               className="min-w-18 flex-1"
               disabled={nextDisabled || isLoading}
+              disabledReason={props.nextDisabledReason}
               onClick={props.onNext}
             >
               {nextLabel}
-            </Button>
+            </LimitedButton>
           )}
         </DialogStackFooter>
       ) : null}

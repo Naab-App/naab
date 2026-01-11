@@ -31,9 +31,22 @@ import { downloadInvoice } from '@/utils/pages/sales';
 
 export type { InvoiceStatus, InvoicePayment };
 
-export type InvoiceTabFilter = 'all' | 'draft' | 'pending' | 'partial' | 'paid' | 'overdue' | 'cancelled';
+export type InvoiceTabFilter =
+  | 'all'
+  | 'draft'
+  | 'pending'
+  | 'partial'
+  | 'paid'
+  | 'overdue'
+  | 'cancelled';
 
-type BadgeVariant = 'default' | 'secondary' | 'destructive' | 'outline' | 'success' | 'warning';
+type BadgeVariant =
+  | 'default'
+  | 'secondary'
+  | 'destructive'
+  | 'outline'
+  | 'success'
+  | 'warning';
 
 // Payment types for PaymentHistoryRow
 export type PaymentMethodType = string;
@@ -57,7 +70,8 @@ function getPatientFullName(patient: InvoiceListItem['patient']): string {
 function isNewInvoice(createdAt: string): boolean {
   const createdDate = new Date(createdAt);
   const now = new Date();
-  const diffInHours = (now.getTime() - createdDate.getTime()) / (1000 * 60 * 60);
+  const diffInHours =
+    (now.getTime() - createdDate.getTime()) / (1000 * 60 * 60);
   return diffInHours < 24;
 }
 
@@ -89,7 +103,9 @@ export function useSalesTable(options?: UseSalesTableOptions) {
 
   const statusFilter = tabFilter === 'all' ? undefined : tabFilter;
   const invoicesQuery = api.invoices.useGetInvoices(
-    statusFilter ? { status: statusFilter, include: 'payments' } : { include: 'payments' }
+    statusFilter
+      ? { status: statusFilter, include: 'payments,appointments' }
+      : { include: 'payments,appointments' }
   );
 
   const toggleRowExpansion = (rowId: string) => {
@@ -197,7 +213,10 @@ export function useSalesTable(options?: UseSalesTableOptions) {
           InvoiceStatus,
           { variant: BadgeVariant; icon: JSX.Element }
         > = {
-          draft: { variant: 'outline', icon: <PencilSimpleIcon weight="bold" /> },
+          draft: {
+            variant: 'outline',
+            icon: <PencilSimpleIcon weight="bold" />
+          },
           pending: { variant: 'warning', icon: <ClockIcon weight="bold" /> },
           partial: { variant: 'default', icon: <PercentIcon weight="bold" /> },
           paid: { variant: 'success', icon: <CheckCircleIcon weight="bold" /> },
@@ -205,7 +224,10 @@ export function useSalesTable(options?: UseSalesTableOptions) {
             variant: 'destructive',
             icon: <WarningCircleIcon weight="bold" />
           },
-          cancelled: { variant: 'secondary', icon: <ProhibitIcon weight="bold" /> }
+          cancelled: {
+            variant: 'secondary',
+            icon: <ProhibitIcon weight="bold" />
+          }
         };
         const meta = statusMeta[status];
         return (
@@ -224,6 +246,21 @@ export function useSalesTable(options?: UseSalesTableOptions) {
         const expanded = isRowExpanded(invoice.id);
         return (
           <div className="flex items-center justify-end gap-1">
+            {options?.onCancelInvoice &&
+              invoice.status !== 'cancelled' &&
+              invoice.status !== 'paid' &&
+              invoice.status !== 'partial' && (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    options.onCancelInvoice?.(invoice);
+                  }}
+                  className="p-2 rounded-lg hover:bg-destructive/10 transition-colors text-text-secondary hover:text-destructive"
+                  title={t('sales.table.actions.cancel' as never)}
+                >
+                  <ProhibitIcon className="size-5" weight="bold" />
+                </button>
+              )}
             <button
               onClick={(e) => {
                 e.stopPropagation();
@@ -234,18 +271,6 @@ export function useSalesTable(options?: UseSalesTableOptions) {
             >
               <DownloadSimpleIcon className="size-5" weight="bold" />
             </button>
-            {options?.onCancelInvoice && invoice.status !== 'cancelled' && invoice.status !== 'paid' && (
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  options.onCancelInvoice?.(invoice);
-                }}
-                className="p-2 rounded-lg hover:bg-destructive/10 transition-colors text-text-secondary hover:text-destructive"
-                title={t('sales.table.actions.cancel' as never)}
-              >
-                <ProhibitIcon className="size-5" weight="bold" />
-              </button>
-            )}
             <button
               onClick={(e) => {
                 e.stopPropagation();

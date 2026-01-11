@@ -1,9 +1,21 @@
+import { getDefaultErrorKey, getEndpointErrorKey } from '@/config/api-errors';
 import { i18n } from '@/integrations/i18n';
 import { toast } from 'sonner';
 
 interface ApiError {
   code?: string;
   message?: string;
+}
+
+interface HttpError extends Error {
+  response?: {
+    status: number;
+    statusText: string;
+    data: string;
+  };
+  status?: number;
+  code?: string;
+  endpoint?: string;
 }
 
 const ERROR_CODE_TO_TRANSLATION_KEY: Record<string, string> = {
@@ -30,34 +42,53 @@ const ERROR_CODE_TO_TRANSLATION_KEY: Record<string, string> = {
   SUBSCRIPTION_INACTIVE: 'errors.subscriptionInactive'
 };
 
-export function handleApiError(error: unknown, fallbackMessage?: string): void {
+export interface HandleApiErrorOptions {
+  endpoint?: string;
+  fallbackMessage?: string;
+  silent?: boolean;
+}
+
+function extractErrorInfo(error: unknown): {
+  code?: string;
+  message?: string;
+  status?: number;
+  endpoint?: string;
+} {
   let errorCode: string | undefined;
   let errorMessage: string | undefined;
+  let status: number | undefined;
+  let endpoint: string | undefined;
 
   if (error && typeof error === 'object') {
-    const apiError = error as ApiError & {
-      response?: { data?: unknown };
+    const httpError = error as HttpError & {
+      response?: { data?: unknown; status?: number };
       error?: { code?: string; message?: string };
       message?: string;
     };
 
-    if (apiError.response?.data && typeof apiError.response.data === 'object') {
-      const data = apiError.response.data as ApiError;
+    status = httpError.status ?? httpError.response?.status;
+    endpoint = httpError.endpoint;
+
+    if (
+      httpError.response?.data &&
+      typeof httpError.response.data === 'object'
+    ) {
+      const data = httpError.response.data as ApiError;
       errorCode = data.code;
       errorMessage = data.message;
     }
 
-    if (!errorCode && apiError.error) {
-      errorCode = apiError.error.code;
-      errorMessage = apiError.error.message;
+    if (!errorCode && httpError.error) {
+      errorCode = httpError.error.code;
+      errorMessage = httpError.error.message;
     }
 
-    if (!errorCode && apiError.code) {
-      errorCode = apiError.code;
+    if (!errorCode && httpError.code) {
+      errorCode = httpError.code;
     }
 
-    if (!errorMessage && apiError.message) {
-      errorMessage = apiError.message;
+    if (!errorMessage && httpError.message) {
+      errorMessage = httpError.message;
     }
 
     if (!errorCode && errorMessage) {
@@ -75,18 +106,74 @@ export function handleApiError(error: unknown, fallbackMessage?: string): void {
     }
   }
 
-  let translatedMessage: string;
+  return { code: errorCode, message: errorMessage, status, endpoint };
+}
 
-  if (errorCode && ERROR_CODE_TO_TRANSLATION_KEY[errorCode]) {
-    const translationKey = ERROR_CODE_TO_TRANSLATION_KEY[
-      errorCode
-    ] as 'errors.default';
-    translatedMessage = i18n.t(translationKey);
-  } else if (errorMessage) {
-    translatedMessage = errorMessage;
-  } else {
-    translatedMessage = fallbackMessage || i18n.t('errors.default');
+function getTranslatedMessage(
+  errorInfo: {
+    code?: string;
+    message?: string;
+    status?: number;
+    endpoint?: string;
+  },
+  options?: HandleApiErrorOptions
+): string {
+  const { code, message, status, endpoint: errorEndpoint } = errorInfo;
+  const endpoint = options?.endpoint ?? errorEndpoint;
+
+  if (endpoint && status) {
+    const endpointErrorKey = getEndpointErrorKey(endpoint, status);
+    if (endpointErrorKey) {
+      const translated = i18n.t(endpointErrorKey);
+      if (translated !== endpointErrorKey) {
+        return translated;
+      }
+    }
   }
 
-  toast.error(translatedMessage);
+  if (code && ERROR_CODE_TO_TRANSLATION_KEY[code]) {
+    const translationKey = ERROR_CODE_TO_TRANSLATION_KEY[code];
+    return i18n.t(translationKey);
+  }
+
+  if (status) {
+    const defaultKey = getDefaultErrorKey(status);
+    if (defaultKey) {
+      const translated = i18n.t(defaultKey);
+      if (translated !== defaultKey) {
+        return translated;
+      }
+    }
+  }
+
+  if (message) {
+    return message;
+  }
+
+  return options?.fallbackMessage ?? i18n.t('errors.default');
+}
+
+export function handleApiError(
+  error: unknown,
+  optionsOrFallback?: HandleApiErrorOptions | string
+): void {
+  const options: HandleApiErrorOptions | undefined =
+    typeof optionsOrFallback === 'string'
+      ? { fallbackMessage: optionsOrFallback }
+      : optionsOrFallback;
+
+  const errorInfo = extractErrorInfo(error);
+  const translatedMessage = getTranslatedMessage(errorInfo, options);
+
+  if (!options?.silent) {
+    toast.error(translatedMessage);
+  }
+}
+
+export function getApiErrorMessage(
+  error: unknown,
+  options?: HandleApiErrorOptions
+): string {
+  const errorInfo = extractErrorInfo(error);
+  return getTranslatedMessage(errorInfo, options);
 }

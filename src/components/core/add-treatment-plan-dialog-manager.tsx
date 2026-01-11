@@ -1,18 +1,16 @@
 import { useMemo } from 'react';
 
+import { dentistsListQueryOptions } from '@/api/dentists';
+import { patients as patientsApi } from '@/api/patients';
 import { useQuery } from '@tanstack/react-query';
 import { useRouterState } from '@tanstack/react-router';
 
-import { dentistsListQueryOptions } from '@/api/dentists';
-import { patients as patientsApi } from '@/api/patients';
 import { AddTreatmentPlanDialog } from '@/components/pages/_app/patient-detail/treatment-plans/add-treatment-plan-dialog';
 import { useToast } from '@/hooks/common/use-toast';
 import { useKeyboardShortcut } from '@/hooks/core/keyboard-shortcuts';
 import { useAddTreatmentPlanDialog } from '@/hooks/pages/_app/patient-detail/add-treatment-plan-dialog';
 import type { AddTreatmentPlanDialogPatient } from '@/stores/add-treatment-plan-dialog';
 import { useAddTreatmentPlanDialogStore } from '@/stores/add-treatment-plan-dialog';
-import { useCommandPaletteStore } from '@/stores/command-palette';
-import { useOpenDialogsStore } from '@/stores/open-dialogs';
 
 export function AddTreatmentPlanDialogManager() {
   const pathname = useRouterState({
@@ -57,22 +55,22 @@ export function AddTreatmentPlanDialogManager() {
     key: 'i',
     ctrl: true,
     preventDefault: true,
+    global: true,
     handler: () => {
-      const isCommandPaletteOpen = useCommandPaletteStore.getState().isOpen;
-      if (isCommandPaletteOpen) {
+      const store = useAddTreatmentPlanDialogStore.getState();
+      // If dialog is already open, close it (toggle behavior)
+      if (store.isOpen) {
+        store.close();
         return;
       }
-      const hasOpenDialogs = useOpenDialogsStore.getState().hasOpenDialogs();
-      if (hasOpenDialogs) {
-        return;
-      }
+      // Check if there are doctors before opening the dialog
       const hasDoctors =
         dentistsQuery.data?.data && dentistsQuery.data.data.length > 0;
       if (!hasDoctors) {
         toast.error('noDoctorsWarning');
         return;
       }
-      useAddTreatmentPlanDialogStore.getState().open({
+      store.open({
         patientId: routePatientId,
         patient: defaultPatient ?? undefined,
         isFromKeyboardShortcut: true

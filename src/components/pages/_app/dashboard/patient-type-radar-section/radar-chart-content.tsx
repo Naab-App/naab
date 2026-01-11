@@ -1,12 +1,6 @@
 import { useMemo } from 'react';
 
-import {
-  PolarAngleAxis,
-  PolarGrid,
-  PolarRadiusAxis,
-  Radar,
-  RadarChart
-} from 'recharts';
+import { Pie, PieChart } from 'recharts';
 
 import {
   type ChartConfig,
@@ -15,6 +9,14 @@ import {
   ChartTooltipContent
 } from '@/components/ui/chart';
 
+const CHART_COLORS = [
+  'var(--chart-1)',
+  'var(--chart-2)',
+  'var(--chart-3)',
+  'var(--chart-4)',
+  'var(--chart-5)'
+];
+
 interface RadarChartContentProps {
   data: Array<{ title: string; count: number; fullMark: number }>;
   appointmentsLabel: string;
@@ -22,64 +24,46 @@ interface RadarChartContentProps {
 
 export default function RadarChartContent(props: RadarChartContentProps) {
   const chartData = useMemo(() => {
-    return props.data.map((item) => ({
+    return props.data.map((item, index) => ({
       treatment: item.title,
       count: item.count,
-      fullMark: item.fullMark
+      fill: `var(--color-treatment-${index})`
     }));
   }, [props.data]);
 
   const chartConfig = useMemo<ChartConfig>(() => {
-    return {
+    const config: ChartConfig = {
       count: {
-        label: props.appointmentsLabel,
-        color: 'var(--chart-1)'
+        label: props.appointmentsLabel
       }
     };
-  }, [props.appointmentsLabel]);
 
-  const maxValue = useMemo(() => {
-    return props.data[0]?.fullMark ?? 100;
-  }, [props.data]);
+    props.data.forEach((item, index) => {
+      config[`treatment-${index}`] = {
+        label: item.title,
+        color: CHART_COLORS[index % CHART_COLORS.length]
+      };
+    });
+
+    return config;
+  }, [props.data, props.appointmentsLabel]);
 
   return (
-    <ChartContainer config={chartConfig} className="mx-auto aspect-square h-full max-h-80">
-      <RadarChart data={chartData}>
-        <PolarGrid className="fill-primary/10 stroke-border" />
-        <PolarAngleAxis
-          dataKey="treatment"
-          tick={{ fill: 'var(--text-secondary)', fontSize: 11 }}
-          tickLine={false}
-        />
-        <PolarRadiusAxis
-          angle={90}
-          domain={[0, maxValue]}
-          tick={false}
-          axisLine={false}
-        />
+    <ChartContainer config={chartConfig} className="h-full w-full">
+      <PieChart>
         <ChartTooltip
           cursor={false}
-          content={<ChartTooltipContent nameKey="treatment" />}
+          content={<ChartTooltipContent hideLabel />}
         />
-        <Radar
+        <Pie
+          data={chartData}
           dataKey="count"
-          fill="var(--chart-1)"
-          fillOpacity={0.5}
-          stroke="var(--chart-1)"
-          strokeWidth={2}
-          dot={{
-            r: 4,
-            fill: 'var(--chart-1)',
-            fillOpacity: 1
-          }}
-          activeDot={{
-            r: 6,
-            fill: 'var(--chart-1)',
-            fillOpacity: 1
-          }}
+          nameKey="treatment"
+          innerRadius="50%"
+          outerRadius="80%"
           isAnimationActive={false}
         />
-      </RadarChart>
+      </PieChart>
     </ChartContainer>
   );
 }

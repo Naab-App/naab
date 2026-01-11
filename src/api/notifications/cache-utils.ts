@@ -144,6 +144,10 @@ export function onSettledNotification(queryClient: QueryClient): void {
   queryClient.invalidateQueries({ queryKey: notificationsKeys.all });
 }
 
+export function refetchNotifications(queryClient: QueryClient): void {
+  queryClient.invalidateQueries({ queryKey: notificationsKeys.all });
+}
+
 export function addNotificationToCache(
   queryClient: QueryClient,
   notification: NotificationResponse

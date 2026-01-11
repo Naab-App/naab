@@ -4,7 +4,6 @@ import { GearIcon, WifiSlashIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 
-import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { Button } from '@/components/ui/button';
 import { useHealthCheckStore } from '@/stores/health-check';
 
@@ -46,25 +45,23 @@ async function checkHealth(): Promise<boolean> {
 export function HealthCheckOverlay() {
   const { t } = useTranslation();
   const isBackendDown = useHealthCheckStore((state) => state.isBackendDown);
-  const isChecking = useHealthCheckStore((state) => state.isChecking);
   const isInitialCheckComplete = useHealthCheckStore(
     (state) => state.isInitialCheckComplete
   );
+  const isUserRetrying = useHealthCheckStore((state) => state.isUserRetrying);
   const setBackendDown = useHealthCheckStore((state) => state.setBackendDown);
-  const setChecking = useHealthCheckStore((state) => state.setChecking);
   const setLastCheckTime = useHealthCheckStore(
     (state) => state.setLastCheckTime
   );
   const setInitialCheckComplete = useHealthCheckStore(
     (state) => state.setInitialCheckComplete
   );
+  const setUserRetrying = useHealthCheckStore((state) => state.setUserRetrying);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const performHealthCheck = useCallback(
     async (isInitialCheck = false) => {
-      setChecking(true);
       const isHealthy = await checkHealth();
-      setChecking(false);
       setLastCheckTime(Date.now());
 
       if (isHealthy) {
@@ -79,12 +76,14 @@ export function HealthCheckOverlay() {
 
       return isHealthy;
     },
-    [setBackendDown, setChecking, setLastCheckTime, setInitialCheckComplete]
+    [setBackendDown, setLastCheckTime, setInitialCheckComplete]
   );
 
   const handleRetry = useCallback(async () => {
+    setUserRetrying(true);
     await performHealthCheck();
-  }, [performHealthCheck]);
+    setUserRetrying(false);
+  }, [performHealthCheck, setUserRetrying]);
 
   // Initial health check and periodic checks
   useEffect(() => {
@@ -129,17 +128,16 @@ export function HealthCheckOverlay() {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-100 flex items-center justify-center bg-background-base/80 backdrop-blur-sm"
+          className="fixed inset-0 z-100 flex items-center justify-center bg-background-base"
         >
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
             transition={{ duration: 0.2, delay: 0.1 }}
-            className="relative max-w-md w-full mx-4 rounded-xl border border-border-default bg-background-base shadow-xl overflow-hidden"
+            className="max-w-md w-full mx-4"
           >
-            <div className="absolute inset-0 bg-linear-to-br from-primary/5 via-transparent to-transparent" />
-            <div className="relative flex flex-col items-center px-8 py-10 text-center">
+            <div className="flex flex-col items-center px-8 py-10 text-center">
               <div className="relative mb-6">
                 <div className="flex size-20 items-center justify-center rounded-full bg-linear-to-br from-primary/20 to-primary/5 ring-4 ring-primary/10">
                   <WifiSlashIcon
@@ -164,25 +162,13 @@ export function HealthCheckOverlay() {
                 <Button
                   variant="primary"
                   size="lg"
-                  className="w-full gap-2"
+                  className="w-full"
                   onClick={handleRetry}
-                  disabled={isChecking}
+                  loading={isUserRetrying}
                 >
-                  {isChecking ? (
-                    <>
-                      <LoadingSpinner size="sm" color="white" removePadding />
-                      {t('common.backendDown.reconnecting')}
-                    </>
-                  ) : (
-                    t('common.backendDown.tryAgain')
-                  )}
+                  {t('common.backendDown.tryAgain')}
                 </Button>
               </div>
-              {isChecking && (
-                <p className="mt-4 animate-pulse text-xs text-text-tertiary">
-                  {t('common.backendDown.reconnecting')}
-                </p>
-              )}
             </div>
           </motion.div>
         </motion.div>

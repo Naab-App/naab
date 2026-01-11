@@ -1,7 +1,12 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef } from 'react';
 
-import { addNotificationToCache, type NotificationResponse } from '@/api/notifications';
+import {
+  type NotificationResponse,
+  addNotificationToCache,
+  refetchNotifications
+} from '@/api/notifications';
+import { useQueryClient } from '@tanstack/react-query';
+
 import { useNotificationsStore } from '@/stores/notifications';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
@@ -10,12 +15,16 @@ const RECONNECT_DELAY = 5000;
 
 export function useNotificationsStream() {
   const queryClient = useQueryClient();
-  const addNotification = useNotificationsStore((state) => state.addNotification);
+  const addNotification = useNotificationsStore(
+    (state) => state.addNotification
+  );
   const setConnectionStatus = useNotificationsStore(
     (state) => state.setConnectionStatus
   );
   const eventSourceRef = useRef<EventSource | null>(null);
-  const reconnectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const reconnectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null
+  );
 
   const connect = useCallback(() => {
     if (eventSourceRef.current?.readyState === EventSource.OPEN) {
@@ -44,6 +53,7 @@ export function useNotificationsStream() {
           console.debug('[SSE] Notification received:', notification.type);
           addNotification(notification);
           addNotificationToCache(queryClient, notification);
+          refetchNotifications(queryClient);
         } catch (error) {
           console.error('[SSE] Failed to parse notification data:', error);
         }
@@ -51,6 +61,7 @@ export function useNotificationsStream() {
 
       eventSource.addEventListener('connected', () => {
         console.debug('[SSE] Server confirmed connection');
+        refetchNotifications(queryClient);
       });
 
       eventSource.addEventListener('keepalive', () => {

@@ -2,6 +2,7 @@ import { EnvelopeSimpleIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { DialogWrapper, Form } from '@/components/common';
+import { LimitedButton } from '@/components/common/limited-button';
 import { Button } from '@/components/ui/button';
 import { DialogClose, DialogFooter } from '@/components/ui/dialog';
 import {
@@ -74,16 +75,17 @@ export function AddDentistDialog(props: AddDentistDialogProps) {
               {t('dentists.addDentistDialog.cancelButton')}
             </Button>
           </DialogClose>
-          <Button
+          <LimitedButton
             type="submit"
             variant="primary"
             className="min-w-18 flex-1"
-            disabled={props.addDentistDialog.isSubmitting}
+            disabled={props.addDentistDialog.isSubmitting || props.addDentistDialog.isLimitReached}
+            disabledReason={props.addDentistDialog.isLimitReached ? props.addDentistDialog.dentistLimit.message : null}
             loading={props.addDentistDialog.isSubmitting}
             loadingProps={{ color: 'white' }}
           >
             {t('dentists.addDentistDialog.inviteButton')}
-          </Button>
+          </LimitedButton>
         </DialogFooter>
       </Form>
     </DialogWrapper>

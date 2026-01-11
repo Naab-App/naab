@@ -10,6 +10,7 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
+import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 export type UseAddDentistDialogHook = ReturnType<typeof useAddDentistDialog>;
@@ -18,6 +19,8 @@ export function useAddDentistDialog() {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [isSuccessClosing, setIsSuccessClosing] = useState(false);
+  const dentistLimit = useSubscriptionLimit('dentists');
+  const isLimitReached = !dentistLimit.allowed;
 
   const { data: activeClinic } = clinics.useGetActiveClinic();
   const inviteMutation = clinics.useInviteClinicMember();
@@ -76,6 +79,8 @@ export function useAddDentistDialog() {
     closeDialog,
     form,
     onSubmit,
-    isSubmitting
+    isSubmitting,
+    dentistLimit,
+    isLimitReached
   };
 }

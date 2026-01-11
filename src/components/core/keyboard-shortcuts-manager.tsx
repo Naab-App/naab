@@ -82,15 +82,9 @@ export function KeyboardShortcutsManager() {
         }
       }
 
-      // Skip shortcut handling if command palette is open
+      // Skip shortcut handling if command palette is open (it handles its own shortcuts)
       const isCommandPaletteOpen = useCommandPaletteStore.getState().isOpen;
       if (isCommandPaletteOpen) {
-        return;
-      }
-
-      // Skip shortcut handling if a dialog is open
-      const hasOpenDialogs = useOpenDialogsStore.getState().hasOpenDialogs();
-      if (hasOpenDialogs) {
         return;
       }
 
@@ -98,11 +92,19 @@ export function KeyboardShortcutsManager() {
       const shortcutList = Object.values(shortcuts);
       if (!shortcutList.length) return;
 
+      const openDialogsStore = useOpenDialogsStore.getState();
+      const hasOpenDialogs = openDialogsStore.hasOpenDialogs();
+
       for (const shortcut of shortcutList) {
         if (shortcut.enabled === false) continue;
         if (event.repeat && !shortcut.allowRepeat) continue;
         if (isEditable && !shortcut.allowInInput) continue;
         if (!matchesShortcut(shortcut, event)) continue;
+
+        // If dialogs are open and this is not a global shortcut, close them first
+        if (hasOpenDialogs && !shortcut.global) {
+          openDialogsStore.closeAll();
+        }
 
         if (shortcut.preventDefault) {
           event.preventDefault();

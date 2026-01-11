@@ -2,7 +2,7 @@ import {
   type UseMutationOptions,
   useMutation,
   useQuery,
-  useQueryClient,
+  useQueryClient
 } from '@tanstack/react-query';
 
 import { accountDeletionKeys } from './keys';
@@ -11,7 +11,7 @@ import {
   cancelAccountDeletionFn,
   getOwnedClinicsFn,
   getPendingDeletionStatusFn,
-  initiateAccountDeletionFn,
+  initiateAccountDeletionFn
 } from './requests';
 import type {
   AcceptOwnershipTransferRequest,
@@ -21,7 +21,7 @@ import type {
   InitiateAccountDeletionRequest,
   InitiateAccountDeletionResponse,
   OwnedClinicsResponse,
-  PendingDeletionStatusResponse,
+  PendingDeletionStatusResponse
 } from './types';
 
 const STALE_TIME = 1000 * 60 * 5;
@@ -34,7 +34,7 @@ export const accountDeletion = {
       queryKey: accountDeletionKeys.ownedClinics,
       queryFn: getOwnedClinicsFn,
       staleTime: STALE_TIME,
-      ...options,
+      ...options
     });
   },
 
@@ -45,7 +45,7 @@ export const accountDeletion = {
       queryKey: accountDeletionKeys.status,
       queryFn: getPendingDeletionStatusFn,
       staleTime: STALE_TIME,
-      ...options,
+      ...options
     });
   },
 
@@ -65,7 +65,7 @@ export const accountDeletion = {
       onSuccess: (data, variables, context) => {
         queryClient.invalidateQueries({ queryKey: accountDeletionKeys.all });
         options?.onSuccess?.(data, variables, context);
-      },
+      }
     });
   },
 
@@ -81,7 +81,7 @@ export const accountDeletion = {
       onSuccess: (data, variables, context) => {
         queryClient.invalidateQueries({ queryKey: accountDeletionKeys.all });
         options?.onSuccess?.(data, variables, context);
-      },
+      }
     });
   },
 
@@ -101,7 +101,7 @@ export const accountDeletion = {
       onSuccess: (data, variables, context) => {
         queryClient.invalidateQueries({ queryKey: accountDeletionKeys.all });
         options?.onSuccess?.(data, variables, context);
-      },
+      }
     });
-  },
+  }
 };

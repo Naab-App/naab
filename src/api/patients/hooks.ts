@@ -1,3 +1,5 @@
+import { appointmentsKeys } from '@/api/appointments/keys';
+import type { AppointmentListResponse } from '@/api/appointments/types';
 import {
   type UseMutationOptions,
   useMutation,
@@ -42,6 +44,27 @@ import type {
 } from './types';
 
 const STALE_TIME = 1000 * 60 * 5;
+
+interface AppointmentOptimisticContext {
+  previousAppointmentsLists: Map<string, AppointmentListResponse>;
+  tempId: string;
+}
+
+function saveAllAppointmentListQueries(
+  queryClient: ReturnType<typeof useQueryClient>
+): Map<string, AppointmentListResponse> {
+  const allListQueries = queryClient.getQueriesData<AppointmentListResponse>({
+    queryKey: appointmentsKeys.lists()
+  });
+  return new Map(
+    allListQueries
+      .filter(([, data]) => data !== undefined)
+      .map(([key, data]) => [
+        JSON.stringify(key),
+        data as AppointmentListResponse
+      ])
+  );
+}
 
 export const patients = {
   useGetPatients: (
@@ -126,10 +149,11 @@ export const patients = {
     const queryClient = useQueryClient();
 
     type Variables = { patientId: string; body: UpdatePatientRequest };
-    
+
     return useMutation({
       mutationKey: patientsKeys.update,
-      mutationFn: ({ patientId, body }: Variables) => updatePatientFn(patientId, body),
+      mutationFn: ({ patientId, body }: Variables) =>
+        updatePatientFn(patientId, body),
       onMutate: async (variables: Variables, mutationCtx) => {
         const context = await onMutateUpdatePatient(
           queryClient,
@@ -203,20 +227,85 @@ export const patients = {
       CreatePatientAppointmentResponse,
       Error,
       CreatePatientAppointmentRequest,
-      TContext
+      TContext & AppointmentOptimisticContext
     >
   ) => {
     const queryClient = useQueryClient();
-
     return useMutation({
       mutationKey: patientsKeys.appointmentCreate,
       mutationFn: createPatientAppointmentFn,
-      ...options,
-      onSuccess: (data, variables, context, mutationCtx) => {
+      onMutate: async (variables) => {
+        await queryClient.cancelQueries({ queryKey: appointmentsKeys.lists() });
+        const previousAppointmentsLists =
+          saveAllAppointmentListQueries(queryClient);
+        const tempId = crypto.randomUUID();
+        const nowIso = new Date().toISOString();
+        const optimisticAppointment: AppointmentListResponse['data'][number] = {
+          id: tempId,
+          patientId: variables.patientId,
+          dentistId: variables.dentistId,
+          branchId: variables.branchId ?? null,
+          treatmentPlanId: variables.treatmentPlanId ?? null,
+          organizationId: '',
+          title: variables.title ?? null,
+          startTime: variables.startTime ?? nowIso,
+          endTime: variables.endTime ?? nowIso,
+          status: variables.status ?? 'scheduled',
+          notes: variables.notes ?? null,
+          cancellationReason: null,
+          createdAt: nowIso,
+          updatedAt: nowIso
+        };
+        queryClient.setQueriesData<AppointmentListResponse>(
+          { queryKey: appointmentsKeys.lists() },
+          (old) => {
+            if (!old) return old;
+            return {
+              ...old,
+              data: [optimisticAppointment, ...old.data],
+              meta: { ...old.meta, total: old.meta.total + 1 }
+            };
+          }
+        );
+        const userContext = await options?.onMutate?.(variables);
+        return {
+          ...userContext,
+          previousAppointmentsLists,
+          tempId
+        } as TContext & AppointmentOptimisticContext;
+      },
+      onError: (error, variables, context) => {
+        if (context?.previousAppointmentsLists) {
+          context.previousAppointmentsLists.forEach((data, keyStr) => {
+            const key = JSON.parse(keyStr) as readonly unknown[];
+            queryClient.setQueryData(key, data);
+          });
+        }
+        options?.onError?.(error, variables, context);
+      },
+      onSuccess: (data, variables, context) => {
+        if (context?.tempId) {
+          queryClient.setQueriesData<AppointmentListResponse>(
+            { queryKey: appointmentsKeys.lists() },
+            (old) => {
+              if (!old) return old;
+              return {
+                ...old,
+                data: old.data.map((item) =>
+                  item.id === context.tempId ? { ...data, id: data.id } : item
+                )
+              };
+            }
+          );
+        }
+        options?.onSuccess?.(data, variables, context);
+      },
+      onSettled: (data, error, variables, context) => {
         queryClient.invalidateQueries({
           queryKey: patientsKeys.appointments()
         });
-        options?.onSuccess?.(data, variables, context, mutationCtx);
+        queryClient.invalidateQueries({ queryKey: appointmentsKeys.lists() });
+        options?.onSettled?.(data, error, variables, context);
       }
     });
   },
@@ -226,27 +315,83 @@ export const patients = {
       UpdatePatientAppointmentResponse,
       Error,
       { appointmentId: string; body: UpdatePatientAppointmentRequest },
-      TContext
+      TContext & Omit<AppointmentOptimisticContext, 'tempId'>
     >
   ) => {
     const queryClient = useQueryClient();
-
     return useMutation({
       mutationKey: patientsKeys.appointmentUpdate,
       mutationFn: ({ appointmentId, body }) =>
         updatePatientAppointmentFn(appointmentId, body),
-      ...options,
-      onSuccess: (data, variables, context, mutationCtx) => {
+      onMutate: async (variables) => {
+        await queryClient.cancelQueries({ queryKey: appointmentsKeys.lists() });
+        const previousAppointmentsLists =
+          saveAllAppointmentListQueries(queryClient);
+        queryClient.setQueriesData<AppointmentListResponse>(
+          { queryKey: appointmentsKeys.lists() },
+          (old) => {
+            if (!old) return old;
+            return {
+              ...old,
+              data: old.data.map((item) =>
+                item.id === variables.appointmentId
+                  ? {
+                      ...item,
+                      ...variables.body,
+                      updatedAt: new Date().toISOString()
+                    }
+                  : item
+              )
+            };
+          }
+        );
+        const userContext = await options?.onMutate?.(variables);
+        return { ...userContext, previousAppointmentsLists } as TContext &
+          Omit<AppointmentOptimisticContext, 'tempId'>;
+      },
+      onError: (error, variables, context) => {
+        if (context?.previousAppointmentsLists) {
+          context.previousAppointmentsLists.forEach((data, keyStr) => {
+            const key = JSON.parse(keyStr) as readonly unknown[];
+            queryClient.setQueryData(key, data);
+          });
+        }
+        options?.onError?.(error, variables, context);
+      },
+      onSuccess: (data, variables, context) => {
+        queryClient.setQueriesData<AppointmentListResponse>(
+          { queryKey: appointmentsKeys.lists() },
+          (old) => {
+            if (!old) return old;
+            return {
+              ...old,
+              data: old.data.map((item) =>
+                item.id === variables.appointmentId
+                  ? { ...item, ...data }
+                  : item
+              )
+            };
+          }
+        );
+        options?.onSuccess?.(data, variables, context);
+      },
+      onSettled: (data, error, variables, context) => {
         queryClient.invalidateQueries({
           queryKey: patientsKeys.appointments()
         });
-        options?.onSuccess?.(data, variables, context, mutationCtx);
+        queryClient.invalidateQueries({ queryKey: appointmentsKeys.lists() });
+        options?.onSettled?.(data, error, variables, context);
       }
     });
   },
 
   useDeletePatientAppointment: (
-    options?: UseMutationOptions<void, Error, string>
+    options?: UseMutationOptions<
+      void,
+      Error,
+      string,
+      Omit<AppointmentOptimisticContext, 'tempId'>
+    >
   ) => {
     const queryClient = useQueryClient();
 
@@ -255,12 +400,48 @@ export const patients = {
       mutationFn: async (appointmentId: string) => {
         await deletePatientAppointmentFn(appointmentId);
       },
-      ...options,
-      onSuccess: (data, variables, context, mutationCtx) => {
+      onMutate: async (appointmentId) => {
+        await queryClient.cancelQueries({ queryKey: appointmentsKeys.lists() });
+        const previousAppointmentsLists =
+          saveAllAppointmentListQueries(queryClient);
+
+        // Remove from all appointment list caches optimistically
+        queryClient.setQueriesData<AppointmentListResponse>(
+          { queryKey: appointmentsKeys.lists() },
+          (old) => {
+            if (!old) return old;
+            return {
+              ...old,
+              data: old.data.filter((item) => item.id !== appointmentId),
+              meta: { ...old.meta, total: Math.max(0, old.meta.total - 1) }
+            };
+          }
+        );
+
+        const userContext = await options?.onMutate?.(appointmentId);
+        return {
+          ...userContext,
+          previousAppointmentsLists
+        } as Omit<AppointmentOptimisticContext, 'tempId'>;
+      },
+      onError: (error, variables, context) => {
+        if (context?.previousAppointmentsLists) {
+          context.previousAppointmentsLists.forEach((data, keyStr) => {
+            const key = JSON.parse(keyStr) as readonly unknown[];
+            queryClient.setQueryData(key, data);
+          });
+        }
+        options?.onError?.(error, variables, context);
+      },
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
+      },
+      onSettled: (data, error, variables, context) => {
         queryClient.invalidateQueries({
           queryKey: patientsKeys.appointments()
         });
-        options?.onSuccess?.(data, variables, context, mutationCtx);
+        queryClient.invalidateQueries({ queryKey: appointmentsKeys.lists() });
+        options?.onSettled?.(data, error, variables, context);
       }
     });
   }

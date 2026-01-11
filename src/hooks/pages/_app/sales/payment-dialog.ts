@@ -2,11 +2,14 @@ import { useMemo, useRef, useState } from 'react';
 
 import { api } from '@/api';
 import type { InvoiceListItem } from '@/api/invoices/types';
+import { refetchNotifications } from '@/api/notifications';
+import { useQueryClient } from '@tanstack/react-query';
 
 export interface Visit {
   id: string;
-  title: string;
-  scheduledAt: Date;
+  title: string | null | undefined;
+  startTime: Date | string;
+  endTime: Date | string;
 }
 
 export interface BillItem {
@@ -32,6 +35,7 @@ export interface PaymentDialogState {
   invoice: InvoiceListItem | null;
   selectedPatientId: string;
   visits: Visit[];
+  totalDurationMinutes: number;
   notes: string;
   showDetails: boolean;
   paymentMethod: PaymentMethod;
@@ -40,27 +44,23 @@ export interface PaymentDialogState {
   paymentResult: PaymentResult | null;
 }
 
-const MOCK_VISITS: Visit[] = [
-  { id: '1', title: 'فحص أولي', scheduledAt: new Date('2026-01-05T10:00:00') },
-  { id: '2', title: 'تنظيف الأسنان', scheduledAt: new Date('2026-01-12T14:30:00') },
-  { id: '3', title: 'متابعة العلاج', scheduledAt: new Date('2026-01-20T09:00:00') }
-];
-
 export type UsePaymentDialogHook = ReturnType<typeof usePaymentDialog>;
 
 export function usePaymentDialog() {
+  const queryClient = useQueryClient();
   const [isOpen, setIsOpen] = useState(false);
   const [defaultStep, setDefaultStep] = useState(0);
   const [invoice, setInvoice] = useState<InvoiceListItem | null>(null);
   const [selectedPatientId, setSelectedPatientId] = useState<string>('');
-  const [visits, setVisits] = useState<Visit[]>(MOCK_VISITS);
   const [notes, setNotes] = useState<string>('');
   const [showDetails, setShowDetails] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(null);
   const [cashAmount, setCashAmount] = useState<string>('');
   const cashAmountRef = useRef<string>('');
   const [isPaymentComplete, setIsPaymentComplete] = useState(false);
-  const [paymentResult, setPaymentResult] = useState<PaymentResult | null>(null);
+  const [paymentResult, setPaymentResult] = useState<PaymentResult | null>(
+    null
+  );
 
   const addPaymentMutation = api.invoices.useAddInvoicePayment();
 
@@ -75,7 +75,6 @@ export function usePaymentDialog() {
     setDefaultStep(shouldOpenOnSuccessStep ? 2 : 0);
     setInvoice(invoiceData);
     setSelectedPatientId(invoiceData.patientId);
-    setVisits(MOCK_VISITS);
     setNotes('');
     setShowDetails(false);
     setPaymentMethod(null);
@@ -91,7 +90,6 @@ export function usePaymentDialog() {
     setDefaultStep(0);
     setInvoice(null);
     setSelectedPatientId('');
-    setVisits([]);
     setNotes('');
     setShowDetails(false);
     setPaymentMethod(null);
@@ -129,7 +127,8 @@ export function usePaymentDialog() {
 
     const currentCashAmount = cashAmountRef.current;
     const parsed = parseFloat(currentCashAmount);
-    const amountReceived = currentCashAmount === '' || isNaN(parsed) ? total : parsed;
+    const amountReceived =
+      currentCashAmount === '' || isNaN(parsed) ? total : parsed;
     const amountPaid = amountReceived > 0 ? amountReceived : total;
     const changeMoney = Math.max(0, amountReceived - total);
 
@@ -137,15 +136,16 @@ export function usePaymentDialog() {
       await addPaymentMutation.mutateAsync({
         invoiceId: invoice.id,
         body: {
-          amount: amountPaid,
-          paymentMethod: paymentMethod === 'credit_card' ? 'credit_card' : 'cash',
+          amount: Math.round(amountPaid * 100),
+          paymentMethod:
+            paymentMethod === 'credit_card' ? 'credit_card' : 'cash',
           notes: notes || undefined,
           receivedAt: new Date().toISOString()
         }
       });
+      refetchNotifications(queryClient);
     } catch (error) {
       console.error('Failed to add payment (continuing for UI flow):', error);
-      // Proceed anyway as requested
     }
 
     setPaymentResult({
@@ -166,9 +166,7 @@ export function usePaymentDialog() {
   const handlePrintReceipt = async () => {
     if (!invoice) return;
     try {
-      const { downloadInvoice } = await import(
-        '@/utils/pages/sales'
-      );
+      const { downloadInvoice } = await import('@/utils/pages/sales');
       await downloadInvoice(invoice);
     } catch (error) {
       console.error('Failed to generate invoice PDF:', error);
@@ -181,8 +179,8 @@ export function usePaymentDialog() {
 
   const subtotal = invoice
     ? invoice.status === 'paid'
-      ? invoice.totalAmount
-      : invoice.balance
+      ? invoice.totalAmount / 100
+      : invoice.balance / 100
     : 0;
   const tax = 0;
   const total = subtotal + tax;
@@ -208,11 +206,13 @@ export function usePaymentDialog() {
       null
     );
 
-    const paidAt = latestPayment ? new Date(latestPayment.receivedAt) : new Date(invoice.updatedAt);
+    const paidAt = latestPayment
+      ? new Date(latestPayment.receivedAt)
+      : new Date(invoice.updatedAt);
 
     return {
-      amountPaid: invoice.paidAmount,
-      amountReceived: invoice.paidAmount,
+      amountPaid: invoice.paidAmount / 100,
+      amountReceived: invoice.paidAmount / 100,
       changeMoney: 0,
       paymentMethod: null,
       paidAt
@@ -224,12 +224,26 @@ export function usePaymentDialog() {
     setCashAmount(value);
   };
 
+  const visits: Visit[] = useMemo(() => {
+    return (
+      invoice?.appointments?.map((apt) => ({
+        id: apt.id,
+        title: apt.title,
+        startTime: apt.startTime,
+        endTime: apt.endTime
+      })) ?? []
+    );
+  }, [invoice?.appointments]);
+
+  const totalDurationMinutes = invoice?.totalDurationMinutes ?? 0;
+
   return {
     isOpen,
     invoice,
     selectedPatientId,
     setSelectedPatientId,
     visits,
+    totalDurationMinutes,
     notes,
     setNotes,
     showDetails,

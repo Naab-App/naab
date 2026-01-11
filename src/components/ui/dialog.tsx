@@ -80,23 +80,31 @@ function Dialog({
 
   const open = isControlled ? openProp : uncontrolledOpen;
 
+  const handleOpenChange = React.useCallback(
+    (nextOpen: boolean) => {
+      if (!isControlled) setUncontrolledOpen(nextOpen);
+      onOpenChange?.(nextOpen);
+    },
+    [isControlled, onOpenChange]
+  );
+
+  // Close callback for the closeAll system
+  const closeDialog = React.useCallback(() => {
+    handleOpenChange(false);
+  }, [handleOpenChange]);
+
   // Track open state in the global store
   React.useEffect(() => {
     const { register, unregister } = useOpenDialogsStore.getState();
     if (open) {
-      register(dialogIdRef.current);
+      register(dialogIdRef.current, closeDialog);
     } else {
       unregister(dialogIdRef.current);
     }
     return () => {
       unregister(dialogIdRef.current);
     };
-  }, [open]);
-
-  const handleOpenChange = (nextOpen: boolean) => {
-    if (!isControlled) setUncontrolledOpen(nextOpen);
-    onOpenChange?.(nextOpen);
-  };
+  }, [open, closeDialog]);
 
   return (
     <DialogContext.Provider value={{ open, onEnterSubmit, isEnterDisabled }}>

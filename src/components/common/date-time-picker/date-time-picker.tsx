@@ -43,7 +43,10 @@ export function DateTimePicker(props: DateTimePickerProps) {
 
   const pickerRef = React.useRef<HTMLDivElement>(null);
   const durationInputRef = React.useRef<{ focus: () => void }>(null);
-  const dateTimeInputRef = React.useRef<{ focusTime: () => void; focusDate: () => void }>(null);
+  const dateTimeInputRef = React.useRef<{
+    focusTime: () => void;
+    focusDate: () => void;
+  }>(null);
   const [position, setPosition] = React.useState<{
     top?: number;
     bottom?: number;
@@ -212,12 +215,13 @@ export function DateTimePicker(props: DateTimePickerProps) {
           isVisible ? 'opacity-100' : 'opacity-0'
         )}
         onClick={handleBackdropClick}
+        onMouseDown={(e) => e.preventDefault()}
       />
       <div
         ref={pickerRef}
         style={positionStyle}
         className={cn(
-          'fixed z-9999 bg-background-base rounded-xl shadow-xl border-2 border-border-dark overflow-hidden w-fit transition-all duration-100',
+          'fixed z-9999 bg-background-base rounded-xl shadow-xl border-2 border-border-dark overflow-hidden w-fit transition-all duration-100 pointer-events-auto',
           isVisible
             ? 'opacity-100 translate-y-0'
             : opensUpward
@@ -225,6 +229,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
               : 'opacity-0 -translate-y-2',
           props.className
         )}
+        onMouseDown={(e) => e.stopPropagation()}
       >
         <div className="flex gap-x-2">
           <div className="flex flex-col">

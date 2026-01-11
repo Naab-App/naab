@@ -93,6 +93,9 @@ export function SalesDataTable(componentProps: SalesDataTableComponentProps) {
   };
 
   const handleRowClick = (row: InvoiceListItem, event: React.MouseEvent) => {
+    // Skip click for cancelled invoices
+    if (row.status === 'cancelled') return;
+
     const target = event.target as HTMLElement;
     const isButton = target.closest('button') !== null;
     const isCheckbox = target.closest('[role="checkbox"]') !== null;
@@ -100,6 +103,10 @@ export function SalesDataTable(componentProps: SalesDataTableComponentProps) {
       return;
     }
     props.onRowClick?.(row);
+  };
+
+  const isRowClickable = (invoice: InvoiceListItem) => {
+    return props.onRowClick && invoice.status !== 'cancelled';
   };
 
   const columnsCount = table.getAllColumns().length + 1;
@@ -171,7 +178,8 @@ export function SalesDataTable(componentProps: SalesDataTableComponentProps) {
                 <TableRow
                   className={cn(
                     'border-b border-border-default/40 hover:bg-background-surface/30',
-                    props.onRowClick && 'cursor-pointer',
+                    isRowClickable(invoice) && 'cursor-pointer',
+                    !isRowClickable(invoice) && invoice.status === 'cancelled' && 'opacity-60',
                     isExpanded && 'bg-background-surface/20'
                   )}
                   data-state={row.getIsSelected() && 'selected'}
@@ -207,7 +215,8 @@ export function SalesDataTable(componentProps: SalesDataTableComponentProps) {
                   <InvoicePaymentsExpansionRow
                     props={{
                       payments: invoice.payments,
-                      colSpan: columnsCount
+                      colSpan: columnsCount,
+                      invoiceId: invoice.id
                     }}
                   />
                 )}

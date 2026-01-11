@@ -24,6 +24,7 @@ export type CreateAppointmentDialogOpenOptions = {
   minute?: number;
   patientId?: string;
   patient?: CreateAppointmentDialogPatient;
+  dentistId?: string;
   editData?: AppointmentEditData;
 };
 

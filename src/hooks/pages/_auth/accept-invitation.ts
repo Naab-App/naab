@@ -73,7 +73,9 @@ export function useAcceptInvitation() {
       setStatus('valid');
     } catch (error) {
       setStatus('error');
-      handleApiError(error);
+      handleApiError(error, {
+        endpoint: '/api/auth/organization/get-invitation'
+      });
     }
   }, [invitationId]);
 
@@ -94,7 +96,9 @@ export function useAcceptInvitation() {
       // Keep loading state until navigation completes for better UX
       router.navigate({ to: '/dashboard', replace: true });
     } catch (error) {
-      handleApiError(error);
+      handleApiError(error, {
+        endpoint: '/api/auth/organization/accept-invitation'
+      });
       setIsAccepting(false);
     }
   }, [invitationId, isAuthenticated, acceptMutation, t, queryClient, router]);
@@ -108,10 +112,11 @@ export function useAcceptInvitation() {
     try {
       await rejectMutation.mutateAsync({ invitationId });
       toast.success(t('toasts.invitationRejected'));
-      // Keep loading state until navigation completes for better UX
       router.navigate({ to: '/select-clinic', replace: true });
     } catch (error) {
-      handleApiError(error);
+      handleApiError(error, {
+        endpoint: '/api/auth/organization/reject-invitation'
+      });
       setIsRejecting(false);
     }
   }, [invitationId, isAuthenticated, rejectMutation, t, router]);

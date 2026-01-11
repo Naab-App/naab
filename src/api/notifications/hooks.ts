@@ -6,11 +6,11 @@ import {
 } from '@tanstack/react-query';
 
 import {
+  type NotificationOptimisticContext,
   onErrorNotification,
   onMutateMarkAllAsRead,
   onMutateMarkAsRead,
-  onSettledNotification,
-  type NotificationOptimisticContext
+  onSettledNotification
 } from './cache-utils';
 import { notificationsKeys } from './keys';
 import {
@@ -25,7 +25,8 @@ import type {
   NotificationsQueryOptions
 } from './types';
 
-const STALE_TIME = 1000 * 60 * 2;
+const STALE_TIME = 1000 * 30;
+const REFETCH_INTERVAL = 1000 * 15;
 
 export const notifications = {
   useGetNotifications: (
@@ -51,7 +52,7 @@ export const notifications = {
       queryKey: notificationsKeys.unreadCount(),
       queryFn: () => getUnreadCountFn(),
       staleTime: STALE_TIME,
-      refetchInterval: 60000,
+      refetchInterval: REFETCH_INTERVAL,
       ...options
     });
   },

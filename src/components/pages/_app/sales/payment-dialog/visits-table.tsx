@@ -7,8 +7,9 @@ interface VisitsTableProps {
   visits: Visit[];
 }
 
-function formatDate(date: Date, locale: string): string {
-  return date.toLocaleDateString(locale === 'ar' ? 'ar-SA' : 'en-US', {
+function formatDate(date: Date | string, locale: string): string {
+  const dateObj = typeof date === 'string' ? new Date(date) : date;
+  return dateObj.toLocaleDateString(locale === 'ar' ? 'ar-SA' : 'en-US', {
     day: '2-digit',
     month: 'short',
     year: 'numeric'
@@ -37,10 +38,10 @@ export function VisitsTable(props: VisitsTableProps) {
                 className="size-5 text-text-secondary"
                 weight="duotone"
               />
-              <span className="text-text-primary text-sm">{visit.title}</span>
+              <span className="text-text-primary text-sm">{visit.title ?? '-'}</span>
             </div>
             <span className="text-text-secondary text-sm w-15 text-start">
-              {formatDate(visit.scheduledAt, i18n.language)}
+              {formatDate(visit.startTime, i18n.language)}
             </span>
           </div>
         ))}

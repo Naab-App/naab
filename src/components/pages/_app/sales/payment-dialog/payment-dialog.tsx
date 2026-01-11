@@ -89,7 +89,7 @@ export function PaymentDialog(props: PaymentDialogProps) {
                   </span>
                   <span className="text-sm font-medium text-text-primary">
                     {formatDurationHumanReadable(
-                      150,
+                      props.paymentDialog.totalDurationMinutes,
                       i18n.language as 'ar' | 'en'
                     )}
                   </span>

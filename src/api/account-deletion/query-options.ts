@@ -6,13 +6,13 @@ import { getOwnedClinicsFn, getPendingDeletionStatusFn } from './requests';
 export function ownedClinicsQueryOptions() {
   return queryOptions({
     queryKey: accountDeletionKeys.ownedClinics,
-    queryFn: getOwnedClinicsFn,
+    queryFn: getOwnedClinicsFn
   });
 }
 
 export function pendingDeletionStatusQueryOptions() {
   return queryOptions({
     queryKey: accountDeletionKeys.status,
-    queryFn: getPendingDeletionStatusFn,
+    queryFn: getPendingDeletionStatusFn
   });
 }

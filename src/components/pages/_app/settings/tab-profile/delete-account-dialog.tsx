@@ -1,4 +1,8 @@
-import { SpinnerIcon, TrashIcon, WarningCircleIcon } from '@phosphor-icons/react';
+import {
+  SpinnerIcon,
+  TrashIcon,
+  WarningCircleIcon
+} from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { DialogWrapper } from '@/components/common';
@@ -23,7 +27,7 @@ export function DeleteAccountDialog(props: DeleteAccountDialogComponentProps) {
   const { t } = useTranslation();
   const deleteAccountDialog = useDeleteAccountDialog({
     isOpen: dialogProps.isOpen,
-    onClose: dialogProps.onClose,
+    onClose: dialogProps.onClose
   });
   if (deleteAccountDialog.showClinicWarning) {
     return (
@@ -44,7 +48,7 @@ export function DeleteAccountDialog(props: DeleteAccountDialogComponentProps) {
               </AlertTitle>
               <AlertDescription className="text-text-secondary">
                 {t('settings.deleteAccount.clinicWarning.alertDescription', {
-                  count: deleteAccountDialog.ownedClinics.length,
+                  count: deleteAccountDialog.ownedClinics.length
                 })}
               </AlertDescription>
             </div>

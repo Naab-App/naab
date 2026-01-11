@@ -2,6 +2,7 @@ import { BuildingsIcon, PencilSimpleIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { DialogWrapper, Form, PhoneInput } from '@/components/common';
+import { LimitedButton } from '@/components/common/limited-button';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { DialogClose, DialogFooter } from '@/components/ui/dialog';
@@ -143,14 +144,15 @@ export function AddBranchDialog(props: AddBranchDialogProps) {
               {t('branches.addBranchDialog.cancelButton')}
             </Button>
           </DialogClose>
-          <Button
+          <LimitedButton
             type="submit"
             variant="primary"
             className="min-w-18 flex-1"
-            disabled={props.addBranchDialog.isSubmitting}
+            disabled={props.addBranchDialog.isSubmitting || props.addBranchDialog.isLimitReached}
+            disabledReason={props.addBranchDialog.isLimitReached ? props.addBranchDialog.branchLimit.message : null}
           >
             {saveButtonLabel}
-          </Button>
+          </LimitedButton>
         </DialogFooter>
       </Form>
     </DialogWrapper>

@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { useQuery } from '@tanstack/react-query';
-
 import { api } from '@/api';
 import { appointmentsListQueryOptions } from '@/api/appointments';
 import { branches as branchesApi } from '@/api/branches';
+import { refetchNotifications } from '@/api/notifications';
 import { patients as patientsApi } from '@/api/patients';
 import type { PatientSummaryListResponse } from '@/api/patients/types';
 import type {
@@ -19,15 +18,22 @@ import {
   createAddTreatmentPlanFormSchema,
   createEmptyVisit
 } from '@/schemas/pages/_app/patient-detail/add-treatment-plan-dialog';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { addMinutes } from 'date-fns';
+import {
+  type Resolver,
+  useFieldArray,
+  useForm,
+  useWatch
+} from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
+
 import {
   type AddTreatmentPlanDialogPatient,
   useAddTreatmentPlanDialogStore
 } from '@/stores/add-treatment-plan-dialog';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { addMinutes } from 'date-fns';
-import { type Resolver, useFieldArray, useForm, useWatch } from 'react-hook-form';
-import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 
 export type UseAddTreatmentPlanDialogHook = ReturnType<
   typeof useAddTreatmentPlanDialog
@@ -45,9 +51,7 @@ export interface UseAddTreatmentPlanDialogProps {
 
 type PatientOption = PatientSummaryListResponse['data'][number];
 
-function mapVisitsToProcedures(
-  visits: Visit[]
-): {
+function mapVisitsToProcedures(visits: Visit[]): {
   name: string;
   description: string | null;
   stepOrder: number;
@@ -94,27 +98,96 @@ function mapProceduresToVisits(procedures: ProcedureItem[]): Visit[] {
     }));
 }
 
-export function useAddTreatmentPlanDialog(props: UseAddTreatmentPlanDialogProps = {}) {
+interface ProcedureChange {
+  added: {
+    name: string;
+    description: string | null;
+    stepOrder: number;
+    cost: number;
+  }[];
+  updated: {
+    id: string;
+    name: string;
+    description: string | null;
+    stepOrder: number;
+    cost: number;
+  }[];
+  deleted: string[];
+}
+
+function diffProcedures(
+  originalProcedures: ProcedureItem[],
+  newVisits: Visit[]
+): ProcedureChange {
+  const originalMap = new Map(originalProcedures.map((p) => [p.id, p]));
+  const validNewVisits = newVisits.filter((v) => v.name.trim() !== '');
+  const added: ProcedureChange['added'] = [];
+  const updated: ProcedureChange['updated'] = [];
+  const seenIds = new Set<string>();
+  validNewVisits.forEach((visit, index) => {
+    const stepOrder = index + 1;
+    const cost = visit.price ?? 0;
+    const description = visit.description || null;
+    if (visit.id && originalMap.has(visit.id)) {
+      seenIds.add(visit.id);
+      const original = originalMap.get(visit.id)!;
+      const hasChanges =
+        original.name !== visit.name ||
+        original.description !== description ||
+        original.stepOrder !== stepOrder ||
+        original.cost !== cost;
+      if (hasChanges) {
+        updated.push({
+          id: visit.id,
+          name: visit.name,
+          description,
+          stepOrder,
+          cost
+        });
+      }
+    } else {
+      added.push({
+        name: visit.name,
+        description,
+        stepOrder,
+        cost
+      });
+    }
+  });
+  const deleted = originalProcedures
+    .filter((p) => !seenIds.has(p.id))
+    .map((p) => p.id);
+  return { added, updated, deleted };
+}
+
+export function useAddTreatmentPlanDialog(
+  props: UseAddTreatmentPlanDialogProps = {}
+) {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const { useStore = false } = props;
-  
+
   // Store integration (only used when useStore is true)
   const storeIsOpen = useAddTreatmentPlanDialogStore((state) => state.isOpen);
-  const storeOpenOptions = useAddTreatmentPlanDialogStore((state) => state.openOptions);
-  const isFromKeyboardShortcut = useAddTreatmentPlanDialogStore((state) => state.isFromKeyboardShortcut);
+  const storeOpenOptions = useAddTreatmentPlanDialogStore(
+    (state) => state.openOptions
+  );
+  const isFromKeyboardShortcut = useAddTreatmentPlanDialogStore(
+    (state) => state.isFromKeyboardShortcut
+  );
   const storeClose = useAddTreatmentPlanDialogStore((state) => state.close);
-  
+
   // Local state for when not using store (backwards compatibility)
   const [localIsOpen, setLocalIsOpen] = useState(false);
-  
+
   // Determine if using store or local state based on useStore prop
   const isOpen = useStore ? storeIsOpen : localIsOpen;
   const showPatientSelect = useStore && isFromKeyboardShortcut;
-  
+
   // Resolve patient ID from props, store options, or form
   const propsPatientId = props.patientId ?? storeOpenOptions?.patientId ?? '';
   const propsDentistId = props.dentistId ?? storeOpenOptions?.dentistId ?? '';
-  
+
   const [visitsConfirmed, setVisitsConfirmed] = useState(false);
   const [editingTreatmentPlan, setEditingTreatmentPlan] =
     useState<TreatmentPlanToEdit | null>(null);
@@ -150,8 +223,8 @@ export function useAddTreatmentPlanDialog(props: UseAddTreatmentPlanDialogProps 
   });
 
   // Resolve the effective patient ID (form value takes precedence when showPatientSelect is true)
-  const effectivePatientId = showPatientSelect 
-    ? (selectedPatientId ?? propsPatientId) 
+  const effectivePatientId = showPatientSelect
+    ? (selectedPatientId ?? propsPatientId)
     : propsPatientId;
 
   // Reset form when store opens (only when useStore is true)
@@ -169,7 +242,13 @@ export function useAddTreatmentPlanDialog(props: UseAddTreatmentPlanDialogProps 
         createInvoice: true
       });
     }
-  }, [useStore, storeIsOpen, storeOpenOptions?.patientId, props.patientId, form]);
+  }, [
+    useStore,
+    storeIsOpen,
+    storeOpenOptions?.patientId,
+    props.patientId,
+    form
+  ]);
 
   // Fetch patients list when opened from keyboard shortcut
   const patientsSummaryQuery = patientsApi.useGetPatientsSummary(
@@ -229,26 +308,35 @@ export function useAddTreatmentPlanDialog(props: UseAddTreatmentPlanDialogProps 
   // Always prefetch appointments (treatment procedures) for the patient
   // This ensures data is ready before dialog can open
   const appointmentsPrefetchQuery = useQuery({
-    ...appointmentsListQueryOptions({ patientId: effectivePatientId, limit: 100 }),
+    ...appointmentsListQueryOptions({
+      patientId: effectivePatientId,
+      limit: 100
+    }),
     enabled: !!effectivePatientId
   });
 
   // When not showing patient select, require appointments to be ready
   // When showing patient select, don't block on appointments until patient is selected
-  const isAppointmentsReady = showPatientSelect 
-    ? (!effectivePatientId || appointmentsPrefetchQuery.isSuccess || appointmentsPrefetchQuery.isError)
-    : (appointmentsPrefetchQuery.isSuccess || appointmentsPrefetchQuery.isError);
+  const isAppointmentsReady = showPatientSelect
+    ? !effectivePatientId ||
+      appointmentsPrefetchQuery.isSuccess ||
+      appointmentsPrefetchQuery.isError
+    : appointmentsPrefetchQuery.isSuccess || appointmentsPrefetchQuery.isError;
 
   // Use mutations - they now handle optimistic updates automatically
   const createTreatmentPlanMutation =
     api.treatmentPlans.useCreateTreatmentPlan();
   const updateTreatmentPlanMutation =
     api.treatmentPlans.useUpdateTreatmentPlan();
+  const addProcedureMutation = api.treatmentPlans.useAddProcedure();
+  const updateProcedureMutation = api.treatmentPlans.useUpdateProcedure();
+  const deleteProcedureMutation = api.treatmentPlans.useDeleteProcedure();
   const createInvoiceMutation = api.invoices.useCreateInvoice();
   const createAppointmentMutation = api.appointments.useCreateAppointment();
 
   const hasProceduresFromList =
-    editingTreatmentPlan?.procedures && editingTreatmentPlan.procedures.length > 0;
+    editingTreatmentPlan?.procedures &&
+    editingTreatmentPlan.procedures.length > 0;
   const shouldFetchTreatmentPlanDetail =
     isOpen && isEditMode && !!editingTreatmentPlan && !hasProceduresFromList;
   const treatmentPlanDetailQuery = api.treatmentPlans.useGetTreatmentPlan(
@@ -260,7 +348,8 @@ export function useAddTreatmentPlanDialog(props: UseAddTreatmentPlanDialogProps 
   // (keeping reference for backwards compatibility, but data comes from prefetch)
   const appointmentsQuery = appointmentsPrefetchQuery;
 
-  const shouldFetchDentists = isOpen && !propsDentistId?.trim() && !!currentUserId;
+  const shouldFetchDentists =
+    isOpen && !propsDentistId?.trim() && !!currentUserId;
   const dentistsSummaryQuery = api.dentists.useGetDentistsSummary(
     { page: 1, limit: 100 },
     { enabled: shouldFetchDentists }
@@ -355,10 +444,9 @@ export function useAddTreatmentPlanDialog(props: UseAddTreatmentPlanDialogProps 
     (treatmentPlan?: TreatmentPlanToEdit) => {
       // Block dialog opening until appointments are prefetched (only when not showing patient select)
       if (!showPatientSelect && !isAppointmentsReady) {
-        toast.info(
-          t('patientDetail.treatmentPlanDialog.loadingProcedures'),
-          { duration: 2000 }
-        );
+        toast.info(t('patientDetail.treatmentPlanDialog.loadingProcedures'), {
+          duration: 2000
+        });
         return;
       }
 
@@ -381,7 +469,14 @@ export function useAddTreatmentPlanDialog(props: UseAddTreatmentPlanDialogProps 
       }
       setLocalIsOpen(true);
     },
-    [form, isAppointmentsReady, showPatientSelect, t, defaultBranchId, propsPatientId]
+    [
+      form,
+      isAppointmentsReady,
+      showPatientSelect,
+      t,
+      defaultBranchId,
+      propsPatientId
+    ]
   );
 
   const closeDialog = useCallback(() => {
@@ -391,7 +486,7 @@ export function useAddTreatmentPlanDialog(props: UseAddTreatmentPlanDialogProps 
     } else {
       setLocalIsOpen(false);
     }
-    
+
     // Ensure we never stack multiple pending reset timeouts
     if (closeDialogTimeoutRef.current) {
       clearTimeout(closeDialogTimeoutRef.current);
@@ -463,15 +558,17 @@ export function useAddTreatmentPlanDialog(props: UseAddTreatmentPlanDialogProps 
 
   const onSubmit = form.handleSubmit(async (values) => {
     // Get the patient ID to use (from form or props)
-    const patientIdToUse = showPatientSelect ? values.patientId : effectivePatientId;
-    
+    const patientIdToUse = showPatientSelect
+      ? values.patientId
+      : effectivePatientId;
+
     if (!patientIdToUse) {
       toast.error(
         t('patientDetail.treatmentPlanDialog.validation.patientRequired')
       );
       return;
     }
-    
+
     if (!resolvedDentistId) {
       toast.error(
         t('patientDetail.addTreatmentPlanDialog.validation.dentistRequired')
@@ -484,14 +581,47 @@ export function useAddTreatmentPlanDialog(props: UseAddTreatmentPlanDialogProps 
 
     try {
       if (isEditMode && editingTreatmentPlan) {
-        // Update mutation - estimatedCost is now auto-calculated by backend
+        const treatmentPlanId = editingTreatmentPlan.id;
         await updateTreatmentPlanMutation.mutateAsync({
-          treatmentPlanId: editingTreatmentPlan.id,
+          treatmentPlanId,
           body: {
             title: values.name,
             description: values.description || null
           }
         });
+        const originalProcedures = proceduresToUse ?? [];
+        const changes = diffProcedures(originalProcedures, values.visits);
+        const deletePromises = changes.deleted.map((procedureId) =>
+          deleteProcedureMutation.mutateAsync({ treatmentPlanId, procedureId })
+        );
+        const updatePromises = changes.updated.map((proc) =>
+          updateProcedureMutation.mutateAsync({
+            treatmentPlanId,
+            procedureId: proc.id,
+            body: {
+              name: proc.name,
+              description: proc.description,
+              stepOrder: proc.stepOrder,
+              cost: proc.cost
+            }
+          })
+        );
+        const addPromises = changes.added.map((proc) =>
+          addProcedureMutation.mutateAsync({
+            treatmentPlanId,
+            body: {
+              name: proc.name,
+              description: proc.description,
+              stepOrder: proc.stepOrder,
+              cost: proc.cost
+            }
+          })
+        );
+        await Promise.all([
+          ...deletePromises,
+          ...updatePromises,
+          ...addPromises
+        ]);
         closeDialog();
         return;
       }
@@ -550,6 +680,7 @@ export function useAddTreatmentPlanDialog(props: UseAddTreatmentPlanDialogProps 
             totalAmount: treatmentPlan.estimatedCost,
             notes: treatmentPlan.description ?? null
           });
+          refetchNotifications(queryClient);
         } catch {
           toast.error(t('errors.default'));
         }
@@ -563,6 +694,9 @@ export function useAddTreatmentPlanDialog(props: UseAddTreatmentPlanDialogProps 
   const isSubmitting =
     createTreatmentPlanMutation.isPending ||
     updateTreatmentPlanMutation.isPending ||
+    addProcedureMutation.isPending ||
+    updateProcedureMutation.isPending ||
+    deleteProcedureMutation.isPending ||
     createInvoiceMutation.isPending ||
     createAppointmentMutation.isPending;
 

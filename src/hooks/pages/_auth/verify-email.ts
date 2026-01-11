@@ -129,7 +129,9 @@ export function useVerifyEmail() {
         });
 
         if (response.error) {
-          handleApiError(response.error);
+          handleApiError(response.error, {
+            endpoint: '/api/auth/email-otp/verify-email'
+          });
           setIsVerifying(false);
           return;
         }
@@ -148,7 +150,7 @@ export function useVerifyEmail() {
           router.navigate({ to: '/sign-in', replace: true });
         }
       } catch (error) {
-        handleApiError(error);
+        handleApiError(error, { endpoint: '/api/auth/email-otp/verify-email' });
         setIsVerifying(false);
       }
     },
@@ -172,7 +174,9 @@ export function useVerifyEmail() {
       });
 
       if (response.error) {
-        handleApiError(response.error);
+        handleApiError(response.error, {
+          endpoint: '/api/auth/email-otp/send-verification-otp'
+        });
         return;
       }
 
@@ -184,7 +188,9 @@ export function useVerifyEmail() {
       });
       setPendingEmail(email);
     } catch (error) {
-      handleApiError(error);
+      handleApiError(error, {
+        endpoint: '/api/auth/email-otp/send-verification-otp'
+      });
     } finally {
       setIsResending(false);
     }

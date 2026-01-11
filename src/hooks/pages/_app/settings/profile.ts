@@ -1,13 +1,14 @@
 import { useCallback, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 
 import { accountDeletion } from '@/api/account-deletion';
 import { authKeys, getSessionFn } from '@/api/auth';
 import { clinics } from '@/api/clinics';
-import { handleApiError } from '@/utils/common/handle-api-error';
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
+
 import { useUserAvatarUpload } from './avatar-upload';
+import { handleApiError } from '@/utils/common/handle-api-error';
 
 export type ProfileHook = ReturnType<typeof useProfile>;
 
@@ -69,11 +70,12 @@ export function useProfile() {
       await cancelDeletionMutation.mutateAsync();
       toast.success(t('settings.deleteAccount.cancelSuccess'));
     } catch (error) {
-      handleApiError(error);
+      handleApiError(error, { endpoint: '/api/v1/account-deletion/cancel' });
     }
   }, [cancelDeletionMutation, t]);
 
-  const hasPendingDeletion = pendingDeletionQuery.data?.hasPendingDeletion ?? false;
+  const hasPendingDeletion =
+    pendingDeletionQuery.data?.hasPendingDeletion ?? false;
   const pendingDeletion = pendingDeletionQuery.data?.pendingDeletion ?? null;
 
   return {

@@ -1,6 +1,4 @@
 import { useCallback, useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { useSearch } from '@tanstack/react-router';
 
 import type {
   CalendarDoctor,
@@ -14,10 +12,14 @@ import { appointmentsByDateQueryOptions } from '@/api/appointments';
 import type { AppointmentListResponse } from '@/api/appointments';
 import { dentistsListQueryOptions } from '@/api/dentists';
 import type { DentistListResponse } from '@/api/dentists';
+import { useQuery } from '@tanstack/react-query';
+import { useSearch } from '@tanstack/react-router';
+
 import {
-  useAppointmentDetailsDialogStore,
-  type AppointmentStatus
+  type AppointmentStatus,
+  useAppointmentDetailsDialogStore
 } from '@/stores/appointment-details-dialog';
+import { useCreateAppointmentDialogStore } from '@/stores/create-appointment-dialog';
 
 const DOCTOR_COLORS = [
   '#4f46e5', // indigo
@@ -56,7 +58,9 @@ function mapStatusToColor(status: ApiAppointmentStatus): EventColor {
   return statusColorMap[status] ?? 'blue';
 }
 
-function mapApiStatusToDialogStatus(status: ApiAppointmentStatus): AppointmentStatus {
+function mapApiStatusToDialogStatus(
+  status: ApiAppointmentStatus
+): AppointmentStatus {
   const statusMap: Record<ApiAppointmentStatus, AppointmentStatus> = {
     scheduled: 'registered',
     confirmed: 'confirmed',
@@ -71,7 +75,10 @@ function mapApiStatusToDialogStatus(status: ApiAppointmentStatus): AppointmentSt
 type ApiDentist = DentistListResponse['data'][number];
 type ApiAppointment = AppointmentListResponse['data'][number];
 
-function transformDentistToCalendarDoctor(dentist: ApiDentist, index: number): CalendarDoctor {
+function transformDentistToCalendarDoctor(
+  dentist: ApiDentist,
+  index: number
+): CalendarDoctor {
   return {
     id: dentist.id,
     name: dentist.user?.name ?? 'Unknown',
@@ -81,11 +88,14 @@ function transformDentistToCalendarDoctor(dentist: ApiDentist, index: number): C
   };
 }
 
-function transformAppointmentToCalendarEvent(appointment: ApiAppointment): CalendarEvent {
-  const patientName = [appointment.patient?.firstName, appointment.patient?.lastName]
-    .filter(Boolean)
-    .join(' ')
-    .trim() || 'Unknown Patient';
+function transformAppointmentToCalendarEvent(
+  appointment: ApiAppointment
+): CalendarEvent {
+  const patientName =
+    [appointment.patient?.firstName, appointment.patient?.lastName]
+      .filter(Boolean)
+      .join(' ')
+      .trim() || 'Unknown Patient';
 
   return {
     id: appointment.id,
@@ -116,7 +126,9 @@ const DEFAULT_WORKING_HOURS: WorkingHours = {
   6: { from: 9, to: 17 }
 };
 
-export type ReservationsCalendarHook = ReturnType<typeof useReservationsCalendar>;
+export type ReservationsCalendarHook = ReturnType<
+  typeof useReservationsCalendar
+>;
 
 export function useReservationsCalendar() {
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
@@ -176,8 +188,13 @@ export function useReservationsCalendar() {
   }, []);
 
   const handleTimeSlotWithDoctorPress = useCallback(
-    (_date: Date, _hour: number, _minute: number, _doctorId: string) => {
-      // TODO: Implement time slot click handler - open new appointment dialog
+    (date: Date, hour: number, minute: number, doctorId: string) => {
+      useCreateAppointmentDialogStore.getState().open({
+        date,
+        hour,
+        minute,
+        dentistId: doctorId
+      });
     },
     []
   );

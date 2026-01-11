@@ -1,9 +1,10 @@
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import { dentistsListQueryOptions } from '@/api/dentists';
+import { useQuery } from '@tanstack/react-query';
+
 import { BigCalendar } from '@/components/common/big-calendar';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { useTabAppointmentHistory } from '@/hooks/pages/_app/patient-detail/tab-appointment-history';
-import { useQuery } from '@tanstack/react-query';
 import { useCreateAppointmentDialogStore } from '@/stores/create-appointment-dialog';
 
 interface TabAppointmentHistoryProps {
