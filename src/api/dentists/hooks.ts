@@ -1,4 +1,4 @@
-import { type UseMutationOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
   onErrorDentist,
@@ -30,6 +30,13 @@ import type {
 } from './types';
 
 const STALE_TIME = 1000 * 60 * 5;
+
+interface MutationCallbacks<TData, TVariables, TContext> {
+  onMutate?: (variables: TVariables) => Promise<TContext | undefined> | TContext | undefined;
+  onSuccess?: (data: TData, variables: TVariables, context: TContext | undefined) => void;
+  onError?: (error: Error, variables: TVariables, context: TContext | undefined) => void;
+  onSettled?: (data: TData | undefined, error: Error | null, variables: TVariables, context: TContext | undefined) => void;
+}
 
 export const dentists = {
   useGetDentists: (
@@ -88,101 +95,87 @@ export const dentists = {
   },
 
   useCreateDentist: (
-    options?: UseMutationOptions<
-      CreateDentistResponse,
-      Error,
-      CreateDentistRequest,
-      DentistOptimisticContext
-    >
+    options?: MutationCallbacks<CreateDentistResponse, CreateDentistRequest, DentistOptimisticContext>
   ) => {
     const queryClient = useQueryClient();
-
     return useMutation({
       mutationKey: dentistsKeys.create,
       mutationFn: createDentistFn,
-      onMutate: async (newDentist, mutationCtx) => {
+      onMutate: async (newDentist) => {
         const context = await onMutateCreateDentist(queryClient, newDentist);
-        await options?.onMutate?.(newDentist, mutationCtx);
+        await options?.onMutate?.(newDentist);
         return context;
       },
-      onError: (error, variables, context, mutationCtx) => {
+      onError: (error, variables, context) => {
         onErrorDentist(queryClient, undefined, context);
-        options?.onError?.(error, variables, context, mutationCtx);
+        options?.onError?.(error, variables, context);
       },
-      onSettled: (data, error, variables, context, mutationCtx) => {
+      onSettled: (data, error, variables, context) => {
         onSettledDentist(queryClient);
-        options?.onSettled?.(data, error, variables, context, mutationCtx);
+        options?.onSettled?.(data, error, variables, context);
       },
-      onSuccess: (data, variables, context, mutationCtx) => {
-        options?.onSuccess?.(data, variables, context, mutationCtx);
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
       }
     });
   },
 
   useUpdateDentist: (
-    options?: UseMutationOptions<
-      UpdateDentistResponse,
-      Error,
-      { dentistId: string; body: UpdateDentistRequest },
-      DentistOptimisticContext
-    >
+    options?: MutationCallbacks<UpdateDentistResponse, { dentistId: string; body: UpdateDentistRequest }, DentistOptimisticContext>
   ) => {
     const queryClient = useQueryClient();
-
     type Variables = { dentistId: string; body: UpdateDentistRequest };
-    
     return useMutation({
       mutationKey: dentistsKeys.update,
       mutationFn: ({ dentistId, body }: Variables) => updateDentistFn(dentistId, body),
-      onMutate: async (variables: Variables, mutationCtx) => {
+      onMutate: async (variables: Variables) => {
         const context = await onMutateUpdateDentist(
           queryClient,
           variables.dentistId,
           variables.body
         );
-        await options?.onMutate?.(variables, mutationCtx);
+        await options?.onMutate?.(variables);
         return context;
       },
-      onError: (error, variables, context, mutationCtx) => {
+      onError: (error, variables, context) => {
         onErrorDentist(queryClient, variables.dentistId, context);
-        options?.onError?.(error, variables, context, mutationCtx);
+        options?.onError?.(error, variables, context);
       },
-      onSettled: (data, error, variables, context, mutationCtx) => {
+      onSettled: (data, error, variables, context) => {
         onSettledDentist(queryClient, variables.dentistId);
-        options?.onSettled?.(data, error, variables, context, mutationCtx);
+        options?.onSettled?.(data, error, variables, context);
       },
-      onSuccess: (data, variables, context, mutationCtx) => {
-        options?.onSuccess?.(data, variables, context, mutationCtx);
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
       }
     });
   },
 
   useDeleteDentist: (
-    options?: UseMutationOptions<void, Error, string, DentistOptimisticContext>
+    options?: MutationCallbacks<void, string, DentistOptimisticContext>
   ) => {
     const queryClient = useQueryClient();
-
     return useMutation({
       mutationKey: dentistsKeys.delete,
       mutationFn: async (dentistId: string) => {
         await deleteDentistFn(dentistId);
       },
-      onMutate: async (dentistId, mutationCtx) => {
+      onMutate: async (dentistId) => {
         const context = await onMutateDeleteDentist(queryClient, dentistId);
-        await options?.onMutate?.(dentistId, mutationCtx);
+        await options?.onMutate?.(dentistId);
         return context;
       },
-      onError: (error, dentistId, context, mutationCtx) => {
+      onError: (error, dentistId, context) => {
         onErrorDentist(queryClient, dentistId, context);
-        options?.onError?.(error, dentistId, context, mutationCtx);
+        options?.onError?.(error, dentistId, context);
       },
-      onSettled: (data, error, dentistId, context, mutationCtx) => {
+      onSettled: (data, error, dentistId, context) => {
         onSettledDentist(queryClient, dentistId);
         queryClient.removeQueries({ queryKey: dentistsKeys.detail(dentistId) });
-        options?.onSettled?.(data, error, dentistId, context, mutationCtx);
+        options?.onSettled?.(data, error, dentistId, context);
       },
-      onSuccess: (data, dentistId, context, mutationCtx) => {
-        options?.onSuccess?.(data, dentistId, context, mutationCtx);
+      onSuccess: (data, dentistId, context) => {
+        options?.onSuccess?.(data, dentistId, context);
       }
     });
   }

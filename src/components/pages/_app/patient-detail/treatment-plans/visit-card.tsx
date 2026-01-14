@@ -1,11 +1,11 @@
 import { useMemo, useRef, useState } from 'react';
 
-import type { UseAddTreatmentPlanDialogHook } from '@/hooks/pages/_app/patient-detail/add-treatment-plan-dialog';
 import {
   CalendarIcon,
   CaretDownIcon,
   CaretUpIcon,
   ToothIcon,
+  UserIcon,
   XIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
@@ -20,6 +20,13 @@ import {
   FormMessage
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import {
   Tooltip,
@@ -27,6 +34,7 @@ import {
   TooltipTrigger
 } from '@/components/ui/tooltip';
 import { DialogStackNext } from '@/components/vendor/kibo-ui/dialog-stack';
+import type { UseAddTreatmentPlanDialogHook } from '@/hooks/pages/_app/patient-detail/add-treatment-plan-dialog';
 import {
   cn,
   formatDurationHumanReadable,
@@ -36,6 +44,12 @@ import {
 const CARD_TITLE_MAX_WIDTH_COLLAPSED = 250;
 const CARD_TITLE_MAX_WIDTH_EXPANDED = 250;
 const CARD_TITLE_BASE_CLASSES = 'text-base font-medium text-text-primary';
+
+type DentistOption = {
+  id: string;
+  userId: string;
+  user?: { id: string; name: string } | null;
+};
 
 interface VisitCardProps {
   index: number;
@@ -47,6 +61,8 @@ interface VisitCardProps {
   isFirst: boolean;
   isLast: boolean;
   isNew?: boolean;
+  dentists: DentistOption[];
+  defaultDentistId: string;
 }
 
 const DURATION_TO_MINUTES_MAP: Record<string, number> = {
@@ -75,16 +91,9 @@ export function VisitCard(props: VisitCardProps) {
   const description =
     props.form.watch(`visits.${props.index}.description`) ?? '';
   const duration = props.form.watch(`visits.${props.index}.duration`);
-  const scheduledDateTime = props.form.watch(
-    `visits.${props.index}.scheduledDateTime`
-  );
   const charCount = description.length;
-  const teethData = (props.form.watch(
-    `visits.${props.index}.teethData`
-  ) ?? {}) as unknown as Record<
-    number,
-    { status?: string; comment?: string }
-  >;
+  const teethData = (props.form.watch(`visits.${props.index}.teethData`) ??
+    {}) as unknown as Record<number, { status?: string; comment?: string }>;
   const markedTeethCount = Object.values(teethData).filter(
     (tooth) =>
       tooth.status !== 'healthy' ||
@@ -95,10 +104,11 @@ export function VisitCard(props: VisitCardProps) {
     ? DURATION_TO_MINUTES_MAP[duration]
     : undefined;
 
-  const handleDateTimeChange = (date: Date | undefined) => {
-    props.form.setValue(`visits.${props.index}.scheduledDateTime`, date, {
-      shouldDirty: true
-    });
+  const handleDateTimeChange = (
+    date: Date | null,
+    onChange: (value: Date | undefined) => void
+  ) => {
+    onChange(date ?? undefined);
   };
 
   const handleDurationChange = (minutes: number) => {
@@ -294,68 +304,75 @@ export function VisitCard(props: VisitCardProps) {
                 </FormItem>
               )}
             />
-            <FormItem>
-              <FormLabel>
-                {t('patientDetail.treatmentPlanDialog.visitDateTime')}
-              </FormLabel>
-              <Button
-                ref={dateTimePickerTriggerRef}
-                type="button"
-                variant="outline"
-                size="lgp"
-                className="w-full justify-start text-sm font-normal px-3 gap-2"
-                onClick={() => setIsDateTimePickerOpen(true)}
-              >
-                <CalendarIcon size={18} weight="regular" />
-                {scheduledDateTime ? (
-                  <span>
-                    {scheduledDateTime.toLocaleDateString(
-                      i18n.language === 'ar' ? 'ar-SA' : 'en-US',
-                      {
-                        day: 'numeric',
-                        month: 'long',
-                        year: 'numeric'
-                      }
+            <FormField
+              name={`visits.${props.index}.scheduledDateTime`}
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>
+                    {t('patientDetail.treatmentPlanDialog.visitDateTime')}
+                  </FormLabel>
+                  <Button
+                    ref={dateTimePickerTriggerRef}
+                    type="button"
+                    variant="outline"
+                    size="lgp"
+                    className="w-full justify-start text-sm font-normal px-3 gap-2"
+                    onClick={() => setIsDateTimePickerOpen(true)}
+                  >
+                    <CalendarIcon size={18} weight="regular" />
+                    {field.value ? (
+                      <span>
+                        {field.value.toLocaleDateString(
+                          i18n.language === 'ar' ? 'ar-SA' : 'en-US',
+                          {
+                            day: 'numeric',
+                            month: 'long',
+                            year: 'numeric'
+                          }
+                        )}
+                        {', '}
+                        {i18n.language === 'ar' ? 'الساعة' : 'at'}{' '}
+                        {field.value.toLocaleTimeString(
+                          i18n.language === 'ar' ? 'ar-SA' : 'en-US',
+                          {
+                            hour: 'numeric',
+                            minute: '2-digit',
+                            hour12: true
+                          }
+                        )}
+                      </span>
+                    ) : (
+                      <span className="text-text-tertiary">
+                        {t(
+                          'patientDetail.treatmentPlanDialog.visitDateTimePlaceholder'
+                        )}
+                      </span>
                     )}
-                    {', '}
-                    {i18n.language === 'ar' ? 'الساعة' : 'at'}{' '}
-                    {scheduledDateTime.toLocaleTimeString(
-                      i18n.language === 'ar' ? 'ar-SA' : 'en-US',
-                      {
-                        hour: 'numeric',
-                        minute: '2-digit',
-                        hour12: true
-                      }
-                    )}
-                  </span>
-                ) : (
-                  <span className="text-text-tertiary">
-                    {t(
-                      'patientDetail.treatmentPlanDialog.visitDateTimePlaceholder'
-                    )}
-                  </span>
-                )}
-              </Button>
-              {scheduledDateTime && durationDisplay && (
-                <button
-                  type="button"
-                  onClick={() => setIsDateTimePickerOpen(true)}
-                  className="text-xs flex justify-start items-start font-semibold text-primary ms-2 -mt-1 cursor-pointer"
-                >
-                  {i18n.language === 'ar' ? 'لمدة' : 'Duration:'}{' '}
-                  {durationDisplay}
-                </button>
+                  </Button>
+                  {field.value && durationDisplay && (
+                    <button
+                      type="button"
+                      onClick={() => setIsDateTimePickerOpen(true)}
+                      className="text-xs flex justify-start items-start font-semibold text-primary ms-2 -mt-1 cursor-pointer"
+                    >
+                      {i18n.language === 'ar' ? 'لمدة' : 'Duration:'}{' '}
+                      {durationDisplay}
+                    </button>
+                  )}
+                  <DateTimePicker
+                    open={isDateTimePickerOpen}
+                    onOpenChange={setIsDateTimePickerOpen}
+                    value={field.value}
+                    onChange={(date) =>
+                      handleDateTimeChange(date, field.onChange)
+                    }
+                    duration={durationInMinutes}
+                    onDurationChange={handleDurationChange}
+                    triggerRef={dateTimePickerTriggerRef}
+                  />
+                </FormItem>
               )}
-              <DateTimePicker
-                open={isDateTimePickerOpen}
-                onOpenChange={setIsDateTimePickerOpen}
-                value={scheduledDateTime}
-                onChange={handleDateTimeChange}
-                duration={durationInMinutes}
-                onDurationChange={handleDurationChange}
-                triggerRef={dateTimePickerTriggerRef}
-              />
-            </FormItem>
+            />
             <div className="flex flex-col gap-2">
               <DialogStackNext asChild>
                 <Button
@@ -404,6 +421,45 @@ export function VisitCard(props: VisitCardProps) {
                         );
                       }}
                     />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              name={`visits.${props.index}.dentistId`}
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>
+                    {t('patientDetail.treatmentPlanDialog.visitDoctor')}
+                  </FormLabel>
+                  <FormControl>
+                    <Select
+                      value={field.value || props.defaultDentistId}
+                      onValueChange={field.onChange}
+                    >
+                      <SelectTrigger className="w-full">
+                        <div className="flex items-center gap-2">
+                          <UserIcon
+                            size={18}
+                            weight="regular"
+                            className="text-text-tertiary"
+                          />
+                          <SelectValue
+                            placeholder={t(
+                              'patientDetail.treatmentPlanDialog.visitDoctorPlaceholder'
+                            )}
+                          />
+                        </div>
+                      </SelectTrigger>
+                      <SelectContent>
+                        {props.dentists.map((dentist) => (
+                          <SelectItem key={dentist.id} value={dentist.id}>
+                            {dentist.user?.name ?? t('common.unknownDoctor')}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </FormControl>
                   <FormMessage />
                 </FormItem>

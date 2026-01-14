@@ -1,10 +1,14 @@
-import { useQueries, useQueryClient } from '@tanstack/react-query';
-import { useRouter } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
-import { useTranslation } from 'react-i18next';
 
 import { appointmentsListQueryOptions } from '@/api/appointments';
-import { patientDetailQueryOptions, patients as patientsApi } from '@/api/patients';
+import {
+  patientDetailQueryOptions,
+  patients as patientsApi
+} from '@/api/patients';
+import { useQueries, useQueryClient } from '@tanstack/react-query';
+import { useRouter } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
+
 import { formatDate } from '@/utils/common';
 
 const ROWS_PER_PAGE_OPTIONS = [5, 8, 10, 15];
@@ -58,9 +62,6 @@ export function useAllCustomersTable() {
   const [statusFilter, setStatusFilter] = useState<FilterStatus>('all');
   const [rowsPerPage, setRowsPerPage] = useState(8);
   const [page, setPage] = useState(1);
-  const [selectedPatients, setSelectedPatients] = useState<Set<string>>(
-    () => new Set()
-  );
 
   const patientsQuery = patientsApi.useGetPatients();
 
@@ -102,22 +103,6 @@ export function useAllCustomersTable() {
     });
   }, [patients, searchTerm, statusFilter]);
 
-  const filteredPatientIds = useMemo(
-    () => filteredPatients.map((patient) => patient.id),
-    [filteredPatients]
-  );
-
-  const validSelectedPatients = useMemo(() => {
-    const filteredSet = new Set(filteredPatientIds);
-    const validIds = new Set<string>();
-    selectedPatients.forEach((id) => {
-      if (filteredSet.has(id)) {
-        validIds.add(id);
-      }
-    });
-    return validIds;
-  }, [selectedPatients, filteredPatientIds]);
-
   const paginatedPatients = useMemo<PatientBase[]>(() => {
     const startIndex = (page - 1) * rowsPerPage;
     return filteredPatients.slice(startIndex, startIndex + rowsPerPage);
@@ -144,7 +129,9 @@ export function useAllCustomersTable() {
         lastAppointmentStartTime != null
           ? formatDate(i18n.language, lastAppointmentStartTime)
           : '';
-      const lastVisit = formattedLastVisit.trim().length ? formattedLastVisit : '-';
+      const lastVisit = formattedLastVisit.trim().length
+        ? formattedLastVisit
+        : '-';
       return { ...patient, lastVisit };
     });
   }, [i18n.language, lastVisitQueries, paginatedPatients]);
@@ -159,14 +146,6 @@ export function useAllCustomersTable() {
     : 0;
   const filtersAreActive =
     searchTerm.trim().length > 0 || statusFilter !== 'all';
-
-  const isAllSelected =
-    hasResults &&
-    validSelectedPatients.size > 0 &&
-    validSelectedPatients.size === filteredPatients.length;
-  const isIndeterminate =
-    validSelectedPatients.size > 0 &&
-    validSelectedPatients.size < filteredPatients.length;
 
   const handleSearchChange = (value: string) => {
     setSearchTerm(value);
@@ -187,27 +166,6 @@ export function useAllCustomersTable() {
     setSearchTerm('');
     setStatusFilter('all');
     setPage(1);
-    setSelectedPatients(new Set());
-  };
-
-  const handleRowSelection = (patientId: string, checked: boolean) => {
-    setSelectedPatients((current) => {
-      const next = new Set(current);
-      if (checked) {
-        next.add(patientId);
-      } else {
-        next.delete(patientId);
-      }
-      return next;
-    });
-  };
-
-  const handleSelectAll = (checked: boolean) => {
-    if (checked) {
-      setSelectedPatients(new Set(filteredPatientIds));
-      return;
-    }
-    setSelectedPatients(new Set());
   };
 
   const goToPreviousPage = () => {
@@ -243,11 +201,6 @@ export function useAllCustomersTable() {
     startEntry,
     endEntry,
     filteredCount: filteredPatients.length,
-    handleSelectAll,
-    handleRowSelection,
-    isAllSelected,
-    isIndeterminate,
-    selectedPatients: validSelectedPatients,
     isLoading: patientsQuery.isLoading,
     handleRowHover
   };

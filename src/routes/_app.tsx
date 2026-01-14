@@ -7,6 +7,7 @@ import { salesStatsQueryOptions } from '@/api/dashboard';
 import { dentistsListQueryOptions } from '@/api/dentists';
 import { invoicesListQueryOptions } from '@/api/invoices';
 import { patientsListQueryOptions } from '@/api/patients';
+import { myPermissionsQueryOptions } from '@/api/permissions';
 import { Sidebar } from '@/components/pages/_app';
 import { useSubscriptionUsageSync } from '@/hooks/common/use-subscription-usage-sync';
 
@@ -15,7 +16,7 @@ export const Route = createFileRoute('/_app')({
     noProtection: false
   },
   loader: async ({ context }) => {
-    // Prefetch all sidebar page data for instant navigation
+    await context.queryClient.ensureQueryData(myPermissionsQueryOptions());
     await Promise.all([
       context.queryClient.prefetchQuery(patientsListQueryOptions()),
       context.queryClient.prefetchQuery(dentistsListQueryOptions()),

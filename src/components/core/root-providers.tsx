@@ -5,11 +5,10 @@ import {
   Provider as TanstackQueryProvider,
   getContext as getTanstackQueryContext
 } from '@/integrations/tanstack-query/root-provider';
-import { TooltipProvider } from '@/components/ui/tooltip';
 import { ThemeProvider } from 'next-themes';
 
 import { SessionWatcher } from './session-watcher';
-import { BulkDeleteDialog } from '@/components/common/bulk-delete-dialog';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import { GlobalInitializer } from '@/stores/global';
 
 // Re-export getContext with optimized QueryClient defaults
@@ -36,7 +35,6 @@ export function RootProviders(props: RootProvidersProps) {
           <TanstackQueryProvider queryClient={queryClient}>
             <SessionWatcher />
             {props.children}
-            <BulkDeleteDialog />
           </TanstackQueryProvider>
         </I18nProvider>
       </ThemeProvider>

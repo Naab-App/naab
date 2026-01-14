@@ -174,17 +174,6 @@ export function formatNumber(locale: string, value: number): string {
   return new Intl.NumberFormat(locale).format(value);
 }
 
-export function formatCurrency(
-  locale: string,
-  value: number,
-  currency: string = 'ILS'
-): string {
-  return new Intl.NumberFormat(locale, {
-    style: 'currency',
-    currency
-  }).format(value);
-}
-
 function getArabicPluralForm(
   count: number
 ): 'zero' | 'one' | 'two' | 'few' | 'many' {

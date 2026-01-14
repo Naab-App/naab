@@ -33,8 +33,8 @@ export function AllCustomersTableFooter(
           variant="outline"
           className="gap-1 px-4 ps-3"
           aria-label={t('dashboard.allCustomers.pagination.previousAria')}
-          prefixIcon={CaretRightIcon}
-          prefixIconProps={{ className: 'size-4', weight: 'regular' }}
+          prefixIcon={CaretLeftIcon}
+          prefixIconProps={{ className: 'size-4 rtl:rotate-180', weight: 'regular' }}
           disabled={!table.hasResults || table.page === 1}
           onClick={table.goToPreviousPage}
         >
@@ -44,8 +44,8 @@ export function AllCustomersTableFooter(
           variant="outline"
           className="gap-1 ps-4 pe-3"
           aria-label={t('dashboard.allCustomers.pagination.nextAria')}
-          suffixIcon={CaretLeftIcon}
-          suffixIconProps={{ className: 'size-4', weight: 'regular' }}
+          suffixIcon={CaretRightIcon}
+          suffixIconProps={{ className: 'size-4 rtl:rotate-180', weight: 'regular' }}
           disabled={!table.hasResults || table.page === table.totalPages}
           onClick={table.goToNextPage}
         >

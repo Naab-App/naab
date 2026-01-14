@@ -9,7 +9,6 @@ import {
 import { type Header, flexRender } from '@tanstack/react-table';
 
 import { InvoicePaymentsExpansionRow } from './invoice-payments-expansion-row';
-import { Checkbox } from '@/components/ui/checkbox';
 import {
   Empty,
   EmptyDescription,
@@ -88,18 +87,13 @@ export function SalesDataTable(componentProps: SalesDataTableComponentProps) {
   const emptyTitle = props.emptyTitle || 'No results found';
   const EmptyIcon = props.emptyIcon;
 
-  const handleSelectAll = (value: boolean | 'indeterminate') => {
-    props.dataTable.handleSelectAll(value === true);
-  };
-
   const handleRowClick = (row: InvoiceListItem, event: React.MouseEvent) => {
     // Skip click for cancelled invoices
     if (row.status === 'cancelled') return;
 
     const target = event.target as HTMLElement;
     const isButton = target.closest('button') !== null;
-    const isCheckbox = target.closest('[role="checkbox"]') !== null;
-    if (isButton || isCheckbox) {
+    if (isButton) {
       return;
     }
     props.onRowClick?.(row);
@@ -109,7 +103,7 @@ export function SalesDataTable(componentProps: SalesDataTableComponentProps) {
     return props.onRowClick && invoice.status !== 'cancelled';
   };
 
-  const columnsCount = table.getAllColumns().length + 1;
+  const columnsCount = table.getAllColumns().length;
 
   return (
     <Table containerClassName="rounded-xl h-[568px] overflow-y-auto scrollbar-hidden hover:scrollbar-visible">
@@ -119,20 +113,6 @@ export function SalesDataTable(componentProps: SalesDataTableComponentProps) {
             key={headerGroup.id}
             className="bg-background-table-header border-b border-border-default/60 hover:bg-background-table-header"
           >
-            <TableHead className="w-14 py-3 h-12.5">
-              <Checkbox
-                size="lg"
-                aria-label="Select all"
-                checked={
-                  props.dataTable.isAllSelected
-                    ? true
-                    : props.dataTable.isIndeterminate
-                      ? 'indeterminate'
-                      : false
-                }
-                onCheckedChange={handleSelectAll}
-              />
-            </TableHead>
             {headerGroup.headers.map((header) => {
               const align = getColumnAlign(header.column.columnDef.meta);
               const alignClasses = getAlignClasses(align);
@@ -179,21 +159,13 @@ export function SalesDataTable(componentProps: SalesDataTableComponentProps) {
                   className={cn(
                     'border-b border-border-default/40 hover:bg-background-surface/30',
                     isRowClickable(invoice) && 'cursor-pointer',
-                    !isRowClickable(invoice) && invoice.status === 'cancelled' && 'opacity-60',
+                    !isRowClickable(invoice) &&
+                      invoice.status === 'cancelled' &&
+                      'opacity-60',
                     isExpanded && 'bg-background-surface/20'
                   )}
-                  data-state={row.getIsSelected() && 'selected'}
                   onClick={(event) => handleRowClick(row.original, event)}
                 >
-                  <TableCell className="w-14">
-                    <Checkbox
-                      className="mr-3"
-                      size="lg"
-                      aria-label={`Select row ${row.id}`}
-                      checked={row.getIsSelected()}
-                      onCheckedChange={(value) => row.toggleSelected(!!value)}
-                    />
-                  </TableCell>
                   {row.getVisibleCells().map((cell) => {
                     const align = getColumnAlign(cell.column.columnDef.meta);
                     const alignClasses = getAlignClasses(align);

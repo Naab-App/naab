@@ -12,7 +12,12 @@ export function SignUpPage() {
   return (
     <AuthPageWrapper>
       <PageHeader />
-      <InvitationBanner invitationId={signUp.invitationId} />
+      <InvitationBanner
+        invitationId={signUp.invitationId}
+        organizationName={signUp.invitation?.organizationName}
+        email={signUp.invitation?.email}
+        isLoading={signUp.isInvitationLoading}
+      />
       <FormContent signUp={signUp} />
       <FormFooter invitationId={signUp.invitationId} />
     </AuthPageWrapper>

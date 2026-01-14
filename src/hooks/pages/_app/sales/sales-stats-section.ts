@@ -1,3 +1,5 @@
+import { salesStatsQueryOptions } from '@/api/dashboard';
+import type { SalesStatsResponse } from '@/api/dashboard/types';
 import {
   CurrencyCircleDollarIcon,
   ReceiptIcon,
@@ -6,15 +8,8 @@ import {
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
-import { salesStatsQueryOptions } from '@/api/dashboard';
-import type { SalesStatsResponse } from '@/api/dashboard/types';
-
 import type { SalesStatCardProps } from '@/components/pages/_app/sales/sales-stats-section/sales-stat-card';
-
-function formatCurrency(amountInAgorot: number): string {
-  const amount = amountInAgorot / 100;
-  return `₪${amount.toLocaleString('en-IL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
+import { formatCurrency } from '@/utils/common';
 
 function mapStatsToCards(
   stats: SalesStatsResponse,

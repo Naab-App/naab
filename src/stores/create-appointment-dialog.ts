@@ -16,6 +16,7 @@ export type AppointmentEditData = {
   dentistId: string;
   startTime: string;
   endTime: string;
+  treatmentPlanId?: string | null;
 };
 
 export type CreateAppointmentDialogOpenOptions = {
@@ -25,6 +26,7 @@ export type CreateAppointmentDialogOpenOptions = {
   patientId?: string;
   patient?: CreateAppointmentDialogPatient;
   dentistId?: string;
+  treatmentPlanId?: string;
   editData?: AppointmentEditData;
 };
 

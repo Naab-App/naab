@@ -53,7 +53,7 @@ export function useAddDentistDialog() {
     try {
       await inviteMutation.mutateAsync({
         email: values.email,
-        role: 'member',
+        role: 'dentist',
         organizationId: activeClinic.id,
         teamId: activeClinic.id
       });

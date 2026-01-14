@@ -1,5 +1,4 @@
 import {
-  type UseMutationOptions,
   type UseQueryOptions,
   useMutation,
   useQuery,
@@ -44,6 +43,13 @@ import type {
 
 const STALE_TIME = 1000 * 60 * 5;
 
+interface MutationCallbacks<TData, TVariables, TContext> {
+  onMutate?: (variables: TVariables) => Promise<TContext | undefined> | TContext | undefined;
+  onSuccess?: (data: TData, variables: TVariables, context: TContext | undefined) => void;
+  onError?: (error: Error, variables: TVariables, context: TContext | undefined) => void;
+  onSettled?: (data: TData | undefined, error: Error | null, variables: TVariables, context: TContext | undefined) => void;
+}
+
 export const users = {
   useGetAccountInfo: (options?: UseQueryOptions<AccountInfoResponse, Error>) => {
     return useQuery({
@@ -55,146 +61,128 @@ export const users = {
   },
 
   useUpdateUser: (
-    options?: UseMutationOptions<
-      UpdateUserResponse,
-      Error,
-      UpdateUserRequest | undefined,
-      UserOptimisticContext
-    >
+    options?: MutationCallbacks<UpdateUserResponse, UpdateUserRequest | undefined, UserOptimisticContext>
   ) => {
     const queryClient = useQueryClient();
-
     return useMutation({
       mutationKey: usersKeys.update,
       mutationFn: updateUserFn,
-      onMutate: async (request, mutationCtx) => {
+      onMutate: async (request) => {
         const context = await onMutateUserAction(queryClient);
-        await options?.onMutate?.(request, mutationCtx);
+        await options?.onMutate?.(request);
         return context;
       },
-      onError: (error, variables, onMutateResult, mutationCtx) => {
-        onErrorUser(queryClient, onMutateResult);
-        options?.onError?.(error, variables, onMutateResult, mutationCtx);
+      onError: (error, variables, context) => {
+        onErrorUser(queryClient, context);
+        options?.onError?.(error, variables, context);
       },
-      onSettled: (data, error, variables, onMutateResult, mutationCtx) => {
+      onSettled: (data, error, variables, context) => {
         onSettledUser(queryClient);
-        options?.onSettled?.(data, error, variables, onMutateResult, mutationCtx);
+        options?.onSettled?.(data, error, variables, context);
       },
-      onSuccess: (data, variables, onMutateResult, mutationCtx) => {
-        options?.onSuccess?.(data, variables, onMutateResult, mutationCtx);
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
       }
     });
   },
 
   useDeleteUser: (
-    options?: UseMutationOptions<
-      DeleteUserResponse,
-      Error,
-      DeleteUserRequest | undefined,
-      UserOptimisticContext
-    >
+    options?: MutationCallbacks<DeleteUserResponse, DeleteUserRequest | undefined, UserOptimisticContext>
   ) => {
     const queryClient = useQueryClient();
-
     return useMutation({
       mutationKey: usersKeys.delete,
       mutationFn: deleteUserFn,
-      onMutate: async (request, mutationCtx) => {
+      onMutate: async (request) => {
         const context = await onMutateUserAction(queryClient);
-        await options?.onMutate?.(request, mutationCtx);
+        await options?.onMutate?.(request);
         return context;
       },
-      onError: (error, variables, onMutateResult, mutationCtx) => {
-        onErrorUser(queryClient, onMutateResult);
-        options?.onError?.(error, variables, onMutateResult, mutationCtx);
+      onError: (error, variables, context) => {
+        onErrorUser(queryClient, context);
+        options?.onError?.(error, variables, context);
       },
-      onSettled: (data, error, variables, onMutateResult, mutationCtx) => {
+      onSettled: (data, error, variables, context) => {
         onSettledUser(queryClient);
-        options?.onSettled?.(data, error, variables, onMutateResult, mutationCtx);
+        options?.onSettled?.(data, error, variables, context);
       },
-      onSuccess: (data, variables, onMutateResult, mutationCtx) => {
-        options?.onSuccess?.(data, variables, onMutateResult, mutationCtx);
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
       }
     });
   },
 
   useChangeEmail: (
-    options?: UseMutationOptions<
-      ChangeEmailResponse,
-      Error,
-      ChangeEmailRequest,
-      UserOptimisticContext
-    >
+    options?: MutationCallbacks<ChangeEmailResponse, ChangeEmailRequest, UserOptimisticContext>
   ) => {
     const queryClient = useQueryClient();
-
     return useMutation({
       mutationKey: usersKeys.changeEmail,
       mutationFn: changeEmailFn,
-      onMutate: async (request, mutationCtx) => {
+      onMutate: async (request) => {
         const context = await onMutateUserAction(queryClient);
-        await options?.onMutate?.(request, mutationCtx);
+        await options?.onMutate?.(request);
         return context;
       },
-      onError: (error, variables, onMutateResult, mutationCtx) => {
-        onErrorUser(queryClient, onMutateResult);
-        options?.onError?.(error, variables, onMutateResult, mutationCtx);
+      onError: (error, variables, context) => {
+        onErrorUser(queryClient, context);
+        options?.onError?.(error, variables, context);
       },
-      onSettled: (data, error, variables, onMutateResult, mutationCtx) => {
+      onSettled: (data, error, variables, context) => {
         queryClient.invalidateQueries({ queryKey: authKeys.getSession });
-        options?.onSettled?.(data, error, variables, onMutateResult, mutationCtx);
+        options?.onSettled?.(data, error, variables, context);
       },
-      onSuccess: (data, variables, onMutateResult, mutationCtx) => {
-        options?.onSuccess?.(data, variables, onMutateResult, mutationCtx);
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
       }
     });
   },
 
   useChangePassword: (
-    options?: UseMutationOptions<ChangePasswordResponse, Error, ChangePasswordRequest>
+    options?: MutationCallbacks<ChangePasswordResponse, ChangePasswordRequest, void>
   ) => {
     return useMutation({
       mutationKey: usersKeys.changePassword,
       mutationFn: changePasswordFn,
-      ...options
+      onSuccess: options?.onSuccess,
+      onError: options?.onError,
+      onSettled: options?.onSettled
     });
   },
 
   useSendVerificationEmail: (
-    options?: UseMutationOptions<
-      SendVerificationEmailResponse,
-      Error,
-      SendVerificationEmailRequest | undefined
-    >
+    options?: MutationCallbacks<SendVerificationEmailResponse, SendVerificationEmailRequest | undefined, void>
   ) => {
     return useMutation({
       mutationKey: usersKeys.sendVerificationEmail,
       mutationFn: sendVerificationEmailFn,
-      ...options
+      onSuccess: options?.onSuccess,
+      onError: options?.onError,
+      onSettled: options?.onSettled
     });
   },
 
   useRequestPasswordReset: (
-    options?: UseMutationOptions<
-      RequestPasswordResetResponse,
-      Error,
-      RequestPasswordResetRequest
-    >
+    options?: MutationCallbacks<RequestPasswordResetResponse, RequestPasswordResetRequest, void>
   ) => {
     return useMutation({
       mutationKey: usersKeys.requestPasswordReset,
       mutationFn: requestPasswordResetFn,
-      ...options
+      onSuccess: options?.onSuccess,
+      onError: options?.onError,
+      onSettled: options?.onSettled
     });
   },
 
   useResetPassword: (
-    options?: UseMutationOptions<ResetPasswordResponse, Error, ResetPasswordRequest>
+    options?: MutationCallbacks<ResetPasswordResponse, ResetPasswordRequest, void>
   ) => {
     return useMutation({
       mutationKey: usersKeys.resetPassword,
       mutationFn: resetPasswordFn,
-      ...options
+      onSuccess: options?.onSuccess,
+      onError: options?.onError,
+      onSettled: options?.onSettled
     });
   }
 };

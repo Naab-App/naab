@@ -110,7 +110,9 @@ function transformAppointmentToCalendarEvent(
       id: appointment.dentist?.userId ?? '',
       name: appointment.dentist?.user?.name ?? '',
       picturePath: appointment.dentist?.user?.image ?? null
-    }
+    },
+    invoiceId: appointment.invoiceId ?? null,
+    invoiceStatus: appointment.invoiceStatus ?? null
   };
 }
 
@@ -210,7 +212,9 @@ export function useReservationsCalendar() {
         ...event,
         reservationId: String(event.id),
         status: mapApiStatusToDialogStatus(status),
-        notes: apiAppointment?.notes ?? undefined
+        notes: apiAppointment?.notes ?? undefined,
+        invoiceId: apiAppointment?.invoiceId ?? undefined,
+        invoiceStatus: apiAppointment?.invoiceStatus ?? undefined
       });
     },
     [appointmentDetailsStore, appointmentsQuery.data]

@@ -21,10 +21,19 @@ export function useSelectClinic() {
   const [isNavigating, setIsNavigating] = useState(false);
 
   const getClinics = clinics.useGetClinics();
+  const getActiveClinic = clinics.useGetActiveClinic();
   const switchClinic = clinics.useSwitchClinic();
   const userInvitations = clinics.useListUserInvitations();
   const acceptInvitation = clinics.useAcceptClinicInvitation();
   const rejectInvitation = clinics.useRejectClinicInvitation();
+
+  const activeClinicId = getActiveClinic.data?.id ?? null;
+
+  useEffect(() => {
+    if (activeClinicId && selectedClinicId === null) {
+      setSelectedClinicId(activeClinicId);
+    }
+  }, [activeClinicId, selectedClinicId]);
 
   // Check for pending invitation from session storage (redirected from accept-invitation page)
   useEffect(() => {
@@ -39,15 +48,23 @@ export function useSelectClinic() {
     setSelectedClinicId(clinicId);
   };
 
+  const handleCreateClinic = () => {
+    router.navigate({ to: '/create-clinic' });
+  };
+
   const handleContinue = async () => {
     if (!selectedClinicId) {
+      return;
+    }
+    if (selectedClinicId === activeClinicId) {
+      setIsNavigating(true);
+      router.navigate({ to: '/dashboard', replace: true });
       return;
     }
     try {
       await switchClinic.mutateAsync({ organizationId: selectedClinicId });
       queryClient.removeQueries({ queryKey: clinicsKeys.active });
       queryClient.removeQueries({ queryKey: authKeys.getSession });
-      // Keep loading state until navigation completes for better UX
       setIsNavigating(true);
       router.navigate({ to: '/dashboard', replace: true });
     } catch (error) {
@@ -61,15 +78,38 @@ export function useSelectClinic() {
       try {
         await acceptInvitation.mutateAsync({ invitationId });
         toast.success(t('toasts.invitationAccepted'));
-        await getClinics.refetch();
-        await userInvitations.refetch();
+        const [clinicsResult, invitationsResult] = await Promise.all([
+          getClinics.refetch(),
+          userInvitations.refetch()
+        ]);
+        const updatedClinics = clinicsResult.data ?? [];
+        const remainingInvitations =
+          invitationsResult.data?.filter((inv) => inv.status === 'pending') ??
+          [];
+        if (updatedClinics.length === 1 && remainingInvitations.length === 0) {
+          const onlyClinic = updatedClinics[0];
+          await switchClinic.mutateAsync({ organizationId: onlyClinic.id });
+          queryClient.removeQueries({ queryKey: clinicsKeys.active });
+          queryClient.removeQueries({ queryKey: authKeys.getSession });
+          setIsNavigating(true);
+          router.navigate({ to: '/dashboard', replace: true });
+          return;
+        }
       } catch (error) {
         handleApiError(error);
       } finally {
         setAcceptingId(null);
       }
     },
-    [acceptInvitation, t, getClinics, userInvitations]
+    [
+      acceptInvitation,
+      t,
+      getClinics,
+      userInvitations,
+      switchClinic,
+      queryClient,
+      router
+    ]
   );
 
   const handleRejectInvitation = useCallback(
@@ -104,8 +144,10 @@ export function useSelectClinic() {
 
   return {
     selectedClinicId,
+    activeClinicId,
     handleSelect,
     handleContinue,
+    handleCreateClinic,
     clinics: clinicsList,
     isLoading: getClinics.isLoading,
     isSwitching,

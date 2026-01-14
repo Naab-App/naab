@@ -1,13 +1,13 @@
 import { Buildings, CheckIcon, StethoscopeIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
-import { ScrollArea } from '@/components/ui/scroll-area';
 import {
   Empty,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle
 } from '@/components/ui/empty';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import type { SelectClinicHook } from '@/hooks/pages/_auth/select-clinic';
 import { cn } from '@/utils/common';
 
@@ -57,6 +57,13 @@ function ClinicCard(props: ClinicCardProps) {
 export function ClinicList(props: ClinicListProps) {
   const { t } = useTranslation();
 
+  if (
+    props.selectClinic.isLoadingInvitations ||
+    props.selectClinic.clinics.length === 0
+  ) {
+    return null;
+  }
+
   return (
     <ScrollArea className="max-h-[300px]">
       {props.selectClinic.clinics.length === 0 ? (
@@ -85,4 +92,3 @@ export function ClinicList(props: ClinicListProps) {
     </ScrollArea>
   );
 }
-

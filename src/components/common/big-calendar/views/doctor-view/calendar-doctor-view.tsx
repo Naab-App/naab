@@ -117,6 +117,13 @@ export function CalendarDoctorView() {
   }, [isTodaySelected]);
 
   if (doctors.length === 0) {
+    const emptyOverride = calendar.renderers?.doctorViewEmptyState;
+    const emptyTitle = emptyOverride?.title ?? t('bigCalendar.noDoctors');
+    const emptyDescription =
+      emptyOverride !== undefined
+        ? emptyOverride.description
+        : t('bigCalendar.noDoctorsDescription');
+
     return (
       <div className="flex h-full items-center justify-center">
         <Empty>
@@ -124,10 +131,10 @@ export function CalendarDoctorView() {
             <EmptyMedia variant="icon" className="mx-auto">
               <UsersIcon className="size-5" />
             </EmptyMedia>
-            <EmptyTitle>{t('bigCalendar.noDoctors')}</EmptyTitle>
-            <EmptyDescription>
-              {t('bigCalendar.noDoctorsDescription')}
-            </EmptyDescription>
+            <EmptyTitle>{emptyTitle}</EmptyTitle>
+            {emptyDescription && (
+              <EmptyDescription>{emptyDescription}</EmptyDescription>
+            )}
           </EmptyHeader>
         </Empty>
       </div>

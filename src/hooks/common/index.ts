@@ -3,6 +3,7 @@ export * from './use-dialog-submit';
 export * from './use-auth-client';
 export * from './use-debounce';
 export * from './use-current-time';
+export * from './use-permissions';
 export * from './use-subscription';
 export * from './use-subscription-usage-sync';
 export * from './data-table';

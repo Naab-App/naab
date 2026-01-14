@@ -1,4 +1,8 @@
-import { PencilSimpleIcon, TrashIcon, WarningIcon } from '@phosphor-icons/react';
+import {
+  PencilSimpleIcon,
+  TrashIcon,
+  WarningIcon
+} from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { DialogWrapper, Form } from '@/components/common';
@@ -12,15 +16,7 @@ import {
   FormMessage
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue
-} from '@/components/ui/select';
 import type { UseEditDentistDialogHook } from '@/hooks/pages/_app/dentists/edit-dentist-dialog';
-import { DENTIST_ROLES } from '@/schemas/pages/_app/dentists/edit-dentist-dialog';
 
 interface EditDentistDialogProps {
   editDentistDialog: UseEditDentistDialogHook;
@@ -62,7 +58,7 @@ export function EditDentistDialog(props: EditDentistDialogProps) {
       onOpenChange={editDentistDialog.closeDialog}
       title={t('dentists.editDentistDialog.title')}
       icon={PencilSimpleIcon}
-      isLoading={editDentistDialog.isSubmitting || editDentistDialog.isLoadingMembers}
+      isLoading={editDentistDialog.isSubmitting}
       hideFooter
       onEnterSubmit={editDentistDialog.onSubmit}
       isEnterDisabled={() => editDentistDialog.isSubmitting}
@@ -82,48 +78,7 @@ export function EditDentistDialog(props: EditDentistDialogProps) {
                 {editDentistDialog.selectedDentist?.email}
               </p>
             </div>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="shrink-0 text-text-state-error hover:text-text-state-error hover:bg-background-state-error/10"
-              onClick={editDentistDialog.openDeleteConfirm}
-              disabled={editDentistDialog.isSubmitting}
-            >
-              <TrashIcon className="size-4" weight="regular" />
-              {t('dentists.editDentistDialog.removeButton')}
-            </Button>
           </div>
-          <FormField
-            control={editDentistDialog.form.control}
-            name="role"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('dentists.editDentistDialog.roleLabel')}</FormLabel>
-                <FormControl>
-                  <Select
-                    value={field.value}
-                    onValueChange={field.onChange}
-                    disabled={editDentistDialog.isSubmitting}
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue
-                        placeholder={t('dentists.editDentistDialog.rolePlaceholder')}
-                      />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {DENTIST_ROLES.map((role) => (
-                        <SelectItem key={role} value={role}>
-                          {t(`dentists.editDentistDialog.roles.${role}`)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
           <FormField
             control={editDentistDialog.form.control}
             name="specialization"

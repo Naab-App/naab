@@ -1,16 +1,15 @@
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
-
-import { ArrowCounterClockwiseIcon } from '@phosphor-icons/react';
 
 import { api } from '@/api';
 import type { InvoicePayment } from '@/api/invoices/types';
-import { DialogWrapper } from '@/components/common/dialog-wrapper';
-import type { PaymentRecord } from '@/hooks/pages/_app/sales/sales-table';
-import { handleApiError } from '@/utils/common/handle-api-error';
+import { ArrowCounterClockwiseIcon } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 
 import { PaymentHistoryRow } from './payment-history-row';
+import { DialogWrapper } from '@/components/common/dialog-wrapper';
+import type { PaymentRecord } from '@/hooks/pages/_app/sales/sales-table';
+import { formatCurrency, handleApiError } from '@/utils/common';
 
 interface InvoicePaymentsExpansionRowProps {
   payments?: InvoicePayment[];
@@ -27,16 +26,14 @@ interface PendingRefund {
   amount: number;
 }
 
-function formatCurrency(amount: number): string {
-  return '₪' + amount.toLocaleString('en-US', { minimumFractionDigits: 2 });
-}
-
 function mapInvoicePaymentToRecord(payment: InvoicePayment): PaymentRecord {
   // Use paymentNumber for display, with fallback to reference or id for backwards compatibility
-  const paymentWithNumber = payment as InvoicePayment & { paymentNumber?: number };
+  const paymentWithNumber = payment as InvoicePayment & {
+    paymentNumber?: number;
+  };
   const receiptNumber = paymentWithNumber.paymentNumber
     ? `PAYMENT-${paymentWithNumber.paymentNumber}`
-    : payment.reference ?? payment.id;
+    : (payment.reference ?? payment.id);
 
   return {
     id: payment.id,
@@ -53,8 +50,12 @@ export function InvoicePaymentsExpansionRow(
   const { t } = useTranslation();
   const props = componentProps.props;
   const payments = props.payments ?? [];
-  const [refundingPaymentId, setRefundingPaymentId] = useState<string | null>(null);
-  const [pendingRefund, setPendingRefund] = useState<PendingRefund | null>(null);
+  const [refundingPaymentId, setRefundingPaymentId] = useState<string | null>(
+    null
+  );
+  const [pendingRefund, setPendingRefund] = useState<PendingRefund | null>(
+    null
+  );
 
   const deletePaymentMutation = api.invoices.useDeleteInvoicePayment({
     onSuccess: () => {
@@ -115,14 +116,21 @@ export function InvoicePaymentsExpansionRow(
           if (!open) handleCancelRefund();
         }}
         title={t('sales.table.paymentHistory.refundDialogTitle' as never)}
-        description={t('sales.table.paymentHistory.refundDialogDescription' as never, {
-          amount: pendingRefund ? formatCurrency(pendingRefund.amount) : ''
-        })}
+        description={t(
+          'sales.table.paymentHistory.refundDialogDescription' as never,
+          {
+            amount: pendingRefund ? formatCurrency(pendingRefund.amount) : ''
+          }
+        )}
         icon={ArrowCounterClockwiseIcon}
         isLoading={deletePaymentMutation.isPending}
         showCloseButton={!deletePaymentMutation.isPending}
-        cancelLabel={t('sales.table.paymentHistory.refundDialogCancel' as never)}
-        confirmLabel={t('sales.table.paymentHistory.refundDialogConfirm' as never)}
+        cancelLabel={t(
+          'sales.table.paymentHistory.refundDialogCancel' as never
+        )}
+        confirmLabel={t(
+          'sales.table.paymentHistory.refundDialogConfirm' as never
+        )}
         confirmVariant="destructive"
         onConfirm={handleConfirmRefund}
       >

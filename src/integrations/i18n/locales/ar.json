@@ -44,24 +44,15 @@
       "documents": "مستندات",
       "documentsSingular": "مستند"
     },
-    "bulkActions": {
-      "selected": "{{count}} محدد",
-      "delete": "حذف",
-      "clearSelection": "إلغاء التحديد"
-    },
-    "bulkDeleteDialog": {
-      "title": "حذف العناصر",
-      "description": "هل أنت متأكد من حذف {{count}} {{itemName}}؟ لا يمكن التراجع عن هذا الإجراء.",
-      "cancel": "إلغاء",
-      "confirm": "حذف"
-    },
     "backendDown": {
       "title": "انقطع الاتصال",
       "description": "نواجه صعوبة في الاتصال بالخوادم. يرجى التحقق من اتصالك بالإنترنت والمحاولة مرة أخرى.",
       "tryAgain": "حاول مرة أخرى",
       "reconnecting": "جاري إعادة الاتصال..."
     },
-    "noDoctorsTooltip": "يجب إنشاء طبيب أولاً قبل إنشاء خطة علاج"
+    "noDoctorsTooltip": "يجب إنشاء طبيب أولاً قبل إنشاء خطة علاج",
+    "noBranchesTooltip": "يجب إنشاء فرع أولاً",
+    "unknownDoctor": "طبيب غير معروف"
   },
   "commandPalette": {
     "searchPlaceholder": "ابحث عن أي شيء ..",
@@ -83,6 +74,7 @@
       "branches": "الفروع",
       "sales": "المبيعات",
       "reservations": "الحجوزات",
+      "staff": "الموظفون",
       "profile": "الملف الشخصي",
       "settings": "الإعدادات",
       "loadMore": "تحميل المزيد..."
@@ -311,8 +303,9 @@
     }
   },
   "invitationBanner": {
-    "title": "قبول الدعوة",
-    "description": "سيؤدي تسجيل الدخول أو إنشاء حساب إلى متابعة دعوة العيادة."
+    "title": "لديك دعوة",
+    "invitedTo": "تمت دعوتك للانضمام إلى {{organizationName}}",
+    "description": "سجّل الدخول أو أنشئ حسابًا لقبول الدعوة."
   },
   "signIn": {
     "pageHeader": {
@@ -408,7 +401,8 @@
     "form": {
       "label": "اسم العيادة",
       "placeholder": "أدخل اسم العيادة",
-      "submitButton": "متابعة"
+      "submitButton": "متابعة",
+      "selectExistingClinic": "اختر عيادة موجودة"
     },
     "validation": {
       "clinicNameRequired": "الرجاء إدخال اسم العيادة",
@@ -459,8 +453,12 @@
     },
     "tabs": {
       "all": "كل الأطباء",
-      "fullTime": "دوام كامل",
-      "partTime": "دوام جزئي"
+      "active": "نشط",
+      "pending": "معلق"
+    },
+    "status": {
+      "active": "نشط",
+      "pending": "معلق"
     },
     "action": {
       "addDentist": "دعوة طبيب"
@@ -522,9 +520,6 @@
       "specialization": "طب الأسنان العام",
       "name": "طبيب بدون اسم"
     },
-    "bulkDelete": {
-      "itemName": "أطباء"
-    },
     "pendingInvitations": {
       "title": "الدعوات المعلقة",
       "count": "{{count}} معلقة",
@@ -533,6 +528,64 @@
       "resending": "جارٍ الإرسال...",
       "cancel": "إلغاء",
       "cancelling": "جارٍ الإلغاء..."
+    }
+  },
+  "staff": {
+    "columns": {
+      "name": "الاسم",
+      "email": "البريد الإلكتروني",
+      "role": "الدور",
+      "joinedAt": "تاريخ الانضمام"
+    },
+    "tabs": {
+      "all": "جميع الموظفين",
+      "owner": "المالكون",
+      "admin": "المشرفون",
+      "dentist": "الأطباء",
+      "receptionist": "موظفو الاستقبال",
+      "member": "الأعضاء"
+    },
+    "roles": {
+      "owner": "مالك",
+      "admin": "مشرف",
+      "dentist": "طبيب",
+      "receptionist": "موظف استقبال",
+      "member": "عضو"
+    },
+    "labels": {
+      "entries": "موظفين",
+      "previous": "السابق",
+      "next": "التالي",
+      "emptyMessage": "لا يوجد موظفون.",
+      "emptyDescription": "قم بدعوة أعضاء الفريق للبدء."
+    },
+    "defaults": {
+      "name": "عضو بدون اسم"
+    },
+    "editStaffDialog": {
+      "title": "تعديل الموظف",
+      "roleLabel": "الدور",
+      "rolePlaceholder": "اختر الدور",
+      "saveButton": "حفظ التغييرات",
+      "removeButton": "إزالة",
+      "removeConfirmTitle": "إزالة الموظف",
+      "removeConfirmDescription": "هل أنت متأكد من إزالة {{name}} من عيادتك؟",
+      "removeWarning": "سيؤدي هذا الإجراء إلى إزالة الموظف من عيادتك. سيفقد الوصول إلى جميع بيانات العيادة.",
+      "updateSuccess": "تم تحديث الموظف بنجاح",
+      "removeSuccess": "تمت إزالة الموظف بنجاح",
+      "ownerOnly": "فقط مالك العيادة يمكنه تعديل الموظفين",
+      "cannotEditRole": "لا يمكنك تغيير دور هذا الموظف",
+      "cannotEditOwnRole": "لا يمكنك تغيير دورك",
+      "roles": {
+        "owner": "مالك",
+        "admin": "مشرف",
+        "dentist": "طبيب",
+        "receptionist": "موظف استقبال",
+        "member": "عضو"
+      },
+      "validation": {
+        "roleRequired": "يرجى اختيار دور"
+      }
     }
   },
   "branches": {
@@ -580,9 +633,6 @@
         "nameMin": "يجب أن يكون اسم الفرع حرفين على الأقل",
         "nameMax": "يجب ألا يتجاوز اسم الفرع 100 حرف"
       }
-    },
-    "bulkDelete": {
-      "itemName": "فروع"
     }
   },
   "patients": {
@@ -636,9 +686,6 @@
         "nameMax": "يجب ألا يتجاوز اسم المريض 100 حرفاً",
         "phoneInvalid": "رقم الهاتف غير صالح"
       }
-    },
-    "bulkDelete": {
-      "itemName": "مرضى"
     }
   },
   "toast": {
@@ -688,7 +735,8 @@
       "deleteFailed": "فشل الحذف. حاول مرة أخرى.",
       "loadFailed": "فشل تحميل البيانات. قم بتحديث الصفحة.",
       "unauthorized": "ليس لديك صلاحية للقيام بهذا الإجراء.",
-      "noDoctorsWarning": "يجب عليك إنشاء طبيب أولاً"
+      "noDoctorsWarning": "يجب عليك إنشاء طبيب أولاً",
+      "noBranchesWarning": "يجب إنشاء فرع أولاً"
     }
   },
   "errors": {
@@ -778,9 +826,6 @@
         "nameMin": "يجب أن يكون اسم الفرع حرفين على الأقل",
         "nameMax": "يجب ألا يتجاوز اسم الفرع 100 حرف"
       }
-    },
-    "bulkDelete": {
-      "itemName": "فروع"
     }
   },
   "phoneInput": {
@@ -958,10 +1003,13 @@
       "patientLabel": "المريض",
       "patientPlaceholder": "اختر مريض",
       "loadingPatient": "جارٍ تحميل المريض...",
-      "dentistLabel": "طبيب الأسنان",
-      "dentistPlaceholder": "اختر طبيب أسنان",
+      "dentistLabel": "الطبيب",
+      "dentistPlaceholder": "اختر طبيب",
       "branchLabel": "الفرع",
       "branchPlaceholder": "اختر فرعاً",
+      "treatmentPlanLabel": "خطة العلاج",
+      "treatmentPlanPlaceholder": "اختر خطة علاج (اختياري)",
+      "noTreatmentPlans": "لا توجد خطط علاج لهذا المريض",
       "titleLabel": "العنوان",
       "titlePlaceholder": "عنوان الموعد (اختياري)",
       "notesLabel": "ملاحظات",
@@ -975,13 +1023,13 @@
       "saveButton": "حفظ",
       "validation": {
         "patientRequired": "المريض مطلوب",
-        "dentistRequired": "طبيب الأسنان مطلوب",
+        "dentistRequired": "الطبيب مطلوب",
         "branchRequired": "الفرع مطلوب",
         "dateRequired": "التاريخ مطلوب",
         "startTimeRequired": "وقت البدء مطلوب",
         "endTimeRequired": "وقت الانتهاء مطلوب",
         "endAfterStart": "يجب أن يكون وقت الانتهاء بعد وقت البدء",
-        "missingDentist": "قم بتعيين طبيب أسنان قبل إنشاء الموعد"
+        "missingDentist": "قم بتعيين طبيب قبل إنشاء الموعد"
       }
     },
     "addTreatmentPlanDialog": {
@@ -991,11 +1039,6 @@
         "dentistRequired": "قم بتعيين طبيب أسنان قبل إنشاء خطة علاج",
         "branchRequired": "الفرع مطلوب",
         "visitsRequired": "يجب إضافة زيارة واحدة على الأقل"
-      }
-    },
-    "treatmentPlans": {
-      "bulkDelete": {
-        "itemName": "خطط العلاج"
       }
     },
     "patientInformation": {
@@ -1059,6 +1102,8 @@
     },
     "appointmentHistory": {
       "entriesLabel": "مواعيد معروضة",
+      "noTreatmentPlans": "لا توجد خطط علاجية لهذا المريض",
+      "noTreatmentPlansDescription": "أنشئ خطة علاجية لعرض جداول الأطباء.",
       "unknownPatient": "مريض",
       "unknownDentist": "طبيب أسنان"
     },
@@ -1086,6 +1131,8 @@
       "visitDateTimePlaceholder": "اختر التاريخ والوقت",
       "visitPrice": "سعر الزيارة",
       "visitPricePlaceholder": "أدخل سعر الزيارة",
+      "visitDoctor": "الطبيب",
+      "visitDoctorPlaceholder": "اختر الطبيب",
       "scheduledVisit": "#{{number}} زيارة مجدولة",
       "visitWithTitle": "#{{number}} {{title}}",
       "setMultipleVisits": "تعيين زيارات متعددة",
@@ -1843,9 +1890,6 @@
       "confirmButton": "حذف",
       "success": "تم حذف الفاتورة بنجاح."
     },
-    "bulkDelete": {
-      "itemName": "فواتير"
-    },
     "paymentDialog": {
       "billId": "رقم الفاتورة",
       "invoiceNumber": "رقم الفاتورة",
@@ -1984,13 +2028,6 @@
       "october": "أكتوبر",
       "november": "نوفمبر",
       "december": "ديسمبر"
-    }
-  },
-  "dataTable": {
-    "bulkActions": {
-      "selected": "{{count}} محدد",
-      "delete": "حذف",
-      "clear": "إلغاء"
     }
   },
   "fileUpload": {
@@ -2290,5 +2327,8 @@
         "noPermission": "ليس لديك صلاحية لحذف هذا المرفق."
       }
     }
+  },
+  "toasts": {
+    "invitationAccepted": "تم قبول الدعوة بنجاح"
   }
 }

@@ -7,3 +7,4 @@ export * from './reservations';
 export * from './dentists';
 export * from './profile';
 export * from './settings';
+export * from './staff';

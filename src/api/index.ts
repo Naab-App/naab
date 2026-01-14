@@ -10,6 +10,7 @@ import { invoices } from './invoices';
 import { notifications } from './notifications';
 import { patientAttachments } from './patient-attachments';
 import { patients } from './patients';
+import { permissions } from './permissions';
 import { subscriptions } from './subscriptions';
 import { treatmentPlans } from './treatment-plans';
 import { uploads } from './uploads';
@@ -28,6 +29,7 @@ export const api = {
   notifications,
   patientAttachments,
   patients,
+  permissions,
   subscriptions,
   treatmentPlans,
   uploads,
@@ -46,6 +48,7 @@ export * from './invoices';
 export * from './notifications';
 export * from './patient-attachments';
 export * from './patients';
+export * from './permissions';
 export * from './subscriptions';
 export * from './treatment-plans';
 export * from './uploads';

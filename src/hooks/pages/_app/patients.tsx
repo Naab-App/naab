@@ -16,7 +16,7 @@ import { useAddPatientDialog } from './patients/add-patient-dialog';
 import { CopyableText } from '@/components/common';
 import { UserAvatar } from '@/components/ui/avatar';
 import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
-import { formatDate } from '@/utils/common';
+import { formatCurrency, formatDate } from '@/utils/common';
 
 export type PatientStatus = 'active' | 'inactive';
 
@@ -36,10 +36,6 @@ export interface Patient {
 }
 
 const DEFAULT_TAB_FILTER = 'all';
-
-function formatCurrency(amount: number): string {
-  return '₪' + amount.toLocaleString();
-}
 
 interface UsePatientsParams {
   patientsData: PatientListResponse;

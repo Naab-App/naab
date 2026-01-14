@@ -1,7 +1,8 @@
 import { useCallback, useMemo } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useTranslation } from 'react-i18next';
 
+import { authKeys } from '@/api/auth';
+import { clinicsKeys } from '@/api/clinics';
+import { dentistsKeys } from '@/api/dentists';
 import {
   deleteFileFn,
   getPresignedUploadUrlFn,
@@ -9,8 +10,13 @@ import {
   uploadToPresignedUrlFn,
   uploads
 } from '@/api/uploads';
-import { authKeys } from '@/api/auth';
 import { updateUserFn, usersKeys } from '@/api/users';
+import {
+  type QueryKey,
+  useMutation,
+  useQueryClient
+} from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 
 const FALLBACK_ALLOWED_TYPES = [
   'image/jpeg',
@@ -45,6 +51,166 @@ interface SessionData {
   error: unknown;
 }
 
+type QueryDataSnapshot = Array<[QueryKey, unknown]>;
+
+interface AvatarUploadOptimisticContext {
+  previousSession: SessionData | undefined;
+  previousDentistsQueries: QueryDataSnapshot;
+  previousClinicMembersQueries: QueryDataSnapshot;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function updateDentistItemUserImage(
+  item: unknown,
+  userId: string,
+  nextImage: string | null
+): unknown {
+  if (!isRecord(item)) return item;
+
+  const itemUserId = item.userId;
+  const user = item.user;
+
+  const userRecord = isRecord(user) ? user : null;
+  const userRecordId = userRecord?.id;
+
+  const matchesUserId =
+    (typeof itemUserId === 'string' && itemUserId === userId) ||
+    (typeof userRecordId === 'string' && userRecordId === userId);
+
+  if (!matchesUserId || !userRecord) {
+    return item;
+  }
+
+  if (userRecord.image === nextImage) {
+    return item;
+  }
+
+  return {
+    ...item,
+    user: {
+      ...userRecord,
+      image: nextImage
+    }
+  };
+}
+
+function updateDentistsListUserImage(
+  queryData: unknown,
+  userId: string,
+  nextImage: string | null
+): unknown {
+  if (queryData === undefined) return queryData;
+
+  if (Array.isArray(queryData)) {
+    let didChange = false;
+    const next = queryData.map((item) => {
+      const updated = updateDentistItemUserImage(item, userId, nextImage);
+      if (updated !== item) {
+        didChange = true;
+      }
+      return updated;
+    });
+    return didChange ? next : queryData;
+  }
+
+  if (isRecord(queryData) && Array.isArray(queryData.data)) {
+    let didChange = false;
+    const nextData = (queryData.data as unknown[]).map((item) => {
+      const updated = updateDentistItemUserImage(item, userId, nextImage);
+      if (updated !== item) {
+        didChange = true;
+      }
+      return updated;
+    });
+
+    if (!didChange) return queryData;
+
+    return {
+      ...queryData,
+      data: nextData
+    };
+  }
+
+  return queryData;
+}
+
+function updateClinicMemberItemUserImage(
+  item: unknown,
+  userId: string,
+  nextImage: string | null
+): unknown {
+  if (!isRecord(item)) return item;
+
+  const itemUserId = item.userId;
+  const user = item.user;
+
+  const userRecord = isRecord(user) ? user : null;
+  const userRecordId = userRecord?.id;
+
+  const matchesUserId =
+    (typeof itemUserId === 'string' && itemUserId === userId) ||
+    (typeof userRecordId === 'string' && userRecordId === userId);
+
+  if (!matchesUserId || !userRecord) {
+    return item;
+  }
+
+  if (userRecord.image === nextImage) {
+    return item;
+  }
+
+  return {
+    ...item,
+    user: {
+      ...userRecord,
+      image: nextImage
+    }
+  };
+}
+
+function updateClinicMembersListUserImage(
+  queryData: unknown,
+  userId: string,
+  nextImage: string | null
+): unknown {
+  if (queryData === undefined) return queryData;
+
+  if (Array.isArray(queryData)) {
+    let didChange = false;
+    const next = queryData.map((item) => {
+      const updated = updateClinicMemberItemUserImage(item, userId, nextImage);
+      if (updated !== item) {
+        didChange = true;
+      }
+      return updated;
+    });
+    return didChange ? next : queryData;
+  }
+
+  if (isRecord(queryData) && Array.isArray(queryData.members)) {
+    let didChange = false;
+    const nextMembers = (queryData.members as unknown[]).map((item) => {
+      const updated = updateClinicMemberItemUserImage(item, userId, nextImage);
+      if (updated !== item) {
+        didChange = true;
+      }
+      return updated;
+    });
+
+    if (!didChange) return queryData;
+
+    return {
+      ...queryData,
+      members: nextMembers
+    };
+  }
+
+  return queryData;
+}
+
 export type UserAvatarUploadHook = ReturnType<typeof useUserAvatarUpload>;
 
 export function useUserAvatarUpload(options: UseUserAvatarUploadOptions) {
@@ -52,7 +218,12 @@ export function useUserAvatarUpload(options: UseUserAvatarUploadOptions) {
   const queryClient = useQueryClient();
   const uploadConfigQuery = uploads.useUploadConfig();
 
-  const uploadMutation = useMutation({
+  const uploadMutation = useMutation<
+    { imageUrl: string },
+    unknown,
+    UploadAvatarVariables,
+    AvatarUploadOptimisticContext
+  >({
     mutationKey: ['users', 'avatar', options.userId],
     mutationFn: async ({ file }: UploadAvatarVariables) => {
       const extension = file.name.split('.').pop() || 'bin';
@@ -78,8 +249,21 @@ export function useUserAvatarUpload(options: UseUserAvatarUploadOptions) {
       return { imageUrl };
     },
     onMutate: async (variables) => {
-      await queryClient.cancelQueries({ queryKey: authKeys.getSession });
-      const previousSession = queryClient.getQueryData<SessionData>(authKeys.getSession);
+      await Promise.all([
+        queryClient.cancelQueries({ queryKey: authKeys.getSession }),
+        queryClient.cancelQueries({ queryKey: dentistsKeys.lists() }),
+        queryClient.cancelQueries({ queryKey: clinicsKeys.membersList() })
+      ]);
+
+      const previousSession = queryClient.getQueryData<SessionData>(
+        authKeys.getSession
+      );
+      const previousDentistsQueries = queryClient.getQueriesData({
+        queryKey: dentistsKeys.lists()
+      });
+      const previousClinicMembersQueries = queryClient.getQueriesData({
+        queryKey: clinicsKeys.membersList()
+      });
 
       if (previousSession?.data?.user) {
         queryClient.setQueryData<SessionData>(authKeys.getSession, {
@@ -94,12 +278,49 @@ export function useUserAvatarUpload(options: UseUserAvatarUploadOptions) {
         });
       }
 
-      return { previousSession };
+      for (const [queryKey, queryData] of previousDentistsQueries) {
+        const next = updateDentistsListUserImage(
+          queryData,
+          options.userId,
+          variables.previewUrl
+        );
+        if (next !== queryData) {
+          queryClient.setQueryData(queryKey, next);
+        }
+      }
+
+      for (const [queryKey, queryData] of previousClinicMembersQueries) {
+        const next = updateClinicMembersListUserImage(
+          queryData,
+          options.userId,
+          variables.previewUrl
+        );
+        if (next !== queryData) {
+          queryClient.setQueryData(queryKey, next);
+        }
+      }
+
+      return {
+        previousSession,
+        previousDentistsQueries,
+        previousClinicMembersQueries
+      };
     },
     onError: (_error, _variables, context) => {
-      const ctx = context as { previousSession: SessionData | undefined } | undefined;
-      if (ctx?.previousSession) {
-        queryClient.setQueryData(authKeys.getSession, ctx.previousSession);
+      if (context?.previousSession) {
+        queryClient.setQueryData(authKeys.getSession, context.previousSession);
+      }
+
+      for (const [queryKey, queryData] of context?.previousDentistsQueries ??
+        []) {
+        queryClient.setQueryData(queryKey, queryData);
+      }
+
+      for (const [
+        queryKey,
+        queryData
+      ] of context?.previousClinicMembersQueries ?? []) {
+        queryClient.setQueryData(queryKey, queryData);
       }
     },
     onSuccess: (data) => {
@@ -118,11 +339,42 @@ export function useUserAvatarUpload(options: UseUserAvatarUploadOptions) {
         };
       });
 
+      const dentistsQueries = queryClient.getQueriesData({
+        queryKey: dentistsKeys.lists()
+      });
+      for (const [queryKey, queryData] of dentistsQueries) {
+        const next = updateDentistsListUserImage(
+          queryData,
+          options.userId,
+          data.imageUrl
+        );
+        if (next !== queryData) {
+          queryClient.setQueryData(queryKey, next);
+        }
+      }
+
+      const clinicMembersQueries = queryClient.getQueriesData({
+        queryKey: clinicsKeys.membersList()
+      });
+      for (const [queryKey, queryData] of clinicMembersQueries) {
+        const next = updateClinicMembersListUserImage(
+          queryData,
+          options.userId,
+          data.imageUrl
+        );
+        if (next !== queryData) {
+          queryClient.setQueryData(queryKey, next);
+        }
+      }
+
       queryClient.invalidateQueries({ queryKey: authKeys.getSession });
       queryClient.invalidateQueries({ queryKey: usersKeys.all });
+      queryClient.invalidateQueries({ queryKey: dentistsKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: clinicsKeys.membersList() });
     }
   });
-  const { mutateAsync: uploadAvatarAsync, isPending: isUploading } = uploadMutation;
+  const { mutateAsync: uploadAvatarAsync, isPending: isUploading } =
+    uploadMutation;
 
   const allowedTypes = useMemo(
     () => uploadConfigQuery.data?.allowedImageTypes ?? FALLBACK_ALLOWED_TYPES,
@@ -198,4 +450,3 @@ export function useUserAvatarUpload(options: UseUserAvatarUploadOptions) {
     disabledReason
   };
 }
-

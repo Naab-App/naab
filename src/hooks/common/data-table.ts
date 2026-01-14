@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
+import type { DataTableTabsConfig } from '@/@types/common/data-table';
 import type {
   ColumnDef,
   ColumnFiltersState,
   PaginationState,
-  RowSelectionState,
   SortingState
 } from '@tanstack/react-table';
 import {
@@ -14,8 +14,6 @@ import {
   getSortedRowModel,
   useReactTable
 } from '@tanstack/react-table';
-
-import type { DataTableTabsConfig } from '@/@types/common/data-table';
 
 interface UseDataTableOptions<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
@@ -43,7 +41,6 @@ export function useDataTable<TData, TValue = unknown>(
   } = options;
 
   const [sorting, setSorting] = useState<SortingState>([]);
-  const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
@@ -65,13 +62,10 @@ export function useDataTable<TData, TValue = unknown>(
     columns,
     state: {
       sorting,
-      rowSelection,
       columnFilters,
       pagination
     },
-    enableRowSelection: true,
     onSortingChange: setSorting,
-    onRowSelectionChange: setRowSelection,
     onColumnFiltersChange: setColumnFilters,
     onPaginationChange: setPagination,
     autoResetPageIndex,
@@ -91,9 +85,8 @@ export function useDataTable<TData, TValue = unknown>(
     (value: string) => {
       setTabFilter(value);
       setPagination((prev) => ({ ...prev, pageIndex: 0 }));
-      setRowSelection({});
     },
-    [setPagination, setRowSelection, setTabFilter]
+    [setPagination, setTabFilter]
   );
 
   const goToNextPage = () => {
@@ -115,17 +108,6 @@ export function useDataTable<TData, TValue = unknown>(
 
   const canGoNext = table.getCanNextPage();
   const canGoPrevious = table.getCanPreviousPage();
-
-  const selectedRows = table.getFilteredSelectedRowModel().rows;
-  const selectedCount = selectedRows.length;
-  const isAllSelected =
-    totalRows > 0 && table.getIsAllPageRowsSelected();
-  const isIndeterminate =
-    !isAllSelected && table.getIsSomePageRowsSelected();
-
-  const handleSelectAll = (checked: boolean) => {
-    table.toggleAllPageRowsSelected(checked);
-  };
 
   useEffect(() => {
     if (autoResetPageIndex) {
@@ -177,11 +159,6 @@ export function useDataTable<TData, TValue = unknown>(
     goToPage,
     setPageSize,
     canGoNext,
-    canGoPrevious,
-    selectedRows,
-    selectedCount,
-    isAllSelected,
-    isIndeterminate,
-    handleSelectAll
+    canGoPrevious
   };
 }

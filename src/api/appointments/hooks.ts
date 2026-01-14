@@ -1,9 +1,4 @@
-import {
-  type UseMutationOptions,
-  useMutation,
-  useQuery,
-  useQueryClient
-} from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
   type AppointmentOptimisticContext,
@@ -31,6 +26,13 @@ import type {
 
 const STALE_TIME = 1000 * 60 * 5;
 
+interface MutationCallbacks<TData, TVariables, TContext> {
+  onMutate?: (variables: TVariables) => Promise<TContext | undefined> | TContext | undefined;
+  onSuccess?: (data: TData, variables: TVariables, context: TContext | undefined) => void;
+  onError?: (error: Error, variables: TVariables, context: TContext | undefined) => void;
+  onSettled?: (data: TData | undefined, error: Error | null, variables: TVariables, context: TContext | undefined) => void;
+}
+
 type AppointmentOptimisticUpdateBody = Omit<
   UpdateAppointmentRequest,
   'startTime' | 'endTime'
@@ -43,7 +45,6 @@ function getAppointmentOptimisticUpdateBody(
   body: UpdateAppointmentRequest
 ): AppointmentOptimisticUpdateBody {
   const { startTime, endTime, ...rest } = body;
-
   return {
     ...rest,
     ...(startTime == null ? {} : { startTime }),
@@ -51,17 +52,12 @@ function getAppointmentOptimisticUpdateBody(
   };
 }
 
-/**
- * Saves all list queries matching the appointments lists key to a Map for rollback.
- * Must be called BEFORE any mutations to capture the original state.
- */
 function saveAllListQueries(
   queryClient: ReturnType<typeof useQueryClient>
 ): Map<string, AppointmentListResponse> {
   const allListQueries = queryClient.getQueriesData<AppointmentListResponse>({
     queryKey: appointmentsKeys.lists()
   });
-
   return new Map(
     allListQueries
       .filter(([, data]) => data !== undefined)
@@ -103,15 +99,9 @@ export const appointments = {
   },
 
   useCreateAppointment: (
-    options?: UseMutationOptions<
-      CreateAppointmentResponse,
-      Error,
-      CreateAppointmentRequest,
-      AppointmentOptimisticContext
-    >
+    options?: MutationCallbacks<CreateAppointmentResponse, CreateAppointmentRequest, AppointmentOptimisticContext>
   ) => {
     const queryClient = useQueryClient();
-
     return useMutation<
       CreateAppointmentResponse,
       Error,
@@ -122,11 +112,7 @@ export const appointments = {
       mutationFn: createAppointmentFn,
       onMutate: async (variables) => {
         await queryClient.cancelQueries({ queryKey: appointmentsKeys.lists() });
-
-        // Save ALL list queries BEFORE mutation
         const previousLists = saveAllListQueries(queryClient);
-
-        // Create optimistic appointment
         const optimisticAppointment: AppointmentListResponse['data'][number] = {
           id: crypto.randomUUID(),
           patientId: variables.patientId,
@@ -143,8 +129,6 @@ export const appointments = {
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString()
         };
-
-        // Update all list caches that might contain this patient's appointments
         queryClient.setQueriesData<AppointmentListResponse>(
           { queryKey: appointmentsKeys.lists() },
           (old) => {
@@ -159,33 +143,26 @@ export const appointments = {
             };
           }
         );
-
         return { previousDetail: undefined, previousLists };
       },
-      onError: (error, variables, onMutateResult, context) => {
-        onErrorAppointment(queryClient, undefined, onMutateResult);
-        options?.onError?.(error, variables, onMutateResult, context);
+      onError: (error, variables, context) => {
+        onErrorAppointment(queryClient, undefined, context);
+        options?.onError?.(error, variables, context);
       },
-      onSettled: (data, error, variables, onMutateResult, context) => {
+      onSettled: (data, error, variables, context) => {
         onSettledAppointment(queryClient);
-        options?.onSettled?.(data, error, variables, onMutateResult, context);
+        options?.onSettled?.(data, error, variables, context);
       },
-      onSuccess: (data, variables, onMutateResult, context) => {
-        options?.onSuccess?.(data, variables, onMutateResult, context);
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
       }
     });
   },
 
   useUpdateAppointment: (
-    options?: UseMutationOptions<
-      UpdateAppointmentResponse,
-      Error,
-      { appointmentId: string; body: UpdateAppointmentRequest },
-      AppointmentOptimisticContext
-    >
+    options?: MutationCallbacks<UpdateAppointmentResponse, { appointmentId: string; body: UpdateAppointmentRequest }, AppointmentOptimisticContext>
   ) => {
     const queryClient = useQueryClient();
-
     return useMutation<
       UpdateAppointmentResponse,
       Error,
@@ -200,15 +177,10 @@ export const appointments = {
           queryKey: appointmentsKeys.detail(appointmentId)
         });
         await queryClient.cancelQueries({ queryKey: appointmentsKeys.lists() });
-
         const previousDetail = queryClient.getQueryData<AppointmentResponse>(
           appointmentsKeys.detail(appointmentId)
         );
-
-        // Save ALL list queries BEFORE mutation
         const previousLists = saveAllListQueries(queryClient);
-
-        // Update detail cache optimistically
         if (previousDetail) {
           const optimisticBody = getAppointmentOptimisticUpdateBody(body);
           queryClient.setQueryData<AppointmentResponse>(
@@ -220,8 +192,6 @@ export const appointments = {
             }
           );
         }
-
-        // Update all list caches optimistically
         queryClient.setQueriesData<AppointmentListResponse>(
           { queryKey: appointmentsKeys.lists() },
           (old) => {
@@ -241,37 +211,30 @@ export const appointments = {
             };
           }
         );
-
         return { previousDetail, previousLists };
       },
-      onError: (error, variables, onMutateResult, context) => {
+      onError: (error, variables, context) => {
         onErrorAppointment(
           queryClient,
           variables.appointmentId,
-          onMutateResult
+          context
         );
-        options?.onError?.(error, variables, onMutateResult, context);
+        options?.onError?.(error, variables, context);
       },
-      onSettled: (data, error, variables, onMutateResult, context) => {
+      onSettled: (data, error, variables, context) => {
         onSettledAppointment(queryClient, variables.appointmentId);
-        options?.onSettled?.(data, error, variables, onMutateResult, context);
+        options?.onSettled?.(data, error, variables, context);
       },
-      onSuccess: (data, variables, onMutateResult, context) => {
-        options?.onSuccess?.(data, variables, onMutateResult, context);
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
       }
     });
   },
 
   useDeleteAppointment: (
-    options?: UseMutationOptions<
-      void,
-      Error,
-      string,
-      AppointmentOptimisticContext
-    >
+    options?: MutationCallbacks<void, string, AppointmentOptimisticContext>
   ) => {
     const queryClient = useQueryClient();
-
     return useMutation<void, Error, string, AppointmentOptimisticContext>({
       mutationKey: appointmentsKeys.delete,
       mutationFn: async (appointmentId: string) => {
@@ -282,15 +245,10 @@ export const appointments = {
           queryKey: appointmentsKeys.detail(appointmentId)
         });
         await queryClient.cancelQueries({ queryKey: appointmentsKeys.lists() });
-
         const previousDetail = queryClient.getQueryData<AppointmentResponse>(
           appointmentsKeys.detail(appointmentId)
         );
-
-        // Save ALL list queries BEFORE mutation
         const previousLists = saveAllListQueries(queryClient);
-
-        // Remove from all list caches optimistically
         queryClient.setQueriesData<AppointmentListResponse>(
           { queryKey: appointmentsKeys.lists() },
           (old) => {
@@ -305,24 +263,21 @@ export const appointments = {
             };
           }
         );
-
-        // Remove detail cache
         queryClient.removeQueries({
           queryKey: appointmentsKeys.detail(appointmentId)
         });
-
         return { previousDetail, previousLists };
       },
-      onError: (error, variables, onMutateResult, context) => {
-        onErrorAppointment(queryClient, variables, onMutateResult);
-        options?.onError?.(error, variables, onMutateResult, context);
+      onError: (error, variables, context) => {
+        onErrorAppointment(queryClient, variables, context);
+        options?.onError?.(error, variables, context);
       },
-      onSettled: (data, error, variables, onMutateResult, context) => {
+      onSettled: (data, error, variables, context) => {
         onSettledAppointment(queryClient, variables);
-        options?.onSettled?.(data, error, variables, onMutateResult, context);
+        options?.onSettled?.(data, error, variables, context);
       },
-      onSuccess: (data, variables, onMutateResult, context) => {
-        options?.onSuccess?.(data, variables, onMutateResult, context);
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
       }
     });
   }

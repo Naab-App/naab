@@ -1,10 +1,11 @@
 import { useRef } from 'react';
 
-import { WarningCircleIcon } from '@phosphor-icons/react';
 import {
   CalendarIcon,
   CalendarPlusIcon,
-  PencilSimpleIcon
+  ClipboardTextIcon,
+  PencilSimpleIcon,
+  WarningCircleIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
@@ -297,6 +298,71 @@ export function CreateAppointmentDialog(props: CreateAppointmentDialogProps) {
                         )}
                         {props.createAppointmentDialog.isBranchesLoading &&
                         props.createAppointmentDialog.branches.length ? (
+                          <SelectItem value="loading" disabled>
+                            {t('commandPalette.loading')}
+                          </SelectItem>
+                        ) : null}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={props.createAppointmentDialog.form.control}
+                name="treatmentPlanId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>
+                      {t('patientDetail.createAppointmentDialog.treatmentPlanLabel')}
+                    </FormLabel>
+                    <Select
+                      value={field.value ?? ''}
+                      onValueChange={field.onChange}
+                      disabled={
+                        props.createAppointmentDialog.isSubmitting ||
+                        !props.createAppointmentDialog.hasPatientSelected
+                      }
+                    >
+                      <FormControl>
+                        <SelectTrigger className="w-full">
+                          <div className="flex items-center gap-2">
+                            <ClipboardTextIcon size={18} weight="regular" className="text-text-tertiary shrink-0" />
+                            <SelectValue
+                              placeholder={t(
+                                'patientDetail.createAppointmentDialog.treatmentPlanPlaceholder'
+                              )}
+                            />
+                          </div>
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {props.createAppointmentDialog.treatmentPlans.length ? (
+                          props.createAppointmentDialog.treatmentPlans.map((plan) => (
+                            <SelectItem key={plan.id} value={plan.id}>
+                              <div className="flex items-center gap-2">
+                                <span>{plan.title}</span>
+                                <span className="text-xs text-text-tertiary capitalize">
+                                  ({plan.status === 'in_progress' ? (i18n.language === 'ar' ? 'قيد التنفيذ' : 'In Progress') : (i18n.language === 'ar' ? 'معلق' : 'Pending')})
+                                </span>
+                              </div>
+                            </SelectItem>
+                          ))
+                        ) : props.createAppointmentDialog.isTreatmentPlansLoading ? (
+                          <SelectItem value="loading" disabled>
+                            {t('commandPalette.loading')}
+                          </SelectItem>
+                        ) : props.createAppointmentDialog.hasPatientSelected ? (
+                          <SelectItem value="empty" disabled>
+                            {t('patientDetail.createAppointmentDialog.noTreatmentPlans')}
+                          </SelectItem>
+                        ) : (
+                          <SelectItem value="select-patient" disabled>
+                            {t('patientDetail.createAppointmentDialog.patientPlaceholder')}
+                          </SelectItem>
+                        )}
+                        {props.createAppointmentDialog.isTreatmentPlansLoading &&
+                        props.createAppointmentDialog.treatmentPlans.length ? (
                           <SelectItem value="loading" disabled>
                             {t('commandPalette.loading')}
                           </SelectItem>

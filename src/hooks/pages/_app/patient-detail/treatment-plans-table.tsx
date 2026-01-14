@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
-import { formatDate } from '@/utils/common';
+import { formatCurrency, formatDate } from '@/utils/common';
 
 type TreatmentPlanItem = TreatmentPlanListResponse['data'][number];
 
@@ -32,10 +32,6 @@ export type TreatmentPlansTableHook = ReturnType<typeof useTreatmentPlansTable>;
 interface UseTreatmentPlansTableProps {
   patientDetail: PatientDetailHook;
   onOpenDialog: (treatmentPlan?: TreatmentPlanRow) => void;
-}
-
-function formatCurrency(amount: number): string {
-  return '₪' + amount.toLocaleString();
 }
 
 export function useTreatmentPlansTable(props: UseTreatmentPlansTableProps) {

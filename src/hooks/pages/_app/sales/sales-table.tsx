@@ -9,7 +9,7 @@ import type {
 } from '@/api/invoices/types';
 import {
   CaretDownIcon,
-  CaretLeftIcon,
+  CaretRightIcon,
   CheckCircleIcon,
   ClockIcon,
   DownloadSimpleIcon,
@@ -26,7 +26,7 @@ import { useTranslation } from 'react-i18next';
 
 import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { cn, formatDate } from '@/utils/common';
+import { cn, formatCurrency, formatDate } from '@/utils/common';
 import { downloadInvoice } from '@/utils/pages/sales';
 
 export type { InvoiceStatus, InvoicePayment };
@@ -57,10 +57,6 @@ export type PaymentRecord = {
   paymentMethod: PaymentMethodType;
   receiptNumber: string;
 };
-
-function formatCurrency(amount: number): string {
-  return '₪' + amount.toLocaleString('en-US', { minimumFractionDigits: 2 });
-}
 
 function getPatientFullName(patient: InvoiceListItem['patient']): string {
   if (!patient) return '-';
@@ -290,7 +286,7 @@ export function useSalesTable(options?: UseSalesTableOptions) {
               {expanded ? (
                 <CaretDownIcon className="size-5" weight="bold" />
               ) : (
-                <CaretLeftIcon className="size-5" weight="bold" />
+                <CaretRightIcon className="size-5 rtl:rotate-180" weight="bold" />
               )}
             </button>
           </div>

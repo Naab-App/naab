@@ -4,13 +4,17 @@ import {
   ChartLineUpIcon,
   GearIcon,
   HouseIcon,
+  IdentificationBadgeIcon,
   UserIcon,
   UsersIcon
 } from '@phosphor-icons/react';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { NavigationLink } from './navigation-link';
 import { Separator } from '@/components/ui/separator';
+import { getRoutePermission } from '@/constants/core/route-permissions';
+import { usePermissions } from '@/hooks/common';
 import type { SidebarHook } from '@/hooks/pages/_app';
 
 const NAVIGATION_LINKS_1 = [
@@ -28,6 +32,11 @@ const NAVIGATION_LINKS_1 = [
     icon: UserIcon,
     labelKey: 'commandPalette.items.dentists',
     href: '/dentists'
+  },
+  {
+    icon: IdentificationBadgeIcon,
+    labelKey: 'commandPalette.items.staff',
+    href: '/staff'
   },
   {
     icon: BuildingsIcon,
@@ -60,10 +69,24 @@ interface NavigationLinksProps {
 
 export function NavigationLinks(props: NavigationLinksProps) {
   const { t } = useTranslation();
-
+  const { hasPermission } = usePermissions();
+  const filteredLinks1 = useMemo(() => {
+    return NAVIGATION_LINKS_1.filter((link) => {
+      const requiredPermission = getRoutePermission(link.href);
+      if (!requiredPermission) return true;
+      return hasPermission(requiredPermission);
+    });
+  }, [hasPermission]);
+  const filteredLinks2 = useMemo(() => {
+    return NAVIGATION_LINKS_2.filter((link) => {
+      const requiredPermission = getRoutePermission(link.href);
+      if (!requiredPermission) return true;
+      return hasPermission(requiredPermission);
+    });
+  }, [hasPermission]);
   return (
     <div className="flex flex-col gap-y-2 mt-4">
-      {NAVIGATION_LINKS_1.map((navigationLink) => (
+      {filteredLinks1.map((navigationLink) => (
         <NavigationLink
           key={navigationLink.href}
           icon={navigationLink.icon}
@@ -72,8 +95,8 @@ export function NavigationLinks(props: NavigationLinksProps) {
           sidebar={props.sidebar}
         />
       ))}
-      <Separator />
-      {NAVIGATION_LINKS_2.map((navigationLink) => (
+      {filteredLinks2.length > 0 && <Separator />}
+      {filteredLinks2.map((navigationLink) => (
         <NavigationLink
           key={navigationLink.href}
           icon={navigationLink.icon}

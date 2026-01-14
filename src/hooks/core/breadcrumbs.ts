@@ -35,6 +35,7 @@ type BreadcrumbLabelKey =
   | 'commandPalette.items.reservations'
   | 'commandPalette.items.sales'
   | 'commandPalette.items.branches'
+  | 'commandPalette.items.staff'
   | 'commandPalette.items.profile'
   | 'commandPalette.items.settings'
   | 'patientDetail.breadcrumb';
@@ -66,6 +67,10 @@ const ROUTE_METADATA: Record<
   '/branches': {
     labelKey: 'commandPalette.items.branches',
     icon: BuildingsIcon
+  },
+  '/staff': {
+    labelKey: 'commandPalette.items.staff',
+    icon: UsersIcon
   },
   '/profile': {
     labelKey: 'commandPalette.items.profile',

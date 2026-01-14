@@ -141,10 +141,10 @@ export function useDentists(params: UseDentistsParams) {
         name,
         phone: dentist.phone ?? '',
         email: isActive
-          ? dentist.user?.email ?? ''
-          : dentist.invitationEmail ?? '',
+          ? (dentist.user?.email ?? '')
+          : (dentist.invitationEmail ?? ''),
         specialization: isActive
-          ? dentist.specialization ?? t('dentists.defaults.specialization')
+          ? (dentist.specialization ?? t('dentists.defaults.specialization'))
           : t('dentists.status.pending'),
         rawSpecialization: dentist.specialization ?? null,
         workingDays: isActive ? getWorkingDays(seed) : [],
@@ -189,8 +189,9 @@ export function useDentists(params: UseDentistsParams) {
       try {
         await inviteMember.mutateAsync({
           email: dentist.invitationEmail,
-          role: 'member',
+          role: 'dentist',
           organizationId: dentist.organizationId,
+          teamId: dentist.organizationId,
           resend: true
         });
         toast.success(t('toasts.invitationSent'));
@@ -338,15 +339,85 @@ export function useDentists(params: UseDentistsParams) {
           </Badge>
         );
       }
+    }
+  ];
+
+  const tabs: DataTableTabsConfig<Dentist> = {
+    field: 'status',
+    tabs: [
+      { label: t('dentists.tabs.active'), value: 'active' },
+      { label: t('dentists.tabs.pending'), value: 'pending' }
+    ]
+  };
+
+  const action: DataTableAction = {
+    label: t('dentists.action.addDentist'),
+    onClick: addDentistDialog.openDialog,
+    disabled: !dentistLimit.allowed,
+    disabledReason: dentistLimit.message ?? undefined
+  };
+
+  const labels = {
+    allTabLabel: t('dentists.tabs.all'),
+    entriesLabel: t('dentists.labels.entries'),
+    entriesIcon: UserIcon,
+    previousLabel: t('dentists.labels.previous'),
+    nextLabel: t('dentists.labels.next'),
+    emptyTitle: t('dentists.labels.emptyMessage'),
+    emptyDescription: t('dentists.labels.emptyDescription'),
+    emptyIcon: UserIcon
+  };
+
+  useEffect(() => {
+    if (tab) {
+      return;
+    }
+    navigate({
+      to: '/dentists',
+      search: (prev) => ({ ...prev, tab: DEFAULT_TAB_FILTER }),
+      replace: true
+    });
+  }, [navigate, tab]);
+
+  const handleTabFilterChange = (value: string) => {
+    navigate({ to: '/dentists', search: (prev) => ({ ...prev, tab: value }) });
+  };
+
+  const handleRowClick = useCallback(
+    (dentist: Dentist) => {
+      if (dentist.status === 'pending') {
+        return;
+      }
+      if (!editDentistDialog.isOwner) {
+        return;
+      }
+      if (!dentist.odataUserId) {
+        return;
+      }
+      const editData: EditDentistData = {
+        dentistId: dentist.odataId,
+        userId: dentist.odataUserId,
+        name: dentist.name,
+        email: dentist.email,
+        specialization: dentist.rawSpecialization
+      };
+      editDentistDialog.openDialog(editData);
     },
-    {
-      id: 'actions',
-      header: '',
-      meta: { align: 'center' },
-      cell: (info) => {
-        const dentist = info.row.original;
-        if (dentist.status !== 'pending' || !dentist.invitationId) {
-          return null;
-        }
-        const isDisabled =
-          cancellingId
+    [editDentistDialog]
+  );
+
+  return {
+    columns,
+    data,
+    tabs,
+    action,
+    labels,
+    addDentistDialog,
+    editDentistDialog,
+    tabFilter,
+    handleTabFilterChange,
+    handleRowClick,
+    cancellingId,
+    resendingId
+  };
+}

@@ -41,6 +41,7 @@ export function LimitedActionButton(props: LimitedActionButtonProps) {
       onClick={props.action.onClick}
       prefixIcon={props.action.icon}
       prefixIconProps={{ weight: 'regular', className: 'size-5' }}
+      loading={props.action.loading}
     >
       {props.action.label}
     </Button>

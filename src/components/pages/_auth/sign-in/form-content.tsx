@@ -14,6 +14,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import type { SignInHook } from '@/hooks/pages/_auth';
+import { cn } from '@/utils/common';
 
 export interface FormContentProps {
   signIn: SignInHook;
@@ -22,6 +23,7 @@ export interface FormContentProps {
 export function FormContent(props: FormContentProps) {
   const { t } = useTranslation();
   const isLoading = props.signIn.isEmailLoading || props.signIn.isGoogleLoading;
+  const hasInvitationEmail = !!props.signIn.invitation?.email;
 
   return (
     <Form<SignInFormSchema>
@@ -43,8 +45,10 @@ export function FormContent(props: FormContentProps) {
                   size="xl"
                   placeholder={t('signIn.formContent.emailPlaceholder')}
                   autoComplete="email"
-                  autoFocus
+                  autoFocus={!hasInvitationEmail}
                   disabled={isLoading}
+                  readOnly={hasInvitationEmail}
+                  className={cn(hasInvitationEmail && 'bg-muted')}
                   {...field}
                 />
               </FormControl>
@@ -64,6 +68,7 @@ export function FormContent(props: FormContentProps) {
                   type="password"
                   placeholder={t('signIn.formContent.passwordPlaceholder')}
                   autoComplete="password"
+                  autoFocus={hasInvitationEmail}
                   size="xl"
                   disabled={isLoading}
                   {...field}

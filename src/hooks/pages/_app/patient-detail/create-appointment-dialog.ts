@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { branches as branchesApi } from '@/api/branches';
 import { dentists as dentistsApi } from '@/api/dentists';
 import { patients as patientsApi, patientsKeys } from '@/api/patients';
+import { treatmentPlans as treatmentPlansApi } from '@/api/treatment-plans';
 import type {
   PatientAppointmentsResponse,
   PatientSummaryListResponse
@@ -68,6 +69,7 @@ const getDefaultValues = (
       patientId: editData.patientId,
       dentistId: editData.dentistId,
       branchId: '',
+      treatmentPlanId: editData.treatmentPlanId ?? null,
       title: '',
       notes: '',
       scheduledDateTime: startDate,
@@ -96,6 +98,7 @@ const getDefaultValues = (
     patientId: options?.patientId ?? defaultPatientId ?? '',
     dentistId: options?.dentistId ?? defaultDentistId ?? '',
     branchId: defaultBranchId ?? '',
+    treatmentPlanId: options?.treatmentPlanId ?? null,
     title: '',
     notes: '',
     scheduledDateTime: startDate,
@@ -228,6 +231,26 @@ export function useCreateAppointmentDialog(
     control: form.control,
     name: 'patientId'
   });
+
+  const treatmentPlansQuery = treatmentPlansApi.useGetTreatmentPlans(
+    { patientId: selectedPatientId ?? undefined, limit: 100 },
+    { enabled: isOpen && !!selectedPatientId }
+  );
+
+  const treatmentPlanOptions = useMemo(() => {
+    const plans = treatmentPlansQuery.data?.data ?? [];
+    return plans.filter(
+      (plan) => plan.status === 'pending' || plan.status === 'in_progress'
+    );
+  }, [treatmentPlansQuery.data?.data]);
+
+  const previousPatientIdRef = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (previousPatientIdRef.current && previousPatientIdRef.current !== selectedPatientId) {
+      form.setValue('treatmentPlanId', null);
+    }
+    previousPatientIdRef.current = selectedPatientId;
+  }, [selectedPatientId, form]);
 
   const openPatient = useMemo(() => {
     if (openOptions?.patient && openOptions.patient.id === selectedPatientId) {
@@ -462,6 +485,7 @@ export function useCreateAppointmentDialog(
           body: {
             dentistId,
             branchId: values.branchId,
+            treatmentPlanId: values.treatmentPlanId || null,
             title: values.title || null,
             startTime: startDate.toISOString(),
             endTime: endDate.toISOString()
@@ -472,6 +496,7 @@ export function useCreateAppointmentDialog(
           patientId: values.patientId,
           dentistId,
           branchId: values.branchId,
+          treatmentPlanId: values.treatmentPlanId || null,
           title: values.title || null,
           startTime: startDate.toISOString(),
           endTime: endDate.toISOString(),
@@ -496,9 +521,11 @@ export function useCreateAppointmentDialog(
     patients: patientOptions,
     dentists: dentistOptions,
     branches: branchOptions,
+    treatmentPlans: treatmentPlanOptions,
     isPatientsLoading: patientsSummaryQuery.isFetching,
     isDentistsLoading: dentistsSummaryQuery.isFetching,
     isBranchesLoading: branchesQuery.isFetching,
+    isTreatmentPlansLoading: treatmentPlansQuery.isFetching,
     isPatientLoading:
       shouldFetchSelectedPatient &&
       selectedPatientQuery.isFetching &&

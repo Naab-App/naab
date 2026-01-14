@@ -1,17 +1,15 @@
+import { useMemo } from 'react';
+
+import { dashboard } from '@/api/dashboard';
 import {
   CurrencyCircleDollarIcon,
   ListChecksIcon,
   UserPlusIcon
 } from '@phosphor-icons/react';
-import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { dashboard } from '@/api/dashboard';
 import type { KpiCardProps } from '@/components/pages/_app/dashboard/kpi-cards-section/kpi-card/kpi-card';
-
-function formatCurrency(amount: number): string {
-  return `₪${(amount / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
+import { formatCurrencyFromMinorUnits } from '@/utils/common';
 
 function formatPercent(percent: number): string {
   const sign = percent >= 0 ? '+' : '';
@@ -23,7 +21,14 @@ export function useKpiCardsSection() {
   const statsQuery = dashboard.useGetDashboardStats();
   const stats = statsQuery.data;
 
-  const kpiCards = useMemo<Array<Omit<KpiCardProps, 'title' | 'description'> & { titleKey: string; descriptionKey: string }>>(() => {
+  const kpiCards = useMemo<
+    Array<
+      Omit<KpiCardProps, 'title' | 'description'> & {
+        titleKey: string;
+        descriptionKey: string;
+      }
+    >
+  >(() => {
     if (!stats) {
       return [
         {
@@ -64,7 +69,7 @@ export function useKpiCardsSection() {
       {
         titleKey: 'dashboard.kpiCards.outstandingInvoices.title',
         descriptionKey: 'dashboard.kpiCards.outstandingInvoices.description',
-        value: formatCurrency(stats.outstandingInvoices.total),
+        value: formatCurrencyFromMinorUnits(stats.outstandingInvoices.total),
         icon: CurrencyCircleDollarIcon,
         change: {
           value: stats.outstandingInvoices.count.toString(),

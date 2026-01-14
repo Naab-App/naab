@@ -2,7 +2,6 @@ import type { Icon } from '@phosphor-icons/react';
 import type {
   ColumnDef,
   PaginationState,
-  RowSelectionState,
   SortingState,
   Table
 } from '@tanstack/react-table';
@@ -22,15 +21,9 @@ export interface DataTableAction {
   label: string;
   onClick: () => void;
   icon?: Icon;
+  loading?: boolean;
   disabled?: boolean;
   disabledReason?: string;
-}
-
-export interface DataTableBulkAction<TData> {
-  label: string;
-  onClick: (selectedRows: TData[]) => void;
-  icon?: Icon;
-  variant?: 'default' | 'destructive';
 }
 
 export interface DataTablePageProps<TData, TValue> {
@@ -46,7 +39,6 @@ export interface DataTablePageProps<TData, TValue> {
 
 export interface DataTableState {
   sorting: SortingState;
-  rowSelection: RowSelectionState;
   pagination: PaginationState;
   tabFilter: string;
 }
@@ -59,4 +51,3 @@ export interface DataTableContextValue<TData> {
 }
 
 export type { ColumnDef, Table };
-

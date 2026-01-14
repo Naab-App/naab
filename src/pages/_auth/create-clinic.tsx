@@ -11,6 +11,7 @@ import {
 import { useCreateClinic } from '@/hooks/pages/_auth';
 
 export function CreateClinicPage() {
+  console.log('test');
   const createClinic = useCreateClinic();
 
   return (

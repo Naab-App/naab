@@ -320,7 +320,7 @@ export function useCommandPalette() {
         limit: SUMMARY_LIST_LIMIT
       }
     ],
-    enabled: currentLevel.type === 'patients',
+    enabled: currentLevel.type === 'root' || currentLevel.type === 'patients',
     initialPageParam: 1,
     queryFn: ({ pageParam }) => {
       return getPatientsSummaryFn({
@@ -346,7 +346,7 @@ export function useCommandPalette() {
         limit: SUMMARY_LIST_LIMIT
       }
     ],
-    enabled: currentLevel.type === 'dentists',
+    enabled: currentLevel.type === 'root' || currentLevel.type === 'dentists',
     initialPageParam: 1,
     queryFn: ({ pageParam }) => {
       return getDentistsSummaryFn({

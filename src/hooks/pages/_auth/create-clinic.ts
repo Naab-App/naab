@@ -34,7 +34,6 @@ export function useCreateClinic() {
   const queryClient = useQueryClient();
   const session = authClient.useSession();
   const createClinicMutation = clinics.useCreateClinic();
-  const userInvitations = clinics.useListUserInvitations();
   const [isNavigating, setIsNavigating] = useState(false);
 
   const formSchema = useMemo(() => createClinicFormSchema(t), [t]);
@@ -48,24 +47,26 @@ export function useCreateClinic() {
 
   const inputRef = useRef<HTMLInputElement | null>(null);
 
-  // Check for pending invitation from session storage (redirected from accept-invitation page)
-  // Also check if user has any pending invitations they can accept instead of creating a new clinic
+  const getClinics = clinics.useGetClinics();
+  const userInvitations = clinics.useListUserInvitations();
+
   useEffect(() => {
     const pendingId = sessionStorage.getItem('pendingInvitationId');
     if (pendingId) {
       sessionStorage.removeItem('pendingInvitationId');
       router.navigate({ to: `/accept-invitation/${pendingId}`, replace: true });
-      return;
     }
+  }, [router]);
 
-    // If user has pending invitations, redirect to select-clinic to show them
-    const pendingInvitations = userInvitations.data?.filter(
-      (inv) => inv.status === 'pending'
-    );
-    if (pendingInvitations && pendingInvitations.length > 0) {
-      router.navigate({ to: '/select-clinic', replace: true });
-    }
-  }, [router, userInvitations.data]);
+  const hasExistingClinics = (getClinics.data?.length ?? 0) > 0;
+  const hasPendingInvitations =
+    (userInvitations.data?.filter((inv) => inv.status === 'pending').length ??
+      0) > 0;
+  const canGoToSelectClinic = hasExistingClinics || hasPendingInvitations;
+
+  const handleGoToSelectClinic = () => {
+    router.navigate({ to: '/select-clinic' });
+  };
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -110,6 +111,8 @@ export function useCreateClinic() {
     inputRef,
     isValid,
     isLoading,
-    profile
+    profile,
+    canGoToSelectClinic,
+    handleGoToSelectClinic
   };
 }

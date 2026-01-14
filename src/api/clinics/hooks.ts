@@ -1,4 +1,4 @@
-import { type UseMutationOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { authKeys } from '../auth';
 import {
@@ -73,6 +73,13 @@ import {
 
 const STALE_TIME = 1000 * 60 * 5;
 
+interface MutationCallbacks<TData, TVariables, TContext> {
+  onMutate?: (variables: TVariables) => Promise<TContext | undefined> | TContext | undefined;
+  onSuccess?: (data: TData, variables: TVariables, context: TContext | undefined) => void;
+  onError?: (error: Error, variables: TVariables, context: TContext | undefined) => void;
+  onSettled?: (data: TData | undefined, error: Error | null, variables: TVariables, context: TContext | undefined) => void;
+}
+
 export const clinics = {
   useGetClinics: (
     options?: ClinicsQueryOptions<Awaited<ReturnType<typeof getClinicsFn>>>
@@ -85,132 +92,106 @@ export const clinics = {
     });
   },
   useCreateClinic: (
-    options?: UseMutationOptions<
-      CreateClinicResponse,
-      Error,
-      CreateClinicRequest,
-      ClinicOptimisticContext
-    >
+    options?: MutationCallbacks<CreateClinicResponse, CreateClinicRequest, ClinicOptimisticContext>
   ) => {
     const queryClient = useQueryClient();
-
     return useMutation({
       mutationKey: clinicsKeys.create,
       mutationFn: createClinicFn,
-      onMutate: async (newClinic, mutationCtx) => {
+      onMutate: async (newClinic) => {
         const context = await onMutateClinicAction(queryClient);
-        await options?.onMutate?.(newClinic, mutationCtx);
+        await options?.onMutate?.(newClinic);
         return context;
       },
-      onError: (error, variables, onMutateResult, mutationCtx) => {
-        onErrorClinic(queryClient, onMutateResult);
-        options?.onError?.(error, variables, onMutateResult, mutationCtx);
+      onError: (error, variables, context) => {
+        onErrorClinic(queryClient, context);
+        options?.onError?.(error, variables, context);
       },
-      onSettled: (data, error, variables, onMutateResult, mutationCtx) => {
+      onSettled: (data, error, variables, context) => {
         onSettledClinic(queryClient);
-        options?.onSettled?.(data, error, variables, onMutateResult, mutationCtx);
+        options?.onSettled?.(data, error, variables, context);
       },
-      onSuccess: (data, variables, onMutateResult, mutationCtx) => {
-        options?.onSuccess?.(data, variables, onMutateResult, mutationCtx);
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
       }
     });
   },
   useUpdateClinic: (
-    options?: UseMutationOptions<
-      UpdateClinicResponse,
-      Error,
-      UpdateClinicRequest,
-      ClinicOptimisticContext
-    >
+    options?: MutationCallbacks<UpdateClinicResponse, UpdateClinicRequest, ClinicOptimisticContext>
   ) => {
     const queryClient = useQueryClient();
-
     return useMutation({
       mutationKey: clinicsKeys.update,
       mutationFn: updateClinicFn,
-      onMutate: async (updates, mutationCtx) => {
+      onMutate: async (updates) => {
         const context = await onMutateClinicAction(queryClient);
-        await options?.onMutate?.(updates, mutationCtx);
+        await options?.onMutate?.(updates);
         return context;
       },
-      onError: (error, variables, onMutateResult, mutationCtx) => {
-        onErrorClinic(queryClient, onMutateResult);
-        options?.onError?.(error, variables, onMutateResult, mutationCtx);
+      onError: (error, variables, context) => {
+        onErrorClinic(queryClient, context);
+        options?.onError?.(error, variables, context);
       },
-      onSettled: (data, error, variables, onMutateResult, mutationCtx) => {
+      onSettled: (data, error, variables, context) => {
         onSettledClinic(queryClient);
-        options?.onSettled?.(data, error, variables, onMutateResult, mutationCtx);
+        options?.onSettled?.(data, error, variables, context);
       },
-      onSuccess: (data, variables, onMutateResult, mutationCtx) => {
-        options?.onSuccess?.(data, variables, onMutateResult, mutationCtx);
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
       }
     });
   },
   useDeleteClinic: (
-    options?: UseMutationOptions<
-      DeleteClinicResponse,
-      Error,
-      string,
-      ClinicOptimisticContext
-    >
+    options?: MutationCallbacks<DeleteClinicResponse, string, ClinicOptimisticContext>
   ) => {
     const queryClient = useQueryClient();
-
     return useMutation({
       mutationKey: clinicsKeys.delete,
       mutationFn: deleteClinicFn,
-      onMutate: async (clinicId, mutationCtx) => {
+      onMutate: async (clinicId) => {
         const context = await onMutateClinicAction(queryClient);
-        await options?.onMutate?.(clinicId, mutationCtx);
+        await options?.onMutate?.(clinicId);
         return context;
       },
-      onError: (error, variables, onMutateResult, mutationCtx) => {
-        onErrorClinic(queryClient, onMutateResult);
-        options?.onError?.(error, variables, onMutateResult, mutationCtx);
+      onError: (error, variables, context) => {
+        onErrorClinic(queryClient, context);
+        options?.onError?.(error, variables, context);
       },
-      onSettled: (data, error, variables, onMutateResult, mutationCtx) => {
+      onSettled: (data, error, variables, context) => {
         onSettledClinic(queryClient);
-        options?.onSettled?.(data, error, variables, onMutateResult, mutationCtx);
+        options?.onSettled?.(data, error, variables, context);
       },
-      onSuccess: (data, variables, onMutateResult, mutationCtx) => {
-        options?.onSuccess?.(data, variables, onMutateResult, mutationCtx);
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
       }
     });
   },
   useSwitchClinic: (
-    options?: UseMutationOptions<
-      SwitchClinicResponse,
-      Error,
-      SwitchClinicRequest,
-      ClinicOptimisticContext
-    >
+    options?: MutationCallbacks<SwitchClinicResponse, SwitchClinicRequest, ClinicOptimisticContext>
   ) => {
     const queryClient = useQueryClient();
-
     return useMutation({
       mutationKey: clinicsKeys.switch,
       mutationFn: switchClinicFn,
-      onMutate: async (request, mutationCtx) => {
+      onMutate: async (request) => {
         const context = await onMutateClinicAction(queryClient);
-        await options?.onMutate?.(request, mutationCtx);
+        await options?.onMutate?.(request);
         return context;
       },
-      onError: (error, variables, onMutateResult, mutationCtx) => {
-        onErrorClinic(queryClient, onMutateResult);
-        options?.onError?.(error, variables, onMutateResult, mutationCtx);
+      onError: (error, variables, context) => {
+        onErrorClinic(queryClient, context);
+        options?.onError?.(error, variables, context);
       },
-      onSettled: (data, error, variables, onMutateResult, mutationCtx) => {
+      onSettled: (data, error, variables, context) => {
         onSettledClinic(queryClient);
-        options?.onSettled?.(data, error, variables, onMutateResult, mutationCtx);
+        options?.onSettled?.(data, error, variables, context);
       },
-      onSuccess: (data, variables, onMutateResult, mutationCtx) => {
-        options?.onSuccess?.(data, variables, onMutateResult, mutationCtx);
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
       }
     });
   },
-  useGetActiveClinic: (
-    options?: ClinicsQueryOptions<GetActiveClinicResponse>
-  ) => {
+  useGetActiveClinic: (options?: ClinicsQueryOptions<GetActiveClinicResponse>) => {
     return useQuery({
       queryKey: clinicsKeys.active,
       queryFn: getActiveClinicFn,
@@ -218,91 +199,70 @@ export const clinics = {
       ...options
     });
   },
-
-  // --- Invitations ---
-
   useInviteClinicMember: (
-    options?: UseMutationOptions<
-      InviteClinicMemberResponse,
-      Error,
-      InviteClinicMemberRequest
-    >
+    options?: MutationCallbacks<InviteClinicMemberResponse, InviteClinicMemberRequest, void>
   ) => {
     const queryClient = useQueryClient();
-
     return useMutation({
       mutationKey: clinicsKeys.inviteMember,
       mutationFn: inviteClinicMemberFn,
-      onMutate: async (request, mutationCtx) => {
+      onMutate: async (request) => {
         await onMutateInvitationAction(queryClient);
-        await options?.onMutate?.(request, mutationCtx);
+        await options?.onMutate?.(request);
       },
-      onSettled: (data, error, variables, onMutateResult, mutationCtx) => {
+      onSettled: (data, error, variables, context) => {
         onSettledInvitation(queryClient);
-        options?.onSettled?.(data, error, variables, onMutateResult, mutationCtx);
+        options?.onSettled?.(data, error, variables, context);
       },
-      onSuccess: (data, variables, onMutateResult, mutationCtx) => {
-        options?.onSuccess?.(data, variables, onMutateResult, mutationCtx);
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
       },
-      onError: (error, variables, onMutateResult, mutationCtx) => {
-        options?.onError?.(error, variables, onMutateResult, mutationCtx);
+      onError: (error, variables, context) => {
+        options?.onError?.(error, variables, context);
       }
     });
   },
-
   useCancelClinicInvitation: (
-    options?: UseMutationOptions<
-      CancelClinicInvitationResponse,
-      Error,
-      CancelClinicInvitationRequest
-    >
+    options?: MutationCallbacks<CancelClinicInvitationResponse, CancelClinicInvitationRequest, void>
   ) => {
     const queryClient = useQueryClient();
-
     return useMutation({
       mutationKey: clinicsKeys.cancelInvitation,
       mutationFn: cancelClinicInvitationFn,
-      onMutate: async (request, mutationCtx) => {
+      onMutate: async (request) => {
         await onMutateInvitationAction(queryClient);
-        await options?.onMutate?.(request, mutationCtx);
+        await options?.onMutate?.(request);
       },
-      onSettled: (data, error, variables, onMutateResult, mutationCtx) => {
+      onSettled: (data, error, variables, context) => {
         onSettledInvitation(queryClient);
-        options?.onSettled?.(data, error, variables, onMutateResult, mutationCtx);
+        options?.onSettled?.(data, error, variables, context);
       },
-      onSuccess: (data, variables, onMutateResult, mutationCtx) => {
-        options?.onSuccess?.(data, variables, onMutateResult, mutationCtx);
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
       },
-      onError: (error, variables, onMutateResult, mutationCtx) => {
-        options?.onError?.(error, variables, onMutateResult, mutationCtx);
+      onError: (error, variables, context) => {
+        options?.onError?.(error, variables, context);
       }
     });
   },
-
   useAcceptClinicInvitation: (
-    options?: UseMutationOptions<
-      AcceptClinicInvitationResponse,
-      Error,
-      AcceptClinicInvitationRequest,
-      ClinicOptimisticContext
-    >
+    options?: MutationCallbacks<AcceptClinicInvitationResponse, AcceptClinicInvitationRequest, ClinicOptimisticContext>
   ) => {
     const queryClient = useQueryClient();
-
     return useMutation({
       mutationKey: clinicsKeys.acceptInvitation,
       mutationFn: acceptClinicInvitationFn,
-      onMutate: async (request, mutationCtx) => {
+      onMutate: async (request) => {
         await onMutateInvitationAction(queryClient);
         const context = await onMutateClinicAction(queryClient);
-        await options?.onMutate?.(request, mutationCtx);
+        await options?.onMutate?.(request);
         return context;
       },
-      onError: (error, variables, onMutateResult, mutationCtx) => {
-        onErrorClinic(queryClient, onMutateResult);
-        options?.onError?.(error, variables, onMutateResult, mutationCtx);
+      onError: (error, variables, context) => {
+        onErrorClinic(queryClient, context);
+        options?.onError?.(error, variables, context);
       },
-      onSettled: (data, error, variables, onMutateResult, mutationCtx) => {
+      onSettled: (data, error, variables, context) => {
         onSettledInvitation(queryClient);
         onSettledClinic(queryClient);
         queryClient.invalidateQueries({ queryKey: clinicsKeys.all });
@@ -310,46 +270,37 @@ export const clinics = {
         queryClient.invalidateQueries({ queryKey: clinicsKeys.invitationsList() });
         queryClient.invalidateQueries({ queryKey: clinicsKeys.userInvitations });
         queryClient.invalidateQueries({ queryKey: authKeys.getSession });
-        options?.onSettled?.(data, error, variables, onMutateResult, mutationCtx);
+        options?.onSettled?.(data, error, variables, context);
       },
-      onSuccess: (data, variables, onMutateResult, mutationCtx) => {
-        options?.onSuccess?.(data, variables, onMutateResult, mutationCtx);
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
       }
     });
   },
-
   useRejectClinicInvitation: (
-    options?: UseMutationOptions<
-      RejectClinicInvitationResponse,
-      Error,
-      RejectClinicInvitationRequest
-    >
+    options?: MutationCallbacks<RejectClinicInvitationResponse, RejectClinicInvitationRequest, void>
   ) => {
     const queryClient = useQueryClient();
-
     return useMutation({
       mutationKey: clinicsKeys.rejectInvitation,
       mutationFn: rejectClinicInvitationFn,
-      onMutate: async (request, mutationCtx) => {
+      onMutate: async (request) => {
         await onMutateInvitationAction(queryClient);
-        await options?.onMutate?.(request, mutationCtx);
+        await options?.onMutate?.(request);
       },
-      onSettled: (data, error, variables, onMutateResult, mutationCtx) => {
+      onSettled: (data, error, variables, context) => {
         onSettledInvitation(queryClient);
-        options?.onSettled?.(data, error, variables, onMutateResult, mutationCtx);
+        options?.onSettled?.(data, error, variables, context);
       },
-      onSuccess: (data, variables, onMutateResult, mutationCtx) => {
-        options?.onSuccess?.(data, variables, onMutateResult, mutationCtx);
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
       },
-      onError: (error, variables, onMutateResult, mutationCtx) => {
-        options?.onError?.(error, variables, onMutateResult, mutationCtx);
+      onError: (error, variables, context) => {
+        options?.onError?.(error, variables, context);
       }
     });
   },
-
-  useListClinicInvitations: (
-    options?: ClinicsQueryOptions<ListClinicInvitationsResponse>
-  ) => {
+  useListClinicInvitations: (options?: ClinicsQueryOptions<ListClinicInvitationsResponse>) => {
     return useQuery({
       queryKey: clinicsKeys.invitationsList(),
       queryFn: listClinicInvitationsFn,
@@ -357,7 +308,6 @@ export const clinics = {
       ...options
     });
   },
-
   useGetClinicInvitation: (
     invitationId: string,
     options?: ClinicsQueryOptions<GetClinicInvitationResponse>
@@ -370,10 +320,7 @@ export const clinics = {
       ...options
     });
   },
-
-  useListUserInvitations: (
-    options?: ClinicsQueryOptions<ListUserInvitationsResponse>
-  ) => {
+  useListUserInvitations: (options?: ClinicsQueryOptions<ListUserInvitationsResponse>) => {
     return useQuery({
       queryKey: clinicsKeys.userInvitations,
       queryFn: listUserInvitationsFn,
@@ -381,12 +328,7 @@ export const clinics = {
       ...options
     });
   },
-
-  // --- Members ---
-
-  useGetActiveClinicMember: (
-    options?: ClinicsQueryOptions<GetActiveClinicMemberResponse>
-  ) => {
+  useGetActiveClinicMember: (options?: ClinicsQueryOptions<GetActiveClinicMemberResponse>) => {
     return useQuery({
       queryKey: clinicsKeys.activeMember,
       queryFn: getActiveClinicMemberFn,
@@ -394,10 +336,7 @@ export const clinics = {
       ...options
     });
   },
-
-  useGetActiveClinicMemberRole: (
-    options?: ClinicsQueryOptions<GetActiveClinicMemberRoleResponse>
-  ) => {
+  useGetActiveClinicMemberRole: (options?: ClinicsQueryOptions<GetActiveClinicMemberRoleResponse>) => {
     return useQuery({
       queryKey: clinicsKeys.activeMemberRole,
       queryFn: getActiveClinicMemberRoleFn,
@@ -405,10 +344,7 @@ export const clinics = {
       ...options
     });
   },
-
-  useListClinicMembers: (
-    options?: ClinicsQueryOptions<ListClinicMembersResponse>
-  ) => {
+  useListClinicMembers: (options?: ClinicsQueryOptions<ListClinicMembersResponse>) => {
     return useQuery({
       queryKey: clinicsKeys.membersList(),
       queryFn: listClinicMembersFn,
@@ -416,95 +352,76 @@ export const clinics = {
       ...options
     });
   },
-
   useRemoveClinicMember: (
-    options?: UseMutationOptions<
-      RemoveClinicMemberResponse,
-      Error,
-      RemoveClinicMemberRequest
-    >
+    options?: MutationCallbacks<RemoveClinicMemberResponse, RemoveClinicMemberRequest, void>
   ) => {
     const queryClient = useQueryClient();
-
     return useMutation({
       mutationKey: clinicsKeys.removeMember,
       mutationFn: removeClinicMemberFn,
-      onMutate: async (request, mutationCtx) => {
+      onMutate: async (request) => {
         await onMutateMemberAction(queryClient);
-        await options?.onMutate?.(request, mutationCtx);
+        await options?.onMutate?.(request);
       },
-      onSettled: (data, error, variables, onMutateResult, mutationCtx) => {
+      onSettled: (data, error, variables, context) => {
         onSettledMember(queryClient);
         queryClient.invalidateQueries({ queryKey: clinicsKeys.membersList() });
         queryClient.invalidateQueries({ queryKey: clinicsKeys.activeMember });
-        options?.onSettled?.(data, error, variables, onMutateResult, mutationCtx);
+        options?.onSettled?.(data, error, variables, context);
       },
-      onSuccess: (data, variables, onMutateResult, mutationCtx) => {
-        options?.onSuccess?.(data, variables, onMutateResult, mutationCtx);
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
       },
-      onError: (error, variables, onMutateResult, mutationCtx) => {
-        options?.onError?.(error, variables, onMutateResult, mutationCtx);
+      onError: (error, variables, context) => {
+        options?.onError?.(error, variables, context);
       }
     });
   },
-
   useUpdateClinicMemberRole: (
-    options?: UseMutationOptions<
-      UpdateClinicMemberRoleResponse,
-      Error,
-      UpdateClinicMemberRoleRequest
-    >
+    options?: MutationCallbacks<UpdateClinicMemberRoleResponse, UpdateClinicMemberRoleRequest, void>
   ) => {
     const queryClient = useQueryClient();
-
     return useMutation({
       mutationKey: clinicsKeys.updateMemberRole,
       mutationFn: updateClinicMemberRoleFn,
-      onMutate: async (request, mutationCtx) => {
+      onMutate: async (request) => {
         await onMutateMemberAction(queryClient);
-        await options?.onMutate?.(request, mutationCtx);
+        await options?.onMutate?.(request);
       },
-      onSettled: (data, error, variables, onMutateResult, mutationCtx) => {
+      onSettled: (data, error, variables, context) => {
         onSettledMember(queryClient);
         queryClient.invalidateQueries({ queryKey: clinicsKeys.membersList() });
         queryClient.invalidateQueries({ queryKey: clinicsKeys.activeMember });
         queryClient.invalidateQueries({ queryKey: clinicsKeys.activeMemberRole });
-        options?.onSettled?.(data, error, variables, onMutateResult, mutationCtx);
+        options?.onSettled?.(data, error, variables, context);
       },
-      onSuccess: (data, variables, onMutateResult, mutationCtx) => {
-        options?.onSuccess?.(data, variables, onMutateResult, mutationCtx);
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
       },
-      onError: (error, variables, onMutateResult, mutationCtx) => {
-        options?.onError?.(error, variables, onMutateResult, mutationCtx);
+      onError: (error, variables, context) => {
+        options?.onError?.(error, variables, context);
       }
     });
   },
-
   useLeaveClinic: (
-    options?: UseMutationOptions<
-      LeaveClinicResponse,
-      Error,
-      LeaveClinicRequest,
-      ClinicOptimisticContext
-    >
+    options?: MutationCallbacks<LeaveClinicResponse, LeaveClinicRequest, ClinicOptimisticContext>
   ) => {
     const queryClient = useQueryClient();
-
     return useMutation({
       mutationKey: clinicsKeys.leave,
       mutationFn: leaveClinicFn,
-      onMutate: async (request, mutationCtx) => {
+      onMutate: async (request) => {
         await onMutateInvitationAction(queryClient);
         await onMutateMemberAction(queryClient);
         const context = await onMutateClinicAction(queryClient);
-        await options?.onMutate?.(request, mutationCtx);
+        await options?.onMutate?.(request);
         return context;
       },
-      onError: (error, variables, onMutateResult, mutationCtx) => {
-        onErrorClinic(queryClient, onMutateResult);
-        options?.onError?.(error, variables, onMutateResult, mutationCtx);
+      onError: (error, variables, context) => {
+        onErrorClinic(queryClient, context);
+        options?.onError?.(error, variables, context);
       },
-      onSettled: (data, error, variables, onMutateResult, mutationCtx) => {
+      onSettled: (data, error, variables, context) => {
         onSettledInvitation(queryClient);
         onSettledMember(queryClient);
         onSettledClinic(queryClient);
@@ -512,37 +429,33 @@ export const clinics = {
         queryClient.invalidateQueries({ queryKey: clinicsKeys.active });
         queryClient.invalidateQueries({ queryKey: clinicsKeys.membersList() });
         queryClient.invalidateQueries({ queryKey: authKeys.getSession });
-        options?.onSettled?.(data, error, variables, onMutateResult, mutationCtx);
+        options?.onSettled?.(data, error, variables, context);
       },
-      onSuccess: (data, variables, onMutateResult, mutationCtx) => {
-        options?.onSuccess?.(data, variables, onMutateResult, mutationCtx);
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
       }
     });
   },
-
-  // --- Utilities / permissions ---
-
   useCheckClinicSlug: (
-    options?: UseMutationOptions<CheckClinicSlugResponse, Error, CheckClinicSlugRequest>
+    options?: MutationCallbacks<CheckClinicSlugResponse, CheckClinicSlugRequest, void>
   ) => {
     return useMutation({
       mutationKey: clinicsKeys.checkSlug,
       mutationFn: checkClinicSlugFn,
-      ...options
+      onSuccess: options?.onSuccess,
+      onError: options?.onError,
+      onSettled: options?.onSettled
     });
   },
-
   useHasClinicPermission: (
-    options?: UseMutationOptions<
-      HasClinicPermissionResponse,
-      Error,
-      HasClinicPermissionRequest | undefined
-    >
+    options?: MutationCallbacks<HasClinicPermissionResponse, HasClinicPermissionRequest | undefined, void>
   ) => {
     return useMutation({
       mutationKey: clinicsKeys.hasPermission,
       mutationFn: hasClinicPermissionFn,
-      ...options
+      onSuccess: options?.onSuccess,
+      onError: options?.onError,
+      onSettled: options?.onSettled
     });
   }
 };

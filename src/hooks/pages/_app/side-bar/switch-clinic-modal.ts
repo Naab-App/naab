@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import { accountDeletion } from '@/api/account-deletion';
-import { clinics } from '@/api/clinics';
+import { clinics, clinicsKeys } from '@/api/clinics';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -51,10 +51,13 @@ export function useSwitchClinicModal() {
   };
 
   const handleSwitch = () => {
-    if (!selectedClinicId || selectedClinicId === activeClinicId) {
+    if (!selectedClinicId) {
       return;
     }
-
+    if (selectedClinicId === activeClinicId) {
+      closeModal();
+      return;
+    }
     switchClinic.mutate(
       { organizationId: selectedClinicId },
       {
@@ -90,14 +93,16 @@ export function useSwitchClinicModal() {
     })) ?? [];
 
   const pendingInvitations =
-    userInvitationsQuery.data?.map((inv) => ({
-      id: inv.id,
-      organizationName: inv.organizationName,
-      organizationId: inv.organizationId,
-      inviterEmail: inv.inviterEmail,
-      role: inv.role,
-      status: inv.status
-    })) ?? [];
+    userInvitationsQuery.data
+      ?.filter((inv) => inv.status === 'pending')
+      .map((inv) => ({
+        id: inv.id,
+        organizationName: inv.organizationName,
+        organizationId: inv.organizationId,
+        inviterEmail: inv.inviterEmail,
+        role: inv.role,
+        status: inv.status
+      })) ?? [];
 
   const handleAcceptInvitation = async (invitationId: string) => {
     const invitation = pendingInvitations.find(
@@ -114,7 +119,7 @@ export function useSwitchClinicModal() {
         await acceptInvitationMutation.mutateAsync({ invitationId });
         toast.success(t('switchClinic.invitations.invitationAccepted'));
       }
-      await queryClient.invalidateQueries({ queryKey: ['clinics'] });
+      await queryClient.invalidateQueries({ queryKey: clinicsKeys.all });
     } catch (error) {
       const endpoint =
         invitation.role === 'owner'
@@ -126,10 +131,7 @@ export function useSwitchClinicModal() {
     }
   };
 
-  const canSwitch =
-    selectedClinicId !== null &&
-    selectedClinicId !== activeClinicId &&
-    !switchClinic.isPending;
+  const canSwitch = selectedClinicId !== null && !switchClinic.isPending;
 
   return {
     isOpen,

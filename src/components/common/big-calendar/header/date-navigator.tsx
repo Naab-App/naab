@@ -16,7 +16,7 @@ export function DateNavigator() {
     <div className="space-y-0.5">
       <div className="flex items-center gap-2">
         <Button variant="ghost" size="equal" onClick={calendar.goToPrevious}>
-          <CaretRightIcon className="size-6 text-text-tertiary" />
+          <CaretLeftIcon className="size-6 text-text-tertiary rtl:rotate-180" />
         </Button>
         <p className="text-lg text-text-primary">
           {rangeText(
@@ -28,7 +28,7 @@ export function DateNavigator() {
           )}
         </p>
         <Button variant="ghost" size="equal" onClick={calendar.goToNext}>
-          <CaretLeftIcon className="size-6 text-text-tertiary" />
+          <CaretRightIcon className="size-6 text-text-tertiary rtl:rotate-180" />
         </Button>
       </div>
     </div>

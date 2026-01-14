@@ -1,6 +1,7 @@
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import { dentistsListQueryOptions } from '@/api/dentists';
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 
 import { BigCalendar } from '@/components/common/big-calendar';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
@@ -18,6 +19,7 @@ interface TabAppointmentHistoryComponentProps {
 export function TabAppointmentHistory(
   props: TabAppointmentHistoryComponentProps
 ) {
+  const { t } = useTranslation();
   const { patientDetail } = props.props;
   const patient = patientDetail.patient;
   const patientName = patient
@@ -59,6 +61,14 @@ export function TabAppointmentHistory(
         onSelectedDateChange={tabAppointmentHistory.setSelectedDate}
         onEventDrop={tabAppointmentHistory.handleEventDrop}
         onEventResize={tabAppointmentHistory.handleEventResize}
+        renderers={{
+          doctorViewEmptyState: {
+            title: t('patientDetail.appointmentHistory.noTreatmentPlans'),
+            description: t(
+              'patientDetail.appointmentHistory.noTreatmentPlansDescription'
+            )
+          }
+        }}
         onEventPress={(event: CalendarEvent) => {
           if (!event.patientId || !event.dentistId) return;
           openCreateAppointmentDialog({

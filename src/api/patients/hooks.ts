@@ -1,11 +1,6 @@
 import { appointmentsKeys } from '@/api/appointments/keys';
 import type { AppointmentListResponse } from '@/api/appointments/types';
-import {
-  type UseMutationOptions,
-  useMutation,
-  useQuery,
-  useQueryClient
-} from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
   type PatientOptimisticContext,
@@ -44,6 +39,13 @@ import type {
 } from './types';
 
 const STALE_TIME = 1000 * 60 * 5;
+
+interface MutationCallbacks<TData, TVariables, TContext> {
+  onMutate?: (variables: TVariables) => Promise<TContext | undefined> | TContext | undefined;
+  onSuccess?: (data: TData, variables: TVariables, context: TContext | undefined) => void;
+  onError?: (error: Error, variables: TVariables, context: TContext | undefined) => void;
+  onSettled?: (data: TData | undefined, error: Error | null, variables: TVariables, context: TContext | undefined) => void;
+}
 
 interface AppointmentOptimisticContext {
   previousAppointmentsLists: Map<string, AppointmentListResponse>;
@@ -107,102 +109,88 @@ export const patients = {
   },
 
   useCreatePatient: (
-    options?: UseMutationOptions<
-      CreatePatientResponse,
-      Error,
-      CreatePatientRequest,
-      PatientOptimisticContext
-    >
+    options?: MutationCallbacks<CreatePatientResponse, CreatePatientRequest, PatientOptimisticContext>
   ) => {
     const queryClient = useQueryClient();
-
     return useMutation({
       mutationKey: patientsKeys.create,
       mutationFn: createPatientFn,
-      onMutate: async (newPatient, mutationCtx) => {
+      onMutate: async (newPatient) => {
         const context = await onMutateCreatePatient(queryClient, newPatient);
-        await options?.onMutate?.(newPatient, mutationCtx);
+        await options?.onMutate?.(newPatient);
         return context;
       },
-      onError: (error, variables, context, mutationCtx) => {
+      onError: (error, variables, context) => {
         onErrorPatient(queryClient, undefined, context);
-        options?.onError?.(error, variables, context, mutationCtx);
+        options?.onError?.(error, variables, context);
       },
-      onSettled: (data, error, variables, context, mutationCtx) => {
+      onSettled: (data, error, variables, context) => {
         onSettledPatient(queryClient);
-        options?.onSettled?.(data, error, variables, context, mutationCtx);
+        options?.onSettled?.(data, error, variables, context);
       },
-      onSuccess: (data, variables, context, mutationCtx) => {
-        options?.onSuccess?.(data, variables, context, mutationCtx);
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
       }
     });
   },
 
   useUpdatePatient: (
-    options?: UseMutationOptions<
-      UpdatePatientResponse,
-      Error,
-      { patientId: string; body: UpdatePatientRequest },
-      PatientOptimisticContext
-    >
+    options?: MutationCallbacks<UpdatePatientResponse, { patientId: string; body: UpdatePatientRequest }, PatientOptimisticContext>
   ) => {
     const queryClient = useQueryClient();
-
     type Variables = { patientId: string; body: UpdatePatientRequest };
-
     return useMutation({
       mutationKey: patientsKeys.update,
       mutationFn: ({ patientId, body }: Variables) =>
         updatePatientFn(patientId, body),
-      onMutate: async (variables: Variables, mutationCtx) => {
+      onMutate: async (variables: Variables) => {
         const context = await onMutateUpdatePatient(
           queryClient,
           variables.patientId,
           variables.body
         );
-        await options?.onMutate?.(variables, mutationCtx);
+        await options?.onMutate?.(variables);
         return context;
       },
-      onError: (error, variables, context, mutationCtx) => {
+      onError: (error, variables, context) => {
         onErrorPatient(queryClient, variables.patientId, context);
-        options?.onError?.(error, variables, context, mutationCtx);
+        options?.onError?.(error, variables, context);
       },
-      onSettled: (data, error, variables, context, mutationCtx) => {
+      onSettled: (data, error, variables, context) => {
         onSettledPatient(queryClient, variables.patientId);
-        options?.onSettled?.(data, error, variables, context, mutationCtx);
+        options?.onSettled?.(data, error, variables, context);
       },
-      onSuccess: (data, variables, context, mutationCtx) => {
-        options?.onSuccess?.(data, variables, context, mutationCtx);
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
       }
     });
   },
 
   useDeletePatient: (
-    options?: UseMutationOptions<void, Error, string, PatientOptimisticContext>
+    options?: MutationCallbacks<void, string, PatientOptimisticContext>
   ) => {
     const queryClient = useQueryClient();
-
     return useMutation({
       mutationKey: patientsKeys.delete,
       mutationFn: async (patientId: string) => {
         await deletePatientFn(patientId);
       },
-      onMutate: async (patientId, mutationCtx) => {
+      onMutate: async (patientId) => {
         const context = await onMutateDeletePatient(queryClient, patientId);
-        await options?.onMutate?.(patientId, mutationCtx);
+        await options?.onMutate?.(patientId);
         return context;
       },
-      onError: (error, patientId, context, mutationCtx) => {
+      onError: (error, patientId, context) => {
         onErrorPatient(queryClient, patientId, context);
-        options?.onError?.(error, patientId, context, mutationCtx);
+        options?.onError?.(error, patientId, context);
       },
-      onSettled: (data, error, patientId, context, mutationCtx) => {
+      onSettled: (data, error, patientId, context) => {
         onSettledPatient(queryClient, patientId);
         queryClient.removeQueries({ queryKey: patientsKeys.detail(patientId) });
-        options?.onSettled?.(data, error, patientId, context, mutationCtx);
+        options?.onSettled?.(data, error, patientId, context);
       },
-      onSuccess: (data, patientId, context, mutationCtx) => {
-        options?.onSuccess?.(data, patientId, context, mutationCtx);
+      onSuccess: (data, patientId, context) => {
+        options?.onSuccess?.(data, patientId, context);
       }
     });
   },
@@ -223,9 +211,8 @@ export const patients = {
   },
 
   useCreatePatientAppointment: <TContext = unknown>(
-    options?: UseMutationOptions<
+    options?: MutationCallbacks<
       CreatePatientAppointmentResponse,
-      Error,
       CreatePatientAppointmentRequest,
       TContext & AppointmentOptimisticContext
     >
@@ -311,9 +298,8 @@ export const patients = {
   },
 
   useUpdatePatientAppointment: <TContext = unknown>(
-    options?: UseMutationOptions<
+    options?: MutationCallbacks<
       UpdatePatientAppointmentResponse,
-      Error,
       { appointmentId: string; body: UpdatePatientAppointmentRequest },
       TContext & Omit<AppointmentOptimisticContext, 'tempId'>
     >
@@ -386,15 +372,13 @@ export const patients = {
   },
 
   useDeletePatientAppointment: (
-    options?: UseMutationOptions<
+    options?: MutationCallbacks<
       void,
-      Error,
       string,
       Omit<AppointmentOptimisticContext, 'tempId'>
     >
   ) => {
     const queryClient = useQueryClient();
-
     return useMutation({
       mutationKey: patientsKeys.appointmentDelete,
       mutationFn: async (appointmentId: string) => {
@@ -404,8 +388,6 @@ export const patients = {
         await queryClient.cancelQueries({ queryKey: appointmentsKeys.lists() });
         const previousAppointmentsLists =
           saveAllAppointmentListQueries(queryClient);
-
-        // Remove from all appointment list caches optimistically
         queryClient.setQueriesData<AppointmentListResponse>(
           { queryKey: appointmentsKeys.lists() },
           (old) => {
@@ -417,7 +399,6 @@ export const patients = {
             };
           }
         );
-
         const userContext = await options?.onMutate?.(appointmentId);
         return {
           ...userContext,

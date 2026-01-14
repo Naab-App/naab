@@ -136,7 +136,8 @@ export function usePaymentDialog() {
       await addPaymentMutation.mutateAsync({
         invoiceId: invoice.id,
         body: {
-          amount: Math.round(amountPaid * 100),
+          // API expects amount in shekels (major units) - no conversion needed
+          amount: amountPaid,
           paymentMethod:
             paymentMethod === 'credit_card' ? 'credit_card' : 'cash',
           notes: notes || undefined,
@@ -177,10 +178,11 @@ export function usePaymentDialog() {
     setShowDetails(!showDetails);
   };
 
+  // Invoice amounts are in shekels (major units) - no conversion needed
   const subtotal = invoice
     ? invoice.status === 'paid'
-      ? invoice.totalAmount / 100
-      : invoice.balance / 100
+      ? invoice.totalAmount
+      : invoice.balance
     : 0;
   const tax = 0;
   const total = subtotal + tax;
@@ -211,8 +213,9 @@ export function usePaymentDialog() {
       : new Date(invoice.updatedAt);
 
     return {
-      amountPaid: invoice.paidAmount / 100,
-      amountReceived: invoice.paidAmount / 100,
+      // Invoice amounts are in shekels (major units) - no conversion needed
+      amountPaid: invoice.paidAmount,
+      amountReceived: invoice.paidAmount,
       changeMoney: 0,
       paymentMethod: null,
       paidAt

@@ -24,6 +24,7 @@ export function createVisitSchema(t: TFunction) {
     duration: z.enum(VISIT_DURATION_OPTIONS),
     scheduledDateTime: z.date().optional(),
     price: z.number().min(0).optional(),
+    dentistId: z.string().optional(),
     intervalValue: z.number().min(1),
     intervalUnit: z.enum(INTERVAL_UNIT_OPTIONS),
     teethData: z.record(
@@ -79,6 +80,7 @@ export function createEmptyVisit(): Visit {
     duration: '30m',
     scheduledDateTime: undefined,
     price: undefined,
+    dentistId: undefined,
     intervalValue: 1,
     intervalUnit: 'day',
     teethData: {}

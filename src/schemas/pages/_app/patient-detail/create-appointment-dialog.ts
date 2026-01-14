@@ -38,6 +38,7 @@ export function createAppointmentFormSchema(t: TFunction) {
             'patientDetail.createAppointmentDialog.validation.branchRequired'
           )
         }),
+      treatmentPlanId: z.string().optional().nullable(),
       title: z.string().optional(),
       notes: z.string().max(200).optional(),
       scheduledDateTime: z.date().optional(),

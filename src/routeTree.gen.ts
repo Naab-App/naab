@@ -17,6 +17,7 @@ import { Route as AuthSignUpRouteImport } from './routes/_auth/sign-up'
 import { Route as AuthSignInRouteImport } from './routes/_auth/sign-in'
 import { Route as AuthSelectClinicRouteImport } from './routes/_auth/select-clinic'
 import { Route as AuthCreateClinicRouteImport } from './routes/_auth/create-clinic'
+import { Route as AppStaffRouteImport } from './routes/_app/staff'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppSalesRouteImport } from './routes/_app/sales'
 import { Route as AppReservationsRouteImport } from './routes/_app/reservations'
@@ -66,6 +67,11 @@ const AuthCreateClinicRoute = AuthCreateClinicRouteImport.update({
   id: '/create-clinic',
   path: '/create-clinic',
   getParentRoute: () => AuthRoute,
+} as any)
+const AppStaffRoute = AppStaffRouteImport.update({
+  id: '/staff',
+  path: '/staff',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppSettingsRoute = AppSettingsRouteImport.update({
   id: '/settings',
@@ -135,6 +141,7 @@ export interface FileRoutesByFullPath {
   '/reservations': typeof AppReservationsRoute
   '/sales': typeof AppSalesRoute
   '/settings': typeof AppSettingsRoute
+  '/staff': typeof AppStaffRoute
   '/create-clinic': typeof AuthCreateClinicRoute
   '/select-clinic': typeof AuthSelectClinicRoute
   '/sign-in': typeof AuthSignInRoute
@@ -154,6 +161,7 @@ export interface FileRoutesByTo {
   '/reservations': typeof AppReservationsRoute
   '/sales': typeof AppSalesRoute
   '/settings': typeof AppSettingsRoute
+  '/staff': typeof AppStaffRoute
   '/create-clinic': typeof AuthCreateClinicRoute
   '/select-clinic': typeof AuthSelectClinicRoute
   '/sign-in': typeof AuthSignInRoute
@@ -176,6 +184,7 @@ export interface FileRoutesById {
   '/_app/reservations': typeof AppReservationsRoute
   '/_app/sales': typeof AppSalesRoute
   '/_app/settings': typeof AppSettingsRoute
+  '/_app/staff': typeof AppStaffRoute
   '/_auth/create-clinic': typeof AuthCreateClinicRoute
   '/_auth/select-clinic': typeof AuthSelectClinicRoute
   '/_auth/sign-in': typeof AuthSignInRoute
@@ -197,6 +206,7 @@ export interface FileRouteTypes {
     | '/reservations'
     | '/sales'
     | '/settings'
+    | '/staff'
     | '/create-clinic'
     | '/select-clinic'
     | '/sign-in'
@@ -216,6 +226,7 @@ export interface FileRouteTypes {
     | '/reservations'
     | '/sales'
     | '/settings'
+    | '/staff'
     | '/create-clinic'
     | '/select-clinic'
     | '/sign-in'
@@ -237,6 +248,7 @@ export interface FileRouteTypes {
     | '/_app/reservations'
     | '/_app/sales'
     | '/_app/settings'
+    | '/_app/staff'
     | '/_auth/create-clinic'
     | '/_auth/select-clinic'
     | '/_auth/sign-in'
@@ -309,6 +321,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/create-clinic'
       preLoaderRoute: typeof AuthCreateClinicRouteImport
       parentRoute: typeof AuthRoute
+    }
+    '/_app/staff': {
+      id: '/_app/staff'
+      path: '/staff'
+      fullPath: '/staff'
+      preLoaderRoute: typeof AppStaffRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/settings': {
       id: '/_app/settings'
@@ -400,6 +419,7 @@ interface AppRouteChildren {
   AppReservationsRoute: typeof AppReservationsRoute
   AppSalesRoute: typeof AppSalesRoute
   AppSettingsRoute: typeof AppSettingsRoute
+  AppStaffRoute: typeof AppStaffRoute
   AppPatientsPatientIdRoute: typeof AppPatientsPatientIdRoute
 }
 
@@ -413,6 +433,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppReservationsRoute: AppReservationsRoute,
   AppSalesRoute: AppSalesRoute,
   AppSettingsRoute: AppSettingsRoute,
+  AppStaffRoute: AppStaffRoute,
   AppPatientsPatientIdRoute: AppPatientsPatientIdRoute,
 }
 

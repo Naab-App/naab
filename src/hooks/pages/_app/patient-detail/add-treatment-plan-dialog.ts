@@ -51,12 +51,43 @@ export interface UseAddTreatmentPlanDialogProps {
 
 type PatientOption = PatientSummaryListResponse['data'][number];
 
-function mapVisitsToProcedures(visits: Visit[]): {
+function extractToothNumbersFromTeethData(
+  teethData: Visit['teethData']
+): string | null {
+  const toothNumbers = Object.values(teethData)
+    .filter(
+      (tooth) =>
+        tooth.status !== 'healthy' ||
+        (tooth.comment && tooth.comment.trim().length > 0)
+    )
+    .map((tooth) => tooth.toothNumber)
+    .sort((a, b) => a - b);
+  return toothNumbers.length > 0 ? toothNumbers.join(', ') : null;
+}
+
+function extractNotesFromTeethData(
+  teethData: Visit['teethData']
+): string | null {
+  const notes = Object.values(teethData)
+    .filter((tooth) => tooth.comment && tooth.comment.trim().length > 0)
+    .map((tooth) => `Tooth ${tooth.toothNumber}: ${tooth.comment}`)
+    .join('; ');
+  return notes.length > 0 ? notes : null;
+}
+
+function mapVisitsToProcedures(
+  visits: Visit[],
+  defaultDentistId: string
+): {
   name: string;
   description: string | null;
   stepOrder: number;
   status: 'pending';
   cost: number;
+  dentistId: string | null;
+  toothNumber: string | null;
+  notes: string | null;
+  scheduledAt: string | null;
 }[] {
   return visits
     .filter((visit) => visit.name.trim() !== '')
@@ -65,7 +96,13 @@ function mapVisitsToProcedures(visits: Visit[]): {
       description: visit.description || null,
       stepOrder: index + 1,
       status: 'pending' as const,
-      cost: visit.price ?? 0
+      cost: visit.price ?? 0,
+      dentistId: visit.dentistId || defaultDentistId || null,
+      toothNumber: extractToothNumbersFromTeethData(visit.teethData),
+      notes: extractNotesFromTeethData(visit.teethData),
+      scheduledAt: visit.scheduledDateTime
+        ? visit.scheduledDateTime.toISOString()
+        : null
     }));
 }
 
@@ -82,20 +119,61 @@ function durationToMinutes(duration: VisitDurationOption): number {
 
 type ProcedureItem = NonNullable<TreatmentPlanResponse['procedures']>[number];
 
+function parseToothNotesToMap(
+  notes: string | null | undefined
+): Record<number, string> {
+  if (!notes) return {};
+  const commentMap: Record<number, string> = {};
+  const entries = notes.split(';').map((s) => s.trim());
+  for (const entry of entries) {
+    const match = entry.match(/^Tooth (\d+): (.+)$/);
+    if (match) {
+      const toothNum = parseInt(match[1], 10);
+      commentMap[toothNum] = match[2];
+    }
+  }
+  return commentMap;
+}
+
 function mapProceduresToVisits(procedures: ProcedureItem[]): Visit[] {
   return procedures
     .sort((a, b) => a.stepOrder - b.stepOrder)
-    .map((proc) => ({
-      id: proc.id,
-      name: proc.name,
-      description: proc.description ?? undefined,
-      duration: '30m' as const,
-      scheduledDateTime: undefined,
-      price: proc.cost,
-      intervalValue: 1,
-      intervalUnit: 'day' as const,
-      teethData: {}
-    }));
+    .map((proc) => {
+      const teethData: Visit['teethData'] = {};
+      const toothNumbers = proc.toothNumber
+        ? proc.toothNumber
+            .split(',')
+            .map((s) => parseInt(s.trim(), 10))
+            .filter((n) => !isNaN(n))
+        : [];
+      const commentsMap = parseToothNotesToMap(proc.notes);
+      for (const toothNum of toothNumbers) {
+        teethData[String(toothNum)] = {
+          toothNumber: toothNum,
+          status: 'warning',
+          comment: commentsMap[toothNum]
+        };
+      }
+      let scheduledDateTime: Date | undefined;
+      if (proc.scheduledAt) {
+        scheduledDateTime =
+          proc.scheduledAt instanceof Date
+            ? proc.scheduledAt
+            : new Date(proc.scheduledAt);
+      }
+      return {
+        id: proc.id,
+        name: proc.name,
+        description: proc.description ?? undefined,
+        duration: '30m' as const,
+        scheduledDateTime,
+        price: proc.cost,
+        dentistId: proc.dentistId ?? undefined,
+        intervalValue: 1,
+        intervalUnit: 'day' as const,
+        teethData
+      };
+    });
 }
 
 interface ProcedureChange {
@@ -104,6 +182,10 @@ interface ProcedureChange {
     description: string | null;
     stepOrder: number;
     cost: number;
+    dentistId: string | null;
+    toothNumber: string | null;
+    notes: string | null;
+    scheduledAt: string | null;
   }[];
   updated: {
     id: string;
@@ -111,13 +193,18 @@ interface ProcedureChange {
     description: string | null;
     stepOrder: number;
     cost: number;
+    dentistId: string | null;
+    toothNumber: string | null;
+    notes: string | null;
+    scheduledAt: string | null;
   }[];
   deleted: string[];
 }
 
 function diffProcedures(
   originalProcedures: ProcedureItem[],
-  newVisits: Visit[]
+  newVisits: Visit[],
+  defaultDentistId: string
 ): ProcedureChange {
   const originalMap = new Map(originalProcedures.map((p) => [p.id, p]));
   const validNewVisits = newVisits.filter((v) => v.name.trim() !== '');
@@ -128,21 +215,39 @@ function diffProcedures(
     const stepOrder = index + 1;
     const cost = visit.price ?? 0;
     const description = visit.description || null;
+    const dentistId = visit.dentistId || defaultDentistId || null;
+    const toothNumber = extractToothNumbersFromTeethData(visit.teethData);
+    const notes = extractNotesFromTeethData(visit.teethData);
+    const scheduledAt = visit.scheduledDateTime
+      ? visit.scheduledDateTime.toISOString()
+      : null;
     if (visit.id && originalMap.has(visit.id)) {
       seenIds.add(visit.id);
       const original = originalMap.get(visit.id)!;
+      const originalScheduledAt =
+        original.scheduledAt instanceof Date
+          ? original.scheduledAt.toISOString()
+          : (original.scheduledAt ?? null);
       const hasChanges =
         original.name !== visit.name ||
         original.description !== description ||
         original.stepOrder !== stepOrder ||
-        original.cost !== cost;
+        original.cost !== cost ||
+        original.dentistId !== dentistId ||
+        original.toothNumber !== toothNumber ||
+        original.notes !== notes ||
+        originalScheduledAt !== scheduledAt;
       if (hasChanges) {
         updated.push({
           id: visit.id,
           name: visit.name,
           description,
           stepOrder,
-          cost
+          cost,
+          dentistId,
+          toothNumber,
+          notes,
+          scheduledAt
         });
       }
     } else {
@@ -150,7 +255,11 @@ function diffProcedures(
         name: visit.name,
         description,
         stepOrder,
-        cost
+        cost,
+        dentistId,
+        toothNumber,
+        notes,
+        scheduledAt
       });
     }
   });
@@ -344,16 +453,32 @@ export function useAddTreatmentPlanDialog(
     { enabled: shouldFetchTreatmentPlanDetail }
   );
 
+  // Query invoices to check if one already exists for this treatment plan (edit mode only)
+  const invoiceForTreatmentPlanQuery = api.invoices.useGetInvoices(
+    { treatmentPlanId: editingTreatmentPlan?.id, limit: 1 },
+    { enabled: isOpen && isEditMode && !!editingTreatmentPlan?.id }
+  );
+
+  // Check if an active (non-cancelled) invoice exists for this treatment plan
+  const hasExistingInvoice = useMemo(() => {
+    const invoices = invoiceForTreatmentPlanQuery.data?.data ?? [];
+    return invoices.some((inv) => inv.status !== 'cancelled');
+  }, [invoiceForTreatmentPlanQuery.data]);
+
+  // Show createInvoice checkbox only when creating or editing without existing invoice
+  const showCreateInvoice = !isEditMode || !hasExistingInvoice;
+
   // Use the prefetched appointments data in edit mode
   // (keeping reference for backwards compatibility, but data comes from prefetch)
   const appointmentsQuery = appointmentsPrefetchQuery;
 
-  const shouldFetchDentists =
-    isOpen && !propsDentistId?.trim() && !!currentUserId;
   const dentistsSummaryQuery = api.dentists.useGetDentistsSummary(
     { page: 1, limit: 100 },
-    { enabled: shouldFetchDentists }
+    { enabled: isOpen }
   );
+  const dentistOptions = useMemo(() => {
+    return dentistsSummaryQuery.data?.data ?? [];
+  }, [dentistsSummaryQuery.data?.data]);
 
   // Fetch branches for selection
   const branchesQuery = branchesApi.useGetBranches(
@@ -377,11 +502,11 @@ export function useAddTreatmentPlanDialog(
 
   const fallbackDentistId = useMemo(() => {
     if (!currentUserId) return null;
-    const dentists = dentistsSummaryQuery.data?.data ?? [];
     return (
-      dentists.find((dentist) => dentist.userId === currentUserId)?.id ?? null
+      dentistOptions.find((dentist) => dentist.userId === currentUserId)?.id ??
+      null
     );
-  }, [currentUserId, dentistsSummaryQuery.data?.data]);
+  }, [currentUserId, dentistOptions]);
 
   const resolvedDentistId = useMemo(() => {
     const normalizedDentistId = propsDentistId?.trim();
@@ -416,6 +541,13 @@ export function useAddTreatmentPlanDialog(
   const proceduresFromList = editingTreatmentPlan?.procedures;
   const proceduresFromDetail = treatmentPlanDetailQuery.data?.procedures;
   const proceduresToUse = proceduresFromList ?? proceduresFromDetail;
+
+  // Store procedures in a ref to avoid stale closure issues in onSubmit
+  const proceduresToUseRef = useRef<ProcedureItem[]>([]);
+  useEffect(() => {
+    proceduresToUseRef.current = proceduresToUse ?? [];
+  }, [proceduresToUse]);
+
   useEffect(() => {
     if (
       isEditMode &&
@@ -577,7 +709,7 @@ export function useAddTreatmentPlanDialog(
     }
 
     // Build procedures array from visits
-    const procedures = mapVisitsToProcedures(values.visits);
+    const procedures = mapVisitsToProcedures(values.visits, resolvedDentistId);
 
     try {
       if (isEditMode && editingTreatmentPlan) {
@@ -589,8 +721,13 @@ export function useAddTreatmentPlanDialog(
             description: values.description || null
           }
         });
-        const originalProcedures = proceduresToUse ?? [];
-        const changes = diffProcedures(originalProcedures, values.visits);
+        // Use ref to get the latest procedures value (avoids stale closure)
+        const originalProcedures = proceduresToUseRef.current;
+        const changes = diffProcedures(
+          originalProcedures,
+          values.visits,
+          resolvedDentistId
+        );
         const deletePromises = changes.deleted.map((procedureId) =>
           deleteProcedureMutation.mutateAsync({ treatmentPlanId, procedureId })
         );
@@ -602,7 +739,11 @@ export function useAddTreatmentPlanDialog(
               name: proc.name,
               description: proc.description,
               stepOrder: proc.stepOrder,
-              cost: proc.cost
+              cost: proc.cost,
+              dentistId: proc.dentistId,
+              toothNumber: proc.toothNumber,
+              notes: proc.notes,
+              scheduledAt: proc.scheduledAt
             }
           })
         );
@@ -613,7 +754,11 @@ export function useAddTreatmentPlanDialog(
               name: proc.name,
               description: proc.description,
               stepOrder: proc.stepOrder,
-              cost: proc.cost
+              cost: proc.cost,
+              dentistId: proc.dentistId,
+              toothNumber: proc.toothNumber,
+              notes: proc.notes,
+              scheduledAt: proc.scheduledAt
             }
           })
         );
@@ -642,7 +787,6 @@ export function useAddTreatmentPlanDialog(
         const visitsWithDates = values.visits.filter(
           (visit: Visit) => visit.scheduledDateTime
         );
-
         if (visitsWithDates.length > 0) {
           const appointmentPromises = visitsWithDates.map((visit: Visit) => {
             const startTime = visit.scheduledDateTime as Date;
@@ -650,18 +794,18 @@ export function useAddTreatmentPlanDialog(
               startTime,
               durationToMinutes(visit.duration)
             );
-
+            const visitDentistId = visit.dentistId || resolvedDentistId;
             return createAppointmentMutation.mutateAsync({
               patientId: patientIdToUse,
-              dentistId: resolvedDentistId,
+              dentistId: visitDentistId,
               treatmentPlanId: treatmentPlan.id,
+              title: visit.name || null,
               startTime: startTime.toISOString(),
               endTime: endTime.toISOString(),
               notes: visit.description || null,
               status: 'scheduled'
             });
           });
-
           try {
             await Promise.all(appointmentPromises);
           } catch {
@@ -729,6 +873,12 @@ export function useAddTreatmentPlanDialog(
     showPatientSelect,
     patients: patientOptions,
     isPatientsLoading: patientsSummaryQuery.isFetching,
-    hasPatientSelected: !!effectivePatientId
+    hasPatientSelected: !!effectivePatientId,
+    // Invoice creation props
+    showCreateInvoice,
+    // Dentist selection props (for visit-level doctor override)
+    dentists: dentistOptions,
+    isDentistsLoading: dentistsSummaryQuery.isFetching,
+    defaultDentistId: resolvedDentistId
   };
 }

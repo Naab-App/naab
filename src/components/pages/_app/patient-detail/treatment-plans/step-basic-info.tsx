@@ -45,6 +45,7 @@ interface StepBasicInfoProps {
   showPatientSelect?: boolean;
   patients?: PatientOption[];
   isPatientsLoading?: boolean;
+  showCreateInvoice?: boolean;
 }
 
 export function StepBasicInfo(props: StepBasicInfoProps) {
@@ -205,6 +206,7 @@ export function StepBasicInfo(props: StepBasicInfoProps) {
       {props.visitsConfirmed && visits?.length > 0 ? (
         <VisitsSummary
           visits={visits}
+          hasError={props.hasVisitsError}
           onEdit={props.onEditVisits}
           onRemove={props.onRemoveVisits}
         />
@@ -238,23 +240,27 @@ export function StepBasicInfo(props: StepBasicInfoProps) {
           </div>
         </DialogStackNext>
       )}
-      <Separator />
-      <FormField
-        name="createInvoice"
-        render={({ field }) => (
-          <FormItem className="flex items-center gap-3">
-            <FormControl>
-              <Checkbox
-                checked={field.value}
-                onCheckedChange={field.onChange}
-              />
-            </FormControl>
-            <FormLabel className="mt-0! cursor-pointer">
-              {t('patientDetail.treatmentPlanDialog.createInvoice')}
-            </FormLabel>
-          </FormItem>
-        )}
-      />
+      {props.showCreateInvoice && (
+        <>
+          <Separator />
+          <FormField
+            name="createInvoice"
+            render={({ field }) => (
+              <FormItem className="flex items-center gap-3">
+                <FormControl>
+                  <Checkbox
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                  />
+                </FormControl>
+                <FormLabel className="mt-0! cursor-pointer">
+                  {t('patientDetail.treatmentPlanDialog.createInvoice')}
+                </FormLabel>
+              </FormItem>
+            )}
+          />
+        </>
+      )}
     </div>
   );
 }

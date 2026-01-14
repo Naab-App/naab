@@ -107,7 +107,7 @@ function MenuPopup({
         >
           <MenuPrimitive.Popup
             className={cn(
-              'relative flex not-[class*="w-"]:min-w-40 origin-(--transform-origin) rounded-xl border border-border-default bg-background-overlay text-text-primary shadow-lg outline-none transition-[opacity,transform] focus:outline-none starting:opacity-0 starting:-translate-y-2',
+              'relative flex not-[class*="w-"]:min-w-40 origin-(--transform-origin) rounded-xl border border-border-default bg-background-overlay text-text-primary shadow-lg outline-none focus:outline-none data-[open]:animate-in data-[closed]:animate-out data-[closed]:fade-out-0 data-[open]:fade-in-0 data-[closed]:slide-out-to-top-2 data-[open]:slide-in-from-top-2',
               className
             )}
             data-slot="menu-popup"
@@ -343,7 +343,7 @@ function MenuSubTrigger({
       {...props}
     >
       {children}
-      <CaretRightIcon className="-me-1 ms-auto opacity-60" weight="bold" />
+      <CaretRightIcon className="-me-1 ms-auto opacity-60 rtl:rotate-180" weight="bold" />
     </MenuPrimitive.SubmenuTrigger>
   );
 }

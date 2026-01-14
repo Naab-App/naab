@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { branchesListQueryOptions } from '@/api/branches';
 import { dentistsListQueryOptions } from '@/api/dentists';
 import {
   DotsThreeVerticalIcon,
@@ -57,8 +58,12 @@ export function PatientHeader(props: PatientHeaderComponentProps) {
     patientDateOfBirth: patient?.dateOfBirth ?? null
   });
   const dentistsQuery = useQuery(dentistsListQueryOptions());
+  const branchesQuery = useQuery(branchesListQueryOptions());
   const hasDoctors =
     dentistsQuery.data?.data && dentistsQuery.data.data.length > 0;
+  const hasBranches =
+    branchesQuery.data?.data && branchesQuery.data.data.length > 0;
+  const canCreateTreatmentPlan = hasDoctors && hasBranches;
 
   if (!patient) {
     return null;
@@ -147,14 +152,19 @@ export function PatientHeader(props: PatientHeaderComponentProps) {
             render={
               <Button
                 variant="primary"
-                disabled={!hasDoctors}
+                disabled={!canCreateTreatmentPlan}
                 onClick={() => addTreatmentPlanDialog.openDialog()}
               >
                 {t('patientDetail.createTreatmentPlan')}
               </Button>
             }
           />
-          {!hasDoctors && (
+          {!hasBranches && (
+            <TooltipPopup variant="error">
+              {t('common.noBranchesTooltip')}
+            </TooltipPopup>
+          )}
+          {hasBranches && !hasDoctors && (
             <TooltipPopup variant="error">
               {t('common.noDoctorsTooltip')}
             </TooltipPopup>

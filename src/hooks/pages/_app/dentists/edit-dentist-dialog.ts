@@ -9,7 +9,6 @@ import { clinics } from '@/api/clinics';
 import { dentists as dentistsApi } from '@/api/dentists';
 import {
   createEditDentistFormSchema,
-  type DentistRole,
   type EditDentistDialogFormSchema
 } from '@/schemas/pages/_app/dentists/edit-dentist-dialog';
 import { handleApiError } from '@/utils/common/handle-api-error';
@@ -22,7 +21,6 @@ export interface EditDentistData {
   name: string;
   email: string;
   specialization: string | null;
-  currentRole?: DentistRole;
 }
 
 export function useEditDentistDialog() {
@@ -32,7 +30,6 @@ export function useEditDentistDialog() {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   const memberRoleQuery = clinics.useGetActiveClinicMemberRole();
-  const membersQuery = clinics.useListClinicMembers();
   const activeClinicQuery = clinics.useGetActiveClinic();
 
   const isOwner = memberRoleQuery.data?.role === 'owner';
@@ -41,7 +38,6 @@ export function useEditDentistDialog() {
 
   const form = useForm<EditDentistDialogFormSchema>({
     defaultValues: {
-      role: 'member',
       specialization: ''
     },
     resolver: zodResolver(formSchema),
@@ -49,24 +45,9 @@ export function useEditDentistDialog() {
     reValidateMode: 'onChange'
   });
 
-  // Find the member ID for the selected dentist
-  const selectedMember = useMemo(() => {
-    if (!selectedDentist || !membersQuery.data) return null;
-    const members = Array.isArray(membersQuery.data) ? membersQuery.data : [];
-    return members.find(
-      (member: { userId: string }) => member.userId === selectedDentist.userId
-    );
-  }, [selectedDentist, membersQuery.data]);
-
   const updateDentistMutation = dentistsApi.useUpdateDentist({
     onSuccess: () => {
       toast.success(t('dentists.editDentistDialog.updateSuccess'));
-    }
-  });
-
-  const updateMemberRoleMutation = clinics.useUpdateClinicMemberRole({
-    onSuccess: () => {
-      toast.success(t('dentists.editDentistDialog.roleUpdateSuccess'));
     }
   });
 
@@ -79,16 +60,13 @@ export function useEditDentistDialog() {
 
   const removeClinicMemberMutation = clinics.useRemoveClinicMember();
 
-  // Update form when dentist is selected
   useEffect(() => {
-    if (selectedDentist && selectedMember) {
-      const memberRole = (selectedMember as { role?: string }).role as DentistRole | undefined;
+    if (selectedDentist) {
       form.reset({
-        role: memberRole ?? 'member',
         specialization: selectedDentist.specialization ?? ''
       });
     }
-  }, [selectedDentist, selectedMember, form]);
+  }, [selectedDentist, form]);
 
   const openDialog = (dentist: EditDentistData) => {
     if (!isOwner) {
@@ -104,7 +82,7 @@ export function useEditDentistDialog() {
     setShowDeleteConfirm(false);
     setTimeout(() => {
       setSelectedDentist(null);
-      form.reset({ role: 'member', specialization: '' });
+      form.reset({ specialization: '' });
     }, 300);
   };
 
@@ -112,39 +90,15 @@ export function useEditDentistDialog() {
     if (!selectedDentist) return;
 
     try {
-      const promises: Promise<unknown>[] = [];
-
-      // Update specialization if changed
       if (values.specialization !== selectedDentist.specialization) {
-        promises.push(
-          updateDentistMutation.mutateAsync({
-            dentistId: selectedDentist.dentistId,
-            body: {
-              specialization: values.specialization || null
-            }
-          })
-        );
+        await updateDentistMutation.mutateAsync({
+          dentistId: selectedDentist.dentistId,
+          body: {
+            specialization: values.specialization || null
+          }
+        });
       }
-
-      // Update role if changed and we have the member ID
-      const currentRole = (selectedMember as { role?: string } | undefined)?.role;
-      if (selectedMember && values.role !== currentRole) {
-        const memberId = (selectedMember as { id: string }).id;
-        promises.push(
-          updateMemberRoleMutation.mutateAsync({
-            role: values.role,
-            memberId,
-            organizationId: activeClinicQuery.data?.id ?? null
-          })
-        );
-      }
-
-      if (promises.length > 0) {
-        await Promise.all(promises);
-        closeDialog();
-      } else {
-        closeDialog();
-      }
+      closeDialog();
     } catch (error) {
       handleApiError(error);
     }
@@ -154,13 +108,11 @@ export function useEditDentistDialog() {
     if (!selectedDentist) return;
 
     try {
-      // Remove from organization first
       await removeClinicMemberMutation.mutateAsync({
         memberIdOrEmail: selectedDentist.email,
         organizationId: activeClinicQuery.data?.id ?? null
       });
 
-      // Then delete the dentist profile
       await deleteDentistMutation.mutateAsync(selectedDentist.dentistId);
     } catch (error) {
       handleApiError(error);
@@ -172,7 +124,6 @@ export function useEditDentistDialog() {
 
   const isSubmitting =
     updateDentistMutation.isPending ||
-    updateMemberRoleMutation.isPending ||
     deleteDentistMutation.isPending ||
     removeClinicMemberMutation.isPending;
 
@@ -188,7 +139,6 @@ export function useEditDentistDialog() {
     showDeleteConfirm,
     openDeleteConfirm,
     closeDeleteConfirm,
-    handleDelete,
-    isLoadingMembers: membersQuery.isLoading
+    handleDelete
   };
 }

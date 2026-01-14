@@ -1,9 +1,4 @@
-import {
-  type UseMutationOptions,
-  useMutation,
-  useQuery,
-  useQueryClient
-} from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
   type InvoiceOptimisticContext,
@@ -38,17 +33,19 @@ import type {
 
 const STALE_TIME = 1000 * 60 * 5;
 
-/**
- * Saves all list queries matching the invoices lists key to a Map for rollback.
- * Must be called BEFORE any mutations to capture the original state.
- */
+interface MutationCallbacks<TData, TVariables, TContext> {
+  onMutate?: (variables: TVariables) => Promise<TContext | undefined> | TContext | undefined;
+  onSuccess?: (data: TData, variables: TVariables, context: TContext | undefined) => void;
+  onError?: (error: Error, variables: TVariables, context: TContext | undefined) => void;
+  onSettled?: (data: TData | undefined, error: Error | null, variables: TVariables, context: TContext | undefined) => void;
+}
+
 function saveAllListQueries(
   queryClient: ReturnType<typeof useQueryClient>
 ): Map<string, InvoiceListResponse> {
   const allListQueries = queryClient.getQueriesData<InvoiceListResponse>({
     queryKey: invoicesKeys.lists()
   });
-
   return new Map(
     allListQueries
       .filter(([, data]) => data !== undefined)
@@ -83,15 +80,9 @@ export const invoices = {
   },
 
   useCreateInvoice: (
-    options?: UseMutationOptions<
-      CreateInvoiceResponse,
-      Error,
-      CreateInvoiceRequest,
-      InvoiceOptimisticContext
-    >
+    options?: MutationCallbacks<CreateInvoiceResponse, CreateInvoiceRequest, InvoiceOptimisticContext>
   ) => {
     const queryClient = useQueryClient();
-
     return useMutation<
       CreateInvoiceResponse,
       Error,
@@ -108,11 +99,7 @@ export const invoices = {
       },
       onMutate: async (variables) => {
         await queryClient.cancelQueries({ queryKey: invoicesKeys.lists() });
-
-        // Save ALL list queries BEFORE mutation
         const previousLists = saveAllListQueries(queryClient);
-
-        // Create optimistic invoice
         const optimisticInvoice: InvoiceListResponse['data'][number] = {
           id: crypto.randomUUID(),
           invoiceNumber: `INV-${Date.now()}`,
@@ -129,8 +116,6 @@ export const invoices = {
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString()
         };
-
-        // Update all list caches
         queryClient.setQueriesData<InvoiceListResponse>(
           { queryKey: invoicesKeys.lists() },
           (old) => {
@@ -145,33 +130,26 @@ export const invoices = {
             };
           }
         );
-
         return { previousDetail: undefined, previousLists };
       },
-      onError: (error, variables, onMutateResult, context) => {
-        onErrorInvoice(queryClient, undefined, onMutateResult);
-        options?.onError?.(error, variables, onMutateResult, context);
+      onError: (error, variables, context) => {
+        onErrorInvoice(queryClient, undefined, context);
+        options?.onError?.(error, variables, context);
       },
-      onSettled: (data, error, variables, onMutateResult, context) => {
+      onSettled: (data, error, variables, context) => {
         onSettledInvoice(queryClient);
-        options?.onSettled?.(data, error, variables, onMutateResult, context);
+        options?.onSettled?.(data, error, variables, context);
       },
-      onSuccess: (data, variables, onMutateResult, context) => {
-        options?.onSuccess?.(data, variables, onMutateResult, context);
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
       }
     });
   },
 
   useUpdateInvoice: (
-    options?: UseMutationOptions<
-      UpdateInvoiceResponse,
-      Error,
-      { invoiceId: string; body: UpdateInvoiceRequest },
-      InvoiceOptimisticContext
-    >
+    options?: MutationCallbacks<UpdateInvoiceResponse, { invoiceId: string; body: UpdateInvoiceRequest }, InvoiceOptimisticContext>
   ) => {
     const queryClient = useQueryClient();
-
     return useMutation<
       UpdateInvoiceResponse,
       Error,
@@ -185,23 +163,16 @@ export const invoices = {
           queryKey: invoicesKeys.detail(invoiceId)
         });
         await queryClient.cancelQueries({ queryKey: invoicesKeys.lists() });
-
         const previousDetail = queryClient.getQueryData<InvoiceResponse>(
           invoicesKeys.detail(invoiceId)
         );
-
-        // Save ALL list queries BEFORE mutation
         const previousLists = saveAllListQueries(queryClient);
-
-        // Update detail cache optimistically
         if (previousDetail) {
           queryClient.setQueryData<InvoiceResponse>(
             invoicesKeys.detail(invoiceId),
             { ...previousDetail, ...body, updatedAt: new Date().toISOString() }
           );
         }
-
-        // Update all list caches optimistically
         queryClient.setQueriesData<InvoiceListResponse>(
           { queryKey: invoicesKeys.lists() },
           (old) => {
@@ -216,33 +187,26 @@ export const invoices = {
             };
           }
         );
-
         return { previousDetail, previousLists };
       },
-      onError: (error, variables, onMutateResult, context) => {
-        onErrorInvoice(queryClient, variables.invoiceId, onMutateResult);
-        options?.onError?.(error, variables, onMutateResult, context);
+      onError: (error, variables, context) => {
+        onErrorInvoice(queryClient, variables.invoiceId, context);
+        options?.onError?.(error, variables, context);
       },
-      onSettled: (data, error, variables, onMutateResult, context) => {
+      onSettled: (data, error, variables, context) => {
         onSettledInvoice(queryClient, variables.invoiceId);
-        options?.onSettled?.(data, error, variables, onMutateResult, context);
+        options?.onSettled?.(data, error, variables, context);
       },
-      onSuccess: (data, variables, onMutateResult, context) => {
-        options?.onSuccess?.(data, variables, onMutateResult, context);
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
       }
     });
   },
 
   useIssueInvoice: (
-    options?: UseMutationOptions<
-      IssueInvoiceResponse,
-      Error,
-      string,
-      InvoiceOptimisticContext
-    >
+    options?: MutationCallbacks<IssueInvoiceResponse, string, InvoiceOptimisticContext>
   ) => {
     const queryClient = useQueryClient();
-
     return useMutation<
       IssueInvoiceResponse,
       Error,
@@ -256,15 +220,10 @@ export const invoices = {
           queryKey: invoicesKeys.detail(invoiceId)
         });
         await queryClient.cancelQueries({ queryKey: invoicesKeys.lists() });
-
         const previousDetail = queryClient.getQueryData<InvoiceResponse>(
           invoicesKeys.detail(invoiceId)
         );
-
-        // Save ALL list queries BEFORE mutation
         const previousLists = saveAllListQueries(queryClient);
-
-        // Update detail cache optimistically
         if (previousDetail) {
           queryClient.setQueryData<InvoiceResponse>(
             invoicesKeys.detail(invoiceId),
@@ -275,8 +234,6 @@ export const invoices = {
             }
           );
         }
-
-        // Update all list caches optimistically
         queryClient.setQueriesData<InvoiceListResponse>(
           { queryKey: invoicesKeys.lists() },
           (old) => {
@@ -295,33 +252,26 @@ export const invoices = {
             };
           }
         );
-
         return { previousDetail, previousLists };
       },
-      onError: (error, variables, onMutateResult, context) => {
-        onErrorInvoice(queryClient, variables, onMutateResult);
-        options?.onError?.(error, variables, onMutateResult, context);
+      onError: (error, variables, context) => {
+        onErrorInvoice(queryClient, variables, context);
+        options?.onError?.(error, variables, context);
       },
-      onSettled: (data, error, variables, onMutateResult, context) => {
+      onSettled: (data, error, variables, context) => {
         onSettledInvoice(queryClient, variables);
-        options?.onSettled?.(data, error, variables, onMutateResult, context);
+        options?.onSettled?.(data, error, variables, context);
       },
-      onSuccess: (data, variables, onMutateResult, context) => {
-        options?.onSuccess?.(data, variables, onMutateResult, context);
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
       }
     });
   },
 
   useCancelInvoice: (
-    options?: UseMutationOptions<
-      CancelInvoiceResponse,
-      Error,
-      string,
-      InvoiceOptimisticContext
-    >
+    options?: MutationCallbacks<CancelInvoiceResponse, string, InvoiceOptimisticContext>
   ) => {
     const queryClient = useQueryClient();
-
     return useMutation<
       CancelInvoiceResponse,
       Error,
@@ -335,15 +285,10 @@ export const invoices = {
           queryKey: invoicesKeys.detail(invoiceId)
         });
         await queryClient.cancelQueries({ queryKey: invoicesKeys.lists() });
-
         const previousDetail = queryClient.getQueryData<InvoiceResponse>(
           invoicesKeys.detail(invoiceId)
         );
-
-        // Save ALL list queries BEFORE mutation
         const previousLists = saveAllListQueries(queryClient);
-
-        // Update detail cache optimistically
         if (previousDetail) {
           queryClient.setQueryData<InvoiceResponse>(
             invoicesKeys.detail(invoiceId),
@@ -354,8 +299,6 @@ export const invoices = {
             }
           );
         }
-
-        // Update all list caches optimistically
         queryClient.setQueriesData<InvoiceListResponse>(
           { queryKey: invoicesKeys.lists() },
           (old) => {
@@ -374,33 +317,26 @@ export const invoices = {
             };
           }
         );
-
         return { previousDetail, previousLists };
       },
-      onError: (error, variables, onMutateResult, context) => {
-        onErrorInvoice(queryClient, variables, onMutateResult);
-        options?.onError?.(error, variables, onMutateResult, context);
+      onError: (error, variables, context) => {
+        onErrorInvoice(queryClient, variables, context);
+        options?.onError?.(error, variables, context);
       },
-      onSettled: (data, error, variables, onMutateResult, context) => {
+      onSettled: (data, error, variables, context) => {
         onSettledInvoice(queryClient, variables);
-        options?.onSettled?.(data, error, variables, onMutateResult, context);
+        options?.onSettled?.(data, error, variables, context);
       },
-      onSuccess: (data, variables, onMutateResult, context) => {
-        options?.onSuccess?.(data, variables, onMutateResult, context);
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
       }
     });
   },
 
   useAddInvoicePayment: (
-    options?: UseMutationOptions<
-      AddInvoicePaymentResponse,
-      Error,
-      { invoiceId: string; body: AddInvoicePaymentRequest },
-      InvoiceOptimisticContext
-    >
+    options?: MutationCallbacks<AddInvoicePaymentResponse, { invoiceId: string; body: AddInvoicePaymentRequest }, InvoiceOptimisticContext>
   ) => {
     const queryClient = useQueryClient();
-
     return useMutation<
       AddInvoicePaymentResponse,
       Error,
@@ -414,15 +350,10 @@ export const invoices = {
           queryKey: invoicesKeys.detail(invoiceId)
         });
         await queryClient.cancelQueries({ queryKey: invoicesKeys.lists() });
-
         const previousDetail = queryClient.getQueryData<InvoiceResponse>(
           invoicesKeys.detail(invoiceId)
         );
-
-        // Save ALL list queries BEFORE mutation
         const previousLists = saveAllListQueries(queryClient);
-
-        // Create optimistic payment
         const optimisticPayment = {
           id: crypto.randomUUID(),
           invoiceId,
@@ -436,8 +367,6 @@ export const invoices = {
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString()
         };
-
-        // Update detail cache optimistically
         if (previousDetail) {
           const newPaidAmount = previousDetail.paidAmount + body.amount;
           const newBalance = previousDetail.totalAmount - newPaidAmount;
@@ -447,7 +376,6 @@ export const invoices = {
               : newPaidAmount > 0
                 ? 'partial'
                 : previousDetail.status;
-
           queryClient.setQueryData<InvoiceResponse>(
             invoicesKeys.detail(invoiceId),
             {
@@ -460,8 +388,6 @@ export const invoices = {
             }
           );
         }
-
-        // Update all list caches optimistically
         queryClient.setQueriesData<InvoiceListResponse>(
           { queryKey: invoicesKeys.lists() },
           (old) => {
@@ -489,33 +415,26 @@ export const invoices = {
             };
           }
         );
-
         return { previousDetail, previousLists };
       },
-      onError: (error, variables, onMutateResult, context) => {
-        onErrorInvoice(queryClient, variables.invoiceId, onMutateResult);
-        options?.onError?.(error, variables, onMutateResult, context);
+      onError: (error, variables, context) => {
+        onErrorInvoice(queryClient, variables.invoiceId, context);
+        options?.onError?.(error, variables, context);
       },
-      onSettled: (data, error, variables, onMutateResult, context) => {
+      onSettled: (data, error, variables, context) => {
         onSettledInvoice(queryClient, variables.invoiceId);
-        options?.onSettled?.(data, error, variables, onMutateResult, context);
+        options?.onSettled?.(data, error, variables, context);
       },
-      onSuccess: (data, variables, onMutateResult, context) => {
-        options?.onSuccess?.(data, variables, onMutateResult, context);
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
       }
     });
   },
 
   useDeleteInvoicePayment: (
-    options?: UseMutationOptions<
-      void,
-      Error,
-      { invoiceId: string; paymentId: string },
-      InvoiceOptimisticContext
-    >
+    options?: MutationCallbacks<void, { invoiceId: string; paymentId: string }, InvoiceOptimisticContext>
   ) => {
     const queryClient = useQueryClient();
-
     return useMutation<
       void,
       Error,
@@ -531,15 +450,10 @@ export const invoices = {
           queryKey: invoicesKeys.detail(invoiceId)
         });
         await queryClient.cancelQueries({ queryKey: invoicesKeys.lists() });
-
         const previousDetail = queryClient.getQueryData<InvoiceResponse>(
           invoicesKeys.detail(invoiceId)
         );
-
-        // Save ALL list queries BEFORE mutation
         const previousLists = saveAllListQueries(queryClient);
-
-        // Update detail cache optimistically
         if (previousDetail?.payments) {
           const paymentToDelete = previousDetail.payments.find(
             (p) => p.id === paymentId
@@ -554,7 +468,6 @@ export const invoices = {
                 : newPaidAmount < previousDetail.totalAmount
                   ? 'partial'
                   : 'paid';
-
             queryClient.setQueryData<InvoiceResponse>(
               invoicesKeys.detail(invoiceId),
               {
@@ -568,8 +481,6 @@ export const invoices = {
                 updatedAt: new Date().toISOString()
               }
             );
-
-            // Update all list caches optimistically
             queryClient.setQueriesData<InvoiceListResponse>(
               { queryKey: invoicesKeys.lists() },
               (old) => {
@@ -591,19 +502,18 @@ export const invoices = {
             );
           }
         }
-
         return { previousDetail, previousLists };
       },
-      onError: (error, variables, onMutateResult, context) => {
-        onErrorInvoice(queryClient, variables.invoiceId, onMutateResult);
-        options?.onError?.(error, variables, onMutateResult, context);
+      onError: (error, variables, context) => {
+        onErrorInvoice(queryClient, variables.invoiceId, context);
+        options?.onError?.(error, variables, context);
       },
-      onSettled: (data, error, variables, onMutateResult, context) => {
+      onSettled: (data, error, variables, context) => {
         onSettledInvoice(queryClient, variables.invoiceId);
-        options?.onSettled?.(data, error, variables, onMutateResult, context);
+        options?.onSettled?.(data, error, variables, context);
       },
-      onSuccess: (data, variables, onMutateResult, context) => {
-        options?.onSuccess?.(data, variables, onMutateResult, context);
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
       }
     });
   }

@@ -8,7 +8,6 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import { Badge } from '@/components/ui/badge';
-import { Checkbox } from '@/components/ui/checkbox';
 import {
   Empty,
   EmptyDescription,
@@ -49,35 +48,11 @@ export function AllCustomersTableDataTable(
   const tableProps = props.props;
   const table = tableProps.allCustomersTable;
 
-  const handleSelectAll = (value: boolean | 'indeterminate') => {
-    table.handleSelectAll(value === true);
-  };
-
-  const handleRowSelection = (
-    patientId: string,
-    value: boolean | 'indeterminate'
-  ) => {
-    table.handleRowSelection(patientId, value === true);
-  };
-
   return (
     <div className="rounded-xl overflow-hidden">
       <Table containerClassName="hide-scrollbar">
         <TableHeader>
           <TableRow className="h-13 hover:bg-background-base">
-            <TableHead className="text-center">
-              <Checkbox
-                aria-label={t('dashboard.allCustomers.table.selectAllAria')}
-                checked={
-                  table.isAllSelected
-                    ? true
-                    : table.isIndeterminate
-                      ? 'indeterminate'
-                      : false
-                }
-                onCheckedChange={handleSelectAll}
-              />
-            </TableHead>
             <TableHead className="text-center text-sm font-semibold">
               {t('dashboard.allCustomers.table.headers.name')}
             </TableHead>
@@ -99,17 +74,6 @@ export function AllCustomersTableDataTable(
               className="h-14"
               onMouseEnter={() => table.handleRowHover(patient.id)}
             >
-              <TableCell className="text-center">
-                <Checkbox
-                  aria-label={t('dashboard.allCustomers.table.selectRowAria', {
-                    name: patient.name
-                  })}
-                  checked={table.selectedPatients.has(patient.id)}
-                  onCheckedChange={(value) =>
-                    handleRowSelection(patient.id, value)
-                  }
-                />
-              </TableCell>
               <TableCell className="text-center text-sm text-text-primary">
                 {patient.name}
               </TableCell>
@@ -133,7 +97,7 @@ export function AllCustomersTableDataTable(
           ))}
           {!table.patients.length && (
             <tr className="hover:bg-transparent">
-              <TableCell colSpan={5} className="py-12 text-center">
+              <TableCell colSpan={4} className="py-12 text-center">
                 <Empty className="border-0 p-0 min-h-[400px]">
                   <EmptyHeader>
                     <EmptyMedia variant="icon" className="mx-auto">

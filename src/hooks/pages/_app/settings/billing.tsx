@@ -257,7 +257,8 @@ export function useBilling() {
   const action: DataTableAction = {
     label: t('settings.billing.manageBilling'),
     onClick: handleOpenBillingPortal,
-    icon: CreditCardIcon
+    icon: CreditCardIcon,
+    loading: isOpeningPortal
   };
 
   const labels = {

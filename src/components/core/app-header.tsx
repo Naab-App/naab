@@ -1,15 +1,12 @@
 import { authClient } from '@/lib/auth-client';
 import {
-  ArrowSquareOutIcon,
   BuildingOfficeIcon,
   CaretDownIcon,
   CaretLeftIcon,
   CaretRightIcon,
   GearIcon,
-  LifebuoyIcon,
   MonitorIcon,
   MoonIcon,
-  RocketLaunchIcon,
   SignOutIcon,
   SunIcon
 } from '@phosphor-icons/react';
@@ -18,14 +15,7 @@ import { useNavigate, useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
 import { UserAvatar } from '../ui/avatar';
-import {
-  Menu,
-  MenuGroup,
-  MenuItem,
-  MenuPopup,
-  MenuSeparator,
-  MenuTrigger
-} from '../ui/menu';
+import { Menu, MenuGroup, MenuItem, MenuPopup, MenuTrigger } from '../ui/menu';
 import { Separator } from '../ui/separator';
 import { Tabs, TabsList, TabsTab } from '../ui/tabs';
 import { NotificationsPopover } from './notifications-popover';
@@ -67,16 +57,14 @@ export function AppHeader() {
     navigate({ to: '/sign-in', replace: true });
     try {
       await authClient.signOut();
-    } catch {}
+    } catch (error) {
+      void error;
+    }
   };
 
   const openSwitchClinicModal = useSwitchClinicModalStore(
     (state) => state.open
   );
-
-  const handleHelpCenter = () => {
-    window.open('https://help.example.com', '_blank');
-  };
 
   const userName = profile.profileData.name || profile.profileData.email || '?';
   const userEmail = profile.profileData.email || '';
@@ -115,7 +103,11 @@ export function AppHeader() {
             className="h-16 p-0 hover:bg-primary/5 rounded-none active:bg-primary/8 ps-3 pe-5 flex items-center gap-2 cursor-pointer outline-none"
             render={<div />}
           >
-            <UserAvatar name={userName} size="md" />
+            <UserAvatar
+              name={userName}
+              imageUrl={profile.profileData.image}
+              size="md"
+            />
             <div className="flex flex-col items-start max-w-32">
               <p className="text-sm group-hover:text-primary duration-200 transition-colors truncate w-full">
                 {profile.profileData.name || t('settings.profile.noName')}
@@ -134,7 +126,11 @@ export function AppHeader() {
             className="w-72 p-0 overflow-hidden bg-linear-to-b from-background-overlay via-background-overlay to-background-surface/50"
           >
             <div className="flex items-center gap-3 px-3 py-3 border-b border-border">
-              <UserAvatar name={userName} size="lg" />
+              <UserAvatar
+                name={userName}
+                imageUrl={profile.profileData.image}
+                size="lg"
+              />
               <div className="flex flex-col min-w-0">
                 <p className="text-sm font-medium text-text-primary truncate">
                   {profile.profileData.name || t('settings.profile.noName')}

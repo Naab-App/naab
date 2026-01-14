@@ -7994,6 +7994,8 @@ export interface paths {
                                     id: string;
                                     /** Format: uuid */
                                     treatmentPlanId: string;
+                                    /** Format: uuid */
+                                    dentistId?: string | null;
                                     name: string;
                                     description?: string | null;
                                     toothNumber?: string | null;
@@ -8002,6 +8004,7 @@ export interface paths {
                                     stepOrder: number;
                                     cost: number;
                                     notes?: string | null;
+                                    scheduledAt?: string | unknown;
                                     createdAt: string;
                                     updatedAt: string;
                                 }[];
@@ -8107,11 +8110,15 @@ export interface paths {
                             name: string;
                             description?: string | null;
                             toothNumber?: string | null;
+                            /** Format: uuid */
+                            dentistId?: string | null;
                             /** @enum {string} */
                             status?: "pending" | "in_progress" | "completed" | "cancelled";
                             stepOrder?: number;
                             cost?: number;
                             notes?: string | null;
+                            /** Format: date */
+                            scheduledAt?: string | null;
                         }[];
                     };
                 };
@@ -8144,6 +8151,8 @@ export interface paths {
                                 id: string;
                                 /** Format: uuid */
                                 treatmentPlanId: string;
+                                /** Format: uuid */
+                                dentistId?: string | null;
                                 name: string;
                                 description?: string | null;
                                 toothNumber?: string | null;
@@ -8152,6 +8161,7 @@ export interface paths {
                                 stepOrder: number;
                                 cost: number;
                                 notes?: string | null;
+                                scheduledAt?: string | unknown;
                                 createdAt: string;
                                 updatedAt: string;
                             }[];
@@ -8273,6 +8283,8 @@ export interface paths {
                                 id: string;
                                 /** Format: uuid */
                                 treatmentPlanId: string;
+                                /** Format: uuid */
+                                dentistId?: string | null;
                                 name: string;
                                 description?: string | null;
                                 toothNumber?: string | null;
@@ -8281,6 +8293,7 @@ export interface paths {
                                 stepOrder: number;
                                 cost: number;
                                 notes?: string | null;
+                                scheduledAt?: string | unknown;
                                 createdAt: string;
                                 updatedAt: string;
                             }[];
@@ -8556,6 +8569,8 @@ export interface paths {
                                 id: string;
                                 /** Format: uuid */
                                 treatmentPlanId: string;
+                                /** Format: uuid */
+                                dentistId?: string | null;
                                 name: string;
                                 description?: string | null;
                                 toothNumber?: string | null;
@@ -8564,6 +8579,7 @@ export interface paths {
                                 stepOrder: number;
                                 cost: number;
                                 notes?: string | null;
+                                scheduledAt?: string | unknown;
                                 createdAt: string;
                                 updatedAt: string;
                             }[];
@@ -8702,11 +8718,15 @@ export interface paths {
                         name: string;
                         description?: string | null;
                         toothNumber?: string | null;
+                        /** Format: uuid */
+                        dentistId?: string | null;
                         /** @enum {string} */
                         status?: "pending" | "in_progress" | "completed" | "cancelled";
                         stepOrder?: number;
                         cost?: number;
                         notes?: string | null;
+                        /** Format: date */
+                        scheduledAt?: string | null;
                     };
                 };
             };
@@ -8722,6 +8742,8 @@ export interface paths {
                             id: string;
                             /** Format: uuid */
                             treatmentPlanId: string;
+                            /** Format: uuid */
+                            dentistId?: string | null;
                             name: string;
                             description?: string | null;
                             toothNumber?: string | null;
@@ -8730,6 +8752,7 @@ export interface paths {
                             stepOrder: number;
                             cost: number;
                             notes?: string | null;
+                            scheduledAt?: string | unknown;
                             createdAt: string;
                             updatedAt: string;
                         };
@@ -8926,11 +8949,15 @@ export interface paths {
                         name?: string;
                         description?: string | null;
                         toothNumber?: string | null;
+                        /** Format: uuid */
+                        dentistId?: string | null;
                         /** @enum {string} */
                         status?: "pending" | "in_progress" | "completed" | "cancelled";
                         stepOrder?: number;
                         cost?: number;
                         notes?: string | null;
+                        /** Format: date */
+                        scheduledAt?: string | null;
                     };
                 };
             };
@@ -8946,6 +8973,8 @@ export interface paths {
                             id: string;
                             /** Format: uuid */
                             treatmentPlanId: string;
+                            /** Format: uuid */
+                            dentistId?: string | null;
                             name: string;
                             description?: string | null;
                             toothNumber?: string | null;
@@ -8954,6 +8983,7 @@ export interface paths {
                             stepOrder: number;
                             cost: number;
                             notes?: string | null;
+                            scheduledAt?: string | unknown;
                             createdAt: string;
                             updatedAt: string;
                         };
@@ -11233,6 +11263,91 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/roles/me/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get current user permissions
+         * @description Retrieves the permissions of the currently authenticated user for the active organization
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description User permissions */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            permissions: string[];
+                            role: string;
+                            isOwner: boolean;
+                        };
+                    };
+                };
+                /** @description No active organization selected */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: unknown;
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: unknown;
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;

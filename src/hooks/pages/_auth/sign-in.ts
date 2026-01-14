@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { authKeys } from '@/api/auth';
 import { authClient } from '@/lib/auth-client';
@@ -8,7 +8,7 @@ import {
 } from '@/schemas/pages/_auth/sign-in';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
-import { useRouter } from '@tanstack/react-router';
+import { useRouter, useSearch } from '@tanstack/react-router';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
@@ -18,6 +18,7 @@ import {
   clearPendingEmailVerification,
   setPendingEmailVerification
 } from '@/utils/common/pending-email-verification';
+import { useInvitationData } from './use-invitation-data';
 
 export type SignInHook = ReturnType<typeof useSignIn>;
 
@@ -25,8 +26,13 @@ export function useSignIn() {
   const { t } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { invitationId } = useSearch({ from: '/_auth/sign-in' });
   const [isEmailLoading, setIsEmailLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const {
+    invitation,
+    isLoading: isInvitationLoading
+  } = useInvitationData(invitationId);
 
   const formSchema = useMemo(() => createSignInFormSchema(t), [t]);
 
@@ -36,6 +42,12 @@ export function useSignIn() {
     mode: 'onSubmit',
     reValidateMode: 'onChange'
   });
+
+  useEffect(() => {
+    if (invitation?.email) {
+      form.setValue('email', invitation.email);
+    }
+  }, [invitation?.email, form]);
 
   const onSubmit = form.handleSubmit(async (values) => {
     setIsEmailLoading(true);
@@ -61,6 +73,13 @@ export function useSignIn() {
       clearPendingEmailVerification();
       queryClient.removeQueries({ queryKey: authKeys.getSession });
       // Keep loading state until navigation completes for better UX
+      if (invitationId) {
+        router.navigate({
+          to: `/accept-invitation/${invitationId}`,
+          replace: true
+        });
+        return;
+      }
       router.navigate({ to: '/dashboard', replace: true });
     } catch (error) {
       handleApiError(error, { endpoint: '/api/auth/sign-in/email' });
@@ -71,9 +90,12 @@ export function useSignIn() {
   const onGoogleLogin = async () => {
     setIsGoogleLoading(true);
     try {
+      const callbackUrl = invitationId
+        ? `${window.location.origin}/accept-invitation/${invitationId}`
+        : `${window.location.origin}/dashboard`;
       const response = await authClient.signIn.social({
         provider: 'google',
-        callbackURL: `${window.location.origin}/dashboard`
+        callbackURL: callbackUrl
       });
       if (response?.error) {
         handleApiError(response.error, {
@@ -92,6 +114,9 @@ export function useSignIn() {
     onSubmit,
     onGoogleLogin,
     isEmailLoading,
-    isGoogleLoading
+    isGoogleLoading,
+    invitationId,
+    invitation,
+    isInvitationLoading
   };
 }

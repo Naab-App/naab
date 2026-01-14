@@ -15,6 +15,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import type { SignUpHook } from '@/hooks/pages/_auth';
+import { cn } from '@/utils/common';
 
 export interface FormContentProps {
   signUp: SignUpHook;
@@ -23,6 +24,7 @@ export interface FormContentProps {
 export function FormContent(props: FormContentProps) {
   const { t } = useTranslation();
   const isLoading = props.signUp.isLoading;
+  const hasInvitationEmail = !!props.signUp.invitation?.email;
 
   return (
     <Form<SignUpFormSchema>
@@ -65,6 +67,8 @@ export function FormContent(props: FormContentProps) {
                   placeholder={t('signUp.formContent.emailPlaceholder')}
                   autoComplete="email"
                   disabled={isLoading}
+                  readOnly={hasInvitationEmail}
+                  className={cn(hasInvitationEmail && 'bg-muted')}
                   {...field}
                 />
               </FormControl>

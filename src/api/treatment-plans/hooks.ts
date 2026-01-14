@@ -1,12 +1,7 @@
 import { dashboardKeys } from '@/api/dashboard/keys';
 import { invoicesKeys } from '@/api/invoices/keys';
 import type { InvoiceListResponse } from '@/api/invoices/types';
-import {
-  type UseMutationOptions,
-  useMutation,
-  useQuery,
-  useQueryClient
-} from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
   type TreatmentPlanOptimisticContext,
@@ -41,13 +36,19 @@ import type {
 
 const STALE_TIME = 1000 * 60 * 5;
 
+interface MutationCallbacks<TData, TVariables, TContext> {
+  onMutate?: (variables: TVariables) => Promise<TContext | undefined> | TContext | undefined;
+  onSuccess?: (data: TData, variables: TVariables, context: TContext | undefined) => void;
+  onError?: (error: Error, variables: TVariables, context: TContext | undefined) => void;
+  onSettled?: (data: TData | undefined, error: Error | null, variables: TVariables, context: TContext | undefined) => void;
+}
+
 function saveAllListQueries(
   queryClient: ReturnType<typeof useQueryClient>
 ): Map<string, TreatmentPlanListResponse> {
   const allListQueries = queryClient.getQueriesData<TreatmentPlanListResponse>({
     queryKey: treatmentPlansKeys.lists()
   });
-
   return new Map(
     allListQueries
       .filter(([, data]) => data !== undefined)
@@ -115,15 +116,9 @@ export const treatmentPlans = {
   },
 
   useCreateTreatmentPlan: (
-    options?: UseMutationOptions<
-      CreateTreatmentPlanResponse,
-      Error,
-      CreateTreatmentPlanRequest,
-      TreatmentPlanOptimisticContext
-    >
+    options?: MutationCallbacks<CreateTreatmentPlanResponse, CreateTreatmentPlanRequest, TreatmentPlanOptimisticContext>
   ) => {
     const queryClient = useQueryClient();
-
     return useMutation<
       CreateTreatmentPlanResponse,
       Error,
@@ -136,11 +131,7 @@ export const treatmentPlans = {
         await queryClient.cancelQueries({
           queryKey: treatmentPlansKeys.lists()
         });
-
-        // Save ALL list queries BEFORE mutation
         const previousLists = saveAllListQueries(queryClient);
-
-        // Create optimistic treatment plan
         const optimisticPlan: TreatmentPlanListResponse['data'][number] = {
           id: crypto.randomUUID(),
           patientId: variables.patientId,
@@ -156,8 +147,6 @@ export const treatmentPlans = {
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString()
         };
-
-        // Update all list caches optimistically (including meta.total)
         queryClient.setQueriesData<TreatmentPlanListResponse>(
           { queryKey: treatmentPlansKeys.lists() },
           (old) => {
@@ -172,33 +161,26 @@ export const treatmentPlans = {
             };
           }
         );
-
         return { previousDetail: undefined, previousLists };
       },
-      onError: (error, variables, onMutateResult, context) => {
-        onErrorTreatmentPlan(queryClient, undefined, onMutateResult);
-        options?.onError?.(error, variables, onMutateResult, context);
+      onError: (error, variables, context) => {
+        onErrorTreatmentPlan(queryClient, undefined, context);
+        options?.onError?.(error, variables, context);
       },
-      onSettled: (data, error, variables, onMutateResult, context) => {
+      onSettled: (data, error, variables, context) => {
         onSettledTreatmentPlan(queryClient);
-        options?.onSettled?.(data, error, variables, onMutateResult, context);
+        options?.onSettled?.(data, error, variables, context);
       },
-      onSuccess: (data, variables, onMutateResult, context) => {
-        options?.onSuccess?.(data, variables, onMutateResult, context);
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
       }
     });
   },
 
   useUpdateTreatmentPlan: (
-    options?: UseMutationOptions<
-      UpdateTreatmentPlanResponse,
-      Error,
-      { treatmentPlanId: string; body: UpdateTreatmentPlanRequest },
-      TreatmentPlanOptimisticContext
-    >
+    options?: MutationCallbacks<UpdateTreatmentPlanResponse, { treatmentPlanId: string; body: UpdateTreatmentPlanRequest }, TreatmentPlanOptimisticContext>
   ) => {
     const queryClient = useQueryClient();
-
     return useMutation<
       UpdateTreatmentPlanResponse,
       Error,
@@ -215,23 +197,16 @@ export const treatmentPlans = {
         await queryClient.cancelQueries({
           queryKey: treatmentPlansKeys.lists()
         });
-
         const previousDetail = queryClient.getQueryData<TreatmentPlanResponse>(
           treatmentPlansKeys.detail(treatmentPlanId)
         );
-
-        // Save ALL list queries BEFORE mutation
         const previousLists = saveAllListQueries(queryClient);
-
-        // Update detail cache optimistically
         if (previousDetail) {
           queryClient.setQueryData<TreatmentPlanResponse>(
             treatmentPlansKeys.detail(treatmentPlanId),
             { ...previousDetail, ...body, updatedAt: new Date().toISOString() }
           );
         }
-
-        // Update list caches optimistically
         queryClient.setQueriesData<TreatmentPlanListResponse>(
           { queryKey: treatmentPlansKeys.lists() },
           (old) => {
@@ -246,37 +221,30 @@ export const treatmentPlans = {
             };
           }
         );
-
         return { previousDetail, previousLists };
       },
-      onError: (error, variables, onMutateResult, context) => {
+      onError: (error, variables, context) => {
         onErrorTreatmentPlan(
           queryClient,
           variables.treatmentPlanId,
-          onMutateResult
+          context
         );
-        options?.onError?.(error, variables, onMutateResult, context);
+        options?.onError?.(error, variables, context);
       },
-      onSettled: (data, error, variables, onMutateResult, context) => {
+      onSettled: (data, error, variables, context) => {
         onSettledTreatmentPlan(queryClient, variables.treatmentPlanId);
-        options?.onSettled?.(data, error, variables, onMutateResult, context);
+        options?.onSettled?.(data, error, variables, context);
       },
-      onSuccess: (data, variables, onMutateResult, context) => {
-        options?.onSuccess?.(data, variables, onMutateResult, context);
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
       }
     });
   },
 
   useDeleteTreatmentPlan: (
-    options?: UseMutationOptions<
-      void,
-      Error,
-      string,
-      TreatmentPlanOptimisticContext
-    >
+    options?: MutationCallbacks<void, string, TreatmentPlanOptimisticContext>
   ) => {
     const queryClient = useQueryClient();
-
     return useMutation<void, Error, string, TreatmentPlanOptimisticContext>({
       mutationKey: treatmentPlansKeys.delete,
       mutationFn: async (treatmentPlanId: string) => {
@@ -289,15 +257,10 @@ export const treatmentPlans = {
         await queryClient.cancelQueries({
           queryKey: treatmentPlansKeys.lists()
         });
-
         const previousDetail = queryClient.getQueryData<TreatmentPlanResponse>(
           treatmentPlansKeys.detail(treatmentPlanId)
         );
-
-        // Save ALL list queries BEFORE mutation
         const previousLists = saveAllListQueries(queryClient);
-
-        // Remove from all list caches optimistically
         queryClient.setQueriesData<TreatmentPlanListResponse>(
           { queryKey: treatmentPlansKeys.lists() },
           (old) => {
@@ -312,40 +275,29 @@ export const treatmentPlans = {
             };
           }
         );
-
-        // Remove detail cache
         queryClient.removeQueries({
           queryKey: treatmentPlansKeys.detail(treatmentPlanId)
         });
-
         return { previousDetail, previousLists };
       },
-      onError: (error, variables, onMutateResult, context) => {
-        onErrorTreatmentPlan(queryClient, variables, onMutateResult);
-        options?.onError?.(error, variables, onMutateResult, context);
+      onError: (error, variables, context) => {
+        onErrorTreatmentPlan(queryClient, variables, context);
+        options?.onError?.(error, variables, context);
       },
-      onSettled: (data, error, variables, onMutateResult, context) => {
+      onSettled: (data, error, variables, context) => {
         onSettledTreatmentPlan(queryClient, variables);
-        options?.onSettled?.(data, error, variables, onMutateResult, context);
+        options?.onSettled?.(data, error, variables, context);
       },
-      onSuccess: (data, variables, onMutateResult, context) => {
-        options?.onSuccess?.(data, variables, onMutateResult, context);
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
       }
     });
   },
 
-  // Procedures
-
   useAddProcedure: (
-    options?: UseMutationOptions<
-      AddProcedureResponse,
-      Error,
-      { treatmentPlanId: string; body: AddProcedureRequest },
-      TreatmentPlanOptimisticContext
-    >
+    options?: MutationCallbacks<AddProcedureResponse, { treatmentPlanId: string; body: AddProcedureRequest }, TreatmentPlanOptimisticContext>
   ) => {
     const queryClient = useQueryClient();
-
     return useMutation<
       AddProcedureResponse,
       Error,
@@ -362,16 +314,13 @@ export const treatmentPlans = {
         await queryClient.cancelQueries({
           queryKey: treatmentPlansKeys.lists()
         });
-
         const previousDetail = queryClient.getQueryData<TreatmentPlanResponse>(
           treatmentPlansKeys.detail(treatmentPlanId)
         );
-
         const previousLists = saveAllListQueries(queryClient);
         const procedureCost = body.cost ?? 0;
         const newEstimatedCost =
           (previousDetail?.estimatedCost ?? 0) + procedureCost;
-
         if (previousDetail) {
           const optimisticProcedure = {
             id: crypto.randomUUID(),
@@ -387,7 +336,6 @@ export const treatmentPlans = {
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString()
           };
-
           queryClient.setQueryData<TreatmentPlanResponse>(
             treatmentPlansKeys.detail(treatmentPlanId),
             {
@@ -400,7 +348,6 @@ export const treatmentPlans = {
             }
           );
         }
-
         queryClient.setQueriesData<TreatmentPlanListResponse>(
           { queryKey: treatmentPlansKeys.lists() },
           (old) => {
@@ -419,30 +366,28 @@ export const treatmentPlans = {
             };
           }
         );
-
         updateLinkedInvoiceCache(
           queryClient,
           treatmentPlanId,
           newEstimatedCost
         );
-
         return { previousDetail, previousLists };
       },
-      onError: (error, variables, onMutateResult, context) => {
-        if (onMutateResult?.previousDetail) {
+      onError: (error, variables, context) => {
+        if (context?.previousDetail) {
           queryClient.setQueryData(
             treatmentPlansKeys.detail(variables.treatmentPlanId),
-            onMutateResult.previousDetail
+            context.previousDetail
           );
         }
-        if (onMutateResult?.previousLists) {
-          onMutateResult.previousLists.forEach((data, key) => {
+        if (context?.previousLists) {
+          context.previousLists.forEach((data, key) => {
             queryClient.setQueryData(JSON.parse(key), data);
           });
         }
-        options?.onError?.(error, variables, onMutateResult, context);
+        options?.onError?.(error, variables, context);
       },
-      onSettled: (data, error, variables, onMutateResult, context) => {
+      onSettled: (data, error, variables, context) => {
         queryClient.invalidateQueries({
           queryKey: treatmentPlansKeys.detail(variables.treatmentPlanId)
         });
@@ -452,18 +397,17 @@ export const treatmentPlans = {
         queryClient.invalidateQueries({
           queryKey: dashboardKeys.popularTreatments()
         });
-        options?.onSettled?.(data, error, variables, onMutateResult, context);
+        options?.onSettled?.(data, error, variables, context);
       },
-      onSuccess: (data, variables, onMutateResult, context) => {
-        options?.onSuccess?.(data, variables, onMutateResult, context);
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
       }
     });
   },
 
   useUpdateProcedure: (
-    options?: UseMutationOptions<
+    options?: MutationCallbacks<
       UpdateProcedureResponse,
-      Error,
       {
         treatmentPlanId: string;
         procedureId: string;
@@ -473,7 +417,6 @@ export const treatmentPlans = {
     >
   ) => {
     const queryClient = useQueryClient();
-
     return useMutation<
       UpdateProcedureResponse,
       Error,
@@ -494,14 +437,11 @@ export const treatmentPlans = {
         await queryClient.cancelQueries({
           queryKey: treatmentPlansKeys.lists()
         });
-
         const previousDetail = queryClient.getQueryData<TreatmentPlanResponse>(
           treatmentPlansKeys.detail(treatmentPlanId)
         );
-
         const previousLists = saveAllListQueries(queryClient);
         let newEstimatedCost = previousDetail?.estimatedCost ?? 0;
-
         if (previousDetail?.procedures && body.cost !== undefined) {
           const oldProcedure = previousDetail.procedures.find(
             (p) => p.id === procedureId
@@ -509,7 +449,6 @@ export const treatmentPlans = {
           const oldCost = oldProcedure?.cost ?? 0;
           const costDiff = body.cost - oldCost;
           newEstimatedCost = (previousDetail.estimatedCost ?? 0) + costDiff;
-
           queryClient.setQueryData<TreatmentPlanResponse>(
             treatmentPlansKeys.detail(treatmentPlanId),
             {
@@ -535,7 +474,6 @@ export const treatmentPlans = {
             }
           );
         }
-
         queryClient.setQueriesData<TreatmentPlanListResponse>(
           { queryKey: treatmentPlansKeys.lists() },
           (old) => {
@@ -554,30 +492,28 @@ export const treatmentPlans = {
             };
           }
         );
-
         updateLinkedInvoiceCache(
           queryClient,
           treatmentPlanId,
           newEstimatedCost
         );
-
         return { previousDetail, previousLists };
       },
-      onError: (error, variables, onMutateResult, context) => {
-        if (onMutateResult?.previousDetail) {
+      onError: (error, variables, context) => {
+        if (context?.previousDetail) {
           queryClient.setQueryData(
             treatmentPlansKeys.detail(variables.treatmentPlanId),
-            onMutateResult.previousDetail
+            context.previousDetail
           );
         }
-        if (onMutateResult?.previousLists) {
-          onMutateResult.previousLists.forEach((data, key) => {
+        if (context?.previousLists) {
+          context.previousLists.forEach((data, key) => {
             queryClient.setQueryData(JSON.parse(key), data);
           });
         }
-        options?.onError?.(error, variables, onMutateResult, context);
+        options?.onError?.(error, variables, context);
       },
-      onSettled: (data, error, variables, onMutateResult, context) => {
+      onSettled: (data, error, variables, context) => {
         queryClient.invalidateQueries({
           queryKey: treatmentPlansKeys.detail(variables.treatmentPlanId)
         });
@@ -587,24 +523,22 @@ export const treatmentPlans = {
         queryClient.invalidateQueries({
           queryKey: dashboardKeys.popularTreatments()
         });
-        options?.onSettled?.(data, error, variables, onMutateResult, context);
+        options?.onSettled?.(data, error, variables, context);
       },
-      onSuccess: (data, variables, onMutateResult, context) => {
-        options?.onSuccess?.(data, variables, onMutateResult, context);
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
       }
     });
   },
 
   useDeleteProcedure: (
-    options?: UseMutationOptions<
+    options?: MutationCallbacks<
       void,
-      Error,
       { treatmentPlanId: string; procedureId: string },
       TreatmentPlanOptimisticContext
     >
   ) => {
     const queryClient = useQueryClient();
-
     return useMutation<
       void,
       Error,
@@ -622,14 +556,11 @@ export const treatmentPlans = {
         await queryClient.cancelQueries({
           queryKey: treatmentPlansKeys.lists()
         });
-
         const previousDetail = queryClient.getQueryData<TreatmentPlanResponse>(
           treatmentPlansKeys.detail(treatmentPlanId)
         );
-
         const previousLists = saveAllListQueries(queryClient);
         let newEstimatedCost = previousDetail?.estimatedCost ?? 0;
-
         if (previousDetail?.procedures) {
           const deletedProcedure = previousDetail.procedures.find(
             (p) => p.id === procedureId
@@ -639,7 +570,6 @@ export const treatmentPlans = {
             0,
             (previousDetail.estimatedCost ?? 0) - deletedCost
           );
-
           queryClient.setQueryData<TreatmentPlanResponse>(
             treatmentPlansKeys.detail(treatmentPlanId),
             {
@@ -651,7 +581,6 @@ export const treatmentPlans = {
             }
           );
         }
-
         queryClient.setQueriesData<TreatmentPlanListResponse>(
           { queryKey: treatmentPlansKeys.lists() },
           (old) => {
@@ -670,30 +599,28 @@ export const treatmentPlans = {
             };
           }
         );
-
         updateLinkedInvoiceCache(
           queryClient,
           treatmentPlanId,
           newEstimatedCost
         );
-
         return { previousDetail, previousLists };
       },
-      onError: (error, variables, onMutateResult, context) => {
-        if (onMutateResult?.previousDetail) {
+      onError: (error, variables, context) => {
+        if (context?.previousDetail) {
           queryClient.setQueryData(
             treatmentPlansKeys.detail(variables.treatmentPlanId),
-            onMutateResult.previousDetail
+            context.previousDetail
           );
         }
-        if (onMutateResult?.previousLists) {
-          onMutateResult.previousLists.forEach((data, key) => {
+        if (context?.previousLists) {
+          context.previousLists.forEach((data, key) => {
             queryClient.setQueryData(JSON.parse(key), data);
           });
         }
-        options?.onError?.(error, variables, onMutateResult, context);
+        options?.onError?.(error, variables, context);
       },
-      onSettled: (data, error, variables, onMutateResult, context) => {
+      onSettled: (data, error, variables, context) => {
         queryClient.invalidateQueries({
           queryKey: treatmentPlansKeys.detail(variables.treatmentPlanId)
         });
@@ -703,10 +630,10 @@ export const treatmentPlans = {
         queryClient.invalidateQueries({
           queryKey: dashboardKeys.popularTreatments()
         });
-        options?.onSettled?.(data, error, variables, onMutateResult, context);
+        options?.onSettled?.(data, error, variables, context);
       },
-      onSuccess: (data, variables, onMutateResult, context) => {
-        options?.onSuccess?.(data, variables, onMutateResult, context);
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
       }
     });
   }

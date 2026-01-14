@@ -8,15 +8,11 @@ import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { StepsDialogStep } from '@/components/common/steps-dialog';
 import { Button } from '@/components/ui/button';
 import type { UsePaymentDialogHook } from '@/hooks/pages/_app/sales/payment-dialog';
-import { formatDurationHumanReadable } from '@/utils/common/date-format';
+import { formatCurrency, formatDurationHumanReadable } from '@/utils/common';
 
 interface PaymentSuccessStepProps {
   paymentDialog: UsePaymentDialogHook;
   title: string;
-}
-
-function formatCurrency(amount: number): string {
-  return '₪' + amount.toFixed(2);
 }
 
 function formatDate(date: Date, locale: string): string {

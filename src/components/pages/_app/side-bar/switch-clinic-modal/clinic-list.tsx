@@ -1,13 +1,18 @@
-import { Buildings, CheckIcon, SpinnerIcon, StethoscopeIcon } from '@phosphor-icons/react';
+import {
+  Buildings,
+  CheckIcon,
+  SpinnerIcon,
+  StethoscopeIcon
+} from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
-import { ScrollArea } from '@/components/ui/scroll-area';
 import {
   Empty,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle
 } from '@/components/ui/empty';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import type { SwitchClinicModalHook } from '@/hooks/pages/_app/side-bar/switch-clinic-modal';
 import { cn } from '@/utils/common';
 
@@ -103,7 +108,8 @@ export function ClinicList(props: ClinicListProps) {
                 id: clinic.id!,
                 name: clinic.name,
                 slug: t('switchClinic.modal.noAddress'),
-                isSelected: props.switchClinicModal.selectedClinicId === clinic.id,
+                isSelected:
+                  props.switchClinicModal.selectedClinicId === clinic.id,
                 isActive: props.switchClinicModal.activeClinicId === clinic.id,
                 onSelect: props.switchClinicModal.handleSelect
               }}

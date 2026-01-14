@@ -1,8 +1,9 @@
+import { useEffect } from 'react';
+
 import type {
   DataTableAction,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
-import { useEffect } from 'react';
 import type { Icon } from '@phosphor-icons/react';
 import type { ColumnDef } from '@tanstack/react-table';
 
@@ -39,16 +40,21 @@ interface DataTablePageProps<TData, TValue, TTab extends string = string> {
   containerClassName?: string;
   tabFilter?: TTab;
   onTabFilterChange?: (value: TTab) => void;
-  onBulkDelete?: (selectedRows: TData[]) => void;
 }
 
-interface DataTablePageComponentProps<TData, TValue, TTab extends string = string> {
+interface DataTablePageComponentProps<
+  TData,
+  TValue,
+  TTab extends string = string
+> {
   props: DataTablePageProps<TData, TValue, TTab>;
 }
 
-export function DataTablePage<TData, TValue = unknown, TTab extends string = string>(
-  props: DataTablePageComponentProps<TData, TValue, TTab>
-) {
+export function DataTablePage<
+  TData,
+  TValue = unknown,
+  TTab extends string = string
+>(props: DataTablePageComponentProps<TData, TValue, TTab>) {
   const pageProps = props.props;
 
   const dataTable = useDataTable({
@@ -96,8 +102,7 @@ export function DataTablePage<TData, TValue = unknown, TTab extends string = str
     dataTable,
     action: pageProps.action,
     entriesLabel: pageProps.labels?.entriesLabel,
-    entriesIcon: pageProps.labels?.entriesIcon,
-    onBulkDelete: pageProps.onBulkDelete
+    entriesIcon: pageProps.labels?.entriesIcon
   };
 
   const coreProps = {

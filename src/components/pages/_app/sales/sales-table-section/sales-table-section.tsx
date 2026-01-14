@@ -1,32 +1,28 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 
-import { useTranslation } from 'react-i18next';
+import type { InvoiceListItem } from '@/api/invoices/types';
 
+import { DeleteInvoiceDialog } from './delete-invoice-dialog';
+import { SalesDataTable } from './sales-data-table';
 import {
   DataTableActionBar,
   DataTablePagination,
   DataTableTabs
 } from '@/components/common/data-table';
 import { PaymentDialog } from '@/components/pages/_app/sales/payment-dialog';
-import { useBulkDeleteDialog } from '@/hooks/common/bulk-delete-dialog';
 import { useDataTable } from '@/hooks/common/data-table';
 import {
   useDeleteInvoiceDialog,
   usePaymentDialog,
   useSalesTable
 } from '@/hooks/pages/_app/sales';
-import type { InvoiceListItem } from '@/api/invoices/types';
-
-import { SalesDataTable } from './sales-data-table';
-import { DeleteInvoiceDialog } from './delete-invoice-dialog';
 
 export function SalesTableSection() {
-  const { t } = useTranslation();
   const deleteInvoiceDialog = useDeleteInvoiceDialog();
-  const bulkDeleteDialog = useBulkDeleteDialog();
-  const salesTable = useSalesTable({ onCancelInvoice: deleteInvoiceDialog.openDialog });
+  const salesTable = useSalesTable({
+    onCancelInvoice: deleteInvoiceDialog.openDialog
+  });
   const paymentDialog = usePaymentDialog();
-  const selectedRowsRef = useRef<InvoiceListItem[]>([]);
 
   const dataTable = useDataTable({
     columns: salesTable.columns,
@@ -62,29 +58,10 @@ export function SalesTableSection() {
     allLabel: salesTable.labels.allTabLabel
   };
 
-  const handleBulkDeleteConfirm = () => {
-    for (const invoice of selectedRowsRef.current) {
-      deleteInvoiceDialog.openDialog(invoice);
-      break;
-    }
-    dataTable.handleSelectAll(false);
-  };
-
-  const handleBulkDelete = (selectedRows: InvoiceListItem[]) => {
-    if (selectedRows.length === 0) return;
-    selectedRowsRef.current = selectedRows;
-    bulkDeleteDialog.openDialog({
-      itemCount: selectedRows.length,
-      itemName: t('sales.bulkDelete.itemName' as never),
-      onConfirm: handleBulkDeleteConfirm
-    });
-  };
-
   const actionBarProps = {
     dataTable,
     entriesLabel: salesTable.labels.entriesLabel,
-    entriesIcon: salesTable.labels.entriesIcon,
-    onBulkDelete: handleBulkDelete
+    entriesIcon: salesTable.labels.entriesIcon
   };
 
   const coreProps = {

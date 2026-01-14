@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 
+import { branchesListQueryOptions } from '@/api/branches';
 import { dentistsListQueryOptions } from '@/api/dentists';
 import { patients as patientsApi } from '@/api/patients';
 import { useQuery } from '@tanstack/react-query';
@@ -48,6 +49,7 @@ export function AddTreatmentPlanDialogManager() {
     useStore: true
   });
   const dentistsQuery = useQuery(dentistsListQueryOptions());
+  const branchesQuery = useQuery(branchesListQueryOptions());
   const toast = useToast();
 
   useKeyboardShortcut({
@@ -58,12 +60,16 @@ export function AddTreatmentPlanDialogManager() {
     global: true,
     handler: () => {
       const store = useAddTreatmentPlanDialogStore.getState();
-      // If dialog is already open, close it (toggle behavior)
       if (store.isOpen) {
         store.close();
         return;
       }
-      // Check if there are doctors before opening the dialog
+      const hasBranches =
+        branchesQuery.data?.data && branchesQuery.data.data.length > 0;
+      if (!hasBranches) {
+        toast.error('noBranchesWarning');
+        return;
+      }
       const hasDoctors =
         dentistsQuery.data?.data && dentistsQuery.data.data.length > 0;
       if (!hasDoctors) {

@@ -91,10 +91,7 @@ export function DoctorColumn(props: DoctorColumnProps) {
             return (
               <div
                 key={hour}
-                className={cn(
-                  'relative',
-                  isOffHours && 'bg-muted/50 calendar-off-hours'
-                )}
+                className={cn('relative', isOffHours && 'bg-muted/50')}
                 style={{ height: `${PIXELS_PER_HOUR}px` }}
               >
                 {index !== 0 && (

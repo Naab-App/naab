@@ -29,6 +29,14 @@ export interface CalendarDoctor {
   color: string;
 }
 
+export type InvoiceStatus =
+  | 'draft'
+  | 'pending'
+  | 'partial'
+  | 'paid'
+  | 'overdue'
+  | 'cancelled';
+
 export interface CalendarEvent {
   id: number | string;
   startDate: string;
@@ -39,6 +47,8 @@ export interface CalendarEvent {
   user: CalendarUser;
   patientId?: string;
   dentistId?: string;
+  invoiceId?: string | null;
+  invoiceStatus?: InvoiceStatus | null;
 }
 
 export interface CalendarCell {
@@ -69,6 +79,10 @@ export interface CalendarClassNames {
 
 export interface CalendarRenderers {
   renderHeaderActions?: () => ReactNode;
+  doctorViewEmptyState?: {
+    title: string;
+    description?: string;
+  };
 }
 
 export interface BigCalendarProps {

@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 
 import { authKeys } from '../auth';
+import { dentistsKeys } from '../dentists/keys';
 import { clinicsKeys } from './keys';
 import type {
   ClinicListResponse,
@@ -70,4 +71,5 @@ export function onSettledMember(queryClient: QueryClient): void {
   queryClient.invalidateQueries({ queryKey: clinicsKeys.membersList() });
   queryClient.invalidateQueries({ queryKey: clinicsKeys.activeMember });
   queryClient.invalidateQueries({ queryKey: clinicsKeys.activeMemberRole });
+  queryClient.invalidateQueries({ queryKey: dentistsKeys.all });
 }

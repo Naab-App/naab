@@ -149,7 +149,10 @@ export function HealthCheckOverlay() {
                   className="absolute -bottom-1 -end-1 flex size-8 items-center justify-center rounded-full bg-background-elevated ring-2 ring-background-base"
                   {...GEAR_ANIMATION}
                 >
-                  <GearIcon className="size-5 text-text-tertiary" weight="fill" />
+                  <GearIcon
+                    className="size-5 text-text-tertiary"
+                    weight="fill"
+                  />
                 </motion.div>
               </div>
               <h2 className="text-xl font-semibold text-text-primary">
@@ -161,8 +164,8 @@ export function HealthCheckOverlay() {
               <div className="mt-8 w-full">
                 <Button
                   variant="primary"
-                  size="lg"
-                  className="w-full"
+                  size="xl"
+                  className="w-full text-md"
                   onClick={handleRetry}
                   loading={isUserRetrying}
                 >

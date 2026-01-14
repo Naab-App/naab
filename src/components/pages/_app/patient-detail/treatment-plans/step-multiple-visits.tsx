@@ -19,6 +19,8 @@ interface StepMultipleVisitsProps {
   onRemoveVisit: (index: number) => void;
   onMoveVisit: (fromIndex: number, toIndex: number) => void;
   onOpenTeethDialog: (visitIndex: number) => void;
+  dentists: UseAddTreatmentPlanDialogHook['dentists'];
+  defaultDentistId: string;
 }
 
 export function StepMultipleVisits(props: StepMultipleVisitsProps) {
@@ -190,6 +192,8 @@ export function StepMultipleVisits(props: StepMultipleVisitsProps) {
               isFirst={index === 0}
               isLast={index === visits.length - 1}
               isNew={visit.id === highlightedVisitId}
+              dentists={props.dentists}
+              defaultDentistId={props.defaultDentistId}
             />
           </div>
         ))}

@@ -5,7 +5,6 @@ import {
 } from '@phosphor-icons/react';
 import { type Header, flexRender } from '@tanstack/react-table';
 
-import { Checkbox } from '@/components/ui/checkbox';
 import {
   Empty,
   EmptyDescription,
@@ -85,19 +84,6 @@ export function DataTableCore<TData>(
   const emptyTitle = coreProps.emptyTitle || 'No results found';
   const EmptyIcon = coreProps.emptyIcon;
 
-  const handleSelectAll = (value: boolean | 'indeterminate') => {
-    coreProps.dataTable.handleSelectAll(value === true);
-  };
-
-  const handleRowClick = (row: TData, event: React.MouseEvent) => {
-    const target = event.target as HTMLElement;
-    const isCheckbox = target.closest('[role="checkbox"]') !== null;
-    if (isCheckbox) {
-      return;
-    }
-    coreProps.onRowClick?.(row);
-  };
-
   return (
     <Table containerClassName="rounded-xl h-[568px] overflow-y-auto scrollbar-hidden hover:scrollbar-visible">
       <TableHeader className="[&_tr]:border-0 sticky top-0 z-10 bg-background-table-header">
@@ -106,20 +92,6 @@ export function DataTableCore<TData>(
             key={headerGroup.id}
             className="bg-background-table-header border-b border-border-default/60 hover:bg-background-table-header"
           >
-            <TableHead className="w-14 ps-4 py-3">
-              <Checkbox
-                size="lg"
-                aria-label="Select all rows"
-                checked={
-                  coreProps.dataTable.isAllSelected
-                    ? true
-                    : coreProps.dataTable.isIndeterminate
-                      ? 'indeterminate'
-                      : false
-                }
-                onCheckedChange={handleSelectAll}
-              />
-            </TableHead>
             {headerGroup.headers.map((header) => {
               const align = getColumnAlign(header.column.columnDef.meta);
               const alignClasses = getAlignClasses(align);
@@ -163,19 +135,9 @@ export function DataTableCore<TData>(
                 'border-b border-border-default/40 hover:bg-background-surface/30',
                 coreProps.onRowClick && 'cursor-pointer'
               )}
-              data-state={row.getIsSelected() && 'selected'}
-              onClick={(event) => handleRowClick(row.original, event)}
+              onClick={() => coreProps.onRowClick?.(row.original)}
               onMouseEnter={() => coreProps.onRowHover?.(row.original)}
             >
-              <TableCell className="w-14">
-                <Checkbox
-                  className="mr-3"
-                  size="lg"
-                  aria-label={`Select row ${row.id}`}
-                  checked={row.getIsSelected()}
-                  onCheckedChange={(value) => row.toggleSelected(!!value)}
-                />
-              </TableCell>
               {row.getVisibleCells().map((cell) => {
                 const align = getColumnAlign(cell.column.columnDef.meta);
                 const alignClasses = getAlignClasses(align);
@@ -194,7 +156,7 @@ export function DataTableCore<TData>(
         ) : (
           <tr className="hover:bg-transparent">
             <TableCell
-              colSpan={table.getAllColumns().length + 1}
+              colSpan={table.getAllColumns().length}
               className="py-12 text-center"
             >
               <Empty className="border-0 p-0 h-[420px]">

@@ -34,7 +34,11 @@ export function AddTreatmentPlanDialog({
     ? t('patientDetail.treatmentPlanDialog.editTitle')
     : t('patientDetail.treatmentPlanDialog.title');
   const dialogIcon = dialog.isEditMode ? PencilSimpleIcon : StethoscopeIcon;
-  const hasVisitsError = !!dialog.form.formState.errors.visits?.root?.message;
+  const visitsErrors = dialog.form.formState.errors.visits;
+  const hasVisitsError =
+    dialog.form.formState.submitCount > 0 &&
+    visitsErrors !== undefined &&
+    Object.keys(visitsErrors).length > 0;
   const isSaveDisabled = dialog.showPatientSelect && !dialog.hasPatientSelected;
 
   const teethDialogTitle =
@@ -100,6 +104,7 @@ export function AddTreatmentPlanDialog({
               showPatientSelect={dialog.showPatientSelect}
               patients={dialog.patients}
               isPatientsLoading={dialog.isPatientsLoading}
+              showCreateInvoice={dialog.showCreateInvoice}
             />
           </DialogStackWrapper>
           <DialogStackWrapper
@@ -137,6 +142,8 @@ export function AddTreatmentPlanDialog({
               onRemoveVisit={dialog.removeVisit}
               onMoveVisit={dialog.moveVisit}
               onOpenTeethDialog={teethDialog.openForVisit}
+              dentists={dialog.dentists}
+              defaultDentistId={dialog.defaultDentistId}
             />
           </DialogStackWrapper>
           <DialogStackWrapper

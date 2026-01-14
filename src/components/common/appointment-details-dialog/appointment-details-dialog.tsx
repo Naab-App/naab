@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
+import { api } from '@/api';
+import { appointments, appointmentsKeys } from '@/api/appointments';
 import {
   CalendarIcon,
   CaretRightIcon,
@@ -14,8 +16,6 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
-import { appointments, appointmentsKeys } from '@/api/appointments';
-import { api } from '@/api';
 import { PaymentSuccessIcon } from '@/assets/common/payment-success-icon';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import {
@@ -41,12 +41,8 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { useAppointmentDetailsDialog } from '@/hooks/common/appointment-details-dialog';
 import { useAppointmentDetailsDialogStore } from '@/stores/appointment-details-dialog';
-import { cn } from '@/utils/common';
+import { cn, formatCurrency } from '@/utils/common';
 import { formatDurationHumanReadable } from '@/utils/common/date-format';
-
-function formatCurrency(amount: number): string {
-  return '₪' + amount.toFixed(2);
-}
 
 function formatDate(date: Date, locale: string): string {
   return date.toLocaleDateString(locale === 'ar' ? 'ar-SA' : 'en-US', {
@@ -112,7 +108,7 @@ function NotesPopover({
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-72 p-4" align="end">
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-2">
           <div className="space-y-2">
             <p className="text-sm font-medium text-text-primary">
               {t('appointmentDetails.editNotes' as never)}
@@ -121,7 +117,9 @@ function NotesPopover({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               className="min-h-[100px] resize-none"
-              placeholder={t('patientDetail.editNotesDialog.notesPlaceholder' as never)}
+              placeholder={t(
+                'patientDetail.editNotesDialog.notesPlaceholder' as never
+              )}
               autoFocus
             />
           </div>
@@ -129,6 +127,7 @@ function NotesPopover({
             onClick={handleSave}
             disabled={updateAppointment.isPending}
             className="w-full"
+            variant="primary"
           >
             {t('common.save' as never)}
           </Button>
@@ -146,7 +145,7 @@ function AttachmentsNavButton() {
     <div className="border-b border-border-subtle">
       <button
         type="button"
-        className="w-full px-4 py-3 flex items-center justify-between cursor-pointer hover:bg-background-surface/50 transition-colors"
+        className="w-full px-4 py-3 h-14 flex items-center justify-between cursor-pointer hover:bg-background-surface/50 transition-colors"
         onClick={goNext}
       >
         <div className="flex items-center gap-2">
@@ -169,7 +168,8 @@ function AppointmentDetailsStep() {
 
   if (!appointment) return null;
 
-  const dialogTitle = appointment.title || t('appointmentDetails.defaultTitle' as never);
+  const dialogTitle =
+    appointment.title || t('appointmentDetails.defaultTitle' as never);
   const hasInvoice = !!appointment.invoiceId;
   const isPaid = appointment.invoiceStatus === 'paid';
 
@@ -186,24 +186,6 @@ function AppointmentDetailsStep() {
       iconWeight="duotone"
       hideFooter
       showBackButton={false}
-      footer={
-        <div className="px-6 py-4 border-t border-border-subtle flex gap-3">
-          <Button
-            variant="outline"
-            className="flex-1 text-error border-error hover:bg-error/10 hover:text-error"
-            onClick={appointmentDetails.handleCancel}
-          >
-            {t('appointmentDetails.cancel' as never)}
-          </Button>
-          <Button
-            variant="outline"
-            className="flex-1 text-primary border-primary hover:bg-primary/10"
-            onClick={appointmentDetails.handleReschedule}
-          >
-            {t('appointmentDetails.reschedule' as never)}
-          </Button>
-        </div>
-      }
     >
       <div className="flex flex-col">
         <div className="px-6 py-4 border-b border-border-subtle">
@@ -239,7 +221,10 @@ function AppointmentDetailsStep() {
           <div className="grid grid-cols-2 gap-4">
             <div className="flex items-center gap-3">
               <div className="size-10 rounded-full bg-background-surface flex items-center justify-center">
-                <UserIcon className="size-5 text-text-secondary" weight="duotone" />
+                <UserIcon
+                  className="size-5 text-text-secondary"
+                  weight="duotone"
+                />
               </div>
               <div>
                 <p className="text-[10px] text-text-tertiary uppercase tracking-wide">
@@ -252,7 +237,10 @@ function AppointmentDetailsStep() {
             </div>
             <div className="flex items-center gap-3">
               <div className="size-10 rounded-full bg-background-surface flex items-center justify-center">
-                <ClockIcon className="size-5 text-text-secondary" weight="duotone" />
+                <ClockIcon
+                  className="size-5 text-text-secondary"
+                  weight="duotone"
+                />
               </div>
               <div>
                 <p className="text-[10px] text-text-tertiary uppercase tracking-wide">
@@ -278,10 +266,16 @@ function AppointmentDetailsStep() {
               <span
                 className={cn(
                   'text-[10px] font-semibold px-2 py-0.5 rounded uppercase',
-                  appointmentDetails.invoiceStatusColors[appointment.invoiceStatus]
+                  appointmentDetails.invoiceStatusColors[
+                    appointment.invoiceStatus
+                  ]
                 )}
               >
-                {appointmentDetails.invoiceStatusLabels[appointment.invoiceStatus]}
+                {
+                  appointmentDetails.invoiceStatusLabels[
+                    appointment.invoiceStatus
+                  ]
+                }
               </span>
             )}
           </div>
@@ -419,7 +413,9 @@ function InvoicePaymentStep(props: InvoicePaymentStepProps) {
             <p className="text-xs text-text-secondary mb-0.5">
               {t('sales.paymentDialog.billTo' as never)}
             </p>
-            <p className="text-text-primary text-sm font-medium">{patientName}</p>
+            <p className="text-text-primary text-sm font-medium">
+              {patientName}
+            </p>
           </div>
           <div className="text-end">
             <p className="text-xs text-text-secondary mb-0.5">
@@ -481,7 +477,9 @@ interface CashPaymentStepProps {
 function CashPaymentStep(props: CashPaymentStepProps) {
   const { t } = useTranslation();
   const { goPrevious, goNext } = useStepsDialog();
-  const setPaymentResult = useAppointmentDetailsDialogStore((s) => s.setPaymentResult);
+  const setPaymentResult = useAppointmentDetailsDialogStore(
+    (s) => s.setPaymentResult
+  );
   const invoiceQuery = api.invoices.useGetInvoice(props.invoiceId);
   const addPaymentMutation = api.invoices.useAddInvoicePayment();
   const [cashAmount, setCashAmount] = useState('');
@@ -595,7 +593,9 @@ interface PaymentSuccessStepProps {
 function PaymentSuccessStepContent(props: PaymentSuccessStepProps) {
   const { t, i18n } = useTranslation();
   const [isPrinting, setIsPrinting] = useState(false);
-  const storedPaymentResult = useAppointmentDetailsDialogStore((s) => s.paymentResult);
+  const storedPaymentResult = useAppointmentDetailsDialogStore(
+    (s) => s.paymentResult
+  );
   const invoiceQuery = api.invoices.useGetInvoice(props.invoiceId);
   const invoice = invoiceQuery.data;
 
@@ -751,7 +751,12 @@ export function AppointmentDetailsDialog() {
         <StepsDialogBodyWithIndexProvider>
           <AppointmentDetailsStep />
           <AttachmentsStep />
-          {invoiceId && <InvoicePaymentStep invoiceId={invoiceId} onPayWithCash={() => {}} />}
+          {invoiceId && (
+            <InvoicePaymentStep
+              invoiceId={invoiceId}
+              onPayWithCash={() => {}}
+            />
+          )}
           {invoiceId && <CashPaymentStep invoiceId={invoiceId} />}
           {invoiceId && <PaymentSuccessStepContent invoiceId={invoiceId} />}
         </StepsDialogBodyWithIndexProvider>

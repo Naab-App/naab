@@ -12,3 +12,4 @@ export * from './stripe-locale';
 export * from './clear-query-cache-except-auth';
 export * from './route-error-handler';
 export * from './handle-api-error';
+export * from './currency';

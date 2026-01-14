@@ -1,5 +1,4 @@
 import {
-  type UseMutationOptions,
   type UseQueryOptions,
   useMutation,
   useQuery,
@@ -36,6 +35,13 @@ import type {
 
 const STALE_TIME = 1000 * 60 * 5;
 
+interface MutationCallbacks<TData, TVariables, TContext> {
+  onMutate?: (variables: TVariables) => Promise<TContext | undefined> | TContext | undefined;
+  onSuccess?: (data: TData, variables: TVariables, context: TContext | undefined) => void;
+  onError?: (error: Error, variables: TVariables, context: TContext | undefined) => void;
+  onSettled?: (data: TData | undefined, error: Error | null, variables: TVariables, context: TContext | undefined) => void;
+}
+
 export const subscriptions = {
   useSubscriptionUsage: (
     options?: Omit<UseQueryOptions<SubscriptionUsageResponse, Error>, 'queryKey' | 'queryFn'>
@@ -43,7 +49,7 @@ export const subscriptions = {
     return useQuery({
       queryKey: subscriptionsKeys.usage,
       queryFn: getSubscriptionUsageFn,
-      staleTime: 1000 * 60 * 2, // 2 minutes - usage data changes frequently
+      staleTime: 1000 * 60 * 2,
       ...options
     });
   },
@@ -62,112 +68,92 @@ export const subscriptions = {
   },
 
   useUpgradeSubscription: (
-    options?: UseMutationOptions<
-      UpgradeSubscriptionResponse,
-      Error,
-      UpgradeSubscriptionRequest,
-      SubscriptionOptimisticContext
-    >
+    options?: MutationCallbacks<UpgradeSubscriptionResponse, UpgradeSubscriptionRequest, SubscriptionOptimisticContext>
   ) => {
     const queryClient = useQueryClient();
-
     return useMutation({
       mutationKey: subscriptionsKeys.upgrade,
       mutationFn: upgradeSubscriptionFn,
-      onMutate: async (request, mutationCtx) => {
+      onMutate: async (request) => {
         const context = await onMutateSubscriptionAction(queryClient);
-        await options?.onMutate?.(request, mutationCtx);
+        await options?.onMutate?.(request);
         return context;
       },
-      onError: (error, variables, onMutateResult, mutationCtx) => {
-        onErrorSubscription(queryClient, onMutateResult);
-        options?.onError?.(error, variables, onMutateResult, mutationCtx);
+      onError: (error, variables, context) => {
+        onErrorSubscription(queryClient, context);
+        options?.onError?.(error, variables, context);
       },
-      onSettled: (data, error, variables, onMutateResult, mutationCtx) => {
+      onSettled: (data, error, variables, context) => {
         onSettledSubscription(queryClient);
-        options?.onSettled?.(data, error, variables, onMutateResult, mutationCtx);
+        options?.onSettled?.(data, error, variables, context);
       },
-      onSuccess: (data, variables, onMutateResult, mutationCtx) => {
-        options?.onSuccess?.(data, variables, onMutateResult, mutationCtx);
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
       }
     });
   },
 
   useCancelSubscription: (
-    options?: UseMutationOptions<
-      CancelSubscriptionResponse,
-      Error,
-      CancelSubscriptionRequest,
-      SubscriptionOptimisticContext
-    >
+    options?: MutationCallbacks<CancelSubscriptionResponse, CancelSubscriptionRequest, SubscriptionOptimisticContext>
   ) => {
     const queryClient = useQueryClient();
-
     return useMutation({
       mutationKey: subscriptionsKeys.cancel,
       mutationFn: cancelSubscriptionFn,
-      onMutate: async (request, mutationCtx) => {
+      onMutate: async (request) => {
         const context = await onMutateSubscriptionAction(queryClient);
-        await options?.onMutate?.(request, mutationCtx);
+        await options?.onMutate?.(request);
         return context;
       },
-      onError: (error, variables, onMutateResult, mutationCtx) => {
-        onErrorSubscription(queryClient, onMutateResult);
-        options?.onError?.(error, variables, onMutateResult, mutationCtx);
+      onError: (error, variables, context) => {
+        onErrorSubscription(queryClient, context);
+        options?.onError?.(error, variables, context);
       },
-      onSettled: (data, error, variables, onMutateResult, mutationCtx) => {
+      onSettled: (data, error, variables, context) => {
         onSettledSubscription(queryClient);
-        options?.onSettled?.(data, error, variables, onMutateResult, mutationCtx);
+        options?.onSettled?.(data, error, variables, context);
       },
-      onSuccess: (data, variables, onMutateResult, mutationCtx) => {
-        options?.onSuccess?.(data, variables, onMutateResult, mutationCtx);
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
       }
     });
   },
 
   useRestoreSubscription: (
-    options?: UseMutationOptions<
-      RestoreSubscriptionResponse,
-      Error,
-      RestoreSubscriptionRequest,
-      SubscriptionOptimisticContext
-    >
+    options?: MutationCallbacks<RestoreSubscriptionResponse, RestoreSubscriptionRequest, SubscriptionOptimisticContext>
   ) => {
     const queryClient = useQueryClient();
-
     return useMutation({
       mutationKey: subscriptionsKeys.restore,
       mutationFn: restoreSubscriptionFn,
-      onMutate: async (request, mutationCtx) => {
+      onMutate: async (request) => {
         const context = await onMutateSubscriptionAction(queryClient);
-        await options?.onMutate?.(request, mutationCtx);
+        await options?.onMutate?.(request);
         return context;
       },
-      onError: (error, variables, onMutateResult, mutationCtx) => {
-        onErrorSubscription(queryClient, onMutateResult);
-        options?.onError?.(error, variables, onMutateResult, mutationCtx);
+      onError: (error, variables, context) => {
+        onErrorSubscription(queryClient, context);
+        options?.onError?.(error, variables, context);
       },
-      onSettled: (data, error, variables, onMutateResult, mutationCtx) => {
+      onSettled: (data, error, variables, context) => {
         onSettledSubscription(queryClient);
-        options?.onSettled?.(data, error, variables, onMutateResult, mutationCtx);
+        options?.onSettled?.(data, error, variables, context);
       },
-      onSuccess: (data, variables, onMutateResult, mutationCtx) => {
-        options?.onSuccess?.(data, variables, onMutateResult, mutationCtx);
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
       }
     });
   },
 
   useCreateBillingPortal: (
-    options?: UseMutationOptions<
-      CreateBillingPortalResponse,
-      Error,
-      CreateBillingPortalRequest
-    >
+    options?: MutationCallbacks<CreateBillingPortalResponse, CreateBillingPortalRequest, void>
   ) => {
     return useMutation({
       mutationKey: subscriptionsKeys.billingPortal,
       mutationFn: createBillingPortalFn,
-      ...options
+      onSuccess: options?.onSuccess,
+      onError: options?.onError,
+      onSettled: options?.onSettled
     });
   }
 };

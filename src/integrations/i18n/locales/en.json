@@ -44,24 +44,15 @@
       "documents": "documents",
       "documentsSingular": "document"
     },
-    "bulkActions": {
-      "selected": "{{count}} selected",
-      "delete": "Delete",
-      "clearSelection": "Clear selection"
-    },
-    "bulkDeleteDialog": {
-      "title": "Delete items",
-      "description": "Are you sure you want to delete {{count}} {{itemName}}? This action cannot be undone.",
-      "cancel": "Cancel",
-      "confirm": "Delete"
-    },
     "backendDown": {
       "title": "Connection Lost",
       "description": "We're having trouble connecting to our servers. Please check your internet connection and try again.",
       "tryAgain": "Try Again",
       "reconnecting": "Reconnecting..."
     },
-    "noDoctorsTooltip": "You must create a doctor before creating a treatment plan"
+    "noDoctorsTooltip": "You must create a doctor before creating a treatment plan",
+    "noBranchesTooltip": "You need to create a branch first",
+    "unknownDoctor": "Unknown Doctor"
   },
   "commandPalette": {
     "searchPlaceholder": "Search actions",
@@ -83,6 +74,7 @@
       "branches": "Branches",
       "sales": "Sales",
       "reservations": "Reservations",
+      "staff": "Staff",
       "profile": "Profile",
       "settings": "Settings",
       "loadMore": "Load more..."
@@ -310,8 +302,9 @@
     }
   },
   "invitationBanner": {
-    "title": "Accepting an invitation",
-    "description": "Signing in or creating an account will continue your clinic invitation."
+    "title": "You've been invited",
+    "invitedTo": "You've been invited to join {{organizationName}}",
+    "description": "Sign in or create an account to accept the invitation."
   },
   "signIn": {
     "pageHeader": {
@@ -407,7 +400,8 @@
     "form": {
       "label": "Clinic name",
       "placeholder": "Enter clinic name",
-      "submitButton": "Continue"
+      "submitButton": "Continue",
+      "selectExistingClinic": "Or select an existing clinic"
     },
     "validation": {
       "clinicNameRequired": "Please enter the clinic name",
@@ -458,8 +452,12 @@
     },
     "tabs": {
       "all": "All Dentists",
-      "fullTime": "Full-Time",
-      "partTime": "Part-Time"
+      "active": "Active",
+      "pending": "Pending"
+    },
+    "status": {
+      "active": "Active",
+      "pending": "Pending"
     },
     "action": {
       "addDentist": "Invite Dentist"
@@ -521,9 +519,6 @@
       "specialization": "General Dentistry",
       "name": "Unnamed Dentist"
     },
-    "bulkDelete": {
-      "itemName": "dentists"
-    },
     "pendingInvitations": {
       "title": "Pending Invitations",
       "count": "{{count}} pending",
@@ -532,6 +527,64 @@
       "resending": "Resending...",
       "cancel": "Cancel",
       "cancelling": "Cancelling..."
+    }
+  },
+  "staff": {
+    "columns": {
+      "name": "Name",
+      "email": "Email",
+      "role": "Role",
+      "joinedAt": "Joined"
+    },
+    "tabs": {
+      "all": "All Staff",
+      "owner": "Owners",
+      "admin": "Admins",
+      "dentist": "Dentists",
+      "receptionist": "Receptionists",
+      "member": "Members"
+    },
+    "roles": {
+      "owner": "Owner",
+      "admin": "Admin",
+      "dentist": "Dentist",
+      "receptionist": "Receptionist",
+      "member": "Member"
+    },
+    "labels": {
+      "entries": "staff members",
+      "previous": "Previous",
+      "next": "Next",
+      "emptyMessage": "No staff members found.",
+      "emptyDescription": "Invite team members to get started."
+    },
+    "defaults": {
+      "name": "Unnamed Member"
+    },
+    "editStaffDialog": {
+      "title": "Edit Staff Member",
+      "roleLabel": "Role",
+      "rolePlaceholder": "Select role",
+      "saveButton": "Save Changes",
+      "removeButton": "Remove",
+      "removeConfirmTitle": "Remove Staff Member",
+      "removeConfirmDescription": "Are you sure you want to remove {{name}} from your clinic?",
+      "removeWarning": "This action will remove the staff member from your clinic. They will lose access to all clinic data.",
+      "updateSuccess": "Staff member updated successfully",
+      "removeSuccess": "Staff member removed successfully",
+      "ownerOnly": "Only the clinic owner can edit staff members",
+      "cannotEditRole": "You cannot change this member's role",
+      "cannotEditOwnRole": "You cannot change your own role",
+      "roles": {
+        "owner": "Owner",
+        "admin": "Admin",
+        "dentist": "Dentist",
+        "receptionist": "Receptionist",
+        "member": "Member"
+      },
+      "validation": {
+        "roleRequired": "Please select a role"
+      }
     }
   },
   "patients": {
@@ -585,9 +638,6 @@
         "nameMax": "Patient name must be at most 100 characters",
         "phoneInvalid": "Invalid phone number"
       }
-    },
-    "bulkDelete": {
-      "itemName": "patients"
     }
   },
   "toast": {
@@ -637,7 +687,8 @@
       "deleteFailed": "Failed to delete. Please try again.",
       "loadFailed": "Failed to load data. Please refresh.",
       "unauthorized": "You don't have permission to do this.",
-      "noDoctorsWarning": "You must create a doctor first"
+      "noDoctorsWarning": "You must create a doctor first",
+      "noBranchesWarning": "You need to create a branch first"
     }
   },
   "errors": {
@@ -727,9 +778,6 @@
         "nameMin": "Branch name must be at least 2 characters",
         "nameMax": "Branch name must be at most 100 characters"
       }
-    },
-    "bulkDelete": {
-      "itemName": "branches"
     }
   },
   "phoneInput": {
@@ -887,8 +935,13 @@
       "patientLabel": "Patient",
       "patientPlaceholder": "Select a patient",
       "loadingPatient": "Loading patient...",
-      "dentistLabel": "Dentist",
-      "dentistPlaceholder": "Select a dentist",
+      "dentistLabel": "Doctor",
+      "dentistPlaceholder": "Select a doctor",
+      "branchLabel": "Branch",
+      "branchPlaceholder": "Select a branch",
+      "treatmentPlanLabel": "Treatment Plan",
+      "treatmentPlanPlaceholder": "Select a treatment plan (optional)",
+      "noTreatmentPlans": "No treatment plans for this patient",
       "clinicLabel": "Clinic",
       "titleLabel": "Title",
       "titlePlaceholder": "Appointment title (optional)",
@@ -903,12 +956,13 @@
       "saveButton": "Save",
       "validation": {
         "patientRequired": "Patient is required",
-        "dentistRequired": "Dentist is required",
+        "dentistRequired": "Doctor is required",
+        "branchRequired": "Branch is required",
         "dateRequired": "Date is required",
         "startTimeRequired": "Start time is required",
         "endTimeRequired": "End time is required",
         "endAfterStart": "End time must be after start time",
-        "missingDentist": "Assign a dentist before creating an appointment"
+        "missingDentist": "Assign a doctor before creating an appointment"
       }
     },
     "addTreatmentPlanDialog": {
@@ -918,11 +972,6 @@
         "dentistRequired": "Assign a dentist before creating a treatment plan",
         "branchRequired": "Branch is required",
         "visitsRequired": "At least one visit is required"
-      }
-    },
-    "treatmentPlans": {
-      "bulkDelete": {
-        "itemName": "treatment plans"
       }
     },
     "patientInformation": {
@@ -986,6 +1035,8 @@
     },
     "appointmentHistory": {
       "entriesLabel": "Displayed appointments",
+      "noTreatmentPlans": "No treatment plans for this patient",
+      "noTreatmentPlansDescription": "Create a treatment plan to see doctors' schedules.",
       "unknownPatient": "Patient",
       "unknownDentist": "Dentist"
     },
@@ -1013,6 +1064,8 @@
       "visitDateTimePlaceholder": "Select date and time",
       "visitPrice": "Visit Price",
       "visitPricePlaceholder": "Enter visit price",
+      "visitDoctor": "Doctor",
+      "visitDoctorPlaceholder": "Select a doctor",
       "scheduledVisit": "#{{number}} Scheduled Visit",
       "visitWithTitle": "#{{number}} {{title}}",
       "setMultipleVisits": "Set Multiple Visits",
@@ -1075,6 +1128,8 @@
       "addComment": "Add comment (optional)",
       "commentPlaceholder": "Notes about this tooth...",
       "save": "Save",
+      "done": "Done",
+      "tapToEdit": "Tap a tooth to set its status",
       "status": {
         "healthy": "Healthy",
         "warning": "Needs Work",
@@ -1745,9 +1800,6 @@
       "confirmButton": "Delete",
       "success": "Invoice deleted successfully."
     },
-    "bulkDelete": {
-      "itemName": "invoices"
-    },
     "paymentDialog": {
       "billId": "Bill ID",
       "invoiceNumber": "Invoice #",
@@ -1854,13 +1906,6 @@
         "title": "New Appointment Assigned",
         "description": "{{assignedBy}} assigned you an appointment with {{patientName}}"
       }
-    }
-  },
-  "dataTable": {
-    "bulkActions": {
-      "selected": "{{count}} selected",
-      "delete": "Delete",
-      "clear": "Clear"
     }
   },
   "healthCheck": {
@@ -2197,5 +2242,8 @@
         "noPermission": "You don't have permission to delete this attachment."
       }
     }
+  },
+  "toasts": {
+    "invitationAccepted": "Invitation accepted successfully"
   }
 }

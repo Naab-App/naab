@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { authKeys } from '@/api/auth';
 import { authClient } from '@/lib/auth-client';
@@ -18,6 +18,7 @@ import {
   clearPendingEmailVerification,
   setPendingEmailVerification
 } from '@/utils/common/pending-email-verification';
+import { useInvitationData } from './use-invitation-data';
 
 export type SignUpHook = ReturnType<typeof useSignUp>;
 
@@ -27,6 +28,10 @@ export function useSignUp() {
   const queryClient = useQueryClient();
   const { invitationId } = useSearch({ from: '/_auth/sign-up' });
   const [isLoading, setIsLoading] = useState(false);
+  const {
+    invitation,
+    isLoading: isInvitationLoading
+  } = useInvitationData(invitationId);
 
   const formSchema = useMemo(() => createSignUpFormSchema(t), [t]);
 
@@ -36,6 +41,12 @@ export function useSignUp() {
     mode: 'onSubmit',
     reValidateMode: 'onChange'
   });
+
+  useEffect(() => {
+    if (invitation?.email) {
+      form.setValue('email', invitation.email);
+    }
+  }, [invitation?.email, form]);
 
   const onSubmit = form.handleSubmit(async (values) => {
     setIsLoading(true);
@@ -125,6 +136,8 @@ export function useSignUp() {
     onSubmit,
     onGoogleLogin,
     isLoading,
-    invitationId
+    invitationId,
+    invitation,
+    isInvitationLoading
   };
 }

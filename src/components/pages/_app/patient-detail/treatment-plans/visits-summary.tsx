@@ -10,6 +10,7 @@ interface VisitsSummaryProps {
   visits: Visit[];
   onEdit: () => void;
   onRemove: () => void;
+  hasError?: boolean;
 }
 
 export function VisitsSummary(props: VisitsSummaryProps) {
@@ -23,7 +24,12 @@ export function VisitsSummary(props: VisitsSummaryProps) {
   const ArrowIcon = isRTL ? ArrowLeftIcon : ArrowRightIcon;
 
   return (
-    <div className="border-s-2 border-primary ps-3 py-2 flex items-center justify-between">
+    <div
+      className={cn(
+        'border-s-2 ps-3 py-2 flex items-center justify-between',
+        props.hasError ? 'border-error' : 'border-primary'
+      )}
+    >
       <div className="flex flex-col gap-0.5">
         <span className="text-sm font-medium text-text-primary">
           {t('patientDetail.treatmentPlanDialog.visits', { count: props.visits.length })}
@@ -52,7 +58,7 @@ export function VisitsSummary(props: VisitsSummaryProps) {
             variant="link"
             size="xs"
             onClick={props.onEdit}
-            className="text-primary"
+            className={cn('text-primary', props.hasError && 'text-error')}
           >
             {t('patientDetail.treatmentPlanDialog.edit')}
           </Button>

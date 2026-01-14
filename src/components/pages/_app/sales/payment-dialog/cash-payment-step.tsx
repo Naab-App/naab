@@ -4,17 +4,14 @@ import { useTranslation } from 'react-i18next';
 import { StepsDialogStep } from '@/components/common/steps-dialog';
 import { VirtualNumberInput } from '@/components/common/virtual-number-input';
 import {
-  useCashPaymentStep,
-  type UsePaymentDialogHook
+  type UsePaymentDialogHook,
+  useCashPaymentStep
 } from '@/hooks/pages/_app/sales';
+import { formatCurrency } from '@/utils/common';
 
 interface CashPaymentStepProps {
   paymentDialog: UsePaymentDialogHook;
   title: string;
-}
-
-function formatCurrency(amount: number): string {
-  return '₪' + amount.toLocaleString('en-US', { minimumFractionDigits: 2 });
 }
 
 export function CashPaymentStep(props: CashPaymentStepProps) {
