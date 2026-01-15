@@ -18,7 +18,7 @@ export function TodayAppointmentsSection() {
   const todayAppointments = useTodayAppointmentsSection();
 
   return (
-    <Card className="p-4 md:p-5 gap-y-3 md:gap-y-4 flex-1 md:flex-auto">
+    <Card className="p-4 md:p-5 gap-y-3 max-h-95 md:gap-y-4 flex-1 md:flex-auto">
       <CardHeader>
         <CardTitle className="flex flex-col gap-y-0.5">
           <p className="text-text-primary text-sm md:text-base font-semibold">
@@ -29,7 +29,7 @@ export function TodayAppointmentsSection() {
           </p>
         </CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col gap-y-2 max-h-48 md:max-h-64 overflow-y-auto hide-scrollbar">
+      <CardContent className="flex flex-col gap-y-2 h-full overflow-y-auto hide-scrollbar">
         {todayAppointments.isLoading ? (
           <>
             <Skeleton className="h-16 rounded-xl" />

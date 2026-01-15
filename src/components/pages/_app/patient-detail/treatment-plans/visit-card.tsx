@@ -63,6 +63,7 @@ interface VisitCardProps {
   isNew?: boolean;
   dentists: DentistOption[];
   defaultDentistId: string;
+  isDentistRole?: boolean;
 }
 
 const DURATION_TO_MINUTES_MAP: Record<string, number> = {
@@ -93,22 +94,30 @@ export function VisitCard(props: VisitCardProps) {
   const duration = props.form.watch(`visits.${props.index}.duration`);
   const charCount = description.length;
   const teethData = (props.form.watch(`visits.${props.index}.teethData`) ??
-    {}) as unknown as Record<number, { status?: string; comment?: string }>;
-  const markedTeethCount = Object.values(teethData).filter(
-    (tooth) =>
-      tooth.status !== 'healthy' ||
-      (tooth.comment && tooth.comment.trim().length > 0)
-  ).length;
+    {}) as unknown as Record<
+    string,
+    { toothNumber: number; status?: string; comment?: string }
+  >;
+  const selectedTooth = useMemo(() => {
+    const entries = Object.values(teethData);
+    if (entries.length === 0) return null;
+    return {
+      number: entries[0].toothNumber,
+      status: entries[0].status,
+      comment: entries[0].comment
+    };
+  }, [teethData]);
 
   const durationInMinutes = duration
     ? DURATION_TO_MINUTES_MAP[duration]
     : undefined;
 
-  const handleDateTimeChange = (
-    date: Date | null,
-    onChange: (value: Date | undefined) => void
-  ) => {
-    onChange(date ?? undefined);
+  const handleDateTimeChange = (date: Date | null) => {
+    props.form.setValue(
+      `visits.${props.index}.scheduledDateTime`,
+      date ?? undefined,
+      { shouldDirty: true }
+    );
   };
 
   const handleDurationChange = (minutes: number) => {
@@ -363,9 +372,7 @@ export function VisitCard(props: VisitCardProps) {
                     open={isDateTimePickerOpen}
                     onOpenChange={setIsDateTimePickerOpen}
                     value={field.value}
-                    onChange={(date) =>
-                      handleDateTimeChange(date, field.onChange)
-                    }
+                    onChange={handleDateTimeChange}
                     duration={durationInMinutes}
                     onDurationChange={handleDurationChange}
                     triggerRef={dateTimePickerTriggerRef}
@@ -373,7 +380,7 @@ export function VisitCard(props: VisitCardProps) {
                 </FormItem>
               )}
             />
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-1">
               <DialogStackNext asChild>
                 <Button
                   type="button"
@@ -384,14 +391,34 @@ export function VisitCard(props: VisitCardProps) {
                 >
                   <ToothIcon size={18} weight="regular" />
                   <span>
-                    {markedTeethCount > 0
-                      ? t('patientDetail.treatmentPlanDialog.teethMarked', {
-                          count: markedTeethCount
+                    {selectedTooth !== null
+                      ? t('patientDetail.treatmentPlanDialog.toothSelected', {
+                          number: selectedTooth.number
                         })
                       : t('patientDetail.treatmentPlanDialog.noTeethMarked')}
                   </span>
+                  {selectedTooth?.status && selectedTooth.status !== 'healthy' && (
+                    <span
+                      className={cn(
+                        'text-xs px-1.5 py-0.5 rounded',
+                        selectedTooth.status === 'warning' &&
+                          'bg-warning/10 text-warning',
+                        selectedTooth.status === 'danger' &&
+                          'bg-error/10 text-error'
+                      )}
+                    >
+                      {t(
+                        `patientDetail.teethSchema.status.${selectedTooth.status}`
+                      )}
+                    </span>
+                  )}
                 </Button>
               </DialogStackNext>
+              {selectedTooth?.comment && (
+                <p className="text-xs text-text-tertiary truncate ps-1">
+                  {selectedTooth.comment}
+                </p>
+              )}
             </div>
             <FormField
               name={`visits.${props.index}.price`}
@@ -426,45 +453,47 @@ export function VisitCard(props: VisitCardProps) {
                 </FormItem>
               )}
             />
-            <FormField
-              name={`visits.${props.index}.dentistId`}
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>
-                    {t('patientDetail.treatmentPlanDialog.visitDoctor')}
-                  </FormLabel>
-                  <FormControl>
-                    <Select
-                      value={field.value || props.defaultDentistId}
-                      onValueChange={field.onChange}
-                    >
-                      <SelectTrigger className="w-full">
-                        <div className="flex items-center gap-2">
-                          <UserIcon
-                            size={18}
-                            weight="regular"
-                            className="text-text-tertiary"
-                          />
-                          <SelectValue
-                            placeholder={t(
-                              'patientDetail.treatmentPlanDialog.visitDoctorPlaceholder'
-                            )}
-                          />
-                        </div>
-                      </SelectTrigger>
-                      <SelectContent>
-                        {props.dentists.map((dentist) => (
-                          <SelectItem key={dentist.id} value={dentist.id}>
-                            {dentist.user?.name ?? t('common.unknownDoctor')}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            {!props.isDentistRole && (
+              <FormField
+                name={`visits.${props.index}.dentistId`}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>
+                      {t('patientDetail.treatmentPlanDialog.visitDoctor')}
+                    </FormLabel>
+                    <FormControl>
+                      <Select
+                        value={field.value || props.defaultDentistId}
+                        onValueChange={field.onChange}
+                      >
+                        <SelectTrigger className="w-full">
+                          <div className="flex items-center gap-2">
+                            <UserIcon
+                              size={18}
+                              weight="regular"
+                              className="text-text-tertiary"
+                            />
+                            <SelectValue
+                              placeholder={t(
+                                'patientDetail.treatmentPlanDialog.visitDoctorPlaceholder'
+                              )}
+                            />
+                          </div>
+                        </SelectTrigger>
+                        <SelectContent>
+                          {props.dentists.map((dentist) => (
+                            <SelectItem key={dentist.id} value={dentist.id}>
+                              {dentist.user?.name ?? t('common.unknownDoctor')}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
           </div>
         </div>
       </div>

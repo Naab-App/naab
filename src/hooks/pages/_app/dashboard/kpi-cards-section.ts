@@ -9,7 +9,7 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import type { KpiCardProps } from '@/components/pages/_app/dashboard/kpi-cards-section/kpi-card/kpi-card';
-import { formatCurrencyFromMinorUnits } from '@/utils/common';
+import { formatCurrency } from '@/utils/common';
 
 function formatPercent(percent: number): string {
   const sign = percent >= 0 ? '+' : '';
@@ -69,7 +69,7 @@ export function useKpiCardsSection() {
       {
         titleKey: 'dashboard.kpiCards.outstandingInvoices.title',
         descriptionKey: 'dashboard.kpiCards.outstandingInvoices.description',
-        value: formatCurrencyFromMinorUnits(stats.outstandingInvoices.total),
+        value: formatCurrency(stats.outstandingInvoices.total),
         icon: CurrencyCircleDollarIcon,
         change: {
           value: stats.outstandingInvoices.count.toString(),

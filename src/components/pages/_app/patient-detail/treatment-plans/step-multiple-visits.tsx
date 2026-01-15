@@ -21,6 +21,7 @@ interface StepMultipleVisitsProps {
   onOpenTeethDialog: (visitIndex: number) => void;
   dentists: UseAddTreatmentPlanDialogHook['dentists'];
   defaultDentistId: string;
+  isDentistRole?: boolean;
 }
 
 export function StepMultipleVisits(props: StepMultipleVisitsProps) {
@@ -194,6 +195,7 @@ export function StepMultipleVisits(props: StepMultipleVisitsProps) {
               isNew={visit.id === highlightedVisitId}
               dentists={props.dentists}
               defaultDentistId={props.defaultDentistId}
+              isDentistRole={props.isDentistRole}
             />
           </div>
         ))}

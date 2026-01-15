@@ -45,9 +45,6 @@ export function PaymentHistoryRow(
   return (
     <Fragment>
       <TableRow className="border-b border-border-default/40 bg-background-surface/20">
-        <TableCell className="w-[220px] ps-4">
-          <div className="w-5" />
-        </TableCell>
         <TableCell className="text-xs py-2.5 text-text-secondary uppercase tracking-wider font-medium">
           {t('sales.table.paymentHistory.receipt' as never)}
         </TableCell>
@@ -69,9 +66,6 @@ export function PaymentHistoryRow(
       </TableRow>
       {props.payments.length === 0 && (
         <TableRow className="border-b border-border-default/40 bg-background-surface/10">
-          <TableCell className="w-[220px] ps-4">
-            <div className="w-5" />
-          </TableCell>
           <TableCell
             colSpan={Math.max(1, props.colSpan - 1)}
             className="text-[15px] py-3 text-text-secondary"
@@ -88,9 +82,6 @@ export function PaymentHistoryRow(
             key={payment.id}
             className="border-b border-border-default/40 bg-background-surface/10 hover:bg-background-surface/20"
           >
-            <TableCell className="w-[220px] ps-4">
-              <div className="w-5" />
-            </TableCell>
             <TableCell className="text-[15px] py-3 text-text-secondary font-mono text-sm">
               {payment.receiptNumber}
             </TableCell>
@@ -124,6 +115,9 @@ export function PaymentHistoryRow(
               </TableCell>
             )}
             <TableCell className="text-[15px] py-3" colSpan={fillerColSpan} />
+            <TableCell className="w-[220px] ps-4">
+              <div className="w-5" />
+            </TableCell>
           </TableRow>
         );
       })}

@@ -54,20 +54,7 @@ function TabsList({
   );
 }
 
-function TabsTab({ className, onMouseDown, ...props }: TabsPrimitive.Tab.Props) {
-  type TabsTabMouseDownEvent = Parameters<
-    NonNullable<TabsPrimitive.Tab.Props['onMouseDown']>
-  >[0];
-
-  const handleMouseDown = (event: TabsTabMouseDownEvent) => {
-    // Only trigger on primary mouse button (left click)
-    if (event.button === 0) {
-      // Activate tab on mouse down for faster perceived response
-      event.currentTarget.click();
-    }
-    onMouseDown?.(event);
-  };
-
+function TabsTab({ className, ...props }: TabsPrimitive.Tab.Props) {
   return (
     <TabsPrimitive.Tab
       className={cn(
@@ -78,7 +65,6 @@ function TabsTab({ className, onMouseDown, ...props }: TabsPrimitive.Tab.Props) 
         className
       )}
       data-slot="tabs-trigger"
-      onMouseDown={handleMouseDown}
       {...props}
     />
   );

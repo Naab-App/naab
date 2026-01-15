@@ -41,8 +41,6 @@ import type {
   UpdateTreatmentPlanResponse
 } from './types';
 
-const STALE_TIME = 1000 * 60 * 5;
-
 interface MutationCallbacks<TData, TVariables, TContext> {
   onMutate?: (
     variables: TVariables
@@ -197,7 +195,6 @@ export const treatmentPlans = {
     return useQuery({
       queryKey: treatmentPlansKeys.list(params),
       queryFn: () => getTreatmentPlansFn(params),
-      staleTime: STALE_TIME,
       ...options
     });
   },
@@ -212,7 +209,6 @@ export const treatmentPlans = {
       queryKey: treatmentPlansKeys.detail(treatmentPlanId),
       queryFn: () => getTreatmentPlanFn(treatmentPlanId),
       enabled: !!treatmentPlanId,
-      staleTime: STALE_TIME,
       ...options
     });
   },

@@ -2,14 +2,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { authKeys } from '../auth';
 import {
+  type ClinicOptimisticContext,
   onErrorClinic,
   onMutateClinicAction,
   onMutateInvitationAction,
   onMutateMemberAction,
   onSettledClinic,
   onSettledInvitation,
-  onSettledMember,
-  type ClinicOptimisticContext
+  onSettledMember
 } from './cache-utils';
 import { clinicsKeys } from './keys';
 import {
@@ -21,8 +21,8 @@ import {
   getActiveClinicFn,
   getActiveClinicMemberFn,
   getActiveClinicMemberRoleFn,
-  getClinicsFn,
   getClinicInvitationFn,
+  getClinicsFn,
   hasClinicPermissionFn,
   inviteClinicMemberFn,
   leaveClinicFn,
@@ -46,9 +46,9 @@ import {
   type CreateClinicRequest,
   type CreateClinicResponse,
   type DeleteClinicResponse,
-  type GetActiveClinicResponse,
   type GetActiveClinicMemberResponse,
   type GetActiveClinicMemberRoleResponse,
+  type GetActiveClinicResponse,
   type GetClinicInvitationResponse,
   type HasClinicPermissionRequest,
   type HasClinicPermissionResponse,
@@ -65,19 +65,32 @@ import {
   type RemoveClinicMemberResponse,
   type SwitchClinicRequest,
   type SwitchClinicResponse,
-  type UpdateClinicRequest,
-  type UpdateClinicResponse,
   type UpdateClinicMemberRoleRequest,
-  type UpdateClinicMemberRoleResponse
+  type UpdateClinicMemberRoleResponse,
+  type UpdateClinicRequest,
+  type UpdateClinicResponse
 } from './types';
 
-const STALE_TIME = 1000 * 60 * 5;
-
 interface MutationCallbacks<TData, TVariables, TContext> {
-  onMutate?: (variables: TVariables) => Promise<TContext | undefined> | TContext | undefined;
-  onSuccess?: (data: TData, variables: TVariables, context: TContext | undefined) => void;
-  onError?: (error: Error, variables: TVariables, context: TContext | undefined) => void;
-  onSettled?: (data: TData | undefined, error: Error | null, variables: TVariables, context: TContext | undefined) => void;
+  onMutate?: (
+    variables: TVariables
+  ) => Promise<TContext | undefined> | TContext | undefined;
+  onSuccess?: (
+    data: TData,
+    variables: TVariables,
+    context: TContext | undefined
+  ) => void;
+  onError?: (
+    error: Error,
+    variables: TVariables,
+    context: TContext | undefined
+  ) => void;
+  onSettled?: (
+    data: TData | undefined,
+    error: Error | null,
+    variables: TVariables,
+    context: TContext | undefined
+  ) => void;
 }
 
 export const clinics = {
@@ -87,12 +100,15 @@ export const clinics = {
     return useQuery({
       queryKey: clinicsKeys.list(),
       queryFn: () => getClinicsFn(),
-      staleTime: STALE_TIME,
       ...options
     });
   },
   useCreateClinic: (
-    options?: MutationCallbacks<CreateClinicResponse, CreateClinicRequest, ClinicOptimisticContext>
+    options?: MutationCallbacks<
+      CreateClinicResponse,
+      CreateClinicRequest,
+      ClinicOptimisticContext
+    >
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
@@ -117,7 +133,11 @@ export const clinics = {
     });
   },
   useUpdateClinic: (
-    options?: MutationCallbacks<UpdateClinicResponse, UpdateClinicRequest, ClinicOptimisticContext>
+    options?: MutationCallbacks<
+      UpdateClinicResponse,
+      UpdateClinicRequest,
+      ClinicOptimisticContext
+    >
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
@@ -142,7 +162,11 @@ export const clinics = {
     });
   },
   useDeleteClinic: (
-    options?: MutationCallbacks<DeleteClinicResponse, string, ClinicOptimisticContext>
+    options?: MutationCallbacks<
+      DeleteClinicResponse,
+      string,
+      ClinicOptimisticContext
+    >
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
@@ -167,7 +191,11 @@ export const clinics = {
     });
   },
   useSwitchClinic: (
-    options?: MutationCallbacks<SwitchClinicResponse, SwitchClinicRequest, ClinicOptimisticContext>
+    options?: MutationCallbacks<
+      SwitchClinicResponse,
+      SwitchClinicRequest,
+      ClinicOptimisticContext
+    >
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
@@ -191,16 +219,21 @@ export const clinics = {
       }
     });
   },
-  useGetActiveClinic: (options?: ClinicsQueryOptions<GetActiveClinicResponse>) => {
+  useGetActiveClinic: (
+    options?: ClinicsQueryOptions<GetActiveClinicResponse>
+  ) => {
     return useQuery({
       queryKey: clinicsKeys.active,
       queryFn: getActiveClinicFn,
-      staleTime: STALE_TIME,
       ...options
     });
   },
   useInviteClinicMember: (
-    options?: MutationCallbacks<InviteClinicMemberResponse, InviteClinicMemberRequest, void>
+    options?: MutationCallbacks<
+      InviteClinicMemberResponse,
+      InviteClinicMemberRequest,
+      void
+    >
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
@@ -223,7 +256,11 @@ export const clinics = {
     });
   },
   useCancelClinicInvitation: (
-    options?: MutationCallbacks<CancelClinicInvitationResponse, CancelClinicInvitationRequest, void>
+    options?: MutationCallbacks<
+      CancelClinicInvitationResponse,
+      CancelClinicInvitationRequest,
+      void
+    >
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
@@ -246,7 +283,11 @@ export const clinics = {
     });
   },
   useAcceptClinicInvitation: (
-    options?: MutationCallbacks<AcceptClinicInvitationResponse, AcceptClinicInvitationRequest, ClinicOptimisticContext>
+    options?: MutationCallbacks<
+      AcceptClinicInvitationResponse,
+      AcceptClinicInvitationRequest,
+      ClinicOptimisticContext
+    >
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
@@ -267,8 +308,12 @@ export const clinics = {
         onSettledClinic(queryClient);
         queryClient.invalidateQueries({ queryKey: clinicsKeys.all });
         queryClient.invalidateQueries({ queryKey: clinicsKeys.active });
-        queryClient.invalidateQueries({ queryKey: clinicsKeys.invitationsList() });
-        queryClient.invalidateQueries({ queryKey: clinicsKeys.userInvitations });
+        queryClient.invalidateQueries({
+          queryKey: clinicsKeys.invitationsList()
+        });
+        queryClient.invalidateQueries({
+          queryKey: clinicsKeys.userInvitations
+        });
         queryClient.invalidateQueries({ queryKey: authKeys.getSession });
         options?.onSettled?.(data, error, variables, context);
       },
@@ -278,7 +323,11 @@ export const clinics = {
     });
   },
   useRejectClinicInvitation: (
-    options?: MutationCallbacks<RejectClinicInvitationResponse, RejectClinicInvitationRequest, void>
+    options?: MutationCallbacks<
+      RejectClinicInvitationResponse,
+      RejectClinicInvitationRequest,
+      void
+    >
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
@@ -300,11 +349,12 @@ export const clinics = {
       }
     });
   },
-  useListClinicInvitations: (options?: ClinicsQueryOptions<ListClinicInvitationsResponse>) => {
+  useListClinicInvitations: (
+    options?: ClinicsQueryOptions<ListClinicInvitationsResponse>
+  ) => {
     return useQuery({
       queryKey: clinicsKeys.invitationsList(),
       queryFn: listClinicInvitationsFn,
-      staleTime: STALE_TIME,
       ...options
     });
   },
@@ -316,44 +366,51 @@ export const clinics = {
       queryKey: clinicsKeys.invitationDetail(invitationId),
       queryFn: () => getClinicInvitationFn({ id: invitationId }),
       enabled: !!invitationId,
-      staleTime: STALE_TIME,
       ...options
     });
   },
-  useListUserInvitations: (options?: ClinicsQueryOptions<ListUserInvitationsResponse>) => {
+  useListUserInvitations: (
+    options?: ClinicsQueryOptions<ListUserInvitationsResponse>
+  ) => {
     return useQuery({
       queryKey: clinicsKeys.userInvitations,
       queryFn: listUserInvitationsFn,
-      staleTime: STALE_TIME,
       ...options
     });
   },
-  useGetActiveClinicMember: (options?: ClinicsQueryOptions<GetActiveClinicMemberResponse>) => {
+  useGetActiveClinicMember: (
+    options?: ClinicsQueryOptions<GetActiveClinicMemberResponse>
+  ) => {
     return useQuery({
       queryKey: clinicsKeys.activeMember,
       queryFn: getActiveClinicMemberFn,
-      staleTime: STALE_TIME,
       ...options
     });
   },
-  useGetActiveClinicMemberRole: (options?: ClinicsQueryOptions<GetActiveClinicMemberRoleResponse>) => {
+  useGetActiveClinicMemberRole: (
+    options?: ClinicsQueryOptions<GetActiveClinicMemberRoleResponse>
+  ) => {
     return useQuery({
       queryKey: clinicsKeys.activeMemberRole,
       queryFn: getActiveClinicMemberRoleFn,
-      staleTime: STALE_TIME,
       ...options
     });
   },
-  useListClinicMembers: (options?: ClinicsQueryOptions<ListClinicMembersResponse>) => {
+  useListClinicMembers: (
+    options?: ClinicsQueryOptions<ListClinicMembersResponse>
+  ) => {
     return useQuery({
       queryKey: clinicsKeys.membersList(),
       queryFn: listClinicMembersFn,
-      staleTime: STALE_TIME,
       ...options
     });
   },
   useRemoveClinicMember: (
-    options?: MutationCallbacks<RemoveClinicMemberResponse, RemoveClinicMemberRequest, void>
+    options?: MutationCallbacks<
+      RemoveClinicMemberResponse,
+      RemoveClinicMemberRequest,
+      void
+    >
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
@@ -378,7 +435,11 @@ export const clinics = {
     });
   },
   useUpdateClinicMemberRole: (
-    options?: MutationCallbacks<UpdateClinicMemberRoleResponse, UpdateClinicMemberRoleRequest, void>
+    options?: MutationCallbacks<
+      UpdateClinicMemberRoleResponse,
+      UpdateClinicMemberRoleRequest,
+      void
+    >
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
@@ -392,7 +453,9 @@ export const clinics = {
         onSettledMember(queryClient);
         queryClient.invalidateQueries({ queryKey: clinicsKeys.membersList() });
         queryClient.invalidateQueries({ queryKey: clinicsKeys.activeMember });
-        queryClient.invalidateQueries({ queryKey: clinicsKeys.activeMemberRole });
+        queryClient.invalidateQueries({
+          queryKey: clinicsKeys.activeMemberRole
+        });
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
@@ -404,7 +467,11 @@ export const clinics = {
     });
   },
   useLeaveClinic: (
-    options?: MutationCallbacks<LeaveClinicResponse, LeaveClinicRequest, ClinicOptimisticContext>
+    options?: MutationCallbacks<
+      LeaveClinicResponse,
+      LeaveClinicRequest,
+      ClinicOptimisticContext
+    >
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
@@ -437,7 +504,11 @@ export const clinics = {
     });
   },
   useCheckClinicSlug: (
-    options?: MutationCallbacks<CheckClinicSlugResponse, CheckClinicSlugRequest, void>
+    options?: MutationCallbacks<
+      CheckClinicSlugResponse,
+      CheckClinicSlugRequest,
+      void
+    >
   ) => {
     return useMutation({
       mutationKey: clinicsKeys.checkSlug,
@@ -448,7 +519,11 @@ export const clinics = {
     });
   },
   useHasClinicPermission: (
-    options?: MutationCallbacks<HasClinicPermissionResponse, HasClinicPermissionRequest | undefined, void>
+    options?: MutationCallbacks<
+      HasClinicPermissionResponse,
+      HasClinicPermissionRequest | undefined,
+      void
+    >
   ) => {
     return useMutation({
       mutationKey: clinicsKeys.hasPermission,

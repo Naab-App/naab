@@ -1,31 +1,39 @@
+import { useState } from 'react';
+
 import {
   DownloadSimpleIcon,
-  FileIcon,
   FilePdfIcon,
   FileTextIcon,
   FirstAidKitIcon,
   ImageIcon,
-  PlusIcon,
-  TrashIcon
+  FileIcon,
+  TrashIcon,
+  XIcon
 } from '@phosphor-icons/react';
 import type { Locale } from 'date-fns';
 import { format, parseISO } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
 
-import { UploadAttachmentsDialog } from './upload-attachments-dialog';
+import { UploadIllustration } from '@/components/kokonutui/file-upload';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogClose } from '@/components/ui/dialog';
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle
+} from '@/components/ui/empty';
 import type {
   AttachmentType,
   PatientAttachment,
   PatientAttachmentsHook
 } from '@/hooks/pages/_app/patient-detail/patient-attachments';
-import type { UploadAttachmentsDialogHook } from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog';
 import { cn } from '@/utils/common';
 
 interface AttachmentsSectionProps {
   patientAttachments: PatientAttachmentsHook;
-  uploadAttachmentsDialog: UploadAttachmentsDialogHook;
 }
 
 interface AttachmentsSectionComponentProps {
@@ -65,26 +73,123 @@ function getTypeColor(type: AttachmentType): string {
   }
 }
 
+function isImageType(type: AttachmentType): boolean {
+  return type === 'image' || type === 'xray';
+}
+
+function ImagePreviewDialog(dialogProps: {
+  attachment: PatientAttachment | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  patientAttachments: PatientAttachmentsHook;
+}) {
+  if (!dialogProps.attachment) return null;
+  return (
+    <Dialog open={dialogProps.open} onOpenChange={dialogProps.onOpenChange}>
+      <DialogContent
+        showCloseButton={false}
+        className="p-0 border-0 bg-transparent shadow-none md:max-w-[90vw] md:max-h-[90vh] w-auto"
+      >
+        <div className="relative flex flex-col items-center">
+          <div className="absolute top-3 end-3 z-10 flex items-center gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              className="size-9 p-0 rounded-full bg-black/50 hover:bg-black/70 text-white border-0 backdrop-blur-sm"
+              onClick={() =>
+                dialogProps.patientAttachments.handleDownload(
+                  dialogProps.attachment!
+                )
+              }
+            >
+              <DownloadSimpleIcon className="size-5" weight="bold" />
+            </Button>
+            <DialogClose asChild>
+              <Button
+                variant="secondary"
+                size="sm"
+                className="size-9 p-0 rounded-full bg-black/50 hover:bg-black/70 text-white border-0 backdrop-blur-sm"
+              >
+                <XIcon className="size-5" weight="bold" />
+              </Button>
+            </DialogClose>
+          </div>
+          <div className="relative max-w-[90vw] max-h-[85vh] overflow-hidden rounded-2xl">
+            <img
+              src={dialogProps.attachment.url}
+              alt={dialogProps.attachment.name}
+              className="max-w-full max-h-[85vh] object-contain rounded-2xl"
+            />
+          </div>
+          <div className="absolute bottom-0 inset-x-0 bg-linear-to-t from-black/70 to-transparent p-4 pt-12 rounded-b-2xl">
+            <p className="text-white text-sm font-medium truncate">
+              {dialogProps.attachment.name}
+            </p>
+            <p className="text-white/70 text-xs">
+              {dialogProps.patientAttachments.formatFileSize(
+                dialogProps.attachment.size
+              )}
+            </p>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 function AttachmentCard(cardProps: {
   attachment: PatientAttachment;
   patientAttachments: PatientAttachmentsHook;
   locale: Locale;
+  onImageClick: (attachment: PatientAttachment) => void;
 }) {
   const extension = cardProps.patientAttachments.getFileExtension(
     cardProps.attachment.name
   );
   const typeColor = getTypeColor(cardProps.attachment.type);
-
+  const isImage = isImageType(cardProps.attachment.type);
+  const thumbnailUrl =
+    cardProps.attachment.thumbnailUrl ?? cardProps.attachment.url;
+  const handleClick = () => {
+    if (isImage) {
+      cardProps.onImageClick(cardProps.attachment);
+    }
+  };
   return (
-    <div className="flex items-center gap-3 p-3 rounded-lg border border-border-default bg-background-surface/30 hover:bg-background-surface/50 transition-colors group">
-      <div
-        className={cn(
-          'size-10 rounded-lg flex items-center justify-center ring-1',
-          typeColor
-        )}
-      >
-        {getFileIcon(cardProps.attachment.type, extension)}
-      </div>
+    <div
+      className={cn(
+        'flex items-center gap-3 p-3 rounded-lg border border-border-default bg-background-surface/30 hover:bg-background-surface/50 transition-colors group',
+        isImage && 'cursor-pointer'
+      )}
+      onClick={handleClick}
+      role={isImage ? 'button' : undefined}
+      tabIndex={isImage ? 0 : undefined}
+      onKeyDown={(e) => {
+        if (isImage && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+          handleClick();
+        }
+      }}
+    >
+      {isImage ? (
+        <div className="size-12 rounded-lg overflow-hidden shrink-0 bg-background-muted">
+          <img
+            src={thumbnailUrl}
+            alt={cardProps.attachment.name}
+            className="size-full object-cover"
+            loading="lazy"
+          />
+        </div>
+      ) : (
+        <div
+          className={cn(
+            'size-10 rounded-lg flex items-center justify-center ring-1 shrink-0',
+            typeColor
+          )}
+        >
+          {getFileIcon(cardProps.attachment.type, extension)}
+        </div>
+      )}
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium text-text-primary truncate max-w-[200px]">
           {cardProps.attachment.name}
@@ -112,9 +217,10 @@ function AttachmentCard(cardProps: {
           variant="ghost"
           size="sm"
           className="size-8 p-0"
-          onClick={() =>
-            cardProps.patientAttachments.handleDownload(cardProps.attachment)
-          }
+          onClick={(e) => {
+            e.stopPropagation();
+            cardProps.patientAttachments.handleDownload(cardProps.attachment);
+          }}
         >
           <DownloadSimpleIcon className="size-4" />
         </Button>
@@ -122,9 +228,10 @@ function AttachmentCard(cardProps: {
           variant="ghost"
           size="sm"
           className="size-8 p-0 text-error hover:text-error hover:bg-error/10"
-          onClick={() =>
-            cardProps.patientAttachments.handleDelete(cardProps.attachment.id)
-          }
+          onClick={(e) => {
+            e.stopPropagation();
+            cardProps.patientAttachments.handleDelete(cardProps.attachment.id);
+          }}
         >
           <TrashIcon className="size-4" />
         </Button>
@@ -139,29 +246,22 @@ export function AttachmentsSection(
   const props = componentProps.props;
   const { t, i18n } = useTranslation();
   const locale = i18n.language === 'ar' ? ar : enUS;
-
-  const handleUploadClick = () => {
-    props.uploadAttachmentsDialog.handleOpenChange(true);
+  const [selectedImage, setSelectedImage] = useState<PatientAttachment | null>(
+    null
+  );
+  const [imageDialogOpen, setImageDialogOpen] = useState(false);
+  const handleImageClick = (attachment: PatientAttachment) => {
+    setSelectedImage(attachment);
+    setImageDialogOpen(true);
   };
-
+  const handleDialogClose = (open: boolean) => {
+    setImageDialogOpen(open);
+    if (!open) {
+      setTimeout(() => setSelectedImage(null), 200);
+    }
+  };
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <span className="text-sm text-text-secondary">
-          {t('patientDetail.attachments.count' as never, {
-            count: props.patientAttachments.attachments.length
-          })}
-        </span>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={handleUploadClick}
-          disabled={props.patientAttachments.isUploading}
-        >
-          <PlusIcon className="size-4 me-1.5" />
-          {t('patientDetail.attachments.upload' as never)}
-        </Button>
-      </div>
       {props.patientAttachments.attachments.length > 0 ? (
         <div className="grid gap-2">
           {props.patientAttachments.attachments.map((attachment) => (
@@ -170,21 +270,30 @@ export function AttachmentsSection(
               attachment={attachment}
               patientAttachments={props.patientAttachments}
               locale={locale}
+              onImageClick={handleImageClick}
             />
           ))}
         </div>
       ) : (
-        <div className="flex flex-col items-center justify-center py-8 text-center">
-          <div className="size-12 rounded-full bg-background-surface flex items-center justify-center mb-3">
-            <FileIcon className="size-6 text-text-tertiary" />
-          </div>
-          <p className="text-sm text-text-secondary">
-            {t('patientDetail.attachments.empty' as never)}
-          </p>
-        </div>
+        <Empty className="py-8">
+          <EmptyMedia>
+            <UploadIllustration />
+          </EmptyMedia>
+          <EmptyHeader>
+            <EmptyTitle>
+              {t('patientDetail.attachments.emptyTitle' as never)}
+            </EmptyTitle>
+            <EmptyDescription>
+              {t('patientDetail.attachments.dragDropHint' as never)}
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       )}
-      <UploadAttachmentsDialog
-        props={{ uploadAttachmentsDialog: props.uploadAttachmentsDialog }}
+      <ImagePreviewDialog
+        attachment={selectedImage}
+        open={imageDialogOpen}
+        onOpenChange={handleDialogClose}
+        patientAttachments={props.patientAttachments}
       />
     </div>
   );

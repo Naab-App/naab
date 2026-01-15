@@ -73,6 +73,8 @@ export function AddTreatmentPlanDialog({
         onOverlayBack={(activeIndex) => {
           if (activeIndex === 1) {
             handleConfirmVisits();
+          } else if (activeIndex === 2) {
+            teethDialog.saveSelectedTooth();
           }
         }}
         clickable
@@ -144,6 +146,7 @@ export function AddTreatmentPlanDialog({
               onOpenTeethDialog={teethDialog.openForVisit}
               dentists={dialog.dentists}
               defaultDentistId={dialog.defaultDentistId}
+              isDentistRole={dialog.isDentistRole}
             />
           </DialogStackWrapper>
           <DialogStackWrapper
@@ -154,6 +157,7 @@ export function AddTreatmentPlanDialog({
             showBackButton={true}
             backLabel={t('patientDetail.treatmentPlanDialog.backButton')}
             backAsStackPrevious={true}
+            onBack={teethDialog.saveSelectedTooth}
             nextLabel={t('patientDetail.teethSchema.done')}
             nextAsStackPrevious={true}
             onNext={teethDialog.saveSelectedTooth}

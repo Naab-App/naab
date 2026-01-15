@@ -1,7 +1,7 @@
 import * as React from 'react';
-import { useTranslation } from 'react-i18next';
 
 import { useVirtualizer } from '@tanstack/react-virtual';
+import { useTranslation } from 'react-i18next';
 
 import {
   COUNTRIES,
@@ -21,13 +21,16 @@ export function usePhoneInput(options: UsePhoneInputOptions = {}) {
   const [searchQuery, setSearchQuery] = React.useState('');
   const [selectedCountry, setSelectedCountry] = React.useState<Country>(() => {
     if (options.defaultCountryCode) {
-      const country = COUNTRIES.find((c) => c.code === options.defaultCountryCode);
+      const country = COUNTRIES.find(
+        (c) => c.code === options.defaultCountryCode
+      );
       return country ?? getDefaultCountry();
     }
     return getDefaultCountry();
   });
   const [phoneNumber, setPhoneNumber] = React.useState('');
-  const [scrollElement, setScrollElement] = React.useState<HTMLDivElement | null>(null);
+  const [scrollElement, setScrollElement] =
+    React.useState<HTMLDivElement | null>(null);
   const [highlightedIndex, setHighlightedIndex] = React.useState(0);
 
   const searchInputRef = React.useRef<HTMLInputElement>(null);
@@ -110,7 +113,13 @@ export function usePhoneInput(options: UsePhoneInputOptions = {}) {
         }
       }
     },
-    [isOpen, filteredCountries, highlightedIndex, handleCountrySelect, virtualizer]
+    [
+      isOpen,
+      filteredCountries,
+      highlightedIndex,
+      handleCountrySelect,
+      virtualizer
+    ]
   );
 
   const handlePhoneNumberChange = React.useCallback(
@@ -125,13 +134,25 @@ export function usePhoneInput(options: UsePhoneInputOptions = {}) {
     [options.onChange, selectedCountry.dialCode]
   );
 
-  const handleOpenChange = React.useCallback((open: boolean) => {
-    setIsOpen(open);
-    if (!open) {
-      setSearchQuery('');
-      setHighlightedIndex(0);
-    }
-  }, []);
+  const handleOpenChange = React.useCallback(
+    (open: boolean) => {
+      setIsOpen(open);
+      if (open) {
+        const selectedIndex = COUNTRIES.findIndex(
+          (c) => c.code === selectedCountry.code
+        );
+        const index = selectedIndex >= 0 ? selectedIndex : 0;
+        setHighlightedIndex(index);
+        setTimeout(() => {
+          virtualizer.scrollToIndex(index, { align: 'center' });
+        }, 0);
+      } else {
+        setSearchQuery('');
+        setHighlightedIndex(0);
+      }
+    },
+    [selectedCountry.code, virtualizer]
+  );
 
   React.useEffect(() => {
     setHighlightedIndex(0);

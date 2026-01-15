@@ -19,7 +19,11 @@ import {
   useStepsDialog
 } from '@/components/common/steps-dialog';
 import { Button } from '@/components/ui/button';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger
+} from '@/components/ui/popover';
 import { Textarea } from '@/components/ui/textarea';
 import { useAppointmentDetailsDialog } from '@/hooks/common/appointment-details-dialog';
 import type { AppointmentDetails } from '@/stores/appointment-details-dialog';
@@ -157,7 +161,9 @@ export function AppointmentDetailsStep(props: AppointmentDetailsStepProps) {
         <div className="px-6 py-4 border-b border-border-subtle">
           <div className="flex items-center gap-4">
             <div className="size-14 rounded-full bg-primary/20 flex items-center justify-center text-primary font-semibold text-lg">
-              {appointmentDetails.getPatientInitials(props.appointment.patientName)}
+              {appointmentDetails.getPatientInitials(
+                props.appointment.patientName
+              )}
             </div>
             <div className="flex-1">
               <p className="text-xs text-text-secondary mb-0.5">
@@ -224,7 +230,7 @@ export function AppointmentDetailsStep(props: AppointmentDetailsStepProps) {
             </div>
           </div>
         </div>
-        <div className="px-6 py-3 border-b border-border-subtle flex items-center justify-between">
+        {/* <div className="px-6 py-3 border-b border-border-subtle flex items-center justify-between">
           <div className="flex items-center gap-2">
             <ReceiptIcon className="size-4 text-text-secondary" />
             <span className="text-sm text-text-primary">
@@ -259,7 +265,7 @@ export function AppointmentDetailsStep(props: AppointmentDetailsStepProps) {
               ? t('appointmentDetails.openInvoice' as never)
               : t('appointmentDetails.noInvoice' as never)}
           </Button>
-        </div>
+        </div> */}
         {props.showAttachmentsNav ? (
           <AttachmentsNavButton onOpen={props.onOpenAttachments} />
         ) : null}

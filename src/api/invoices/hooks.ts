@@ -32,8 +32,6 @@ import type {
   UpdateInvoiceResponse
 } from './types';
 
-const STALE_TIME = 1000 * 60 * 5;
-
 interface MutationCallbacks<TData, TVariables, TContext> {
   onMutate?: (
     variables: TVariables
@@ -82,7 +80,6 @@ export const invoices = {
     return useQuery({
       queryKey: invoicesKeys.list(params),
       queryFn: () => getInvoicesFn(params),
-      staleTime: STALE_TIME,
       ...options
     });
   },
@@ -95,7 +92,6 @@ export const invoices = {
       queryKey: invoicesKeys.detail(invoiceId),
       queryFn: () => getInvoiceFn(invoiceId),
       enabled: !!invoiceId,
-      staleTime: STALE_TIME,
       ...options
     });
   },

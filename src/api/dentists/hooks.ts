@@ -1,41 +1,54 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
+  type DentistOptimisticContext,
   onErrorDentist,
   onMutateCreateDentist,
   onMutateDeleteDentist,
   onMutateUpdateDentist,
-  onSettledDentist,
-  type DentistOptimisticContext
+  onSettledDentist
 } from './cache-utils';
 import { dentistsKeys } from './keys';
 import {
   createDentistFn,
   deleteDentistFn,
   getDentistFn,
+  getDentistScheduleFn,
   getDentistsFn,
   getDentistsSummaryFn,
-  getDentistScheduleFn,
   updateDentistFn
 } from './requests';
 import type {
   CreateDentistRequest,
   CreateDentistResponse,
+  DentistsQueryOptions,
   GetDentistScheduleQueryParams,
   GetDentistsQueryParams,
   GetDentistsSummaryQueryParams,
-  DentistsQueryOptions,
   UpdateDentistRequest,
   UpdateDentistResponse
 } from './types';
 
-const STALE_TIME = 1000 * 60 * 5;
-
 interface MutationCallbacks<TData, TVariables, TContext> {
-  onMutate?: (variables: TVariables) => Promise<TContext | undefined> | TContext | undefined;
-  onSuccess?: (data: TData, variables: TVariables, context: TContext | undefined) => void;
-  onError?: (error: Error, variables: TVariables, context: TContext | undefined) => void;
-  onSettled?: (data: TData | undefined, error: Error | null, variables: TVariables, context: TContext | undefined) => void;
+  onMutate?: (
+    variables: TVariables
+  ) => Promise<TContext | undefined> | TContext | undefined;
+  onSuccess?: (
+    data: TData,
+    variables: TVariables,
+    context: TContext | undefined
+  ) => void;
+  onError?: (
+    error: Error,
+    variables: TVariables,
+    context: TContext | undefined
+  ) => void;
+  onSettled?: (
+    data: TData | undefined,
+    error: Error | null,
+    variables: TVariables,
+    context: TContext | undefined
+  ) => void;
 }
 
 export const dentists = {
@@ -46,7 +59,6 @@ export const dentists = {
     return useQuery({
       queryKey: dentistsKeys.list(params),
       queryFn: () => getDentistsFn(params),
-      staleTime: STALE_TIME,
       ...options
     });
   },
@@ -60,7 +72,6 @@ export const dentists = {
     return useQuery({
       queryKey: dentistsKeys.summary(params),
       queryFn: () => getDentistsSummaryFn(params),
-      staleTime: STALE_TIME,
       ...options
     });
   },
@@ -73,7 +84,6 @@ export const dentists = {
       queryKey: dentistsKeys.detail(dentistId),
       queryFn: () => getDentistFn(dentistId),
       enabled: !!dentistId,
-      staleTime: STALE_TIME,
       ...options
     });
   },
@@ -89,13 +99,16 @@ export const dentists = {
       queryKey: dentistsKeys.schedule(dentistId, params),
       queryFn: () => getDentistScheduleFn(dentistId, params),
       enabled: !!dentistId,
-      staleTime: STALE_TIME,
       ...options
     });
   },
 
   useCreateDentist: (
-    options?: MutationCallbacks<CreateDentistResponse, CreateDentistRequest, DentistOptimisticContext>
+    options?: MutationCallbacks<
+      CreateDentistResponse,
+      CreateDentistRequest,
+      DentistOptimisticContext
+    >
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
@@ -121,13 +134,18 @@ export const dentists = {
   },
 
   useUpdateDentist: (
-    options?: MutationCallbacks<UpdateDentistResponse, { dentistId: string; body: UpdateDentistRequest }, DentistOptimisticContext>
+    options?: MutationCallbacks<
+      UpdateDentistResponse,
+      { dentistId: string; body: UpdateDentistRequest },
+      DentistOptimisticContext
+    >
   ) => {
     const queryClient = useQueryClient();
     type Variables = { dentistId: string; body: UpdateDentistRequest };
     return useMutation({
       mutationKey: dentistsKeys.update,
-      mutationFn: ({ dentistId, body }: Variables) => updateDentistFn(dentistId, body),
+      mutationFn: ({ dentistId, body }: Variables) =>
+        updateDentistFn(dentistId, body),
       onMutate: async (variables: Variables) => {
         const context = await onMutateUpdateDentist(
           queryClient,

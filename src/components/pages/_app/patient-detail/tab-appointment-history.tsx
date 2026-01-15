@@ -4,6 +4,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
 import { BigCalendar } from '@/components/common/big-calendar';
+import { PERMISSIONS } from '@/constants/core/route-permissions';
+import { usePermissions } from '@/hooks/common';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { useTabAppointmentHistory } from '@/hooks/pages/_app/patient-detail/tab-appointment-history';
 import { useCreateAppointmentDialogStore } from '@/stores/create-appointment-dialog';
@@ -35,6 +37,9 @@ export function TabAppointmentHistory(
   const dentistsQuery = useQuery(dentistsListQueryOptions());
   const hasDoctors =
     dentistsQuery.data?.data && dentistsQuery.data.data.length > 0;
+  const { hasPermission } = usePermissions();
+  const canCreateAppointment = hasPermission(PERMISSIONS.APPOINTMENTS_CREATE);
+  const canEditAppointment = hasPermission(PERMISSIONS.APPOINTMENTS_UPDATE);
 
   const patientPayload = patient
     ? {
@@ -70,23 +75,27 @@ export function TabAppointmentHistory(
             )
           }
         }}
-        onEventPress={(event: CalendarEvent) => {
-          if (!event.patientId || !event.dentistId) return;
-          openCreateAppointmentDialog({
-            editData: {
-              id: String(event.id),
-              patientId: event.patientId,
-              dentistId: event.dentistId,
-              startTime: event.startDate,
-              endTime: event.endDate
-            },
-            ...(patientPayload
-              ? { patientId: patientPayload.id, patient: patientPayload }
-              : {})
-          });
-        }}
+        onEventPress={
+          canEditAppointment
+            ? (event: CalendarEvent) => {
+                if (!event.patientId || !event.dentistId) return;
+                openCreateAppointmentDialog({
+                  editData: {
+                    id: String(event.id),
+                    patientId: event.patientId,
+                    dentistId: event.dentistId,
+                    startTime: event.startDate,
+                    endTime: event.endDate
+                  },
+                  ...(patientPayload
+                    ? { patientId: patientPayload.id, patient: patientPayload }
+                    : {})
+                });
+              }
+            : undefined
+        }
         onTimeSlotPress={
-          hasDoctors
+          hasDoctors && canCreateAppointment
             ? (date, hour, minute) =>
                 openCreateAppointmentDialog({
                   date,
@@ -99,7 +108,7 @@ export function TabAppointmentHistory(
             : undefined
         }
         onTimeSlotWithDoctorPress={
-          hasDoctors
+          hasDoctors && canCreateAppointment
             ? (date, hour, minute, doctorId) =>
                 openCreateAppointmentDialog({
                   date,

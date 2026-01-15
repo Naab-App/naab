@@ -6,10 +6,10 @@ import {
 } from '@tanstack/react-query';
 
 import {
+  type SubscriptionOptimisticContext,
   onErrorSubscription,
   onMutateSubscriptionAction,
-  onSettledSubscription,
-  type SubscriptionOptimisticContext
+  onSettledSubscription
 } from './cache-utils';
 import { subscriptionsKeys } from './keys';
 import {
@@ -33,42 +33,63 @@ import type {
   UpgradeSubscriptionResponse
 } from './types';
 
-const STALE_TIME = 1000 * 60 * 5;
-
 interface MutationCallbacks<TData, TVariables, TContext> {
-  onMutate?: (variables: TVariables) => Promise<TContext | undefined> | TContext | undefined;
-  onSuccess?: (data: TData, variables: TVariables, context: TContext | undefined) => void;
-  onError?: (error: Error, variables: TVariables, context: TContext | undefined) => void;
-  onSettled?: (data: TData | undefined, error: Error | null, variables: TVariables, context: TContext | undefined) => void;
+  onMutate?: (
+    variables: TVariables
+  ) => Promise<TContext | undefined> | TContext | undefined;
+  onSuccess?: (
+    data: TData,
+    variables: TVariables,
+    context: TContext | undefined
+  ) => void;
+  onError?: (
+    error: Error,
+    variables: TVariables,
+    context: TContext | undefined
+  ) => void;
+  onSettled?: (
+    data: TData | undefined,
+    error: Error | null,
+    variables: TVariables,
+    context: TContext | undefined
+  ) => void;
 }
 
 export const subscriptions = {
   useSubscriptionUsage: (
-    options?: Omit<UseQueryOptions<SubscriptionUsageResponse, Error>, 'queryKey' | 'queryFn'>
+    options?: Omit<
+      UseQueryOptions<SubscriptionUsageResponse, Error>,
+      'queryKey' | 'queryFn'
+    >
   ) => {
     return useQuery({
       queryKey: subscriptionsKeys.usage,
       queryFn: getSubscriptionUsageFn,
-      staleTime: 1000 * 60 * 2,
       ...options
     });
   },
 
   useListSubscriptions: (
     referenceId?: string,
-    options?: Omit<UseQueryOptions<ListSubscriptionsResponse, Error>, 'queryKey' | 'queryFn'>
+    options?: Omit<
+      UseQueryOptions<ListSubscriptionsResponse, Error>,
+      'queryKey' | 'queryFn'
+    >
   ) => {
     return useQuery({
       queryKey: [...subscriptionsKeys.list, referenceId],
       queryFn: () => listSubscriptionsFn(referenceId),
-      enabled: !!referenceId && (options?.enabled !== false),
-      staleTime: STALE_TIME,
+      enabled: !!referenceId && options?.enabled !== false,
       ...options
     });
   },
 
   useUpgradeSubscription: (
-    options?: MutationCallbacks<UpgradeSubscriptionResponse, UpgradeSubscriptionRequest, SubscriptionOptimisticContext>
+    options?: MutationCallbacks<
+      UpgradeSubscriptionResponse,
+      UpgradeSubscriptionRequest,
+      SubscriptionOptimisticContext
+    >
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
@@ -94,7 +115,11 @@ export const subscriptions = {
   },
 
   useCancelSubscription: (
-    options?: MutationCallbacks<CancelSubscriptionResponse, CancelSubscriptionRequest, SubscriptionOptimisticContext>
+    options?: MutationCallbacks<
+      CancelSubscriptionResponse,
+      CancelSubscriptionRequest,
+      SubscriptionOptimisticContext
+    >
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
@@ -120,7 +145,11 @@ export const subscriptions = {
   },
 
   useRestoreSubscription: (
-    options?: MutationCallbacks<RestoreSubscriptionResponse, RestoreSubscriptionRequest, SubscriptionOptimisticContext>
+    options?: MutationCallbacks<
+      RestoreSubscriptionResponse,
+      RestoreSubscriptionRequest,
+      SubscriptionOptimisticContext
+    >
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
@@ -146,7 +175,11 @@ export const subscriptions = {
   },
 
   useCreateBillingPortal: (
-    options?: MutationCallbacks<CreateBillingPortalResponse, CreateBillingPortalRequest, void>
+    options?: MutationCallbacks<
+      CreateBillingPortalResponse,
+      CreateBillingPortalRequest,
+      void
+    >
   ) => {
     return useMutation({
       mutationKey: subscriptionsKeys.billingPortal,

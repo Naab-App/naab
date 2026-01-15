@@ -1,13 +1,13 @@
 export const STALE_TIME = {
-  DEFAULT: 1000 * 60 * 5,
-  SHORT: 1000 * 60 * 1,
-  LONG: 1000 * 60 * 15,
-  HEALTH: 1000 * 30,
-  STATIC: 1000 * 60 * 30
+  DEFAULT: Infinity,
+  SHORT: Infinity,
+  LONG: Infinity,
+  HEALTH: Infinity,
+  STATIC: Infinity
 } as const;
 
 export const GC_TIME = {
-  DEFAULT: 1000 * 60 * 30,
-  SHORT: 1000 * 60 * 5,
-  LONG: 1000 * 60 * 60
+  DEFAULT: Infinity,
+  SHORT: Infinity,
+  LONG: Infinity
 } as const;

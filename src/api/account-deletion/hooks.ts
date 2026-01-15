@@ -24,8 +24,6 @@ import type {
   PendingDeletionStatusResponse
 } from './types';
 
-const STALE_TIME = 1000 * 60 * 5;
-
 export const accountDeletion = {
   useGetOwnedClinics: (
     options?: AccountDeletionQueryOptions<OwnedClinicsResponse>
@@ -33,7 +31,6 @@ export const accountDeletion = {
     return useQuery({
       queryKey: accountDeletionKeys.ownedClinics,
       queryFn: getOwnedClinicsFn,
-      staleTime: STALE_TIME,
       ...options
     });
   },
@@ -44,7 +41,6 @@ export const accountDeletion = {
     return useQuery({
       queryKey: accountDeletionKeys.status,
       queryFn: getPendingDeletionStatusFn,
-      staleTime: STALE_TIME,
       ...options
     });
   },

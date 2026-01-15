@@ -1,6 +1,6 @@
 {
   "common": {
-    "appName": "مدير العيادة",
+    "appName": "ناب",
     "loading": "جارٍ التحميل...",
     "save": "حفظ",
     "cancel": "إلغاء",
@@ -53,7 +53,7 @@
       "reconnecting": "جاري إعادة الاتصال..."
     },
     "noDoctorsTooltip": "يجب إنشاء طبيب أولاً قبل إنشاء خطة علاج",
-    "noBranchesTooltip": "يجب إنشاء فرع أولاً",
+    "noBranchesTooltip": "ليست لديك أية فروع فعالة",
     "unknownDoctor": "طبيب غير معروف"
   },
   "commandPalette": {
@@ -76,7 +76,7 @@
       "branches": "الفروع",
       "sales": "المبيعات",
       "reservations": "الحجوزات",
-      "staff": "الموظفون",
+      "staff": "الفريق",
       "profile": "الملف الشخصي",
       "settings": "الإعدادات",
       "loadMore": "تحميل المزيد..."
@@ -540,7 +540,7 @@
       "joinedAt": "تاريخ الانضمام"
     },
     "tabs": {
-      "all": "جميع الموظفين",
+      "all": "جميع الأعضاء",
       "owner": "المالكون",
       "admin": "المشرفون",
       "dentist": "الأطباء",
@@ -575,8 +575,9 @@
       "removeWarning": "سيؤدي هذا الإجراء إلى إزالة الموظف من عيادتك. سيفقد الوصول إلى جميع بيانات العيادة.",
       "updateSuccess": "تم تحديث الموظف بنجاح",
       "removeSuccess": "تمت إزالة الموظف بنجاح",
-      "ownerOnly": "فقط مالك العيادة يمكنه تعديل الموظفين",
-      "cannotEditRole": "لا يمكنك تغيير دور هذا الموظف",
+      "ownerOnly": "فقط مالك العيادة يمكنه تعديل الأعضاء",
+      "cannotEditOwnerRole": "لا يمكن تعديل دور المالك",
+      "cannotEditDentistRole": "لا يمكن تعديل دور الطبيب",
       "cannotEditOwnRole": "لا يمكنك تغيير دورك",
       "roles": {
         "owner": "مالك",
@@ -738,7 +739,7 @@
       "loadFailed": "فشل تحميل البيانات. قم بتحديث الصفحة.",
       "unauthorized": "ليس لديك صلاحية للقيام بهذا الإجراء.",
       "noDoctorsWarning": "يجب عليك إنشاء طبيب أولاً",
-      "noBranchesWarning": "يجب إنشاء فرع أولاً"
+      "noBranchesWarning": "ليست لديك أية فروع فعالة"
     }
   },
   "errors": {
@@ -1036,7 +1037,7 @@
     },
     "addTreatmentPlanDialog": {
       "validation": {
-        "treatmentNameRequired": "اسم العلاج مطلوب",
+        "treatmentNameRequired": "اسم الخطة مطلوب",
         "visitNameRequired": "اسم الزيارة مطلوب",
         "dentistRequired": "قم بتعيين طبيب أسنان قبل إنشاء خطة علاج",
         "branchRequired": "الفرع مطلوب",
@@ -1084,8 +1085,10 @@
     "attachments": {
       "title": "المرفقات",
       "count": "{{count}} ملفات",
-      "upload": "رفع",
-      "empty": "لا توجد مرفقات بعد",
+      "emptyTitle": "لا توجد مرفقات",
+      "dragDropHint": "اسحب وأفلت الملفات في أي مكان على هذه الصفحة للرفع",
+      "dropToUpload": "أفلت الملفات للرفع",
+      "releaseToUpload": "أفلت لرفع ملفاتك",
       "types": {
         "image": "صورة",
         "document": "مستند",
@@ -1100,6 +1103,7 @@
       "uploadDisabled": "رفع الملفات معطل حالياً",
       "fileTooLarge": "حجم الملف كبير جداً. الحد الأقصى: {{size}} ميجابايت",
       "uploadFailed": "فشل رفع الملف. يرجى المحاولة مرة أخرى.",
+      "uploadSuccess": "تم رفع الملف بنجاح",
       "storageDisabled": "خدمة تخزين الملفات غير متاحة حالياً"
     },
     "appointmentHistory": {
@@ -1120,8 +1124,8 @@
       "validation": {
         "patientRequired": "يرجى اختيار مريض"
       },
-      "treatmentName": "اسم العلاج",
-      "treatmentNamePlaceholder": "أدخل اسم العلاج",
+      "treatmentName": "اسم الخطة",
+      "treatmentNamePlaceholder": "أدخل اسم الخطة",
       "treatmentDescription": "وصف العلاج",
       "treatmentDescriptionPlaceholder": "أدخل الوصف...",
       "branchLabel": "الفرع",
@@ -1193,7 +1197,8 @@
       "emptyVisitsDescription": "أضف زيارتك الأولى باستخدام الزر أعلاه.",
       "teethDiagram": "مخطط الأسنان",
       "teethMarked": "تم تحديد {{count}} أسنان",
-      "noTeethMarked": "لم يتم تحديد أي أسنان"
+      "noTeethMarked": "لم يتم تحديد أي أسنان",
+      "toothSelected": "السن #{{number}}"
     },
     "teethSchema": {
       "tooth": "السن",
@@ -1261,7 +1266,7 @@
       "unknownDentist": "طبيب غير معروف",
       "loadingAppointments": "جارٍ تحميل المواعيد، يرجى الانتظار...",
       "columns": {
-        "title": "اسم العلاج",
+        "title": "اسم الخطة",
         "dentist": "الطبيب",
         "status": "الحالة",
         "estimatedCost": "التكلفة المقدرة",
@@ -1289,7 +1294,7 @@
     }
   },
   "sidebar": {
-    "brandName": "عيادتي الذكية",
+    "brandName": "ناب | Naab App",
     "globalSearch": {
       "placeholder": "ابحث عن أي شيء",
       "ariaLabel": "فتح لوحة الأوامر"

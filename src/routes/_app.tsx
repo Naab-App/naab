@@ -9,6 +9,7 @@ import { myPermissionsQueryOptions } from '@/api/permissions';
 import { Outlet, createFileRoute } from '@tanstack/react-router';
 
 import { MobileSidebarDrawer, Sidebar } from '@/components/pages/_app';
+import { useDocumentTitle } from '@/hooks/core/document-title';
 import { useSubscriptionUsageSync } from '@/hooks/common/use-subscription-usage-sync';
 
 export const Route = createFileRoute('/_app')({
@@ -34,6 +35,7 @@ export const Route = createFileRoute('/_app')({
 
 function RouteComponent() {
   useSubscriptionUsageSync();
+  useDocumentTitle();
 
   return (
     <main className="flex-1 flex overflow-y-hidden h-dvh">

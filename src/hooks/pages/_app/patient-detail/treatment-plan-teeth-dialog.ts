@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 
 import type { UseAddTreatmentPlanDialogHook } from '@/hooks/pages/_app/patient-detail/add-treatment-plan-dialog';
 
-import type { TeethData, ToothData, ToothStatus } from '@/components/common/teeth-schema';
+import type { TeethData, ToothStatus } from '@/components/common/teeth-schema';
 
 export type UseTreatmentPlanTeethDialogHook = ReturnType<
   typeof useTreatmentPlanTeethDialog
@@ -12,13 +12,21 @@ interface UseTreatmentPlanTeethDialogProps {
   form: UseAddTreatmentPlanDialogHook['form'];
 }
 
-type TeethDataFormValue = Record<string, ToothData>;
-
-function getToothDataFromTeethData(
-  teethData: TeethData,
-  toothNumber: number
-): ToothData | undefined {
-  return teethData[toothNumber];
+function getExistingToothFromTeethData(teethData: TeethData): {
+  toothNumber: number | null;
+  status: ToothStatus;
+  comment: string;
+} {
+  const entries = Object.values(teethData);
+  if (entries.length === 0) {
+    return { toothNumber: null, status: 'healthy', comment: '' };
+  }
+  const existing = entries[0];
+  return {
+    toothNumber: existing.toothNumber,
+    status: existing.status,
+    comment: existing.comment ?? ''
+  };
 }
 
 export function useTreatmentPlanTeethDialog(
@@ -37,58 +45,54 @@ export function useTreatmentPlanTeethDialog(
     () => ((watchedTeethData ?? {}) as unknown as TeethData),
     [watchedTeethData]
   );
+  const previewTeethData = useMemo<TeethData>(() => {
+    if (selectedTooth === null) return {};
+    return {
+      [selectedTooth]: {
+        toothNumber: selectedTooth,
+        status: localStatus,
+        comment: localComment.trim() || undefined
+      }
+    };
+  }, [selectedTooth, localStatus, localComment]);
 
-  const openForVisit = useCallback((nextVisitIndex: number) => {
-    setVisitIndex(nextVisitIndex);
-    setSelectedTooth(null);
-    setLocalStatus('healthy');
-    setLocalComment('');
-  }, []);
-
-  const selectTooth = useCallback(
-    (toothNumber: number) => {
-      setSelectedTooth(toothNumber);
-      const savedToothData = getToothDataFromTeethData(
-        activeTeethData,
-        toothNumber
-      );
-      setLocalStatus(savedToothData?.status ?? 'healthy');
-      setLocalComment(savedToothData?.comment ?? '');
+  const openForVisit = useCallback(
+    (nextVisitIndex: number) => {
+      setVisitIndex(nextVisitIndex);
+      const currentTeethData = (props.form.getValues(
+        `visits.${nextVisitIndex}.teethData`
+      ) ?? {}) as unknown as TeethData;
+      const existing = getExistingToothFromTeethData(currentTeethData);
+      setSelectedTooth(existing.toothNumber);
+      setLocalStatus(existing.status);
+      setLocalComment(existing.comment);
     },
-    [activeTeethData]
+    [props.form]
   );
+
+  const selectTooth = useCallback((toothNumber: number) => {
+    setSelectedTooth(toothNumber);
+  }, []);
 
   const canSaveSelectedTooth = visitIndex !== null && selectedTooth !== null;
 
   const saveSelectedTooth = useCallback(() => {
     if (visitIndex === null || selectedTooth === null) return;
-
     const trimmedComment = localComment.trim();
-    const shouldKeep =
-      localStatus !== 'healthy' || trimmedComment.length > 0;
-
-    const current = (props.form.getValues(
-      `visits.${visitIndex}.teethData`
-    ) ?? {}) as unknown as TeethData;
-
-    const next: TeethData = { ...current };
-
-    if (shouldKeep) {
-      next[selectedTooth] = {
+    const newTeethData: TeethData = {
+      [selectedTooth]: {
         toothNumber: selectedTooth,
         status: localStatus,
         comment: trimmedComment.length > 0 ? trimmedComment : undefined
-      };
-    } else {
-      delete next[selectedTooth];
-    }
-
+      }
+    };
     props.form.setValue(
       `visits.${visitIndex}.teethData`,
-      next as unknown as TeethDataFormValue,
-      {
-        shouldDirty: true
-      }
+      newTeethData as unknown as Record<
+        string,
+        { toothNumber: number; status: ToothStatus; comment?: string }
+      >,
+      { shouldDirty: true }
     );
   }, [localComment, localStatus, props.form, selectedTooth, visitIndex]);
 
@@ -96,6 +100,7 @@ export function useTreatmentPlanTeethDialog(
     visitIndex,
     openForVisit,
     activeTeethData,
+    previewTeethData,
     selectedTooth,
     selectTooth,
     localStatus,

@@ -1,19 +1,18 @@
 import * as React from 'react';
 
-import { CaretDownIcon, MagnifyingGlassIcon } from '@phosphor-icons/react';
+import {
+  CaretDownIcon,
+  CheckIcon,
+  MagnifyingGlassIcon
+} from '@phosphor-icons/react';
 import { type VariantProps, cva } from 'class-variance-authority';
 import { useTranslation } from 'react-i18next';
 
+import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '../ui/empty';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import type { Country } from '@/constants/common/countries';
 import { usePhoneInput } from '@/hooks/common/phone-input';
 import { cn } from '@/utils/common';
-import {
-  Empty,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle
-} from '../ui/empty';
 
 const phoneInputVariants = cva(
   'flex items-center bg-background-base focus-within:hover:bg-background-base transition-colors duration-150 border placeholder:text-text-tertiary overflow-hidden',
@@ -73,9 +72,9 @@ function CountryItem(props: CountryItemProps) {
       style={props.style}
       className={cn(
         'absolute left-0 top-0 flex w-full cursor-pointer items-center gap-3 px-3 py-2.5 transition-colors',
-        props.isSelected || props.isHighlighted
-          ? 'bg-secondary'
-          : 'hover:bg-secondary'
+        props.isSelected && 'bg-primary/10',
+        props.isHighlighted && !props.isSelected && 'bg-secondary',
+        !props.isSelected && !props.isHighlighted && 'hover:bg-secondary'
       )}
     >
       <div className="flex h-5 w-7 shrink-0 items-center justify-center border border-border-default bg-background-muted rounded-md overflow-hidden">
@@ -92,6 +91,9 @@ function CountryItem(props: CountryItemProps) {
       <span className="text-sm font-medium text-text-tertiary" dir="ltr">
         {props.country.dialCode}
       </span>
+      {props.isSelected && (
+        <CheckIcon className="size-4 text-primary" weight="bold" />
+      )}
     </button>
   );
 }

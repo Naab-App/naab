@@ -1,3 +1,4 @@
+import { authKeys } from '@/api/auth';
 import {
   type UseQueryOptions,
   useMutation,
@@ -5,12 +6,11 @@ import {
   useQueryClient
 } from '@tanstack/react-query';
 
-import { authKeys } from '@/api/auth';
 import {
+  type UserOptimisticContext,
   onErrorUser,
   onMutateUserAction,
-  onSettledUser,
-  type UserOptimisticContext
+  onSettledUser
 } from './cache-utils';
 import { usersKeys } from './keys';
 import {
@@ -41,27 +41,45 @@ import type {
   UpdateUserResponse
 } from './types';
 
-const STALE_TIME = 1000 * 60 * 5;
-
 interface MutationCallbacks<TData, TVariables, TContext> {
-  onMutate?: (variables: TVariables) => Promise<TContext | undefined> | TContext | undefined;
-  onSuccess?: (data: TData, variables: TVariables, context: TContext | undefined) => void;
-  onError?: (error: Error, variables: TVariables, context: TContext | undefined) => void;
-  onSettled?: (data: TData | undefined, error: Error | null, variables: TVariables, context: TContext | undefined) => void;
+  onMutate?: (
+    variables: TVariables
+  ) => Promise<TContext | undefined> | TContext | undefined;
+  onSuccess?: (
+    data: TData,
+    variables: TVariables,
+    context: TContext | undefined
+  ) => void;
+  onError?: (
+    error: Error,
+    variables: TVariables,
+    context: TContext | undefined
+  ) => void;
+  onSettled?: (
+    data: TData | undefined,
+    error: Error | null,
+    variables: TVariables,
+    context: TContext | undefined
+  ) => void;
 }
 
 export const users = {
-  useGetAccountInfo: (options?: UseQueryOptions<AccountInfoResponse, Error>) => {
+  useGetAccountInfo: (
+    options?: UseQueryOptions<AccountInfoResponse, Error>
+  ) => {
     return useQuery({
       queryKey: usersKeys.accountInfo,
       queryFn: getAccountInfoFn,
-      staleTime: STALE_TIME,
       ...options
     });
   },
 
   useUpdateUser: (
-    options?: MutationCallbacks<UpdateUserResponse, UpdateUserRequest | undefined, UserOptimisticContext>
+    options?: MutationCallbacks<
+      UpdateUserResponse,
+      UpdateUserRequest | undefined,
+      UserOptimisticContext
+    >
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
@@ -87,7 +105,11 @@ export const users = {
   },
 
   useDeleteUser: (
-    options?: MutationCallbacks<DeleteUserResponse, DeleteUserRequest | undefined, UserOptimisticContext>
+    options?: MutationCallbacks<
+      DeleteUserResponse,
+      DeleteUserRequest | undefined,
+      UserOptimisticContext
+    >
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
@@ -113,7 +135,11 @@ export const users = {
   },
 
   useChangeEmail: (
-    options?: MutationCallbacks<ChangeEmailResponse, ChangeEmailRequest, UserOptimisticContext>
+    options?: MutationCallbacks<
+      ChangeEmailResponse,
+      ChangeEmailRequest,
+      UserOptimisticContext
+    >
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
@@ -139,7 +165,11 @@ export const users = {
   },
 
   useChangePassword: (
-    options?: MutationCallbacks<ChangePasswordResponse, ChangePasswordRequest, void>
+    options?: MutationCallbacks<
+      ChangePasswordResponse,
+      ChangePasswordRequest,
+      void
+    >
   ) => {
     return useMutation({
       mutationKey: usersKeys.changePassword,
@@ -151,7 +181,11 @@ export const users = {
   },
 
   useSendVerificationEmail: (
-    options?: MutationCallbacks<SendVerificationEmailResponse, SendVerificationEmailRequest | undefined, void>
+    options?: MutationCallbacks<
+      SendVerificationEmailResponse,
+      SendVerificationEmailRequest | undefined,
+      void
+    >
   ) => {
     return useMutation({
       mutationKey: usersKeys.sendVerificationEmail,
@@ -163,7 +197,11 @@ export const users = {
   },
 
   useRequestPasswordReset: (
-    options?: MutationCallbacks<RequestPasswordResetResponse, RequestPasswordResetRequest, void>
+    options?: MutationCallbacks<
+      RequestPasswordResetResponse,
+      RequestPasswordResetRequest,
+      void
+    >
   ) => {
     return useMutation({
       mutationKey: usersKeys.requestPasswordReset,
@@ -175,7 +213,11 @@ export const users = {
   },
 
   useResetPassword: (
-    options?: MutationCallbacks<ResetPasswordResponse, ResetPasswordRequest, void>
+    options?: MutationCallbacks<
+      ResetPasswordResponse,
+      ResetPasswordRequest,
+      void
+    >
   ) => {
     return useMutation({
       mutationKey: usersKeys.resetPassword,

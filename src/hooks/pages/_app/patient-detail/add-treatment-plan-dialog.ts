@@ -31,6 +31,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
+import { usePermissions } from '@/hooks/common';
 import {
   type AddTreatmentPlanDialogPatient,
   useAddTreatmentPlanDialogStore
@@ -860,6 +861,8 @@ export function useAddTreatmentPlanDialog(
     createAppointmentMutation.isPending;
 
   const isLoadingAppointments = appointmentsQuery.isLoading;
+  const { role } = usePermissions();
+  const isDentistRole = role === 'dentist';
 
   return {
     isOpen,
@@ -894,6 +897,7 @@ export function useAddTreatmentPlanDialog(
     // Dentist selection props (for visit-level doctor override)
     dentists: dentistOptions,
     isDentistsLoading: dentistsSummaryQuery.isFetching,
-    defaultDentistId: resolvedDentistId
+    defaultDentistId: resolvedDentistId,
+    isDentistRole
   };
 }

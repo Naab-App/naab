@@ -67,7 +67,7 @@ const formatBytes = (bytes: number, decimals = 2): string => {
   return `${Number.parseFloat((bytes / k ** i).toFixed(dm))} ${unit}`;
 };
 
-const UploadIllustration = () => (
+export const UploadIllustration = () => (
   <div className="relative h-16 w-16">
     <svg
       aria-label="Upload illustration"

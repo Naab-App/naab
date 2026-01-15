@@ -95,15 +95,6 @@ export const DateTimeInput = React.forwardRef<
           />
         )}
       </div>
-      {hasError && (
-        <span className="text-xs text-destructive">
-          {props.dateError
-            ? 'Invalid date format'
-            : props.timeError
-              ? 'Invalid time format'
-              : ''}
-        </span>
-      )}
     </div>
   );
 });

@@ -20,6 +20,8 @@ import { AvatarUpload } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from '@/components/ui/menu';
 import { Tooltip, TooltipPopup, TooltipTrigger } from '@/components/ui/tooltip';
+import { PERMISSIONS } from '@/constants/core/route-permissions';
+import { usePermissions } from '@/hooks/common';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { useAddTreatmentPlanDialog } from '@/hooks/pages/_app/patient-detail/add-treatment-plan-dialog';
 import { usePatientAvatarUpload } from '@/hooks/pages/_app/patient-detail/avatar-upload';
@@ -64,6 +66,10 @@ export function PatientHeader(props: PatientHeaderComponentProps) {
   const hasBranches =
     branchesQuery.data?.data && branchesQuery.data.data.length > 0;
   const canCreateTreatmentPlan = hasDoctors && hasBranches;
+  const { hasPermission } = usePermissions();
+  const canEditPatient = hasPermission(PERMISSIONS.PATIENTS_UPDATE);
+  const canDeletePatient = hasPermission(PERMISSIONS.PATIENTS_DELETE);
+  const showActionsMenu = canEditPatient || canDeletePatient;
 
   if (!patient) {
     return null;
@@ -147,52 +153,64 @@ export function PatientHeader(props: PatientHeaderComponentProps) {
         </div>
       </div>
       <div className="flex items-center gap-2 self-end sm:self-auto">
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                variant="primary"
-                disabled={!canCreateTreatmentPlan}
-                onClick={() => addTreatmentPlanDialog.openDialog()}
-              >
-                {t('patientDetail.createTreatmentPlan')}
-              </Button>
-            }
-          />
-          {!hasBranches && (
+        {canCreateTreatmentPlan ? (
+          <Button
+            variant="primary"
+            onClick={() => addTreatmentPlanDialog.openDialog()}
+          >
+            {t('patientDetail.createTreatmentPlan')}
+          </Button>
+        ) : (
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <span className="inline-block">
+                  <Button
+                    variant="primary"
+                    disabled
+                    className="pointer-events-none"
+                  >
+                    {t('patientDetail.createTreatmentPlan')}
+                  </Button>
+                </span>
+              }
+            />
             <TooltipPopup variant="error">
-              {t('common.noBranchesTooltip')}
+              {!hasBranches
+                ? t('common.noBranchesTooltip')
+                : t('common.noDoctorsTooltip')}
             </TooltipPopup>
-          )}
-          {hasBranches && !hasDoctors && (
-            <TooltipPopup variant="error">
-              {t('common.noDoctorsTooltip')}
-            </TooltipPopup>
-          )}
-        </Tooltip>
-        <Menu>
-          <MenuTrigger render={<Button variant="outline" size="equal" />}>
-            <DotsThreeVerticalIcon className="size-5" />
-          </MenuTrigger>
-          <MenuPopup align="end" className="w-48">
-            <MenuItem
-              className="cursor-pointer"
-              onClick={editPatientDialog.openDialog}
-            >
-              <PencilSimpleIcon className="size-4" />
-              {t('patientDetail.edit')}
-            </MenuItem>
-            <MenuItem
-              className="cursor-pointer text-error"
-              variant="destructive"
-              disabled={headerProps.patientDetail.isDeletingPatient}
-              onClick={openDeletePatientDialog}
-            >
-              <TrashIcon className="size-4" />
-              {t('patientDetail.delete')}
-            </MenuItem>
-          </MenuPopup>
-        </Menu>
+          </Tooltip>
+        )}
+        {showActionsMenu && (
+          <Menu>
+            <MenuTrigger render={<Button variant="outline" size="equal" />}>
+              <DotsThreeVerticalIcon className="size-5" />
+            </MenuTrigger>
+            <MenuPopup align="end" className="w-48">
+              {canEditPatient && (
+                <MenuItem
+                  className="cursor-pointer"
+                  onClick={editPatientDialog.openDialog}
+                >
+                  <PencilSimpleIcon className="size-4" />
+                  {t('patientDetail.edit')}
+                </MenuItem>
+              )}
+              {canDeletePatient && (
+                <MenuItem
+                  className="cursor-pointer text-error"
+                  variant="destructive"
+                  disabled={headerProps.patientDetail.isDeletingPatient}
+                  onClick={openDeletePatientDialog}
+                >
+                  <TrashIcon className="size-4" />
+                  {t('patientDetail.delete')}
+                </MenuItem>
+              )}
+            </MenuPopup>
+          </Menu>
+        )}
       </div>
       <div className="absolute">
         <DeletePatientDialog

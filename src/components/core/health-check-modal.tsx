@@ -45,39 +45,26 @@ async function checkHealth(): Promise<boolean> {
 export function HealthCheckOverlay() {
   const { t } = useTranslation();
   const isBackendDown = useHealthCheckStore((state) => state.isBackendDown);
-  const isInitialCheckComplete = useHealthCheckStore(
-    (state) => state.isInitialCheckComplete
-  );
   const isUserRetrying = useHealthCheckStore((state) => state.isUserRetrying);
   const setBackendDown = useHealthCheckStore((state) => state.setBackendDown);
   const setLastCheckTime = useHealthCheckStore(
     (state) => state.setLastCheckTime
   );
-  const setInitialCheckComplete = useHealthCheckStore(
-    (state) => state.setInitialCheckComplete
-  );
   const setUserRetrying = useHealthCheckStore((state) => state.setUserRetrying);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const performHealthCheck = useCallback(
-    async (isInitialCheck = false) => {
-      const isHealthy = await checkHealth();
-      setLastCheckTime(Date.now());
+  const performHealthCheck = useCallback(async () => {
+    const isHealthy = await checkHealth();
+    setLastCheckTime(Date.now());
 
-      if (isHealthy) {
-        setBackendDown(false);
-      } else {
-        setBackendDown(true);
-      }
+    if (isHealthy) {
+      setBackendDown(false);
+    } else {
+      setBackendDown(true);
+    }
 
-      if (isInitialCheck) {
-        setInitialCheckComplete(true);
-      }
-
-      return isHealthy;
-    },
-    [setBackendDown, setLastCheckTime, setInitialCheckComplete]
-  );
+    return isHealthy;
+  }, [setBackendDown, setLastCheckTime]);
 
   const handleRetry = useCallback(async () => {
     setUserRetrying(true);
@@ -88,7 +75,7 @@ export function HealthCheckOverlay() {
   // Initial health check and periodic checks
   useEffect(() => {
     // Perform initial check
-    performHealthCheck(true);
+    performHealthCheck();
 
     // Set up periodic health checks
     intervalRef.current = setInterval(() => {
@@ -118,7 +105,7 @@ export function HealthCheckOverlay() {
   }, [isBackendDown, performHealthCheck]);
 
   // Show overlay if backend is down OR if initial check is not complete
-  const showOverlay = isBackendDown || !isInitialCheckComplete;
+  const showOverlay = isBackendDown;
 
   return (
     <AnimatePresence>

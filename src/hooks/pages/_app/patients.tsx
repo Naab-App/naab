@@ -15,6 +15,8 @@ import { useTranslation } from 'react-i18next';
 import { useAddPatientDialog } from './patients/add-patient-dialog';
 import { CopyableText } from '@/components/common';
 import { UserAvatar } from '@/components/ui/avatar';
+import { PERMISSIONS } from '@/constants/core/route-permissions';
+import { usePermissions } from '@/hooks/common';
 import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
 import { formatCurrency, formatDate } from '@/utils/common';
 
@@ -53,6 +55,8 @@ export function usePatients(params: UsePatientsParams) {
 
   const addPatientDialog = useAddPatientDialog();
   const patientLimit = useSubscriptionLimit('patients');
+  const { hasPermission } = usePermissions();
+  const canCreatePatient = hasPermission(PERMISSIONS.PATIENTS_CREATE);
 
   const data: Patient[] =
     params.patientsData.data?.map((p) => {
@@ -164,12 +168,14 @@ export function usePatients(params: UsePatientsParams) {
     ]
   };
 
-  const action: DataTableAction = {
-    label: t('patients.action.addPatient'),
-    onClick: addPatientDialog.openDialog,
-    disabled: !patientLimit.allowed,
-    disabledReason: patientLimit.message ?? undefined
-  };
+  const action: DataTableAction | null = canCreatePatient
+    ? {
+        label: t('patients.action.addPatient'),
+        onClick: addPatientDialog.openDialog,
+        disabled: !patientLimit.allowed,
+        disabledReason: patientLimit.message ?? undefined
+      }
+    : null;
 
   const labels = {
     allTabLabel: t('patients.tabs.all'),

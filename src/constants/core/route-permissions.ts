@@ -38,7 +38,8 @@ export const PERMISSIONS = {
   ROLES_UPDATE: 'roles:update',
   ROLES_DELETE: 'roles:delete',
   NOTIFICATIONS_READ: 'notifications:read',
-  NOTIFICATIONS_UPDATE: 'notifications:update'
+  NOTIFICATIONS_UPDATE: 'notifications:update',
+  STAFF_READ: 'staff:read'
 } as const;
 
 export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -47,6 +48,7 @@ export const ROUTE_PERMISSIONS: Record<string, Permission | null> = {
   '/dashboard': null,
   '/patients': PERMISSIONS.PATIENTS_READ,
   '/dentists': PERMISSIONS.DENTISTS_READ,
+  '/staff': PERMISSIONS.STAFF_READ,
   '/branches': PERMISSIONS.BRANCHES_READ,
   '/reservations': PERMISSIONS.APPOINTMENTS_READ,
   '/sales': PERMISSIONS.INVOICES_READ,

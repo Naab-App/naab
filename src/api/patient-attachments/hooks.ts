@@ -25,13 +25,26 @@ import type {
   UpdatePatientAttachmentResponse
 } from './types';
 
-const STALE_TIME = 1000 * 60 * 5;
-
 interface MutationCallbacks<TData, TVariables, TContext> {
-  onMutate?: (variables: TVariables) => Promise<TContext | undefined> | TContext | undefined;
-  onSuccess?: (data: TData, variables: TVariables, context: TContext | undefined) => void;
-  onError?: (error: Error, variables: TVariables, context: TContext | undefined) => void;
-  onSettled?: (data: TData | undefined, error: Error | null, variables: TVariables, context: TContext | undefined) => void;
+  onMutate?: (
+    variables: TVariables
+  ) => Promise<TContext | undefined> | TContext | undefined;
+  onSuccess?: (
+    data: TData,
+    variables: TVariables,
+    context: TContext | undefined
+  ) => void;
+  onError?: (
+    error: Error,
+    variables: TVariables,
+    context: TContext | undefined
+  ) => void;
+  onSettled?: (
+    data: TData | undefined,
+    error: Error | null,
+    variables: TVariables,
+    context: TContext | undefined
+  ) => void;
 }
 
 export const patientAttachments = {
@@ -45,7 +58,6 @@ export const patientAttachments = {
       queryKey: patientAttachmentsKeys.list(params),
       queryFn: () => getPatientAttachmentsFn(params),
       enabled: !!params.patientId,
-      staleTime: STALE_TIME,
       ...options
     });
   },
@@ -60,13 +72,16 @@ export const patientAttachments = {
       queryKey: patientAttachmentsKeys.detail(attachmentId),
       queryFn: () => getPatientAttachmentFn(attachmentId),
       enabled: !!attachmentId,
-      staleTime: STALE_TIME,
       ...options
     });
   },
 
   useCreatePatientAttachment: (
-    options?: MutationCallbacks<CreatePatientAttachmentResponse, CreatePatientAttachmentRequest, PatientAttachmentOptimisticContext>
+    options?: MutationCallbacks<
+      CreatePatientAttachmentResponse,
+      CreatePatientAttachmentRequest,
+      PatientAttachmentOptimisticContext
+    >
   ) => {
     const queryClient = useQueryClient();
     return useMutation<
@@ -100,7 +115,15 @@ export const patientAttachments = {
   },
 
   useUpdatePatientAttachment: (
-    options?: MutationCallbacks<UpdatePatientAttachmentResponse, { attachmentId: string; body: UpdatePatientAttachmentRequest; patientId?: string }, PatientAttachmentOptimisticContext>
+    options?: MutationCallbacks<
+      UpdatePatientAttachmentResponse,
+      {
+        attachmentId: string;
+        body: UpdatePatientAttachmentRequest;
+        patientId?: string;
+      },
+      PatientAttachmentOptimisticContext
+    >
   ) => {
     const queryClient = useQueryClient();
     type Variables = {
@@ -145,7 +168,11 @@ export const patientAttachments = {
   },
 
   useDeletePatientAttachment: (
-    options?: MutationCallbacks<void, { attachmentId: string; patientId: string }, PatientAttachmentOptimisticContext>
+    options?: MutationCallbacks<
+      void,
+      { attachmentId: string; patientId: string },
+      PatientAttachmentOptimisticContext
+    >
   ) => {
     const queryClient = useQueryClient();
     return useMutation<

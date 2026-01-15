@@ -85,19 +85,19 @@ export function DateTimePicker(props: DateTimePickerProps) {
         const spaceBelow = window.innerHeight - triggerRect.bottom;
         const right = window.innerWidth - triggerRect.right;
         if (
-          spaceBelow >= pickerHeight + PICKER_GAP ||
-          spaceBelow >= spaceAbove
+          spaceAbove >= pickerHeight + PICKER_GAP ||
+          spaceAbove > spaceBelow
         ) {
-          setOpensUpward(false);
-          setPosition({
-            top: triggerRect.bottom + PICKER_GAP + CENTER_OFFSET,
-            right
-          });
-        } else {
           setOpensUpward(true);
           setPosition({
             bottom:
               window.innerHeight - triggerRect.top + PICKER_GAP - CENTER_OFFSET,
+            right
+          });
+        } else {
+          setOpensUpward(false);
+          setPosition({
+            top: triggerRect.bottom + PICKER_GAP + CENTER_OFFSET,
             right
           });
         }

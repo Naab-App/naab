@@ -194,8 +194,12 @@ export function useStaff(params: UseStaffParams) {
       if (!editStaffDialog.isOwner) {
         return;
       }
-      if (staff.role === 'owner' || staff.role === 'dentist') {
-        toast.error(t('staff.editStaffDialog.cannotEditRole'));
+      if (staff.role === 'owner') {
+        toast.error(t('staff.editStaffDialog.cannotEditOwnerRole'));
+        return;
+      }
+      if (staff.role === 'dentist') {
+        toast.error(t('staff.editStaffDialog.cannotEditDentistRole'));
         return;
       }
       const editData: EditStaffData = {

@@ -5,14 +5,13 @@ export function SalesStatsSection() {
   const salesStatsSection = useSalesStatsSection();
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+    <div className="flex flex-row gap-4 flex-wrap">
       {salesStatsSection.cards.map((card) => (
         <SalesStatCard
           key={card.title}
           title={card.title}
           value={card.value}
           icon={card.icon}
-          change={card.change}
         />
       ))}
     </div>

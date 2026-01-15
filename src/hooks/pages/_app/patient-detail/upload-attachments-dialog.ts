@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 
 import { patientAttachmentsKeys } from '@/api/patient-attachments/keys';
 import type {
@@ -28,6 +29,25 @@ const FALLBACK_ALLOWED_TYPES = [
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 ];
 const FALLBACK_MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+
+const EXTENSION_MIME_MAP: Record<string, string> = {
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  gif: 'image/gif',
+  webp: 'image/webp',
+  pdf: 'application/pdf',
+  doc: 'application/msword',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  xls: 'application/vnd.ms-excel',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+};
+
+function getContentType(file: File): string {
+  if (file.type) return file.type;
+  const extension = file.name.split('.').pop()?.toLowerCase() ?? '';
+  return EXTENSION_MIME_MAP[extension] ?? 'application/octet-stream';
+}
 
 export interface UploadingFile {
   id: string;
@@ -96,14 +116,14 @@ export function useUploadAttachmentsDialog(
   );
 
   const addOptimisticAttachment = useCallback(
-    (file: File, fileUrl: string): PatientAttachment => {
+    (file: File, fileUrl: string, contentType: string): PatientAttachment => {
       const optimisticAttachment: PatientAttachment = {
         id: `temp-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
         patientId: options.patientId,
         organizationId: '',
         key: '',
         filename: file.name,
-        contentType: file.type,
+        contentType,
         size: file.size,
         thumbnailKey: null,
         notes: null,
@@ -203,11 +223,12 @@ export function useUploadAttachmentsDialog(
 
         const extension = file.name.split('.').pop() || 'bin';
         const fileName = `attachment-${options.patientId}-${Date.now()}.${extension}`;
+        const contentType = getContentType(file);
 
         const presigned = await getPresignedUploadUrlFn({
           category: 'document',
           fileName,
-          contentType: file.type,
+          contentType,
           entityId: options.patientId
         });
 
@@ -216,7 +237,7 @@ export function useUploadAttachmentsDialog(
         );
 
         const fileUrl = getPublicUrlFromPresignedUrl(presigned.uploadUrl);
-        const optimisticAttachment = addOptimisticAttachment(file, fileUrl);
+        const optimisticAttachment = addOptimisticAttachment(file, fileUrl, contentType);
         optimisticId = optimisticAttachment.id;
 
         await uploadToPresignedUrlFn(presigned.uploadUrl, file);
@@ -229,7 +250,7 @@ export function useUploadAttachmentsDialog(
           patientId: options.patientId,
           key: presigned.key,
           filename: file.name,
-          contentType: file.type,
+          contentType,
           size: file.size
         };
 
@@ -296,11 +317,16 @@ export function useUploadAttachmentsDialog(
       setIsUploading(true);
       await uploadFile(file);
       setIsUploading(false);
-      // Close dialog immediately after successful upload
-      setUploadingFiles([]);
+      setUploadingFiles((current) => {
+        const hasError = current.some((f) => f.status === 'error');
+        if (!hasError) {
+          toast.success(t('patientDetail.uploadAttachmentsDialog.uploadSuccess'));
+        }
+        return [];
+      });
       options.setOpen(false);
     },
-    [validateFile, uploadFile, options]
+    [validateFile, uploadFile, options, t]
   );
 
   const handleClose = useCallback(() => {

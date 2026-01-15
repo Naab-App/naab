@@ -1,12 +1,13 @@
 import { useMemo } from 'react';
 
 import { api } from '@/api';
-import { BellIcon, ChecksIcon, XIcon } from '@phosphor-icons/react';
+import { BellIcon, ChecksIcon } from '@phosphor-icons/react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 
 import { NotificationItem } from './notification-item';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import {
   Empty,
   EmptyDescription,
@@ -20,7 +21,6 @@ import {
   PopoverTrigger
 } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { useBreakpoint } from '@/hooks/common';
 import { useNotificationsStream } from '@/hooks/common/use-notifications-stream';
 import { useNotificationsStore } from '@/stores/notifications';
@@ -87,16 +87,6 @@ export function NotificationsPopover() {
               {t('notifications.markAllAsRead')}
             </button>
           )}
-          {isMobile && (
-            <Button
-              variant="ghost"
-              size="equal"
-              onClick={close}
-              prefixIcon={XIcon}
-              prefixIconProps={{ className: 'size-5' }}
-              aria-label={t('common.close')}
-            />
-          )}
         </div>
       </div>
       <ScrollArea className="max-h-[calc(100dvh-64px)] md:max-h-96 overflow-auto">
@@ -158,7 +148,10 @@ export function NotificationsPopover() {
             </span>
           )}
         </Button>
-        <DialogContent className="inset-0 rounded-none max-h-dvh border-0 shadow-none p-0" showCloseButton={false}>
+        <DialogContent
+          className="inset-0 rounded-none max-h-dvh border-0 shadow-none p-0"
+          showCloseButton={false}
+        >
           {content}
         </DialogContent>
       </Dialog>

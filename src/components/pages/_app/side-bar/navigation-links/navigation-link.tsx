@@ -46,9 +46,8 @@ export function NavigationLink(props: NavigationLinkProps) {
     router.preloadRoute({ to: props.href });
   }, [router, props.href]);
 
-  const handleMouseDown = useCallback(
+  const handleClick = useCallback(
     (e: React.MouseEvent) => {
-      if (e.button !== 0) return;
       e.preventDefault();
       router.navigate({ to: props.href });
       props.onNavigate?.();
@@ -68,8 +67,7 @@ export function NavigationLink(props: NavigationLinkProps) {
       )}
       onMouseEnter={handlePrefetch}
       onFocus={handlePrefetch}
-      onMouseDown={handleMouseDown}
-      onClick={(e) => e.preventDefault()}
+      onClick={handleClick}
     >
       <IconComponent {...DEFAULT_ICON_PROPS} />
       <p

@@ -12,7 +12,7 @@ export function SalesStatCard(props: SalesStatCardProps) {
   const IconComponent = props.icon;
 
   return (
-    <Card className="border transition-transform duration-300 hover:scale-[1.02] cursor-pointer p-3 md:p-4">
+    <Card className="border flex-1 min-w-70 transition-transform duration-300 hover:scale-[1.02] cursor-default p-3 md:p-4">
       <CardContent className="flex flex-col md:flex-row items-start md:items-center gap-2 md:gap-x-4">
         <div className="flex items-center justify-center size-10 md:size-12 rounded-xl bg-secondary/50">
           <IconComponent className="size-5 md:size-6 text-secondary-foreground" />

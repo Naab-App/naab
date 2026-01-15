@@ -11,8 +11,7 @@ import {
   MonitorIcon,
   MoonIcon,
   SignOutIcon,
-  SunIcon,
-  XIcon
+  SunIcon
 } from '@phosphor-icons/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useRouter } from '@tanstack/react-router';
@@ -94,16 +93,6 @@ export function AppHeader() {
         </p>
         <p className="text-xs text-text-tertiary truncate">{userEmail}</p>
       </div>
-      {isMobile && (
-        <Button
-          variant="ghost"
-          size="equal"
-          onClick={closeProfileMenu}
-          prefixIcon={XIcon}
-          prefixIconProps={{ className: 'size-5' }}
-          aria-label={t('common.close')}
-        />
-      )}
     </div>
   );
   const profileTheme = (
@@ -257,7 +246,10 @@ export function AppHeader() {
                 size="md"
               />
             </Button>
-            <DialogContent className="inset-0 rounded-none max-h-dvh border-0 shadow-none p-0" showCloseButton={false}>
+            <DialogContent
+              className="inset-0 rounded-none max-h-dvh border-0 shadow-none p-0"
+              showCloseButton={false}
+            >
               {mobileMenuContent}
             </DialogContent>
           </Dialog>

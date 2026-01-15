@@ -1,12 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
+  type BranchOptimisticContext,
   onErrorBranch,
   onMutateCreateBranch,
   onMutateDeleteBranch,
   onMutateUpdateBranch,
-  onSettledBranch,
-  type BranchOptimisticContext
+  onSettledBranch
 } from './cache-utils';
 import { branchesKeys } from './keys';
 import {
@@ -25,13 +25,26 @@ import type {
   UpdateBranchResponse
 } from './types';
 
-const STALE_TIME = 1000 * 60 * 5;
-
 interface MutationCallbacks<TData, TVariables, TContext> {
-  onMutate?: (variables: TVariables) => Promise<TContext | undefined> | TContext | undefined;
-  onSuccess?: (data: TData, variables: TVariables, context: TContext | undefined) => void;
-  onError?: (error: Error, variables: TVariables, context: TContext | undefined) => void;
-  onSettled?: (data: TData | undefined, error: Error | null, variables: TVariables, context: TContext | undefined) => void;
+  onMutate?: (
+    variables: TVariables
+  ) => Promise<TContext | undefined> | TContext | undefined;
+  onSuccess?: (
+    data: TData,
+    variables: TVariables,
+    context: TContext | undefined
+  ) => void;
+  onError?: (
+    error: Error,
+    variables: TVariables,
+    context: TContext | undefined
+  ) => void;
+  onSettled?: (
+    data: TData | undefined,
+    error: Error | null,
+    variables: TVariables,
+    context: TContext | undefined
+  ) => void;
 }
 
 export const branches = {
@@ -42,7 +55,6 @@ export const branches = {
     return useQuery({
       queryKey: branchesKeys.list(params),
       queryFn: () => getBranchesFn(params),
-      staleTime: STALE_TIME,
       ...options
     });
   },
@@ -55,13 +67,16 @@ export const branches = {
       queryKey: branchesKeys.detail(branchId),
       queryFn: () => getBranchFn(branchId),
       enabled: !!branchId,
-      staleTime: STALE_TIME,
       ...options
     });
   },
 
   useCreateBranch: (
-    options?: MutationCallbacks<CreateBranchResponse, CreateBranchRequest, BranchOptimisticContext>
+    options?: MutationCallbacks<
+      CreateBranchResponse,
+      CreateBranchRequest,
+      BranchOptimisticContext
+    >
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
@@ -87,13 +102,18 @@ export const branches = {
   },
 
   useUpdateBranch: (
-    options?: MutationCallbacks<UpdateBranchResponse, { branchId: string; body: UpdateBranchRequest }, BranchOptimisticContext>
+    options?: MutationCallbacks<
+      UpdateBranchResponse,
+      { branchId: string; body: UpdateBranchRequest },
+      BranchOptimisticContext
+    >
   ) => {
     const queryClient = useQueryClient();
     type Variables = { branchId: string; body: UpdateBranchRequest };
     return useMutation({
       mutationKey: branchesKeys.update,
-      mutationFn: ({ branchId, body }: Variables) => updateBranchFn(branchId, body),
+      mutationFn: ({ branchId, body }: Variables) =>
+        updateBranchFn(branchId, body),
       onMutate: async (variables: Variables) => {
         const context = await onMutateUpdateBranch(
           queryClient,

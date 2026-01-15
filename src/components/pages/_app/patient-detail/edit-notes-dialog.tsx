@@ -68,7 +68,7 @@ export function EditNotesDialog(props: EditNotesDialogComponentProps) {
         onSubmit={editNotesDialog.onSubmit}
         className="space-y-0"
       >
-        <div className="grid gap-5 px-6 py-6">
+        <div className="grid gap-5 px-6">
           <FormField
             control={editNotesDialog.form.control}
             name="notes"
@@ -104,7 +104,6 @@ export function EditNotesDialog(props: EditNotesDialogComponentProps) {
               variant="outline"
               size="xl"
               className="min-w-18 flex-1"
-              prefixIcon={XIcon}
               disabled={editNotesDialog.isSubmitting}
             >
               {t('patientDetail.editNotesDialog.cancelButton')}
@@ -115,7 +114,6 @@ export function EditNotesDialog(props: EditNotesDialogComponentProps) {
             variant="primary"
             size="xl"
             className="min-w-18 flex-1"
-            prefixIcon={CheckIcon}
             disabled={editNotesDialog.isSubmitting}
           >
             {t('patientDetail.editNotesDialog.saveButton')}

@@ -1,6 +1,6 @@
 {
   "common": {
-    "appName": "My Clinic",
+    "appName": "Naab App",
     "loading": "Loading...",
     "save": "Save",
     "cancel": "Cancel",
@@ -575,7 +575,8 @@
       "updateSuccess": "Staff member updated successfully",
       "removeSuccess": "Staff member removed successfully",
       "ownerOnly": "Only the clinic owner can edit staff members",
-      "cannotEditRole": "You cannot change this member's role",
+      "cannotEditOwnerRole": "The owner role cannot be modified",
+      "cannotEditDentistRole": "The dentist role cannot be modified",
       "cannotEditOwnRole": "You cannot change your own role",
       "roles": {
         "owner": "Owner",
@@ -1017,8 +1018,10 @@
     "attachments": {
       "title": "Attachments",
       "count": "{{count}} files",
-      "upload": "Upload",
-      "empty": "No attachments yet",
+      "emptyTitle": "No attachments",
+      "dragDropHint": "Drag and drop files anywhere on this page to upload",
+      "dropToUpload": "Drop files to upload",
+      "releaseToUpload": "Release to upload your files",
       "types": {
         "image": "Image",
         "document": "Document",
@@ -1033,6 +1036,7 @@
       "uploadDisabled": "File uploads are currently disabled",
       "fileTooLarge": "File is too large. Maximum size: {{size}} MB",
       "uploadFailed": "Failed to upload file. Please try again.",
+      "uploadSuccess": "File uploaded successfully",
       "storageDisabled": "File storage is currently unavailable"
     },
     "appointmentHistory": {
@@ -1122,7 +1126,8 @@
       "emptyVisitsDescription": "Add your first visit using the button above.",
       "teethDiagram": "Teeth Diagram",
       "teethMarked": "{{count}} teeth marked",
-      "noTeethMarked": "No teeth marked"
+      "noTeethMarked": "No teeth marked",
+      "toothSelected": "Tooth #{{number}}"
     },
     "teethSchema": {
       "tooth": "Tooth",

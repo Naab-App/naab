@@ -68,15 +68,13 @@ export function EditNameDialog(props: EditNameDialogComponentProps) {
         onSubmit={editNameDialog.onSubmit}
         className="space-y-0"
       >
-        <div className="grid gap-5 px-6 py-6">
+        <div className="grid gap-5 px-6">
           <FormField
             control={editNameDialog.form.control}
             name="name"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>
-                  {t('settings.editNameDialog.nameLabel')}
-                </FormLabel>
+                <FormLabel>{t('settings.editNameDialog.nameLabel')}</FormLabel>
                 <FormControl>
                   <Input
                     autoFocus

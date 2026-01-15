@@ -31,8 +31,6 @@ import type {
   UpdateAppointmentResponse
 } from './types';
 
-const STALE_TIME = 1000 * 60 * 5;
-
 interface MutationCallbacks<TData, TVariables, TContext> {
   onMutate?: (
     variables: TVariables
@@ -224,7 +222,6 @@ export const appointments = {
     return useQuery({
       queryKey: appointmentsKeys.list(params),
       queryFn: () => getAppointmentsFn(params),
-      staleTime: STALE_TIME,
       ...options
     });
   },
@@ -239,7 +236,6 @@ export const appointments = {
       queryKey: appointmentsKeys.detail(appointmentId),
       queryFn: () => getAppointmentFn(appointmentId),
       enabled: !!appointmentId,
-      staleTime: STALE_TIME,
       ...options
     });
   },

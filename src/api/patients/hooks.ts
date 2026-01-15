@@ -40,8 +40,6 @@ import type {
   UpdatePatientResponse
 } from './types';
 
-const STALE_TIME = 1000 * 60 * 5;
-
 interface MutationCallbacks<TData, TVariables, TContext> {
   onMutate?: (
     variables: TVariables
@@ -93,7 +91,6 @@ export const patients = {
     return useQuery({
       queryKey: patientsKeys.list(params),
       queryFn: () => getPatientsFn(params),
-      staleTime: STALE_TIME,
       ...options
     });
   },
@@ -107,7 +104,6 @@ export const patients = {
     return useQuery({
       queryKey: patientsKeys.summary(params),
       queryFn: () => getPatientsSummaryFn(params),
-      staleTime: STALE_TIME,
       ...options
     });
   },
@@ -120,7 +116,6 @@ export const patients = {
       queryKey: patientsKeys.detail(patientId),
       queryFn: () => getPatientFn(patientId),
       enabled: !!patientId,
-      staleTime: STALE_TIME,
       ...options
     });
   },
@@ -133,7 +128,6 @@ export const patients = {
       queryKey: patientsKeys.patientDoctors(patientId),
       queryFn: () => getPatientDoctorsFn(patientId),
       enabled: !!patientId,
-      staleTime: STALE_TIME,
       ...options
     });
   },
@@ -243,7 +237,6 @@ export const patients = {
       queryKey: patientsKeys.appointmentList(patientId, params),
       queryFn: () => getPatientAppointmentsFn(patientId, params),
       enabled: !!patientId,
-      staleTime: STALE_TIME,
       ...options
     });
   },

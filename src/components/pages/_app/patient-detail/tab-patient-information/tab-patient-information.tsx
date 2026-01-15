@@ -7,6 +7,7 @@ import {
 } from '@phosphor-icons/react';
 
 import { AttachmentsSection } from './attachments-section';
+import { GlobalDropOverlay } from './global-drop-overlay';
 import { InformationSection } from './information-section';
 import {
   Accordion,
@@ -40,110 +41,120 @@ export function TabPatientInformation(props: TabPatientInformationProps) {
   const sections = tabPatientInformation.sections;
 
   return (
-    <div className="p-4 md:p-6 overflow-y-auto h-full">
-      <Accordion
-        defaultValue={['personal', 'contact', 'address', 'system']}
-        multiple
-      >
-        <AccordionItem value="personal">
-          <AccordionTrigger>
-            <InformationSection
-              props={{
-                icon: (
-                  <UserCircleIcon
-                    weight="duotone"
-                    className="size-5 text-primary"
-                  />
-                ),
-                title: sections.personal.title
-              }}
-            />
-          </AccordionTrigger>
-          <AccordionPanel className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-x-6 gap-y-4">
-            {sections.personal.items.map((item) => (
-              <div key={item.label} className="flex flex-col gap-1">
-                <span className="text-xs font-medium text-text-secondary">
-                  {item.label}
-                </span>
-                <span
-                  className={`text-sm ${item.isPlaceholder ? 'text-text-tertiary' : 'text-text-primary'}`}
-                >
-                  {item.value}
-                </span>
-              </div>
-            ))}
-          </AccordionPanel>
-        </AccordionItem>
-        <AccordionItem value="contact">
-          <AccordionTrigger>
-            <InformationSection
-              props={{
-                icon: (
-                  <PhoneIcon weight="duotone" className="size-5 text-primary" />
-                ),
-                title: sections.contact.title
-              }}
-            />
-          </AccordionTrigger>
-          <AccordionPanel className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-x-6 gap-y-4">
-            {sections.contact.items.map((item) => (
-              <div key={item.label} className="flex flex-col gap-1">
-                <span className="text-xs font-medium text-text-secondary">
-                  {item.label}
-                </span>
-                {item.href ? (
-                  <a
-                    href={item.href}
-                    target={
-                      item.href.startsWith('http://') ||
-                      item.href.startsWith('https://')
-                        ? '_blank'
-                        : undefined
-                    }
-                    rel={
-                      item.href.startsWith('http://') ||
-                      item.href.startsWith('https://')
-                        ? 'noreferrer'
-                        : undefined
-                    }
-                    dir="ltr"
-                    className="text-sm text-primary hover:underline"
-                  >
-                    {item.value}
-                  </a>
-                ) : (
+    <>
+      <GlobalDropOverlay
+        onFileDrop={uploadAttachmentsDialog.handleUploadSuccess}
+      />
+      <div className="p-4 md:p-6 overflow-y-auto h-full">
+        <Accordion
+          defaultValue={[
+            'personal',
+            'contact',
+            'address',
+            'system',
+            'attachments'
+          ]}
+          multiple
+        >
+          <AccordionItem value="personal">
+            <AccordionTrigger>
+              <InformationSection
+                props={{
+                  icon: (
+                    <UserCircleIcon
+                      weight="duotone"
+                      className="size-5 text-primary"
+                    />
+                  ),
+                  title: sections.personal.title
+                }}
+              />
+            </AccordionTrigger>
+            <AccordionPanel className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-x-6 gap-y-4">
+              {sections.personal.items.map((item) => (
+                <div key={item.label} className="flex flex-col gap-1">
+                  <span className="text-xs font-medium text-text-secondary">
+                    {item.label}
+                  </span>
                   <span
-                    dir="ltr"
                     className={`text-sm ${item.isPlaceholder ? 'text-text-tertiary' : 'text-text-primary'}`}
                   >
                     {item.value}
                   </span>
-                )}
-              </div>
-            ))}
-          </AccordionPanel>
-        </AccordionItem>
-        <AccordionItem value="attachments">
-          <AccordionTrigger>
-            <InformationSection
-              props={{
-                icon: (
-                  <PaperclipIcon
-                    weight="duotone"
-                    className="size-5 text-primary"
-                  />
-                ),
-                title: sections.attachments.title
-              }}
-            />
-          </AccordionTrigger>
-          <AccordionPanel>
-            <AttachmentsSection
-              props={{ patientAttachments, uploadAttachmentsDialog }}
-            />
-          </AccordionPanel>
-        </AccordionItem>
-      </Accordion>
-    </div>
+                </div>
+              ))}
+            </AccordionPanel>
+          </AccordionItem>
+          <AccordionItem value="contact">
+            <AccordionTrigger>
+              <InformationSection
+                props={{
+                  icon: (
+                    <PhoneIcon
+                      weight="duotone"
+                      className="size-5 text-primary"
+                    />
+                  ),
+                  title: sections.contact.title
+                }}
+              />
+            </AccordionTrigger>
+            <AccordionPanel className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-x-6 gap-y-4">
+              {sections.contact.items.map((item) => (
+                <div key={item.label} className="flex flex-col gap-1">
+                  <span className="text-xs font-medium text-text-secondary">
+                    {item.label}
+                  </span>
+                  {item.href ? (
+                    <a
+                      href={item.href}
+                      target={
+                        item.href.startsWith('http://') ||
+                        item.href.startsWith('https://')
+                          ? '_blank'
+                          : undefined
+                      }
+                      rel={
+                        item.href.startsWith('http://') ||
+                        item.href.startsWith('https://')
+                          ? 'noreferrer'
+                          : undefined
+                      }
+                      className="text-sm text-primary hover:underline"
+                    >
+                      {item.value}
+                    </a>
+                  ) : (
+                    <span
+                      className={`text-sm ${item.isPlaceholder ? 'text-text-tertiary' : 'text-text-primary'}`}
+                    >
+                      {item.value}
+                    </span>
+                  )}
+                </div>
+              ))}
+            </AccordionPanel>
+          </AccordionItem>
+          <AccordionItem value="attachments">
+            <AccordionTrigger>
+              <InformationSection
+                props={{
+                  icon: (
+                    <PaperclipIcon
+                      weight="duotone"
+                      className="size-5 text-primary"
+                    />
+                  ),
+                  title: sections.attachments.title
+                }}
+              />
+            </AccordionTrigger>
+            <AccordionPanel>
+              <AttachmentsSection props={{ patientAttachments }} />
+            </AccordionPanel>
+          </AccordionItem>
+        </Accordion>
+      </div>
+    </>
   );
 }

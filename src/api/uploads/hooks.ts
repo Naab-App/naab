@@ -1,10 +1,22 @@
-import { useMutation, useQuery, type UseMutationOptions, type UseQueryOptions } from '@tanstack/react-query';
+import {
+  type UseMutationOptions,
+  type UseQueryOptions,
+  useMutation,
+  useQuery
+} from '@tanstack/react-query';
 
 import { uploadsKeys } from './keys';
-import { deleteFileFn, getPresignedUploadUrlFn, getUploadConfigFn } from './requests';
-import type { DeleteFileInput, PresignedUploadInput, PresignedUploadResult, StorageConfigResponse } from './types';
-
-const STALE_TIME = 1000 * 60 * 30;
+import {
+  deleteFileFn,
+  getPresignedUploadUrlFn,
+  getUploadConfigFn
+} from './requests';
+import type {
+  DeleteFileInput,
+  PresignedUploadInput,
+  PresignedUploadResult,
+  StorageConfigResponse
+} from './types';
 
 export const uploads = {
   useUploadConfig: (
@@ -13,7 +25,6 @@ export const uploads = {
     return useQuery({
       queryKey: uploadsKeys.config(),
       queryFn: getUploadConfigFn,
-      staleTime: STALE_TIME,
       ...options
     });
   },
@@ -30,7 +41,9 @@ export const uploads = {
       ...options
     });
   },
-  useDeleteFile: (options?: UseMutationOptions<void, Error, DeleteFileInput>) => {
+  useDeleteFile: (
+    options?: UseMutationOptions<void, Error, DeleteFileInput>
+  ) => {
     return useMutation({
       mutationKey: uploadsKeys.delete,
       mutationFn: deleteFileFn,
