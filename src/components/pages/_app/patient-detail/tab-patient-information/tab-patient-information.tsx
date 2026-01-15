@@ -40,7 +40,7 @@ export function TabPatientInformation(props: TabPatientInformationProps) {
   const sections = tabPatientInformation.sections;
 
   return (
-    <div className="p-6">
+    <div className="p-4 md:p-6 overflow-y-auto h-full">
       <Accordion
         defaultValue={['personal', 'contact', 'address', 'system']}
         multiple
@@ -106,12 +106,14 @@ export function TabPatientInformation(props: TabPatientInformationProps) {
                         ? 'noreferrer'
                         : undefined
                     }
+                    dir="ltr"
                     className="text-sm text-primary hover:underline"
                   >
                     {item.value}
                   </a>
                 ) : (
                   <span
+                    dir="ltr"
                     className={`text-sm ${item.isPlaceholder ? 'text-text-tertiary' : 'text-text-primary'}`}
                   >
                     {item.value}

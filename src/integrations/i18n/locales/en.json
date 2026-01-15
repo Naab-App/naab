@@ -11,6 +11,8 @@
     "filter": "Filter",
     "apply": "Apply",
     "reset": "Reset",
+    "menu": "Menu",
+    "close": "Close",
     "language": {
       "english": "English",
       "arabic": "Arabic"

@@ -7,12 +7,13 @@ export function ReservationsPage() {
 
   return (
     <PageLayout>
-      <div className="flex flex-col h-full w-full p-6">
+      <div className="flex flex-col h-full w-full p-3 md:p-6">
         <BigCalendar
           events={reservations.events}
           users={reservations.users}
           doctors={reservations.doctors}
           view="doctor"
+          disableDragDrop={true}
           selectedDate={reservations.selectedDate}
           onSelectedDateChange={reservations.handleSelectedDateChange}
           visibleHours={reservations.visibleHours}

@@ -24,6 +24,7 @@ import type {
   CreateInvoiceResponse,
   GetInvoicesQueryParams,
   InvoiceListResponse,
+  InvoiceProcedure,
   InvoiceResponse,
   InvoicesQueryOptions,
   IssueInvoiceResponse,
@@ -34,11 +35,31 @@ import type {
 const STALE_TIME = 1000 * 60 * 5;
 
 interface MutationCallbacks<TData, TVariables, TContext> {
-  onMutate?: (variables: TVariables) => Promise<TContext | undefined> | TContext | undefined;
-  onSuccess?: (data: TData, variables: TVariables, context: TContext | undefined) => void;
-  onError?: (error: Error, variables: TVariables, context: TContext | undefined) => void;
-  onSettled?: (data: TData | undefined, error: Error | null, variables: TVariables, context: TContext | undefined) => void;
+  onMutate?: (
+    variables: TVariables
+  ) => Promise<TContext | undefined> | TContext | undefined;
+  onSuccess?: (
+    data: TData,
+    variables: TVariables,
+    context: TContext | undefined
+  ) => void;
+  onError?: (
+    error: Error,
+    variables: TVariables,
+    context: TContext | undefined
+  ) => void;
+  onSettled?: (
+    data: TData | undefined,
+    error: Error | null,
+    variables: TVariables,
+    context: TContext | undefined
+  ) => void;
 }
+
+type CreateInvoiceVariables = CreateInvoiceRequest & {
+  procedures?: InvoiceProcedure[];
+  totalDurationMinutes?: number;
+};
 
 function saveAllListQueries(
   queryClient: ReturnType<typeof useQueryClient>
@@ -80,17 +101,22 @@ export const invoices = {
   },
 
   useCreateInvoice: (
-    options?: MutationCallbacks<CreateInvoiceResponse, CreateInvoiceRequest, InvoiceOptimisticContext>
+    options?: MutationCallbacks<
+      CreateInvoiceResponse,
+      CreateInvoiceVariables,
+      InvoiceOptimisticContext
+    >
   ) => {
     const queryClient = useQueryClient();
     return useMutation<
       CreateInvoiceResponse,
       Error,
-      CreateInvoiceRequest,
+      CreateInvoiceVariables,
       InvoiceOptimisticContext
     >({
       mutationKey: invoicesKeys.create,
-      mutationFn: async (body) => {
+      mutationFn: async (variables) => {
+        const { procedures, totalDurationMinutes, ...body } = variables;
         const created = await createInvoiceFn(body);
         if (created.status === 'draft') {
           return issueInvoiceFn(created.id);
@@ -100,6 +126,7 @@ export const invoices = {
       onMutate: async (variables) => {
         await queryClient.cancelQueries({ queryKey: invoicesKeys.lists() });
         const previousLists = saveAllListQueries(queryClient);
+        const derivedDurationMinutes = variables.totalDurationMinutes ?? 0;
         const optimisticInvoice: InvoiceListResponse['data'][number] = {
           id: crypto.randomUUID(),
           invoiceNumber: `INV-${Date.now()}`,
@@ -114,7 +141,9 @@ export const invoices = {
           dueDate: variables.dueDate ?? null,
           notes: variables.notes ?? null,
           createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString()
+          updatedAt: new Date().toISOString(),
+          procedures: variables.procedures,
+          totalDurationMinutes: derivedDurationMinutes
         };
         queryClient.setQueriesData<InvoiceListResponse>(
           { queryKey: invoicesKeys.lists() },
@@ -147,7 +176,11 @@ export const invoices = {
   },
 
   useUpdateInvoice: (
-    options?: MutationCallbacks<UpdateInvoiceResponse, { invoiceId: string; body: UpdateInvoiceRequest }, InvoiceOptimisticContext>
+    options?: MutationCallbacks<
+      UpdateInvoiceResponse,
+      { invoiceId: string; body: UpdateInvoiceRequest },
+      InvoiceOptimisticContext
+    >
   ) => {
     const queryClient = useQueryClient();
     return useMutation<
@@ -204,7 +237,11 @@ export const invoices = {
   },
 
   useIssueInvoice: (
-    options?: MutationCallbacks<IssueInvoiceResponse, string, InvoiceOptimisticContext>
+    options?: MutationCallbacks<
+      IssueInvoiceResponse,
+      string,
+      InvoiceOptimisticContext
+    >
   ) => {
     const queryClient = useQueryClient();
     return useMutation<
@@ -269,7 +306,11 @@ export const invoices = {
   },
 
   useCancelInvoice: (
-    options?: MutationCallbacks<CancelInvoiceResponse, string, InvoiceOptimisticContext>
+    options?: MutationCallbacks<
+      CancelInvoiceResponse,
+      string,
+      InvoiceOptimisticContext
+    >
   ) => {
     const queryClient = useQueryClient();
     return useMutation<
@@ -334,7 +375,11 @@ export const invoices = {
   },
 
   useAddInvoicePayment: (
-    options?: MutationCallbacks<AddInvoicePaymentResponse, { invoiceId: string; body: AddInvoicePaymentRequest }, InvoiceOptimisticContext>
+    options?: MutationCallbacks<
+      AddInvoicePaymentResponse,
+      { invoiceId: string; body: AddInvoicePaymentRequest },
+      InvoiceOptimisticContext
+    >
   ) => {
     const queryClient = useQueryClient();
     return useMutation<
@@ -432,7 +477,11 @@ export const invoices = {
   },
 
   useDeleteInvoicePayment: (
-    options?: MutationCallbacks<void, { invoiceId: string; paymentId: string }, InvoiceOptimisticContext>
+    options?: MutationCallbacks<
+      void,
+      { invoiceId: string; paymentId: string },
+      InvoiceOptimisticContext
+    >
   ) => {
     const queryClient = useQueryClient();
     return useMutation<

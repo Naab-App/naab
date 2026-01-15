@@ -1,3 +1,4 @@
+export * from './use-breakpoint';
 export * from './use-direction';
 export * from './use-dialog-submit';
 export * from './use-auth-client';

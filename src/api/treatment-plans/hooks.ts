@@ -1,6 +1,13 @@
 import { dashboardKeys } from '@/api/dashboard/keys';
+import { dentistsKeys } from '@/api/dentists/keys';
+import type {
+  DentistListResponse,
+  DentistSummaryListResponse
+} from '@/api/dentists/types';
 import { invoicesKeys } from '@/api/invoices/keys';
 import type { InvoiceListResponse } from '@/api/invoices/types';
+import { patientsKeys } from '@/api/patients/keys';
+import type { PatientDoctorsResponse } from '@/api/patients/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
@@ -37,10 +44,25 @@ import type {
 const STALE_TIME = 1000 * 60 * 5;
 
 interface MutationCallbacks<TData, TVariables, TContext> {
-  onMutate?: (variables: TVariables) => Promise<TContext | undefined> | TContext | undefined;
-  onSuccess?: (data: TData, variables: TVariables, context: TContext | undefined) => void;
-  onError?: (error: Error, variables: TVariables, context: TContext | undefined) => void;
-  onSettled?: (data: TData | undefined, error: Error | null, variables: TVariables, context: TContext | undefined) => void;
+  onMutate?: (
+    variables: TVariables
+  ) => Promise<TContext | undefined> | TContext | undefined;
+  onSuccess?: (
+    data: TData,
+    variables: TVariables,
+    context: TContext | undefined
+  ) => void;
+  onError?: (
+    error: Error,
+    variables: TVariables,
+    context: TContext | undefined
+  ) => void;
+  onSettled?: (
+    data: TData | undefined,
+    error: Error | null,
+    variables: TVariables,
+    context: TContext | undefined
+  ) => void;
 }
 
 function saveAllListQueries(
@@ -57,6 +79,86 @@ function saveAllListQueries(
         data as TreatmentPlanListResponse
       ])
   );
+}
+
+function findDentistFromCache(
+  queryClient: ReturnType<typeof useQueryClient>,
+  dentistId: string
+): {
+  id: string;
+  userId: string;
+  specialization?: string | null;
+  user: { id: string; name: string; image?: string | null };
+} | null {
+  const listQueries = queryClient.getQueriesData<DentistListResponse>({
+    queryKey: dentistsKeys.lists()
+  });
+  for (const [, data] of listQueries) {
+    const dentist = data?.data.find((item) => item.id === dentistId);
+    if (dentist && dentist.user) {
+      return {
+        id: dentist.id,
+        userId: dentist.userId ?? '',
+        specialization: dentist.specialization ?? null,
+        user: {
+          id: dentist.user.id,
+          name: dentist.user.name,
+          image: dentist.user.image ?? null
+        }
+      };
+    }
+  }
+  const summaryQueries = queryClient.getQueriesData<DentistSummaryListResponse>(
+    {
+      queryKey: dentistsKeys.summaries()
+    }
+  );
+  for (const [, data] of summaryQueries) {
+    const dentist = data?.data.find((item) => item.id === dentistId);
+    if (dentist) {
+      return {
+        id: dentist.id,
+        userId: dentist.userId,
+        specialization: dentist.specialization ?? null,
+        user: {
+          id: dentist.user.id,
+          name: dentist.user.name,
+          image: dentist.user.image ?? null
+        }
+      };
+    }
+  }
+  return null;
+}
+
+function addPatientDoctorToCache(
+  queryClient: ReturnType<typeof useQueryClient>,
+  patientId: string,
+  dentistId: string
+): void {
+  const dentist = findDentistFromCache(queryClient, dentistId);
+  if (!dentist) return;
+  queryClient.setQueryData<PatientDoctorsResponse>(
+    patientsKeys.patientDoctors(patientId),
+    (old) => {
+      const existing = old ?? [];
+      if (existing.some((item) => item.id === dentist.id)) {
+        return existing;
+      }
+      return [...existing, dentist];
+    }
+  );
+}
+
+function findTreatmentPlanInLists(
+  lists: Map<string, TreatmentPlanListResponse>,
+  treatmentPlanId: string
+): TreatmentPlanListResponse['data'][number] | undefined {
+  for (const data of lists.values()) {
+    const found = data.data.find((item) => item.id === treatmentPlanId);
+    if (found) return found;
+  }
+  return undefined;
 }
 
 function updateLinkedInvoiceCache(
@@ -116,7 +218,11 @@ export const treatmentPlans = {
   },
 
   useCreateTreatmentPlan: (
-    options?: MutationCallbacks<CreateTreatmentPlanResponse, CreateTreatmentPlanRequest, TreatmentPlanOptimisticContext>
+    options?: MutationCallbacks<
+      CreateTreatmentPlanResponse,
+      CreateTreatmentPlanRequest,
+      TreatmentPlanOptimisticContext
+    >
   ) => {
     const queryClient = useQueryClient();
     return useMutation<
@@ -161,6 +267,11 @@ export const treatmentPlans = {
             };
           }
         );
+        addPatientDoctorToCache(
+          queryClient,
+          variables.patientId,
+          variables.dentistId
+        );
         return { previousDetail: undefined, previousLists };
       },
       onError: (error, variables, context) => {
@@ -169,6 +280,7 @@ export const treatmentPlans = {
       },
       onSettled: (data, error, variables, context) => {
         onSettledTreatmentPlan(queryClient);
+        queryClient.invalidateQueries({ queryKey: patientsKeys.doctors() });
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
@@ -178,7 +290,11 @@ export const treatmentPlans = {
   },
 
   useUpdateTreatmentPlan: (
-    options?: MutationCallbacks<UpdateTreatmentPlanResponse, { treatmentPlanId: string; body: UpdateTreatmentPlanRequest }, TreatmentPlanOptimisticContext>
+    options?: MutationCallbacks<
+      UpdateTreatmentPlanResponse,
+      { treatmentPlanId: string; body: UpdateTreatmentPlanRequest },
+      TreatmentPlanOptimisticContext
+    >
   ) => {
     const queryClient = useQueryClient();
     return useMutation<
@@ -201,6 +317,11 @@ export const treatmentPlans = {
           treatmentPlansKeys.detail(treatmentPlanId)
         );
         const previousLists = saveAllListQueries(queryClient);
+        const planFromLists = findTreatmentPlanInLists(
+          previousLists,
+          treatmentPlanId
+        );
+        const patientId = previousDetail?.patientId ?? planFromLists?.patientId;
         if (previousDetail) {
           queryClient.setQueryData<TreatmentPlanResponse>(
             treatmentPlansKeys.detail(treatmentPlanId),
@@ -221,18 +342,18 @@ export const treatmentPlans = {
             };
           }
         );
+        if (patientId && body.dentistId) {
+          addPatientDoctorToCache(queryClient, patientId, body.dentistId);
+        }
         return { previousDetail, previousLists };
       },
       onError: (error, variables, context) => {
-        onErrorTreatmentPlan(
-          queryClient,
-          variables.treatmentPlanId,
-          context
-        );
+        onErrorTreatmentPlan(queryClient, variables.treatmentPlanId, context);
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
         onSettledTreatmentPlan(queryClient, variables.treatmentPlanId);
+        queryClient.invalidateQueries({ queryKey: patientsKeys.doctors() });
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
@@ -295,7 +416,11 @@ export const treatmentPlans = {
   },
 
   useAddProcedure: (
-    options?: MutationCallbacks<AddProcedureResponse, { treatmentPlanId: string; body: AddProcedureRequest }, TreatmentPlanOptimisticContext>
+    options?: MutationCallbacks<
+      AddProcedureResponse,
+      { treatmentPlanId: string; body: AddProcedureRequest },
+      TreatmentPlanOptimisticContext
+    >
   ) => {
     const queryClient = useQueryClient();
     return useMutation<
@@ -371,6 +496,14 @@ export const treatmentPlans = {
           treatmentPlanId,
           newEstimatedCost
         );
+        const planFromLists = findTreatmentPlanInLists(
+          previousLists,
+          treatmentPlanId
+        );
+        const patientId = previousDetail?.patientId ?? planFromLists?.patientId;
+        if (patientId && body.dentistId) {
+          addPatientDoctorToCache(queryClient, patientId, body.dentistId);
+        }
         return { previousDetail, previousLists };
       },
       onError: (error, variables, context) => {
@@ -397,6 +530,7 @@ export const treatmentPlans = {
         queryClient.invalidateQueries({
           queryKey: dashboardKeys.popularTreatments()
         });
+        queryClient.invalidateQueries({ queryKey: patientsKeys.doctors() });
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
@@ -497,6 +631,14 @@ export const treatmentPlans = {
           treatmentPlanId,
           newEstimatedCost
         );
+        const planFromLists = findTreatmentPlanInLists(
+          previousLists,
+          treatmentPlanId
+        );
+        const patientId = previousDetail?.patientId ?? planFromLists?.patientId;
+        if (patientId && body.dentistId) {
+          addPatientDoctorToCache(queryClient, patientId, body.dentistId);
+        }
         return { previousDetail, previousLists };
       },
       onError: (error, variables, context) => {
@@ -523,6 +665,7 @@ export const treatmentPlans = {
         queryClient.invalidateQueries({
           queryKey: dashboardKeys.popularTreatments()
         });
+        queryClient.invalidateQueries({ queryKey: patientsKeys.doctors() });
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
@@ -630,6 +773,7 @@ export const treatmentPlans = {
         queryClient.invalidateQueries({
           queryKey: dashboardKeys.popularTreatments()
         });
+        queryClient.invalidateQueries({ queryKey: patientsKeys.doctors() });
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {

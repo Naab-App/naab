@@ -18,29 +18,31 @@ export function CalendarHeader() {
   return (
     <div
       className={cn(
-        'flex flex-col gap-4 border-b p-4 lg:flex-row lg:items-center lg:justify-between',
+        'flex flex-col gap-3 md:gap-4 border-b p-3 md:p-4 lg:flex-row lg:items-center lg:justify-between',
         calendar.classNames?.header
       )}
     >
-      <div className="flex items-center gap-3">
-        <div className="bg-background-elevated p-2 rounded-lg">
+      <div className="flex items-center gap-2 md:gap-3">
+        <div className="bg-background-elevated p-1.5 md:p-2 rounded-lg">
           <DatabaseIcon
-            className="size-5.5 text-text-secondary"
+            className="size-4 md:size-5.5 text-text-secondary"
             weight="bold"
           />
         </div>
         <div className="flex items-center gap-x-1 text-sm text-text-tertiary">
-          <p className="text-2xl font-semibold text-text-primary">
+          <p className="text-xl md:text-2xl font-semibold text-text-primary">
             {calendar.selectedEventIds.size}
           </p>
-          <p className="mt-0.5">{t('bigCalendar.upcomingAppointments')}</p>
+          <p className="mt-0.5 text-xs md:text-sm">
+            {t('bigCalendar.upcomingAppointments')}
+          </p>
         </div>
       </div>
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2 md:gap-3">
         {calendar.showDateNavigator && <DateNavigator />}
       </div>
       <div className="flex flex-col items-center gap-1.5 sm:flex-row sm:justify-between">
-        <div className="flex w-full items-center gap-1.5">
+        <div className="flex w-full items-center gap-1.5 flex-wrap">
           {hasSelection && (
             <Button
               aria-label={t('bigCalendar.deleteSelected')}
@@ -54,7 +56,9 @@ export function CalendarHeader() {
               <Trash weight="regular" className="size-5" />
             </Button>
           )}
-          <RangeDaysSelect />
+          <div className="hidden sm:block">
+            <RangeDaysSelect />
+          </div>
           {calendar.showViewSwitcher && <ViewSwitcher />}
           {calendar.showFullScreenButton && <FullScreenButton />}
         </div>

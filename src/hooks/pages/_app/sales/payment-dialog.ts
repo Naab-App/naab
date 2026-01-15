@@ -1,15 +1,17 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { api } from '@/api';
-import type { InvoiceListItem } from '@/api/invoices/types';
+import type { InvoiceListItem, InvoiceProcedure } from '@/api/invoices/types';
 import { refetchNotifications } from '@/api/notifications';
 import { useQueryClient } from '@tanstack/react-query';
+
+import { useAppointmentDetailsDialogStore } from '@/stores/appointment-details-dialog';
+import { usePaymentDialogStore } from '@/stores/payment-dialog';
 
 export interface Visit {
   id: string;
   title: string | null | undefined;
-  startTime: Date | string;
-  endTime: Date | string;
+  startTime: Date | string | null;
 }
 
 export interface BillItem {
@@ -48,15 +50,20 @@ export type UsePaymentDialogHook = ReturnType<typeof usePaymentDialog>;
 
 export function usePaymentDialog() {
   const queryClient = useQueryClient();
-  const [isOpen, setIsOpen] = useState(false);
-  const [defaultStep, setDefaultStep] = useState(0);
-  const [invoice, setInvoice] = useState<InvoiceListItem | null>(null);
+  const appointmentDetailsStore = useAppointmentDetailsDialogStore();
+  const paymentDialogStore = usePaymentDialogStore();
+  const isOpen = paymentDialogStore.isOpen;
+  const invoice = paymentDialogStore.invoice;
+  const defaultStep = paymentDialogStore.defaultStep;
+  const source = paymentDialogStore.source;
+  const appointmentDetails = paymentDialogStore.appointmentDetails;
   const [selectedPatientId, setSelectedPatientId] = useState<string>('');
   const [notes, setNotes] = useState<string>('');
   const [showDetails, setShowDetails] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(null);
   const [cashAmount, setCashAmount] = useState<string>('');
   const cashAmountRef = useRef<string>('');
+  const lastInvoiceIdRef = useRef<string | null>(null);
   const [isPaymentComplete, setIsPaymentComplete] = useState(false);
   const [paymentResult, setPaymentResult] = useState<PaymentResult | null>(
     null
@@ -72,8 +79,7 @@ export function usePaymentDialog() {
 
   const openDialog = (invoiceData: InvoiceListItem) => {
     const shouldOpenOnSuccessStep = invoiceData.status === 'paid';
-    setDefaultStep(shouldOpenOnSuccessStep ? 2 : 0);
-    setInvoice(invoiceData);
+    paymentDialogStore.open(invoiceData);
     setSelectedPatientId(invoiceData.patientId);
     setNotes('');
     setShowDetails(false);
@@ -82,13 +88,10 @@ export function usePaymentDialog() {
     setCashAmount('');
     setIsPaymentComplete(shouldOpenOnSuccessStep);
     setPaymentResult(null);
-    setIsOpen(true);
   };
 
   const closeDialog = () => {
-    setIsOpen(false);
-    setDefaultStep(0);
-    setInvoice(null);
+    paymentDialogStore.close();
     setSelectedPatientId('');
     setNotes('');
     setShowDetails(false);
@@ -98,6 +101,43 @@ export function usePaymentDialog() {
     setIsPaymentComplete(false);
     setPaymentResult(null);
   };
+
+  const updateAppointmentDetails = (notes: string) => {
+    if (!appointmentDetails) return;
+    paymentDialogStore.setAppointmentDetails({
+      ...appointmentDetails,
+      notes
+    });
+  };
+
+  const handleBackToAppointmentDetails = () => {
+    if (!appointmentDetails) {
+      closeDialog();
+      return;
+    }
+    closeDialog();
+    appointmentDetailsStore.open(appointmentDetails);
+  };
+
+  useEffect(() => {
+    if (!isOpen || !invoice) {
+      lastInvoiceIdRef.current = null;
+      return;
+    }
+    if (lastInvoiceIdRef.current === invoice.id) {
+      return;
+    }
+    lastInvoiceIdRef.current = invoice.id;
+    const shouldOpenOnSuccessStep = invoice.status === 'paid';
+    setSelectedPatientId(invoice.patientId);
+    setNotes('');
+    setShowDetails(false);
+    setPaymentMethod(null);
+    cashAmountRef.current = '';
+    setCashAmount('');
+    setIsPaymentComplete(shouldOpenOnSuccessStep);
+    setPaymentResult(null);
+  }, [invoice, isOpen]);
 
   const selectCashPayment = () => {
     const amount = total.toFixed(2);
@@ -129,7 +169,10 @@ export function usePaymentDialog() {
     const parsed = parseFloat(currentCashAmount);
     const amountReceived =
       currentCashAmount === '' || isNaN(parsed) ? total : parsed;
-    const amountPaid = amountReceived > 0 ? amountReceived : total;
+    const amountPaid = Math.min(
+      amountReceived > 0 ? amountReceived : total,
+      total
+    );
     const changeMoney = Math.max(0, amountReceived - total);
 
     try {
@@ -228,21 +271,24 @@ export function usePaymentDialog() {
   };
 
   const visits: Visit[] = useMemo(() => {
-    return (
-      invoice?.appointments?.map((apt) => ({
-        id: apt.id,
-        title: apt.title,
-        startTime: apt.startTime,
-        endTime: apt.endTime
-      })) ?? []
-    );
-  }, [invoice?.appointments]);
+    const procedures = (
+      (invoice as InvoiceListItem & { procedures?: InvoiceProcedure[] })
+        ?.procedures ?? []
+    ).map((proc) => ({
+      id: proc.id,
+      title: proc.name,
+      startTime: proc.scheduledAt ?? null
+    }));
+    return procedures;
+  }, [invoice]);
 
   const totalDurationMinutes = invoice?.totalDurationMinutes ?? 0;
 
   return {
     isOpen,
     invoice,
+    source,
+    appointmentDetails,
     selectedPatientId,
     setSelectedPatientId,
     visits,
@@ -262,6 +308,8 @@ export function usePaymentDialog() {
     defaultStep,
     openDialog,
     closeDialog,
+    updateAppointmentDetails,
+    handleBackToAppointmentDetails,
     toggleShowDetails,
     selectCashPayment,
     selectCreditCardPayment,

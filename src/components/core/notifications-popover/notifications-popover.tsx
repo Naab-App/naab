@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 
 import { api } from '@/api';
-import { BellIcon, ChecksIcon } from '@phosphor-icons/react';
+import { BellIcon, ChecksIcon, XIcon } from '@phosphor-icons/react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 
@@ -20,11 +20,14 @@ import {
   PopoverTrigger
 } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { useBreakpoint } from '@/hooks/common';
 import { useNotificationsStream } from '@/hooks/common/use-notifications-stream';
 import { useNotificationsStore } from '@/stores/notifications';
 
 export function NotificationsPopover() {
   const { t } = useTranslation();
+  const { isMobile } = useBreakpoint();
   const storeNotifications = useNotificationsStore(
     (state) => state.notifications
   );
@@ -67,6 +70,100 @@ export function NotificationsPopover() {
       close();
     }
   };
+  const content = (
+    <>
+      <div className="flex items-center justify-between px-4 py-3 border-b border-border-subtle bg-background-surface">
+        <h3 className="text-sm font-semibold text-text-primary">
+          {t('notifications.title')}
+        </h3>
+        <div className="flex items-center gap-2">
+          {unreadCount > 0 && (
+            <button
+              type="button"
+              onClick={handleMarkAllAsRead}
+              className="flex items-center cursor-pointer gap-1.5 text-xs font-medium text-primary hover:text-primary/80 transition-colors"
+            >
+              <ChecksIcon className="size-4" weight="bold" />
+              {t('notifications.markAllAsRead')}
+            </button>
+          )}
+          {isMobile && (
+            <Button
+              variant="ghost"
+              size="equal"
+              onClick={close}
+              prefixIcon={XIcon}
+              prefixIconProps={{ className: 'size-5' }}
+              aria-label={t('common.close')}
+            />
+          )}
+        </div>
+      </div>
+      <ScrollArea className="max-h-[calc(100dvh-64px)] md:max-h-96 overflow-auto">
+        {notifications.length > 0 ? (
+          <div className="p-2 flex flex-col gap-2 bg-background-surface">
+            {notifications.map((notification) => (
+              <NotificationItem
+                key={notification.id}
+                notification={notification}
+                onMarkAsRead={handleMarkAsRead}
+              />
+            ))}
+          </div>
+        ) : (
+          <Empty className="border-0 py-8">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <BellIcon className="size-5" weight="duotone" />
+              </EmptyMedia>
+              <EmptyTitle className="text-base">
+                {t('notifications.empty')}
+              </EmptyTitle>
+              <EmptyDescription>
+                {t('notifications.emptyDescription')}
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        )}
+      </ScrollArea>
+    </>
+  );
+  if (isMobile) {
+    return (
+      <Dialog open={isOpen} onOpenChange={handleOpenChange}>
+        <Button
+          className="size-16 hover:bg-primary/5 rounded-none active:bg-primary/8 p-0 relative"
+          variant="ghost"
+          size="equal"
+          onClick={() => handleOpenChange(true)}
+        >
+          <motion.div
+            animate={
+              unreadCount > 0
+                ? { rotate: [0, -10, 10, -6, 6, 0] }
+                : { rotate: 0 }
+            }
+            transition={{
+              repeat: unreadCount > 0 ? Infinity : 0,
+              repeatDelay: 4,
+              duration: 0.6,
+              ease: 'easeInOut'
+            }}
+          >
+            <BellIcon className="size-6 text-text-secondary" />
+          </motion.div>
+          {unreadCount > 0 && (
+            <span className="absolute top-3.5 end-3.5 flex size-5 items-center justify-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">
+              {unreadCount > 9 ? '9+' : unreadCount}
+            </span>
+          )}
+        </Button>
+        <DialogContent className="inset-0 rounded-none max-h-dvh border-0 shadow-none p-0" showCloseButton={false}>
+          {content}
+        </DialogContent>
+      </Dialog>
+    );
+  }
   return (
     <Popover open={isOpen} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>
@@ -102,48 +199,7 @@ export function NotificationsPopover() {
         className="w-96 p-0 overflow-hidden"
         sideOffset={0}
       >
-        <div className="flex items-center justify-between px-4 py-3 border-b border-border-subtle bg-background-surface">
-          <h3 className="text-sm font-semibold text-text-primary">
-            {t('notifications.title')}
-          </h3>
-          {unreadCount > 0 && (
-            <button
-              type="button"
-              onClick={handleMarkAllAsRead}
-              className="flex items-center cursor-pointer gap-1.5 text-xs font-medium text-primary hover:text-primary/80 transition-colors"
-            >
-              <ChecksIcon className="size-4" weight="bold" />
-              {t('notifications.markAllAsRead')}
-            </button>
-          )}
-        </div>
-        <ScrollArea className="max-h-[400px] overflow-auto">
-          {notifications.length > 0 ? (
-            <div className="p-2 flex flex-col gap-2 bg-background-surface">
-              {notifications.map((notification) => (
-                <NotificationItem
-                  key={notification.id}
-                  notification={notification}
-                  onMarkAsRead={handleMarkAsRead}
-                />
-              ))}
-            </div>
-          ) : (
-            <Empty className="border-0 py-8">
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <BellIcon className="size-5" weight="duotone" />
-                </EmptyMedia>
-                <EmptyTitle className="text-base">
-                  {t('notifications.empty')}
-                </EmptyTitle>
-                <EmptyDescription>
-                  {t('notifications.emptyDescription')}
-                </EmptyDescription>
-              </EmptyHeader>
-            </Empty>
-          )}
-        </ScrollArea>
+        {content}
       </PopoverContent>
     </Popover>
   );

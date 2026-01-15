@@ -7,7 +7,8 @@ interface VisitsTableProps {
   visits: Visit[];
 }
 
-function formatDate(date: Date | string, locale: string): string {
+function formatDate(date: Date | string | null, locale: string): string {
+  if (!date) return '-';
   const dateObj = typeof date === 'string' ? new Date(date) : date;
   return dateObj.toLocaleDateString(locale === 'ar' ? 'ar-SA' : 'en-US', {
     day: '2-digit',
@@ -18,6 +19,7 @@ function formatDate(date: Date | string, locale: string): string {
 
 export function VisitsTable(props: VisitsTableProps) {
   const { t, i18n } = useTranslation();
+  if (props.visits.length === 0) return null;
 
   return (
     <div className="border rounded-xl overflow-hidden">
@@ -34,10 +36,7 @@ export function VisitsTable(props: VisitsTableProps) {
             className="flex items-center justify-between px-4 py-3 hover:bg-background-surface/50 transition-colors border-b border-border-subtle last:border-b-0"
           >
             <div className="flex items-center gap-3">
-              <CalendarDotsIcon
-                className="size-5 text-text-secondary"
-                weight="duotone"
-              />
+              <CalendarDotsIcon className="size-5 text-text-secondary" weight="duotone" />
               <span className="text-text-primary text-sm">{visit.title ?? '-'}</span>
             </div>
             <span className="text-text-secondary text-sm w-15 text-start">

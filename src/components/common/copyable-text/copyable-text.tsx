@@ -1,6 +1,7 @@
 import { CopyIcon } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 
-import { useToast } from '@/hooks/common/use-toast';
 import { cn } from '@/utils/common';
 
 interface CopyableTextProps {
@@ -10,11 +11,11 @@ interface CopyableTextProps {
 }
 
 export function CopyableText(props: CopyableTextProps) {
-  const toast = useToast();
-  const handleCopy = (e: React.MouseEvent) => {
+  const { t } = useTranslation();
+  const handleCopy = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    navigator.clipboard.writeText(props.value);
-    toast.success('copied');
+    await navigator.clipboard.writeText(props.value);
+    toast.success(t('toast.success.copied'));
   };
   return (
     <span
@@ -26,7 +27,7 @@ export function CopyableText(props: CopyableTextProps) {
       <button
         type="button"
         onClick={handleCopy}
-        className="opacity-0 group-hover:opacity-100 transition-opacity p-0.5 rounded hover:bg-background-elevated"
+        className="p-0.5 rounded hover:bg-background-elevated cursor-pointer"
       >
         <CopyIcon className="size-3.5 text-text-tertiary hover:text-text-primary" />
       </button>

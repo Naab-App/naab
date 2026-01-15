@@ -26,7 +26,7 @@ export function TabProfile() {
   };
 
   return (
-    <div className="flex flex-col py-2 px-4">
+    <div className="flex flex-col py-2 px-3 md:px-4">
       <ProfileAvatar props={profileAvatarProps} />
       <ProfileRow
         props={{
@@ -93,7 +93,7 @@ export function TabProfile() {
         }}
       />
 
-      <ProfileRow
+      {/* <ProfileRow
         props={{
           label: t('settings.deleteAccount.label'),
           value: profile.hasPendingDeletion ? (
@@ -129,7 +129,7 @@ export function TabProfile() {
                 onClick: profile.handleDeleteAccount
               }
         }}
-      />
+      /> */}
 
       <DeleteAccountDialog
         props={{

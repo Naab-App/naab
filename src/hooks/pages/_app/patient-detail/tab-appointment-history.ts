@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
-import { useTranslation } from 'react-i18next';
 
 import type {
+  CalendarDoctor,
   CalendarEvent,
   CalendarUser,
   CalendarView,
@@ -11,9 +11,13 @@ import { patients as patientsApi, patientsKeys } from '@/api/patients';
 import type { PatientAppointmentsResponse } from '@/api/patients/types';
 import { useQueryClient } from '@tanstack/react-query';
 import { endOfMonth, startOfMonth } from 'date-fns';
+import { useTranslation } from 'react-i18next';
 
 import { useUserPreferencesStore } from '@/stores/user-preferences';
-import { getRangeEndDate, getRangeStartDate } from '@/utils/common/big-calendar';
+import {
+  getRangeEndDate,
+  getRangeStartDate
+} from '@/utils/common/big-calendar';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 type AppointmentStatus = PatientAppointmentsResponse['data'][number]['status'];
@@ -22,6 +26,23 @@ interface OptimisticUpdateContext {
   previousQueries: Array<
     [readonly unknown[], PatientAppointmentsResponse | undefined]
   >;
+}
+
+const DOCTOR_COLORS = [
+  '#4f46e5',
+  '#059669',
+  '#d97706',
+  '#dc2626',
+  '#7c3aed',
+  '#0891b2',
+  '#be185d',
+  '#16a34a',
+  '#ea580c',
+  '#2563eb'
+];
+
+function generateDoctorColor(index: number): string {
+  return DOCTOR_COLORS[index % DOCTOR_COLORS.length];
 }
 
 const STATUS_COLORS: Record<AppointmentStatus, CalendarEvent['color']> = {
@@ -77,6 +98,9 @@ export function useTabAppointmentHistory(
     patientId,
     appointmentParams
   );
+  const patientDoctorsQuery = patientsApi.useGetPatientDoctors(patientId, {
+    placeholderData: (previousData) => previousData
+  });
 
   const updateAppointmentMutation = patientsApi.useUpdatePatientAppointment({
     onMutate: async (variables) => {
@@ -151,7 +175,7 @@ export function useTabAppointmentHistory(
     });
   };
 
-  const { users, events } = useMemo(() => {
+  const { doctors, users, events } = useMemo(() => {
     const resolvedFallbackPatientName =
       fallbackPatientName?.trim() ||
       t('patientDetail.appointmentHistory.unknownPatient');
@@ -159,16 +183,25 @@ export function useTabAppointmentHistory(
       'patientDetail.appointmentHistory.unknownDentist'
     );
     const appointments = appointmentsQuery.data?.data ?? [];
+    const doctorsData = patientDoctorsQuery.data ?? [];
+    const doctorsMap = new Map<string, CalendarDoctor>();
     const userMap = new Map<string, CalendarUser>();
 
-    appointments.forEach((appointment) => {
-      const userId = appointment.dentist?.id ?? appointment.dentistId;
-      const name = appointment.dentist?.user?.name?.trim() || fallbackDentist;
-      const picturePath = appointment.dentist?.user?.image ?? null;
-
-      if (!userMap.has(userId)) {
-        userMap.set(userId, { id: userId, name, picturePath });
-      }
+    doctorsData.forEach((doctor, index) => {
+      const name = doctor.user?.name?.trim() || fallbackDentist;
+      const avatar = doctor.user?.image ?? null;
+      doctorsMap.set(doctor.id, {
+        id: doctor.id,
+        name,
+        avatar,
+        specialty: doctor.specialization ?? '',
+        color: generateDoctorColor(index)
+      });
+      userMap.set(doctor.id, {
+        id: doctor.id,
+        name,
+        picturePath: avatar
+      });
     });
 
     const fallbackUser: CalendarUser = {
@@ -178,8 +211,8 @@ export function useTabAppointmentHistory(
     };
 
     const mappedEvents: CalendarEvent[] = appointments.map((appointment) => {
-      const userId = appointment.dentist?.id ?? appointment.dentistId;
-      const user = userMap.get(userId) ?? fallbackUser;
+      const dentistId = appointment.dentist?.id ?? appointment.dentistId;
+      const user = userMap.get(dentistId) ?? fallbackUser;
       const patientFullName = `${appointment.patient?.firstName ?? ''} ${
         appointment.patient?.lastName ?? ''
       }`.trim();
@@ -199,14 +232,21 @@ export function useTabAppointmentHistory(
     });
 
     return {
+      doctors: Array.from(doctorsMap.values()),
       users: Array.from(userMap.values()),
       events: mappedEvents
     };
-  }, [appointmentsQuery.data, fallbackPatientName, t]);
+  }, [
+    appointmentsQuery.data,
+    fallbackPatientName,
+    patientDoctorsQuery.data,
+    t
+  ]);
 
   return {
     events,
     users,
+    doctors,
     view,
     rangeDays,
     selectedDate,

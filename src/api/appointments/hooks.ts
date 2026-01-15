@@ -1,3 +1,10 @@
+import { dentistsKeys } from '@/api/dentists/keys';
+import type {
+  DentistListResponse,
+  DentistSummaryListResponse
+} from '@/api/dentists/types';
+import { patientsKeys } from '@/api/patients/keys';
+import type { PatientDoctorsResponse } from '@/api/patients/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
@@ -27,10 +34,25 @@ import type {
 const STALE_TIME = 1000 * 60 * 5;
 
 interface MutationCallbacks<TData, TVariables, TContext> {
-  onMutate?: (variables: TVariables) => Promise<TContext | undefined> | TContext | undefined;
-  onSuccess?: (data: TData, variables: TVariables, context: TContext | undefined) => void;
-  onError?: (error: Error, variables: TVariables, context: TContext | undefined) => void;
-  onSettled?: (data: TData | undefined, error: Error | null, variables: TVariables, context: TContext | undefined) => void;
+  onMutate?: (
+    variables: TVariables
+  ) => Promise<TContext | undefined> | TContext | undefined;
+  onSuccess?: (
+    data: TData,
+    variables: TVariables,
+    context: TContext | undefined
+  ) => void;
+  onError?: (
+    error: Error,
+    variables: TVariables,
+    context: TContext | undefined
+  ) => void;
+  onSettled?: (
+    data: TData | undefined,
+    error: Error | null,
+    variables: TVariables,
+    context: TContext | undefined
+  ) => void;
 }
 
 type AppointmentOptimisticUpdateBody = Omit<
@@ -68,6 +90,130 @@ function saveAllListQueries(
   );
 }
 
+function updatePatientAppointmentLists(
+  queryClient: ReturnType<typeof useQueryClient>,
+  updater: (data: AppointmentListResponse) => AppointmentListResponse
+): void {
+  const queries = queryClient.getQueriesData<AppointmentListResponse>({
+    queryKey: patientsKeys.appointmentLists()
+  });
+  queries.forEach(([queryKey, data]) => {
+    if (!data) return;
+    queryClient.setQueryData(queryKey, updater(data));
+  });
+}
+
+function updatePatientAppointmentListsByPatient(
+  queryClient: ReturnType<typeof useQueryClient>,
+  patientId: string,
+  updater: (data: AppointmentListResponse) => AppointmentListResponse
+): void {
+  const queries = queryClient.getQueriesData<AppointmentListResponse>({
+    queryKey: patientsKeys.appointmentLists()
+  });
+  queries.forEach(([queryKey, data]) => {
+    if (!data) return;
+    const keyParts = queryKey as unknown[];
+    const queryPatientId = keyParts[3];
+    if (queryPatientId !== patientId) return;
+    queryClient.setQueryData(queryKey, updater(data));
+  });
+}
+
+function findAppointmentInLists(
+  lists: Map<string, AppointmentListResponse>,
+  appointmentId: string
+): AppointmentListResponse['data'][number] | undefined {
+  for (const data of lists.values()) {
+    const found = data.data.find((item) => item.id === appointmentId);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+function findAppointmentInPatientLists(
+  queryClient: ReturnType<typeof useQueryClient>,
+  appointmentId: string
+): AppointmentListResponse['data'][number] | undefined {
+  const queries = queryClient.getQueriesData<AppointmentListResponse>({
+    queryKey: patientsKeys.appointmentLists()
+  });
+  for (const [, data] of queries) {
+    const found = data?.data.find((item) => item.id === appointmentId);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+function findDentistFromCache(
+  queryClient: ReturnType<typeof useQueryClient>,
+  dentistId: string
+): {
+  id: string;
+  userId: string;
+  specialization?: string | null;
+  user: { id: string; name: string; image?: string | null };
+} | null {
+  const listQueries = queryClient.getQueriesData<DentistListResponse>({
+    queryKey: dentistsKeys.lists()
+  });
+  for (const [, data] of listQueries) {
+    const dentist = data?.data.find((item) => item.id === dentistId);
+    if (dentist && dentist.user) {
+      return {
+        id: dentist.id,
+        userId: dentist.userId ?? '',
+        specialization: dentist.specialization ?? null,
+        user: {
+          id: dentist.user.id,
+          name: dentist.user.name,
+          image: dentist.user.image ?? null
+        }
+      };
+    }
+  }
+  const summaryQueries = queryClient.getQueriesData<DentistSummaryListResponse>(
+    {
+      queryKey: dentistsKeys.summaries()
+    }
+  );
+  for (const [, data] of summaryQueries) {
+    const dentist = data?.data.find((item) => item.id === dentistId);
+    if (dentist) {
+      return {
+        id: dentist.id,
+        userId: dentist.userId,
+        specialization: dentist.specialization ?? null,
+        user: {
+          id: dentist.user.id,
+          name: dentist.user.name,
+          image: dentist.user.image ?? null
+        }
+      };
+    }
+  }
+  return null;
+}
+
+function addPatientDoctorToCache(
+  queryClient: ReturnType<typeof useQueryClient>,
+  patientId: string,
+  dentistId: string
+): void {
+  const dentist = findDentistFromCache(queryClient, dentistId);
+  if (!dentist) return;
+  queryClient.setQueryData<PatientDoctorsResponse>(
+    patientsKeys.patientDoctors(patientId),
+    (old) => {
+      const existing = old ?? [];
+      if (existing.some((item) => item.id === dentist.id)) {
+        return existing;
+      }
+      return [...existing, dentist];
+    }
+  );
+}
+
 export const appointments = {
   useGetAppointments: (
     params?: GetAppointmentsQueryParams,
@@ -99,7 +245,11 @@ export const appointments = {
   },
 
   useCreateAppointment: (
-    options?: MutationCallbacks<CreateAppointmentResponse, CreateAppointmentRequest, AppointmentOptimisticContext>
+    options?: MutationCallbacks<
+      CreateAppointmentResponse,
+      CreateAppointmentRequest,
+      AppointmentOptimisticContext
+    >
   ) => {
     const queryClient = useQueryClient();
     return useMutation<
@@ -143,6 +293,23 @@ export const appointments = {
             };
           }
         );
+        updatePatientAppointmentListsByPatient(
+          queryClient,
+          variables.patientId,
+          (old) => ({
+            ...old,
+            data: [optimisticAppointment, ...old.data],
+            meta: {
+              ...old.meta,
+              total: old.meta.total + 1
+            }
+          })
+        );
+        addPatientDoctorToCache(
+          queryClient,
+          variables.patientId,
+          variables.dentistId
+        );
         return { previousDetail: undefined, previousLists };
       },
       onError: (error, variables, context) => {
@@ -151,6 +318,7 @@ export const appointments = {
       },
       onSettled: (data, error, variables, context) => {
         onSettledAppointment(queryClient);
+        queryClient.invalidateQueries({ queryKey: patientsKeys.doctors() });
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
@@ -160,7 +328,11 @@ export const appointments = {
   },
 
   useUpdateAppointment: (
-    options?: MutationCallbacks<UpdateAppointmentResponse, { appointmentId: string; body: UpdateAppointmentRequest }, AppointmentOptimisticContext>
+    options?: MutationCallbacks<
+      UpdateAppointmentResponse,
+      { appointmentId: string; body: UpdateAppointmentRequest },
+      AppointmentOptimisticContext
+    >
   ) => {
     const queryClient = useQueryClient();
     return useMutation<
@@ -181,6 +353,18 @@ export const appointments = {
           appointmentsKeys.detail(appointmentId)
         );
         const previousLists = saveAllListQueries(queryClient);
+        const appointmentFromLists = findAppointmentInLists(
+          previousLists,
+          appointmentId
+        );
+        const appointmentFromPatientLists = findAppointmentInPatientLists(
+          queryClient,
+          appointmentId
+        );
+        const patientId =
+          previousDetail?.patientId ??
+          appointmentFromLists?.patientId ??
+          appointmentFromPatientLists?.patientId;
         if (previousDetail) {
           const optimisticBody = getAppointmentOptimisticUpdateBody(body);
           queryClient.setQueryData<AppointmentResponse>(
@@ -211,18 +395,33 @@ export const appointments = {
             };
           }
         );
+        updatePatientAppointmentLists(queryClient, (old) => {
+          const optimisticBody = getAppointmentOptimisticUpdateBody(body);
+          return {
+            ...old,
+            data: old.data.map((item) =>
+              item.id === appointmentId
+                ? {
+                    ...item,
+                    ...optimisticBody,
+                    updatedAt: new Date().toISOString()
+                  }
+                : item
+            )
+          };
+        });
+        if (patientId && body.dentistId) {
+          addPatientDoctorToCache(queryClient, patientId, body.dentistId);
+        }
         return { previousDetail, previousLists };
       },
       onError: (error, variables, context) => {
-        onErrorAppointment(
-          queryClient,
-          variables.appointmentId,
-          context
-        );
+        onErrorAppointment(queryClient, variables.appointmentId, context);
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
         onSettledAppointment(queryClient, variables.appointmentId);
+        queryClient.invalidateQueries({ queryKey: patientsKeys.doctors() });
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
@@ -263,6 +462,14 @@ export const appointments = {
             };
           }
         );
+        updatePatientAppointmentLists(queryClient, (old) => ({
+          ...old,
+          data: old.data.filter((item) => item.id !== appointmentId),
+          meta: {
+            ...old.meta,
+            total: Math.max(0, old.meta.total - 1)
+          }
+        }));
         queryClient.removeQueries({
           queryKey: appointmentsKeys.detail(appointmentId)
         });
@@ -274,6 +481,7 @@ export const appointments = {
       },
       onSettled: (data, error, variables, context) => {
         onSettledAppointment(queryClient, variables);
+        queryClient.invalidateQueries({ queryKey: patientsKeys.doctors() });
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {

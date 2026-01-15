@@ -67,11 +67,14 @@ export function DataTablePagination<TData>(
 
   const previousLabel = paginationProps.previousLabel || 'Previous';
   const nextLabel = paginationProps.nextLabel || 'Next';
-  const pageSizeOptions = paginationProps.pageSizeOptions || [8, 16, 24, 50, 100];
+  const pageSizeOptions = paginationProps.pageSizeOptions || [
+    8, 16, 24, 50, 100
+  ];
   const documentsLabel =
     paginationProps.documentsLabel || t('common.dataTable.documents');
   const documentsSingularLabel =
-    paginationProps.documentsSingularLabel || t('common.dataTable.documentsSingular');
+    paginationProps.documentsSingularLabel ||
+    t('common.dataTable.documentsSingular');
 
   const getDocumentsLabel = (count: number) => {
     if (count === 1) {
@@ -89,8 +92,12 @@ export function DataTablePagination<TData>(
   );
 
   return (
-    <div className="flex items-center justify-between border-t border-border-default pt-4">
-      <div />
+    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-border-default pt-4">
+      <span className="text-sm text-text-tertiary sm:hidden">
+        {paginationProps.dataTable.currentPage} /{' '}
+        {paginationProps.dataTable.pageCount}
+      </span>
+      <div className="hidden sm:block" />
       <div className="flex items-center gap-2">
         <Button
           variant="pagination"
@@ -101,30 +108,32 @@ export function DataTablePagination<TData>(
         >
           <PreviousIcon className="size-4" weight="bold" />
         </Button>
-        {pageNumbers.map((page, index) => {
-          if (page === 'ellipsis') {
+        <div className="hidden sm:flex items-center gap-2">
+          {pageNumbers.map((page, index) => {
+            if (page === 'ellipsis') {
+              return (
+                <span
+                  key={`ellipsis-${index}`}
+                  className="px-2 text-text-secondary"
+                >
+                  ...
+                </span>
+              );
+            }
+            const isActive = page === paginationProps.dataTable.currentPage;
             return (
-              <span
-                key={`ellipsis-${index}`}
-                className="px-2 text-text-secondary"
+              <Button
+                key={page}
+                variant={isActive ? 'paginationActive' : 'pagination'}
+                size="equal"
+                className={isActive ? 'pointer-events-none' : ''}
+                onClick={() => paginationProps.dataTable.goToPage(page)}
               >
-                ...
-              </span>
+                {page}
+              </Button>
             );
-          }
-          const isActive = page === paginationProps.dataTable.currentPage;
-          return (
-            <Button
-              key={page}
-              variant={isActive ? 'paginationActive' : 'pagination'}
-              size="equal"
-              className={isActive ? 'pointer-events-none' : ''}
-              onClick={() => paginationProps.dataTable.goToPage(page)}
-            >
-              {page}
-            </Button>
-          );
-        })}
+          })}
+        </div>
         <Button
           variant="pagination"
           size="equal"
@@ -143,7 +152,8 @@ export function DataTablePagination<TData>(
       >
         <SelectTrigger className="w-auto h-10 text-sm">
           <SelectValue>
-            {paginationProps.dataTable.pageSize} {getDocumentsLabel(paginationProps.dataTable.pageSize)}
+            {paginationProps.dataTable.pageSize}{' '}
+            {getDocumentsLabel(paginationProps.dataTable.pageSize)}
           </SelectValue>
         </SelectTrigger>
         <SelectContent>

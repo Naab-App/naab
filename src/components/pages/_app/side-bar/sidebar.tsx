@@ -3,26 +3,38 @@ import { GlobalSearch } from './global-search';
 import { NavigationLinks } from './navigation-links/navigation-links';
 import { SideBarHeader } from './sidebar-header';
 import { UpgradeReminder } from './upgrade-reminder';
+import { useBreakpoint } from '@/hooks/common';
 import { useSidebar } from '@/hooks/pages/_app';
 import { cn } from '@/utils/common';
 
-export function Sidebar() {
+interface SidebarProps {
+  className?: string;
+}
+
+export function Sidebar(props: SidebarProps) {
   const sideBar = useSidebar();
+  const { isTablet } = useBreakpoint();
+  const effectiveIsOpen = isTablet ? false : sideBar.isOpen;
+  const effectiveSideBar = {
+    ...sideBar,
+    isOpen: effectiveIsOpen
+  };
 
   return (
     <div
       className={cn(
         'relative flex flex-col h-full bg-background-surface border-e transition-all duration-300 group',
-        sideBar.isOpen ? 'w-70' : 'w-17'
+        effectiveIsOpen ? 'w-70' : 'w-17',
+        props.className
       )}
     >
       <div className="flex flex-1 flex-col p-3 gap-y-3">
-        <SideBarHeader sidebar={sideBar} />
-        <GlobalSearch sidebar={sideBar} />
-        <NavigationLinks sidebar={sideBar} />
-        <UpgradeReminder sidebar={sideBar} />
+        <SideBarHeader sidebar={effectiveSideBar} />
+        <GlobalSearch sidebar={effectiveSideBar} />
+        <NavigationLinks sidebar={effectiveSideBar} />
+        <UpgradeReminder sidebar={effectiveSideBar} />
       </div>
-      <ClinicSwitcher sidebar={sideBar} />
+      <ClinicSwitcher sidebar={effectiveSideBar} />
     </div>
   );
 }

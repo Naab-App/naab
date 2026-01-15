@@ -26,8 +26,8 @@ export function Tabs(props: TabsComponentProps) {
     : tabsProps.tabs;
 
   return (
-    <div className="-mx-6 px-6 border-b border-border-default">
-      <div className="flex">
+    <div className="-mx-4 md:-mx-6 px-4 md:px-6 border-b border-border-default overflow-x-auto hide-scrollbar">
+      <div className="flex min-w-max">
         {allTabs.map((tab) => {
           const isSelected = tabsProps.activeTab === tab.value;
           return (
@@ -40,7 +40,7 @@ export function Tabs(props: TabsComponentProps) {
                 }
               }}
               className={cn(
-                'relative px-4 py-3.25 text-sm font-medium transition-colors border-b-2 -mb-px cursor-pointer',
+                'relative px-3 md:px-4 py-3.25 text-sm font-medium transition-colors border-b-2 -mb-px cursor-pointer whitespace-nowrap',
                 isSelected
                   ? 'text-primary border-primary'
                   : 'text-text-secondary border-transparent hover:text-text-primary'

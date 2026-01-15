@@ -106,7 +106,10 @@ export function SalesDataTable(componentProps: SalesDataTableComponentProps) {
   const columnsCount = table.getAllColumns().length;
 
   return (
-    <Table containerClassName="rounded-xl h-[568px] overflow-y-auto scrollbar-hidden hover:scrollbar-visible">
+    <Table
+      className="table-fixed"
+      containerClassName="rounded-xl h-[568px] overflow-y-auto scrollbar-hidden hover:scrollbar-visible"
+    >
       <TableHeader className="[&_tr]:border-0 sticky top-0 z-10 bg-background-table-header">
         {table.getHeaderGroups().map((headerGroup) => (
           <TableRow
@@ -120,6 +123,7 @@ export function SalesDataTable(componentProps: SalesDataTableComponentProps) {
               return (
                 <TableHead
                   key={header.id}
+                  style={{ width: header.getSize() !== 150 ? header.getSize() : undefined }}
                   className={cn(
                     'font-medium text-text-table-header uppercase tracking-wider py-3 h-12.5',
                     alignClasses.text,
@@ -173,6 +177,7 @@ export function SalesDataTable(componentProps: SalesDataTableComponentProps) {
                     return (
                       <TableCell
                         key={cell.id}
+                        style={{ width: cell.column.getSize() !== 150 ? cell.column.getSize() : undefined }}
                         className={cn('text-[15px] py-3', alignClasses.text)}
                       >
                         {flexRender(

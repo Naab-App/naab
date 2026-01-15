@@ -125,7 +125,7 @@ export function DataTablePage<
   return (
     <div
       className={cn(
-        'flex flex-col h-full w-full p-6 pt-0',
+        'flex flex-col h-full w-full p-4 md:p-6 pt-0',
         pageProps.containerClassName
       )}
     >

@@ -12,11 +12,17 @@ const Table = React.forwardRef<HTMLDivElement, TableProps>(
       <div
         ref={ref}
         data-slot="table-container"
-        className={cn('relative w-full overflow-x-auto', containerClassName)}
+        className={cn(
+          'relative w-full overflow-x-auto overscroll-contain touch-pan-x',
+          containerClassName
+        )}
       >
         <table
           data-slot="table"
-          className={cn('relative w-full caption-bottom text-sm', className)}
+          className={cn(
+            'relative w-full caption-bottom text-sm min-w-[600px]',
+            className
+          )}
           {...props}
         />
       </div>

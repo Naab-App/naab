@@ -7,6 +7,26 @@
   scrollbar-gutter: stable;
 }
 
+@utility touch-manipulation {
+  touch-action: manipulation;
+}
+
+@utility tap-highlight-transparent {
+  -webkit-tap-highlight-color: transparent;
+}
+
+@utility safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@utility safe-top {
+  padding-top: env(safe-area-inset-top);
+}
+
+@utility overscroll-contain {
+  overscroll-behavior: contain;
+}
+
 .direction-rtl {
   direction: rtl;
 }

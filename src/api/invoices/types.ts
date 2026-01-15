@@ -13,9 +13,19 @@ export type InvoiceStatus = InvoiceResponse['status'];
 
 export type InvoicePayment = NonNullable<InvoiceResponse['payments']>[number];
 
+export type InvoiceAppointment = NonNullable<
+  InvoiceResponse['appointments']
+>[number];
+
 export type InvoicePatient = NonNullable<InvoiceResponse['patient']>;
 
-export type InvoiceTreatmentPlan = NonNullable<InvoiceResponse['treatmentPlan']>;
+export type InvoiceTreatmentPlan = NonNullable<
+  InvoiceResponse['treatmentPlan']
+>;
+
+export type InvoiceProcedure = NonNullable<
+  InvoiceResponse['procedures']
+>[number];
 
 export type CreateInvoiceRequest = NonNullable<
   paths['/api/v1/invoices']['post']['requestBody']
@@ -48,5 +58,3 @@ export type InvoicesQueryOptions<TData> = Omit<
   UseQueryOptions<TData, unknown>,
   'queryFn' | 'queryKey'
 >;
-
-

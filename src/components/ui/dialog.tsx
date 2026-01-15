@@ -5,6 +5,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { AnimatePresence, motion } from 'framer-motion';
 
 import { LoadingSpinner } from '@/components/common/loading-spinner';
+import { useBreakpoint } from '@/hooks/common';
 import { useDialogSubmit } from '@/hooks/common/use-dialog-submit';
 import { useOpenDialogsStore } from '@/stores/open-dialogs';
 import { cn } from '@/utils/common';
@@ -23,10 +24,17 @@ const LOADING_ANIMATION = {
   transition: { duration: 0.15 }
 };
 
-const CONTENT_ANIMATION = {
-  initial: { opacity: 0, scale: 0.99 },
-  animate: { opacity: 1, scale: 1 },
-  exit: { opacity: 0, scale: 0.95 },
+const CONTENT_ANIMATION_MOBILE = {
+  initial: { opacity: 0, y: '100%' },
+  animate: { opacity: 1, y: 0 },
+  exit: { opacity: 0, y: '100%' },
+  transition: { duration: 0.2, ease: 'easeOut' as const }
+};
+
+const CONTENT_ANIMATION_DESKTOP = {
+  initial: { opacity: 0, scale: 0.99, x: '-50%', y: '-50%' },
+  animate: { opacity: 1, scale: 1, x: '-50%', y: '-50%' },
+  exit: { opacity: 0, scale: 0.95, x: '-50%', y: '-50%' },
   transition: { duration: 0.15, ease: 'easeInOut' as const }
 };
 
@@ -174,6 +182,10 @@ function DialogContent({
 }) {
   const dialog = React.useContext(DialogContext);
   const open = dialog?.open ?? false;
+  const { isMobile } = useBreakpoint();
+  const animation = isMobile
+    ? CONTENT_ANIMATION_MOBILE
+    : CONTENT_ANIMATION_DESKTOP;
 
   useDialogSubmit({
     open,
@@ -219,15 +231,17 @@ function DialogContent({
               <motion.div
                 data-slot="dialog-content"
                 className={cn(
-                  'bg-background fixed top-[50%] left-[50%] grid w-full gap-6 rounded-3xl border p-6 shadow-lg',
+                  'bg-background fixed grid w-full gap-4 md:gap-6 border shadow-lg',
+                  'inset-x-0 bottom-0 top-auto rounded-t-2xl max-h-[90dvh] overflow-y-auto',
+                  'md:inset-auto md:top-[50%] md:left-[50%] md:rounded-3xl md:max-h-[85dvh]',
                   className
                 )}
                 aria-busy={isLoading}
-                style={{ x: '-50%', y: '-50%', ...style }}
-                initial={CONTENT_ANIMATION.initial}
-                animate={CONTENT_ANIMATION.animate}
-                exit={CONTENT_ANIMATION.exit}
-                transition={CONTENT_ANIMATION.transition}
+                style={style}
+                initial={animation.initial}
+                animate={animation.animate}
+                exit={animation.exit}
+                transition={animation.transition}
               >
                 {children}
                 {showCloseButton && (
@@ -242,7 +256,7 @@ function DialogContent({
                 <AnimatePresence>
                   {isLoading && (
                     <motion.div
-                      className="absolute inset-0 z-10 flex items-center justify-center rounded-3xl bg-background/60 backdrop-blur-sm"
+                      className="absolute inset-0 z-10 flex items-center justify-center rounded-t-2xl md:rounded-3xl bg-background/60 backdrop-blur-sm"
                       role="status"
                       aria-live="polite"
                       initial={LOADING_ANIMATION.initial}

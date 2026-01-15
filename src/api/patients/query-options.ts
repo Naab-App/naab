@@ -1,7 +1,7 @@
 import { queryOptions } from '@tanstack/react-query';
 
 import { patientsKeys } from './keys';
-import { getPatientFn, getPatientsFn } from './requests';
+import { getPatientDoctorsFn, getPatientFn, getPatientsFn } from './requests';
 import type { GetPatientsQueryParams } from './types';
 
 export function patientsListQueryOptions(params?: GetPatientsQueryParams) {
@@ -18,3 +18,9 @@ export function patientDetailQueryOptions(patientId: string) {
   });
 }
 
+export function patientDoctorsQueryOptions(patientId: string) {
+  return queryOptions({
+    queryKey: patientsKeys.patientDoctors(patientId),
+    queryFn: () => getPatientDoctorsFn(patientId)
+  });
+}

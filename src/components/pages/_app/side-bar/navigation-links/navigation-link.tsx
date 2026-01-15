@@ -1,6 +1,7 @@
+import { useCallback } from 'react';
+
 import { type Icon, type IconProps } from '@phosphor-icons/react';
 import { Link, useRouter, useRouterState } from '@tanstack/react-router';
-import { useCallback } from 'react';
 
 import { buttonVariants } from '@/components/ui/button';
 import type { SidebarHook } from '@/hooks/pages/_app';
@@ -29,6 +30,7 @@ interface NavigationLinkProps {
   label: string;
   href: string;
   sidebar: SidebarHook;
+  onNavigate?: () => void;
 }
 
 export function NavigationLink(props: NavigationLinkProps) {
@@ -49,8 +51,9 @@ export function NavigationLink(props: NavigationLinkProps) {
       if (e.button !== 0) return;
       e.preventDefault();
       router.navigate({ to: props.href });
+      props.onNavigate?.();
     },
-    [router, props.href]
+    [router, props.href, props.onNavigate]
   );
 
   return (

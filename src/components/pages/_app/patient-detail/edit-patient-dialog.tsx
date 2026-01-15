@@ -1,10 +1,7 @@
-import { useRef, useState } from 'react';
-
-import { CalendarIcon, PencilSimpleIcon, XIcon } from '@phosphor-icons/react';
+import { PencilSimpleIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import {
-  DateTimePicker,
   DialogWrapper,
   Form,
   GenderSelect,
@@ -21,7 +18,6 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import type { UseEditPatientDialogHook } from '@/hooks/pages/_app/patient-detail/edit-patient-dialog';
-import { cn } from '@/utils/common';
 
 interface EditPatientDialogProps {
   props: {
@@ -30,19 +26,8 @@ interface EditPatientDialogProps {
 }
 
 export function EditPatientDialog(props: EditPatientDialogProps) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const editPatientDialog = props.props.editPatientDialog;
-  const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
-  const datePickerTriggerRef = useRef<HTMLButtonElement>(null);
-
-  const formatDisplayDate = (date: Date | null) => {
-    if (!date) return '';
-    return date.toLocaleDateString(i18n.language === 'ar' ? 'ar-SA' : 'en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric'
-    });
-  };
 
   return (
     <DialogWrapper
@@ -117,67 +102,6 @@ export function EditPatientDialog(props: EditPatientDialogProps) {
                     disabled={editPatientDialog.isSubmitting}
                   />
                 </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={editPatientDialog.form.control}
-            name="dateOfBirth"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>
-                  {t('patients.addPatientDialog.dateOfBirthLabel')}
-                </FormLabel>
-                <FormControl>
-                  <Button
-                    ref={datePickerTriggerRef}
-                    type="button"
-                    variant="outline"
-                    disabled={editPatientDialog.isSubmitting}
-                    onClick={() => setIsDatePickerOpen(true)}
-                    className={cn(
-                      'w-full justify-start text-start font-normal group',
-                      !field.value && 'text-muted-foreground'
-                    )}
-                  >
-                    <CalendarIcon className="size-4 text-muted-foreground" />
-                    <span className="flex-1">
-                      {field.value
-                        ? formatDisplayDate(field.value)
-                        : t('patients.addPatientDialog.dateOfBirthPlaceholder')}
-                    </span>
-                    {field.value && (
-                      <span
-                        role="button"
-                        tabIndex={0}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          field.onChange(null);
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            field.onChange(null);
-                          }
-                        }}
-                        className="opacity-0 group-hover:opacity-100 hover:text-foreground transition-opacity"
-                      >
-                        <XIcon className="size-4 text-muted-foreground" />
-                      </span>
-                    )}
-                  </Button>
-                </FormControl>
-                <DateTimePicker
-                  mode="date"
-                  showDuration={false}
-                  open={isDatePickerOpen}
-                  onOpenChange={setIsDatePickerOpen}
-                  value={field.value}
-                  onChange={field.onChange}
-                  triggerRef={datePickerTriggerRef}
-                />
                 <FormMessage />
               </FormItem>
             )}

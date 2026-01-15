@@ -38,7 +38,7 @@ interface DialogWrapperProps {
 
 export function DialogWrapper(props: DialogWrapperProps) {
   const IconComponent = props.icon;
-  const maxWidth = props.maxWidth ?? 'sm:max-w-[500px]';
+  const maxWidth = props.maxWidth ?? 'md:max-w-[500px]';
   const showCloseButton = props.showCloseButton ?? true;
   const confirmType = props.confirmType ?? 'button';
   const confirmVariant = props.confirmVariant ?? 'primary';

@@ -11,7 +11,7 @@ interface HttpError extends Error {
   response?: {
     status: number;
     statusText: string;
-    data: string;
+    data: unknown;
   };
   status?: number;
   code?: string;
@@ -39,7 +39,9 @@ const ERROR_CODE_TO_TRANSLATION_KEY: Record<string, string> = {
   SUBSCRIPTION_LIMIT_REACHED: 'errors.subscriptionLimitReached',
   NO_SUBSCRIPTION: 'errors.noSubscription',
   TRIAL_EXPIRED: 'errors.trialExpired',
-  SUBSCRIPTION_INACTIVE: 'errors.subscriptionInactive'
+  SUBSCRIPTION_INACTIVE: 'errors.subscriptionInactive',
+  USER_IS_ALREADY_A_MEMBER_OF_THIS_ORGANIZATION:
+    'apiErrors.organization.invite.alreadyMember'
 };
 
 export interface HandleApiErrorOptions {

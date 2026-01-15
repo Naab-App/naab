@@ -1,5 +1,3 @@
-import { Outlet, createFileRoute } from '@tanstack/react-router';
-
 import { appointmentsByDateQueryOptions } from '@/api/appointments';
 import { branchesListQueryOptions } from '@/api/branches';
 import { activeClinicMemberRoleQueryOptions } from '@/api/clinics';
@@ -8,7 +6,9 @@ import { dentistsListQueryOptions } from '@/api/dentists';
 import { invoicesListQueryOptions } from '@/api/invoices';
 import { patientsListQueryOptions } from '@/api/patients';
 import { myPermissionsQueryOptions } from '@/api/permissions';
-import { Sidebar } from '@/components/pages/_app';
+import { Outlet, createFileRoute } from '@tanstack/react-router';
+
+import { MobileSidebarDrawer, Sidebar } from '@/components/pages/_app';
 import { useSubscriptionUsageSync } from '@/hooks/common/use-subscription-usage-sync';
 
 export const Route = createFileRoute('/_app')({
@@ -24,19 +24,21 @@ export const Route = createFileRoute('/_app')({
       context.queryClient.prefetchQuery(activeClinicMemberRoleQueryOptions()),
       context.queryClient.prefetchQuery(salesStatsQueryOptions()),
       context.queryClient.prefetchQuery(branchesListQueryOptions()),
-      context.queryClient.prefetchQuery(appointmentsByDateQueryOptions(new Date()))
+      context.queryClient.prefetchQuery(
+        appointmentsByDateQueryOptions(new Date())
+      )
     ]);
   },
   component: RouteComponent
 });
 
 function RouteComponent() {
-  // Sync subscription usage data to the store
   useSubscriptionUsageSync();
 
   return (
-    <main className="flex-1 flex overflow-y-hidden h-screen">
-      <Sidebar />
+    <main className="flex-1 flex overflow-y-hidden h-dvh">
+      <Sidebar className="hidden md:flex" />
+      <MobileSidebarDrawer className="md:hidden" />
       <div className="flex-1 min-w-0 flex flex-col overflow-y-hidden">
         <div className="flex-1 min-h-0 overflow-y-hidden">
           <Outlet />

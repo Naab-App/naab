@@ -1,6 +1,5 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
 
-import { AppointmentDetailsDialog } from '@/components/common/appointment-details-dialog';
 import { PageLayout } from '@/components/common/page-layout';
 import {
   PricingDialog,
@@ -42,15 +41,14 @@ export function DashboardPage() {
 
   return (
     <PageLayout>
-      <div className="flex flex-col gap-y-4 p-6 w-full">
-        {/* <GreetingSection /> */}
-        <div className="flex gap-x-4">
-          <div className="w-3/4 flex flex-col gap-y-6">
+      <div className="flex flex-col gap-y-4 p-4 md:p-6 w-full">
+        <div className="flex flex-col xl:flex-row gap-4 xl:gap-x-4">
+          <div className="w-full xl:w-3/4 flex flex-col gap-y-4 md:gap-y-6">
             <KpiCardsSection />
             <TotalVisitorsSection />
             <AllCustomersTableSection />
           </div>
-          <div className="w-1/4 flex flex-col gap-y-6">
+          <div className="w-full xl:w-1/4 flex flex-col md:flex-row xl:flex-col gap-4 md:gap-4">
             <TodayAppointmentsSection />
             <PatientTypeRadarSection />
             <AIReservationsSection />
@@ -69,7 +67,6 @@ export function DashboardPage() {
         onGoToSettings={handleGoToSettings}
       />
       <PricingDialog pricingDialog={pricingDialog} />
-      <AppointmentDetailsDialog />
     </PageLayout>
   );
 }

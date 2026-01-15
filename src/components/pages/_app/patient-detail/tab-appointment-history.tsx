@@ -53,6 +53,7 @@ export function TabAppointmentHistory(
       <BigCalendar
         events={tabAppointmentHistory.events}
         users={tabAppointmentHistory.users}
+        doctors={tabAppointmentHistory.doctors}
         view={tabAppointmentHistory.view}
         rangeDays={tabAppointmentHistory.rangeDays}
         selectedDate={tabAppointmentHistory.selectedDate}
@@ -91,6 +92,20 @@ export function TabAppointmentHistory(
                   date,
                   hour,
                   minute,
+                  ...(patientPayload
+                    ? { patientId: patientPayload.id, patient: patientPayload }
+                    : {})
+                })
+            : undefined
+        }
+        onTimeSlotWithDoctorPress={
+          hasDoctors
+            ? (date, hour, minute, doctorId) =>
+                openCreateAppointmentDialog({
+                  date,
+                  hour,
+                  minute,
+                  dentistId: doctorId,
                   ...(patientPayload
                     ? { patientId: patientPayload.id, patient: patientPayload }
                     : {})

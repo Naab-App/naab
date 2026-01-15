@@ -1,3 +1,5 @@
+import { useMemo } from 'react';
+
 import {
   BuildingsIcon,
   CalendarCheckIcon,
@@ -8,7 +10,6 @@ import {
   UserIcon,
   UsersIcon
 } from '@phosphor-icons/react';
-import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { NavigationLink } from './navigation-link';
@@ -65,6 +66,7 @@ const NAVIGATION_LINKS_2 = [
 
 interface NavigationLinksProps {
   sidebar: SidebarHook;
+  onNavigate?: () => void;
 }
 
 export function NavigationLinks(props: NavigationLinksProps) {
@@ -93,6 +95,7 @@ export function NavigationLinks(props: NavigationLinksProps) {
           label={t(navigationLink.labelKey as never)}
           href={navigationLink.href}
           sidebar={props.sidebar}
+          onNavigate={props.onNavigate}
         />
       ))}
       {filteredLinks2.length > 0 && <Separator />}
@@ -103,6 +106,7 @@ export function NavigationLinks(props: NavigationLinksProps) {
           label={t(navigationLink.labelKey as never)}
           href={navigationLink.href}
           sidebar={props.sidebar}
+          onNavigate={props.onNavigate}
         />
       ))}
     </div>

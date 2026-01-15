@@ -1,9 +1,19 @@
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import { create } from 'zustand';
 
-export type AppointmentStatus = 'registered' | 'confirmed' | 'cancelled' | 'completed';
+export type AppointmentStatus =
+  | 'registered'
+  | 'confirmed'
+  | 'cancelled'
+  | 'completed';
 export type PaymentStatus = 'unpaid' | 'partially_paid' | 'paid';
-export type InvoiceStatus = 'draft' | 'pending' | 'partial' | 'paid' | 'overdue' | 'cancelled';
+export type InvoiceStatus =
+  | 'draft'
+  | 'pending'
+  | 'partial'
+  | 'paid'
+  | 'overdue'
+  | 'cancelled';
 
 export interface AppointmentDetails extends CalendarEvent {
   reservationId: string;
@@ -24,27 +34,17 @@ export interface AppointmentDetails extends CalendarEvent {
   invoiceStatus?: InvoiceStatus;
 }
 
-export interface PaymentResult {
-  amountPaid: number;
-  amountReceived: number;
-  changeMoney: number;
-  paidAt: Date;
-}
-
 interface AppointmentDetailsDialogState {
   isOpen: boolean;
   appointment: AppointmentDetails | null;
-  paymentResult: PaymentResult | null;
   open: (appointment: AppointmentDetails) => void;
   close: () => void;
-  setPaymentResult: (result: PaymentResult) => void;
 }
 
-export const useAppointmentDetailsDialogStore = create<AppointmentDetailsDialogState>((set) => ({
-  isOpen: false,
-  appointment: null,
-  paymentResult: null,
-  open: (appointment) => set({ isOpen: true, appointment, paymentResult: null }),
-  close: () => set({ isOpen: false, appointment: null, paymentResult: null }),
-  setPaymentResult: (result) => set({ paymentResult: result })
-}));
+export const useAppointmentDetailsDialogStore =
+  create<AppointmentDetailsDialogState>((set) => ({
+    isOpen: false,
+    appointment: null,
+    open: (appointment) => set({ isOpen: true, appointment }),
+    close: () => set({ isOpen: false, appointment: null })
+  }));

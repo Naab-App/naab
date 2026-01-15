@@ -24,7 +24,7 @@ import { useControllableState } from '@radix-ui/react-use-controllable-state';
 import { AnimatePresence, type HTMLMotionProps, motion } from 'framer-motion';
 import { Portal } from 'radix-ui';
 
-import { useDirection } from '@/hooks/common';
+import { useBreakpoint, useDirection } from '@/hooks/common';
 import { useOpenDialogsStore } from '@/stores/open-dialogs';
 import { cn } from '@/utils/common';
 
@@ -290,6 +290,7 @@ export const DialogStackBody = ({
   ...props
 }: DialogStackBodyProps) => {
   const context = useContext(DialogStackContext);
+  const { isMobile } = useBreakpoint();
   const [totalDialogs, setTotalDialogs] = useState(Children.count(children));
   const [heights, setHeights] = useState<number[]>([]);
 
@@ -320,6 +321,14 @@ export const DialogStackBody = ({
 
   const activeHeight = heights[context.activeIndex] ?? 0;
 
+  const animation = isMobile
+    ? {
+        initial: { opacity: 0, y: '100%' },
+        animate: { opacity: 1, y: 0 },
+        exit: { opacity: 0, y: '100%' },
+        transition: { duration: 0.2, ease: 'easeOut' as const }
+      }
+    : CONTENT_ANIMATION;
   return (
     <DialogStackContext.Provider
       value={{
@@ -335,14 +344,17 @@ export const DialogStackBody = ({
           {context.isOpen && (
             <motion.div
               className={cn(
-                'pointer-events-none fixed inset-0 z-50 mx-auto flex w-full max-w-[calc(100%-2rem)] flex-col items-center justify-center sm:max-w-lg',
+                'pointer-events-none fixed inset-0 z-50 mx-auto flex w-full flex-col items-center justify-center',
+                isMobile
+                  ? 'max-w-full justify-end'
+                  : 'max-w-[calc(100%-2rem)] sm:max-w-lg',
                 className
               )}
               style={{ direction: 'rtl', ...style }}
-              initial={CONTENT_ANIMATION.initial}
-              animate={CONTENT_ANIMATION.animate}
-              exit={CONTENT_ANIMATION.exit}
-              transition={CONTENT_ANIMATION.transition}
+              initial={animation.initial}
+              animate={animation.animate}
+              exit={animation.exit}
+              transition={animation.transition}
               {...props}
             >
               <div
@@ -387,6 +399,7 @@ export const DialogStackContent = ({
 }: DialogStackContentProps) => {
   const context = useContext(DialogStackContext);
   const contentRef = useRef<HTMLDivElement>(null);
+  const { isMobile } = useBreakpoint();
 
   if (!context) {
     throw new Error('DialogStackContent must be used within a DialogStack');
@@ -440,13 +453,15 @@ export const DialogStackContent = ({
     <div
       ref={contentRef}
       className={cn(
-        'bg-background grid h-auto w-full gap-6 rounded-3xl border p-6 shadow-lg transition-all duration-300',
+        'bg-background grid h-auto w-full gap-6 border p-6 shadow-lg transition-all duration-300',
+        isMobile ? 'rounded-t-2xl rounded-b-none max-h-[90dvh] overflow-y-auto' : 'rounded-3xl',
         className
       )}
       onClick={handleClick}
       dir={direction}
       style={{
-        top: 0,
+        top: isMobile ? 'auto' : 0,
+        bottom: isMobile ? 0 : 'auto',
         transform: `translateY(${translateY})`,
         width: `calc(100% - ${Math.abs(distanceFromActive) * 10}px)`,
         zIndex: 50 - Math.abs(context.activeIndex - (index ?? 0)),

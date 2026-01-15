@@ -6,7 +6,7 @@ interface HttpError extends Error {
   response: {
     status: number;
     statusText: string;
-    data: string;
+    data: unknown;
   };
   status: number;
   code?: string;
@@ -42,10 +42,12 @@ const customFetch = async (input: RequestInfo, init?: RequestInit) => {
   if (!res.ok) {
     let errorMessage = `HTTP error! status: ${res.status}`;
     let errorCode: string | undefined;
+    let errorResponseData: unknown = undefined;
     const text = await res.text();
 
     try {
       const errorData = JSON.parse(text);
+      errorResponseData = errorData;
       if (errorData?.error?.message) {
         errorMessage = errorData.error.message;
       } else if (errorData?.message) {
@@ -59,6 +61,7 @@ const customFetch = async (input: RequestInfo, init?: RequestInit) => {
         errorCode = errorData.code;
       }
     } catch {
+      errorResponseData = text;
       if (text) {
         errorMessage = text;
       }
@@ -68,7 +71,7 @@ const customFetch = async (input: RequestInfo, init?: RequestInit) => {
     error.response = {
       status: res.status,
       statusText: res.statusText,
-      data: errorMessage
+      data: errorResponseData ?? errorMessage
     };
     error.status = res.status;
     error.endpoint = extractEndpoint(input);

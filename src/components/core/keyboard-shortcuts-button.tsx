@@ -44,8 +44,8 @@ export function KeyboardShortcutsButton() {
             <Button
               {...props}
               variant="outline"
-              size="icon"
-              className="fixed bottom-4 end-4 z-40 size-10 rounded-full shadow-lg hover:shadow-xl transition-shadow"
+              size="equal"
+              className="hidden md:fixed bottom-4 end-4 z-40 size-10 rounded-full shadow-lg hover:shadow-xl transition-shadow"
               onClick={open}
             >
               <KeyboardIcon className="size-5" weight="duotone" />

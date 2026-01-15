@@ -1,12 +1,11 @@
-import { useKpiCardsSection } from '@/hooks/pages/_app/dashboard/kpi-cards-section';
-
 import { KpiCard } from './kpi-card/kpi-card';
+import { useKpiCardsSection } from '@/hooks/pages/_app/dashboard/kpi-cards-section';
 
 export function KpiCardsSection() {
   const kpiCardsSection = useKpiCardsSection();
 
   return (
-    <div className="flex gap-x-4">
+    <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 md:gap-4">
       {kpiCardsSection.kpiCards.map((card) => (
         <KpiCard
           key={card.titleKey}

@@ -7,7 +7,6 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { AnimatePresence, motion } from 'framer-motion';
 
 import {
-  CONTENT_ANIMATION,
   getFirstFocusableInput,
   LOADING_ANIMATION,
   StepsDialogContext
@@ -15,6 +14,7 @@ import {
 import { StepsDialogOverlay, StepsDialogPortal } from './steps-dialog-primitives';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { Button } from '@/components/ui/button';
+import { useBreakpoint } from '@/hooks/common';
 import { useDialogSubmit } from '@/hooks/common/use-dialog-submit';
 import { cn } from '@/utils/common';
 
@@ -27,11 +27,12 @@ interface StepsDialogContentProps
 
 export function StepsDialogContent(props: StepsDialogContentProps) {
   const showCloseButton = props.showCloseButton ?? true;
-  const maxWidth = props.maxWidth ?? 'sm:max-w-[500px]';
+  const maxWidth = props.maxWidth ?? 'md:max-w-[500px]';
 
   const context = React.useContext(StepsDialogContext);
   const open = context?.open ?? false;
   const visualOpen = context?.visualOpen ?? false;
+  const { isMobile } = useBreakpoint();
   const activeStep = context?.activeStep ?? 0;
   const isFirstStep = context?.isFirstStep ?? true;
   const stepConfigs = context?.stepConfigs ?? new Map();
@@ -110,6 +111,19 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
     goPrevious?.();
   };
 
+  const animation = isMobile
+    ? {
+        initial: { opacity: 0, y: '100%' },
+        animate: { opacity: 1, y: 0 },
+        exit: { opacity: 0, y: '100%' },
+        transition: { duration: 0.2, ease: 'easeOut' as const }
+      }
+    : {
+        initial: { opacity: 0, scale: 0.99, x: '-50%', y: '-50%' },
+        animate: { opacity: 1, scale: 1, x: '-50%', y: '-50%' },
+        exit: { opacity: 0, scale: 0.95, x: '-50%', y: '-50%' },
+        transition: { duration: 0.15, ease: 'easeInOut' as const }
+      };
   return (
     <StepsDialogPortal>
       <AnimatePresence>
@@ -124,16 +138,18 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
               <motion.div
                 data-slot="steps-dialog-content"
                 className={cn(
-                  'bg-background fixed top-[50%] left-[50%] w-full rounded-3xl border shadow-lg overflow-hidden p-0',
+                  'bg-background fixed w-full border shadow-lg overflow-hidden p-0',
+                  'inset-x-0 bottom-0 top-auto rounded-t-2xl max-h-[90dvh] overflow-y-auto',
+                  'md:inset-auto md:top-[50%] md:left-[50%] md:rounded-3xl md:max-h-[85dvh]',
                   maxWidth,
                   props.className
                 )}
                 aria-busy={isLoading}
-                style={{ x: '-50%', y: '-50%', ...props.style }}
-                initial={CONTENT_ANIMATION.initial}
-                animate={CONTENT_ANIMATION.animate}
-                exit={CONTENT_ANIMATION.exit}
-                transition={CONTENT_ANIMATION.transition}
+                style={props.style}
+                initial={animation.initial}
+                animate={animation.animate}
+                exit={animation.exit}
+                transition={animation.transition}
               >
                 {displayConfig && (
                   <div className="flex flex-row items-center gap-2 px-6 pt-4 pb-3 bg-background-surface border-b border-border-subtle">

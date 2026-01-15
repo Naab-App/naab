@@ -89,6 +89,7 @@ export interface BigCalendarProps {
   events: CalendarEvent[];
   users: CalendarUser[];
   doctors?: CalendarDoctor[];
+  disableDragDrop?: boolean;
   view?: CalendarView;
   defaultView?: CalendarView;
   onViewChange?: (view: CalendarView) => void;
@@ -118,7 +119,12 @@ export interface BigCalendarProps {
   onEventsDelete?: (events: CalendarEvent[]) => void;
   onDatePress?: (date: Date) => void;
   onTimeSlotPress?: (date: Date, hour: number, minute: number) => void;
-  onTimeSlotWithDoctorPress?: (date: Date, hour: number, minute: number, doctorId: string) => void;
+  onTimeSlotWithDoctorPress?: (
+    date: Date,
+    hour: number,
+    minute: number,
+    doctorId: string
+  ) => void;
   onFullScreenToggle?: () => void;
   isFullScreen?: boolean;
   showViewSwitcher?: boolean;

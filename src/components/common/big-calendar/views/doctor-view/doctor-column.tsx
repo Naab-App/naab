@@ -7,7 +7,7 @@ import { Plus } from '@phosphor-icons/react';
 import { differenceInMinutes, parseISO } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 
-import { DraggableEventBadge } from '../../dnd';
+import { DraggableEventBadge, EventDropIndicator } from '../../dnd';
 import { cn } from '@/utils/common';
 import { PIXELS_PER_HOUR, isWorkingHour } from '@/utils/common/big-calendar';
 
@@ -20,6 +20,12 @@ interface DoctorColumnProps {
   selectedDate: Date;
   columnWidth: number;
   onTimeSlotClick?: (doctorId: string, hour: number, minute: number) => void;
+  activeEvent: CalendarEvent | null;
+  dragType: 'move' | 'resize' | null;
+  snappedDeltaMinutes: number;
+  resizingEventId: CalendarEvent['id'] | null;
+  resizeDeltaMinutes: number;
+  dragOverDoctorId: string | null;
 }
 
 function getEventStyle(
@@ -46,9 +52,14 @@ function getEventStyle(
   };
 }
 
+const PIXELS_PER_MINUTE = PIXELS_PER_HOUR / 60;
+
 export function DoctorColumn(props: DoctorColumnProps) {
   const { t } = useTranslation();
   const firstHour = props.hours[0];
+  const isEventOwner = props.activeEvent?.dentistId === props.doctor.id;
+  const isDragOverThisColumn = props.dragOverDoctorId === props.doctor.id;
+  const isInvalidDrop = props.activeEvent && props.dragType === 'move' && isDragOverThisColumn && !isEventOwner;
 
   const handleTimeSlotClick = (hour: number, minute: number) => {
     props.onTimeSlotClick?.(props.doctor.id, hour, minute);
@@ -75,13 +86,13 @@ export function DoctorColumn(props: DoctorColumnProps) {
       )}
       <div className="relative">
         {props.hasNoAppointments && (
-          <div className="pointer-events-none sticky top-16 z-20 flex justify-center pt-4">
+          <div className="pointer-events-none absolute inset-x-0 top-16 z-20 flex justify-center">
             <div className="w-fit rounded-md border border-border-default bg-background-surface px-3 py-1.5 text-xs text-text-secondary shadow-sm">
               {t('bigCalendar.doctorNoAppointmentsToday')}
             </div>
           </div>
         )}
-        <div className={cn('relative', props.hasNoAppointments && '-mt-10')}>
+        <div className="relative">
           {props.hours.map((hour, index) => {
             const isOffHours = !isWorkingHour(
               props.selectedDate,
@@ -134,15 +145,38 @@ export function DoctorColumn(props: DoctorColumnProps) {
               </div>
             );
           })}
-          {props.events.map((event) => (
+          {props.events.map((event) => {
+            const isBeingMoved = props.activeEvent?.id === event.id && props.dragType === 'move';
+            const isBeingResized = props.resizingEventId === event.id && props.dragType === 'resize';
+            const style = getEventStyle(event, firstHour);
+            return (
+              <div
+                key={event.id}
+                className="absolute z-10 p-1"
+                style={style}
+              >
+                <DraggableEventBadge
+                  event={event}
+                  isResizing={isBeingResized}
+                  resizeDeltaMinutes={isBeingResized ? props.resizeDeltaMinutes : 0}
+                />
+                {isBeingMoved && isEventOwner && (
+                  <EventDropIndicator
+                    snappedOffsetY={props.snappedDeltaMinutes * PIXELS_PER_MINUTE}
+                    dayOffset={0}
+                  />
+                )}
+              </div>
+            );
+          })}
+          {isInvalidDrop && (
             <div
-              key={event.id}
-              className="absolute z-10 p-1"
-              style={getEventStyle(event, firstHour)}
-            >
-              <DraggableEventBadge event={event} />
-            </div>
-          ))}
+              className="absolute inset-0 z-20 bg-error/10 pointer-events-none transition-colors"
+              style={{
+                background: 'repeating-linear-gradient(-45deg, transparent, transparent 4px, hsl(var(--error) / 0.15) 4px, hsl(var(--error) / 0.15) 8px)'
+              }}
+            />
+          )}
         </div>
       </div>
     </div>

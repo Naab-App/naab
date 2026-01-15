@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '@/api';
 import { appointmentsListQueryOptions } from '@/api/appointments';
 import { branches as branchesApi } from '@/api/branches';
+import type { InvoiceProcedure } from '@/api/invoices/types';
 import { refetchNotifications } from '@/api/notifications';
 import { patients as patientsApi } from '@/api/patients';
 import type { PatientSummaryListResponse } from '@/api/patients/types';
@@ -816,13 +817,27 @@ export function useAddTreatmentPlanDialog(
 
       // Create invoice optimistically if checkbox is checked - mutation handles it
       if (values.createInvoice) {
+        const optimisticProcedures: InvoiceProcedure[] = procedures.map(
+          (proc) => ({
+            id: crypto.randomUUID(),
+            name: proc.name,
+            description: proc.description,
+            toothNumber: proc.toothNumber,
+            status: 'pending',
+            stepOrder: proc.stepOrder,
+            cost: proc.cost,
+            scheduledAt: proc.scheduledAt
+          })
+        );
         try {
           await createInvoiceMutation.mutateAsync({
             patientId: patientIdToUse,
             treatmentPlanId: treatmentPlan.id,
             title: treatmentPlan.title,
             totalAmount: treatmentPlan.estimatedCost,
-            notes: treatmentPlan.description ?? null
+            notes: treatmentPlan.description ?? null,
+            procedures: optimisticProcedures,
+            totalDurationMinutes: 0
           });
           refetchNotifications(queryClient);
         } catch {

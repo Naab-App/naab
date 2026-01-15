@@ -9,7 +9,6 @@ import {
   DataTablePagination,
   DataTableTabs
 } from '@/components/common/data-table';
-import { PaymentDialog } from '@/components/pages/_app/sales/payment-dialog';
 import { useDataTable } from '@/hooks/common/data-table';
 import {
   useDeleteInvoiceDialog,
@@ -92,7 +91,6 @@ export function SalesTableSection() {
         </div>
         <DataTablePagination props={paginationProps} />
       </div>
-      <PaymentDialog paymentDialog={paymentDialog} />
       <DeleteInvoiceDialog deleteInvoiceDialog={deleteInvoiceDialog} />
     </>
   );

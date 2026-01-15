@@ -20,19 +20,19 @@ export function KpiCardHeader(props: KpiCardHeaderProps) {
   const headerProps = props.props;
   const IconComponent = headerProps.icon;
   return (
-    <CardHeader className="flex justify-between items-center">
-      <div className="flex items-center gap-x-2">
+    <CardHeader className="flex justify-between items-start md:items-center gap-2">
+      <div className="flex items-center gap-x-1.5 md:gap-x-2 min-w-0">
         <IconComponent
-          className="size-5 text-text-secondary group-hover:text-secondary-foreground transition-colors duration-300"
+          className="size-4 md:size-5 text-text-secondary group-hover:text-secondary-foreground transition-colors duration-300 shrink-0"
           weight="duotone"
         />
-        <p className="text-text-secondary text-sm font-medium">
+        <p className="text-text-secondary text-xs md:text-sm font-medium truncate">
           {headerProps.title}
         </p>
       </div>
       <p
         className={cn(
-          'text-sm font-medium px-2.5 py-1 rounded-3xl min-w-8 text-center leading-normal',
+          'text-xs md:text-sm font-medium px-2 md:px-2.5 py-0.5 md:py-1 rounded-3xl min-w-6 md:min-w-8 text-center leading-normal shrink-0',
           headerProps.change.type === 'increase'
             ? 'bg-secondary text-secondary-foreground'
             : 'bg-error-bg text-error'

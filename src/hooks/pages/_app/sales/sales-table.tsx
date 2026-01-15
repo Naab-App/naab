@@ -100,8 +100,8 @@ export function useSalesTable(options?: UseSalesTableOptions) {
   const statusFilter = tabFilter === 'all' ? undefined : tabFilter;
   const invoicesQuery = api.invoices.useGetInvoices(
     statusFilter
-      ? { status: statusFilter, include: 'payments,appointments' }
-      : { include: 'payments,appointments' }
+      ? { status: statusFilter, include: 'payments,appointments,procedures' }
+      : { include: 'payments,appointments,procedures' }
   );
 
   const toggleRowExpansion = (rowId: string) => {
@@ -129,6 +129,7 @@ export function useSalesTable(options?: UseSalesTableOptions) {
     {
       accessorKey: 'invoiceNumber',
       header: t('sales.table.columns.invoiceNumber' as never),
+      size: 220,
       cell: (info) => {
         const invoice = info.row.original;
         const isNew = isNewInvoice(invoice.createdAt);
@@ -286,7 +287,10 @@ export function useSalesTable(options?: UseSalesTableOptions) {
               {expanded ? (
                 <CaretDownIcon className="size-5" weight="bold" />
               ) : (
-                <CaretRightIcon className="size-5 rtl:rotate-180" weight="bold" />
+                <CaretRightIcon
+                  className="size-5 rtl:rotate-180"
+                  weight="bold"
+                />
               )}
             </button>
           </div>

@@ -1,6 +1,7 @@
+import type { CashFlowPeriod } from '@/api/dashboard/types';
 import { useTranslation } from 'react-i18next';
 
-import type { CashFlowPeriod } from '@/api/dashboard/types';
+import { PERIOD_OPTIONS } from './constants';
 import { CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Select,
@@ -9,8 +10,6 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select';
-
-import { PERIOD_OPTIONS } from './constants';
 
 interface SectionHeaderProps {
   period: CashFlowPeriod;
@@ -25,12 +24,12 @@ export function SectionHeader(componentProps: SectionHeaderComponentProps) {
   const { t } = useTranslation();
 
   return (
-    <CardHeader className="flex items-start justify-between flex-wrap gap-y-3">
+    <CardHeader className="flex flex-col sm:flex-row items-start justify-between gap-3">
       <CardTitle className="flex flex-col gap-y-0.5">
-        <p className="text-text-primary text-base font-semibold">
+        <p className="text-text-primary text-sm md:text-base font-semibold">
           {t('dashboard.cashFlow.title' as never)}
         </p>
-        <p className="text-text-tertiary text-sm font-normal">
+        <p className="text-text-tertiary text-xs md:text-sm font-normal">
           {t('dashboard.cashFlow.subtitle' as never)}
         </p>
       </CardTitle>
@@ -40,7 +39,7 @@ export function SectionHeader(componentProps: SectionHeaderComponentProps) {
           componentProps.props.onPeriodChange(value as CashFlowPeriod)
         }
       >
-        <SelectTrigger className="h-8 w-auto min-w-[120px] text-sm">
+        <SelectTrigger className="h-8 w-full sm:w-auto min-w-[120px] text-sm">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

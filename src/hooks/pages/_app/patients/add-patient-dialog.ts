@@ -28,14 +28,6 @@ function splitFullName(
   return { firstName, lastName };
 }
 
-function formatDateToISO(date: Date | null | undefined): string | undefined {
-  if (!date) return undefined;
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
-
 export function useAddPatientDialog() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -49,8 +41,7 @@ export function useAddPatientDialog() {
     defaultValues: {
       name: '',
       phone: '',
-      gender: null,
-      dateOfBirth: null
+      gender: null
     },
     resolver: zodResolver(formSchema),
     mode: 'onSubmit',
@@ -87,10 +78,7 @@ export function useAddPatientDialog() {
         firstName: names.firstName,
         lastName: names.lastName,
         ...(values.phone?.trim() ? { phone: values.phone.trim() } : {}),
-        ...(values.gender ? { gender: values.gender } : {}),
-        ...(values.dateOfBirth
-          ? { dateOfBirth: formatDateToISO(values.dateOfBirth) }
-          : {})
+        ...(values.gender ? { gender: values.gender } : {})
       });
     } catch (error) {
       handleApiError(error);

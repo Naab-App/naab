@@ -83,13 +83,13 @@ export function PatientHeader(props: PatientHeaderComponentProps) {
   const closeDeletePatientDialog = () => setIsDeletePatientOpen(false);
 
   return (
-    <div className="flex items-center justify-between px-6 py-6 border-b border-border-default">
-      <div className="flex items-center gap-4">
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-4 md:px-6 py-4 md:py-6 border-b border-border-default">
+      <div className="flex items-center gap-3 md:gap-4">
         <AvatarUpload
           name={patient.name}
           imageUrl={patient.avatar}
-          avatarClassName="size-18"
-          initialsClassName="text-2xl font-semibold text-primary"
+          avatarClassName="size-14 md:size-18"
+          initialsClassName="text-xl md:text-2xl font-semibold text-primary"
           actionLabel={t('patientDetail.avatar.changePhoto')}
           accept={avatarUpload.accept}
           disabled={!avatarUpload.isStorageEnabled}
@@ -101,12 +101,12 @@ export function PatientHeader(props: PatientHeaderComponentProps) {
             handleApiError(error, t('patientDetail.avatar.uploadFailed'))
           }
         />
-        <div className="flex flex-col gap-1 items-start">
-          <h1 className="text-xl font-semibold text-text-primary">
+        <div className="flex flex-col gap-1 items-start min-w-0">
+          <h1 className="text-lg md:text-xl font-semibold text-text-primary truncate max-w-full">
             {patient.name}
           </h1>
           <motion.div
-            className="flex items-center gap-2 text-sm text-text-secondary bg-background-surface border border-border-default rounded-lg px-3 py-1.5 cursor-pointer"
+            className="flex items-center gap-2 text-xs md:text-sm text-text-secondary bg-background-surface border border-border-default rounded-lg px-2 md:px-3 py-1 md:py-1.5 cursor-pointer"
             initial="initial"
             whileHover="hover"
             whileTap="tap"
@@ -118,7 +118,7 @@ export function PatientHeader(props: PatientHeaderComponentProps) {
             transition={{ type: 'spring', stiffness: 400, damping: 10 }}
             onClick={headerProps.patientDetail.openEditNotesDialog}
           >
-            <div className="relative size-4 overflow-hidden">
+            <div className="relative size-4 overflow-hidden shrink-0">
               <motion.div
                 className="absolute inset-0 flex items-center justify-center"
                 variants={{
@@ -140,13 +140,13 @@ export function PatientHeader(props: PatientHeaderComponentProps) {
                 <PencilSimpleIcon className="size-4 text-primary" />
               </motion.div>
             </div>
-            <span className="truncate max-w-[280px]">
+            <span className="truncate max-w-[150px] sm:max-w-[280px]">
               {patient.notes || t('patientDetail.noNotes')}
             </span>
           </motion.div>
         </div>
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 self-end sm:self-auto">
         <Tooltip>
           <TooltipTrigger
             render={

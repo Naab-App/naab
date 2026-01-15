@@ -44,7 +44,7 @@ export function TabAppearance(props: TabAppearanceComponentProps) {
   };
 
   return (
-    <div className="flex flex-col px-6">
+    <div className="flex flex-col px-4 md:px-6">
       <ColorPickerSection props={colorPickerProps} />
       <Separator />
       <FontSizeSection props={fontSizeProps} />
@@ -53,11 +53,12 @@ export function TabAppearance(props: TabAppearanceComponentProps) {
       <Separator />
       <ThemeModeSection props={themeModeProps} />
       <Separator />
-      <div className="flex items-center justify-end gap-x-3 py-6">
+      <div className="flex flex-col-reverse sm:flex-row items-center justify-end gap-3 py-4 md:py-6">
         {isDirty && (
           <Button
             variant="ghost"
             size="lg"
+            className="w-full sm:w-auto"
             onClick={tabProps.settings.handleCancel}
             disabled={isSaving}
           >
@@ -67,6 +68,7 @@ export function TabAppearance(props: TabAppearanceComponentProps) {
         <Button
           variant="primary"
           size="lg"
+          className="w-full sm:w-auto"
           onClick={tabProps.settings.handleSave}
           disabled={!isDirty || isSaving}
         >

@@ -17,6 +17,7 @@ import {
   deletePatientAppointmentFn,
   deletePatientFn,
   getPatientAppointmentsFn,
+  getPatientDoctorsFn,
   getPatientFn,
   getPatientsFn,
   getPatientsSummaryFn,
@@ -31,6 +32,7 @@ import type {
   GetPatientAppointmentsQueryParams,
   GetPatientsQueryParams,
   GetPatientsSummaryQueryParams,
+  PatientDoctorsResponse,
   PatientsQueryOptions,
   UpdatePatientAppointmentRequest,
   UpdatePatientAppointmentResponse,
@@ -41,10 +43,25 @@ import type {
 const STALE_TIME = 1000 * 60 * 5;
 
 interface MutationCallbacks<TData, TVariables, TContext> {
-  onMutate?: (variables: TVariables) => Promise<TContext | undefined> | TContext | undefined;
-  onSuccess?: (data: TData, variables: TVariables, context: TContext | undefined) => void;
-  onError?: (error: Error, variables: TVariables, context: TContext | undefined) => void;
-  onSettled?: (data: TData | undefined, error: Error | null, variables: TVariables, context: TContext | undefined) => void;
+  onMutate?: (
+    variables: TVariables
+  ) => Promise<TContext | undefined> | TContext | undefined;
+  onSuccess?: (
+    data: TData,
+    variables: TVariables,
+    context: TContext | undefined
+  ) => void;
+  onError?: (
+    error: Error,
+    variables: TVariables,
+    context: TContext | undefined
+  ) => void;
+  onSettled?: (
+    data: TData | undefined,
+    error: Error | null,
+    variables: TVariables,
+    context: TContext | undefined
+  ) => void;
 }
 
 interface AppointmentOptimisticContext {
@@ -108,8 +125,25 @@ export const patients = {
     });
   },
 
+  useGetPatientDoctors: (
+    patientId: string,
+    options?: PatientsQueryOptions<PatientDoctorsResponse>
+  ) => {
+    return useQuery({
+      queryKey: patientsKeys.patientDoctors(patientId),
+      queryFn: () => getPatientDoctorsFn(patientId),
+      enabled: !!patientId,
+      staleTime: STALE_TIME,
+      ...options
+    });
+  },
+
   useCreatePatient: (
-    options?: MutationCallbacks<CreatePatientResponse, CreatePatientRequest, PatientOptimisticContext>
+    options?: MutationCallbacks<
+      CreatePatientResponse,
+      CreatePatientRequest,
+      PatientOptimisticContext
+    >
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
@@ -135,7 +169,11 @@ export const patients = {
   },
 
   useUpdatePatient: (
-    options?: MutationCallbacks<UpdatePatientResponse, { patientId: string; body: UpdatePatientRequest }, PatientOptimisticContext>
+    options?: MutationCallbacks<
+      UpdatePatientResponse,
+      { patientId: string; body: UpdatePatientRequest },
+      PatientOptimisticContext
+    >
   ) => {
     const queryClient = useQueryClient();
     type Variables = { patientId: string; body: UpdatePatientRequest };

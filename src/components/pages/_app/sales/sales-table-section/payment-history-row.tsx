@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
-import { useTranslation } from 'react-i18next';
 
 import { ArrowCounterClockwiseIcon } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
 
 import { TableCell, TableRow } from '@/components/ui/table';
 import type {
@@ -26,7 +26,9 @@ function formatCurrency(amount: number): string {
   return '₪' + amount.toLocaleString('en-US', { minimumFractionDigits: 2 });
 }
 
-export function PaymentHistoryRow(componentProps: PaymentHistoryRowComponentProps) {
+export function PaymentHistoryRow(
+  componentProps: PaymentHistoryRowComponentProps
+) {
   const props = componentProps.props;
   const { t, i18n } = useTranslation();
 
@@ -36,13 +38,14 @@ export function PaymentHistoryRow(componentProps: PaymentHistoryRowComponentProp
     return label === key ? method : label;
   };
 
-  const baseColumnsCount = 6; // spacer + receipt + date + amount + method + actions
+  const hasActions = Boolean(props.onRefund);
+  const baseColumnsCount = 5 + (hasActions ? 1 : 0);
   const fillerColSpan = Math.max(1, props.colSpan - baseColumnsCount);
 
   return (
     <Fragment>
       <TableRow className="border-b border-border-default/40 bg-background-surface/20">
-        <TableCell className="w-14 ps-4">
+        <TableCell className="w-[220px] ps-4">
           <div className="w-5" />
         </TableCell>
         <TableCell className="text-xs py-2.5 text-text-secondary uppercase tracking-wider font-medium">
@@ -57,7 +60,7 @@ export function PaymentHistoryRow(componentProps: PaymentHistoryRowComponentProp
         <TableCell className="text-xs py-2.5 text-text-secondary uppercase tracking-wider font-medium">
           {t('sales.table.paymentHistory.method' as never)}
         </TableCell>
-        {props.onRefund && (
+        {hasActions && (
           <TableCell className="text-xs py-2.5 text-text-secondary uppercase tracking-wider font-medium">
             {t('sales.table.paymentHistory.actions' as never)}
           </TableCell>
@@ -66,7 +69,7 @@ export function PaymentHistoryRow(componentProps: PaymentHistoryRowComponentProp
       </TableRow>
       {props.payments.length === 0 && (
         <TableRow className="border-b border-border-default/40 bg-background-surface/10">
-          <TableCell className="w-14 ps-4">
+          <TableCell className="w-[220px] ps-4">
             <div className="w-5" />
           </TableCell>
           <TableCell
@@ -78,13 +81,14 @@ export function PaymentHistoryRow(componentProps: PaymentHistoryRowComponentProp
         </TableRow>
       )}
       {props.payments.map((payment) => {
-        const isCurrentlyRefunding = props.isRefunding && props.refundingPaymentId === payment.id;
+        const isCurrentlyRefunding =
+          props.isRefunding && props.refundingPaymentId === payment.id;
         return (
           <TableRow
             key={payment.id}
             className="border-b border-border-default/40 bg-background-surface/10 hover:bg-background-surface/20"
           >
-            <TableCell className="w-14 ps-4">
+            <TableCell className="w-[220px] ps-4">
               <div className="w-5" />
             </TableCell>
             <TableCell className="text-[15px] py-3 text-text-secondary font-mono text-sm">
@@ -112,9 +116,9 @@ export function PaymentHistoryRow(componentProps: PaymentHistoryRowComponentProp
                   className="p-1.5 rounded-lg hover:bg-destructive/10 transition-colors text-text-secondary hover:text-destructive disabled:opacity-50 disabled:cursor-not-allowed"
                   title={t('sales.table.paymentHistory.refundTooltip' as never)}
                 >
-                  <ArrowCounterClockwiseIcon 
-                    className={`size-4 ${isCurrentlyRefunding ? 'animate-spin' : ''}`} 
-                    weight="bold" 
+                  <ArrowCounterClockwiseIcon
+                    className={`size-4 ${isCurrentlyRefunding ? 'animate-spin' : ''}`}
+                    weight="bold"
                   />
                 </button>
               </TableCell>

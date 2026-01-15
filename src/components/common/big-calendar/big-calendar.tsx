@@ -5,9 +5,6 @@ import type {
   CalendarEvent,
   RangeDays
 } from '@/@types/common/big-calendar';
-import { AppointmentDetailsDialog } from '../appointment-details-dialog';
-import type { AppointmentDetails } from '@/stores/appointment-details-dialog';
-import { useAppointmentDetailsDialogStore } from '@/stores/appointment-details-dialog';
 import {
   DndContext,
   DragOverlay,
@@ -21,36 +18,50 @@ import { addDays, addMinutes, differenceInMinutes, parseISO } from 'date-fns';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 
-import { useDirection } from '@/hooks/common/use-direction';
-
 import { CalendarContext } from './calendar-context';
 import { CalendarHeader } from './header/calendar-header';
 import { MonthEventBadge } from './shared/month-event-badge';
+import { CalendarDoctorView } from './views/doctor-view/calendar-doctor-view';
 import { CalendarMonthView } from './views/month-view/calendar-month-view';
 import { CalendarRangeView } from './views/range-view/calendar-range-view';
-import { CalendarDoctorView } from './views/doctor-view/calendar-doctor-view';
+import { useBreakpoint } from '@/hooks/common';
 import { useBigCalendar } from '@/hooks/common/big-calendar';
+import { useDirection } from '@/hooks/common/use-direction';
+import type { AppointmentDetails } from '@/stores/appointment-details-dialog';
+import { useAppointmentDetailsDialogStore } from '@/stores/appointment-details-dialog';
 import { cn } from '@/utils/common';
 import {
   DEFAULT_VISIBLE_HOURS,
   DEFAULT_WORKING_HOURS,
   MINUTES_PER_SNAP,
-  PIXELS_PER_HOUR
+  PIXELS_PER_HOUR,
+  filterEventsByView
 } from '@/utils/common/big-calendar';
 
 export function BigCalendar(props: BigCalendarProps) {
   const { t } = useTranslation();
   const direction = useDirection();
+  const { isMobile } = useBreakpoint();
   const [hideEscapeHint, setHideEscapeHint] = useState(true);
   const [activeEvent, setActiveEvent] = useState<CalendarEvent | null>(null);
   const [draggedHeight, setDraggedHeight] = useState(0);
+  const [pendingMoves, setPendingMoves] = useState<
+    Map<CalendarEvent['id'], { startDate: string; endDate: string }>
+  >(new Map());
+  const [pendingResizes, setPendingResizes] = useState<
+    Map<CalendarEvent['id'], { endDate: string }>
+  >(new Map());
   const [selectedEventIds, setSelectedEventIds] = useState<
     Set<CalendarEvent['id']>
   >(() => new Set());
-  const openAppointmentDetailsDialog = useAppointmentDetailsDialogStore((state) => state.open);
+  const openAppointmentDetailsDialog = useAppointmentDetailsDialogStore(
+    (state) => state.open
+  );
 
   const { isFullScreen, onFullScreenToggle, onEventDrop, onEventResize } =
     props;
+
+  const effectiveRangeDays = isMobile ? 1 : props.rangeDays;
 
   const sensors = useSensors(
     useSensor(MouseSensor, {
@@ -182,11 +193,7 @@ export function BigCalendar(props: BigCalendarProps) {
           dayOffset
         );
 
-        if (
-          calendarEvent &&
-          (snappedMinutes !== 0 || dayOffset !== 0) &&
-          onEventDrop
-        ) {
+        if (calendarEvent && (snappedMinutes !== 0 || dayOffset !== 0)) {
           const originalStart = parseISO(calendarEvent.startDate);
           const originalEnd = parseISO(calendarEvent.endDate);
           const duration = differenceInMinutes(originalEnd, originalStart);
@@ -195,20 +202,33 @@ export function BigCalendar(props: BigCalendarProps) {
             snappedMinutes
           );
           const newEndDate = addMinutes(newStartDate, duration);
-          onEventDrop(calendarEvent, newStartDate, newEndDate);
+          setPendingMoves((prev) => {
+            const next = new Map(prev);
+            next.set(calendarEvent.id, {
+              startDate: newStartDate.toISOString(),
+              endDate: newEndDate.toISOString()
+            });
+            return next;
+          });
+          onEventDrop?.(calendarEvent, newStartDate, newEndDate);
         }
 
-        queueMicrotask(() => setActiveEvent(null));
+        setActiveEvent(null);
       } else if (type === 'resize') {
         const snappedMinutes = calculateResizeMinutes(
           event.delta.y,
           calendarEvent ?? null
         );
 
-        if (calendarEvent && snappedMinutes !== 0 && onEventResize) {
+        if (calendarEvent && snappedMinutes !== 0) {
           const originalEnd = parseISO(calendarEvent.endDate);
           const newEndDate = addMinutes(originalEnd, snappedMinutes);
-          onEventResize(calendarEvent, newEndDate);
+          setPendingResizes((prev) => {
+            const next = new Map(prev);
+            next.set(calendarEvent.id, { endDate: newEndDate.toISOString() });
+            return next;
+          });
+          onEventResize?.(calendarEvent, newEndDate);
         }
       }
     },
@@ -233,8 +253,8 @@ export function BigCalendar(props: BigCalendarProps) {
     view: props.view,
     defaultView: props.defaultView,
     onViewChange: props.onViewChange,
-    rangeDays: props.rangeDays,
-    defaultRangeDays: props.defaultRangeDays,
+    rangeDays: effectiveRangeDays,
+    defaultRangeDays: isMobile ? 1 : props.defaultRangeDays,
     onRangeDaysChange: props.onRangeDaysChange,
     selectedDate: props.selectedDate,
     defaultSelectedDate: props.defaultSelectedDate,
@@ -254,6 +274,57 @@ export function BigCalendar(props: BigCalendarProps) {
       selectedEventIds.has(event.id)
     );
   }, [calendarState.events, selectedEventIds]);
+
+  const applyPendingOverrides = useCallback(
+    (event: CalendarEvent): CalendarEvent => {
+      const moveOverride = pendingMoves.get(event.id);
+      const resizeOverride = pendingResizes.get(event.id);
+      if (!moveOverride && !resizeOverride) return event;
+      return {
+        ...event,
+        startDate: moveOverride?.startDate ?? event.startDate,
+        endDate:
+          resizeOverride?.endDate ?? moveOverride?.endDate ?? event.endDate
+      };
+    },
+    [pendingMoves, pendingResizes]
+  );
+
+  const eventsWithOverrides = useMemo(() => {
+    if (pendingMoves.size === 0 && pendingResizes.size === 0) {
+      return calendarState.events;
+    }
+    return calendarState.events.map(applyPendingOverrides);
+  }, [
+    applyPendingOverrides,
+    calendarState.events,
+    pendingMoves.size,
+    pendingResizes.size
+  ]);
+
+  const filteredEventsWithOverrides = useMemo(() => {
+    if (pendingMoves.size === 0 && pendingResizes.size === 0) {
+      return calendarState.filteredEvents;
+    }
+    return filterEventsByView(
+      eventsWithOverrides,
+      calendarState.selectedDate,
+      calendarState.selectedUserId,
+      calendarState.view,
+      calendarState.weekStartsOn,
+      calendarState.rangeDays
+    );
+  }, [
+    calendarState.filteredEvents,
+    calendarState.rangeDays,
+    calendarState.selectedDate,
+    calendarState.selectedUserId,
+    calendarState.view,
+    calendarState.weekStartsOn,
+    eventsWithOverrides,
+    pendingMoves.size,
+    pendingResizes.size
+  ]);
 
   const isEventSelected = useCallback(
     (eventId: CalendarEvent['id']) => selectedEventIds.has(eventId),
@@ -287,35 +358,55 @@ export function BigCalendar(props: BigCalendarProps) {
     clearSelectedEvents
   ]);
 
-  const handleInternalEventPress = useCallback((event: CalendarEvent) => {
-    if (props.onEventPress) {
-      props.onEventPress(event);
-      return;
-    }
-    const statuses: Array<'registered' | 'confirmed' | 'cancelled' | 'completed'> = ['registered', 'confirmed', 'completed'];
-    const paymentStatuses: Array<'unpaid' | 'partially_paid' | 'paid'> = ['unpaid', 'partially_paid', 'paid'];
-    const treatmentKeys = ['rootCanal', 'toothExtraction', 'dentalCleaning', 'crownPlacement', 'filling'] as const;
-    const randomTreatmentKey = treatmentKeys[Math.floor(Math.random() * treatmentKeys.length)];
-    const appointmentDetails: AppointmentDetails = {
-      ...event,
-      reservationId: `RSVA${String(event.id).padStart(4, '0')}`,
-      status: statuses[Math.floor(Math.random() * statuses.length)],
-      notes: event.description || t('appointmentDetails.noNotes'),
-      treatment: t(`appointmentDetails.treatments.${randomTreatmentKey}`),
-      paymentStatus: paymentStatuses[Math.floor(Math.random() * paymentStatuses.length)],
-      billId: `#${Math.floor(10000 + Math.random() * 90000)}`,
-      patientPhone: '+1 (409)-832-3913',
-      patientEmail: `${event.patientName.toLowerCase().replace(/\s+/g, '.')}@mail.com`,
-      patientBirthDate: 'January 21, 2002',
-      patientGender: 'male',
-      patientAddress: '4337 Lynn Ogden Lane, Beaumont, TX 77701'
-    };
-    openAppointmentDetailsDialog(appointmentDetails);
-  }, [props.onEventPress, openAppointmentDetailsDialog, t]);
+  const handleInternalEventPress = useCallback(
+    (event: CalendarEvent) => {
+      if (props.onEventPress) {
+        props.onEventPress(event);
+        return;
+      }
+      const statuses: Array<
+        'registered' | 'confirmed' | 'cancelled' | 'completed'
+      > = ['registered', 'confirmed', 'completed'];
+      const paymentStatuses: Array<'unpaid' | 'partially_paid' | 'paid'> = [
+        'unpaid',
+        'partially_paid',
+        'paid'
+      ];
+      const treatmentKeys = [
+        'rootCanal',
+        'toothExtraction',
+        'dentalCleaning',
+        'crownPlacement',
+        'filling'
+      ] as const;
+      const randomTreatmentKey =
+        treatmentKeys[Math.floor(Math.random() * treatmentKeys.length)];
+      const appointmentDetails: AppointmentDetails = {
+        ...event,
+        reservationId: `RSVA${String(event.id).padStart(4, '0')}`,
+        status: statuses[Math.floor(Math.random() * statuses.length)],
+        notes: event.description || t('appointmentDetails.noNotes'),
+        treatment: t(`appointmentDetails.treatments.${randomTreatmentKey}`),
+        paymentStatus:
+          paymentStatuses[Math.floor(Math.random() * paymentStatuses.length)],
+        billId: `#${Math.floor(10000 + Math.random() * 90000)}`,
+        patientPhone: '+1 (409)-832-3913',
+        patientEmail: `${event.patientName.toLowerCase().replace(/\s+/g, '.')}@mail.com`,
+        patientBirthDate: 'January 21, 2002',
+        patientGender: 'male',
+        patientAddress: '4337 Lynn Ogden Lane, Beaumont, TX 77701'
+      };
+      openAppointmentDetailsDialog(appointmentDetails);
+    },
+    [props.onEventPress, openAppointmentDetailsDialog, t]
+  );
 
   const contextValue = {
     ...calendarState,
+    events: eventsWithOverrides,
+    filteredEvents: filteredEventsWithOverrides,
     activeEventId: activeEvent?.id ?? null,
+    disableDragDrop: props.disableDragDrop ?? false,
     onEventPress: handleInternalEventPress,
     onEventDrop: props.onEventDrop,
     onEventResize: props.onEventResize,
@@ -374,12 +465,48 @@ export function BigCalendar(props: BigCalendarProps) {
     setSelectedEventIds((prev) => {
       if (prev.size === 0) return prev;
       const visibleIds = new Set(
-        calendarState.filteredEvents.map((event) => event.id)
+        filteredEventsWithOverrides.map((event) => event.id)
       );
       const next = new Set(Array.from(prev).filter((id) => visibleIds.has(id)));
       return next.size === prev.size ? prev : next;
     });
-  }, [calendarState.filteredEvents]);
+  }, [filteredEventsWithOverrides]);
+
+  useEffect(() => {
+    if (pendingMoves.size === 0) return;
+    setPendingMoves((prev) => {
+      const next = new Map(prev);
+      let changed = false;
+      calendarState.events.forEach((event) => {
+        const override = next.get(event.id);
+        if (
+          override &&
+          override.startDate === event.startDate &&
+          override.endDate === event.endDate
+        ) {
+          next.delete(event.id);
+          changed = true;
+        }
+      });
+      return changed ? next : prev;
+    });
+  }, [calendarState.events, pendingMoves.size]);
+
+  useEffect(() => {
+    if (pendingResizes.size === 0) return;
+    setPendingResizes((prev) => {
+      const next = new Map(prev);
+      let changed = false;
+      calendarState.events.forEach((event) => {
+        const override = next.get(event.id);
+        if (override && override.endDate === event.endDate) {
+          next.delete(event.id);
+          changed = true;
+        }
+      });
+      return changed ? next : prev;
+    });
+  }, [calendarState.events, pendingResizes.size]);
 
   const { view, setRangeDays, goToToday } = calendarState;
 
@@ -480,7 +607,6 @@ export function BigCalendar(props: BigCalendarProps) {
             </div>
           ) : null}
         </DragOverlay>
-        <AppointmentDetailsDialog />
       </CalendarContext.Provider>
     </DndContext>
   );

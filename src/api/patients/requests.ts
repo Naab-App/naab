@@ -1,12 +1,12 @@
 import { apiClient } from '@/api/openapi-instance';
 
 import type {
-  CreatePatientRequest,
-  CreatePatientResponse,
   CreatePatientAppointmentRequest,
   CreatePatientAppointmentResponse,
-  GetPatientsQueryParams,
+  CreatePatientRequest,
+  CreatePatientResponse,
   GetPatientAppointmentsQueryParams,
+  GetPatientsQueryParams,
   GetPatientsSummaryQueryParams,
   UpdatePatientAppointmentRequest,
   UpdatePatientAppointmentResponse,
@@ -26,7 +26,9 @@ export async function getPatientsFn(params?: GetPatientsQueryParams) {
   return response.data;
 }
 
-export async function getPatientsSummaryFn(params?: GetPatientsSummaryQueryParams) {
+export async function getPatientsSummaryFn(
+  params?: GetPatientsSummaryQueryParams
+) {
   const response = await apiClient.GET('/api/v1/patients/summary', {
     params: { query: params }
   });
@@ -50,6 +52,18 @@ export async function getPatientFn(patientId: string) {
   return response.data;
 }
 
+export async function getPatientDoctorsFn(patientId: string) {
+  const response = await apiClient.GET('/api/v1/patients/{patientId}/doctors', {
+    params: { path: { patientId } }
+  });
+
+  if (response.data === undefined) {
+    throw new Error('No data returned from get patient doctors');
+  }
+
+  return response.data;
+}
+
 export async function createPatientFn(body: CreatePatientRequest) {
   const response = await apiClient.POST('/api/v1/patients', { body });
 
@@ -60,7 +74,10 @@ export async function createPatientFn(body: CreatePatientRequest) {
   return response.data as CreatePatientResponse;
 }
 
-export async function updatePatientFn(patientId: string, body: UpdatePatientRequest) {
+export async function updatePatientFn(
+  patientId: string,
+  body: UpdatePatientRequest
+) {
   const response = await apiClient.PATCH('/api/v1/patients/{patientId}', {
     params: { path: { patientId } },
     body
@@ -112,10 +129,13 @@ export async function updatePatientAppointmentFn(
   appointmentId: string,
   body: UpdatePatientAppointmentRequest
 ) {
-  const response = await apiClient.PATCH('/api/v1/appointments/{appointmentId}', {
-    params: { path: { appointmentId } },
-    body
-  });
+  const response = await apiClient.PATCH(
+    '/api/v1/appointments/{appointmentId}',
+    {
+      params: { path: { appointmentId } },
+      body
+    }
+  );
 
   if (response.data === undefined) {
     throw new Error('No data returned from update patient appointment');
@@ -125,11 +145,12 @@ export async function updatePatientAppointmentFn(
 }
 
 export async function deletePatientAppointmentFn(appointmentId: string) {
-  const response = await apiClient.DELETE('/api/v1/appointments/{appointmentId}', {
-    params: { path: { appointmentId } }
-  });
+  const response = await apiClient.DELETE(
+    '/api/v1/appointments/{appointmentId}',
+    {
+      params: { path: { appointmentId } }
+    }
+  );
 
   return response;
 }
-
-

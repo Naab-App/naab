@@ -9,6 +9,7 @@ import type { UseBigCalendarReturn } from '@/hooks/common/big-calendar';
 
 export interface CalendarContextValue extends UseBigCalendarReturn {
   activeEventId: CalendarEvent['id'] | null;
+  disableDragDrop: boolean;
   onEventPress?: (event: CalendarEvent) => void;
   onEventDrop?: (
     event: CalendarEvent,
@@ -19,7 +20,12 @@ export interface CalendarContextValue extends UseBigCalendarReturn {
   onEventsDelete?: (events: CalendarEvent[]) => void;
   onDatePress?: (date: Date) => void;
   onTimeSlotPress?: (date: Date, hour: number, minute: number) => void;
-  onTimeSlotWithDoctorPress?: (date: Date, hour: number, minute: number, doctorId: string) => void;
+  onTimeSlotWithDoctorPress?: (
+    date: Date,
+    hour: number,
+    minute: number,
+    doctorId: string
+  ) => void;
   onFullScreenToggle?: () => void;
   isFullScreen?: boolean;
   classNames?: BigCalendarProps['classNames'];

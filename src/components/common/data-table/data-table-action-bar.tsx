@@ -23,7 +23,7 @@ export function DataTableActionBar<TData>(
   const EntriesIcon = actionBarProps.entriesIcon;
 
   return (
-    <div className="flex items-center justify-between">
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div className="flex items-center gap-3">
         {EntriesIcon && (
           <div className="bg-background-elevated p-2 rounded-lg">
@@ -34,7 +34,7 @@ export function DataTableActionBar<TData>(
           </div>
         )}
         <div className="flex items-center gap-x-1 text-sm text-text-tertiary">
-          <p className="text-2xl font-semibold text-text-primary">
+          <p className="text-xl sm:text-2xl font-semibold text-text-primary">
             {actionBarProps.dataTable.totalRows}
           </p>
           <p className="mt-0.5">{entriesLabel}</p>
