@@ -31,6 +31,19 @@ function extractEndpoint(input: RequestInfo): string {
   }
 }
 
+const AUTH_ROUTES = ['/sign-in', '/sign-up', '/verify-email', '/accept-invitation', '/create-clinic', '/select-clinic'];
+function isOnAuthRoute(): boolean {
+  if (typeof window === 'undefined') return false;
+  return AUTH_ROUTES.some((route) => window.location.pathname.startsWith(route));
+}
+
+let isRedirectingToSignIn = false;
+function handleUnauthorized(): void {
+  if (isRedirectingToSignIn || isOnAuthRoute()) return;
+  isRedirectingToSignIn = true;
+  window.location.href = '/sign-in';
+}
+
 const customFetch = async (input: RequestInfo, init?: RequestInit) => {
   const requestInit: RequestInit = {
     ...init,
@@ -40,6 +53,9 @@ const customFetch = async (input: RequestInfo, init?: RequestInit) => {
   const res = await fetch(input, requestInit);
 
   if (!res.ok) {
+    if (res.status === 401) {
+      handleUnauthorized();
+    }
     let errorMessage = `HTTP error! status: ${res.status}`;
     let errorCode: string | undefined;
     let errorResponseData: unknown = undefined;

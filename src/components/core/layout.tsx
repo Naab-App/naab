@@ -1,3 +1,4 @@
+import { useRouterState } from '@tanstack/react-router';
 import { AppointmentDetailsDialog } from '@/components/common/appointment-details-dialog';
 import { AddTreatmentPlanDialogManager } from './add-treatment-plan-dialog-manager';
 import { AuthGuard } from './auth-guard';
@@ -10,21 +11,30 @@ import { KeyboardShortcutsManager } from './keyboard-shortcuts-manager';
 import { PaymentDialogManager } from './payment-dialog-manager';
 import { Toaster } from '@/components/ui/sonner';
 
+const AUTH_ROUTES = ['/sign-in', '/sign-up', '/verify-email', '/accept-invitation', '/create-clinic', '/select-clinic'];
+
 export function Layout() {
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname
+  });
+  const isAuthRoute = AUTH_ROUTES.some((route) => pathname.startsWith(route));
   return (
     <>
-      {/* <ReactQueryDevtools buttonPosition="bottom-left" /> */}
       <Toaster />
       <AuthGuard />
-      <HealthCheckModal />
-      <CommandPalette />
-      <CreateAppointmentDialogManager />
-      <AddTreatmentPlanDialogManager />
-      <PaymentDialogManager />
-      <KeyboardShortcutsManager />
-      <KeyboardShortcutsDialog />
-      <KeyboardShortcutsButton />
-      <AppointmentDetailsDialog />
+      {!isAuthRoute && (
+        <>
+          <HealthCheckModal />
+          <CommandPalette />
+          <CreateAppointmentDialogManager />
+          <AddTreatmentPlanDialogManager />
+          <PaymentDialogManager />
+          <KeyboardShortcutsManager />
+          <KeyboardShortcutsDialog />
+          <KeyboardShortcutsButton />
+          <AppointmentDetailsDialog />
+        </>
+      )}
     </>
   );
 }

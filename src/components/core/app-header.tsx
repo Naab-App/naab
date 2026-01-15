@@ -61,13 +61,13 @@ export function AppHeader() {
   };
 
   const handleSignOut = async () => {
-    queryClient.clear();
-    navigate({ to: '/sign-in', replace: true });
     try {
       await authClient.signOut();
-    } catch (error) {
-      void error;
+    } catch {
+      // Ignore sign-out errors - proceed with local cleanup
     }
+    queryClient.clear();
+    navigate({ to: '/sign-in', replace: true });
   };
 
   const openSwitchClinicModal = useSwitchClinicModalStore(
