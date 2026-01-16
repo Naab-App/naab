@@ -59,9 +59,14 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
     }
 
     const sessionUser = sessionPayload?.data?.user;
+    const sessionData = sessionPayload?.data?.session;
     const isAuthenticated = !!sessionUser;
     const isEmailVerified = sessionUser?.emailVerified ?? false;
+    const activeOrganizationId = sessionData?.activeOrganizationId ?? null;
     const isVerifyEmailRoute = targetRoute.routeId === '/_auth/verify-email';
+    const isCreateClinicRoute = targetRoute.routeId === '/_auth/create-clinic';
+    const isSelectClinicRoute = targetRoute.routeId === '/_auth/select-clinic';
+    const isClinicSetupRoute = isCreateClinicRoute || isSelectClinicRoute;
 
     if (isAuthenticated && !isEmailVerified) {
       if (!isVerifyEmailRoute) {
@@ -85,6 +90,12 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 
     if (isAuthRoute) {
       if (isAuthenticated) {
+        if (!activeOrganizationId) {
+          throw redirect({
+            to: '/select-clinic',
+            replace: true
+          });
+        }
         throw redirect({
           to: '/dashboard',
           replace: true
@@ -104,44 +115,43 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
       });
     }
 
-    const isCreateClinicRoute = targetRoute.routeId === '/_auth/create-clinic';
-    const isSelectClinicRoute = targetRoute.routeId === '/_auth/select-clinic';
-
-    if (!isCreateClinicRoute && !isSelectClinicRoute) {
-      let clinicsData;
-      try {
-        clinicsData = await queryClient.fetchQuery({
-          queryKey: clinicsKeys.list(),
-          queryFn: getClinicsFn,
-          staleTime: Infinity,
-          gcTime: 1000 * 60 * 30,
-          retry: false
-        });
-      } catch {
-        clinicsData = null;
-      }
-
-      if (clinicsData && clinicsData.length === 0) {
-        throw redirect({ to: '/create-clinic', replace: true });
-      }
-
-      if (clinicsData && clinicsData.length > 0) {
-        let activeClinic;
+    if (!isClinicSetupRoute) {
+      if (!activeOrganizationId) {
+        let clinicsData;
         try {
-          activeClinic = await queryClient.fetchQuery({
-            queryKey: clinicsKeys.active,
-            queryFn: getActiveClinicFn,
+          clinicsData = await queryClient.fetchQuery({
+            queryKey: clinicsKeys.list(),
+            queryFn: getClinicsFn,
             staleTime: Infinity,
             gcTime: 1000 * 60 * 30,
             retry: false
           });
         } catch {
-          activeClinic = null;
+          clinicsData = null;
         }
 
-        if (!activeClinic) {
-          throw redirect({ to: '/select-clinic', replace: true });
+        if (clinicsData && clinicsData.length === 0) {
+          throw redirect({ to: '/create-clinic', replace: true });
         }
+
+        throw redirect({ to: '/select-clinic', replace: true });
+      }
+
+      let activeClinic;
+      try {
+        activeClinic = await queryClient.fetchQuery({
+          queryKey: clinicsKeys.active,
+          queryFn: getActiveClinicFn,
+          staleTime: Infinity,
+          gcTime: 1000 * 60 * 30,
+          retry: false
+        });
+      } catch {
+        activeClinic = null;
+      }
+
+      if (!activeClinic) {
+        throw redirect({ to: '/select-clinic', replace: true });
       }
     }
   },

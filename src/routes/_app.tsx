@@ -1,4 +1,5 @@
 import { appointmentsByDateQueryOptions } from '@/api/appointments';
+import { authKeys, getSessionFn } from '@/api/auth';
 import { branchesListQueryOptions } from '@/api/branches';
 import { activeClinicMemberRoleQueryOptions } from '@/api/clinics';
 import { salesStatsQueryOptions } from '@/api/dashboard';
@@ -6,7 +7,7 @@ import { dentistsListQueryOptions } from '@/api/dentists';
 import { invoicesListQueryOptions } from '@/api/invoices';
 import { patientsListQueryOptions } from '@/api/patients';
 import { myPermissionsQueryOptions } from '@/api/permissions';
-import { Outlet, createFileRoute } from '@tanstack/react-router';
+import { Outlet, createFileRoute, redirect } from '@tanstack/react-router';
 
 import { MobileSidebarDrawer, Sidebar } from '@/components/pages/_app';
 import { useDocumentTitle } from '@/hooks/core/document-title';
@@ -17,6 +18,12 @@ export const Route = createFileRoute('/_app')({
     noProtection: false
   },
   loader: async ({ context }) => {
+    const session = context.queryClient.getQueryData(authKeys.getSession) as
+      | Awaited<ReturnType<typeof getSessionFn>>
+      | undefined;
+    if (!session?.data?.session?.activeOrganizationId) {
+      throw redirect({ to: '/select-clinic', replace: true });
+    }
     await context.queryClient.ensureQueryData(myPermissionsQueryOptions());
     await Promise.all([
       context.queryClient.prefetchQuery(patientsListQueryOptions()),

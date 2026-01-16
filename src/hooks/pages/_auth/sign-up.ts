@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 
-import { authKeys } from '@/api/auth';
+import { authKeys, getSessionFn } from '@/api/auth';
 import { authClient } from '@/lib/auth-client';
 import {
   type SignUpFormSchema,
@@ -64,8 +64,7 @@ export function useSignUp() {
       const emailVerified = response.data?.user?.emailVerified ?? false;
       if (emailVerified) {
         clearPendingEmailVerification();
-        await queryClient.invalidateQueries({ queryKey: authKeys.getSession });
-        // Keep loading state until navigation completes for better UX
+        queryClient.removeQueries({ queryKey: authKeys.getSession });
         if (invitationId) {
           router.navigate({
             to: `/accept-invitation/${invitationId}`,
@@ -73,7 +72,12 @@ export function useSignUp() {
           });
           return;
         }
-        router.navigate({ to: '/dashboard', replace: true });
+        const session = await getSessionFn();
+        const hasActiveOrg = !!session?.data?.session?.activeOrganizationId;
+        router.navigate({
+          to: hasActiveOrg ? '/dashboard' : '/select-clinic',
+          replace: true
+        });
       } else {
         // Send OTP for email verification
         const otpResponse = await authClient.emailOtp.sendVerificationOtp({

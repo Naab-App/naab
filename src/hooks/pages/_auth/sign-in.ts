@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 
-import { authKeys } from '@/api/auth';
+import { authKeys, getSessionFn } from '@/api/auth';
 import { authClient } from '@/lib/auth-client';
 import {
   type SignInFormSchema,
@@ -72,7 +72,6 @@ export function useSignIn() {
       }
       clearPendingEmailVerification();
       queryClient.removeQueries({ queryKey: authKeys.getSession });
-      // Keep loading state until navigation completes for better UX
       if (invitationId) {
         router.navigate({
           to: `/accept-invitation/${invitationId}`,
@@ -80,7 +79,12 @@ export function useSignIn() {
         });
         return;
       }
-      router.navigate({ to: '/dashboard', replace: true });
+      const session = await getSessionFn();
+      const hasActiveOrg = !!session?.data?.session?.activeOrganizationId;
+      router.navigate({
+        to: hasActiveOrg ? '/dashboard' : '/select-clinic',
+        replace: true
+      });
     } catch (error) {
       handleApiError(error, { endpoint: '/api/auth/sign-in/email' });
       setIsEmailLoading(false);

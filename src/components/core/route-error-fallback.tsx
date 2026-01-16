@@ -35,11 +35,9 @@ export function RouteErrorFallback(props: RouteErrorFallbackProps) {
         <EmptyHeader>
           <EmptyTitle>{t('errors.route.title')}</EmptyTitle>
           <EmptyDescription>{t('errors.route.description')}</EmptyDescription>
-          {props.error?.message && import.meta.env.DEV && (
-            <p className="text-xs text-text-tertiary font-mono mt-3 p-2 bg-background-surface rounded-md">
-              {props.error.message}
-            </p>
-          )}
+          <p className="text-xs text-text-tertiary font-mono mt-3 p-2 bg-background-surface rounded-md">
+            {props.error.message}
+          </p>
         </EmptyHeader>
         <Button variant="outline" onClick={handleRetry}>
           <ArrowClockwiseIcon className="size-4" weight="regular" />

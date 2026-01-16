@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import { authKeys } from '@/api/auth';
-import { clinics, clinicsKeys } from '@/api/clinics';
+import { authKeys, getSessionFn } from '@/api/auth';
+import { clinics, clinicsKeys, getActiveClinicFn } from '@/api/clinics';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -61,13 +61,29 @@ export function useSelectClinic() {
       router.navigate({ to: '/dashboard', replace: true });
       return;
     }
+    setIsNavigating(true);
     try {
       await switchClinic.mutateAsync({ organizationId: selectedClinicId });
       queryClient.removeQueries({ queryKey: clinicsKeys.active });
       queryClient.removeQueries({ queryKey: authKeys.getSession });
-      setIsNavigating(true);
+      const [session, activeClinic] = await Promise.all([
+        queryClient.fetchQuery({
+          queryKey: authKeys.getSession,
+          queryFn: getSessionFn,
+          staleTime: 0
+        }),
+        queryClient.fetchQuery({
+          queryKey: clinicsKeys.active,
+          queryFn: getActiveClinicFn,
+          staleTime: 0
+        })
+      ]);
+      if (!session?.data?.session?.activeOrganizationId || !activeClinic) {
+        throw new Error('Failed to activate clinic');
+      }
       router.navigate({ to: '/dashboard', replace: true });
     } catch (error) {
+      setIsNavigating(false);
       handleApiError(error);
     }
   };
@@ -88,14 +104,31 @@ export function useSelectClinic() {
           [];
         if (updatedClinics.length === 1 && remainingInvitations.length === 0) {
           const onlyClinic = updatedClinics[0];
+          setIsNavigating(true);
           await switchClinic.mutateAsync({ organizationId: onlyClinic.id });
           queryClient.removeQueries({ queryKey: clinicsKeys.active });
           queryClient.removeQueries({ queryKey: authKeys.getSession });
-          setIsNavigating(true);
+          const [session, activeClinic] = await Promise.all([
+            queryClient.fetchQuery({
+              queryKey: authKeys.getSession,
+              queryFn: getSessionFn,
+              staleTime: 0
+            }),
+            queryClient.fetchQuery({
+              queryKey: clinicsKeys.active,
+              queryFn: getActiveClinicFn,
+              staleTime: 0
+            })
+          ]);
+          if (!session?.data?.session?.activeOrganizationId || !activeClinic) {
+            setIsNavigating(false);
+            throw new Error('Failed to activate clinic');
+          }
           router.navigate({ to: '/dashboard', replace: true });
           return;
         }
       } catch (error) {
+        setIsNavigating(false);
         handleApiError(error);
       } finally {
         setAcceptingId(null);
