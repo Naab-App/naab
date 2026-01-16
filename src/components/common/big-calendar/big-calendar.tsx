@@ -54,12 +54,18 @@ export function BigCalendar(props: BigCalendarProps) {
   const [selectedEventIds, setSelectedEventIds] = useState<
     Set<CalendarEvent['id']>
   >(() => new Set());
+  const [targetDoctorId, setTargetDoctorId] = useState<string | null>(null);
   const openAppointmentDetailsDialog = useAppointmentDetailsDialogStore(
     (state) => state.open
   );
 
-  const { isFullScreen, onFullScreenToggle, onEventDrop, onEventResize } =
-    props;
+  const {
+    isFullScreen,
+    onFullScreenToggle,
+    onEventDrop,
+    onEventResize,
+    onEventDoctorChange
+  } = props;
 
   const effectiveRangeDays = isMobile ? 1 : props.rangeDays;
 
@@ -75,39 +81,11 @@ export function BigCalendar(props: BigCalendarProps) {
   const workingHours = props.workingHours ?? DEFAULT_WORKING_HOURS;
 
   const calculateSnappedMinutes = useCallback(
-    (
-      deltaY: number,
-      calendarEvent: CalendarEvent | null,
-      dayOffset: number
-    ): number => {
+    (deltaY: number): number => {
       const rawMinutes = (deltaY / PIXELS_PER_HOUR) * 60;
-      let snapped =
-        Math.round(rawMinutes / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
-
-      if (calendarEvent) {
-        const startDate = parseISO(calendarEvent.startDate);
-        const endDate = parseISO(calendarEvent.endDate);
-        const targetDayOfWeek = (startDate.getDay() + dayOffset + 7) % 7;
-        const workingHoursForDay = workingHours[targetDayOfWeek];
-
-        if (workingHoursForDay) {
-          const eventStartMinutes =
-            startDate.getHours() * 60 + startDate.getMinutes();
-          const eventDuration = differenceInMinutes(endDate, startDate);
-          const workingStartMinutes = workingHoursForDay.from * 60;
-          const workingEndMinutes = workingHoursForDay.to * 60;
-
-          const minOffset = workingStartMinutes - eventStartMinutes;
-          const maxOffset =
-            workingEndMinutes - (eventStartMinutes + eventDuration);
-
-          snapped = Math.max(minOffset, Math.min(maxOffset, snapped));
-        }
-      }
-
-      return snapped;
+      return Math.round(rawMinutes / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
     },
-    [workingHours]
+    []
   );
 
   const calculateResizeMinutes = useCallback(
@@ -115,31 +93,17 @@ export function BigCalendar(props: BigCalendarProps) {
       const rawMinutes = (deltaY / PIXELS_PER_HOUR) * 60;
       let snapped =
         Math.round(rawMinutes / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
-
       if (calendarEvent) {
         const startDate = parseISO(calendarEvent.startDate);
         const endDate = parseISO(calendarEvent.endDate);
         const currentDuration = differenceInMinutes(endDate, startDate);
-        const dayOfWeek = startDate.getDay();
-        const workingHoursForDay = workingHours[dayOfWeek];
-
         const minDuration = MINUTES_PER_SNAP;
         const minResize = minDuration - currentDuration;
-
-        if (workingHoursForDay) {
-          const eventEndMinutes =
-            endDate.getHours() * 60 + endDate.getMinutes();
-          const workingEndMinutes = workingHoursForDay.to * 60;
-          const maxResize = workingEndMinutes - eventEndMinutes;
-          snapped = Math.max(minResize, Math.min(maxResize, snapped));
-        } else {
-          snapped = Math.max(minResize, snapped);
-        }
+        snapped = Math.max(minResize, snapped);
       }
-
       return snapped;
     },
-    [workingHours]
+    []
   );
 
   const handleDragStart = useCallback((event: DragStartEvent) => {
@@ -187,13 +151,16 @@ export function BigCalendar(props: BigCalendarProps) {
           );
         }
 
-        const snappedMinutes = calculateSnappedMinutes(
-          event.delta.y,
-          calendarEvent ?? null,
-          dayOffset
-        );
+        const snappedMinutes = calculateSnappedMinutes(event.delta.y);
 
-        if (calendarEvent && (snappedMinutes !== 0 || dayOffset !== 0)) {
+        const originalDoctorId = calendarEvent?.dentistId;
+        const doctorChanged =
+          targetDoctorId &&
+          originalDoctorId &&
+          targetDoctorId !== originalDoctorId;
+        const hasTimeChange = snappedMinutes !== 0 || dayOffset !== 0;
+
+        if (calendarEvent && (hasTimeChange || doctorChanged)) {
           const originalStart = parseISO(calendarEvent.startDate);
           const originalEnd = parseISO(calendarEvent.endDate);
           const duration = differenceInMinutes(originalEnd, originalStart);
@@ -202,18 +169,29 @@ export function BigCalendar(props: BigCalendarProps) {
             snappedMinutes
           );
           const newEndDate = addMinutes(newStartDate, duration);
-          setPendingMoves((prev) => {
-            const next = new Map(prev);
-            next.set(calendarEvent.id, {
-              startDate: newStartDate.toISOString(),
-              endDate: newEndDate.toISOString()
+
+          if (doctorChanged && onEventDoctorChange) {
+            onEventDoctorChange(
+              calendarEvent,
+              targetDoctorId,
+              newStartDate,
+              newEndDate
+            );
+          } else if (hasTimeChange) {
+            setPendingMoves((prev) => {
+              const next = new Map(prev);
+              next.set(calendarEvent.id, {
+                startDate: newStartDate.toISOString(),
+                endDate: newEndDate.toISOString()
+              });
+              return next;
             });
-            return next;
-          });
-          onEventDrop?.(calendarEvent, newStartDate, newEndDate);
+            onEventDrop?.(calendarEvent, newStartDate, newEndDate);
+          }
         }
 
         setActiveEvent(null);
+        setTargetDoctorId(null);
       } else if (type === 'resize') {
         const snappedMinutes = calculateResizeMinutes(
           event.delta.y,
@@ -237,13 +215,16 @@ export function BigCalendar(props: BigCalendarProps) {
       calculateResizeMinutes,
       onEventDrop,
       onEventResize,
+      onEventDoctorChange,
       props.rangeDays,
-      direction
+      direction,
+      targetDoctorId
     ]
   );
 
   const handleDragCancel = useCallback(() => {
     setActiveEvent(null);
+    setTargetDoctorId(null);
   }, []);
 
   const calendarState = useBigCalendar({
@@ -409,6 +390,7 @@ export function BigCalendar(props: BigCalendarProps) {
     disableDragDrop: props.disableDragDrop ?? false,
     onEventPress: handleInternalEventPress,
     onEventDrop: props.onEventDrop,
+    onEventDoctorChange: props.onEventDoctorChange,
     onEventResize: props.onEventResize,
     onEventsDelete: props.onEventsDelete,
     onDatePress: props.onDatePress,
@@ -425,7 +407,9 @@ export function BigCalendar(props: BigCalendarProps) {
     isEventSelected,
     toggleEventSelection,
     clearSelectedEvents,
-    deleteSelectedEvents
+    deleteSelectedEvents,
+    targetDoctorId,
+    setTargetDoctorId
   };
 
   useEffect(() => {
@@ -534,28 +518,39 @@ export function BigCalendar(props: BigCalendarProps) {
           return;
         }
       }
-
+      if (event.key === 'f' || event.key === 'F') {
+        onFullScreenToggle?.();
+        return;
+      }
       if (event.key === 't' || event.key === 'T') {
         goToToday();
         return;
       }
-
       if (view !== 'range') return;
-
       if (event.key >= '1' && event.key <= '7') {
         setRangeDays(Number(event.key) as RangeDays);
       }
     };
-
     document.addEventListener('keydown', handleKeyDown);
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [view, setRangeDays, goToToday]);
+  }, [view, setRangeDays, goToToday, onFullScreenToggle]);
 
   return (
     <DndContext
       sensors={sensors}
+      autoScroll={{
+        layoutShiftCompensation: false,
+        acceleration: 5,
+        threshold: { x: 0.1, y: 0.2 },
+        canScroll(element) {
+          if (element === document.documentElement || element === document.body) {
+            return false;
+          }
+          return true;
+        }
+      }}
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
       onDragCancel={handleDragCancel}

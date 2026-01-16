@@ -45,7 +45,7 @@ export function Appointment(componentProps: AppointmentComponentProps) {
     props.onClick(appointment);
   };
 
-  const formattedTime = format(appointment.startTime, 'h:mm', { locale });
+  const formattedTime = format(appointment.startTime, 'h:mm a', { locale });
   const isPast = appointment.startTime < new Date();
   const treatmentLabel =
     appointment.treatment ||
@@ -69,7 +69,7 @@ export function Appointment(componentProps: AppointmentComponentProps) {
               'absolute transition-all duration-250 font-medium',
               isPast
                 ? 'text-muted-foreground translate-y-0'
-                : 'translate-y-0 group-hover:-translate-y-7 text-secondary-foreground'
+                : 'translate-y-0 group-hover:-translate-y-8 text-secondary-foreground'
             )}
           >
             {formattedTime}

@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
 
-import { clinics } from '@/api/clinics';
+import { dentists } from '@/api/dentists';
 import {
-  type InviteDentistDialogFormSchema,
-  createInviteDentistFormSchema
+  type AddDentistDialogFormSchema,
+  createAddDentistFormSchema
 } from '@/schemas/pages/_app/dentists/add-dentist-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
@@ -21,44 +21,30 @@ export function useAddDentistDialog() {
   const [isSuccessClosing, setIsSuccessClosing] = useState(false);
   const dentistLimit = useSubscriptionLimit('dentists');
   const isLimitReached = !dentistLimit.allowed;
-
-  const { data: activeClinic } = clinics.useGetActiveClinic();
-  const inviteMutation = clinics.useInviteClinicMember();
-
-  const formSchema = useMemo(() => createInviteDentistFormSchema(t), [t]);
-
-  const form = useForm<InviteDentistDialogFormSchema>({
+  const { data: eligibleMembers, isLoading: isLoadingMembers } =
+    dentists.useGetEligibleMembers({ enabled: isOpen });
+  const promoteMutation = dentists.usePromoteMember();
+  const formSchema = useMemo(() => createAddDentistFormSchema(t), [t]);
+  const form = useForm<AddDentistDialogFormSchema>({
     defaultValues: {
-      email: ''
+      memberId: ''
     },
     resolver: zodResolver(formSchema),
     mode: 'onSubmit',
     reValidateMode: 'onChange'
   });
-
   const openDialog = () => setIsOpen(true);
-
   const closeDialog = () => {
     setIsOpen(false);
     setIsSuccessClosing(false);
     setTimeout(() => form.reset(), 300);
   };
-
   const onSubmit = form.handleSubmit(async (values) => {
-    if (!activeClinic?.id) {
-      toast.error(t('errors.noOrganizationSelected'));
-      return;
-    }
-
     try {
-      await inviteMutation.mutateAsync({
-        email: values.email,
-        role: 'dentist',
-        organizationId: activeClinic.id,
-        teamId: activeClinic.id
+      await promoteMutation.mutateAsync({
+        memberId: values.memberId
       });
-      toast.success(t('dentists.addDentistDialog.invitationSent'));
-      // Keep loading state until dialog closes for better UX
+      toast.success(t('dentists.addDentistDialog.dentistAdded'));
       setIsSuccessClosing(true);
       setIsOpen(false);
       setTimeout(() => {
@@ -69,10 +55,7 @@ export function useAddDentistDialog() {
       handleApiError(error);
     }
   });
-
-  // Combined loading state: show loading during mutation OR after success while closing
-  const isSubmitting = inviteMutation.isPending || isSuccessClosing;
-
+  const isSubmitting = promoteMutation.isPending || isSuccessClosing;
   return {
     isOpen,
     openDialog,
@@ -81,6 +64,8 @@ export function useAddDentistDialog() {
     onSubmit,
     isSubmitting,
     dentistLimit,
-    isLimitReached
+    isLimitReached,
+    eligibleMembers: eligibleMembers ?? [],
+    isLoadingMembers
   };
 }

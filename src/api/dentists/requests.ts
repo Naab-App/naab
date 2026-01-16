@@ -6,6 +6,8 @@ import type {
   GetDentistScheduleQueryParams,
   GetDentistsQueryParams,
   GetDentistsSummaryQueryParams,
+  PromoteMemberRequest,
+  PromoteMemberResponse,
   UpdateDentistRequest,
   UpdateDentistResponse
 } from './types';
@@ -92,4 +94,25 @@ export async function getDentistScheduleFn(
   return response.data;
 }
 
+export async function getEligibleMembersFn() {
+  const response = await apiClient.GET('/api/v1/dentists/eligible-members');
+
+  if (response.data === undefined) {
+    throw new Error('No data returned from get eligible members');
+  }
+
+  return response.data;
+}
+
+export async function promoteMemberFn(body: PromoteMemberRequest) {
+  const response = await apiClient.POST('/api/v1/dentists/promote-member', {
+    body
+  });
+
+  if (response.data === undefined) {
+    throw new Error('No data returned from promote member');
+  }
+
+  return response.data as PromoteMemberResponse;
+}
 

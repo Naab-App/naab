@@ -98,14 +98,10 @@ export function VisitCard(props: VisitCardProps) {
     string,
     { toothNumber: number; status?: string; comment?: string }
   >;
-  const selectedTooth = useMemo(() => {
-    const entries = Object.values(teethData);
-    if (entries.length === 0) return null;
-    return {
-      number: entries[0].toothNumber,
-      status: entries[0].status,
-      comment: entries[0].comment
-    };
+  const selectedToothNumbers = useMemo(() => {
+    return Object.values(teethData)
+      .map((tooth) => tooth.toothNumber)
+      .sort((a, b) => a - b);
   }, [teethData]);
 
   const durationInMinutes = duration
@@ -377,49 +373,38 @@ export function VisitCard(props: VisitCardProps) {
                     onDurationChange={handleDurationChange}
                     triggerRef={dateTimePickerTriggerRef}
                   />
+                  <FormMessage />
                 </FormItem>
               )}
             />
-            <div className="flex flex-col gap-1">
-              <DialogStackNext asChild>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="lgp"
-                  className="w-full justify-start text-sm font-normal px-3 gap-2"
-                  onClick={() => props.onOpenTeethDialog(props.index)}
-                >
-                  <ToothIcon size={18} weight="regular" />
-                  <span>
-                    {selectedTooth !== null
-                      ? t('patientDetail.treatmentPlanDialog.toothSelected', {
-                          number: selectedTooth.number
-                        })
-                      : t('patientDetail.treatmentPlanDialog.noTeethMarked')}
-                  </span>
-                  {selectedTooth?.status && selectedTooth.status !== 'healthy' && (
-                    <span
-                      className={cn(
-                        'text-xs px-1.5 py-0.5 rounded',
-                        selectedTooth.status === 'warning' &&
-                          'bg-warning/10 text-warning',
-                        selectedTooth.status === 'danger' &&
-                          'bg-error/10 text-error'
-                      )}
+            <FormField
+              name={`visits.${props.index}.teethData`}
+              render={() => (
+                <FormItem>
+                  <DialogStackNext asChild>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="lgp"
+                      className="w-full justify-start text-sm font-normal px-3 gap-2"
+                      onClick={() => props.onOpenTeethDialog(props.index)}
                     >
-                      {t(
-                        `patientDetail.teethSchema.status.${selectedTooth.status}`
-                      )}
-                    </span>
-                  )}
-                </Button>
-              </DialogStackNext>
-              {selectedTooth?.comment && (
-                <p className="text-xs text-text-tertiary truncate ps-1">
-                  {selectedTooth.comment}
-                </p>
+                      <ToothIcon size={18} weight="regular" />
+                      <span>
+                        {selectedToothNumbers.length > 0
+                          ? t('patientDetail.treatmentPlanDialog.teethSelected', {
+                              numbers: selectedToothNumbers
+                                .map((number) => `#${number}`)
+                                .join(', ')
+                            })
+                          : t('patientDetail.treatmentPlanDialog.noTeethMarked')}
+                      </span>
+                    </Button>
+                  </DialogStackNext>
+                  <FormMessage />
+                </FormItem>
               )}
-            </div>
+            />
             <FormField
               name={`visits.${props.index}.price`}
               render={({ field }) => (

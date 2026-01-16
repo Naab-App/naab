@@ -1,8 +1,8 @@
-import { BellIcon } from '@phosphor-icons/react';
+import { WhatsappLogoIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
-import { AIReservation } from './ai-reservation';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 
 export function AIReservationsSection() {
   const { t } = useTranslation();
@@ -19,19 +19,18 @@ export function AIReservationsSection() {
               {t('dashboard.aiReservations.subtitle')}
             </p>
           </div>
-          <p className="flex gap-x-1 items-center text-warning bg-warning-bg px-2 py-1 rounded-lg text-sm font-medium">
-            <span>
-              <BellIcon className="size-4 text-warning" />
-            </span>
-            {t('dashboard.aiReservations.actionRequired')}
-          </p>
         </CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col gap-y-2 overflow-y-scroll hide-scrollbar">
-        <AIReservation />
-        <AIReservation />
-        <AIReservation />
-        <AIReservation />
+      <CardContent className="flex flex-col flex-1 items-center justify-center">
+        <Empty className="border-none">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <WhatsappLogoIcon className="size-5" />
+            </EmptyMedia>
+            <EmptyTitle>{t('dashboard.aiReservations.empty.title')}</EmptyTitle>
+            <EmptyDescription>{t('dashboard.aiReservations.empty.description')}</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       </CardContent>
     </Card>
   );

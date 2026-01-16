@@ -17,14 +17,15 @@ export function appointmentsListQueryOptions(params?: GetAppointmentsQueryParams
 
 export function appointmentsByDateQueryOptions(
   date: Date,
-  options?: { excludeFinished?: boolean }
+  options?: { excludeFinished?: boolean; dentistId?: string }
 ) {
   const startDate = format(date, 'yyyy-MM-dd');
   const endDate = startDate;
   const params: GetAppointmentsQueryParams = {
     startDate,
     endDate,
-    ...(options?.excludeFinished && { excludeFinished: true })
+    ...(options?.excludeFinished && { excludeFinished: true }),
+    ...(options?.dentistId && { dentistId: options.dentistId })
   };
   return queryOptions({
     queryKey: appointmentsKeys.list(params),

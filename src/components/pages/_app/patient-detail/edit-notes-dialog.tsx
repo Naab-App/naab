@@ -66,7 +66,7 @@ export function EditNotesDialog(props: EditNotesDialogComponentProps) {
       <Form
         form={editNotesDialog.form}
         onSubmit={editNotesDialog.onSubmit}
-        className="space-y-0"
+        className="flex flex-col gap-y-6"
       >
         <div className="grid gap-5 px-6">
           <FormField

@@ -13,7 +13,7 @@ export function ModalFooter(props: ModalFooterProps) {
   const { t } = useTranslation();
 
   return (
-    <DialogFooter className="sm:justify-stretch px-6 pb-6 flex-col gap-3">
+    <DialogFooter className="sm:justify-stretch px-6 py-5 flex-col gap-3">
       <Button
         type="button"
         variant="outline"

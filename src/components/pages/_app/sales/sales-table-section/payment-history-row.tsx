@@ -8,7 +8,7 @@ import type {
   PaymentMethodType,
   PaymentRecord
 } from '@/hooks/pages/_app/sales/sales-table';
-import { formatDate } from '@/utils/common';
+import { formatDateTime } from '@/utils/common';
 
 interface PaymentHistoryRowProps {
   payments: PaymentRecord[];
@@ -86,7 +86,7 @@ export function PaymentHistoryRow(
               {payment.receiptNumber}
             </TableCell>
             <TableCell className="text-[15px] py-3 text-text-primary">
-              {formatDate(i18n.language, payment.paymentDate)}
+              {formatDateTime(i18n.language, payment.paymentDate)}
             </TableCell>
             <TableCell className="text-[15px] py-3 text-text-primary font-medium">
               {formatCurrency(payment.amount)}
@@ -104,7 +104,7 @@ export function PaymentHistoryRow(
                     props.onRefund?.(payment.id);
                   }}
                   disabled={props.isRefunding}
-                  className="p-1.5 rounded-lg hover:bg-destructive/10 transition-colors text-text-secondary hover:text-destructive disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="p-1.5 rounded-lg cursor-pointer hover:bg-destructive/10 transition-colors text-text-secondary hover:text-destructive disabled:opacity-50 disabled:cursor-not-allowed"
                   title={t('sales.table.paymentHistory.refundTooltip' as never)}
                 >
                   <ArrowCounterClockwiseIcon

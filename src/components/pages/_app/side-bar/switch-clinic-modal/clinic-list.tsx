@@ -23,7 +23,7 @@ interface ClinicListProps {
 interface ClinicCardProps {
   id: string;
   name: string;
-  slug: string;
+  ownerName: string | null;
   isSelected: boolean;
   isActive: boolean;
   onSelect: (id: string) => void;
@@ -64,7 +64,11 @@ function ClinicCard(props: ClinicCardComponentProps) {
               </span>
             )}
           </p>
-          <p className="text-text-secondary text-xs">{cardProps.slug}</p>
+          <p className="text-text-secondary text-xs">
+            {cardProps.ownerName
+              ? t('switchClinic.clinicOwner', { name: cardProps.ownerName })
+              : t('switchClinic.noOwner')}
+          </p>
         </div>
       </div>
       <div className="flex items-center gap-x-2">
@@ -107,7 +111,7 @@ export function ClinicList(props: ClinicListProps) {
               props={{
                 id: clinic.id!,
                 name: clinic.name,
-                slug: t('switchClinic.modal.noAddress'),
+                ownerName: clinic.ownerName,
                 isSelected:
                   props.switchClinicModal.selectedClinicId === clinic.id,
                 isActive: props.switchClinicModal.activeClinicId === clinic.id,

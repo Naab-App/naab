@@ -23,6 +23,7 @@ import {
   getActiveClinicMemberRoleFn,
   getClinicInvitationFn,
   getClinicsFn,
+  getClinicsWithOwnerFn,
   hasClinicPermissionFn,
   inviteClinicMemberFn,
   leaveClinicFn,
@@ -42,6 +43,7 @@ import {
   type CancelClinicInvitationResponse,
   type CheckClinicSlugRequest,
   type CheckClinicSlugResponse,
+  type ClinicListWithOwnerResponse,
   type ClinicsQueryOptions,
   type CreateClinicRequest,
   type CreateClinicResponse,
@@ -100,6 +102,15 @@ export const clinics = {
     return useQuery({
       queryKey: clinicsKeys.list(),
       queryFn: () => getClinicsFn(),
+      ...options
+    });
+  },
+  useGetClinicsWithOwner: (
+    options?: ClinicsQueryOptions<ClinicListWithOwnerResponse>
+  ) => {
+    return useQuery({
+      queryKey: clinicsKeys.listWithOwner(),
+      queryFn: () => getClinicsWithOwnerFn(),
       ...options
     });
   },

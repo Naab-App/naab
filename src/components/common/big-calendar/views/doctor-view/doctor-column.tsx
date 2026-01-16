@@ -59,7 +59,11 @@ export function DoctorColumn(props: DoctorColumnProps) {
   const firstHour = props.hours[0];
   const isEventOwner = props.activeEvent?.dentistId === props.doctor.id;
   const isDragOverThisColumn = props.dragOverDoctorId === props.doctor.id;
-  const isInvalidDrop = props.activeEvent && props.dragType === 'move' && isDragOverThisColumn && !isEventOwner;
+  const isCrossDoctorDrag =
+    props.activeEvent &&
+    props.dragType === 'move' &&
+    isDragOverThisColumn &&
+    !isEventOwner;
 
   const handleTimeSlotClick = (hour: number, minute: number) => {
     props.onTimeSlotClick?.(props.doctor.id, hour, minute);
@@ -160,7 +164,7 @@ export function DoctorColumn(props: DoctorColumnProps) {
                   isResizing={isBeingResized}
                   resizeDeltaMinutes={isBeingResized ? props.resizeDeltaMinutes : 0}
                 />
-                {isBeingMoved && isEventOwner && (
+                {isBeingMoved && isEventOwner && isDragOverThisColumn && (
                   <EventDropIndicator
                     snappedOffsetY={props.snappedDeltaMinutes * PIXELS_PER_MINUTE}
                     dayOffset={0}
@@ -169,13 +173,16 @@ export function DoctorColumn(props: DoctorColumnProps) {
               </div>
             );
           })}
-          {isInvalidDrop && (
+          {isCrossDoctorDrag && props.activeEvent && (
             <div
-              className="absolute inset-0 z-20 bg-error/10 pointer-events-none transition-colors"
-              style={{
-                background: 'repeating-linear-gradient(-45deg, transparent, transparent 4px, hsl(var(--error) / 0.15) 4px, hsl(var(--error) / 0.15) 8px)'
-              }}
-            />
+              className="absolute z-10 p-1"
+              style={getEventStyle(props.activeEvent, firstHour)}
+            >
+              <EventDropIndicator
+                snappedOffsetY={props.snappedDeltaMinutes * PIXELS_PER_MINUTE}
+                dayOffset={0}
+              />
+            </div>
           )}
         </div>
       </div>

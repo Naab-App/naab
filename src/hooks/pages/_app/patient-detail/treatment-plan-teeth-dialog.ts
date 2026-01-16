@@ -12,30 +12,11 @@ interface UseTreatmentPlanTeethDialogProps {
   form: UseAddTreatmentPlanDialogHook['form'];
 }
 
-function getExistingToothFromTeethData(teethData: TeethData): {
-  toothNumber: number | null;
-  status: ToothStatus;
-  comment: string;
-} {
-  const entries = Object.values(teethData);
-  if (entries.length === 0) {
-    return { toothNumber: null, status: 'healthy', comment: '' };
-  }
-  const existing = entries[0];
-  return {
-    toothNumber: existing.toothNumber,
-    status: existing.status,
-    comment: existing.comment ?? ''
-  };
-}
-
 export function useTreatmentPlanTeethDialog(
   props: UseTreatmentPlanTeethDialogProps
 ) {
   const [visitIndex, setVisitIndex] = useState<number | null>(null);
-  const [selectedTooth, setSelectedTooth] = useState<number | null>(null);
-  const [localStatus, setLocalStatus] = useState<ToothStatus>('healthy');
-  const [localComment, setLocalComment] = useState('');
+  const [focusedTooth, setFocusedTooth] = useState<number | null>(null);
 
   const watchedTeethData =
     visitIndex === null
@@ -45,16 +26,11 @@ export function useTreatmentPlanTeethDialog(
     () => ((watchedTeethData ?? {}) as unknown as TeethData),
     [watchedTeethData]
   );
-  const previewTeethData = useMemo<TeethData>(() => {
-    if (selectedTooth === null) return {};
-    return {
-      [selectedTooth]: {
-        toothNumber: selectedTooth,
-        status: localStatus,
-        comment: localComment.trim() || undefined
-      }
-    };
-  }, [selectedTooth, localStatus, localComment]);
+  const selectedToothNumbers = useMemo(() => {
+    return Object.values(activeTeethData)
+      .map((tooth) => tooth.toothNumber)
+      .sort((a, b) => a - b);
+  }, [activeTeethData]);
 
   const openForVisit = useCallback(
     (nextVisitIndex: number) => {
@@ -62,52 +38,137 @@ export function useTreatmentPlanTeethDialog(
       const currentTeethData = (props.form.getValues(
         `visits.${nextVisitIndex}.teethData`
       ) ?? {}) as unknown as TeethData;
-      const existing = getExistingToothFromTeethData(currentTeethData);
-      setSelectedTooth(existing.toothNumber);
-      setLocalStatus(existing.status);
-      setLocalComment(existing.comment);
+      const toothNumbers = Object.values(currentTeethData)
+        .map((tooth) => tooth.toothNumber)
+        .sort((a, b) => a - b);
+      setFocusedTooth(toothNumbers.length > 0 ? toothNumbers[0] : null);
     },
     [props.form]
   );
 
-  const selectTooth = useCallback((toothNumber: number) => {
-    setSelectedTooth(toothNumber);
-  }, []);
+  const getCurrentTeethData = useCallback(() => {
+    if (visitIndex === null) return {};
+    return (props.form.getValues(
+      `visits.${visitIndex}.teethData`
+    ) ?? {}) as unknown as TeethData;
+  }, [props.form, visitIndex]);
 
-  const canSaveSelectedTooth = visitIndex !== null && selectedTooth !== null;
+  const setTeethData = useCallback(
+    (next: TeethData) => {
+      if (visitIndex === null) return;
+      props.form.setValue(
+        `visits.${visitIndex}.teethData`,
+        next as unknown as Record<
+          string,
+          { toothNumber: number; status: ToothStatus; comment?: string }
+        >,
+        { shouldDirty: true }
+      );
+    },
+    [props.form, visitIndex]
+  );
 
-  const saveSelectedTooth = useCallback(() => {
-    if (visitIndex === null || selectedTooth === null) return;
-    const trimmedComment = localComment.trim();
-    const newTeethData: TeethData = {
-      [selectedTooth]: {
-        toothNumber: selectedTooth,
-        status: localStatus,
-        comment: trimmedComment.length > 0 ? trimmedComment : undefined
+  const toggleTooth = useCallback(
+    (toothNumber: number) => {
+      if (visitIndex === null) return;
+    const current = getCurrentTeethData();
+    const key = toothNumber;
+    if (current[key]) {
+        const next = { ...current };
+        delete next[key];
+        setTeethData(next);
+        if (focusedTooth === toothNumber) {
+          const remaining = Object.values(next)
+            .map((tooth) => tooth.toothNumber)
+            .sort((a, b) => a - b);
+          setFocusedTooth(remaining.length > 0 ? remaining[0] : null);
+        }
+        return;
       }
+    const next: TeethData = {
+      ...current,
+      [key]: { toothNumber, status: 'healthy' }
     };
-    props.form.setValue(
-      `visits.${visitIndex}.teethData`,
-      newTeethData as unknown as Record<
-        string,
-        { toothNumber: number; status: ToothStatus; comment?: string }
-      >,
-      { shouldDirty: true }
-    );
-  }, [localComment, localStatus, props.form, selectedTooth, visitIndex]);
+      setTeethData(next);
+      setFocusedTooth(toothNumber);
+    },
+    [focusedTooth, getCurrentTeethData, setTeethData, visitIndex]
+  );
+
+  const focusTooth = useCallback(
+    (toothNumber: number) => {
+      if (visitIndex === null) return;
+    const current = getCurrentTeethData();
+    const key = toothNumber;
+    if (!current[key]) return;
+      setFocusedTooth(toothNumber);
+    },
+    [getCurrentTeethData, visitIndex]
+  );
+
+  const removeTooth = useCallback(
+    (toothNumber: number) => {
+      if (visitIndex === null) return;
+    const current = getCurrentTeethData();
+    const key = toothNumber;
+    if (!current[key]) return;
+      const next = { ...current };
+      delete next[key];
+      setTeethData(next);
+      if (focusedTooth === toothNumber) {
+        const remaining = Object.values(next)
+          .map((tooth) => tooth.toothNumber)
+          .sort((a, b) => a - b);
+        setFocusedTooth(remaining.length > 0 ? remaining[0] : null);
+      }
+    },
+    [focusedTooth, getCurrentTeethData, setTeethData, visitIndex]
+  );
+
+  const setToothStatus = useCallback(
+    (toothNumber: number, status: ToothStatus) => {
+      if (visitIndex === null) return;
+      const current = getCurrentTeethData();
+      const existing = current[toothNumber] ?? { toothNumber };
+      const next: TeethData = {
+        ...current,
+        [toothNumber]: { ...existing, status }
+      };
+      setTeethData(next);
+    },
+    [getCurrentTeethData, setTeethData, visitIndex]
+  );
+
+  const setToothComment = useCallback(
+    (toothNumber: number, comment: string) => {
+      if (visitIndex === null) return;
+      const current = getCurrentTeethData();
+      const existing = current[toothNumber] ?? {
+        toothNumber,
+        status: 'healthy'
+      };
+      const next: TeethData = {
+        ...current,
+        [toothNumber]: {
+          ...existing,
+          comment: comment.trim().length > 0 ? comment : undefined
+        }
+      };
+      setTeethData(next);
+    },
+    [getCurrentTeethData, setTeethData, visitIndex]
+  );
 
   return {
     visitIndex,
     openForVisit,
     activeTeethData,
-    previewTeethData,
-    selectedTooth,
-    selectTooth,
-    localStatus,
-    setLocalStatus,
-    localComment,
-    setLocalComment,
-    canSaveSelectedTooth,
-    saveSelectedTooth
+    selectedToothNumbers,
+    focusedTooth,
+    toggleTooth,
+    focusTooth,
+    removeTooth,
+    setToothStatus,
+    setToothComment
   };
 }

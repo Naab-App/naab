@@ -1,8 +1,9 @@
-import { XCircleIcon } from '@phosphor-icons/react';
+import { WarningCircleIcon, XCircleIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { DialogWrapper } from '@/components/common';
 import type { UseDeleteInvoiceDialogHook } from '@/hooks/pages/_app/sales/delete-invoice-dialog';
+import { formatCurrency } from '@/utils/common';
 
 interface DeleteInvoiceDialogProps {
   deleteInvoiceDialog: UseDeleteInvoiceDialogHook;
@@ -10,22 +11,27 @@ interface DeleteInvoiceDialogProps {
 
 export function DeleteInvoiceDialog(props: DeleteInvoiceDialogProps) {
   const { t } = useTranslation();
-  const invoiceNumber = props.deleteInvoiceDialog.invoice?.invoiceNumber ?? '-';
-
+  const invoice = props.deleteInvoiceDialog.invoice;
+  const invoiceNumber = invoice?.invoiceNumber ?? '-';
+  const paidAmount = invoice?.paidAmount ?? 0;
+  const hasPayments = paidAmount > 0;
+  const description = hasPayments
+    ? t('sales.deleteInvoiceDialog.descriptionWithRefund' as never, {
+        invoiceNumber,
+        amount: formatCurrency(paidAmount)
+      })
+    : t('sales.deleteInvoiceDialog.description' as never, { invoiceNumber });
   const handleOpenChange = (nextOpen: boolean) => {
     if (!nextOpen) {
       props.deleteInvoiceDialog.closeDialog();
     }
   };
-
   return (
     <DialogWrapper
       open={props.deleteInvoiceDialog.isOpen}
       onOpenChange={handleOpenChange}
       title={t('sales.deleteInvoiceDialog.title' as never)}
-      description={t('sales.deleteInvoiceDialog.description' as never, {
-        invoiceNumber
-      })}
+      description={description}
       icon={XCircleIcon}
       isLoading={props.deleteInvoiceDialog.isDeleting}
       showCloseButton={!props.deleteInvoiceDialog.isDeleting}
@@ -33,9 +39,6 @@ export function DeleteInvoiceDialog(props: DeleteInvoiceDialogProps) {
       confirmLabel={t('sales.deleteInvoiceDialog.confirmButton' as never)}
       confirmVariant="destructive"
       onConfirm={props.deleteInvoiceDialog.confirmDelete}
-    >
-      {null}
-    </DialogWrapper>
+    />
   );
 }
-

@@ -1,5 +1,6 @@
 import { BigCalendar } from '@/components/common/big-calendar';
 import { PageLayout } from '@/components/common/page-layout';
+import { TransferAppointmentDialog } from '@/components/common/transfer-appointment-dialog';
 import { useReservationsCalendar } from '@/hooks/pages/_app/reservations';
 
 export function ReservationsPage() {
@@ -13,7 +14,6 @@ export function ReservationsPage() {
           users={reservations.users}
           doctors={reservations.doctors}
           view="doctor"
-          disableDragDrop={true}
           selectedDate={reservations.selectedDate}
           onSelectedDateChange={reservations.handleSelectedDateChange}
           visibleHours={reservations.visibleHours}
@@ -22,10 +22,14 @@ export function ReservationsPage() {
           onFullScreenToggle={reservations.handleFullScreenToggle}
           onTimeSlotWithDoctorPress={reservations.handleTimeSlotWithDoctorPress}
           onEventPress={reservations.handleEventPress}
+          onEventDrop={reservations.handleEventDrop}
+          onEventResize={reservations.handleEventResize}
+          onEventDoctorChange={reservations.handleEventDoctorChange}
           showViewSwitcher={false}
           showFullScreenButton={true}
         />
       </div>
+      <TransferAppointmentDialog onConfirm={reservations.confirmTransfer} />
     </PageLayout>
   );
 }

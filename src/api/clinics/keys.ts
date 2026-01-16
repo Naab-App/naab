@@ -4,6 +4,7 @@ export const clinicsKeys = {
   // Organizations (clinics)
   lists: () => [...clinicsKeys.all, 'list'] as const,
   list: () => [...clinicsKeys.lists()] as const,
+  listWithOwner: () => [...clinicsKeys.all, 'list-with-owner'] as const,
   active: ['clinics', 'active'] as const,
 
   // Members
@@ -35,4 +36,3 @@ export const clinicsKeys = {
   checkSlug: ['clinics', 'check-slug'] as const,
   hasPermission: ['clinics', 'has-permission'] as const
 };
-

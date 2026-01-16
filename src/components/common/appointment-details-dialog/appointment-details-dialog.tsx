@@ -4,6 +4,7 @@ import { api } from '@/api';
 import { ImageIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
+import { AppointmentDetailsStep } from '@/components/common/appointment-details-dialog/appointment-details-step';
 import {
   StepsDialog,
   StepsDialogBodyWithIndexProvider,
@@ -18,7 +19,6 @@ import {
   EmptyMedia,
   EmptyTitle
 } from '@/components/ui/empty';
-import { AppointmentDetailsStep } from '@/components/common/appointment-details-dialog/appointment-details-step';
 import { useAppointmentDetailsDialog } from '@/hooks/common/appointment-details-dialog';
 import { useAppointmentDetailsDialogStore } from '@/stores/appointment-details-dialog';
 import { usePaymentDialogStore } from '@/stores/payment-dialog';
@@ -33,13 +33,8 @@ function AppointmentDetailsStepContainer() {
     enabled: false
   });
 
-  if (!appointment) return null;
-
-  const dialogTitle =
-    appointment.title || t('appointmentDetails.defaultTitle' as never);
-
   const handleOpenInvoice = useCallback(async () => {
-    if (!appointment.invoiceId) {
+    if (!appointment?.invoiceId) {
       return;
     }
     const cachedInvoice = invoicesQuery.data?.data.find(
@@ -56,15 +51,17 @@ function AppointmentDetailsStepContainer() {
     );
     if (fetchedInvoice) {
       appointmentDetails.close();
-      paymentDialogStore.openFromAppointmentDetails(appointment, fetchedInvoice);
+      paymentDialogStore.openFromAppointmentDetails(
+        appointment,
+        fetchedInvoice
+      );
     }
-  }, [
-    appointment.invoiceId,
-    appointmentDetails,
-    invoicesQuery,
-    paymentDialogStore,
-    appointment
-  ]);
+  }, [appointmentDetails, invoicesQuery, paymentDialogStore, appointment]);
+
+  if (!appointment) return null;
+
+  const dialogTitle =
+    appointment.title || t('appointmentDetails.defaultTitle' as never);
 
   return (
     <AppointmentDetailsStep

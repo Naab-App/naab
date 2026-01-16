@@ -1,12 +1,10 @@
 import { useState } from 'react';
-
-import { accountDeletion } from '@/api/account-deletion';
-import { clinics, clinicsKeys } from '@/api/clinics';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
+import { clinics, clinicsKeys } from '@/api/clinics';
 import { useNotificationsStore } from '@/stores/notifications';
 import { useSwitchClinicModalStore } from '@/stores/switch-clinic-modal';
 import { clearQueryCacheExceptAuth } from '@/utils/common';
@@ -26,30 +24,23 @@ export function useSwitchClinicModal() {
   const [acceptingInvitationId, setAcceptingInvitationId] = useState<
     string | null
   >(null);
-
-  const getClinics = clinics.useGetClinics();
+  const getClinics = clinics.useGetClinicsWithOwner();
   const getActiveClinic = clinics.useGetActiveClinic();
   const switchClinic = clinics.useSwitchClinic();
   const userInvitationsQuery = clinics.useListUserInvitations();
   const acceptInvitationMutation = clinics.useAcceptClinicInvitation();
-  const acceptOwnershipMutation = accountDeletion.useAcceptOwnershipTransfer();
-
   const activeClinicId = getActiveClinic.data?.id ?? null;
-
   const openModal = () => {
     setSelectedClinicId(activeClinicId);
     storeOpen();
   };
-
   const closeModal = () => {
     storeClose();
     setSelectedClinicId(null);
   };
-
   const handleSelect = (clinicId: string) => {
     setSelectedClinicId(clinicId);
   };
-
   const handleSwitch = () => {
     if (!selectedClinicId) {
       return;
@@ -79,19 +70,16 @@ export function useSwitchClinicModal() {
       }
     );
   };
-
   const handleCreateClinic = () => {
     closeModal();
     router.navigate({ to: '/create-clinic' });
   };
-
   const clinicsList =
     getClinics.data?.map((clinic) => ({
       id: clinic.id,
       name: clinic.name,
-      slug: clinic.slug
+      ownerName: clinic.ownerName
     })) ?? [];
-
   const pendingInvitations =
     userInvitationsQuery.data
       ?.filter((inv) => inv.status === 'pending')
@@ -103,36 +91,25 @@ export function useSwitchClinicModal() {
         role: inv.role,
         status: inv.status
       })) ?? [];
-
   const handleAcceptInvitation = async (invitationId: string) => {
     const invitation = pendingInvitations.find(
       (inv) => inv.id === invitationId
     );
     if (!invitation) return;
-
     setAcceptingInvitationId(invitationId);
     try {
-      if (invitation.role === 'owner') {
-        await acceptOwnershipMutation.mutateAsync({ invitationId });
-        toast.success(t('switchClinic.invitations.ownershipAccepted'));
-      } else {
-        await acceptInvitationMutation.mutateAsync({ invitationId });
-        toast.success(t('switchClinic.invitations.invitationAccepted'));
-      }
+      await acceptInvitationMutation.mutateAsync({ invitationId });
+      toast.success(t('switchClinic.invitations.invitationAccepted'));
       await queryClient.invalidateQueries({ queryKey: clinicsKeys.all });
     } catch (error) {
-      const endpoint =
-        invitation.role === 'owner'
-          ? '/api/v1/account-deletion/accept-ownership-transfer'
-          : '/api/auth/organization/accept-invitation';
-      handleApiError(error, { endpoint });
+      handleApiError(error, {
+        endpoint: '/api/auth/organization/accept-invitation'
+      });
     } finally {
       setAcceptingInvitationId(null);
     }
   };
-
   const canSwitch = selectedClinicId !== null && !switchClinic.isPending;
-
   return {
     isOpen,
     openModal,

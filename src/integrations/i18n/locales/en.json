@@ -13,6 +13,7 @@
     "reset": "Reset",
     "menu": "Menu",
     "close": "Close",
+    "notes": "Notes",
     "language": {
       "english": "English",
       "arabic": "Arabic"
@@ -169,10 +170,9 @@
     "aiReservations": {
       "title": "Smart reservations",
       "subtitle": "Smart patient bookings",
-      "actionRequired": "Action required",
-      "sample": {
-        "name": "Ahmad Mohammed Al-Tamimi",
-        "time": "Monday - 4:30 PM to 5:30 PM"
+      "empty": {
+        "title": "No smart reservations",
+        "description": "Smart reservations will appear here when available"
       }
     },
     "todayAppointments": {
@@ -427,6 +427,8 @@
     }
   },
   "switchClinic": {
+    "clinicOwner": "Clinic owner: {{name}}",
+    "noOwner": "No owner",
     "modal": {
       "title": "Select Clinic",
       "subtitle": "Choose the clinic you want to work with",
@@ -474,11 +476,15 @@
       "emptyDescription": "Try adjusting your search or filters to find what you're looking for."
     },
     "addDentistDialog": {
-      "title": "Invite Dentist",
-      "description": "Enter the email address of the dentist you want to invite to your clinic.",
+      "title": "Add Dentist",
+      "description": "Select a team member to assign as a dentist in your clinic.",
+      "memberLabel": "Member",
+      "memberPlaceholder": "Select a member",
+      "noMembersFound": "No eligible members found",
+      "cancelButton": "Cancel",
+      "addButton": "Add Dentist",
       "emailLabel": "Email Address",
       "emailPlaceholder": "Enter email address",
-      "cancelButton": "Cancel",
       "inviteButton": "Send Invitation",
       "invitationSent": "Invitation sent successfully",
       "validation": {
@@ -536,6 +542,7 @@
       "name": "Name",
       "email": "Email",
       "role": "Role",
+      "status": "Status",
       "joinedAt": "Joined"
     },
     "tabs": {
@@ -544,7 +551,8 @@
       "admin": "Admins",
       "dentist": "Dentists",
       "receptionist": "Receptionists",
-      "member": "Members"
+      "member": "Members",
+      "pending": "Pending"
     },
     "roles": {
       "owner": "Owner",
@@ -552,6 +560,13 @@
       "dentist": "Dentist",
       "receptionist": "Receptionist",
       "member": "Member"
+    },
+    "status": {
+      "active": "Active",
+      "pending": "Pending"
+    },
+    "action": {
+      "inviteMember": "Invite Member"
     },
     "labels": {
       "entries": "staff members",
@@ -561,7 +576,8 @@
       "emptyDescription": "Invite team members to get started."
     },
     "defaults": {
-      "name": "Unnamed Member"
+      "name": "Unnamed Member",
+      "pendingName": "Unknown User"
     },
     "editStaffDialog": {
       "title": "Edit Staff Member",
@@ -587,6 +603,28 @@
       },
       "validation": {
         "roleRequired": "Please select a role"
+      }
+    },
+    "inviteMemberDialog": {
+      "title": "Invite Member",
+      "description": "Invite a team member to join your clinic.",
+      "emailLabel": "Email Address",
+      "emailPlaceholder": "Enter email address",
+      "roleLabel": "Role",
+      "rolePlaceholder": "Select a role",
+      "cancelButton": "Cancel",
+      "inviteButton": "Send Invitation",
+      "invitationSent": "Invitation sent successfully",
+      "validation": {
+        "emailRequired": "Please enter an email address",
+        "emailInvalid": "Please enter a valid email address",
+        "emailMax": "Email must be at most 255 characters",
+        "roleRequired": "Please select a role"
+      },
+      "roleDescriptions": {
+        "admin": "Full access to staff, branches, settings, and all clinic data.",
+        "dentist": "Can manage their own appointments, treatment plans, and assigned patients.",
+        "receptionist": "Can manage appointments, patients, and invoices without admin access."
       }
     }
   },
@@ -972,6 +1010,8 @@
       "validation": {
         "treatmentNameRequired": "Treatment name is required",
         "visitNameRequired": "Visit name is required",
+        "visitDateRequired": "Date and time is required",
+        "visitTeethRequired": "At least one tooth must be selected",
         "dentistRequired": "Assign a dentist before creating a treatment plan",
         "branchRequired": "Branch is required",
         "visitsRequired": "At least one visit is required"
@@ -1127,7 +1167,8 @@
       "teethDiagram": "Teeth Diagram",
       "teethMarked": "{{count}} teeth marked",
       "noTeethMarked": "No teeth marked",
-      "toothSelected": "Tooth #{{number}}"
+      "toothSelected": "Tooth #{{number}}",
+      "teethSelected": "Teeth: {{numbers}}"
     },
     "teethSchema": {
       "tooth": "Tooth",
@@ -1137,6 +1178,8 @@
       "save": "Save",
       "done": "Done",
       "tapToEdit": "Tap a tooth to set its status",
+      "selectedTeeth": "Selected teeth",
+      "teethSelected": "{{numbers}}",
       "status": {
         "healthy": "Healthy",
         "warning": "Needs Work",
@@ -1200,7 +1243,8 @@
         "status": "Status",
         "estimatedCost": "Estimated Cost",
         "balance": "Balance",
-        "createdAt": "Created At"
+        "createdAt": "Created At",
+        "invoice": "Invoice"
       },
       "status": {
         "pending": "Pending",
@@ -1219,6 +1263,13 @@
         "documentsSingular": "document",
         "emptyMessage": "No treatment plans found.",
         "emptyDescription": "Create a treatment plan to get started."
+      },
+      "invoice": {
+        "viewInvoice": "View Invoice",
+        "createInvoice": "Create Invoice",
+        "creatingInvoice": "Creating...",
+        "createSuccess": "Invoice created successfully",
+        "createError": "Failed to create invoice"
       }
     }
   },
@@ -1353,6 +1404,8 @@
       "roles": {
         "owner": "Owner",
         "admin": "Admin",
+        "dentist": "Dentist",
+        "receptionist": "Receptionist",
         "member": "Member"
       },
       "avatar": {
@@ -1381,19 +1434,17 @@
       "title": "Delete Account",
       "warningTitle": "This action cannot be undone",
       "warningDescription": "Deleting your account will permanently remove all your data, including your profile, settings, and any associated information. This action is irreversible.",
-      "ownerWarningDescription": "You are the owner of one or more clinics. You can either transfer ownership to another user or delete all your clinics along with your account.",
+      "ownerWarningDescription": "You are the owner of one or more clinics. You can either transfer ownership to another staff member or delete all your clinics along with your account.",
       "confirmEmailPrompt": "To confirm, enter your email address:",
-      "confirmationPrompt": "To confirm, type \"delete\" below:",
-      "confirmationPlaceholder": "Type delete to confirm",
       "cancelButton": "Cancel",
       "confirmButton": "Delete Account",
       "success": "Your account has been deleted successfully",
-      "newOwnerEmailLabel": "Transfer ownership to (optional)",
-      "newOwnerEmailPlaceholder": "Enter new owner's email",
-      "newOwnerEmailHint": "Leave empty to delete all your clinics, or enter an email to transfer ownership before deletion",
-      "ownershipTransferInitiated": "Ownership transfer initiated. Your account will be deleted when the new owner accepts.",
+      "selectNewOwner": "Transfer ownership to (optional)",
+      "selectNewOwnerPlaceholder": "Choose a staff member...",
+      "selectNewOwnerHint": "Select someone to take ownership of your clinics, or leave empty to delete everything",
+      "noEligibleOwners": "No eligible staff members found in your clinics",
+      "ownerTransferred": "Ownership transferred and account deleted successfully",
       "clinicsDeleted": "Your account and all owned clinics have been deleted",
-      "cancelSuccess": "Account deletion cancelled successfully",
       "clinicWarning": {
         "title": "Delete Clinics",
         "alertTitle": "All your clinics will be deleted",
@@ -1401,11 +1452,6 @@
         "clinicsToDelete": "Clinics to be deleted:",
         "backButton": "Go Back",
         "confirmButton": "Delete Everything"
-      },
-      "pending": {
-        "status": "Pending",
-        "transferTo": "Awaiting ownership transfer to {{email}}",
-        "cancelAction": "Cancel"
       }
     },
     "appearance": {
@@ -1505,7 +1551,8 @@
           "plan": "Plan",
           "users": "Users",
           "status": "Status",
-          "renewalDate": "Renewal Date"
+          "renewalDate": "Renewal Date",
+          "actions": "Actions"
         },
         "actions": {
           "viewInvoice": "View invoice",
@@ -1710,7 +1757,15 @@
     "title": "Reservations",
     "today": "Today",
     "noAppointments": "No appointments for this day",
-    "doctorNoAppointmentsToday": "This doctor has no appointments today"
+    "doctorNoAppointmentsToday": "This doctor has no appointments today",
+    "transferDialog": {
+      "title": "Transfer Appointment",
+      "description": "Transfer {{patientName}}'s appointment to a different doctor",
+      "from": "From",
+      "to": "To",
+      "cancelButton": "Cancel",
+      "confirmButton": "Transfer"
+    }
   },
   "sales": {
     "stats": {
@@ -1752,6 +1807,7 @@
         "export": "Export"
       },
       "actions": {
+        "cancel": "Cancel",
         "download": "Download",
         "togglePayments": "Show/Hide Payments",
         "delete": "Delete"
@@ -1801,11 +1857,13 @@
       "newBadge": "NEW"
     },
     "deleteInvoiceDialog": {
-      "title": "Delete invoice",
-      "description": "Are you sure you want to delete invoice {{invoiceNumber}}? This action cannot be undone.",
-      "cancelButton": "Cancel",
-      "confirmButton": "Delete",
-      "success": "Invoice deleted successfully."
+      "title": "Cancel Invoice",
+      "description": "Are you sure you want to cancel invoice {{invoiceNumber}}? This action cannot be undone.",
+      "descriptionWithRefund": "Are you sure you want to cancel invoice {{invoiceNumber}}? The paid amount of {{amount}} will be refunded.",
+      "refundWarning": "This invoice has {{amount}} in payments that will be marked as refunded.",
+      "cancelButton": "Keep Invoice",
+      "confirmButton": "Cancel Invoice",
+      "success": "Invoice cancelled successfully."
     },
     "paymentDialog": {
       "billId": "Bill ID",

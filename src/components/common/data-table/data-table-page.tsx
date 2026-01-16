@@ -40,6 +40,7 @@ interface DataTablePageProps<TData, TValue, TTab extends string = string> {
   containerClassName?: string;
   tabFilter?: TTab;
   onTabFilterChange?: (value: TTab) => void;
+  customFilterFn?: (item: TData, filterValue: string) => boolean;
 }
 
 interface DataTablePageComponentProps<
@@ -63,7 +64,8 @@ export function DataTablePage<
     tabs: pageProps.tabs,
     pageSize: pageProps.pageSize,
     initialTabFilter: pageProps.tabFilter,
-    onVisibleRowsChange: pageProps.onVisibleRowsChange
+    onVisibleRowsChange: pageProps.onVisibleRowsChange,
+    customFilterFn: pageProps.customFilterFn
   });
 
   const hasTabs = Boolean(pageProps.tabs);

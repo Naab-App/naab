@@ -1,8 +1,7 @@
-import { useTranslation } from 'react-i18next';
-
 import { EditStaffDialog } from './edit-staff-dialog';
+import { InviteMemberDialog } from './invite-member-dialog';
 import { DataTablePage } from '@/components/common/data-table';
-import type { StaffHook, StaffMember } from '@/hooks/pages/_app/staff';
+import type { StaffHook } from '@/hooks/pages/_app/staff';
 
 interface StaffTableProps {
   staff: StaffHook;
@@ -13,24 +12,28 @@ interface StaffTableComponentProps {
 }
 
 export function StaffTable(props: StaffTableComponentProps) {
-  const { t } = useTranslation();
   const tableProps = props.props;
 
   const dataTableProps = {
     columns: tableProps.staff.columns,
     data: tableProps.staff.data,
     tabs: tableProps.staff.tabs,
+    action: tableProps.staff.action,
     labels: tableProps.staff.labels,
     pageSize: 10,
     tabFilter: tableProps.staff.tabFilter,
     onTabFilterChange: tableProps.staff.handleTabFilterChange,
-    onRowClick: tableProps.staff.handleRowClick
+    onRowClick: tableProps.staff.handleRowClick,
+    customFilterFn: tableProps.staff.customFilterFn
   };
 
   return (
     <>
       <DataTablePage props={dataTableProps} />
       <EditStaffDialog editStaffDialog={tableProps.staff.editStaffDialog} />
+      <InviteMemberDialog
+        inviteMemberDialog={tableProps.staff.inviteMemberDialog}
+      />
     </>
   );
 }

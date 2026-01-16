@@ -43,7 +43,7 @@ export function EditPatientDialog(props: EditPatientDialogProps) {
       <Form
         form={editPatientDialog.form}
         onSubmit={editPatientDialog.onSubmit}
-        className="space-y-0"
+        className="flex flex-col gap-y-6"
       >
         <div className="grid gap-5 px-6 text-center">
           <FormField

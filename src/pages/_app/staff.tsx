@@ -1,11 +1,16 @@
+import { clinics } from '@/api/clinics';
+
 import { PageLayout } from '@/components/common/page-layout';
 import { StaffTable } from '@/components/pages/_app/staff';
-import { clinics } from '@/api/clinics';
 import { useStaff } from '@/hooks/pages/_app/staff';
 
 export function StaffPage() {
   const membersQuery = clinics.useListClinicMembers();
-  const staff = useStaff({ membersData: membersQuery.data?.members ?? [] });
+  const invitationsQuery = clinics.useListClinicInvitations();
+  const staff = useStaff({
+    membersData: membersQuery.data?.members ?? [],
+    invitationsData: invitationsQuery.data ?? []
+  });
   const staffTableProps = { staff };
 
   return (

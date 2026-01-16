@@ -23,7 +23,9 @@ export const dentistsKeys = {
 
   create: ['dentists', 'create'] as const,
   update: ['dentists', 'update'] as const,
-  delete: ['dentists', 'delete'] as const
-};
+  delete: ['dentists', 'delete'] as const,
 
+  eligibleMembers: () => [...dentistsKeys.all, 'eligible-members'] as const,
+  promote: ['dentists', 'promote'] as const
+};
 

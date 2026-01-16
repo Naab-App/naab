@@ -29,7 +29,7 @@ export function SubscriptionPlans(props: SubscriptionPlansComponentProps) {
         const cardProps = {
           plan,
           onUpgrade: plansProps.billing.handleUpgrade,
-          isUpgrading: plansProps.billing.isUpgrading
+          isUpgrading: plansProps.billing.upgradingPlanId === plan.id
         };
         return <PlanCardCompact key={plan.id} props={cardProps} />;
       })}

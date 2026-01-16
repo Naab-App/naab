@@ -43,7 +43,9 @@ export type IssueInvoiceResponse =
   paths['/api/v1/invoices/{invoiceId}/issue']['post']['responses']['200']['content']['application/json'];
 
 export type CancelInvoiceResponse =
-  paths['/api/v1/invoices/{invoiceId}/cancel']['post']['responses']['200']['content']['application/json'];
+  paths['/api/v1/invoices/{invoiceId}/cancel']['post']['responses']['200']['content']['application/json'] & {
+    refundedAmount: number;
+  };
 
 export type AddInvoicePaymentRequest = NonNullable<
   paths['/api/v1/invoices/{invoiceId}/payments']['post']['requestBody']

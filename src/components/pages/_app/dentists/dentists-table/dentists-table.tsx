@@ -17,12 +17,9 @@ export function DentistsTable(props: DentistsTableComponentProps) {
   const dataTableProps = {
     columns: tableProps.dentists.columns,
     data: tableProps.dentists.data,
-    tabs: tableProps.dentists.tabs,
     action: tableProps.dentists.action,
     labels: tableProps.dentists.labels,
     pageSize: 8,
-    tabFilter: tableProps.dentists.tabFilter,
-    onTabFilterChange: tableProps.dentists.handleTabFilterChange,
     onRowClick: tableProps.dentists.handleRowClick
   };
 

@@ -23,6 +23,7 @@ interface UseDataTableOptions<TData, TValue> {
   initialTabFilter?: string;
   onVisibleRowsChange?: (rows: TData[]) => void;
   autoResetPageIndex?: boolean;
+  customFilterFn?: (item: TData, filterValue: string) => boolean;
 }
 
 export type DataTableHook<TData> = ReturnType<typeof useDataTable<TData>>;
@@ -37,7 +38,8 @@ export function useDataTable<TData, TValue = unknown>(
     pageSize = 8,
     initialTabFilter = 'all',
     onVisibleRowsChange,
-    autoResetPageIndex = true
+    autoResetPageIndex = true,
+    customFilterFn
   } = options;
 
   const [sorting, setSorting] = useState<SortingState>([]);
@@ -49,13 +51,19 @@ export function useDataTable<TData, TValue = unknown>(
   const [tabFilter, setTabFilter] = useState<string>(initialTabFilter);
 
   const filteredData = useMemo(() => {
-    if (!tabs || tabFilter === 'all') {
+    if (tabFilter === 'all') {
+      return data;
+    }
+    if (customFilterFn) {
+      return data.filter((row) => customFilterFn(row, tabFilter));
+    }
+    if (!tabs) {
       return data;
     }
     return data.filter(
       (row) => String(row[tabs.field as keyof TData]) === tabFilter
     );
-  }, [data, tabs, tabFilter]);
+  }, [data, tabs, tabFilter, customFilterFn]);
 
   const table = useReactTable({
     data: filteredData,

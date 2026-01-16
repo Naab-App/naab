@@ -71,14 +71,16 @@ interface NavigationLinksProps {
 
 export function NavigationLinks(props: NavigationLinksProps) {
   const { t } = useTranslation();
-  const { hasPermission } = usePermissions();
+  const { hasPermission, role } = usePermissions();
+  const isDentist = role === 'dentist';
   const filteredLinks1 = useMemo(() => {
     return NAVIGATION_LINKS_1.filter((link) => {
+      if (link.href === '/reservations' && isDentist) return false;
       const requiredPermission = getRoutePermission(link.href);
       if (!requiredPermission) return true;
       return hasPermission(requiredPermission);
     });
-  }, [hasPermission]);
+  }, [hasPermission, isDentist]);
   const filteredLinks2 = useMemo(() => {
     return NAVIGATION_LINKS_2.filter((link) => {
       const requiredPermission = getRoutePermission(link.href);

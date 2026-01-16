@@ -1,17 +1,26 @@
+import type { ReactNode } from 'react';
 import { useCallback, useEffect, useState } from 'react';
 
 import type { DataTableAction } from '@/@types/common/data-table';
 import type { BillingPlan, BillingPlanId } from '@/@types/pages/_app/settings';
 import { clinics } from '@/api/clinics';
 import { onSettledSubscription, subscriptions } from '@/api/subscriptions';
-import { CreditCardIcon, ReceiptIcon } from '@phosphor-icons/react';
+import {
+  CheckCircleIcon,
+  ClockIcon,
+  CreditCardIcon,
+  ProhibitIcon,
+  ReceiptIcon,
+  WarningCircleIcon
+} from '@phosphor-icons/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
-import { SubscriptionActionsCell } from '@/components/pages/_app/settings/tab-billing/subscription-actions-cell';
+import { Badge } from '@/components/ui/badge';
+import type { BadgeProps } from '@/components/ui/badge';
 import { AVAILABLE_PLANS } from '@/constants/pages/_app/settings/billing';
 import { useSubscription } from '@/hooks/common/use-subscription';
 import { formatDate, getStripeLocale } from '@/utils/common';
@@ -30,7 +39,7 @@ export function useBilling() {
   const navigate = useNavigate();
   const search = useSearch({ from: '/_app/settings' });
   const queryClient = useQueryClient();
-  const [isUpgrading, setIsUpgrading] = useState(false);
+  const [upgradingPlanId, setUpgradingPlanId] = useState<BillingPlanId | null>(null);
   const [isOpeningPortal, setIsOpeningPortal] = useState(false);
 
   const { data: activeClinic } = clinics.useGetActiveClinic();
@@ -76,7 +85,7 @@ export function useBilling() {
         return;
       }
 
-      if (isUpgrading) {
+      if (upgradingPlanId) {
         return;
       }
 
@@ -88,7 +97,7 @@ export function useBilling() {
       // to avoid creating a duplicate subscription
       const hasExistingSubscription = isTrialing || isActive;
 
-      setIsUpgrading(true);
+      setUpgradingPlanId(planId);
       try {
         const result = await upgradeMutation.mutateAsync({
           plan: planId,
@@ -100,12 +109,11 @@ export function useBilling() {
             ? { subscriptionId: stripeSubscriptionId }
             : {})
         });
-
         const checkoutUrl = (result as { url?: string })?.url;
         if (checkoutUrl) {
           window.location.href = checkoutUrl;
         } else {
-          setIsUpgrading(false);
+          setUpgradingPlanId(null);
         }
       } catch (error) {
         const errorMessage =
@@ -113,13 +121,13 @@ export function useBilling() {
             ? error.message
             : t('settings.billing.errors.upgradeFailed');
         toast.error(errorMessage);
-        setIsUpgrading(false);
+        setUpgradingPlanId(null);
       }
     },
     [
       organizationId,
       currentPlanId,
-      isUpgrading,
+      upgradingPlanId,
       upgradeMutation,
       t,
       isTrialing,
@@ -188,6 +196,31 @@ export function useBilling() {
 
   const data: SubscriptionInfo[] = subscriptionInfo ? [subscriptionInfo] : [];
 
+  const statusMeta: Record<
+    string,
+    { variant: BadgeProps['variant']; icon: ReactNode }
+  > = {
+    active: {
+      variant: 'success',
+      icon: <CheckCircleIcon weight="bold" />
+    },
+    trialing: {
+      variant: 'warning',
+      icon: <ClockIcon weight="bold" />
+    },
+    past_due: {
+      variant: 'destructive',
+      icon: <WarningCircleIcon weight="bold" />
+    },
+    canceled: {
+      variant: 'secondary',
+      icon: <ProhibitIcon weight="bold" />
+    },
+    inactive: {
+      variant: 'outline',
+      icon: <ProhibitIcon weight="bold" />
+    }
+  };
   const columns: ColumnDef<SubscriptionInfo>[] = [
     {
       accessorKey: 'plan',
@@ -199,10 +232,9 @@ export function useBilling() {
             <div className="size-10 rounded-lg bg-primary/10 flex items-center justify-center">
               <ReceiptIcon className="size-5 text-primary" weight="duotone" />
             </div>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-primary/10 text-primary">
-              <span className="size-1.5 rounded-full bg-primary" />
+            <Badge variant="default">
               {t(`settings.billing.plans.${planId}.name`)}
-            </span>
+            </Badge>
           </div>
         );
       }
@@ -212,20 +244,11 @@ export function useBilling() {
       header: t('settings.billing.history.columns.status'),
       cell: (info) => {
         const status = info.getValue<string>();
-        const statusColors: Record<string, string> = {
-          active: 'bg-success/10 text-success',
-          trialing: 'bg-warning/10 text-warning',
-          past_due: 'bg-error/10 text-error',
-          canceled: 'bg-text-secondary/10 text-text-secondary'
-        };
-        const colorClass =
-          statusColors[status] ?? 'bg-text-secondary/10 text-text-secondary';
+        const meta = statusMeta[status] ?? statusMeta.inactive;
         return (
-          <span
-            className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${colorClass}`}
-          >
+          <Badge variant={meta.variant} icon={meta.icon}>
             {t(`settings.billing.status.${status}` as never)}
-          </span>
+          </Badge>
         );
       }
     },
@@ -237,19 +260,9 @@ export function useBilling() {
         if (!periodEnd) return <span className="text-text-secondary">-</span>;
         return (
           <span className="text-text-primary">
-            {formatDate(periodEnd, i18n.language)}
+            {formatDate(i18n.language, periodEnd)}
           </span>
         );
-      }
-    },
-    {
-      id: 'actions',
-      header: '',
-      cell: () => (
-        <SubscriptionActionsCell onManage={handleOpenBillingPortal} />
-      ),
-      meta: {
-        align: 'right' as const
       }
     }
   ];
@@ -281,7 +294,7 @@ export function useBilling() {
     action,
     labels,
     isLoading: subscriptionData.isLoading,
-    isUpgrading,
+    upgradingPlanId,
     isOpeningPortal,
     subscriptionStatus: subscriptionData.status,
     isTrialing,

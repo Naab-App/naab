@@ -2,7 +2,7 @@ import { useCallback, useEffect } from 'react';
 
 import type { DataTableTabsConfig } from '@/@types/common/data-table';
 import type { StaffRole } from '@/schemas/pages/_app/staff/edit-staff-dialog';
-import { IdentificationBadgeIcon } from '@phosphor-icons/react';
+import { IdentificationBadgeIcon, UserPlusIcon } from '@phosphor-icons/react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { formatDistanceToNow } from 'date-fns';
@@ -14,10 +14,13 @@ import {
   type EditStaffData,
   useEditStaffDialog
 } from './staff/edit-staff-dialog';
+import { useInviteMemberDialog } from './staff/invite-member-dialog';
 import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 
 const DEFAULT_TAB_FILTER = 'all';
+
+export type StaffStatus = 'active' | 'pending';
 
 export interface StaffMember {
   id: string;
@@ -27,6 +30,7 @@ export interface StaffMember {
   email: string;
   image?: string;
   role: StaffRole;
+  status: StaffStatus;
   createdAt: Date;
 }
 
@@ -43,8 +47,19 @@ interface UseMembersData {
   };
 }
 
+interface UseInvitationsData {
+  id: string;
+  email: string;
+  role: string;
+  status: string;
+  expiresAt: Date;
+  organizationId: string;
+  inviterId: string;
+}
+
 interface UseStaffParams {
   membersData: UseMembersData[] | unknown;
+  invitationsData: UseInvitationsData[] | unknown;
 }
 
 export type StaffHook = ReturnType<typeof useStaff>;
@@ -58,6 +73,7 @@ export function useStaff(params: UseStaffParams) {
   const dateLocale = locale === 'ar' ? ar : enUS;
 
   const editStaffDialog = useEditStaffDialog();
+  const inviteMemberDialog = useInviteMemberDialog();
 
   const roleMeta: Record<
     StaffRole,
@@ -85,20 +101,65 @@ export function useStaff(params: UseStaffParams) {
     }
   };
 
+  const statusMeta: Record<
+    StaffStatus,
+    { label: string; variant: 'default' | 'success' | 'warning' | 'secondary' }
+  > = {
+    active: {
+      label: t('staff.status.active'),
+      variant: 'success'
+    },
+    pending: {
+      label: t('staff.status.pending'),
+      variant: 'warning'
+    }
+  };
+
   const membersArray = Array.isArray(params.membersData)
     ? params.membersData
     : [];
 
-  const data: StaffMember[] = membersArray.map((member: UseMembersData) => ({
-    id: member.id,
-    memberId: member.id,
-    odataUserId: member.userId,
-    name: member.user?.name ?? t('staff.defaults.name'),
-    email: member.user?.email ?? '',
-    image: member.user?.image ?? undefined,
-    role: (member.role as StaffRole) ?? 'dentist',
-    createdAt: new Date(member.createdAt)
-  }));
+  const invitationsArray = Array.isArray(params.invitationsData)
+    ? params.invitationsData
+    : [];
+
+  const membersData: StaffMember[] = membersArray.map(
+    (member: UseMembersData) => ({
+      id: member.id,
+      memberId: member.id,
+      odataUserId: member.userId,
+      name: member.user?.name ?? t('staff.defaults.name'),
+      email: member.user?.email ?? '',
+      image: member.user?.image ?? undefined,
+      role: (member.role as StaffRole) ?? 'dentist',
+      status: 'active' as StaffStatus,
+      createdAt: new Date(member.createdAt)
+    })
+  );
+
+  const memberEmailSet = new Set(
+    membersData.map((m) => m.email.toLowerCase())
+  );
+
+  const invitationsData: StaffMember[] = invitationsArray
+    .filter((invitation: UseInvitationsData) => {
+      if (invitation.status !== 'pending') return false;
+      if (memberEmailSet.has(invitation.email.toLowerCase())) return false;
+      return true;
+    })
+    .map((invitation: UseInvitationsData) => ({
+      id: invitation.id,
+      memberId: invitation.id,
+      odataUserId: '',
+      name: t('staff.defaults.pendingName'),
+      email: invitation.email,
+      image: undefined,
+      role: (invitation.role as StaffRole) ?? 'member',
+      status: 'pending' as StaffStatus,
+      createdAt: new Date(invitation.expiresAt)
+    }));
+
+  const data: StaffMember[] = [...membersData, ...invitationsData];
 
   const columns: ColumnDef<StaffMember>[] = [
     {
@@ -135,6 +196,20 @@ export function useStaff(params: UseStaffParams) {
       }
     },
     {
+      accessorKey: 'status',
+      header: t('staff.columns.status'),
+      meta: { align: 'center' },
+      cell: (info) => {
+        const staff = info.row.original;
+        const meta = statusMeta[staff.status];
+        return (
+          <Badge variant={meta.variant} className="capitalize">
+            {meta.label}
+          </Badge>
+        );
+      }
+    },
+    {
       accessorKey: 'createdAt',
       header: t('staff.columns.joinedAt'),
       meta: { align: 'center' },
@@ -159,8 +234,15 @@ export function useStaff(params: UseStaffParams) {
       { label: t('staff.tabs.admin'), value: 'admin' },
       { label: t('staff.tabs.dentist'), value: 'dentist' },
       { label: t('staff.tabs.receptionist'), value: 'receptionist' },
-      { label: t('staff.tabs.member'), value: 'member' }
+      { label: t('staff.tabs.member'), value: 'member' },
+      { label: t('staff.tabs.pending'), value: 'pending' }
     ]
+  };
+
+  const action = {
+    label: t('staff.action.inviteMember'),
+    icon: UserPlusIcon,
+    onClick: inviteMemberDialog.openDialog
   };
 
   const labels = {
@@ -189,8 +271,20 @@ export function useStaff(params: UseStaffParams) {
     navigate({ to: '/staff', search: (prev) => ({ ...prev, tab: value }) });
   };
 
+  const customFilterFn = useCallback(
+    (item: StaffMember, filterValue: string) => {
+      if (filterValue === 'all') return true;
+      if (filterValue === 'pending') return item.status === 'pending';
+      return item.role === filterValue;
+    },
+    []
+  );
+
   const handleRowClick = useCallback(
     (staff: StaffMember) => {
+      if (staff.status === 'pending') {
+        return;
+      }
       if (!editStaffDialog.isOwner) {
         return;
       }
@@ -219,10 +313,13 @@ export function useStaff(params: UseStaffParams) {
     columns,
     data,
     tabs,
+    action,
     labels,
     editStaffDialog,
+    inviteMemberDialog,
     tabFilter,
     handleTabFilterChange,
-    handleRowClick
+    handleRowClick,
+    customFilterFn
   };
 }

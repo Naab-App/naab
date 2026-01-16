@@ -41,7 +41,7 @@ export function AddPatientDialog(props: AddPatientDialogProps) {
       <Form
         form={props.addPatientDialog.form}
         onSubmit={props.addPatientDialog.onSubmit}
-        className="space-y-0"
+        className="flex flex-col gap-y-6"
       >
         <div className="grid gap-5 px-6 text-center">
           <FormField

@@ -1,7 +1,13 @@
-import { PencilSimpleIcon, TrashIcon, WarningIcon } from '@phosphor-icons/react';
+import { EDITABLE_STAFF_ROLES } from '@/schemas/pages/_app/staff/edit-staff-dialog';
+import {
+  PencilSimpleIcon,
+  TrashIcon,
+  WarningIcon
+} from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { DialogWrapper, Form } from '@/components/common';
+import { UserAvatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { DialogClose, DialogFooter } from '@/components/ui/dialog';
 import {
@@ -19,8 +25,6 @@ import {
   SelectValue
 } from '@/components/ui/select';
 import type { UseEditStaffDialogHook } from '@/hooks/pages/_app/staff/edit-staff-dialog';
-import { EDITABLE_STAFF_ROLES } from '@/schemas/pages/_app/staff/edit-staff-dialog';
-import { UserAvatar } from '@/components/ui/avatar';
 
 interface EditStaffDialogProps {
   editStaffDialog: UseEditStaffDialogHook;
@@ -70,7 +74,7 @@ export function EditStaffDialog(props: EditStaffDialogProps) {
       <Form
         form={editStaffDialog.form}
         onSubmit={editStaffDialog.onSubmit}
-        className="space-y-0"
+        className="flex flex-col gap-y-6"
       >
         <div className="grid gap-5 px-6">
           <div className="flex items-center gap-3 p-3 bg-background-surface rounded-lg border border-border-subtle">
@@ -111,7 +115,10 @@ export function EditStaffDialog(props: EditStaffDialogProps) {
                   <Select
                     value={field.value}
                     onValueChange={field.onChange}
-                    disabled={editStaffDialog.isSubmitting || editStaffDialog.isCurrentUserSelected}
+                    disabled={
+                      editStaffDialog.isSubmitting ||
+                      editStaffDialog.isCurrentUserSelected
+                    }
                   >
                     <SelectTrigger className="w-full">
                       <SelectValue
@@ -152,7 +159,10 @@ export function EditStaffDialog(props: EditStaffDialogProps) {
             type="submit"
             variant="primary"
             className="min-w-18 flex-1"
-            disabled={editStaffDialog.isSubmitting || editStaffDialog.isCurrentUserSelected}
+            disabled={
+              editStaffDialog.isSubmitting ||
+              editStaffDialog.isCurrentUserSelected
+            }
           >
             {t('staff.editStaffDialog.saveButton')}
           </Button>

@@ -28,11 +28,12 @@ interface DateTimePickerProps {
   showDuration?: boolean;
 }
 
-const PICKER_HEIGHT_DATETIME = 420;
-const PICKER_HEIGHT_DATE = 340;
-const PICKER_HEIGHT_TIME = 300;
+const PICKER_HEIGHT_DATETIME = 480;
+const PICKER_HEIGHT_DATE = 380;
+const PICKER_HEIGHT_TIME = 340;
 const PICKER_GAP = 8;
 const CENTER_OFFSET = 40;
+const EDGE_PADDING = 24;
 
 export function DateTimePicker(props: DateTimePickerProps) {
   const { t, i18n } = useTranslation();
@@ -89,34 +90,63 @@ export function DateTimePicker(props: DateTimePickerProps) {
           spaceAbove > spaceBelow
         ) {
           setOpensUpward(true);
+          const calculatedBottom =
+            window.innerHeight - triggerRect.top + PICKER_GAP - CENTER_OFFSET;
+          const maxBottom = window.innerHeight - pickerHeight - EDGE_PADDING;
           setPosition({
-            bottom:
-              window.innerHeight - triggerRect.top + PICKER_GAP - CENTER_OFFSET,
+            bottom: Math.max(EDGE_PADDING, Math.min(calculatedBottom, maxBottom)),
             right
           });
         } else {
           setOpensUpward(false);
+          const calculatedTop = triggerRect.bottom + PICKER_GAP + CENTER_OFFSET;
+          const maxTop = window.innerHeight - pickerHeight - EDGE_PADDING;
           setPosition({
-            top: triggerRect.bottom + PICKER_GAP + CENTER_OFFSET,
+            top: Math.max(EDGE_PADDING, Math.min(calculatedTop, maxTop)),
             right
           });
         }
       } else {
         setOpensUpward(false);
+        const centeredTop = window.innerHeight / 2 - 200;
+        const maxTop = window.innerHeight - pickerHeight - EDGE_PADDING;
         setPosition({
-          top: window.innerHeight / 2 - 200,
+          top: Math.max(EDGE_PADDING, Math.min(centeredTop, maxTop)),
           right: window.innerWidth / 2 - 250
         });
       }
     }
   }, [props.open, props.triggerRef, mode]);
 
-  // Trigger animation after element is in the DOM
+  // Trigger animation after element is in the DOM and adjust position if needed
   React.useEffect(() => {
     if (props.open && position && !isVisible) {
-      // Use multiple rAF to ensure the browser has painted the initial state
       const frame1 = requestAnimationFrame(() => {
         const frame2 = requestAnimationFrame(() => {
+          if (pickerRef.current) {
+            const rect = pickerRef.current.getBoundingClientRect();
+            const viewportHeight = window.innerHeight;
+            if (rect.bottom > viewportHeight - EDGE_PADDING) {
+              const overflow = rect.bottom - (viewportHeight - EDGE_PADDING);
+              if (position.top !== undefined) {
+                setPosition((prev) =>
+                  prev
+                    ? { ...prev, top: Math.max(EDGE_PADDING, prev.top! - overflow) }
+                    : prev
+                );
+              }
+            }
+            if (rect.top < EDGE_PADDING) {
+              const overflow = EDGE_PADDING - rect.top;
+              if (position.bottom !== undefined) {
+                setPosition((prev) =>
+                  prev
+                    ? { ...prev, bottom: Math.max(EDGE_PADDING, prev.bottom! - overflow) }
+                    : prev
+                );
+              }
+            }
+          }
           setIsVisible(true);
         });
         return () => cancelAnimationFrame(frame2);

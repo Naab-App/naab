@@ -5622,6 +5622,11 @@ export interface paths {
                                 /** Format: uuid */
                                 primaryDentistId?: string | null;
                                 organizationId: string;
+                                /** @default 0 */
+                                totalPaid: number;
+                                /** @default 0 */
+                                totalUnpaid: number;
+                                lastTreatmentTitle?: string | null;
                                 createdAt: string;
                                 updatedAt: string;
                             }[];
@@ -5747,6 +5752,11 @@ export interface paths {
                             /** Format: uuid */
                             primaryDentistId?: string | null;
                             organizationId: string;
+                            /** @default 0 */
+                            totalPaid: number;
+                            /** @default 0 */
+                            totalUnpaid: number;
+                            lastTreatmentTitle?: string | null;
                             createdAt: string;
                             updatedAt: string;
                         };
@@ -5977,6 +5987,11 @@ export interface paths {
                             /** Format: uuid */
                             primaryDentistId?: string | null;
                             organizationId: string;
+                            /** @default 0 */
+                            totalPaid: number;
+                            /** @default 0 */
+                            totalUnpaid: number;
+                            lastTreatmentTitle?: string | null;
                             createdAt: string;
                             updatedAt: string;
                         };
@@ -6248,6 +6263,11 @@ export interface paths {
                             /** Format: uuid */
                             primaryDentistId?: string | null;
                             organizationId: string;
+                            /** @default 0 */
+                            totalPaid: number;
+                            /** @default 0 */
+                            totalUnpaid: number;
+                            lastTreatmentTitle?: string | null;
                             createdAt: string;
                             updatedAt: string;
                         };
@@ -6398,26 +6418,18 @@ export interface paths {
                         "application/json": {
                             data: {
                                 id: string;
-                                userId?: string | null;
+                                userId: string;
                                 licenseNumber?: string | null;
                                 specialization?: string | null;
                                 phone?: string | null;
                                 bio?: string | null;
                                 organizationId: string;
-                                /** @enum {string} */
-                                status: "active" | "pending";
-                                invitationId?: string | null;
-                                invitationEmail?: string | null;
-                                /** Format: date */
-                                invitationExpiresAt?: string | null;
-                                /** Format: date */
-                                invitationCreatedAt?: string | null;
-                                user?: {
+                                user: {
                                     id: string;
                                     name: string;
                                     email: string;
                                     image?: string | null;
-                                } | null;
+                                };
                                 createdAt: string;
                                 updatedAt: string;
                             }[];
@@ -6508,26 +6520,18 @@ export interface paths {
                     content: {
                         "application/json": {
                             id: string;
-                            userId?: string | null;
+                            userId: string;
                             licenseNumber?: string | null;
                             specialization?: string | null;
                             phone?: string | null;
                             bio?: string | null;
                             organizationId: string;
-                            /** @enum {string} */
-                            status: "active" | "pending";
-                            invitationId?: string | null;
-                            invitationEmail?: string | null;
-                            /** Format: date */
-                            invitationExpiresAt?: string | null;
-                            /** Format: date */
-                            invitationCreatedAt?: string | null;
-                            user?: {
+                            user: {
                                 id: string;
                                 name: string;
                                 email: string;
                                 image?: string | null;
-                            } | null;
+                            };
                             createdAt: string;
                             updatedAt: string;
                         };
@@ -6690,6 +6694,221 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dentists/eligible-members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get eligible members
+         * @description Retrieves organization members who are not already dentists
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description List of eligible members */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            memberId: string;
+                            userId: string;
+                            role: string;
+                            user: {
+                                id: string;
+                                name: string;
+                                email: string;
+                                image?: string | null;
+                            };
+                        }[];
+                    };
+                };
+                /** @description No active organization selected */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: unknown;
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: unknown;
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dentists/promote-member": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Promote member to dentist
+         * @description Promotes an organization member to dentist. For admin roles (owner, admin, receptionist), only adds to dentists table. For member role, changes role to dentist.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        memberId: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Member promoted to dentist successfully */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            userId: string;
+                            licenseNumber?: string | null;
+                            specialization?: string | null;
+                            phone?: string | null;
+                            bio?: string | null;
+                            organizationId: string;
+                            user: {
+                                id: string;
+                                name: string;
+                                email: string;
+                                image?: string | null;
+                            };
+                            createdAt: string;
+                            updatedAt: string;
+                        };
+                    };
+                };
+                /** @description Bad request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: unknown;
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: unknown;
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Member not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: unknown;
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dentists/{dentistId}": {
         parameters: {
             query?: never;
@@ -6720,26 +6939,18 @@ export interface paths {
                     content: {
                         "application/json": {
                             id: string;
-                            userId?: string | null;
+                            userId: string;
                             licenseNumber?: string | null;
                             specialization?: string | null;
                             phone?: string | null;
                             bio?: string | null;
                             organizationId: string;
-                            /** @enum {string} */
-                            status: "active" | "pending";
-                            invitationId?: string | null;
-                            invitationEmail?: string | null;
-                            /** Format: date */
-                            invitationExpiresAt?: string | null;
-                            /** Format: date */
-                            invitationCreatedAt?: string | null;
-                            user?: {
+                            user: {
                                 id: string;
                                 name: string;
                                 email: string;
                                 image?: string | null;
-                            } | null;
+                            };
                             createdAt: string;
                             updatedAt: string;
                         };
@@ -6975,26 +7186,18 @@ export interface paths {
                     content: {
                         "application/json": {
                             id: string;
-                            userId?: string | null;
+                            userId: string;
                             licenseNumber?: string | null;
                             specialization?: string | null;
                             phone?: string | null;
                             bio?: string | null;
                             organizationId: string;
-                            /** @enum {string} */
-                            status: "active" | "pending";
-                            invitationId?: string | null;
-                            invitationEmail?: string | null;
-                            /** Format: date */
-                            invitationExpiresAt?: string | null;
-                            /** Format: date */
-                            invitationCreatedAt?: string | null;
-                            user?: {
+                            user: {
                                 id: string;
                                 name: string;
                                 email: string;
                                 image?: string | null;
-                            } | null;
+                            };
                             createdAt: string;
                             updatedAt: string;
                         };
@@ -7999,6 +8202,14 @@ export interface paths {
                                     name: string;
                                     description?: string | null;
                                     toothNumber?: string | null;
+                                    teethData?: {
+                                        [key: string]: {
+                                            toothNumber: number;
+                                            /** @enum {string} */
+                                            status: "healthy" | "warning" | "danger";
+                                            comment?: string | null;
+                                        };
+                                    } | null;
                                     /** @enum {string} */
                                     status: "pending" | "in_progress" | "completed" | "cancelled";
                                     stepOrder: number;
@@ -8022,6 +8233,13 @@ export interface paths {
                                         name: string;
                                     };
                                 };
+                                invoice?: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    invoiceNumber: string;
+                                    /** @enum {string} */
+                                    status: "draft" | "pending" | "partial" | "paid" | "overdue" | "cancelled";
+                                } | null;
                                 createdAt: string;
                                 updatedAt: string;
                             }[];
@@ -8110,6 +8328,14 @@ export interface paths {
                             name: string;
                             description?: string | null;
                             toothNumber?: string | null;
+                            teethData?: {
+                                [key: string]: {
+                                    toothNumber: number;
+                                    /** @enum {string} */
+                                    status: "healthy" | "warning" | "danger";
+                                    comment?: string | null;
+                                };
+                            } | null;
                             /** Format: uuid */
                             dentistId?: string | null;
                             /** @enum {string} */
@@ -8156,6 +8382,14 @@ export interface paths {
                                 name: string;
                                 description?: string | null;
                                 toothNumber?: string | null;
+                                teethData?: {
+                                    [key: string]: {
+                                        toothNumber: number;
+                                        /** @enum {string} */
+                                        status: "healthy" | "warning" | "danger";
+                                        comment?: string | null;
+                                    };
+                                } | null;
                                 /** @enum {string} */
                                 status: "pending" | "in_progress" | "completed" | "cancelled";
                                 stepOrder: number;
@@ -8179,6 +8413,13 @@ export interface paths {
                                     name: string;
                                 };
                             };
+                            invoice?: {
+                                /** Format: uuid */
+                                id: string;
+                                invoiceNumber: string;
+                                /** @enum {string} */
+                                status: "draft" | "pending" | "partial" | "paid" | "overdue" | "cancelled";
+                            } | null;
                             createdAt: string;
                             updatedAt: string;
                         };
@@ -8288,6 +8529,14 @@ export interface paths {
                                 name: string;
                                 description?: string | null;
                                 toothNumber?: string | null;
+                                teethData?: {
+                                    [key: string]: {
+                                        toothNumber: number;
+                                        /** @enum {string} */
+                                        status: "healthy" | "warning" | "danger";
+                                        comment?: string | null;
+                                    };
+                                } | null;
                                 /** @enum {string} */
                                 status: "pending" | "in_progress" | "completed" | "cancelled";
                                 stepOrder: number;
@@ -8311,6 +8560,13 @@ export interface paths {
                                     name: string;
                                 };
                             };
+                            invoice?: {
+                                /** Format: uuid */
+                                id: string;
+                                invoiceNumber: string;
+                                /** @enum {string} */
+                                status: "draft" | "pending" | "partial" | "paid" | "overdue" | "cancelled";
+                            } | null;
                             createdAt: string;
                             updatedAt: string;
                         };
@@ -8574,6 +8830,14 @@ export interface paths {
                                 name: string;
                                 description?: string | null;
                                 toothNumber?: string | null;
+                                teethData?: {
+                                    [key: string]: {
+                                        toothNumber: number;
+                                        /** @enum {string} */
+                                        status: "healthy" | "warning" | "danger";
+                                        comment?: string | null;
+                                    };
+                                } | null;
                                 /** @enum {string} */
                                 status: "pending" | "in_progress" | "completed" | "cancelled";
                                 stepOrder: number;
@@ -8597,6 +8861,13 @@ export interface paths {
                                     name: string;
                                 };
                             };
+                            invoice?: {
+                                /** Format: uuid */
+                                id: string;
+                                invoiceNumber: string;
+                                /** @enum {string} */
+                                status: "draft" | "pending" | "partial" | "paid" | "overdue" | "cancelled";
+                            } | null;
                             createdAt: string;
                             updatedAt: string;
                         };
@@ -8718,6 +8989,14 @@ export interface paths {
                         name: string;
                         description?: string | null;
                         toothNumber?: string | null;
+                        teethData?: {
+                            [key: string]: {
+                                toothNumber: number;
+                                /** @enum {string} */
+                                status: "healthy" | "warning" | "danger";
+                                comment?: string | null;
+                            };
+                        } | null;
                         /** Format: uuid */
                         dentistId?: string | null;
                         /** @enum {string} */
@@ -8747,6 +9026,14 @@ export interface paths {
                             name: string;
                             description?: string | null;
                             toothNumber?: string | null;
+                            teethData?: {
+                                [key: string]: {
+                                    toothNumber: number;
+                                    /** @enum {string} */
+                                    status: "healthy" | "warning" | "danger";
+                                    comment?: string | null;
+                                };
+                            } | null;
                             /** @enum {string} */
                             status: "pending" | "in_progress" | "completed" | "cancelled";
                             stepOrder: number;
@@ -8949,6 +9236,14 @@ export interface paths {
                         name?: string;
                         description?: string | null;
                         toothNumber?: string | null;
+                        teethData?: {
+                            [key: string]: {
+                                toothNumber: number;
+                                /** @enum {string} */
+                                status: "healthy" | "warning" | "danger";
+                                comment?: string | null;
+                            };
+                        } | null;
                         /** Format: uuid */
                         dentistId?: string | null;
                         /** @enum {string} */
@@ -8978,6 +9273,14 @@ export interface paths {
                             name: string;
                             description?: string | null;
                             toothNumber?: string | null;
+                            teethData?: {
+                                [key: string]: {
+                                    toothNumber: number;
+                                    /** @enum {string} */
+                                    status: "healthy" | "warning" | "danger";
+                                    comment?: string | null;
+                                };
+                            } | null;
                             /** @enum {string} */
                             status: "pending" | "in_progress" | "completed" | "cancelled";
                             stepOrder: number;
@@ -9861,7 +10164,7 @@ export interface paths {
         put?: never;
         /**
          * Cancel invoice
-         * @description Cancels an invoice
+         * @description Cancels an invoice and refunds any payments. Returns the refunded amount.
          */
         post: {
             parameters: {
@@ -9874,7 +10177,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Invoice cancelled successfully */
+                /** @description Invoice cancelled successfully with refund information */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -9933,10 +10236,11 @@ export interface paths {
                             totalDurationMinutes?: number;
                             createdAt: string;
                             updatedAt: string;
+                            refundedAmount: number;
                         };
                     };
                 };
-                /** @description Invoice cannot be cancelled (already paid) */
+                /** @description Invoice is already cancelled */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -12608,6 +12912,94 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List user organizations with owner
+         * @description Retrieves a list of organizations the user is a member of, including owner information
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description List of organizations with owner info */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            name: string;
+                            slug: string;
+                            logo: string | null;
+                            ownerName: string | null;
+                            createdAt: string;
+                        }[];
+                    };
+                };
+                /** @description Bad request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: unknown;
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: unknown;
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;

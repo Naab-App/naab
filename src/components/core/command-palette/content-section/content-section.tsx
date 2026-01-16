@@ -1,4 +1,4 @@
-import { MagnifyingGlassIcon, SpinnerIcon } from '@phosphor-icons/react';
+import { MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { Command } from 'cmdk';
 import { useTranslation } from 'react-i18next';
 
@@ -20,10 +20,10 @@ function getItemLabel(
   labelKey: string,
   t: (key: string) => string
 ): string {
-  // For patient/dentist items and deep search results, use labelKey directly
   if (
     itemId.startsWith('patient.') ||
     itemId.startsWith('dentist.') ||
+    itemId.startsWith('globalSearch.') ||
     itemId.startsWith('deepSearch.')
   ) {
     return labelKey;
@@ -33,10 +33,6 @@ function getItemLabel(
 
 export function ContentSection(props: ContentSectionProps) {
   const translation = useTranslation();
-
-  const emptyMessage = props.commandPalette.isFetching
-    ? translation.t('commandPalette.loading')
-    : translation.t('commandPalette.empty');
 
   return (
     <Command.List className="h-full overflow-y-auto hide-scrollbar py-2 px-3">
@@ -64,18 +60,14 @@ export function ContentSection(props: ContentSectionProps) {
             ))}
           </Command.Group>
         ))}
-      {!props.commandPalette.hasResults && (
+      {!props.commandPalette.hasResults && !props.commandPalette.isFetching && (
         <Command.Empty className="h-full flex flex-col items-center justify-center">
           <Empty className="border-0 p-0 h-auto">
             <EmptyHeader>
               <EmptyMedia variant="icon" className="mx-auto">
-                {props.commandPalette.isFetching ? (
-                  <SpinnerIcon className="size-5 animate-spin" />
-                ) : (
-                  <MagnifyingGlassIcon className="size-5" />
-                )}
+                <MagnifyingGlassIcon className="size-5" />
               </EmptyMedia>
-              <EmptyTitle>{emptyMessage}</EmptyTitle>
+              <EmptyTitle>{translation.t('commandPalette.empty')}</EmptyTitle>
             </EmptyHeader>
           </Empty>
         </Command.Empty>

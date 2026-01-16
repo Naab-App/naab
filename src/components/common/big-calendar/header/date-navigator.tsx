@@ -13,7 +13,7 @@ export function DateNavigator() {
   const locale = i18n.language === 'ar' ? ar : enUS;
 
   return (
-    <div className="space-y-0.5">
+    <div className="flex flex-col gap-y-6.5">
       <div className="flex items-center gap-2">
         <Button variant="ghost" size="equal" onClick={calendar.goToPrevious}>
           <CaretLeftIcon className="size-6 text-text-tertiary rtl:rotate-180" />

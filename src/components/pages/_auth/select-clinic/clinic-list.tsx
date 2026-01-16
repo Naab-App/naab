@@ -18,12 +18,13 @@ interface ClinicListProps {
 interface ClinicCardProps {
   id: string;
   name: string;
-  slug: string;
+  ownerName: string | null;
   isSelected: boolean;
   onSelect: (id: string) => void;
 }
 
 function ClinicCard(props: ClinicCardProps) {
+  const { t } = useTranslation();
   return (
     <button
       type="button"
@@ -44,7 +45,11 @@ function ClinicCard(props: ClinicCardProps) {
         </div>
         <div className="flex flex-col gap-y-1">
           <p className="text-text-primary text-sm font-medium">{props.name}</p>
-          <p className="text-text-secondary text-xs">{props.slug}</p>
+          <p className="text-text-secondary text-xs">
+            {props.ownerName
+              ? t('switchClinic.clinicOwner', { name: props.ownerName })
+              : t('switchClinic.noOwner')}
+          </p>
         </div>
       </div>
       <div className="flex items-center gap-x-2">
@@ -82,7 +87,7 @@ export function ClinicList(props: ClinicListProps) {
               key={clinic.id}
               id={clinic.id!}
               name={clinic.name}
-              slug={clinic.slug}
+              ownerName={clinic.ownerName}
               isSelected={props.selectClinic.selectedClinicId === clinic.id}
               onSelect={props.selectClinic.handleSelect}
             />

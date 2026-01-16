@@ -1,15 +1,10 @@
-import {
-  CheckCircleIcon,
-  ClockIcon,
-  ShieldCheckIcon
-} from '@phosphor-icons/react';
+import { CheckCircleIcon, ShieldCheckIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { DeleteAccountDialog } from './delete-account-dialog';
 import { EditNameDialog } from './edit-name-dialog';
 import { ProfileAvatar } from './profile-avatar';
 import { ProfileRow } from './profile-row';
-import { Badge } from '@/components/ui/badge';
 import { useProfile } from '@/hooks/pages/_app/settings/profile';
 
 export function TabProfile() {
@@ -92,44 +87,6 @@ export function TabProfile() {
           currentName: profile.profileData.name
         }}
       />
-
-      {/* <ProfileRow
-        props={{
-          label: t('settings.deleteAccount.label'),
-          value: profile.hasPendingDeletion ? (
-            <div className="flex flex-col gap-y-1">
-              <div className="flex items-center gap-x-2">
-                <Badge
-                  variant="outline"
-                  className="text-warning border-warning"
-                >
-                  <ClockIcon className="size-3 me-1" weight="fill" />
-                  {t('settings.deleteAccount.pending.status')}
-                </Badge>
-              </div>
-              <span className="text-text-tertiary text-xs">
-                {t('settings.deleteAccount.pending.transferTo', {
-                  email: profile.pendingDeletion?.newOwnerEmail
-                })}
-              </span>
-            </div>
-          ) : (
-            <span className="text-text-secondary text-sm">
-              {t('settings.deleteAccount.description')}
-            </span>
-          ),
-          action: profile.hasPendingDeletion
-            ? {
-                label: t('settings.deleteAccount.pending.cancelAction'),
-                onClick: profile.handleCancelPendingDeletion,
-                disabled: profile.isCancellingDeletion
-              }
-            : {
-                label: t('settings.deleteAccount.action'),
-                onClick: profile.handleDeleteAccount
-              }
-        }}
-      /> */}
 
       <DeleteAccountDialog
         props={{

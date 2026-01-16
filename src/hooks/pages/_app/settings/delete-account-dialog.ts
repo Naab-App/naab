@@ -1,10 +1,9 @@
 import { useCallback, useState } from 'react';
-
-import { accountDeletion } from '@/api/account-deletion';
-import { authClient } from '@/lib/auth-client';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
+import { accountDeletion } from '@/api/account-deletion';
+import { authClient } from '@/lib/auth-client';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 export type DeleteAccountDialogHook = ReturnType<typeof useDeleteAccountDialog>;
@@ -17,85 +16,50 @@ interface DeleteAccountDialogOptions {
 export function useDeleteAccountDialog(options: DeleteAccountDialogOptions) {
   const { t } = useTranslation();
   const [confirmationEmail, setConfirmationEmail] = useState('');
-  const [newOwnerEmail, setNewOwnerEmail] = useState('');
+  const [selectedOwnerId, setSelectedOwnerId] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [showClinicWarning, setShowClinicWarning] = useState(false);
-
+  const [showDeleteWarning, setShowDeleteWarning] = useState(false);
   const session = authClient.useSession();
   const userEmail = session.data?.user?.email ?? '';
-
   const ownedClinicsQuery = accountDeletion.useGetOwnedClinics({
     enabled: options.isOpen
   });
+  const eligibleOwnersQuery = accountDeletion.useGetEligibleOwners({
+    enabled: options.isOpen
+  });
   const initiateDeletionMutation = accountDeletion.useInitiateAccountDeletion();
-
   const isOwner = ownedClinicsQuery.data?.isOwner ?? false;
   const ownedClinics = ownedClinicsQuery.data?.clinics ?? [];
-  const isLoadingClinics = ownedClinicsQuery.isLoading;
-
+  const eligibleOwners = eligibleOwnersQuery.data?.owners ?? [];
+  const isLoadingData =
+    ownedClinicsQuery.isLoading || eligibleOwnersQuery.isLoading;
   const handleClose = useCallback(() => {
     setConfirmationEmail('');
-    setNewOwnerEmail('');
-    setShowClinicWarning(false);
+    setSelectedOwnerId(null);
+    setShowDeleteWarning(false);
     options.onClose();
   }, [options]);
-
   const handleConfirmationEmailChange = useCallback((value: string) => {
     setConfirmationEmail(value);
   }, []);
-
-  const handleNewOwnerEmailChange = useCallback((value: string) => {
-    setNewOwnerEmail(value);
+  const handleOwnerSelect = useCallback((ownerId: string | null) => {
+    setSelectedOwnerId(ownerId);
+    setShowDeleteWarning(false);
   }, []);
-
   const handleDelete = useCallback(async () => {
-    if (isOwner && !newOwnerEmail && !showClinicWarning) {
-      setShowClinicWarning(true);
+    if (isOwner && !selectedOwnerId && !showDeleteWarning) {
+      setShowDeleteWarning(true);
       return;
     }
-
     setIsDeleting(true);
     try {
       const response = await initiateDeletionMutation.mutateAsync({
         confirmEmail: confirmationEmail,
-        newOwnerEmail: newOwnerEmail || undefined
+        newOwnerId: selectedOwnerId ?? undefined
       });
-
-      if (response.pendingDeletionId) {
-        toast.success(t('settings.deleteAccount.ownershipTransferInitiated'));
-        handleClose();
-      } else {
-        toast.success(t('settings.deleteAccount.success'));
-        await authClient.signOut();
-        window.location.href = '/sign-in';
-      }
-    } catch (error) {
-      handleApiError(error, { endpoint: '/api/v1/account-deletion/initiate' });
-    } finally {
-      setIsDeleting(false);
-    }
-  }, [
-    isOwner,
-    newOwnerEmail,
-    showClinicWarning,
-    initiateDeletionMutation,
-    confirmationEmail,
-    t,
-    handleClose
-  ]);
-
-  const handleCancelWarning = useCallback(() => {
-    setShowClinicWarning(false);
-  }, []);
-
-  const handleConfirmWithoutTransfer = useCallback(async () => {
-    setIsDeleting(true);
-    try {
-      const response = await initiateDeletionMutation.mutateAsync({
-        confirmEmail: confirmationEmail
-      });
-
-      if (response.clinicsDeleted) {
+      if (response.ownershipTransferred) {
+        toast.success(t('settings.deleteAccount.ownerTransferred'));
+      } else if (response.clinicsDeleted) {
         toast.success(t('settings.deleteAccount.clinicsDeleted'));
       } else {
         toast.success(t('settings.deleteAccount.success'));
@@ -106,29 +70,35 @@ export function useDeleteAccountDialog(options: DeleteAccountDialogOptions) {
       handleApiError(error, { endpoint: '/api/v1/account-deletion/initiate' });
     } finally {
       setIsDeleting(false);
-      setShowClinicWarning(false);
     }
-  }, [confirmationEmail, initiateDeletionMutation, t]);
-
+  }, [
+    isOwner,
+    selectedOwnerId,
+    showDeleteWarning,
+    initiateDeletionMutation,
+    confirmationEmail,
+    t
+  ]);
+  const handleCancelWarning = useCallback(() => {
+    setShowDeleteWarning(false);
+  }, []);
   const isEmailConfirmationValid =
     confirmationEmail.toLowerCase() === userEmail.toLowerCase();
-  const canDelete =
-    isEmailConfirmationValid && !isDeleting && !isLoadingClinics;
-
+  const canDelete = isEmailConfirmationValid && !isDeleting && !isLoadingData;
   return {
     confirmationEmail,
-    newOwnerEmail,
+    selectedOwnerId,
     userEmail,
     isOwner,
     ownedClinics,
-    isLoadingClinics,
-    showClinicWarning,
+    eligibleOwners,
+    isLoadingData,
+    showDeleteWarning,
     handleConfirmationEmailChange,
-    handleNewOwnerEmailChange,
+    handleOwnerSelect,
     handleClose,
     handleDelete,
     handleCancelWarning,
-    handleConfirmWithoutTransfer,
     isDeleting,
     canDelete,
     isEmailConfirmationValid

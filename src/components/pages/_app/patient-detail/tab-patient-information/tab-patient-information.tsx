@@ -45,7 +45,7 @@ export function TabPatientInformation(props: TabPatientInformationProps) {
       <GlobalDropOverlay
         onFileDrop={uploadAttachmentsDialog.handleUploadSuccess}
       />
-      <div className="p-4 md:p-6 overflow-y-auto h-full">
+      <div className="p-4 md:p-6 overflow-y-auto h-full !pt-0">
         <Accordion
           defaultValue={[
             'personal',

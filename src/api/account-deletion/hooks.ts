@@ -7,21 +7,16 @@ import {
 
 import { accountDeletionKeys } from './keys';
 import {
-  acceptOwnershipTransferFn,
-  cancelAccountDeletionFn,
+  getEligibleOwnersFn,
   getOwnedClinicsFn,
-  getPendingDeletionStatusFn,
   initiateAccountDeletionFn
 } from './requests';
 import type {
-  AcceptOwnershipTransferRequest,
-  AcceptOwnershipTransferResponse,
   AccountDeletionQueryOptions,
-  CancelAccountDeletionResponse,
+  EligibleOwnersResponse,
   InitiateAccountDeletionRequest,
   InitiateAccountDeletionResponse,
-  OwnedClinicsResponse,
-  PendingDeletionStatusResponse
+  OwnedClinicsResponse
 } from './types';
 
 export const accountDeletion = {
@@ -34,17 +29,15 @@ export const accountDeletion = {
       ...options
     });
   },
-
-  useGetPendingDeletionStatus: (
-    options?: AccountDeletionQueryOptions<PendingDeletionStatusResponse>
+  useGetEligibleOwners: (
+    options?: AccountDeletionQueryOptions<EligibleOwnersResponse>
   ) => {
     return useQuery({
-      queryKey: accountDeletionKeys.status,
-      queryFn: getPendingDeletionStatusFn,
+      queryKey: accountDeletionKeys.eligibleOwners,
+      queryFn: getEligibleOwnersFn,
       ...options
     });
   },
-
   useInitiateAccountDeletion: (
     options?: UseMutationOptions<
       InitiateAccountDeletionResponse,
@@ -53,46 +46,9 @@ export const accountDeletion = {
     >
   ) => {
     const queryClient = useQueryClient();
-
     return useMutation({
       mutationKey: accountDeletionKeys.initiate,
       mutationFn: initiateAccountDeletionFn,
-      ...options,
-      onSuccess: (data, variables, context) => {
-        queryClient.invalidateQueries({ queryKey: accountDeletionKeys.all });
-        options?.onSuccess?.(data, variables, context);
-      }
-    });
-  },
-
-  useCancelAccountDeletion: (
-    options?: UseMutationOptions<CancelAccountDeletionResponse, Error, void>
-  ) => {
-    const queryClient = useQueryClient();
-
-    return useMutation({
-      mutationKey: accountDeletionKeys.cancel,
-      mutationFn: cancelAccountDeletionFn,
-      ...options,
-      onSuccess: (data, variables, context) => {
-        queryClient.invalidateQueries({ queryKey: accountDeletionKeys.all });
-        options?.onSuccess?.(data, variables, context);
-      }
-    });
-  },
-
-  useAcceptOwnershipTransfer: (
-    options?: UseMutationOptions<
-      AcceptOwnershipTransferResponse,
-      Error,
-      AcceptOwnershipTransferRequest
-    >
-  ) => {
-    const queryClient = useQueryClient();
-
-    return useMutation({
-      mutationKey: accountDeletionKeys.acceptOwnership,
-      mutationFn: acceptOwnershipTransferFn,
       ...options,
       onSuccess: (data, variables, context) => {
         queryClient.invalidateQueries({ queryKey: accountDeletionKeys.all });

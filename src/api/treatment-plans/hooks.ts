@@ -7,7 +7,10 @@ import type {
 import { invoicesKeys } from '@/api/invoices/keys';
 import type { InvoiceListResponse } from '@/api/invoices/types';
 import { patientsKeys } from '@/api/patients/keys';
-import type { PatientDoctorsResponse } from '@/api/patients/types';
+import type {
+  PatientDoctorsResponse,
+  PatientListResponse
+} from '@/api/patients/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
@@ -78,6 +81,23 @@ function saveAllListQueries(
       ])
   );
 }
+
+function saveAllPatientListQueries(
+  queryClient: ReturnType<typeof useQueryClient>
+): Map<string, PatientListResponse> {
+  const allListQueries = queryClient.getQueriesData<PatientListResponse>({
+    queryKey: patientsKeys.lists()
+  });
+  return new Map(
+    allListQueries
+      .filter(([, data]) => data !== undefined)
+      .map(([key, data]) => [JSON.stringify(key), data as PatientListResponse])
+  );
+}
+
+type ExtendedTreatmentPlanOptimisticContext = TreatmentPlanOptimisticContext & {
+  previousPatientLists?: Map<string, PatientListResponse>;
+};
 
 function findDentistFromCache(
   queryClient: ReturnType<typeof useQueryClient>,
@@ -217,7 +237,7 @@ export const treatmentPlans = {
     options?: MutationCallbacks<
       CreateTreatmentPlanResponse,
       CreateTreatmentPlanRequest,
-      TreatmentPlanOptimisticContext
+      ExtendedTreatmentPlanOptimisticContext
     >
   ) => {
     const queryClient = useQueryClient();
@@ -225,7 +245,7 @@ export const treatmentPlans = {
       CreateTreatmentPlanResponse,
       Error,
       CreateTreatmentPlanRequest,
-      TreatmentPlanOptimisticContext
+      ExtendedTreatmentPlanOptimisticContext
     >({
       mutationKey: treatmentPlansKeys.create,
       mutationFn: createTreatmentPlanFn,
@@ -233,7 +253,11 @@ export const treatmentPlans = {
         await queryClient.cancelQueries({
           queryKey: treatmentPlansKeys.lists()
         });
+        await queryClient.cancelQueries({
+          queryKey: patientsKeys.lists()
+        });
         const previousLists = saveAllListQueries(queryClient);
+        const previousPatientLists = saveAllPatientListQueries(queryClient);
         const optimisticPlan: TreatmentPlanListResponse['data'][number] = {
           id: crypto.randomUUID(),
           patientId: variables.patientId,
@@ -263,19 +287,39 @@ export const treatmentPlans = {
             };
           }
         );
+        queryClient.setQueriesData<PatientListResponse>(
+          { queryKey: patientsKeys.lists() },
+          (old) => {
+            if (!old) return old;
+            return {
+              ...old,
+              data: old.data.map((patient) =>
+                patient.id === variables.patientId
+                  ? { ...patient, lastTreatmentTitle: variables.title }
+                  : patient
+              )
+            };
+          }
+        );
         addPatientDoctorToCache(
           queryClient,
           variables.patientId,
           variables.dentistId
         );
-        return { previousDetail: undefined, previousLists };
+        return { previousDetail: undefined, previousLists, previousPatientLists };
       },
       onError: (error, variables, context) => {
         onErrorTreatmentPlan(queryClient, undefined, context);
+        if (context?.previousPatientLists) {
+          context.previousPatientLists.forEach((data, key) => {
+            queryClient.setQueryData(JSON.parse(key), data);
+          });
+        }
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
         onSettledTreatmentPlan(queryClient);
+        queryClient.invalidateQueries({ queryKey: patientsKeys.lists() });
         queryClient.invalidateQueries({ queryKey: patientsKeys.doctors() });
         options?.onSettled?.(data, error, variables, context);
       },

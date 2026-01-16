@@ -13,6 +13,7 @@
     "reset": "إعادة تعيين",
     "menu": "القائمة",
     "close": "إغلاق",
+    "notes": "ملاحظات",
     "language": {
       "english": "الإنجليزية",
       "arabic": "العربية"
@@ -169,10 +170,9 @@
     "aiReservations": {
       "title": "الحجوزات الذكية",
       "subtitle": "حجوزات المرضى الذكية",
-      "actionRequired": "إجراء مطلوب",
-      "sample": {
-        "name": "أحمد محمد التميمي",
-        "time": "الإثنين - 4:30 م حتى 5:30 م"
+      "empty": {
+        "title": "لا توجد حجوزات ذكية",
+        "description": "ستظهر الحجوزات الذكية هنا عند توفرها"
       }
     },
     "todayAppointments": {
@@ -428,6 +428,8 @@
     }
   },
   "switchClinic": {
+    "clinicOwner": "مسؤول العيادة: {{name}}",
+    "noOwner": "لا يوجد مسؤول",
     "modal": {
       "title": "اختر عيادة",
       "subtitle": "اختر العيادة التي تريد العمل بها",
@@ -475,11 +477,15 @@
       "emptyDescription": "حاول تعديل البحث أو الفلاتر للعثور على ما تبحث عنه."
     },
     "addDentistDialog": {
-      "title": "دعوة طبيب",
-      "description": "أدخل البريد الإلكتروني للطبيب الذي تريد دعوته للانضمام إلى عيادتك.",
+      "title": "إضافة طبيب",
+      "description": "اختر عضواً من الفريق لتعيينه كطبيب في العيادة.",
+      "memberLabel": "العضو",
+      "memberPlaceholder": "اختر عضواً",
+      "noMembersFound": "لم يتم العثور على أعضاء مؤهلين",
+      "cancelButton": "إلغاء",
+      "addButton": "إضافة طبيب",
       "emailLabel": "البريد الإلكتروني",
       "emailPlaceholder": "أدخل البريد الإلكتروني",
-      "cancelButton": "إلغاء",
       "inviteButton": "إرسال الدعوة",
       "invitationSent": "تم إرسال الدعوة بنجاح",
       "validation": {
@@ -537,6 +543,7 @@
       "name": "الاسم",
       "email": "البريد الإلكتروني",
       "role": "الدور",
+      "status": "الحالة",
       "joinedAt": "تاريخ الانضمام"
     },
     "tabs": {
@@ -545,7 +552,8 @@
       "admin": "المشرفون",
       "dentist": "الأطباء",
       "receptionist": "موظفو الاستقبال",
-      "member": "الأعضاء"
+      "member": "الأعضاء",
+      "pending": "قيد الانتظار"
     },
     "roles": {
       "owner": "مالك",
@@ -553,6 +561,13 @@
       "dentist": "طبيب",
       "receptionist": "موظف استقبال",
       "member": "عضو"
+    },
+    "status": {
+      "active": "نشط",
+      "pending": "قيد الانتظار"
+    },
+    "action": {
+      "inviteMember": "دعوة عضو"
     },
     "labels": {
       "entries": "موظفين",
@@ -562,7 +577,8 @@
       "emptyDescription": "قم بدعوة أعضاء الفريق للبدء."
     },
     "defaults": {
-      "name": "عضو بدون اسم"
+      "name": "عضو بدون اسم",
+      "pendingName": "مستخدم مدعو"
     },
     "editStaffDialog": {
       "title": "تعديل الموظف",
@@ -588,6 +604,28 @@
       },
       "validation": {
         "roleRequired": "يرجى اختيار دور"
+      }
+    },
+    "inviteMemberDialog": {
+      "title": "دعوة عضو",
+      "description": "قم بدعوة عضو للانضمام إلى عيادتك.",
+      "emailLabel": "البريد الإلكتروني",
+      "emailPlaceholder": "أدخل البريد الإلكتروني",
+      "roleLabel": "الدور",
+      "rolePlaceholder": "اختر دوراً",
+      "cancelButton": "إلغاء",
+      "inviteButton": "إرسال الدعوة",
+      "invitationSent": "تم إرسال الدعوة بنجاح",
+      "validation": {
+        "emailRequired": "يرجى إدخال البريد الإلكتروني",
+        "emailInvalid": "يرجى إدخال بريد إلكتروني صالح",
+        "emailMax": "يجب ألا يتجاوز البريد الإلكتروني 255 حرفاً",
+        "roleRequired": "يرجى اختيار دور"
+      },
+      "roleDescriptions": {
+        "admin": "يستطيع الوصول الكامل للموظفين والفروع والإعدادات والبيانات",
+        "dentist": "يستطيع إدارة مواعيده وخطط العلاج والمرضى المرتبطين به.",
+        "receptionist": "يستطيع إدارة المواعيد والمرضى والفواتير دون صلاحيات إدارية."
       }
     }
   },
@@ -1039,6 +1077,8 @@
       "validation": {
         "treatmentNameRequired": "اسم الخطة مطلوب",
         "visitNameRequired": "اسم الزيارة مطلوب",
+        "visitDateRequired": "التاريخ والوقت مطلوب",
+        "visitTeethRequired": "يجب اختيار سن واحد على الأقل",
         "dentistRequired": "قم بتعيين طبيب أسنان قبل إنشاء خطة علاج",
         "branchRequired": "الفرع مطلوب",
         "visitsRequired": "يجب إضافة زيارة واحدة على الأقل"
@@ -1198,7 +1238,8 @@
       "teethDiagram": "مخطط الأسنان",
       "teethMarked": "تم تحديد {{count}} أسنان",
       "noTeethMarked": "لم يتم تحديد أي أسنان",
-      "toothSelected": "السن #{{number}}"
+      "toothSelected": "السن #{{number}}",
+      "teethSelected": "الأسنان: {{numbers}}"
     },
     "teethSchema": {
       "tooth": "السن",
@@ -1208,6 +1249,8 @@
       "save": "حفظ",
       "done": "تم",
       "tapToEdit": "انقر على سن لتحديد حالته",
+      "selectedTeeth": "الأسنان المحددة",
+      "teethSelected": "{{numbers}}",
       "status": {
         "healthy": "سليم",
         "warning": "يحتاج عمل",
@@ -1271,7 +1314,8 @@
         "status": "الحالة",
         "estimatedCost": "التكلفة المقدرة",
         "balance": "الرصيد",
-        "createdAt": "تاريخ الإنشاء"
+        "createdAt": "تاريخ الإنشاء",
+        "invoice": "الفاتورة"
       },
       "status": {
         "pending": "قيد الانتظار",
@@ -1290,6 +1334,13 @@
         "documentsSingular": "مستند",
         "emptyMessage": "لا توجد خطط علاج.",
         "emptyDescription": "أنشئ خطة علاج للبدء."
+      },
+      "invoice": {
+        "viewInvoice": "عرض الفاتورة",
+        "createInvoice": "إنشاء فاتورة",
+        "creatingInvoice": "جارٍ الإنشاء...",
+        "createSuccess": "تم إنشاء الفاتورة بنجاح",
+        "createError": "فشل في إنشاء الفاتورة"
       }
     }
   },
@@ -1428,6 +1479,8 @@
       "roles": {
         "owner": "المالك",
         "admin": "مدير",
+        "dentist": "طبيب",
+        "receptionist": "موظف استقبال",
         "member": "عضو"
       },
       "avatar": {
@@ -1456,19 +1509,17 @@
       "title": "حذف الحساب",
       "warningTitle": "لا يمكن التراجع عن هذا الإجراء",
       "warningDescription": "سيؤدي حذف حسابك إلى إزالة جميع بياناتك نهائياً، بما في ذلك ملفك الشخصي والإعدادات وأي معلومات مرتبطة. هذا الإجراء لا رجعة فيه.",
-      "ownerWarningDescription": "أنت مالك عيادة واحدة أو أكثر. يمكنك إما نقل الملكية إلى مستخدم آخر أو حذف جميع عياداتك مع حسابك.",
+      "ownerWarningDescription": "أنت مالك عيادة واحدة أو أكثر. يمكنك إما نقل الملكية إلى أحد أعضاء الفريق أو حذف جميع عياداتك مع حسابك.",
       "confirmEmailPrompt": "للتأكيد، أدخل بريدك الإلكتروني:",
-      "confirmationPrompt": "للتأكيد، اكتب \"delete\" أدناه:",
-      "confirmationPlaceholder": "اكتب delete للتأكيد",
       "cancelButton": "إلغاء",
       "confirmButton": "حذف الحساب",
       "success": "تم حذف حسابك بنجاح",
-      "newOwnerEmailLabel": "نقل الملكية إلى (اختياري)",
-      "newOwnerEmailPlaceholder": "أدخل البريد الإلكتروني للمالك الجديد",
-      "newOwnerEmailHint": "اتركه فارغاً لحذف جميع عياداتك، أو أدخل بريداً إلكترونياً لنقل الملكية قبل الحذف",
-      "ownershipTransferInitiated": "تم بدء نقل الملكية. سيتم حذف حسابك عندما يقبل المالك الجديد.",
+      "selectNewOwner": "نقل الملكية إلى (اختياري)",
+      "selectNewOwnerPlaceholder": "اختر أحد أعضاء الفريق...",
+      "selectNewOwnerHint": "اختر شخصاً لتولي ملكية عياداتك، أو اتركه فارغاً لحذف كل شيء",
+      "noEligibleOwners": "لا يوجد أعضاء فريق مؤهلين في عياداتك",
+      "ownerTransferred": "تم نقل الملكية وحذف الحساب بنجاح",
       "clinicsDeleted": "تم حذف حسابك وجميع العيادات المملوكة",
-      "cancelSuccess": "تم إلغاء حذف الحساب بنجاح",
       "clinicWarning": {
         "title": "حذف العيادات",
         "alertTitle": "سيتم حذف جميع عياداتك",
@@ -1476,11 +1527,6 @@
         "clinicsToDelete": "العيادات التي سيتم حذفها:",
         "backButton": "رجوع",
         "confirmButton": "حذف الكل"
-      },
-      "pending": {
-        "status": "قيد الانتظار",
-        "transferTo": "في انتظار نقل الملكية إلى {{email}}",
-        "cancelAction": "إلغاء"
       }
     },
     "appearance": {
@@ -1584,7 +1630,8 @@
           "plan": "الخطة",
           "users": "المستخدمون",
           "status": "الحالة",
-          "renewalDate": "تاريخ التجديد"
+          "renewalDate": "تاريخ التجديد",
+          "actions": "الإجراءات"
         },
         "actions": {
           "viewInvoice": "عرض الفاتورة",
@@ -1800,7 +1847,15 @@
     "title": "الحجوزات",
     "today": "اليوم",
     "noAppointments": "لا توجد مواعيد لهذا اليوم",
-    "doctorNoAppointmentsToday": "لا توجد مواعيد لهذا الطبيب اليوم"
+    "doctorNoAppointmentsToday": "لا توجد مواعيد لهذا الطبيب اليوم",
+    "transferDialog": {
+      "title": "نقل الموعد",
+      "description": "نقل موعد {{patientName}} إلى طبيب آخر",
+      "from": "من",
+      "to": "إلى",
+      "cancelButton": "إلغاء",
+      "confirmButton": "نقل"
+    }
   },
   "sales": {
     "stats": {
@@ -1842,6 +1897,7 @@
         "export": "تصدير"
       },
       "actions": {
+        "cancel": "إلغاء",
         "download": "تحميل",
         "togglePayments": "إظهار/إخفاء المدفوعات",
         "delete": "حذف"
@@ -1891,11 +1947,13 @@
       "newBadge": "جديد"
     },
     "deleteInvoiceDialog": {
-      "title": "حذف الفاتورة",
-      "description": "هل أنت متأكد أنك تريد حذف الفاتورة {{invoiceNumber}}؟ لا يمكن التراجع عن هذا الإجراء.",
-      "cancelButton": "إلغاء",
-      "confirmButton": "حذف",
-      "success": "تم حذف الفاتورة بنجاح."
+      "title": "إلغاء الفاتورة",
+      "description": "هل أنت متأكد أنك تريد إلغاء الفاتورة {{invoiceNumber}}؟ لا يمكن التراجع عن هذا الإجراء.",
+      "descriptionWithRefund": "هل أنت متأكد أنك تريد إلغاء الفاتورة {{invoiceNumber}}؟ سيتم استرداد المبلغ المدفوع {{amount}}.",
+      "refundWarning": "تحتوي هذه الفاتورة على مدفوعات بقيمة {{amount}} سيتم وضع علامة عليها كمسترد.",
+      "cancelButton": "الاحتفاظ بالفاتورة",
+      "confirmButton": "إلغاء الفاتورة",
+      "success": "تم إلغاء الفاتورة بنجاح."
     },
     "paymentDialog": {
       "billId": "رقم الفاتورة",

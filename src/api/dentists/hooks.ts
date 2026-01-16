@@ -16,6 +16,8 @@ import {
   getDentistScheduleFn,
   getDentistsFn,
   getDentistsSummaryFn,
+  getEligibleMembersFn,
+  promoteMemberFn,
   updateDentistFn
 } from './requests';
 import type {
@@ -25,6 +27,8 @@ import type {
   GetDentistScheduleQueryParams,
   GetDentistsQueryParams,
   GetDentistsSummaryQueryParams,
+  PromoteMemberRequest,
+  PromoteMemberResponse,
   UpdateDentistRequest,
   UpdateDentistResponse
 } from './types';
@@ -194,6 +198,37 @@ export const dentists = {
       },
       onSuccess: (data, dentistId, context) => {
         options?.onSuccess?.(data, dentistId, context);
+      }
+    });
+  },
+
+  useGetEligibleMembers: (
+    options?: DentistsQueryOptions<Awaited<ReturnType<typeof getEligibleMembersFn>>>
+  ) => {
+    return useQuery({
+      queryKey: dentistsKeys.eligibleMembers(),
+      queryFn: () => getEligibleMembersFn(),
+      ...options
+    });
+  },
+
+  usePromoteMember: (
+    options?: MutationCallbacks<PromoteMemberResponse, PromoteMemberRequest, void>
+  ) => {
+    const queryClient = useQueryClient();
+    return useMutation({
+      mutationKey: dentistsKeys.promote,
+      mutationFn: promoteMemberFn,
+      onSettled: (data, error, variables, context) => {
+        onSettledDentist(queryClient);
+        queryClient.invalidateQueries({ queryKey: dentistsKeys.eligibleMembers() });
+        options?.onSettled?.(data, error, variables, context);
+      },
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
+      },
+      onError: (error, variables, context) => {
+        options?.onError?.(error, variables, context);
       }
     });
   }

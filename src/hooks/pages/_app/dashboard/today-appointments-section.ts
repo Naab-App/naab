@@ -6,6 +6,8 @@ import { parseISO } from 'date-fns';
 import type { CalendarEvent, EventColor } from '@/@types/common/big-calendar';
 import { appointmentsByDateQueryOptions } from '@/api/appointments';
 import type { AppointmentListResponse } from '@/api/appointments';
+import { dentistsListQueryOptions } from '@/api/dentists';
+import { authClient } from '@/lib/auth-client';
 import {
   useAppointmentDetailsDialogStore,
   type AppointmentStatus
@@ -101,9 +103,25 @@ export type TodayAppointmentsSectionHook = ReturnType<typeof useTodayAppointment
 
 export function useTodayAppointmentsSection() {
   const appointmentDetailsStore = useAppointmentDetailsDialogStore();
-
+  const sessionQuery = authClient.useSession();
+  const currentUserId = sessionQuery.data?.user?.id;
+  const dentistsQuery = useQuery({
+    ...dentistsListQueryOptions(),
+    staleTime: Infinity
+  });
+  const myDentistId = useMemo(() => {
+    if (!currentUserId || !dentistsQuery.data?.data) return undefined;
+    const myDentist = dentistsQuery.data.data.find(
+      (dentist) => dentist.userId === currentUserId
+    );
+    return myDentist?.id;
+  }, [currentUserId, dentistsQuery.data?.data]);
   const appointmentsQuery = useQuery({
-    ...appointmentsByDateQueryOptions(new Date(), { excludeFinished: true }),
+    ...appointmentsByDateQueryOptions(new Date(), {
+      excludeFinished: true,
+      dentistId: myDentistId
+    }),
+    enabled: !!myDentistId,
     placeholderData: (previousData) => previousData
   });
 
@@ -141,11 +159,12 @@ export function useTodayAppointmentsSection() {
     [appointmentDetailsStore, appointmentsQuery.data]
   );
 
+  const isLoading = dentistsQuery.isLoading || (!!myDentistId && appointmentsQuery.isLoading);
   return {
     appointments,
-    isLoading: appointmentsQuery.isLoading,
+    isLoading,
     isFetching: appointmentsQuery.isFetching,
-    isEmpty: appointments.length === 0 && !appointmentsQuery.isLoading,
+    isEmpty: appointments.length === 0 && !isLoading,
     handleAppointmentClick
   };
 }

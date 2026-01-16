@@ -48,7 +48,7 @@ export function AddBranchDialog(props: AddBranchDialogProps) {
       <Form
         form={props.addBranchDialog.form}
         onSubmit={props.addBranchDialog.onSubmit}
-        className="space-y-0"
+        className="flex flex-col gap-y-6"
       >
         <div className="grid gap-4 px-6 text-center">
           <FormField

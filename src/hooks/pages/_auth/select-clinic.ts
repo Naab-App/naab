@@ -20,7 +20,7 @@ export function useSelectClinic() {
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [isNavigating, setIsNavigating] = useState(false);
 
-  const getClinics = clinics.useGetClinics();
+  const getClinics = clinics.useGetClinicsWithOwner();
   const getActiveClinic = clinics.useGetActiveClinic();
   const switchClinic = clinics.useSwitchClinic();
   const userInvitations = clinics.useListUserInvitations();
@@ -132,7 +132,7 @@ export function useSelectClinic() {
     getClinics.data?.map((clinic) => ({
       id: clinic.id,
       name: clinic.name,
-      slug: clinic.slug
+      ownerName: clinic.ownerName
     })) ?? [];
 
   const pendingInvitations =

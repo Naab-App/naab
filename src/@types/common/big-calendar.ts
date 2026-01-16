@@ -115,6 +115,12 @@ export interface BigCalendarProps {
     newStartDate: Date,
     newEndDate: Date
   ) => void;
+  onEventDoctorChange?: (
+    event: CalendarEvent,
+    newDoctorId: string,
+    newStartDate: Date,
+    newEndDate: Date
+  ) => void;
   onEventResize?: (event: CalendarEvent, newEndDate: Date) => void;
   onEventsDelete?: (events: CalendarEvent[]) => void;
   onDatePress?: (date: Date) => void;

@@ -38,7 +38,7 @@ export function CalendarTimeline(props: CalendarTimelineProps) {
 
   return (
     <div
-      className="pointer-events-none absolute inset-x-0 z-50"
+      className="pointer-events-none absolute inset-x-0 z-[5]"
       style={{ top: `${getCurrentTimePosition()}%` }}
     >
       <div className="absolute start-0 top-0 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--error)] rtl:translate-x-1/2" />

@@ -40,33 +40,46 @@ const STATUS_ACTIVE_CLASSES: Record<StatusTone, string> = {
   error: 'bg-error text-error-foreground'
 };
 const STATUS_INACTIVE_CLASSES: Record<StatusTone, string> = {
-  warning: 'bg-background-base text-text-secondary hover:text-warning hover:bg-warning/10',
-  error: 'bg-background-base text-text-secondary hover:text-error hover:bg-error/10'
+  warning:
+    'bg-background-base text-text-secondary hover:text-warning hover:bg-warning/10',
+  error:
+    'bg-background-base text-text-secondary hover:text-error hover:bg-error/10'
 };
 
 export function StepTeethDiagram(props: StepTeethDiagramProps) {
   const { t } = useTranslation();
-  const selectedToothNumber = props.teethDialog.selectedTooth;
-  const hasSelection = selectedToothNumber !== null;
+  const focusedToothNumber = props.teethDialog.focusedTooth;
+  const focusedToothData =
+    focusedToothNumber !== null
+      ? props.teethDialog.activeTeethData[focusedToothNumber]
+      : undefined;
+  const hasFocus = focusedToothNumber !== null;
 
   const handleToothSelect = (toothNumber: number) => {
-    props.teethDialog.selectTooth(toothNumber);
+    const isAlreadySelected =
+      props.teethDialog.activeTeethData[toothNumber] !== undefined;
+    if (isAlreadySelected) {
+      props.teethDialog.focusTooth(toothNumber);
+    } else {
+      props.teethDialog.toggleTooth(toothNumber);
+    }
   };
 
   const handleStatusClick = (status: ToothStatus) => {
-    if (props.teethDialog.localStatus === status) {
-      props.teethDialog.setLocalStatus('healthy');
+    if (focusedToothNumber === null) return;
+    if (focusedToothData?.status === status) {
+      props.teethDialog.setToothStatus(focusedToothNumber, 'healthy');
     } else {
-      props.teethDialog.setLocalStatus(status);
+      props.teethDialog.setToothStatus(focusedToothNumber, status);
     }
   };
 
   return (
     <div className="flex flex-col gap-4 h-[470px] px-6 py-4">
-      <div className="flex items-center justify-center h-70 rounded-xl border border-border-default bg-background-base px-3 py-2">
+      <div className="flex items-center justify-center flex-1 rounded-xl border border-border-default bg-background-base px-3 py-2">
         <TeethSchema
-          teethData={props.teethDialog.previewTeethData}
-          selectedTooth={props.teethDialog.selectedTooth}
+          teethData={props.teethDialog.activeTeethData}
+          selectedTooth={focusedToothNumber}
           onToothSelect={handleToothSelect}
           orientation="horizontal"
         />
@@ -74,17 +87,17 @@ export function StepTeethDiagram(props: StepTeethDiagramProps) {
       <div
         className={cn(
           'flex items-center gap-3 rounded-lg border border-border-default bg-background-surface p-3 transition-opacity',
-          !hasSelection && 'opacity-50 pointer-events-none'
+          !hasFocus && 'opacity-50 pointer-events-none'
         )}
       >
         <div className="flex items-center justify-center min-w-14 h-9 rounded-md border border-border-default bg-background-base px-3">
           <span className="text-sm font-semibold text-text-primary tabular-nums">
-            {hasSelection ? `#${selectedToothNumber}` : '#--'}
+            {hasFocus ? `#${focusedToothNumber}` : '#--'}
           </span>
         </div>
         <div className="flex rounded-md border border-border-default overflow-hidden">
           {STATUS_OPTIONS.map((option, index) => {
-            const isActive = props.teethDialog.localStatus === option.value;
+            const isActive = focusedToothData?.status === option.value;
             return (
               <button
                 key={option.value}
@@ -104,12 +117,19 @@ export function StepTeethDiagram(props: StepTeethDiagramProps) {
           })}
         </div>
         <Input
-          value={props.teethDialog.localComment}
-          onChange={(e) => props.teethDialog.setLocalComment(e.target.value)}
+          value={focusedToothData?.comment ?? ''}
+          onChange={(e) => {
+            if (focusedToothNumber === null) return;
+            props.teethDialog.setToothComment(focusedToothNumber, e.target.value);
+          }}
           placeholder={t('patientDetail.teethSchema.commentPlaceholder')}
           maxLength={200}
           className="flex-1 h-9 text-sm bg-background-base"
-          disabled={!hasSelection}
+          disabled={
+            !hasFocus ||
+            !focusedToothData?.status ||
+            focusedToothData.status === 'healthy'
+          }
         />
       </div>
     </div>

@@ -8,7 +8,6 @@ import {
   ImageIcon,
   NoteIcon,
   PencilSimpleIcon,
-  ReceiptIcon,
   UserIcon
 } from '@phosphor-icons/react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -18,6 +17,7 @@ import {
   StepsDialogStep,
   useStepsDialog
 } from '@/components/common/steps-dialog';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   Popover,
@@ -25,6 +25,7 @@ import {
   PopoverTrigger
 } from '@/components/ui/popover';
 import { Textarea } from '@/components/ui/textarea';
+import { UserAvatar } from '@/components/ui/avatar';
 import { useAppointmentDetailsDialog } from '@/hooks/common/appointment-details-dialog';
 import type { AppointmentDetails } from '@/stores/appointment-details-dialog';
 import { cn } from '@/utils/common';
@@ -43,9 +44,11 @@ function NotesPopover(props: NotesPopoverProps) {
   const updateAppointment = appointments.useUpdateAppointment();
 
   useEffect(() => {
-    if (open) {
+    if (!open) return;
+    const timeoutId = setTimeout(() => {
       setNotes(props.initialNotes);
-    }
+    }, 0);
+    return () => clearTimeout(timeoutId);
   }, [open, props.initialNotes]);
 
   const handleSave = () => {
@@ -76,24 +79,23 @@ function NotesPopover(props: NotesPopoverProps) {
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-72 p-4" align="end">
-        <div className="flex flex-col gap-2">
-          <div className="space-y-2">
-            <p className="text-sm font-medium text-text-primary">
-              {t('appointmentDetails.editNotes' as never)}
-            </p>
-            <Textarea
-              value={notes}
-              onChange={(event) => setNotes(event.target.value)}
-              className="min-h-[100px] resize-none"
-              placeholder={t(
-                'patientDetail.editNotesDialog.notesPlaceholder' as never
-              )}
-              autoFocus
-            />
-          </div>
+        <div className="flex flex-col gap-3">
+          <p className="text-sm font-medium text-text-primary">
+            {t('appointmentDetails.edit' as never)}
+          </p>
+          <Textarea
+            value={notes}
+            onChange={(event) => setNotes(event.target.value)}
+            className="min-h-[100px] resize-none"
+            placeholder={t(
+              'patientDetail.editNotesDialog.notesPlaceholder' as never
+            )}
+            autoFocus
+          />
           <Button
             onClick={handleSave}
             disabled={updateAppointment.isPending}
+            loading={updateAppointment.isPending}
             className="w-full"
             variant="primary"
           >
@@ -114,21 +116,19 @@ function AttachmentsNavButton(props: AttachmentsNavButtonProps) {
   const { goNext } = useStepsDialog();
 
   return (
-    <div className="border-b border-border-subtle">
-      <button
-        type="button"
-        className="w-full px-4 py-3 h-14 flex items-center justify-between cursor-pointer hover:bg-background-surface/50 transition-colors"
-        onClick={props.onOpen ?? goNext}
-      >
-        <div className="flex items-center gap-2">
-          <ImageIcon className="size-4 text-text-secondary" weight="duotone" />
-          <span className="text-sm font-medium text-text-primary">
-            {t('appointmentDetails.attachments' as never)}
-          </span>
-        </div>
-        <CaretRightIcon className="size-4 text-text-secondary rtl:rotate-180" />
-      </button>
-    </div>
+    <button
+      type="button"
+      className="w-full px-6 py-4 flex items-center justify-between cursor-pointer hover:bg-background-surface/50 transition-colors"
+      onClick={props.onOpen ?? goNext}
+    >
+      <div className="flex items-center gap-3">
+        <ImageIcon className="size-5 text-text-secondary" weight="duotone" />
+        <span className="text-sm text-text-primary">
+          {t('appointmentDetails.attachments' as never)}
+        </span>
+      </div>
+      <CaretRightIcon className="size-4 text-text-tertiary rtl:rotate-180" />
+    </button>
   );
 }
 
@@ -146,7 +146,16 @@ interface AppointmentDetailsStepProps {
 export function AppointmentDetailsStep(props: AppointmentDetailsStepProps) {
   const { t } = useTranslation();
   const appointmentDetails = useAppointmentDetailsDialog();
-  const hasInvoice = !!props.appointment.invoiceId;
+  const statusLabel =
+    appointmentDetails.statusLabels[props.appointment.status] ||
+    props.appointment.status;
+  const statusVariant =
+    {
+      registered: 'outline' as const,
+      confirmed: 'success' as const,
+      cancelled: 'destructive' as const,
+      completed: 'secondary' as const
+    }[props.appointment.status] || ('outline' as const);
 
   return (
     <StepsDialogStep
@@ -158,41 +167,23 @@ export function AppointmentDetailsStep(props: AppointmentDetailsStepProps) {
       onBack={props.onBack}
     >
       <div className="flex flex-col">
-        <div className="px-6 py-4 border-b border-border-subtle">
+        <div className="px-6 py-5 border-b border-border-subtle">
           <div className="flex items-center gap-4">
-            <div className="size-14 rounded-full bg-primary/20 flex items-center justify-center text-primary font-semibold text-lg">
-              {appointmentDetails.getPatientInitials(
-                props.appointment.patientName
-              )}
-            </div>
-            <div className="flex-1">
-              <p className="text-xs text-text-secondary mb-0.5">
-                {t('appointmentDetails.patientName' as never)}
-              </p>
-              <p className="text-lg font-semibold text-text-primary">
+            <UserAvatar name={props.appointment.patientName} size="xl" />
+            <div className="flex-1 min-w-0">
+              <p className="text-lg font-semibold text-text-primary truncate">
                 {props.appointment.patientName}
               </p>
+              <div className="flex items-center gap-2 mt-1">
+                <Badge variant={statusVariant} className="text-[10px]">
+                  {statusLabel}
+                </Badge>
+              </div>
             </div>
           </div>
         </div>
-        <div className="px-6 py-3 border-b border-border-subtle bg-background-surface/30">
-          <div className="flex items-center gap-2">
-            <NoteIcon className="size-4 text-text-secondary" />
-            <p className="flex-1 text-sm text-text-secondary italic">
-              &ldquo;
-              {props.appointment.notes ||
-                t('appointmentDetails.noNotes' as never)}
-              &rdquo;
-            </p>
-            <NotesPopover
-              initialNotes={props.appointment.notes || ''}
-              appointmentId={String(props.appointment.id)}
-              onNotesUpdated={props.onNotesUpdated}
-            />
-          </div>
-        </div>
         <div className="px-6 py-4 border-b border-border-subtle">
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-6">
             <div className="flex items-center gap-3">
               <div className="size-10 rounded-full bg-background-surface flex items-center justify-center">
                 <UserIcon
@@ -200,11 +191,11 @@ export function AppointmentDetailsStep(props: AppointmentDetailsStepProps) {
                   weight="duotone"
                 />
               </div>
-              <div>
-                <p className="text-[10px] text-text-tertiary uppercase tracking-wide">
+              <div className="min-w-0">
+                <p className="text-xs text-text-tertiary">
                   {t('appointmentDetails.dentist' as never)}
                 </p>
-                <p className="text-sm font-medium text-text-primary">
+                <p className="text-sm font-medium text-text-primary truncate">
                   {props.appointment.user.name}
                 </p>
               </div>
@@ -216,8 +207,8 @@ export function AppointmentDetailsStep(props: AppointmentDetailsStepProps) {
                   weight="duotone"
                 />
               </div>
-              <div>
-                <p className="text-[10px] text-text-tertiary uppercase tracking-wide">
+              <div className="min-w-0">
+                <p className="text-xs text-text-tertiary">
                   {t('appointmentDetails.dateAndTime' as never)}
                 </p>
                 <p className="text-sm font-medium text-text-primary">
@@ -230,45 +221,40 @@ export function AppointmentDetailsStep(props: AppointmentDetailsStepProps) {
             </div>
           </div>
         </div>
-        {/* <div className="px-6 py-3 border-b border-border-subtle flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <ReceiptIcon className="size-4 text-text-secondary" />
-            <span className="text-sm text-text-primary">
-              {t('appointmentDetails.invoice' as never)}
-            </span>
-            {hasInvoice && props.appointment.invoiceStatus && (
-              <span
+        <div className="px-6 py-4 border-b border-border-subtle">
+          <div className="flex items-start gap-3">
+            <NoteIcon
+              className="size-5 text-text-secondary shrink-0 mt-0.5"
+              weight="duotone"
+            />
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center justify-between gap-2 mb-1">
+                <span className="text-xs text-text-tertiary">
+                  {t('common.notes' as never)}
+                </span>
+                <NotesPopover
+                  initialNotes={props.appointment.notes || ''}
+                  appointmentId={String(props.appointment.id)}
+                  onNotesUpdated={props.onNotesUpdated}
+                />
+              </div>
+              <p
                 className={cn(
-                  'text-[10px] font-semibold px-2 py-0.5 rounded uppercase',
-                  appointmentDetails.invoiceStatusColors[
-                    props.appointment.invoiceStatus
-                  ]
+                  'text-sm',
+                  props.appointment.notes
+                    ? 'text-text-primary'
+                    : 'text-text-tertiary italic'
                 )}
               >
-                {
-                  appointmentDetails.invoiceStatusLabels[
-                    props.appointment.invoiceStatus
-                  ]
-                }
-              </span>
-            )}
+                {props.appointment.notes ||
+                  t('appointmentDetails.noNotes' as never)}
+              </p>
+            </div>
           </div>
-          <Button
-            variant="outline"
-            size="sm"
-            className="text-xs gap-1.5"
-            onClick={props.onOpenInvoice}
-            disabled={!hasInvoice}
-          >
-            <ReceiptIcon className="size-4" />
-            {hasInvoice
-              ? t('appointmentDetails.openInvoice' as never)
-              : t('appointmentDetails.noInvoice' as never)}
-          </Button>
-        </div> */}
-        {props.showAttachmentsNav ? (
+        </div>
+        {props.showAttachmentsNav && (
           <AttachmentsNavButton onOpen={props.onOpenAttachments} />
-        ) : null}
+        )}
       </div>
     </StepsDialogStep>
   );

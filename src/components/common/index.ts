@@ -17,3 +17,4 @@ export * from './limited-button';
 export * from './gender-select';
 export * from './card-select';
 export * from './copyable-text';
+export * from './transfer-appointment-dialog';

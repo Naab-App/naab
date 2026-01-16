@@ -28,7 +28,7 @@ export function KpiCard(props: KpiCardProps) {
   };
 
   return (
-    <Card className="group min-w-70 flex-1 text-text-primary gap-y-4 border transition-transform duration-300 hover:scale-[1.03] active:scale-[1.025] cursor-default">
+    <Card className="group min-w-70 flex-1 text-text-primary gap-y-4 border transition-transform duration-300 cursor-default">
       <KpiCardHeader props={headerProps} />
       <KpiCardContent props={contentProps} />
     </Card>

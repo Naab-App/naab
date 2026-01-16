@@ -1,7 +1,7 @@
 import { queryOptions } from '@tanstack/react-query';
 
 import { accountDeletionKeys } from './keys';
-import { getOwnedClinicsFn, getPendingDeletionStatusFn } from './requests';
+import { getEligibleOwnersFn, getOwnedClinicsFn } from './requests';
 
 export function ownedClinicsQueryOptions() {
   return queryOptions({
@@ -10,9 +10,9 @@ export function ownedClinicsQueryOptions() {
   });
 }
 
-export function pendingDeletionStatusQueryOptions() {
+export function eligibleOwnersQueryOptions() {
   return queryOptions({
-    queryKey: accountDeletionKeys.status,
-    queryFn: getPendingDeletionStatusFn
+    queryKey: accountDeletionKeys.eligibleOwners,
+    queryFn: getEligibleOwnersFn
   });
 }

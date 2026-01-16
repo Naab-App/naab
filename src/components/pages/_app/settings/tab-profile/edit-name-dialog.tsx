@@ -66,7 +66,7 @@ export function EditNameDialog(props: EditNameDialogComponentProps) {
       <Form
         form={editNameDialog.form}
         onSubmit={editNameDialog.onSubmit}
-        className="space-y-0"
+        className="flex flex-col gap-y-6"
       >
         <div className="grid gap-5 px-6">
           <FormField

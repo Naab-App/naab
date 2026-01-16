@@ -244,27 +244,24 @@ export function useSalesTable(options?: UseSalesTableOptions) {
         const expanded = isRowExpanded(invoice.id);
         return (
           <div className="flex items-center justify-end gap-1">
-            {options?.onCancelInvoice &&
-              invoice.status !== 'cancelled' &&
-              invoice.status !== 'paid' &&
-              invoice.status !== 'partial' && (
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    options.onCancelInvoice?.(invoice);
-                  }}
-                  className="p-2 rounded-lg hover:bg-destructive/10 transition-colors text-text-secondary hover:text-destructive"
-                  title={t('sales.table.actions.cancel' as never)}
-                >
-                  <ProhibitIcon className="size-5" weight="bold" />
-                </button>
-              )}
+            {options?.onCancelInvoice && invoice.status !== 'cancelled' && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  options.onCancelInvoice?.(invoice);
+                }}
+                className="p-2 rounded-lg hover:bg-destructive/10 transition-colors text-text-secondary hover:text-destructive cursor-pointer"
+                title={t('sales.table.actions.cancel' as never)}
+              >
+                <ProhibitIcon className="size-5" weight="bold" />
+              </button>
+            )}
             <button
               onClick={(e) => {
                 e.stopPropagation();
                 handleDownload(invoice);
               }}
-              className="p-2 rounded-lg hover:bg-secondary/50 transition-colors text-text-secondary hover:text-secondary-foreground"
+              className="p-2 rounded-lg hover:bg-secondary/50 transition-colors text-text-secondary hover:text-secondary-foreground cursor-pointer"
               title={t('sales.table.actions.download' as never)}
             >
               <DownloadSimpleIcon className="size-5" weight="bold" />

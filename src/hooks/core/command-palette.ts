@@ -312,11 +312,22 @@ export function useCommandPalette() {
     DEBOUNCE_DELAY
   );
 
+  const rootSearchValue =
+    currentLevel.type === 'root' ? stripQuery(currentLevel.query) : '';
+  const debouncedRootSearch = useDebounce(rootSearchValue, DEBOUNCE_DELAY);
+  const shouldGlobalSearch = debouncedRootSearch.length >= 2;
+  const canShowGlobalSearch = rootSearchValue.length >= 2 && shouldGlobalSearch;
+
+  const patientsSearchQuery =
+    currentLevel.type === 'patients'
+      ? (debouncedPatientsSearch.length ? debouncedPatientsSearch : undefined)
+      : (shouldGlobalSearch ? debouncedRootSearch : undefined);
+
   const patientsSummaryQuery = useInfiniteQuery({
     queryKey: [
       ...patientsKeys.summaries(),
       {
-        search: debouncedPatientsSearch.length ? debouncedPatientsSearch : undefined,
+        search: patientsSearchQuery,
         limit: SUMMARY_LIST_LIMIT
       }
     ],
@@ -326,7 +337,7 @@ export function useCommandPalette() {
       return getPatientsSummaryFn({
         page: pageParam,
         limit: SUMMARY_LIST_LIMIT,
-        search: debouncedPatientsSearch.length ? debouncedPatientsSearch : undefined
+        search: patientsSearchQuery
       });
     },
     getNextPageParam: (lastPage) => {
@@ -338,11 +349,16 @@ export function useCommandPalette() {
     staleTime: STALE_TIME
   });
 
+  const dentistsSearchQuery =
+    currentLevel.type === 'dentists'
+      ? (debouncedDentistsSearch.length ? debouncedDentistsSearch : undefined)
+      : (shouldGlobalSearch ? debouncedRootSearch : undefined);
+
   const dentistsSummaryQuery = useInfiniteQuery({
     queryKey: [
       ...dentistsKeys.summaries(),
       {
-        search: debouncedDentistsSearch.length ? debouncedDentistsSearch : undefined,
+        search: dentistsSearchQuery,
         limit: SUMMARY_LIST_LIMIT
       }
     ],
@@ -352,7 +368,7 @@ export function useCommandPalette() {
       return getDentistsSummaryFn({
         page: pageParam,
         limit: SUMMARY_LIST_LIMIT,
-        search: debouncedDentistsSearch.length ? debouncedDentistsSearch : undefined
+        search: dentistsSearchQuery
       });
     },
     getNextPageParam: (lastPage) => {
@@ -374,11 +390,21 @@ export function useCommandPalette() {
     dentistsSearchValue.length > 0 &&
     dentistsSearchValue !== debouncedDentistsSearch;
 
+  const isGlobalSearchWaitingForDebounce =
+    currentLevel.type === 'root' &&
+    rootSearchValue.length >= 2 &&
+    rootSearchValue !== debouncedRootSearch;
+
   const isFetching =
     (currentLevel.type === 'patients' &&
       (isPatientsWaitingForDebounce || patientsSummaryQuery.isFetching)) ||
     (currentLevel.type === 'dentists' &&
-      (isDentistsWaitingForDebounce || dentistsSummaryQuery.isFetching));
+      (isDentistsWaitingForDebounce || dentistsSummaryQuery.isFetching)) ||
+    (currentLevel.type === 'root' &&
+      rootSearchValue.length >= 2 &&
+      (isGlobalSearchWaitingForDebounce ||
+        patientsSummaryQuery.isFetching ||
+        dentistsSummaryQuery.isFetching));
 
   const patientsGroupItems = useMemo<CommandPaletteItem[]>(() => {
     if (currentLevel.type !== 'patients') {
@@ -497,6 +523,75 @@ export function useCommandPalette() {
     dentistsSummaryQuery.fetchNextPage,
     dentistsSummaryQuery.hasNextPage,
     dentistsSummaryQuery.isFetchingNextPage,
+    openDentistActionsLevel,
+    router
+  ]);
+
+  const globalPatientsItems = useMemo<CommandPaletteItem[]>(() => {
+    if (currentLevel.type !== 'root' || !canShowGlobalSearch) {
+      return [];
+    }
+    const patients = patientsSummaryQuery.data?.pages.flatMap((page) => page.data) ?? [];
+    return patients.map((patient) => {
+      const name = `${patient.firstName} ${patient.lastName}`.trim();
+      const patientName = name.length ? name : String(patient.customId ?? patient.id);
+      return {
+        id: `globalSearch.patient.${patient.id}`,
+        labelKey: patientName,
+        icon: UserIcon,
+        keywords: [patient.firstName, patient.lastName, patient.customId ?? ''],
+        onSelect: () => {
+          router.navigate({
+            to: '/patients/$patientId',
+            params: { patientId: patient.id }
+          });
+        },
+        onOpenSubLevel: () => {
+          openPatientTabsLevel({
+            patientId: patient.id,
+            patientName
+          });
+        }
+      };
+    });
+  }, [
+    currentLevel.type,
+    canShowGlobalSearch,
+    patientsSummaryQuery.data,
+    openPatientTabsLevel,
+    router
+  ]);
+
+  const globalDentistsItems = useMemo<CommandPaletteItem[]>(() => {
+    if (currentLevel.type !== 'root' || !canShowGlobalSearch) {
+      return [];
+    }
+    const dentists = dentistsSummaryQuery.data?.pages.flatMap((page) => page.data) ?? [];
+    return dentists.map((dentist) => {
+      const dentistName = dentist.user.name;
+      return {
+        id: `globalSearch.dentist.${dentist.id}`,
+        labelKey: dentistName,
+        icon: StethoscopeIcon,
+        keywords: [dentist.user.name, dentist.specialization ?? ''].filter(Boolean),
+        onSelect: () => {
+          router.navigate({
+            to: '/reservations',
+            search: (prev) => ({ ...prev, dentistId: dentist.id })
+          });
+        },
+        onOpenSubLevel: () => {
+          openDentistActionsLevel({
+            dentistId: dentist.id,
+            dentistName
+          });
+        }
+      };
+    });
+  }, [
+    currentLevel.type,
+    canShowGlobalSearch,
+    dentistsSummaryQuery.data,
     openDentistActionsLevel,
     router
   ]);
@@ -726,6 +821,24 @@ export function useCommandPalette() {
           }
         }
 
+        // Add global patient/dentist search results
+        if (canShowGlobalSearch) {
+          if (globalPatientsItems.length > 0) {
+            filteredGroups.push({
+              id: 'globalSearchPatients',
+              labelKey: 'commandPalette.groups.patients',
+              items: globalPatientsItems
+            });
+          }
+          if (globalDentistsItems.length > 0) {
+            filteredGroups.push({
+              id: 'globalSearchDentists',
+              labelKey: 'commandPalette.groups.dentists',
+              items: globalDentistsItems
+            });
+          }
+        }
+
         return filteredGroups;
       }
       case 'patients':
@@ -797,10 +910,13 @@ export function useCommandPalette() {
     }
   }, [
     augmentedRootGroups,
+    canShowGlobalSearch,
     currentLevel,
     deepSearchConfigs,
     dentistActionsGroupItems,
     dentistsGroupItems,
+    globalDentistsItems,
+    globalPatientsItems,
     patientTabsGroupItems,
     patientsGroupItems,
     salesGroupItems,

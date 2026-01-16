@@ -1,5 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { patientsKeys } from '@/api/patients/keys';
+import type { PatientListResponse } from '@/api/patients/types';
+import { treatmentPlansKeys } from '@/api/treatment-plans/keys';
+import type { TreatmentPlanListResponse } from '@/api/treatment-plans/types';
+
 import {
   type InvoiceOptimisticContext,
   onErrorInvoice,
@@ -72,6 +77,43 @@ function saveAllListQueries(
   );
 }
 
+function saveAllPatientListQueries(
+  queryClient: ReturnType<typeof useQueryClient>
+): Map<string, PatientListResponse> {
+  const allListQueries = queryClient.getQueriesData<PatientListResponse>({
+    queryKey: patientsKeys.lists()
+  });
+  return new Map(
+    allListQueries
+      .filter(([, data]) => data !== undefined)
+      .map(([key, data]) => [JSON.stringify(key), data as PatientListResponse])
+  );
+}
+
+function saveAllTreatmentPlanListQueries(
+  queryClient: ReturnType<typeof useQueryClient>
+): Map<string, TreatmentPlanListResponse> {
+  const allListQueries = queryClient.getQueriesData<TreatmentPlanListResponse>({
+    queryKey: treatmentPlansKeys.lists()
+  });
+  return new Map(
+    allListQueries
+      .filter(([, data]) => data !== undefined)
+      .map(([key, data]) => [
+        JSON.stringify(key),
+        data as TreatmentPlanListResponse
+      ])
+  );
+}
+
+type ExtendedInvoiceOptimisticContext = InvoiceOptimisticContext & {
+  previousPatientLists?: Map<string, PatientListResponse>;
+  previousTreatmentPlanLists?: Map<string, TreatmentPlanListResponse>;
+  patientId?: string;
+  treatmentPlanId?: string | null;
+  paymentAmount?: number;
+};
+
 export const invoices = {
   useGetInvoices: (
     params?: GetInvoicesQueryParams,
@@ -100,7 +142,7 @@ export const invoices = {
     options?: MutationCallbacks<
       CreateInvoiceResponse,
       CreateInvoiceVariables,
-      InvoiceOptimisticContext
+      ExtendedInvoiceOptimisticContext
     >
   ) => {
     const queryClient = useQueryClient();
@@ -108,7 +150,7 @@ export const invoices = {
       CreateInvoiceResponse,
       Error,
       CreateInvoiceVariables,
-      InvoiceOptimisticContext
+      ExtendedInvoiceOptimisticContext
     >({
       mutationKey: invoicesKeys.create,
       mutationFn: async (variables) => {
@@ -121,11 +163,18 @@ export const invoices = {
       },
       onMutate: async (variables) => {
         await queryClient.cancelQueries({ queryKey: invoicesKeys.lists() });
+        await queryClient.cancelQueries({
+          queryKey: treatmentPlansKeys.lists()
+        });
         const previousLists = saveAllListQueries(queryClient);
+        const previousTreatmentPlanLists =
+          saveAllTreatmentPlanListQueries(queryClient);
         const derivedDurationMinutes = variables.totalDurationMinutes ?? 0;
+        const optimisticInvoiceId = crypto.randomUUID();
+        const optimisticInvoiceNumber = `INV-${Date.now()}`;
         const optimisticInvoice: InvoiceListResponse['data'][number] = {
-          id: crypto.randomUUID(),
-          invoiceNumber: `INV-${Date.now()}`,
+          id: optimisticInvoiceId,
+          invoiceNumber: optimisticInvoiceNumber,
           patientId: variables.patientId,
           treatmentPlanId: variables.treatmentPlanId ?? null,
           organizationId: '',
@@ -155,10 +204,42 @@ export const invoices = {
             };
           }
         );
-        return { previousDetail: undefined, previousLists };
+        if (variables.treatmentPlanId) {
+          queryClient.setQueriesData<TreatmentPlanListResponse>(
+            { queryKey: treatmentPlansKeys.lists() },
+            (old) => {
+              if (!old) return old;
+              return {
+                ...old,
+                data: old.data.map((plan) => {
+                  if (plan.id !== variables.treatmentPlanId) return plan;
+                  return {
+                    ...plan,
+                    invoice: {
+                      id: optimisticInvoiceId,
+                      invoiceNumber: optimisticInvoiceNumber,
+                      status: 'pending' as const
+                    }
+                  };
+                })
+              };
+            }
+          );
+        }
+        return {
+          previousDetail: undefined,
+          previousLists,
+          previousTreatmentPlanLists,
+          treatmentPlanId: variables.treatmentPlanId
+        };
       },
       onError: (error, variables, context) => {
         onErrorInvoice(queryClient, undefined, context);
+        if (context?.previousTreatmentPlanLists) {
+          for (const [keyStr, data] of context.previousTreatmentPlanLists) {
+            queryClient.setQueryData(JSON.parse(keyStr), data);
+          }
+        }
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
@@ -305,7 +386,7 @@ export const invoices = {
     options?: MutationCallbacks<
       CancelInvoiceResponse,
       string,
-      InvoiceOptimisticContext
+      ExtendedInvoiceOptimisticContext
     >
   ) => {
     const queryClient = useQueryClient();
@@ -313,7 +394,7 @@ export const invoices = {
       CancelInvoiceResponse,
       Error,
       string,
-      InvoiceOptimisticContext
+      ExtendedInvoiceOptimisticContext
     >({
       mutationKey: invoicesKeys.cancel,
       mutationFn: cancelInvoiceFn,
@@ -322,16 +403,41 @@ export const invoices = {
           queryKey: invoicesKeys.detail(invoiceId)
         });
         await queryClient.cancelQueries({ queryKey: invoicesKeys.lists() });
+        await queryClient.cancelQueries({ queryKey: patientsKeys.lists() });
+        await queryClient.cancelQueries({
+          queryKey: treatmentPlansKeys.lists()
+        });
         const previousDetail = queryClient.getQueryData<InvoiceResponse>(
           invoicesKeys.detail(invoiceId)
         );
         const previousLists = saveAllListQueries(queryClient);
+        const previousPatientLists = saveAllPatientListQueries(queryClient);
+        const previousTreatmentPlanLists =
+          saveAllTreatmentPlanListQueries(queryClient);
+        let invoiceFromList: InvoiceListResponse['data'][number] | undefined;
+        for (const [, listData] of previousLists) {
+          const found = listData.data.find((item) => item.id === invoiceId);
+          if (found) {
+            invoiceFromList = found;
+            break;
+          }
+        }
+        const patientId = previousDetail?.patientId ?? invoiceFromList?.patientId;
+        const treatmentPlanId =
+          previousDetail?.treatmentPlanId ?? invoiceFromList?.treatmentPlanId;
+        const paidAmount =
+          previousDetail?.paidAmount ?? invoiceFromList?.paidAmount ?? 0;
+        const totalAmount =
+          previousDetail?.totalAmount ?? invoiceFromList?.totalAmount ?? 0;
         if (previousDetail) {
           queryClient.setQueryData<InvoiceResponse>(
             invoicesKeys.detail(invoiceId),
             {
               ...previousDetail,
               status: 'cancelled',
+              paidAmount: 0,
+              balance: previousDetail.totalAmount,
+              payments: [],
               updatedAt: new Date().toISOString()
             }
           );
@@ -347,6 +453,8 @@ export const invoices = {
                   ? {
                       ...item,
                       status: 'cancelled' as const,
+                      paidAmount: 0,
+                      balance: item.totalAmount,
                       updatedAt: new Date().toISOString()
                     }
                   : item
@@ -354,10 +462,81 @@ export const invoices = {
             };
           }
         );
-        return { previousDetail, previousLists };
+        if (patientId) {
+          queryClient.setQueriesData<PatientListResponse>(
+            { queryKey: patientsKeys.lists() },
+            (old) => {
+              if (!old) return old;
+              return {
+                ...old,
+                data: old.data.map((patient) => {
+                  if (patient.id !== patientId) return patient;
+                  const patientWithFinancials = patient as typeof patient & {
+                    totalPaid?: number;
+                    totalUnpaid?: number;
+                  };
+                  return {
+                    ...patient,
+                    totalPaid: Math.max(
+                      0,
+                      (patientWithFinancials.totalPaid ?? 0) - paidAmount
+                    ),
+                    totalUnpaid: Math.max(
+                      0,
+                      (patientWithFinancials.totalUnpaid ?? 0) - (totalAmount - paidAmount)
+                    )
+                  };
+                })
+              };
+            }
+          );
+        }
+        if (treatmentPlanId) {
+          queryClient.setQueriesData<TreatmentPlanListResponse>(
+            { queryKey: treatmentPlansKeys.lists() },
+            (old) => {
+              if (!old) return old;
+              return {
+                ...old,
+                data: old.data.map((plan) => {
+                  if (plan.id !== treatmentPlanId) return plan;
+                  return {
+                    ...plan,
+                    totalPaid: Math.max(0, (plan.totalPaid ?? 0) - paidAmount),
+                    invoice: {
+                      ...plan.invoice,
+                      id: plan.invoice?.id ?? '',
+                      invoiceNumber: plan.invoice?.invoiceNumber ?? '',
+                      status: 'cancelled' as const
+                    }
+                  };
+                })
+              };
+            }
+          );
+        }
+        return {
+          previousDetail,
+          previousLists,
+          previousPatientLists,
+          previousTreatmentPlanLists,
+          patientId,
+          treatmentPlanId,
+          paymentAmount: paidAmount
+        };
       },
       onError: (error, variables, context) => {
         onErrorInvoice(queryClient, variables, context);
+        if (context?.previousPatientLists) {
+          for (const [keyStr, data] of context.previousPatientLists) {
+            queryClient.setQueryData(JSON.parse(keyStr), data);
+          }
+        }
+        if (context?.previousTreatmentPlanLists) {
+          for (const [keyStr, data] of context.previousTreatmentPlanLists) {
+            queryClient.setQueryData(JSON.parse(keyStr), data);
+          }
+        }
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
@@ -374,7 +553,7 @@ export const invoices = {
     options?: MutationCallbacks<
       AddInvoicePaymentResponse,
       { invoiceId: string; body: AddInvoicePaymentRequest },
-      InvoiceOptimisticContext
+      ExtendedInvoiceOptimisticContext
     >
   ) => {
     const queryClient = useQueryClient();
@@ -382,7 +561,7 @@ export const invoices = {
       AddInvoicePaymentResponse,
       Error,
       { invoiceId: string; body: AddInvoicePaymentRequest },
-      InvoiceOptimisticContext
+      ExtendedInvoiceOptimisticContext
     >({
       mutationKey: invoicesKeys.addPayment,
       mutationFn: ({ invoiceId, body }) => addInvoicePaymentFn(invoiceId, body),
@@ -391,10 +570,19 @@ export const invoices = {
           queryKey: invoicesKeys.detail(invoiceId)
         });
         await queryClient.cancelQueries({ queryKey: invoicesKeys.lists() });
+        await queryClient.cancelQueries({ queryKey: patientsKeys.lists() });
+        await queryClient.cancelQueries({
+          queryKey: treatmentPlansKeys.lists()
+        });
         const previousDetail = queryClient.getQueryData<InvoiceResponse>(
           invoicesKeys.detail(invoiceId)
         );
         const previousLists = saveAllListQueries(queryClient);
+        const previousPatientLists = saveAllPatientListQueries(queryClient);
+        const previousTreatmentPlanLists =
+          saveAllTreatmentPlanListQueries(queryClient);
+        const patientId = previousDetail?.patientId;
+        const treatmentPlanId = previousDetail?.treatmentPlanId;
         const optimisticPayment = {
           id: crypto.randomUUID(),
           invoiceId,
@@ -456,10 +644,85 @@ export const invoices = {
             };
           }
         );
-        return { previousDetail, previousLists };
+        if (patientId) {
+          queryClient.setQueriesData<PatientListResponse>(
+            { queryKey: patientsKeys.lists() },
+            (old) => {
+              if (!old) return old;
+              return {
+                ...old,
+                data: old.data.map((patient) => {
+                  if (patient.id !== patientId) return patient;
+                  const patientWithFinancials = patient as typeof patient & {
+                    totalPaid?: number;
+                    totalUnpaid?: number;
+                  };
+                  return {
+                    ...patient,
+                    totalPaid: (patientWithFinancials.totalPaid ?? 0) + body.amount,
+                    totalUnpaid: Math.max(
+                      0,
+                      (patientWithFinancials.totalUnpaid ?? 0) - body.amount
+                    )
+                  };
+                })
+              };
+            }
+          );
+        }
+        if (treatmentPlanId && previousDetail) {
+          const newPaidAmount = previousDetail.paidAmount + body.amount;
+          const newStatus =
+            newPaidAmount >= previousDetail.totalAmount
+              ? 'paid'
+              : newPaidAmount > 0
+                ? 'partial'
+                : 'pending';
+          queryClient.setQueriesData<TreatmentPlanListResponse>(
+            { queryKey: treatmentPlansKeys.lists() },
+            (old) => {
+              if (!old) return old;
+              return {
+                ...old,
+                data: old.data.map((plan) => {
+                  if (plan.id !== treatmentPlanId) return plan;
+                  return {
+                    ...plan,
+                    totalPaid: (plan.totalPaid ?? 0) + body.amount,
+                    invoice: plan.invoice
+                      ? {
+                          ...plan.invoice,
+                          status: newStatus as 'pending' | 'partial' | 'paid'
+                        }
+                      : plan.invoice
+                  };
+                })
+              };
+            }
+          );
+        }
+        return {
+          previousDetail,
+          previousLists,
+          previousPatientLists,
+          previousTreatmentPlanLists,
+          patientId,
+          treatmentPlanId,
+          paymentAmount: body.amount
+        };
       },
       onError: (error, variables, context) => {
         onErrorInvoice(queryClient, variables.invoiceId, context);
+        if (context?.previousPatientLists) {
+          for (const [keyStr, data] of context.previousPatientLists) {
+            queryClient.setQueryData(JSON.parse(keyStr), data);
+          }
+        }
+        if (context?.previousTreatmentPlanLists) {
+          for (const [keyStr, data] of context.previousTreatmentPlanLists) {
+            queryClient.setQueryData(JSON.parse(keyStr), data);
+          }
+        }
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
@@ -476,7 +739,7 @@ export const invoices = {
     options?: MutationCallbacks<
       void,
       { invoiceId: string; paymentId: string },
-      InvoiceOptimisticContext
+      ExtendedInvoiceOptimisticContext
     >
   ) => {
     const queryClient = useQueryClient();
@@ -484,7 +747,7 @@ export const invoices = {
       void,
       Error,
       { invoiceId: string; paymentId: string },
-      InvoiceOptimisticContext
+      ExtendedInvoiceOptimisticContext
     >({
       mutationKey: invoicesKeys.deletePayment,
       mutationFn: async ({ invoiceId, paymentId }) => {
@@ -495,15 +758,26 @@ export const invoices = {
           queryKey: invoicesKeys.detail(invoiceId)
         });
         await queryClient.cancelQueries({ queryKey: invoicesKeys.lists() });
+        await queryClient.cancelQueries({ queryKey: patientsKeys.lists() });
+        await queryClient.cancelQueries({
+          queryKey: treatmentPlansKeys.lists()
+        });
         const previousDetail = queryClient.getQueryData<InvoiceResponse>(
           invoicesKeys.detail(invoiceId)
         );
         const previousLists = saveAllListQueries(queryClient);
+        const previousPatientLists = saveAllPatientListQueries(queryClient);
+        const previousTreatmentPlanLists =
+          saveAllTreatmentPlanListQueries(queryClient);
+        const patientId = previousDetail?.patientId;
+        const treatmentPlanId = previousDetail?.treatmentPlanId;
+        let paymentAmount = 0;
         if (previousDetail?.payments) {
           const paymentToDelete = previousDetail.payments.find(
             (p) => p.id === paymentId
           );
           if (paymentToDelete) {
+            paymentAmount = paymentToDelete.amount;
             const newPaidAmount =
               previousDetail.paidAmount - paymentToDelete.amount;
             const newBalance = previousDetail.totalAmount - newPaidAmount;
@@ -545,12 +819,81 @@ export const invoices = {
                 };
               }
             );
+            if (patientId) {
+              queryClient.setQueriesData<PatientListResponse>(
+                { queryKey: patientsKeys.lists() },
+                (old) => {
+                  if (!old) return old;
+                  return {
+                    ...old,
+                    data: old.data.map((patient) => {
+                      if (patient.id !== patientId) return patient;
+                      const patientWithFinancials = patient as typeof patient & {
+                        totalPaid?: number;
+                        totalUnpaid?: number;
+                      };
+                      return {
+                        ...patient,
+                        totalPaid: Math.max(
+                          0,
+                          (patientWithFinancials.totalPaid ?? 0) - paymentAmount
+                        ),
+                        totalUnpaid:
+                          (patientWithFinancials.totalUnpaid ?? 0) + paymentAmount
+                      };
+                    })
+                  };
+                }
+              );
+            }
+            if (treatmentPlanId) {
+              queryClient.setQueriesData<TreatmentPlanListResponse>(
+                { queryKey: treatmentPlansKeys.lists() },
+                (old) => {
+                  if (!old) return old;
+                  return {
+                    ...old,
+                    data: old.data.map((plan) => {
+                      if (plan.id !== treatmentPlanId) return plan;
+                      return {
+                        ...plan,
+                        totalPaid: Math.max(0, (plan.totalPaid ?? 0) - paymentAmount),
+                        invoice: plan.invoice
+                          ? {
+                              ...plan.invoice,
+                              status: newStatus as 'pending' | 'partial' | 'paid'
+                            }
+                          : plan.invoice
+                      };
+                    })
+                  };
+                }
+              );
+            }
           }
         }
-        return { previousDetail, previousLists };
+        return {
+          previousDetail,
+          previousLists,
+          previousPatientLists,
+          previousTreatmentPlanLists,
+          patientId,
+          treatmentPlanId,
+          paymentAmount
+        };
       },
       onError: (error, variables, context) => {
         onErrorInvoice(queryClient, variables.invoiceId, context);
+        if (context?.previousPatientLists) {
+          for (const [keyStr, data] of context.previousPatientLists) {
+            queryClient.setQueryData(JSON.parse(keyStr), data);
+          }
+        }
+        if (context?.previousTreatmentPlanLists) {
+          for (const [keyStr, data] of context.previousTreatmentPlanLists) {
+            queryClient.setQueryData(JSON.parse(keyStr), data);
+          }
+        }
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {

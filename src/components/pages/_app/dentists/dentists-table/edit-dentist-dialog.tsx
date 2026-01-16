@@ -66,7 +66,7 @@ export function EditDentistDialog(props: EditDentistDialogProps) {
       <Form
         form={editDentistDialog.form}
         onSubmit={editDentistDialog.onSubmit}
-        className="space-y-0"
+        className="flex flex-col gap-y-6"
       >
         <div className="grid gap-5 px-6">
           <div className="flex items-center gap-3 p-3 bg-background-surface rounded-lg border border-border-subtle">

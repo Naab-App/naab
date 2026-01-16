@@ -39,4 +39,13 @@ export type DentistsQueryOptions<TData> = Omit<
   'queryFn' | 'queryKey'
 >;
 
+export type EligibleMembersResponse =
+  paths['/api/v1/dentists/eligible-members']['get']['responses']['200']['content']['application/json'];
+
+export type PromoteMemberRequest = NonNullable<
+  paths['/api/v1/dentists/promote-member']['post']['requestBody']
+>['content']['application/json'];
+
+export type PromoteMemberResponse =
+  paths['/api/v1/dentists/promote-member']['post']['responses']['201']['content']['application/json'];
 

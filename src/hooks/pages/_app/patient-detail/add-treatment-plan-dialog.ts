@@ -57,11 +57,6 @@ function extractToothNumbersFromTeethData(
   teethData: Visit['teethData']
 ): string | null {
   const toothNumbers = Object.values(teethData)
-    .filter(
-      (tooth) =>
-        tooth.status !== 'healthy' ||
-        (tooth.comment && tooth.comment.trim().length > 0)
-    )
     .map((tooth) => tooth.toothNumber)
     .sort((a, b) => a - b);
   return toothNumbers.length > 0 ? toothNumbers.join(', ') : null;
@@ -77,6 +72,17 @@ function extractNotesFromTeethData(
   return notes.length > 0 ? notes : null;
 }
 
+function serializeTeethData(teethData: Visit['teethData']): string {
+  const normalized = Object.values(teethData)
+    .map((tooth) => ({
+      toothNumber: tooth.toothNumber,
+      status: tooth.status,
+      comment: tooth.comment ?? ''
+    }))
+    .sort((a, b) => a.toothNumber - b.toothNumber);
+  return JSON.stringify(normalized);
+}
+
 function mapVisitsToProcedures(
   visits: Visit[],
   defaultDentistId: string
@@ -88,6 +94,7 @@ function mapVisitsToProcedures(
   cost: number;
   dentistId: string | null;
   toothNumber: string | null;
+  teethData: Visit['teethData'];
   notes: string | null;
   scheduledAt: string | null;
 }[] {
@@ -101,6 +108,7 @@ function mapVisitsToProcedures(
       cost: visit.price ?? 0,
       dentistId: visit.dentistId || defaultDentistId || null,
       toothNumber: extractToothNumbersFromTeethData(visit.teethData),
+      teethData: visit.teethData,
       notes: extractNotesFromTeethData(visit.teethData),
       scheduledAt: visit.scheduledDateTime
         ? visit.scheduledDateTime.toISOString()
@@ -137,25 +145,40 @@ function parseToothNotesToMap(
   return commentMap;
 }
 
+function buildTeethDataFromProcedure(proc: ProcedureItem): Visit['teethData'] {
+  const teethData: Visit['teethData'] = {};
+  if (proc.teethData && Object.keys(proc.teethData).length > 0) {
+    Object.entries(proc.teethData).forEach(([key, tooth]) => {
+      teethData[key] = {
+        toothNumber: tooth.toothNumber,
+        status: tooth.status,
+        comment: tooth.comment ?? undefined
+      };
+    });
+    return teethData;
+  }
+  const toothNumbers = proc.toothNumber
+    ? proc.toothNumber
+        .split(',')
+        .map((s) => parseInt(s.trim(), 10))
+        .filter((n) => !isNaN(n))
+    : [];
+  const commentsMap = parseToothNotesToMap(proc.notes);
+  for (const toothNum of toothNumbers) {
+    teethData[String(toothNum)] = {
+      toothNumber: toothNum,
+      status: 'warning',
+      comment: commentsMap[toothNum]
+    };
+  }
+  return teethData;
+}
+
 function mapProceduresToVisits(procedures: ProcedureItem[]): Visit[] {
   return procedures
     .sort((a, b) => a.stepOrder - b.stepOrder)
     .map((proc) => {
-      const teethData: Visit['teethData'] = {};
-      const toothNumbers = proc.toothNumber
-        ? proc.toothNumber
-            .split(',')
-            .map((s) => parseInt(s.trim(), 10))
-            .filter((n) => !isNaN(n))
-        : [];
-      const commentsMap = parseToothNotesToMap(proc.notes);
-      for (const toothNum of toothNumbers) {
-        teethData[String(toothNum)] = {
-          toothNumber: toothNum,
-          status: 'warning',
-          comment: commentsMap[toothNum]
-        };
-      }
+      const teethData = buildTeethDataFromProcedure(proc);
       let scheduledDateTime: Date | undefined;
       if (proc.scheduledAt) {
         scheduledDateTime =
@@ -186,6 +209,7 @@ interface ProcedureChange {
     cost: number;
     dentistId: string | null;
     toothNumber: string | null;
+    teethData: Visit['teethData'];
     notes: string | null;
     scheduledAt: string | null;
   }[];
@@ -197,6 +221,7 @@ interface ProcedureChange {
     cost: number;
     dentistId: string | null;
     toothNumber: string | null;
+    teethData: Visit['teethData'];
     notes: string | null;
     scheduledAt: string | null;
   }[];
@@ -219,6 +244,8 @@ function diffProcedures(
     const description = visit.description || null;
     const dentistId = visit.dentistId || defaultDentistId || null;
     const toothNumber = extractToothNumbersFromTeethData(visit.teethData);
+    const teethData = visit.teethData;
+    const teethDataSnapshot = serializeTeethData(teethData);
     const notes = extractNotesFromTeethData(visit.teethData);
     const scheduledAt = visit.scheduledDateTime
       ? visit.scheduledDateTime.toISOString()
@@ -226,6 +253,8 @@ function diffProcedures(
     if (visit.id && originalMap.has(visit.id)) {
       seenIds.add(visit.id);
       const original = originalMap.get(visit.id)!;
+      const originalTeethData = buildTeethDataFromProcedure(original);
+      const originalTeethDataSnapshot = serializeTeethData(originalTeethData);
       const originalScheduledAt =
         original.scheduledAt instanceof Date
           ? original.scheduledAt.toISOString()
@@ -237,6 +266,7 @@ function diffProcedures(
         original.cost !== cost ||
         original.dentistId !== dentistId ||
         original.toothNumber !== toothNumber ||
+        originalTeethDataSnapshot !== teethDataSnapshot ||
         original.notes !== notes ||
         originalScheduledAt !== scheduledAt;
       if (hasChanges) {
@@ -248,6 +278,7 @@ function diffProcedures(
           cost,
           dentistId,
           toothNumber,
+          teethData,
           notes,
           scheduledAt
         });
@@ -260,6 +291,7 @@ function diffProcedures(
         cost,
         dentistId,
         toothNumber,
+        teethData,
         notes,
         scheduledAt
       });
@@ -744,6 +776,7 @@ export function useAddTreatmentPlanDialog(
               cost: proc.cost,
               dentistId: proc.dentistId,
               toothNumber: proc.toothNumber,
+              teethData: proc.teethData,
               notes: proc.notes,
               scheduledAt: proc.scheduledAt
             }
@@ -759,6 +792,7 @@ export function useAddTreatmentPlanDialog(
               cost: proc.cost,
               dentistId: proc.dentistId,
               toothNumber: proc.toothNumber,
+              teethData: proc.teethData,
               notes: proc.notes,
               scheduledAt: proc.scheduledAt
             }

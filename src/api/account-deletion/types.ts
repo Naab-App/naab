@@ -11,43 +11,31 @@ export interface OwnedClinicsResponse {
   isOwner: boolean;
 }
 
-export interface PendingDeletion {
+export interface EligibleOwner {
   id: string;
-  newOwnerEmail: string;
-  status: 'pending' | 'completed' | 'cancelled';
-  createdAt: string;
+  userId: string;
+  name: string;
+  email: string;
+  image: string | null;
+  organizationId: string;
+  organizationName: string;
+  role: string;
 }
 
-export interface PendingDeletionStatusResponse {
-  hasPendingDeletion: boolean;
-  pendingDeletion: PendingDeletion | null;
+export interface EligibleOwnersResponse {
+  owners: EligibleOwner[];
 }
 
 export interface InitiateAccountDeletionRequest {
-  newOwnerEmail?: string;
+  newOwnerId?: string;
   confirmEmail: string;
 }
 
 export interface InitiateAccountDeletionResponse {
   success: boolean;
   message: string;
-  pendingDeletionId?: string;
   clinicsDeleted?: boolean;
-}
-
-export interface CancelAccountDeletionResponse {
-  success: boolean;
-  message: string;
-}
-
-export interface AcceptOwnershipTransferRequest {
-  invitationId: string;
-}
-
-export interface AcceptOwnershipTransferResponse {
-  success: boolean;
-  message: string;
-  organizationId: string;
+  ownershipTransferred?: boolean;
 }
 
 export type AccountDeletionQueryOptions<TData> = Omit<

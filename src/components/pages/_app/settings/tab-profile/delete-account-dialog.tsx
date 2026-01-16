@@ -7,10 +7,18 @@ import { useTranslation } from 'react-i18next';
 
 import { DialogWrapper } from '@/components/common';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { DialogClose, DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@/components/ui/select';
 import { useDeleteAccountDialog } from '@/hooks/pages/_app/settings/delete-account-dialog';
 
 interface DeleteAccountDialogProps {
@@ -29,7 +37,7 @@ export function DeleteAccountDialog(props: DeleteAccountDialogComponentProps) {
     isOpen: dialogProps.isOpen,
     onClose: dialogProps.onClose
   });
-  if (deleteAccountDialog.showClinicWarning) {
+  if (deleteAccountDialog.showDeleteWarning) {
     return (
       <DialogWrapper
         open={dialogProps.isOpen}
@@ -78,7 +86,7 @@ export function DeleteAccountDialog(props: DeleteAccountDialogComponentProps) {
             type="button"
             variant="destructive"
             className="min-w-18 flex-1"
-            onClick={deleteAccountDialog.handleConfirmWithoutTransfer}
+            onClick={deleteAccountDialog.handleDelete}
             disabled={deleteAccountDialog.isDeleting}
           >
             {t('settings.deleteAccount.clinicWarning.confirmButton')}
@@ -97,7 +105,7 @@ export function DeleteAccountDialog(props: DeleteAccountDialogComponentProps) {
       hideFooter
     >
       <div className="grid gap-5 px-6 py-6">
-        {deleteAccountDialog.isLoadingClinics ? (
+        {deleteAccountDialog.isLoadingData ? (
           <div className="flex items-center justify-center py-8">
             <SpinnerIcon className="size-6 animate-spin text-text-secondary" />
           </div>
@@ -138,27 +146,63 @@ export function DeleteAccountDialog(props: DeleteAccountDialogComponentProps) {
             {deleteAccountDialog.isOwner && (
               <div className="grid gap-2">
                 <Label
-                  htmlFor="new-owner-email"
+                  htmlFor="new-owner-select"
                   className="text-sm font-medium text-text-secondary"
                 >
-                  {t('settings.deleteAccount.newOwnerEmailLabel')}
+                  {t('settings.deleteAccount.selectNewOwner')}
                 </Label>
-                <Input
-                  id="new-owner-email"
-                  type="email"
-                  value={deleteAccountDialog.newOwnerEmail}
-                  onChange={(e) =>
-                    deleteAccountDialog.handleNewOwnerEmailChange(
-                      e.target.value
-                    )
-                  }
-                  placeholder={t(
-                    'settings.deleteAccount.newOwnerEmailPlaceholder'
-                  )}
-                  disabled={deleteAccountDialog.isDeleting}
-                />
+                {deleteAccountDialog.eligibleOwners.length > 0 ? (
+                  <Select
+                    value={deleteAccountDialog.selectedOwnerId ?? ''}
+                    onValueChange={(value) =>
+                      deleteAccountDialog.handleOwnerSelect(value || null)
+                    }
+                  >
+                    <SelectTrigger id="new-owner-select" className="w-full">
+                      <SelectValue
+                        placeholder={t(
+                          'settings.deleteAccount.selectNewOwnerPlaceholder'
+                        )}
+                      />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {deleteAccountDialog.eligibleOwners.map((owner) => (
+                        <SelectItem key={owner.id} value={owner.userId}>
+                          <div className="flex items-center gap-2">
+                            <Avatar className="size-6">
+                              <AvatarImage
+                                src={owner.image ?? undefined}
+                                alt={owner.name}
+                              />
+                              <AvatarFallback className="text-xs">
+                                {owner.name
+                                  .split(' ')
+                                  .map((n) => n[0])
+                                  .join('')
+                                  .slice(0, 2)
+                                  .toUpperCase()}
+                              </AvatarFallback>
+                            </Avatar>
+                            <div className="flex flex-col">
+                              <span className="text-sm font-medium">
+                                {owner.name}
+                              </span>
+                              <span className="text-xs text-text-tertiary">
+                                {owner.email} • {owner.organizationName}
+                              </span>
+                            </div>
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <p className="text-sm text-text-tertiary">
+                    {t('settings.deleteAccount.noEligibleOwners')}
+                  </p>
+                )}
                 <p className="text-xs text-text-tertiary">
-                  {t('settings.deleteAccount.newOwnerEmailHint')}
+                  {t('settings.deleteAccount.selectNewOwnerHint')}
                 </p>
               </div>
             )}

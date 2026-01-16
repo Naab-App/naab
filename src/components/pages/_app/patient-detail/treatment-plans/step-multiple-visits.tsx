@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 
 import { CalendarBlankIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
@@ -11,6 +11,7 @@ import {
   EmptyMedia,
   EmptyTitle
 } from '@/components/ui/empty';
+import { DialogStackContext } from '@/components/vendor/kibo-ui/dialog-stack';
 import type { UseAddTreatmentPlanDialogHook } from '@/hooks/pages/_app/patient-detail/add-treatment-plan-dialog';
 
 interface StepMultipleVisitsProps {
@@ -23,6 +24,8 @@ interface StepMultipleVisitsProps {
   defaultDentistId: string;
   isDentistRole?: boolean;
 }
+
+const STEP_INDEX = 1;
 
 export function StepMultipleVisits(props: StepMultipleVisitsProps) {
   const { t } = useTranslation();
@@ -42,6 +45,8 @@ export function StepMultipleVisits(props: StepMultipleVisitsProps) {
   const highlightTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
     null
   );
+  const dialogContext = useContext(DialogStackContext);
+  const prevActiveIndexRef = useRef(dialogContext.activeIndex);
 
   const clearHighlightAfterDelay = useCallback(() => {
     if (highlightTimeoutRef.current) {
@@ -51,6 +56,18 @@ export function StepMultipleVisits(props: StepMultipleVisitsProps) {
       setHighlightedVisitId(null);
     }, 1000);
   }, []);
+
+  useEffect(() => {
+    const wasActive = prevActiveIndexRef.current === STEP_INDEX;
+    const isActive = dialogContext.activeIndex === STEP_INDEX;
+    prevActiveIndexRef.current = dialogContext.activeIndex;
+    if (!wasActive && isActive) {
+      const container = containerRef.current;
+      if (container) {
+        container.scrollTo({ top: 0, behavior: 'instant' });
+      }
+    }
+  }, [dialogContext.activeIndex]);
 
   useEffect(() => {
     if (visits.length > prevVisitsLengthRef.current) {

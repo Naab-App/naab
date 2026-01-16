@@ -8,11 +8,15 @@ import type {
   VisibleHours,
   WorkingHours
 } from '@/@types/common/big-calendar';
-import { appointmentsByDateQueryOptions } from '@/api/appointments';
+import {
+  appointments,
+  appointmentsByDateQueryOptions,
+  appointmentsKeys
+} from '@/api/appointments';
 import type { AppointmentListResponse } from '@/api/appointments';
 import { dentistsListQueryOptions } from '@/api/dentists';
 import type { DentistListResponse } from '@/api/dentists';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearch } from '@tanstack/react-router';
 
 import {
@@ -20,6 +24,7 @@ import {
   useAppointmentDetailsDialogStore
 } from '@/stores/appointment-details-dialog';
 import { useCreateAppointmentDialogStore } from '@/stores/create-appointment-dialog';
+import { useTransferAppointmentDialogStore } from '@/stores/transfer-appointment-dialog';
 
 const DOCTOR_COLORS = [
   '#4f46e5', // indigo
@@ -124,7 +129,7 @@ const DEFAULT_WORKING_HOURS: WorkingHours = {
   2: { from: 9, to: 17 },
   3: { from: 9, to: 17 },
   4: { from: 9, to: 17 },
-  5: { from: 9, to: 14 },
+  5: { from: 9, to: 17 },
   6: { from: 9, to: 17 }
 };
 
@@ -136,10 +141,10 @@ export function useReservationsCalendar() {
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [isFullScreen, setIsFullScreen] = useState(false);
   const appointmentDetailsStore = useAppointmentDetailsDialogStore();
+  const transferDialogStore = useTransferAppointmentDialogStore();
   const { dentistId } = useSearch({ from: '/_app/reservations' });
-
+  const updateAppointment = appointments.useUpdateAppointment();
   const dentistsQuery = useQuery(dentistsListQueryOptions());
-
   const appointmentsQuery = useQuery({
     ...appointmentsByDateQueryOptions(selectedDate),
     placeholderData: (previousData) => previousData
@@ -207,7 +212,6 @@ export function useReservationsCalendar() {
         (a) => a.id === event.id
       );
       const status = apiAppointment?.status ?? 'scheduled';
-
       appointmentDetailsStore.open({
         ...event,
         reservationId: String(event.id),
@@ -219,7 +223,87 @@ export function useReservationsCalendar() {
     },
     [appointmentDetailsStore, appointmentsQuery.data]
   );
-
+  const handleEventDrop = useCallback(
+    (event: CalendarEvent, newStartDate: Date, newEndDate: Date) => {
+      updateAppointment.mutate({
+        appointmentId: String(event.id),
+        body: {
+          startTime: newStartDate.toISOString(),
+          endTime: newEndDate.toISOString()
+        }
+      });
+    },
+    [updateAppointment]
+  );
+  const handleEventResize = useCallback(
+    (event: CalendarEvent, newEndDate: Date) => {
+      updateAppointment.mutate({
+        appointmentId: String(event.id),
+        body: {
+          endTime: newEndDate.toISOString()
+        }
+      });
+    },
+    [updateAppointment]
+  );
+  const handleEventDoctorChange = useCallback(
+    (
+      event: CalendarEvent,
+      newDoctorId: string,
+      newStartDate: Date,
+      newEndDate: Date
+    ) => {
+      const fromDoctor = doctors.find((d) => d.id === event.dentistId);
+      const toDoctor = doctors.find((d) => d.id === newDoctorId);
+      if (!fromDoctor || !toDoctor) return;
+      transferDialogStore.open({
+        event,
+        fromDoctor,
+        toDoctor,
+        newStartDate,
+        newEndDate
+      });
+    },
+    [doctors, transferDialogStore]
+  );
+  const queryClient = useQueryClient();
+  const confirmTransfer = useCallback(() => {
+    const data = transferDialogStore.transferData;
+    if (!data) return;
+    transferDialogStore.setIsTransferring(true);
+    const appointmentId = String(data.event.id);
+    const updates = {
+      dentistId: data.toDoctor.id,
+      startTime: data.newStartDate.toISOString(),
+      endTime: data.newEndDate.toISOString()
+    };
+    queryClient.setQueriesData<AppointmentListResponse>(
+      { queryKey: appointmentsKeys.lists() },
+      (old) => {
+        if (!old) return old;
+        return {
+          ...old,
+          data: old.data.map((item) =>
+            String(item.id) === appointmentId
+              ? { ...item, ...updates, updatedAt: new Date().toISOString() }
+              : item
+          )
+        };
+      }
+    );
+    updateAppointment.mutate(
+      { appointmentId, body: updates },
+      {
+        onSuccess: () => {
+          transferDialogStore.close();
+        },
+        onError: () => {
+          transferDialogStore.setIsTransferring(false);
+          queryClient.invalidateQueries({ queryKey: appointmentsKeys.lists() });
+        }
+      }
+    );
+  }, [transferDialogStore, updateAppointment, queryClient]);
   return {
     events,
     users,
@@ -232,6 +316,10 @@ export function useReservationsCalendar() {
     handleSelectedDateChange,
     handleFullScreenToggle,
     handleTimeSlotWithDoctorPress,
-    handleEventPress
+    handleEventPress,
+    handleEventDrop,
+    handleEventResize,
+    handleEventDoctorChange,
+    confirmTransfer
   };
 }

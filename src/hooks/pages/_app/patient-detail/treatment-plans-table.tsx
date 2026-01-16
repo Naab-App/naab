@@ -1,14 +1,17 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import { api } from '@/api';
 import { appointmentsListQueryOptions } from '@/api/appointments';
+import type { InvoiceStatus } from '@/api/invoices/types';
 import type { TreatmentPlanListResponse } from '@/api/treatment-plans/types';
-import { StethoscopeIcon } from '@phosphor-icons/react';
+import { PlusIcon, ReceiptIcon, StethoscopeIcon } from '@phosphor-icons/react';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
+import { Button } from '@/components/ui/button';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { formatCurrency, formatDate } from '@/utils/common';
 
@@ -24,6 +27,10 @@ export interface TreatmentPlanRow {
   balance: number;
   dentistName: string;
   createdAt: string;
+  patientId: string;
+  invoiceId: string | null;
+  invoiceNumber: string | null;
+  invoiceStatus: InvoiceStatus | null;
   raw: TreatmentPlanItem;
 }
 
@@ -37,6 +44,10 @@ interface UseTreatmentPlansTableProps {
 export function useTreatmentPlansTable(props: UseTreatmentPlansTableProps) {
   const { t, i18n } = useTranslation();
   const patientId = props.patientDetail.patientId;
+  const navigate = useNavigate();
+  const [creatingInvoiceForPlanId, setCreatingInvoiceForPlanId] = useState<
+    string | null
+  >(null);
 
   const treatmentPlansQuery = api.treatmentPlans.useGetTreatmentPlans(
     { patientId, include: 'procedures' },
@@ -51,6 +62,39 @@ export function useTreatmentPlansTable(props: UseTreatmentPlansTableProps) {
 
   const isAppointmentsReady =
     appointmentsQuery.isSuccess || appointmentsQuery.isError;
+
+  const createInvoiceMutation = api.invoices.useCreateInvoice({
+    onSuccess: () => {
+      toast.success(t('patientDetail.treatmentPlansTable.invoice.createSuccess'));
+      setCreatingInvoiceForPlanId(null);
+    },
+    onError: () => {
+      toast.error(t('patientDetail.treatmentPlansTable.invoice.createError'));
+      setCreatingInvoiceForPlanId(null);
+    }
+  });
+
+  const handleCreateInvoice = useCallback(
+    (row: TreatmentPlanRow, e: React.MouseEvent) => {
+      e.stopPropagation();
+      if (creatingInvoiceForPlanId) return;
+      setCreatingInvoiceForPlanId(row.id);
+      createInvoiceMutation.mutate({
+        patientId: row.patientId,
+        treatmentPlanId: row.id,
+        title: row.title,
+        totalAmount: row.estimatedCost
+      });
+    },
+    [createInvoiceMutation, creatingInvoiceForPlanId]
+  );
+
+  const handleInvoiceLinkClick = useCallback(
+    (e: React.MouseEvent) => {
+      e.stopPropagation();
+    },
+    []
+  );
 
   const treatmentPlansData = treatmentPlansQuery.data?.data;
   const unknownDentistLabel = t(
@@ -70,6 +114,10 @@ export function useTreatmentPlansTable(props: UseTreatmentPlansTableProps) {
       balance: tp.estimatedCost - tp.totalPaid,
       dentistName: tp.dentist?.user?.name ?? unknownDentistLabel,
       createdAt: tp.createdAt,
+      patientId: tp.patientId,
+      invoiceId: tp.invoice?.id ?? null,
+      invoiceNumber: tp.invoice?.invoiceNumber ?? null,
+      invoiceStatus: (tp.invoice?.status as InvoiceStatus) ?? null,
       raw: tp
     }));
   }, [treatmentPlansData, unknownDentistLabel]);
@@ -167,9 +215,50 @@ export function useTreatmentPlansTable(props: UseTreatmentPlansTableProps) {
             {formatDate(i18n.language, info.getValue<string>())}
           </span>
         )
+      },
+      {
+        id: 'invoice',
+        header: t('patientDetail.treatmentPlansTable.columns.invoice'),
+        cell: (info) => {
+          const row = info.row.original;
+          const isCreating = creatingInvoiceForPlanId === row.id;
+          if (row.invoiceId && row.invoiceNumber) {
+            return (
+              <Link
+                to="/sales"
+                onClick={handleInvoiceLinkClick}
+                className="inline-flex items-center gap-1 text-primary hover:text-primary-hover transition-colors text-sm font-medium"
+              >
+                <ReceiptIcon className="size-4" weight="duotone" />
+                {row.invoiceNumber}
+              </Link>
+            );
+          }
+          return (
+            <Button
+              variant="link"
+              size="sm"
+              prefixIcon={PlusIcon}
+              loading={isCreating}
+              onClick={(e) => handleCreateInvoice(row, e)}
+              className="text-text-secondary hover:text-primary"
+            >
+              {isCreating
+                ? t('patientDetail.treatmentPlansTable.invoice.creatingInvoice')
+                : t('patientDetail.treatmentPlansTable.invoice.createInvoice')}
+            </Button>
+          );
+        }
       }
     ],
-    [t, i18n.language, getStatusLabel]
+    [
+      t,
+      i18n.language,
+      getStatusLabel,
+      creatingInvoiceForPlanId,
+      handleInvoiceLinkClick,
+      handleCreateInvoice
+    ]
   );
 
   const openDialogIfReady = useCallback(

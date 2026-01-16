@@ -55,8 +55,9 @@ export function usePatients(params: UsePatientsParams) {
 
   const addPatientDialog = useAddPatientDialog();
   const patientLimit = useSubscriptionLimit('patients');
-  const { hasPermission } = usePermissions();
+  const { hasPermission, role } = usePermissions();
   const canCreatePatient = hasPermission(PERMISSIONS.PATIENTS_CREATE);
+  const isDentist = role === 'dentist';
 
   const data: Patient[] =
     params.patientsData.data?.map((p) => {
@@ -73,9 +74,9 @@ export function usePatients(params: UsePatientsParams) {
         address,
         registered: createdAt,
         lastVisit: updatedAt ?? createdAt,
-        lastTreatment: p.notes ?? '',
-        totalPaid: 0,
-        totalUnpaid: 0,
+        lastTreatment: p.lastTreatmentTitle ?? '',
+        totalPaid: p.totalPaid ?? 0,
+        totalUnpaid: p.totalUnpaid ?? 0,
         status: 'active',
         avatar: p.photoUrl ?? undefined
       };
@@ -168,14 +169,15 @@ export function usePatients(params: UsePatientsParams) {
     ]
   };
 
-  const action: DataTableAction | null = canCreatePatient
-    ? {
-        label: t('patients.action.addPatient'),
-        onClick: addPatientDialog.openDialog,
-        disabled: !patientLimit.allowed,
-        disabledReason: patientLimit.message ?? undefined
-      }
-    : null;
+  const action: DataTableAction | null =
+    canCreatePatient && !isDentist
+      ? {
+          label: t('patients.action.addPatient'),
+          onClick: addPatientDialog.openDialog,
+          disabled: !patientLimit.allowed,
+          disabledReason: patientLimit.message ?? undefined
+        }
+      : null;
 
   const labels = {
     allTabLabel: t('patients.tabs.all'),

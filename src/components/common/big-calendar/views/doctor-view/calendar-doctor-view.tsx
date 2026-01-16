@@ -50,29 +50,10 @@ export function CalendarDoctorView() {
   const onTimeSlotWithDoctorPress = calendar.onTimeSlotWithDoctorPress;
   const isTodaySelected = isToday(selectedDate);
 
-  const calculateSnappedMinutes = useCallback(
-    (deltaY: number, event: CalendarEvent | null): number => {
-      const rawMinutes = (deltaY / PIXELS_PER_HOUR) * 60;
-      let snapped = Math.round(rawMinutes / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
-      if (event) {
-        const startDate = parseISO(event.startDate);
-        const endDate = parseISO(event.endDate);
-        const dayOfWeek = startDate.getDay();
-        const workingHoursForDay = calendar.workingHours[dayOfWeek];
-        if (workingHoursForDay) {
-          const eventStartMinutes = startDate.getHours() * 60 + startDate.getMinutes();
-          const eventDuration = differenceInMinutes(endDate, startDate);
-          const workingStartMinutes = workingHoursForDay.from * 60;
-          const workingEndMinutes = workingHoursForDay.to * 60;
-          const minOffset = workingStartMinutes - eventStartMinutes;
-          const maxOffset = workingEndMinutes - (eventStartMinutes + eventDuration);
-          snapped = Math.max(minOffset, Math.min(maxOffset, snapped));
-        }
-      }
-      return snapped;
-    },
-    [calendar.workingHours]
-  );
+  const calculateSnappedMinutes = useCallback((deltaY: number): number => {
+    const rawMinutes = (deltaY / PIXELS_PER_HOUR) * 60;
+    return Math.round(rawMinutes / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
+  }, []);
 
   const calculateResizeMinutes = useCallback(
     (deltaY: number, event: CalendarEvent | null): number => {
@@ -82,30 +63,31 @@ export function CalendarDoctorView() {
         const startDate = parseISO(event.startDate);
         const endDate = parseISO(event.endDate);
         const currentDuration = differenceInMinutes(endDate, startDate);
-        const dayOfWeek = startDate.getDay();
-        const workingHoursForDay = calendar.workingHours[dayOfWeek];
         const minDuration = MINUTES_PER_SNAP;
         const minResize = minDuration - currentDuration;
-        if (workingHoursForDay) {
-          const eventEndMinutes = endDate.getHours() * 60 + endDate.getMinutes();
-          const workingEndMinutes = workingHoursForDay.to * 60;
-          const maxResize = workingEndMinutes - eventEndMinutes;
-          snapped = Math.max(minResize, Math.min(maxResize, snapped));
-        } else {
-          snapped = Math.max(minResize, snapped);
-        }
+        snapped = Math.max(minResize, snapped);
       }
       return snapped;
     },
-    [calendar.workingHours]
+    []
   );
 
   const getDoctorIdFromPosition = useCallback(
     (clientX: number): string | null => {
-      const container = containerRef.current;
-      if (!container) return null;
-      const rect = container.getBoundingClientRect();
-      const relativeX = clientX - rect.left - TIME_COLUMN_WIDTH;
+      const scrollArea = scrollAreaRef.current;
+      if (!scrollArea) return null;
+      const viewport = scrollArea.querySelector('[data-radix-scroll-area-viewport]') as HTMLElement | null;
+      if (!viewport) return null;
+      const isRtl = document.dir === 'rtl' || document.documentElement.dir === 'rtl';
+      const rect = viewport.getBoundingClientRect();
+      const scrollLeft = viewport.scrollLeft;
+      let relativeX: number;
+      if (isRtl) {
+        const scrollRight = viewport.scrollWidth - viewport.clientWidth + scrollLeft;
+        relativeX = rect.right - clientX - TIME_COLUMN_WIDTH + scrollRight;
+      } else {
+        relativeX = clientX - rect.left - TIME_COLUMN_WIDTH + scrollLeft;
+      }
       if (relativeX < 0) return null;
       const doctorIndex = Math.floor(relativeX / columnWidth);
       if (doctorIndex >= 0 && doctorIndex < doctors.length) {
@@ -136,13 +118,14 @@ export function CalendarDoctorView() {
       const calendarEvent = event.active.data.current?.event as CalendarEvent | undefined;
       const type = event.active.data.current?.type as 'move' | 'resize' | undefined;
       if (type === 'move') {
-        const snapped = calculateSnappedMinutes(event.delta.y, calendarEvent ?? null);
+        const snapped = calculateSnappedMinutes(event.delta.y);
         setSnappedDeltaMinutes(snapped);
         const activatorEvent = event.activatorEvent as PointerEvent;
         if (activatorEvent) {
           const currentX = activatorEvent.clientX + event.delta.x;
           const hoveredDoctorId = getDoctorIdFromPosition(currentX);
           setDragOverDoctorId(hoveredDoctorId);
+          calendar.setTargetDoctorId(hoveredDoctorId);
         }
       } else if (type === 'resize') {
         const snapped = calculateResizeMinutes(event.delta.y, calendarEvent ?? null);
@@ -164,6 +147,7 @@ export function CalendarDoctorView() {
       setResizingEventId(null);
       setResizeDeltaMinutes(0);
       setDragOverDoctorId(null);
+      calendar.setTargetDoctorId(null);
     }
   });
 
@@ -275,7 +259,7 @@ export function CalendarDoctorView() {
       )}
     >
       <div className="flex-1 min-h-0 overflow-hidden">
-        <ScrollArea className="h-full" ref={scrollAreaRef}>
+        <ScrollArea className="h-full" ref={scrollAreaRef} type="always">
           <div className="flex flex-col">
             <div className="flex sticky top-0 z-20 border-b bg-background">
               <div className="shrink-0 h-14 border-e bg-background sticky start-0 z-30 flex items-center justify-center" style={{ width: `${TIME_COLUMN_WIDTH}px` }}>

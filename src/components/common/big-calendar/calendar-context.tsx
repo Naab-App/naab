@@ -16,6 +16,12 @@ export interface CalendarContextValue extends UseBigCalendarReturn {
     newStartDate: Date,
     newEndDate: Date
   ) => void;
+  onEventDoctorChange?: (
+    event: CalendarEvent,
+    newDoctorId: string,
+    newStartDate: Date,
+    newEndDate: Date
+  ) => void;
   onEventResize?: (event: CalendarEvent, newEndDate: Date) => void;
   onEventsDelete?: (events: CalendarEvent[]) => void;
   onDatePress?: (date: Date) => void;
@@ -38,6 +44,8 @@ export interface CalendarContextValue extends UseBigCalendarReturn {
   toggleEventSelection: (event: CalendarEvent) => void;
   clearSelectedEvents: () => void;
   deleteSelectedEvents: () => void;
+  targetDoctorId: string | null;
+  setTargetDoctorId: (doctorId: string | null) => void;
 }
 
 export const CalendarContext = createContext<CalendarContextValue | null>(null);

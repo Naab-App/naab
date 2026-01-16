@@ -85,14 +85,16 @@ function CountryItem(props: CountryItemProps) {
           loading="lazy"
         />
       </div>
-      <span className="flex-1 truncate text-start text-sm text-text-primary">
-        {props.label}
-      </span>
-      <span className="text-sm font-medium text-text-tertiary" dir="ltr">
-        {props.country.dialCode}
-      </span>
+      <div className="flex flex-1 items-center gap-2 overflow-hidden">
+        <span className="truncate text-start text-sm text-text-primary">
+          {props.label}
+        </span>
+        <span className="shrink-0 text-sm text-text-tertiary" dir="ltr">
+          {props.country.dialCode}
+        </span>
+      </div>
       {props.isSelected && (
-        <CheckIcon className="size-4 text-primary" weight="bold" />
+        <CheckIcon className="size-4 shrink-0 text-primary" weight="bold" />
       )}
     </button>
   );

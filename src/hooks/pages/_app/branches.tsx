@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { useAddBranchDialog } from './branches/add-branch-dialog';
 import { CopyableText } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
+import { usePermissions } from '@/hooks/common';
 import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
 import { formatDate } from '@/utils/common';
 
@@ -44,6 +45,8 @@ export function useBranches(params: UseBranchesParams) {
 
   const addBranchDialog = useAddBranchDialog();
   const branchLimit = useSubscriptionLimit('branches');
+  const { role } = usePermissions();
+  const isDentist = role === 'dentist';
 
   const data: Branch[] =
     params.branchesData.data?.map((branch) => {
@@ -143,12 +146,14 @@ export function useBranches(params: UseBranchesParams) {
     ]
   };
 
-  const action: DataTableAction = {
-    label: t('branches.action.addBranch'),
-    onClick: () => addBranchDialog.openDialog(),
-    disabled: !branchLimit.allowed,
-    disabledReason: branchLimit.message ?? undefined
-  };
+  const action: DataTableAction | null = isDentist
+    ? null
+    : {
+        label: t('branches.action.addBranch'),
+        onClick: () => addBranchDialog.openDialog(),
+        disabled: !branchLimit.allowed,
+        disabledReason: branchLimit.message ?? undefined
+      };
 
   const labels = {
     allTabLabel: t('branches.tabs.all'),
@@ -178,12 +183,13 @@ export function useBranches(params: UseBranchesParams) {
 
   const handleRowClick = useCallback(
     (branch: Branch) => {
+      if (isDentist) return;
       const originalBranch = originalBranchesMap.get(branch.id);
       if (originalBranch) {
         addBranchDialog.openDialog(originalBranch);
       }
     },
-    [addBranchDialog, originalBranchesMap]
+    [addBranchDialog, originalBranchesMap, isDentist]
   );
 
   return {

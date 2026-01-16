@@ -14,12 +14,7 @@ export function getAvatarColorFromName(_name: string): string {
 
 export function getInitialsFromName(name: string): string {
   if (!name || name.trim() === '') return '?';
-  const trimmed = name.trim();
-  const parts = trimmed.split(/\s+/).filter(Boolean);
-  if (parts.length >= 2) {
-    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-  }
-  return trimmed.substring(0, 1).toUpperCase();
+  return name.trim()[0].toUpperCase();
 }
 
 const avatarVariants = cva(
