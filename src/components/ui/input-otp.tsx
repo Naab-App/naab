@@ -13,7 +13,7 @@ function InputOTP({
   containerClassName?: string;
 }) {
   return (
-    <div dir="ltr">
+    <div dir="ltr" className="w-full">
       <OTPInput
         data-slot="input-otp"
         containerClassName={cn(

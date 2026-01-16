@@ -80,6 +80,21 @@ export function TabProfile() {
           )
         }}
       />
+      <ProfileRow
+        props={{
+          label: t('settings.deleteAccount.label'),
+          value: (
+            <span className="text-text-secondary text-sm">
+              {t('settings.deleteAccount.description')}
+            </span>
+          ),
+          action: {
+            label: t('settings.deleteAccount.action'),
+            onClick: profile.handleDeleteAccount,
+            variant: 'destructive'
+          }
+        }}
+      />
       <EditNameDialog
         props={{
           isOpen: profile.isEditingName,
@@ -87,7 +102,6 @@ export function TabProfile() {
           currentName: profile.profileData.name
         }}
       />
-
       <DeleteAccountDialog
         props={{
           isOpen: profile.isDeletingAccount,

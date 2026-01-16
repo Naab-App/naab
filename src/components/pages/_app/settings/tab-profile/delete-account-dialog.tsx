@@ -7,7 +7,6 @@ import { useTranslation } from 'react-i18next';
 
 import { DialogWrapper } from '@/components/common';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { DialogClose, DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -47,7 +46,7 @@ export function DeleteAccountDialog(props: DeleteAccountDialogComponentProps) {
         isLoading={deleteAccountDialog.isDeleting}
         hideFooter
       >
-        <div className="grid gap-5 px-6 py-6">
+        <div className="grid gap-5 px-6">
           <Alert variant="error">
             <WarningCircleIcon className="size-4" weight="fill" />
             <div className="space-y-1">
@@ -104,7 +103,7 @@ export function DeleteAccountDialog(props: DeleteAccountDialogComponentProps) {
       isLoading={deleteAccountDialog.isDeleting}
       hideFooter
     >
-      <div className="grid gap-5 px-6 py-6">
+      <div className="grid gap-5 px-6">
         {deleteAccountDialog.isLoadingData ? (
           <div className="flex items-center justify-center py-8">
             <SpinnerIcon className="size-6 animate-spin text-text-secondary" />
@@ -168,30 +167,7 @@ export function DeleteAccountDialog(props: DeleteAccountDialogComponentProps) {
                     <SelectContent>
                       {deleteAccountDialog.eligibleOwners.map((owner) => (
                         <SelectItem key={owner.id} value={owner.userId}>
-                          <div className="flex items-center gap-2">
-                            <Avatar className="size-6">
-                              <AvatarImage
-                                src={owner.image ?? undefined}
-                                alt={owner.name}
-                              />
-                              <AvatarFallback className="text-xs">
-                                {owner.name
-                                  .split(' ')
-                                  .map((n) => n[0])
-                                  .join('')
-                                  .slice(0, 2)
-                                  .toUpperCase()}
-                              </AvatarFallback>
-                            </Avatar>
-                            <div className="flex flex-col">
-                              <span className="text-sm font-medium">
-                                {owner.name}
-                              </span>
-                              <span className="text-xs text-text-tertiary">
-                                {owner.email} • {owner.organizationName}
-                              </span>
-                            </div>
-                          </div>
+                          {owner.name}
                         </SelectItem>
                       ))}
                     </SelectContent>

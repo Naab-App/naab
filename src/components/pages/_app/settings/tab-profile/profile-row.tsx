@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { Button } from '@/components/ui/button';
+import { Button, type ButtonProps } from '@/components/ui/button';
 
 interface ProfileRowProps {
   label: string;
@@ -9,6 +9,7 @@ interface ProfileRowProps {
     label: string;
     onClick: () => void;
     disabled?: boolean;
+    variant?: ButtonProps['variant'];
   };
 }
 
@@ -18,7 +19,6 @@ interface ProfileRowComponentProps {
 
 export function ProfileRow(props: ProfileRowComponentProps) {
   const rowProps = props.props;
-
   return (
     <div className="flex items-center justify-between py-4 border-b border-border-default last:border-b-0">
       <div className="flex items-center gap-x-8">
@@ -29,7 +29,7 @@ export function ProfileRow(props: ProfileRowComponentProps) {
       </div>
       {rowProps.action && (
         <Button
-          variant="outline"
+          variant={rowProps.action.variant ?? 'outline'}
           size="lg"
           onClick={rowProps.action.onClick}
           disabled={rowProps.action.disabled}

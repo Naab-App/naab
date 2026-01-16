@@ -23,8 +23,8 @@ function splitFullName(
   if (!trimmed) return null;
   const parts = trimmed.split(/\s+/);
   const firstName = parts[0] ?? '';
-  const lastName = parts.slice(1).join(' ') || firstName;
   if (!firstName) return null;
+  const lastName = parts.slice(1).join(' ');
   return { firstName, lastName };
 }
 
