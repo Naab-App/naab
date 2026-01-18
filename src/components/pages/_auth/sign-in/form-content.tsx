@@ -1,8 +1,9 @@
 import type { SignInFormSchema } from '@/schemas/pages/_auth/sign-in';
+import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
 import { GoogleLogo } from '@/assets/pages/_auth/sign-in';
-import { Form } from '@/components/common';
+import { Form, PasswordInput } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import {
   FormControl,
@@ -42,7 +43,7 @@ export function FormContent(props: FormContentProps) {
                 <Input
                   id="email"
                   type="email"
-                  size="xl"
+                  size="lg"
                   placeholder={t('signIn.formContent.emailPlaceholder')}
                   autoComplete="email"
                   autoFocus={!hasInvitationEmail}
@@ -63,13 +64,12 @@ export function FormContent(props: FormContentProps) {
             <FormItem>
               <FormLabel>{t('signIn.formContent.passwordLabel')}</FormLabel>
               <FormControl>
-                <Input
+                <PasswordInput
                   id="password"
-                  type="password"
                   placeholder={t('signIn.formContent.passwordPlaceholder')}
-                  autoComplete="password"
+                  autoComplete="current-password"
                   autoFocus={hasInvitationEmail}
-                  size="xl"
+                  size="lg"
                   disabled={isLoading}
                   {...field}
                 />
@@ -78,11 +78,17 @@ export function FormContent(props: FormContentProps) {
             </FormItem>
           )}
         />
+        <Link
+          to="/forgot-password"
+          className="text-sm text-primary hover:underline -mt-1"
+        >
+          {t('signIn.formContent.forgotPassword')}
+        </Link>
       </div>
       <Button
         variant="primary"
         className="font-medium"
-        size="xl"
+        size="lgp"
         disabled={props.signIn.isEmailLoading}
         loading={props.signIn.isEmailLoading}
         loadingProps={{ color: 'white' }}
@@ -93,7 +99,7 @@ export function FormContent(props: FormContentProps) {
       <Button
         type="button"
         variant="outline"
-        size="xl"
+        size="lgp"
         prefixIcon={
           <img src={GoogleLogo} alt={t('signIn.formContent.googleLogoAlt')} />
         }

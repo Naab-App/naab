@@ -14,9 +14,12 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
 import {
+  StepsDialogClose,
+  StepsDialogFooter,
   StepsDialogStep,
   useStepsDialog
 } from '@/components/common/steps-dialog';
+import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -25,7 +28,6 @@ import {
   PopoverTrigger
 } from '@/components/ui/popover';
 import { Textarea } from '@/components/ui/textarea';
-import { UserAvatar } from '@/components/ui/avatar';
 import { useAppointmentDetailsDialog } from '@/hooks/common/appointment-details-dialog';
 import type { AppointmentDetails } from '@/stores/appointment-details-dialog';
 import { cn } from '@/utils/common';

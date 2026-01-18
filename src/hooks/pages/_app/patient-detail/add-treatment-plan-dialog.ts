@@ -706,10 +706,10 @@ export function useAddTreatmentPlanDialog(
 
   // Called when user confirms visits from step 2 (going back)
   const confirmVisits = useCallback(() => {
-    // Only confirm if there are visits with content
     const currentVisits = form.getValues('visits');
     const hasValidVisits = currentVisits.some((v) => v.name.trim() !== '');
     if (hasValidVisits) {
+      form.trigger('visits');
       setVisitsConfirmed(true);
     } else {
       // If no valid visits, delay the cleanup until after the animation completes

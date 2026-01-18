@@ -16,20 +16,25 @@ import { Button } from '@/components/ui/button';
 import {
   DialogStack,
   DialogStackBody,
-  DialogStackOverlay
+  DialogStackOverlay,
+  useDialogStack
 } from '@/components/vendor/kibo-ui/dialog-stack';
 import type { UseAddTreatmentPlanDialogHook } from '@/hooks/pages/_app/patient-detail/add-treatment-plan-dialog';
+import type { UseTreatmentPlanTeethDialogHook } from '@/hooks/pages/_app/patient-detail/treatment-plan-teeth-dialog';
 import { useTreatmentPlanTeethDialog } from '@/hooks/pages/_app/patient-detail/treatment-plan-teeth-dialog';
 
 interface AddTreatmentPlanDialogProps {
   dialog: UseAddTreatmentPlanDialogHook;
 }
 
-export function AddTreatmentPlanDialog({
-  dialog
-}: AddTreatmentPlanDialogProps) {
+interface DialogContentProps {
+  dialog: UseAddTreatmentPlanDialogHook;
+  teethDialog: UseTreatmentPlanTeethDialogHook;
+}
+
+function DialogContent({ dialog, teethDialog }: DialogContentProps) {
   const { t } = useTranslation();
-  const teethDialog = useTreatmentPlanTeethDialog({ form: dialog.form });
+  const { setActiveIndex } = useDialogStack();
   const dialogTitle = dialog.isEditMode
     ? t('patientDetail.treatmentPlanDialog.editTitle')
     : t('patientDetail.treatmentPlanDialog.title');
@@ -40,7 +45,6 @@ export function AddTreatmentPlanDialog({
     visitsErrors !== undefined &&
     Object.keys(visitsErrors).length > 0;
   const isSaveDisabled = dialog.showPatientSelect && !dialog.hasPatientSelected;
-
   const teethDialogTitle =
     teethDialog.visitIndex !== null
       ? `${t('patientDetail.treatmentPlanDialog.teethDiagram')} • ${t(
@@ -48,19 +52,124 @@ export function AddTreatmentPlanDialog({
           { number: teethDialog.visitIndex + 1 }
         )}`
       : t('patientDetail.treatmentPlanDialog.teethDiagram');
-
   const handleSetupMultipleVisits = () => {
     dialog.initializeVisits();
   };
-
   const handleCloseDialog = () => {
     dialog.closeDialog();
   };
-
   const handleConfirmVisits = () => {
     dialog.confirmVisits();
   };
+  const handleSave = async () => {
+    const step1Fields = dialog.showPatientSelect
+      ? (['patientId', 'name', 'branchId'] as const)
+      : (['name', 'branchId'] as const);
+    const step1Valid = await dialog.form.trigger(step1Fields);
+    if (step1Valid) {
+      const visitsValid = await dialog.form.trigger('visits');
+      if (!visitsValid) {
+        dialog.initializeVisits();
+        setActiveIndex(1);
+        return;
+      }
+    }
+    dialog.onSubmit();
+  };
+  return (
+    <DialogStackBody>
+      <DialogStackWrapper
+        index={0}
+        title={dialogTitle}
+        icon={dialogIcon}
+        isLoading={dialog.isSubmitting}
+        showBackButton={true}
+        backLabel={t('patientDetail.treatmentPlanDialog.cancelButton')}
+        onBack={handleCloseDialog}
+        nextLabel={t('patientDetail.treatmentPlanDialog.saveButton')}
+        nextDisabled={isSaveDisabled}
+        onNext={handleSave}
+      >
+        <StepBasicInfo
+          form={dialog.form}
+          visitsConfirmed={dialog.visitsConfirmed}
+          isSubmitting={dialog.isSubmitting}
+          branches={dialog.branches}
+          isBranchesLoading={dialog.isBranchesLoading}
+          hasVisitsError={hasVisitsError}
+          onSetupMultipleVisits={handleSetupMultipleVisits}
+          onEditVisits={handleSetupMultipleVisits}
+          onRemoveVisits={dialog.clearVisits}
+          showPatientSelect={dialog.showPatientSelect}
+          patients={dialog.patients}
+          isPatientsLoading={dialog.isPatientsLoading}
+          showCreateInvoice={dialog.showCreateInvoice}
+        />
+      </DialogStackWrapper>
+      <DialogStackWrapper
+        index={1}
+        title={t('patientDetail.treatmentPlanDialog.multipleVisitsTitle')}
+        icon={CalendarCheckIcon}
+        isLoading={dialog.isSubmitting}
+        onHeaderBack={handleConfirmVisits}
+        headerAction={
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            prefixIcon={PlusIcon}
+            prefixIconProps={{
+              weight: 'regular',
+              className: '!size-4'
+            }}
+            onClick={dialog.addVisit}
+          >
+            {t('patientDetail.treatmentPlanDialog.addNewVisit')}
+          </Button>
+        }
+        showBackButton={true}
+        backLabel={t('patientDetail.treatmentPlanDialog.backButton')}
+        backAsStackPrevious
+        onBack={handleConfirmVisits}
+        nextLabel={t('patientDetail.treatmentPlanDialog.saveVisitsButton')}
+        nextAsStackPrevious={true}
+        onNext={handleConfirmVisits}
+      >
+        <StepMultipleVisits
+          form={dialog.form}
+          visits={dialog.visits}
+          onRemoveVisit={dialog.removeVisit}
+          onMoveVisit={dialog.moveVisit}
+          onOpenTeethDialog={teethDialog.openForVisit}
+          dentists={dialog.dentists}
+          defaultDentistId={dialog.defaultDentistId}
+          isDentistRole={dialog.isDentistRole}
+        />
+      </DialogStackWrapper>
+      <DialogStackWrapper
+        index={2}
+        title={teethDialogTitle}
+        icon={ToothIcon}
+        isLoading={dialog.isSubmitting}
+        showBackButton={true}
+        backLabel={t('patientDetail.treatmentPlanDialog.backButton')}
+        backAsStackPrevious={true}
+        nextLabel={t('patientDetail.teethSchema.done')}
+        nextAsStackPrevious={true}
+      >
+        <StepTeethDiagram teethDialog={teethDialog} />
+      </DialogStackWrapper>
+    </DialogStackBody>
+  );
+}
 
+export function AddTreatmentPlanDialog({
+  dialog
+}: AddTreatmentPlanDialogProps) {
+  const teethDialog = useTreatmentPlanTeethDialog({ form: dialog.form });
+  const handleConfirmVisits = () => {
+    dialog.confirmVisits();
+  };
   return (
     <Form form={dialog.form} onSubmit={dialog.onSubmit}>
       <DialogStack
@@ -78,89 +187,7 @@ export function AddTreatmentPlanDialog({
         clickable
       >
         <DialogStackOverlay />
-        <DialogStackBody>
-          <DialogStackWrapper
-            index={0}
-            title={dialogTitle}
-            icon={dialogIcon}
-            isLoading={dialog.isSubmitting}
-            showBackButton={true}
-            backLabel={t('patientDetail.treatmentPlanDialog.cancelButton')}
-            onBack={handleCloseDialog}
-            nextLabel={t('patientDetail.treatmentPlanDialog.saveButton')}
-            nextDisabled={isSaveDisabled}
-            onNext={() => dialog.onSubmit()}
-          >
-            <StepBasicInfo
-              form={dialog.form}
-              visitsConfirmed={dialog.visitsConfirmed}
-              isSubmitting={dialog.isSubmitting}
-              branches={dialog.branches}
-              isBranchesLoading={dialog.isBranchesLoading}
-              hasVisitsError={hasVisitsError}
-              onSetupMultipleVisits={handleSetupMultipleVisits}
-              onEditVisits={handleSetupMultipleVisits}
-              onRemoveVisits={dialog.clearVisits}
-              showPatientSelect={dialog.showPatientSelect}
-              patients={dialog.patients}
-              isPatientsLoading={dialog.isPatientsLoading}
-              showCreateInvoice={dialog.showCreateInvoice}
-            />
-          </DialogStackWrapper>
-          <DialogStackWrapper
-            index={1}
-            title={t('patientDetail.treatmentPlanDialog.multipleVisitsTitle')}
-            icon={CalendarCheckIcon}
-            isLoading={dialog.isSubmitting}
-            onHeaderBack={handleConfirmVisits}
-            headerAction={
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                prefixIcon={PlusIcon}
-                prefixIconProps={{
-                  weight: 'regular',
-                  className: '!size-4'
-                }}
-                onClick={dialog.addVisit}
-              >
-                {t('patientDetail.treatmentPlanDialog.addNewVisit')}
-              </Button>
-            }
-            showBackButton={true}
-            backLabel={t('patientDetail.treatmentPlanDialog.backButton')}
-            backAsStackPrevious
-            onBack={handleConfirmVisits}
-            nextLabel={t('patientDetail.treatmentPlanDialog.saveVisitsButton')}
-            nextAsStackPrevious={true}
-            onNext={handleConfirmVisits}
-          >
-            <StepMultipleVisits
-              form={dialog.form}
-              visits={dialog.visits}
-              onRemoveVisit={dialog.removeVisit}
-              onMoveVisit={dialog.moveVisit}
-              onOpenTeethDialog={teethDialog.openForVisit}
-              dentists={dialog.dentists}
-              defaultDentistId={dialog.defaultDentistId}
-              isDentistRole={dialog.isDentistRole}
-            />
-          </DialogStackWrapper>
-          <DialogStackWrapper
-            index={2}
-            title={teethDialogTitle}
-            icon={ToothIcon}
-            isLoading={dialog.isSubmitting}
-            showBackButton={true}
-            backLabel={t('patientDetail.treatmentPlanDialog.backButton')}
-            backAsStackPrevious={true}
-            nextLabel={t('patientDetail.teethSchema.done')}
-            nextAsStackPrevious={true}
-          >
-            <StepTeethDiagram teethDialog={teethDialog} />
-          </DialogStackWrapper>
-        </DialogStackBody>
+        <DialogContent dialog={dialog} teethDialog={teethDialog} />
       </DialogStack>
     </Form>
   );

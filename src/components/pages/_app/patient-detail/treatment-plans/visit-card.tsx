@@ -112,7 +112,7 @@ export function VisitCard(props: VisitCardProps) {
     props.form.setValue(
       `visits.${props.index}.scheduledDateTime`,
       date ?? undefined,
-      { shouldDirty: true }
+      { shouldDirty: true, shouldValidate: true }
     );
   };
 
@@ -121,7 +121,8 @@ export function VisitCard(props: VisitCardProps) {
     if (key) {
       // @ts-expect-error - key is a valid duration string
       props.form.setValue(`visits.${props.index}.duration`, key, {
-        shouldDirty: true
+        shouldDirty: true,
+        shouldValidate: true
       });
     }
   };

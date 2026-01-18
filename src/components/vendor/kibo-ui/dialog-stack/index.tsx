@@ -667,3 +667,15 @@ export const DialogStackPrevious = ({
     </button>
   );
 };
+
+export const useDialogStack = () => {
+  const context = useContext(DialogStackContext);
+  if (!context) {
+    throw new Error('useDialogStack must be used within a DialogStack');
+  }
+  return {
+    activeIndex: context.activeIndex,
+    setActiveIndex: context.setActiveIndex,
+    isOpen: context.isOpen
+  };
+};

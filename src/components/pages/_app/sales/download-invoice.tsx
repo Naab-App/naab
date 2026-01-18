@@ -1,13 +1,8 @@
 import { getActiveClinicFn } from '@/api/clinics';
+import { getInvoiceFn } from '@/api/invoices/requests';
 import type { InvoiceListItem } from '@/api/invoices/types';
-import type { InvoiceData } from '@/components/pages/_app/sales/invoice-pdf';
-import type { BillItem } from '@/hooks/pages/_app/sales/payment-dialog';
 
-const MOCK_BILL_ITEMS: BillItem[] = [
-  { id: '1', name: 'Dental Cleaning', count: 1, amount: 150.0, icon: 'treatment' },
-  { id: '2', name: 'X-Ray Examination', count: 2, amount: 100.0, icon: 'component' },
-  { id: '3', name: 'Fluoride Treatment', count: 1, amount: 80.0, icon: 'medicine' }
-];
+import type { InvoiceData } from '@/components/pages/_app/sales/invoice-pdf';
 
 function getPatientFullName(patient: InvoiceListItem['patient']): string {
   if (!patient) return '-';
@@ -15,34 +10,24 @@ function getPatientFullName(patient: InvoiceListItem['patient']): string {
 }
 
 export async function downloadInvoice(invoice: InvoiceListItem): Promise<void> {
-  // Dynamically import heavy PDF dependencies (~500KB) and fetch clinic data
-  const [{ pdf }, { InvoicePDF }, activeClinic] = await Promise.all([
-    import('@react-pdf/renderer'),
-    import('@/components/pages/_app/sales/invoice-pdf'),
-    getActiveClinicFn().catch(() => null)
-  ]);
-
+  const [{ pdf }, { InvoicePDF }, activeClinic, invoiceDetails] =
+    await Promise.all([
+      import('@react-pdf/renderer'),
+      import('@/components/pages/_app/sales/invoice-pdf'),
+      getActiveClinicFn().catch(() => null),
+      getInvoiceFn(invoice.id).catch(() => null)
+    ]);
   const patientName = getPatientFullName(invoice.patient);
-  const patientAddress = 'N/A';
-
-  const billItems: BillItem[] = MOCK_BILL_ITEMS.map((item, index) => ({
-    ...item,
-    amount:
-      (invoice.totalAmount / 3) * (index === 0 ? 1.2 : index === 1 ? 1.0 : 0.8)
-  }));
-
-  const subtotal = billItems.reduce((sum, item) => sum + item.amount, 0);
+  const appointments = invoiceDetails?.appointments ?? [];
+  const subtotal = invoice.totalAmount;
   const tax = 0;
   const total = subtotal + tax;
-
   const isPaid = invoice.status === 'paid';
   const isPartiallyPaid = invoice.status === 'partial';
-
   const invoiceData: InvoiceData = {
     invoice,
-    billItems,
+    appointments,
     patientName,
-    patientAddress,
     clinicName: activeClinic?.name ?? 'Dental Clinic',
     subtotal,
     tax,
@@ -53,7 +38,6 @@ export async function downloadInvoice(invoice: InvoiceListItem): Promise<void> {
     isPartiallyPaid,
     paidAmount: invoice.paidAmount
   };
-
   const blob = await pdf(<InvoicePDF data={invoiceData} />).toBlob();
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');

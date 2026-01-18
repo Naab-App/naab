@@ -1,7 +1,12 @@
 import { queryOptions } from '@tanstack/react-query';
 
 import { clinicsKeys } from './keys';
-import { getActiveClinicMemberRoleFn, listClinicMembersFn } from './requests';
+import {
+  getActiveClinicMemberRoleFn,
+  getClinicsWithOwnerFn,
+  listClinicMembersFn,
+  listUserInvitationsFn
+} from './requests';
 
 export function activeClinicMemberRoleQueryOptions() {
   return queryOptions({
@@ -14,5 +19,19 @@ export function clinicMembersListQueryOptions() {
   return queryOptions({
     queryKey: clinicsKeys.membersList(),
     queryFn: listClinicMembersFn
+  });
+}
+
+export function clinicsWithOwnerQueryOptions() {
+  return queryOptions({
+    queryKey: clinicsKeys.listWithOwner(),
+    queryFn: getClinicsWithOwnerFn
+  });
+}
+
+export function userInvitationsQueryOptions() {
+  return queryOptions({
+    queryKey: clinicsKeys.userInvitations,
+    queryFn: listUserInvitationsFn
   });
 }

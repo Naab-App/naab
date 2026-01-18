@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import type {
   CalendarDoctor,
@@ -18,6 +18,7 @@ import { dentistsListQueryOptions } from '@/api/dentists';
 import type { DentistListResponse } from '@/api/dentists';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearch } from '@tanstack/react-router';
+import { addDays } from 'date-fns';
 
 import {
   type AppointmentStatus,
@@ -267,6 +268,13 @@ export function useReservationsCalendar() {
     [doctors, transferDialogStore]
   );
   const queryClient = useQueryClient();
+  useEffect(() => {
+    const daysToPreetch = [-3, -2, -1, 1, 2, 3];
+    daysToPreetch.forEach((offset) => {
+      const adjacentDate = addDays(selectedDate, offset);
+      queryClient.prefetchQuery(appointmentsByDateQueryOptions(adjacentDate));
+    });
+  }, [selectedDate, queryClient]);
   const confirmTransfer = useCallback(() => {
     const data = transferDialogStore.transferData;
     if (!data) return;

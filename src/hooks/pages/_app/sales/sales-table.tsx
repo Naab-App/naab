@@ -25,6 +25,7 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 
 import { UserAvatar } from '@/components/ui/avatar';
+import { usePermissions } from '@/hooks/common';
 import { Badge } from '@/components/ui/badge';
 import { cn, formatCurrency, formatDate } from '@/utils/common';
 import { downloadInvoice } from '@/utils/pages/sales';
@@ -85,6 +86,8 @@ export function useSalesTable(options?: UseSalesTableOptions) {
   const { tab } = useSearch({ from: '/_app/sales' });
   const tabFilter = tab ?? DEFAULT_TAB_FILTER;
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
+  const { role } = usePermissions();
+  const isDentist = role === 'dentist';
 
   useEffect(() => {
     if (tab) {
@@ -244,7 +247,7 @@ export function useSalesTable(options?: UseSalesTableOptions) {
         const expanded = isRowExpanded(invoice.id);
         return (
           <div className="flex items-center justify-end gap-1">
-            {options?.onCancelInvoice && invoice.status !== 'cancelled' && (
+            {options?.onCancelInvoice && invoice.status !== 'cancelled' && !isDentist && (
               <button
                 onClick={(e) => {
                   e.stopPropagation();

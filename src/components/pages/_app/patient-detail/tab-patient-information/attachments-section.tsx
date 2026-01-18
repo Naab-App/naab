@@ -18,6 +18,9 @@ import { useTranslation } from 'react-i18next';
 import { UploadIllustration } from '@/components/kokonutui/file-upload';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogClose } from '@/components/ui/dialog';
+import { usePermissions } from '@/hooks/common';
+
+import { DeleteAttachmentDialog } from './delete-attachment-dialog';
 import {
   Empty,
   EmptyDescription,
@@ -142,6 +145,7 @@ function AttachmentCard(cardProps: {
   patientAttachments: PatientAttachmentsHook;
   locale: Locale;
   onImageClick: (attachment: PatientAttachment) => void;
+  canDelete: boolean;
 }) {
   const extension = cardProps.patientAttachments.getFileExtension(
     cardProps.attachment.name
@@ -224,17 +228,19 @@ function AttachmentCard(cardProps: {
         >
           <DownloadSimpleIcon className="size-4" />
         </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="size-8 p-0 text-error hover:text-error hover:bg-error/10"
-          onClick={(e) => {
-            e.stopPropagation();
-            cardProps.patientAttachments.handleDelete(cardProps.attachment.id);
-          }}
-        >
-          <TrashIcon className="size-4" />
-        </Button>
+        {cardProps.canDelete && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="size-8 p-0 text-error hover:text-error hover:bg-error/10"
+            onClick={(e) => {
+              e.stopPropagation();
+              cardProps.patientAttachments.requestDelete(cardProps.attachment);
+            }}
+          >
+            <TrashIcon className="size-4" />
+          </Button>
+        )}
       </div>
     </div>
   );
@@ -246,6 +252,8 @@ export function AttachmentsSection(
   const props = componentProps.props;
   const { t, i18n } = useTranslation();
   const locale = i18n.language === 'ar' ? ar : enUS;
+  const { role } = usePermissions();
+  const canDelete = role !== 'dentist';
   const [selectedImage, setSelectedImage] = useState<PatientAttachment | null>(
     null
   );
@@ -271,6 +279,7 @@ export function AttachmentsSection(
               patientAttachments={props.patientAttachments}
               locale={locale}
               onImageClick={handleImageClick}
+              canDelete={canDelete}
             />
           ))}
         </div>
@@ -295,6 +304,7 @@ export function AttachmentsSection(
         onOpenChange={handleDialogClose}
         patientAttachments={props.patientAttachments}
       />
+      <DeleteAttachmentDialog patientAttachments={props.patientAttachments} />
     </div>
   );
 }

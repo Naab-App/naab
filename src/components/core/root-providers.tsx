@@ -29,6 +29,7 @@ export function RootProviders(props: RootProvidersProps) {
         defaultTheme="light"
         enableSystem
         storageKey={undefined}
+        disableTransitionOnChange
       >
         <I18nProvider>
           <GlobalInitializer />

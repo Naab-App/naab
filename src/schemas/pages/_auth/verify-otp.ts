@@ -1,0 +1,20 @@
+import z from 'zod';
+
+import type { TFunction } from 'i18next';
+
+export const OTP_LENGTH = 5;
+
+export function createVerifyOtpFormSchema(t: TFunction) {
+  return z.object({
+    code: z
+      .string({ message: t('verifyOtp.validation.codeRequired') })
+      .length(OTP_LENGTH, {
+        message: t('verifyOtp.validation.codeLength')
+      })
+      .regex(/^[0-9]+$/, {
+        message: t('verifyOtp.validation.codeNumeric')
+      })
+  });
+}
+
+export type VerifyOtpFormSchema = z.infer<ReturnType<typeof createVerifyOtpFormSchema>>;

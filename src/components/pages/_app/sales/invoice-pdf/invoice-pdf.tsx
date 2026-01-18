@@ -1,4 +1,4 @@
-import type { InvoiceListItem } from '@/api/invoices/types';
+import type { InvoiceAppointment, InvoiceListItem } from '@/api/invoices/types';
 import {
   Document,
   Font,
@@ -8,16 +8,11 @@ import {
   View
 } from '@react-pdf/renderer';
 
-import type { BillItem } from '@/hooks/pages/_app/sales/payment-dialog';
-
 export interface InvoiceData {
   invoice: InvoiceListItem;
-  billItems: BillItem[];
+  appointments: InvoiceAppointment[];
   patientName: string;
-  patientAddress: string;
   clinicName: string;
-  clinicPhone?: string;
-  clinicEmail?: string;
   subtotal: number;
   tax: number;
   total: number;
@@ -26,8 +21,6 @@ export interface InvoiceData {
   isPaid?: boolean;
   isPartiallyPaid?: boolean;
   paidAmount?: number;
-  paymentMethod?: string;
-  paidAt?: Date;
 }
 
 Font.register({
@@ -76,7 +69,7 @@ const styles = StyleSheet.create({
   },
   invoiceNumber: {
     fontSize: 12,
-    fontWeight: 700,
+    fontWeight: 400,
     color: '#000000',
     textAlign: 'left'
   },
@@ -88,11 +81,13 @@ const styles = StyleSheet.create({
   },
   issueDateLabel: {
     fontSize: 9,
+    fontWeight: 400,
     color: '#333333',
     textAlign: 'right'
   },
   issueDateValue: {
     fontSize: 10,
+    fontWeight: 400,
     color: '#000000',
     textAlign: 'right'
   },
@@ -110,17 +105,18 @@ const styles = StyleSheet.create({
     paddingBottom: 16
   },
   infoColumn: {
-    width: '30%'
+    width: '50%'
   },
   infoLabel: {
     fontSize: 10,
-    fontWeight: 700,
+    fontWeight: 500,
     color: '#000000',
     marginBottom: 8,
     textAlign: 'left'
   },
   infoText: {
     fontSize: 9,
+    fontWeight: 400,
     color: '#333333',
     marginBottom: 2,
     textAlign: 'left'
@@ -144,7 +140,7 @@ const styles = StyleSheet.create({
   },
   tableHeaderText: {
     fontSize: 10,
-    fontWeight: 700,
+    fontWeight: 500,
     color: '#000000'
   },
   tableRow: {
@@ -158,24 +154,22 @@ const styles = StyleSheet.create({
     textAlign: 'left'
   },
   tableCol2: {
-    width: '16%',
+    width: '30%',
     textAlign: 'center'
   },
   tableCol3: {
-    width: '17%',
-    textAlign: 'right'
-  },
-  tableCol4: {
-    width: '17%',
+    width: '20%',
     textAlign: 'right'
   },
   itemName: {
     fontSize: 10,
+    fontWeight: 400,
     color: '#000000',
     textAlign: 'left'
   },
   tableText: {
     fontSize: 10,
+    fontWeight: 400,
     color: '#000000'
   },
   summarySection: {
@@ -191,6 +185,7 @@ const styles = StyleSheet.create({
   },
   summaryLabel: {
     fontSize: 10,
+    fontWeight: 400,
     color: '#333333',
     width: 140,
     textAlign: 'right',
@@ -198,6 +193,7 @@ const styles = StyleSheet.create({
   },
   summaryValue: {
     fontSize: 10,
+    fontWeight: 400,
     color: '#000000',
     width: 120,
     textAlign: 'right'
@@ -212,7 +208,7 @@ const styles = StyleSheet.create({
   },
   totalLabel: {
     fontSize: 14,
-    fontWeight: 700,
+    fontWeight: 500,
     color: '#000000',
     width: 140,
     textAlign: 'right',
@@ -220,7 +216,7 @@ const styles = StyleSheet.create({
   },
   totalValue: {
     fontSize: 18,
-    fontWeight: 700,
+    fontWeight: 500,
     color: '#000000',
     width: 120,
     textAlign: 'right'
@@ -250,6 +246,34 @@ function formatDate(date: Date): string {
   return `${MONTHS[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;
 }
 
+function formatDateTime(dateString: string): string {
+  const date = new Date(dateString);
+  const month = MONTHS[date.getMonth()];
+  const day = date.getDate();
+  const year = date.getFullYear();
+  const hours = date.getHours();
+  const minutes = date.getMinutes().toString().padStart(2, '0');
+  const ampm = hours >= 12 ? 'PM' : 'AM';
+  const hour12 = hours % 12 || 12;
+  return `${month} ${day}, ${year} at ${hour12}:${minutes} ${ampm}`;
+}
+
+function calculateDuration(startTime: string, endTime: string): string {
+  const start = new Date(startTime);
+  const end = new Date(endTime);
+  const durationMs = end.getTime() - start.getTime();
+  const minutes = Math.round(durationMs / (1000 * 60));
+  if (minutes < 60) {
+    return `${minutes} min`;
+  }
+  const hours = Math.floor(minutes / 60);
+  const remainingMinutes = minutes % 60;
+  if (remainingMinutes === 0) {
+    return `${hours} hr`;
+  }
+  return `${hours} hr ${remainingMinutes} min`;
+}
+
 interface InvoicePDFProps {
   data: InvoiceData;
 }
@@ -277,11 +301,6 @@ export function InvoicePDF(props: InvoicePDFProps) {
         <View style={styles.divider} />
         <View style={styles.infoSection}>
           <View style={styles.infoColumn}>
-            <Text style={styles.infoLabel}>Customer</Text>
-            <Text style={styles.infoTextBold}>{props.data.patientName}</Text>
-            <Text style={styles.infoText}>{props.data.patientAddress}</Text>
-          </View>
-          <View style={styles.infoColumn}>
             <Text style={styles.infoLabel}>Invoice Details</Text>
             <Text style={styles.infoText}>
               Invoice No: {props.data.invoice.invoiceNumber}
@@ -292,45 +311,38 @@ export function InvoicePDF(props: InvoicePDFProps) {
             <Text style={styles.infoText}>
               Title: {props.data.invoice.title}
             </Text>
-          </View>
-          <View style={styles.infoColumn}>
-            <Text style={styles.infoLabel}>Payment</Text>
             {props.data.dueDate && (
               <Text style={styles.infoText}>
                 Due Date: {formatDate(props.data.dueDate)}
               </Text>
             )}
-            <Text style={styles.infoTextBold}>
-              {formatCurrency(props.data.total)}
-            </Text>
+          </View>
+          <View style={styles.infoColumn}>
+            <Text style={styles.infoLabel}>Patient</Text>
+            <Text style={styles.infoTextBold}>{props.data.patientName}</Text>
+            <Text style={styles.infoText}>{props.data.clinicName}</Text>
           </View>
         </View>
         <View style={styles.table}>
           <View style={styles.tableHeader}>
             <Text style={[styles.tableHeaderText, styles.tableCol1]}>
-              Description
+              Appointment
             </Text>
-            <Text style={[styles.tableHeaderText, styles.tableCol2]}>Qty</Text>
+            <Text style={[styles.tableHeaderText, styles.tableCol2]}>Date</Text>
             <Text style={[styles.tableHeaderText, styles.tableCol3]}>
-              Price
-            </Text>
-            <Text style={[styles.tableHeaderText, styles.tableCol4]}>
-              Amount
+              Duration
             </Text>
           </View>
-          {props.data.billItems.map((item) => (
-            <View key={item.id} style={styles.tableRow}>
+          {props.data.appointments.map((appointment) => (
+            <View key={appointment.id} style={styles.tableRow}>
               <Text style={[styles.itemName, styles.tableCol1]}>
-                {item.name}
+                {appointment.title ?? 'Appointment'}
               </Text>
               <Text style={[styles.tableText, styles.tableCol2]}>
-                {item.count}
+                {formatDateTime(appointment.startTime)}
               </Text>
               <Text style={[styles.tableText, styles.tableCol3]}>
-                {formatCurrency(item.amount / item.count)}
-              </Text>
-              <Text style={[styles.tableText, styles.tableCol4]}>
-                {formatCurrency(item.amount)}
+                {calculateDuration(appointment.startTime, appointment.endTime)}
               </Text>
             </View>
           ))}

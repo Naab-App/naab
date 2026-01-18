@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import type {
   CalendarDoctor,
@@ -13,6 +13,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { endOfMonth, startOfMonth } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 
+import { useTransferAppointmentDialogStore } from '@/stores/transfer-appointment-dialog';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import {
   getRangeEndDate,
@@ -60,6 +61,7 @@ export function useTabAppointmentHistory(
 ) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const transferDialogStore = useTransferAppointmentDialogStore();
   const storedPreferences = useUserPreferencesStore((state) => state.calendar);
 
   const [view, setView] = useState<CalendarView>(storedPreferences.view);
@@ -243,6 +245,48 @@ export function useTabAppointmentHistory(
     t
   ]);
 
+  const handleEventDoctorChange = useCallback(
+    (
+      event: CalendarEvent,
+      newDoctorId: string,
+      newStartDate: Date,
+      newEndDate: Date
+    ) => {
+      const fromDoctor = doctors.find((d) => d.id === event.dentistId);
+      const toDoctor = doctors.find((d) => d.id === newDoctorId);
+      if (!fromDoctor || !toDoctor) return;
+      transferDialogStore.open({
+        event,
+        fromDoctor,
+        toDoctor,
+        newStartDate,
+        newEndDate
+      });
+    },
+    [doctors, transferDialogStore]
+  );
+
+  const confirmTransfer = useCallback(() => {
+    const data = transferDialogStore.transferData;
+    if (!data) return;
+    transferDialogStore.setIsTransferring(true);
+    const appointmentId = String(data.event.id);
+    updateAppointmentMutation.mutate(
+      {
+        appointmentId,
+        body: {
+          dentistId: data.toDoctor.id,
+          startTime: data.newStartDate.toISOString(),
+          endTime: data.newEndDate.toISOString()
+        }
+      },
+      {
+        onSuccess: () => transferDialogStore.close(),
+        onError: () => transferDialogStore.setIsTransferring(false)
+      }
+    );
+  }, [transferDialogStore, updateAppointmentMutation]);
+
   return {
     events,
     users,
@@ -255,6 +299,8 @@ export function useTabAppointmentHistory(
     setSelectedDate,
     handleEventDrop,
     handleEventResize,
+    handleEventDoctorChange,
+    confirmTransfer,
     isLoading: appointmentsQuery.isLoading
   };
 }

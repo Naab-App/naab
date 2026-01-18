@@ -25,6 +25,7 @@ import {
   type LeaveClinicResponse,
   type ListClinicInvitationsResponse,
   type ListClinicMembersResponse,
+  type ListClinicStaffResponse,
   type ListUserInvitationsResponse,
   type RejectClinicInvitationRequest,
   type RejectClinicInvitationResponse,
@@ -246,6 +247,16 @@ export async function listClinicMembersFn() {
 
   // Spec is missing success response typing; keep best-effort.
   return response.data as ListClinicMembersResponse;
+}
+
+export async function listClinicStaffFn() {
+  const response = await apiClient.GET('/api/v1/organizations/staff');
+
+  if (response.data === undefined) {
+    throw new Error('No data returned from list clinic staff');
+  }
+
+  return response.data as ListClinicStaffResponse;
 }
 
 export async function removeClinicMemberFn(body: RemoveClinicMemberRequest) {

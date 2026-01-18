@@ -3,10 +3,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import { authKeys } from '../auth';
 import { dentistsKeys } from '../dentists/keys';
 import { clinicsKeys } from './keys';
-import type {
-  ClinicListResponse,
-  ClinicResponse
-} from './types';
+import type { ClinicListResponse, ClinicResponse } from './types';
 
 export interface ClinicOptimisticContext {
   previousClinic: ClinicResponse | undefined;
@@ -52,11 +49,13 @@ export async function onMutateInvitationAction(
 ): Promise<void> {
   await queryClient.cancelQueries({ queryKey: clinicsKeys.invitationsList() });
   await queryClient.cancelQueries({ queryKey: clinicsKeys.userInvitations });
+  await queryClient.cancelQueries({ queryKey: clinicsKeys.staffList() });
 }
 
 export function onSettledInvitation(queryClient: QueryClient): void {
   queryClient.invalidateQueries({ queryKey: clinicsKeys.invitationsList() });
   queryClient.invalidateQueries({ queryKey: clinicsKeys.userInvitations });
+  queryClient.invalidateQueries({ queryKey: clinicsKeys.staffList() });
 }
 
 export async function onMutateMemberAction(
@@ -65,11 +64,23 @@ export async function onMutateMemberAction(
   await queryClient.cancelQueries({ queryKey: clinicsKeys.membersList() });
   await queryClient.cancelQueries({ queryKey: clinicsKeys.activeMember });
   await queryClient.cancelQueries({ queryKey: clinicsKeys.activeMemberRole });
+  await queryClient.cancelQueries({ queryKey: clinicsKeys.staffList() });
 }
 
 export function onSettledMember(queryClient: QueryClient): void {
   queryClient.invalidateQueries({ queryKey: clinicsKeys.membersList() });
   queryClient.invalidateQueries({ queryKey: clinicsKeys.activeMember });
   queryClient.invalidateQueries({ queryKey: clinicsKeys.activeMemberRole });
+  queryClient.invalidateQueries({ queryKey: clinicsKeys.staffList() });
   queryClient.invalidateQueries({ queryKey: dentistsKeys.all });
+}
+
+export async function onMutateStaffAction(
+  queryClient: QueryClient
+): Promise<void> {
+  await queryClient.cancelQueries({ queryKey: clinicsKeys.staffList() });
+}
+
+export function onSettledStaff(queryClient: QueryClient): void {
+  queryClient.invalidateQueries({ queryKey: clinicsKeys.staffList() });
 }

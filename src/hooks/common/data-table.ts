@@ -49,6 +49,7 @@ export function useDataTable<TData, TValue = unknown>(
     pageSize
   });
   const [tabFilter, setTabFilter] = useState<string>(initialTabFilter);
+  const [searchQuery, setSearchQuery] = useState<string>('');
 
   const filteredData = useMemo(() => {
     if (tabFilter === 'all') {
@@ -88,6 +89,11 @@ export function useDataTable<TData, TValue = unknown>(
   const currentPage = pagination.pageIndex + 1;
   const startEntry = totalRows > 0 ? pagination.pageIndex * pageSize + 1 : 0;
   const endEntry = Math.min((pagination.pageIndex + 1) * pageSize, totalRows);
+
+  const setSearchQuery_ = useCallback((value: string) => {
+    setSearchQuery(value);
+    setPagination((prev) => ({ ...prev, pageIndex: 0 }));
+  }, []);
 
   const handleTabChange = useCallback(
     (value: string) => {
@@ -156,6 +162,8 @@ export function useDataTable<TData, TValue = unknown>(
     table,
     tabFilter,
     handleTabChange,
+    searchQuery,
+    setSearchQuery: setSearchQuery_,
     totalRows,
     pageCount,
     currentPage,

@@ -11,10 +11,12 @@ interface AuthState {
   isAuthenticated: boolean;
   isOnboarding: boolean;
   isLoading: boolean;
+  isLoggingOut: boolean;
   setToken: (token: string) => void;
   clearToken: () => void;
   checkTokenValidity: () => boolean;
   getTokenType: (token: string) => TokenType;
+  setLoggingOut: (value: boolean) => void;
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -25,7 +27,8 @@ export const useAuthStore = create<AuthState>()(
       isAuthenticated: false,
       isOnboarding: false,
       isLoading: false,
-
+      isLoggingOut: false,
+      setLoggingOut: (value: boolean) => set({ isLoggingOut: value }),
       getTokenType: (token: string): TokenType => {
         try {
           const payload = JSON.parse(atob(token.split('.')[1]));

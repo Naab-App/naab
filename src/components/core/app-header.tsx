@@ -28,10 +28,12 @@ import { useBreakpoint } from '@/hooks/common';
 import { useBreadcrumbs } from '@/hooks/core/breadcrumbs';
 import { useProfile } from '@/hooks/pages/_app/settings/profile';
 import type { ThemePreference } from '@/stores/global';
-import { useGlobalStore } from '@/stores/global';
+import { useAuthStore } from '@/stores/auth';
 import { useMobileSidebarStore } from '@/stores/mobile-sidebar';
 import { useSwitchClinicModalStore } from '@/stores/switch-clinic-modal';
+import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { cn } from '@/utils/common';
+import { applyThemeMode } from '@/utils/common/apply-preferences';
 
 export function AppHeader() {
   const breadcrumbs = useBreadcrumbs();
@@ -40,15 +42,18 @@ export function AppHeader() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { isMobile } = useBreakpoint();
-  const theme = useGlobalStore((store) => store.theme);
-  const setTheme = useGlobalStore((store) => store.setTheme);
+  const theme = useUserPreferencesStore((store) => store.appearance.theme);
+  const setTheme = useUserPreferencesStore((store) => store.setTheme);
 
   const profile = useProfile();
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  const setLoggingOut = useAuthStore((state) => state.setLoggingOut);
 
   const handleThemeChange = (value: string | number | null) => {
     if (value) {
-      setTheme(value as ThemePreference);
+      const newTheme = value as ThemePreference;
+      setTheme(newTheme);
+      applyThemeMode(newTheme);
     }
   };
 
@@ -61,6 +66,7 @@ export function AppHeader() {
   };
 
   const handleSignOut = async () => {
+    setLoggingOut(true);
     try {
       await authClient.signOut();
     } catch {
@@ -96,7 +102,10 @@ export function AppHeader() {
     </div>
   );
   const profileTheme = (
-    <div className="px-2 py-3 border-b border-border">
+    <div
+      className="px-2 py-3 border-b border-border"
+      onClick={(e) => e.stopPropagation()}
+    >
       <Tabs value={theme} onValueChange={handleThemeChange}>
         <TabsList className="w-full">
           <TabsTab value="light" className="flex-1 gap-1.5 text-xs">

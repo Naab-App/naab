@@ -1,0 +1,95 @@
+import { useState } from 'react';
+
+import { clinics } from '@/api/clinics';
+import type { StaffRole } from '@/schemas/pages/_app/staff/edit-staff-dialog';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
+
+import { handleApiError } from '@/utils/common/handle-api-error';
+
+export type UseDeleteStaffDialogHook = ReturnType<typeof useDeleteStaffDialog>;
+
+export interface DeleteStaffData {
+  memberId: string;
+  odataUserId: string;
+  name: string;
+  email: string;
+  role: StaffRole;
+}
+
+export function useDeleteStaffDialog() {
+  const { t } = useTranslation();
+  const [isOpen, setIsOpen] = useState(false);
+  const [selectedStaff, setSelectedStaff] = useState<DeleteStaffData | null>(
+    null
+  );
+  const memberRoleQuery = clinics.useGetActiveClinicMemberRole();
+  const activeClinicQuery = clinics.useGetActiveClinic();
+  const currentUserRole = memberRoleQuery.data?.role;
+  const currentUserId = memberRoleQuery.data?.userId;
+  const canManageStaff = ['owner', 'admin'].includes(currentUserRole ?? '');
+  const removeClinicMemberMutation = clinics.useRemoveClinicMember({
+    onSuccess: () => {
+      toast.success(t('staff.editStaffDialog.removeSuccess'));
+      closeDialog();
+    }
+  });
+  const openDialog = (staff: DeleteStaffData) => {
+    if (!canManageStaff) {
+      toast.error(t('staff.deleteStaffDialog.adminOrOwnerOnly'));
+      return;
+    }
+    if (staff.role === 'owner') {
+      toast.error(t('staff.editStaffDialog.cannotEditOwnerRole'));
+      return;
+    }
+    if (staff.odataUserId === currentUserId) {
+      return;
+    }
+    if (currentUserRole === 'admin' && staff.role === 'admin') {
+      return;
+    }
+    setSelectedStaff(staff);
+    setIsOpen(true);
+  };
+  const closeDialog = () => {
+    if (removeClinicMemberMutation.isPending) {
+      return;
+    }
+    setIsOpen(false);
+    setTimeout(() => {
+      setSelectedStaff(null);
+    }, 300);
+  };
+  const confirmDelete = async () => {
+    if (!selectedStaff) {
+      return;
+    }
+    try {
+      await removeClinicMemberMutation.mutateAsync({
+        memberIdOrEmail: selectedStaff.email,
+        organizationId: activeClinicQuery.data?.id ?? null
+      });
+    } catch (error) {
+      handleApiError(error);
+    }
+  };
+  const canDeleteStaff = (staff: DeleteStaffData) => {
+    if (!canManageStaff) return false;
+    if (staff.role === 'owner') return false;
+    if (staff.odataUserId === currentUserId) return false;
+    if (currentUserRole === 'admin' && staff.role === 'admin') return false;
+    return true;
+  };
+  return {
+    isOpen,
+    selectedStaff,
+    isDeleting: removeClinicMemberMutation.isPending,
+    canManageStaff,
+    currentUserId,
+    openDialog,
+    closeDialog,
+    confirmDelete,
+    canDeleteStaff
+  };
+}

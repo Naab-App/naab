@@ -17,20 +17,20 @@ export type VisitDurationOption = (typeof VISIT_DURATION_OPTIONS)[number];
 export type IntervalUnitOption = (typeof INTERVAL_UNIT_OPTIONS)[number];
 
 export function createVisitSchema(t: TFunction) {
-  return z
-    .object({
-      id: z.string(),
-      name: z.string().min(1, t('patientDetail.addTreatmentPlanDialog.validation.visitNameRequired')),
-      description: z.string().max(200).optional(),
-      duration: z.enum(VISIT_DURATION_OPTIONS),
-      scheduledDateTime: z.date({
-        required_error: t('patientDetail.addTreatmentPlanDialog.validation.visitDateRequired')
-      }),
-      price: z.number().min(0).optional(),
-      dentistId: z.string().optional(),
-      intervalValue: z.number().min(1),
-      intervalUnit: z.enum(INTERVAL_UNIT_OPTIONS),
-      teethData: z.record(
+  return z.object({
+    id: z.string(),
+    name: z.string().min(1, t('patientDetail.addTreatmentPlanDialog.validation.visitNameRequired')),
+    description: z.string().max(200).optional(),
+    duration: z.enum(VISIT_DURATION_OPTIONS),
+    scheduledDateTime: z.date({
+      message: t('patientDetail.addTreatmentPlanDialog.validation.visitDateRequired')
+    }),
+    price: z.number().min(0).optional(),
+    dentistId: z.string().optional(),
+    intervalValue: z.number().min(1),
+    intervalUnit: z.enum(INTERVAL_UNIT_OPTIONS),
+    teethData: z
+      .record(
         z.string(),
         z.object({
           toothNumber: z.number(),
@@ -38,11 +38,10 @@ export function createVisitSchema(t: TFunction) {
           comment: z.string().optional()
         })
       )
-    })
-    .refine((data) => Object.keys(data.teethData).length > 0, {
-      message: t('patientDetail.addTreatmentPlanDialog.validation.visitTeethRequired'),
-      path: ['teethData']
-    });
+      .refine((data) => Object.keys(data).length > 0, {
+        message: t('patientDetail.addTreatmentPlanDialog.validation.visitTeethRequired')
+      })
+  });
 }
 
 export type Visit = z.infer<ReturnType<typeof createVisitSchema>>;

@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
 import { BigCalendar } from '@/components/common/big-calendar';
+import { TransferAppointmentDialog } from '@/components/common/transfer-appointment-dialog';
 import { PERMISSIONS } from '@/constants/core/route-permissions';
 import { usePermissions } from '@/hooks/common';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
@@ -67,6 +68,7 @@ export function TabAppointmentHistory(
         onSelectedDateChange={tabAppointmentHistory.setSelectedDate}
         onEventDrop={tabAppointmentHistory.handleEventDrop}
         onEventResize={tabAppointmentHistory.handleEventResize}
+        onEventDoctorChange={tabAppointmentHistory.handleEventDoctorChange}
         renderers={{
           doctorViewEmptyState: {
             title: t('patientDetail.appointmentHistory.noTreatmentPlans'),
@@ -127,6 +129,9 @@ export function TabAppointmentHistory(
         showFullScreenButton
         isFullScreen={patientDetail.isFullScreen}
         onFullScreenToggle={patientDetail.toggleFullScreen}
+      />
+      <TransferAppointmentDialog
+        onConfirm={tabAppointmentHistory.confirmTransfer}
       />
     </div>
   );

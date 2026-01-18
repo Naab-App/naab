@@ -1,13 +1,12 @@
-import type { QueryClient } from '@tanstack/react-query';
-
 import { dashboardKeys } from '@/api/dashboard/keys';
+import type { QueryClient } from '@tanstack/react-query';
 
 import { patientsKeys } from './keys';
 import type {
+  CreatePatientRequest,
   PatientListResponse,
   PatientResponse,
   PatientSummaryListResponse,
-  CreatePatientRequest,
   UpdatePatientRequest
 } from './types';
 
@@ -42,14 +41,18 @@ function saveAllListQueries(
 function saveAllSummaryQueries(
   queryClient: QueryClient
 ): Map<string, PatientSummaryListResponse> {
-  const allSummaryQueries = queryClient.getQueriesData<PatientSummaryListResponse>({
-    queryKey: patientsKeys.summaries()
-  });
+  const allSummaryQueries =
+    queryClient.getQueriesData<PatientSummaryListResponse>({
+      queryKey: patientsKeys.summaries()
+    });
 
   return new Map(
     allSummaryQueries
       .filter(([, data]) => data !== undefined)
-      .map(([key, data]) => [JSON.stringify(key), data as PatientSummaryListResponse])
+      .map(([key, data]) => [
+        JSON.stringify(key),
+        data as PatientSummaryListResponse
+      ])
   );
 }
 
@@ -86,8 +89,14 @@ export async function onMutateCreatePatient(
   newPatient: CreatePatientRequest
 ): Promise<PatientOptimisticContext> {
   // Cancel any in-flight queries to prevent race conditions
-  await queryClient.cancelQueries({ queryKey: patientsKeys.lists(), exact: false });
-  await queryClient.cancelQueries({ queryKey: patientsKeys.summaries(), exact: false });
+  await queryClient.cancelQueries({
+    queryKey: patientsKeys.lists(),
+    exact: false
+  });
+  await queryClient.cancelQueries({
+    queryKey: patientsKeys.summaries(),
+    exact: false
+  });
 
   // Save ALL queries BEFORE mutation
   const previousLists = saveAllListQueries(queryClient);
@@ -105,6 +114,8 @@ export async function onMutateCreatePatient(
     gender: newPatient.gender ?? null,
     address: newPatient.address ?? null,
     notes: newPatient.notes ?? null,
+    totalPaid: 0,
+    totalUnpaid: 0,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString()
   };
@@ -134,9 +145,10 @@ export async function onMutateCreatePatient(
     lastName: newPatient.lastName
   };
 
-  const allSummaryQueries = queryClient.getQueriesData<PatientSummaryListResponse>({
-    queryKey: patientsKeys.summaries()
-  });
+  const allSummaryQueries =
+    queryClient.getQueriesData<PatientSummaryListResponse>({
+      queryKey: patientsKeys.summaries()
+    });
 
   for (const [queryKey, data] of allSummaryQueries) {
     if (data) {
@@ -156,8 +168,14 @@ export async function onMutateUpdatePatient(
   updates: Partial<UpdatePatientRequest>
 ): Promise<PatientOptimisticContext> {
   await queryClient.cancelQueries({ queryKey: patientsKeys.detail(patientId) });
-  await queryClient.cancelQueries({ queryKey: patientsKeys.lists(), exact: false });
-  await queryClient.cancelQueries({ queryKey: patientsKeys.summaries(), exact: false });
+  await queryClient.cancelQueries({
+    queryKey: patientsKeys.lists(),
+    exact: false
+  });
+  await queryClient.cancelQueries({
+    queryKey: patientsKeys.summaries(),
+    exact: false
+  });
 
   const previousPatient = queryClient.getQueryData<PatientResponse>(
     patientsKeys.detail(patientId)
@@ -182,39 +200,44 @@ export async function onMutateUpdatePatient(
   });
 
   for (const [queryKey, data] of allListQueries) {
-    if (data) {
-      queryClient.setQueryData<PatientListResponse>(queryKey, {
-        ...data,
-        data: data.data.map((patient) =>
-          patient.id === patientId
-            ? { ...patient, ...updates, updatedAt: new Date().toISOString() }
-            : patient
-        )
-      });
+    if (!data || !Array.isArray(data.data)) {
+      continue;
     }
+
+    queryClient.setQueryData<PatientListResponse>(queryKey, {
+      ...data,
+      data: data.data.map((patient) =>
+        patient.id === patientId
+          ? { ...patient, ...updates, updatedAt: new Date().toISOString() }
+          : patient
+      )
+    });
   }
 
   // Update summary caches if name changed
   if (updates.firstName || updates.lastName) {
-    const allSummaryQueries = queryClient.getQueriesData<PatientSummaryListResponse>({
-      queryKey: patientsKeys.summaries()
-    });
+    const allSummaryQueries =
+      queryClient.getQueriesData<PatientSummaryListResponse>({
+        queryKey: patientsKeys.summaries()
+      });
 
     for (const [queryKey, data] of allSummaryQueries) {
-      if (data) {
-        queryClient.setQueryData<PatientSummaryListResponse>(queryKey, {
-          ...data,
-          data: data.data.map((patient) =>
-            patient.id === patientId
-              ? {
-                  ...patient,
-                  ...(updates.firstName && { firstName: updates.firstName }),
-                  ...(updates.lastName && { lastName: updates.lastName })
-                }
-              : patient
-          )
-        });
+      if (!data || !Array.isArray(data.data)) {
+        continue;
       }
+
+      queryClient.setQueryData<PatientSummaryListResponse>(queryKey, {
+        ...data,
+        data: data.data.map((patient) =>
+          patient.id === patientId
+            ? {
+                ...patient,
+                ...(updates.firstName && { firstName: updates.firstName }),
+                ...(updates.lastName && { lastName: updates.lastName })
+              }
+            : patient
+        )
+      });
     }
   }
 
@@ -226,8 +249,14 @@ export async function onMutateDeletePatient(
   patientId: string
 ): Promise<PatientOptimisticContext> {
   await queryClient.cancelQueries({ queryKey: patientsKeys.detail(patientId) });
-  await queryClient.cancelQueries({ queryKey: patientsKeys.lists(), exact: false });
-  await queryClient.cancelQueries({ queryKey: patientsKeys.summaries(), exact: false });
+  await queryClient.cancelQueries({
+    queryKey: patientsKeys.lists(),
+    exact: false
+  });
+  await queryClient.cancelQueries({
+    queryKey: patientsKeys.summaries(),
+    exact: false
+  });
 
   const previousPatient = queryClient.getQueryData<PatientResponse>(
     patientsKeys.detail(patientId)
@@ -243,30 +272,35 @@ export async function onMutateDeletePatient(
   });
 
   for (const [queryKey, data] of allListQueries) {
-    if (data) {
-      queryClient.setQueryData<PatientListResponse>(queryKey, {
-        ...data,
-        data: data.data.filter((patient) => patient.id !== patientId),
-        meta: {
-          ...data.meta,
-          total: Math.max(0, data.meta.total - 1)
-        }
-      });
+    if (!data || !Array.isArray(data.data)) {
+      continue;
     }
+
+    queryClient.setQueryData<PatientListResponse>(queryKey, {
+      ...data,
+      data: data.data.filter((patient) => patient.id !== patientId),
+      meta: {
+        ...data.meta,
+        total: Math.max(0, data.meta.total - 1)
+      }
+    });
   }
 
   // Remove from summary caches using explicit iteration
-  const allSummaryQueries = queryClient.getQueriesData<PatientSummaryListResponse>({
-    queryKey: patientsKeys.summaries()
-  });
+  const allSummaryQueries =
+    queryClient.getQueriesData<PatientSummaryListResponse>({
+      queryKey: patientsKeys.summaries()
+    });
 
   for (const [queryKey, data] of allSummaryQueries) {
-    if (data) {
-      queryClient.setQueryData<PatientSummaryListResponse>(queryKey, {
-        ...data,
-        data: data.data.filter((patient) => patient.id !== patientId)
-      });
+    if (!data || !Array.isArray(data.data)) {
+      continue;
     }
+
+    queryClient.setQueryData<PatientSummaryListResponse>(queryKey, {
+      ...data,
+      data: data.data.filter((patient) => patient.id !== patientId)
+    });
   }
 
   // Remove detail cache
@@ -302,7 +336,9 @@ export function onSettledPatient(
 ): void {
   queryClient.invalidateQueries({ queryKey: patientsKeys.all });
   queryClient.invalidateQueries({ queryKey: dashboardKeys.stats() });
-  queryClient.invalidateQueries({ queryKey: [...dashboardKeys.all, 'visitor-stats'] });
+  queryClient.invalidateQueries({
+    queryKey: [...dashboardKeys.all, 'visitor-stats']
+  });
   if (patientId) {
     queryClient.invalidateQueries({ queryKey: patientsKeys.detail(patientId) });
   }

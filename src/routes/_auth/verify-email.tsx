@@ -1,9 +1,18 @@
-import { createFileRoute } from '@tanstack/react-router';
-
-import { VerifyEmailPage } from '@/pages/_auth';
+import { verifyEmailSearchSchema } from '@/schemas/routes/_auth/verify-email';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 
 export const Route = createFileRoute('/_auth/verify-email')({
-  component: VerifyEmailPage,
+  validateSearch: verifyEmailSearchSchema,
+  beforeLoad: ({ search }) => {
+    throw redirect({
+      to: '/verify-otp',
+      search: {
+        email: search.email,
+        type: 'email-verification',
+        invitationId: search.invitationId
+      }
+    });
+  },
   staticData: {
     noProtection: true
   }

@@ -45,7 +45,8 @@
     },
     "dataTable": {
       "documents": "مستندات",
-      "documentsSingular": "مستند"
+      "documentsSingular": "مستند",
+      "searchPlaceholder": "بحث..."
     },
     "backendDown": {
       "title": "انقطع الاتصال",
@@ -55,7 +56,13 @@
     },
     "noDoctorsTooltip": "يجب إنشاء طبيب أولاً قبل إنشاء خطة علاج",
     "noBranchesTooltip": "ليست لديك أية فروع فعالة",
-    "unknownDoctor": "طبيب غير معروف"
+    "unknownDoctor": "طبيب غير معروف",
+    "deletePhotoDialog": {
+      "title": "حذف الصورة",
+      "description": "هل أنت متأكد من حذف هذه الصورة؟ لا يمكن التراجع عن هذا الإجراء.",
+      "cancelButton": "إلغاء",
+      "confirmButton": "حذف"
+    }
   },
   "commandPalette": {
     "searchPlaceholder": "ابحث عن أي شيء ..",
@@ -319,6 +326,7 @@
       "passwordLabel": "كلمة المرور",
       "emailPlaceholder": "البريد الإلكتروني",
       "passwordPlaceholder": "كلمة المرور",
+      "forgotPassword": "نسيت كلمة المرور؟",
       "submitButton": "تسجيل الدخول",
       "separator": "أو",
       "googleButton": "متابعة باستخدام جوجل",
@@ -338,14 +346,16 @@
   },
   "signUp": {
     "pageHeader": {
-      "title": "مرحباً بك في منصتنا",
+      "title": "مرحباً بك في ناب",
       "subtitle": "قم بإنشاء حسابك للمتابعة."
     },
     "formContent": {
-      "nameLabel": "الاسم الكامل",
+      "firstNameLabel": "الاسم الأول",
+      "lastNameLabel": "اسم العائلة",
       "emailLabel": "البريد الإلكتروني",
       "passwordLabel": "كلمة المرور",
-      "namePlaceholder": "الاسم الكامل",
+      "firstNamePlaceholder": "الاسم الأول",
+      "lastNamePlaceholder": "اسم العائلة",
       "emailPlaceholder": "البريد الإلكتروني",
       "passwordPlaceholder": "كلمة المرور",
       "submitButton": "إنشاء حساب",
@@ -360,9 +370,12 @@
       "terms": "بإنشاء حساب، فإنك توافق على شروط الخدمة وسياسة الخصوصية."
     },
     "validation": {
-      "nameRequired": "الرجاء إدخال اسمك الكامل",
-      "nameMin": "يجب أن يكون الاسم حرفين على الأقل",
-      "nameMax": "يجب ألا يتجاوز الاسم 100 حرف",
+      "firstNameRequired": "الرجاء إدخال اسمك الأول",
+      "firstNameMin": "يجب أن يكون الاسم الأول حرفين على الأقل",
+      "firstNameMax": "يجب ألا يتجاوز الاسم الأول 50 حرف",
+      "lastNameRequired": "الرجاء إدخال اسم العائلة",
+      "lastNameMin": "يجب أن يكون اسم العائلة حرفين على الأقل",
+      "lastNameMax": "يجب ألا يتجاوز اسم العائلة 50 حرف",
       "emailRequired": "الرجاء إدخال بريدك الإلكتروني",
       "emailInvalid": "عنوان البريد الإلكتروني غير صالح",
       "emailMax": "يجب ألا يتجاوز البريد الإلكتروني 255 حرف",
@@ -388,6 +401,70 @@
       "codeLength": "يجب أن يكون الرمز مكونًا من 6 أرقام",
       "codeNumeric": "يجب أن يكون الرمز أرقامًا فقط"
     }
+  },
+  "forgotPassword": {
+    "pageHeader": {
+      "title": "نسيت كلمة المرور؟",
+      "subtitle": "أدخل بريدك الإلكتروني لتلقي رمز إعادة التعيين."
+    },
+    "formContent": {
+      "emailLabel": "البريد الإلكتروني",
+      "emailPlaceholder": "أدخل بريدك الإلكتروني",
+      "submitButton": "إرسال رمز إعادة التعيين"
+    },
+    "formFooter": {
+      "backToSignIn": "العودة إلى تسجيل الدخول"
+    },
+    "validation": {
+      "emailRequired": "الرجاء إدخال بريدك الإلكتروني",
+      "emailInvalid": "عنوان البريد الإلكتروني غير صالح"
+    }
+  },
+  "verifyOtp": {
+    "pageHeader": {
+      "emailVerification": {
+        "title": "تحقق من بريدك الإلكتروني",
+        "subtitle": "أرسلنا رمزًا إلى {{email}}"
+      },
+      "resetPassword": {
+        "title": "أدخل رمز إعادة التعيين",
+        "subtitle": "أرسلنا رمزًا إلى {{email}}"
+      },
+      "subtitleFallback": "أدخل رمز التحقق من بريدك الإلكتروني."
+    },
+    "pageFooter": {
+      "verifyButton": "تحقق",
+      "continueButton": "متابعة",
+      "resendButton": "إعادة إرسال الرمز",
+      "resendIn": "إعادة الإرسال خلال",
+      "resendUnavailable": "تحقق من صندوق البريد للحصول على الرمز."
+    },
+    "validation": {
+      "codeRequired": "الرجاء إدخال رمز التحقق",
+      "codeLength": "يجب أن يكون الرمز مكونًا من 5 أرقام",
+      "codeNumeric": "يجب أن يكون الرمز أرقامًا فقط"
+    }
+  },
+  "setNewPassword": {
+    "pageHeader": {
+      "title": "تعيين كلمة مرور جديدة",
+      "subtitle": "أنشئ كلمة مرور قوية لحسابك."
+    },
+    "formContent": {
+      "passwordLabel": "كلمة المرور الجديدة",
+      "passwordPlaceholder": "أدخل كلمة المرور الجديدة",
+      "confirmPasswordLabel": "تأكيد كلمة المرور",
+      "confirmPasswordPlaceholder": "أكد كلمة المرور الجديدة",
+      "submitButton": "إعادة تعيين كلمة المرور"
+    },
+    "validation": {
+      "passwordRequired": "الرجاء إدخال كلمة المرور",
+      "passwordMin": "يجب أن تكون كلمة المرور 8 أحرف على الأقل",
+      "passwordMax": "يجب ألا تتجاوز كلمة المرور 128 حرف",
+      "confirmPasswordRequired": "الرجاء تأكيد كلمة المرور",
+      "passwordsMustMatch": "كلمات المرور غير متطابقة"
+    },
+    "success": "تم إعادة تعيين كلمة المرور بنجاح"
   },
   "createClinic": {
     "pageHeader": {
@@ -606,6 +683,9 @@
         "roleRequired": "يرجى اختيار دور"
       }
     },
+    "deleteStaffDialog": {
+      "adminOrOwnerOnly": "فقط مالكي العيادة والمشرفين يمكنهم إزالة الموظفين"
+    },
     "inviteMemberDialog": {
       "title": "دعوة عضو",
       "description": "قم بدعوة عضو للانضمام إلى عيادتك.",
@@ -813,6 +893,44 @@
       "title": "حدث خطأ ما",
       "description": "لم نتمكن من تحميل هذه الصفحة. يرجى المحاولة مرة أخرى.",
       "retry": "حاول مرة أخرى"
+    },
+    "oauth": {
+      "access_denied": "لقد ألغيت عملية تسجيل الدخول. يرجى المحاولة مرة أخرى.",
+      "invalid_request": "طلب تسجيل دخول غير صالح. يرجى المحاولة مرة أخرى.",
+      "server_error": "تسجيل الدخول بحساب Google غير متاح مؤقتاً. يرجى المحاولة لاحقاً.",
+      "temporarily_unavailable": "تسجيل الدخول بحساب Google غير متاح مؤقتاً. يرجى المحاولة لاحقاً.",
+      "default": "فشل تسجيل الدخول بحساب Google. يرجى المحاولة مرة أخرى."
+    },
+    "codes": {
+      "BAD_REQUEST": "طلب غير صالح. يرجى التحقق من المدخلات والمحاولة مرة أخرى.",
+      "UNAUTHORIZED": "يرجى تسجيل الدخول للمتابعة.",
+      "FORBIDDEN": "ليس لديك صلاحية للقيام بهذا الإجراء.",
+      "NOT_FOUND": "العنصر المطلوب غير موجود.",
+      "CONFLICT": "هذا الإجراء يتعارض مع بيانات موجودة.",
+      "VALIDATION_ERROR": "يرجى التحقق من المدخلات والمحاولة مرة أخرى.",
+      "TOO_MANY_REQUESTS": "طلبات كثيرة جداً. يرجى الانتظار لحظة والمحاولة مرة أخرى.",
+      "INTERNAL_SERVER_ERROR": "حدث خطأ من جانبنا. يرجى المحاولة لاحقاً.",
+      "SERVICE_UNAVAILABLE": "الخدمة غير متاحة مؤقتاً. يرجى المحاولة لاحقاً.",
+      "USER_ALREADY_EXISTS": "يوجد حساب بهذا البريد الإلكتروني بالفعل.",
+      "INVALID_CREDENTIALS": "البريد الإلكتروني أو كلمة المرور غير صحيحة. يرجى المحاولة مرة أخرى.",
+      "USER_NOT_FOUND": "المستخدم غير موجود.",
+      "EMAIL_NOT_VERIFIED": "يرجى تأكيد بريدك الإلكتروني قبل المتابعة.",
+      "SESSION_EXPIRED": "انتهت صلاحية جلستك. يرجى تسجيل الدخول مرة أخرى.",
+      "INVALID_TOKEN": "رابط غير صالح أو منتهي الصلاحية. يرجى طلب رابط جديد.",
+      "TOO_MANY_ATTEMPTS": "محاولات كثيرة جداً. يرجى الانتظار والمحاولة مرة أخرى.",
+      "NETWORK_ERROR": "خطأ في الشبكة. يرجى التحقق من اتصالك.",
+      "SERVER_ERROR": "خطأ في الخادم. يرجى المحاولة لاحقاً.",
+      "SUBSCRIPTION_LIMIT_REACHED": "لقد وصلت إلى الحد الأقصى لخطتك. يرجى الترقية للمتابعة.",
+      "NO_SUBSCRIPTION": "لا يوجد اشتراك نشط. يرجى الاشتراك للمتابعة.",
+      "TRIAL_EXPIRED": "انتهت فترة التجربة المجانية. يرجى الاشتراك للمتابعة.",
+      "SUBSCRIPTION_INACTIVE": "اشتراكك غير نشط. يرجى التجديد.",
+      "USER_IS_ALREADY_A_MEMBER": "هذا المستخدم عضو بالفعل في عيادتك.",
+      "NO_ACTIVE_ORGANIZATION": "لم يتم اختيار منظمة. يرجى اختيار عيادة.",
+      "INSUFFICIENT_PERMISSIONS": "ليس لديك صلاحية للقيام بهذا الإجراء.",
+      "BRANCH_NAME_DUPLICATE": "يوجد فرع بهذا الاسم بالفعل.",
+      "BRANCH_CODE_DUPLICATE": "يوجد فرع بهذا الرمز بالفعل.",
+      "CONFIRM_EMAIL_MISMATCH": "البريد الإلكتروني الذي أدخلته لا يطابق حسابك.",
+      "CANNOT_TRANSFER_TO_SELF": "لا يمكنك نقل الملكية لنفسك."
     }
   },
   "subscriptionLimits": {
@@ -1135,7 +1253,14 @@
         "xray": "أشعة",
         "labResult": "نتيجة مختبر",
         "other": "أخرى"
-      }
+      },
+      "deleteDialog": {
+        "title": "حذف المرفق",
+        "description": "هل أنت متأكد من حذف \"{{name}}\"؟ لا يمكن التراجع عن هذا الإجراء.",
+        "cancelButton": "إلغاء",
+        "confirmButton": "حذف"
+      },
+      "deleteSuccess": "تم حذف المرفق بنجاح"
     },
     "uploadAttachmentsDialog": {
       "title": "رفع المرفقات",
@@ -1345,7 +1470,7 @@
     }
   },
   "sidebar": {
-    "brandName": "ناب | Naab App",
+    "brandName": "ناب | Naab",
     "globalSearch": {
       "placeholder": "ابحث عن أي شيء",
       "ariaLabel": "فتح لوحة الأوامر"
@@ -1395,7 +1520,7 @@
           "patients": "سجلات حتى 100 مريض",
           "appointments": "نظام ذكي للمواعيد",
           "basicReporting": "تقارير أداء أساسية",
-          "invoicing": "إدارة الفواتير والمدفوعات",
+          "invoicing": "إدارة الاشتراكات والمدفوعات",
           "fileManagement": "إدارة ملفات المرضى والأشعة"
         }
       },
@@ -1462,7 +1587,7 @@
       "appearance": "المظهر",
       "notifications": "الإشعارات",
       "security": "الأمان",
-      "billing": "الفواتير"
+      "billing": "الاشتراكات"
     },
     "profile": {
       "fullName": "الاسم الكامل",
@@ -1514,7 +1639,7 @@
       "cancelButton": "إلغاء",
       "confirmButton": "حذف الحساب",
       "success": "تم حذف حسابك بنجاح",
-      "selectNewOwner": "نقل الملكية إلى (اختياري)",
+      "selectNewOwner": "نقل الملكية إلى",
       "selectNewOwnerPlaceholder": "اختر أحد أعضاء الفريق...",
       "selectNewOwnerHint": "اختر شخصاً لتولي ملكية عياداتك، أو اتركه فارغاً لحذف كل شيء",
       "noEligibleOwners": "لا يوجد أعضاء فريق مؤهلين في عياداتك",
@@ -1563,7 +1688,7 @@
       "current": "الحالية",
       "unlimited": "غير محدود",
       "currentSubscription": "الاشتراك الحالي",
-      "manageBilling": "إدارة الفواتير",
+      "manageBilling": "إدارة الاشتراكات",
       "plan": "الخطة",
       "statusLabel": "الحالة",
       "noPlan": "لا توجد خطة فعالة",
@@ -2111,6 +2236,9 @@
       "forbidden": "ليس لديك صلاحية لتنفيذ هذا الإجراء.",
       "notFound": "المورد المطلوب غير موجود.",
       "conflict": "هذا الإجراء يتعارض مع بيانات موجودة.",
+      "gone": "هذا المورد لم يعد متاحاً.",
+      "payloadTooLarge": "الملف كبير جداً. يرجى اختيار ملف أصغر.",
+      "unprocessableEntity": "تعذر معالجة طلبك. يرجى التحقق من المدخلات.",
       "tooManyRequests": "طلبات كثيرة جداً. يرجى المحاولة لاحقاً.",
       "serverError": "حدث خطأ في الخادم. يرجى المحاولة لاحقاً."
     },

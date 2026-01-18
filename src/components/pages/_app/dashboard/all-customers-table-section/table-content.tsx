@@ -71,7 +71,8 @@ export function AllCustomersTableDataTable(
           {table.patients.map((patient) => (
             <TableRow
               key={patient.id}
-              className="h-14"
+              className="h-14 cursor-pointer"
+              onClick={() => table.handleRowClick(patient.id)}
               onMouseEnter={() => table.handleRowHover(patient.id)}
             >
               <TableCell className="text-center text-sm text-text-primary">

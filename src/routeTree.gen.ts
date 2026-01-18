@@ -12,10 +12,13 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthRouteImport } from './routes/_auth'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthVerifyOtpRouteImport } from './routes/_auth/verify-otp'
 import { Route as AuthVerifyEmailRouteImport } from './routes/_auth/verify-email'
 import { Route as AuthSignUpRouteImport } from './routes/_auth/sign-up'
 import { Route as AuthSignInRouteImport } from './routes/_auth/sign-in'
+import { Route as AuthSetNewPasswordRouteImport } from './routes/_auth/set-new-password'
 import { Route as AuthSelectClinicRouteImport } from './routes/_auth/select-clinic'
+import { Route as AuthForgotPasswordRouteImport } from './routes/_auth/forgot-password'
 import { Route as AuthCreateClinicRouteImport } from './routes/_auth/create-clinic'
 import { Route as AppStaffRouteImport } from './routes/_app/staff'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
@@ -43,6 +46,11 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthVerifyOtpRoute = AuthVerifyOtpRouteImport.update({
+  id: '/verify-otp',
+  path: '/verify-otp',
+  getParentRoute: () => AuthRoute,
+} as any)
 const AuthVerifyEmailRoute = AuthVerifyEmailRouteImport.update({
   id: '/verify-email',
   path: '/verify-email',
@@ -58,9 +66,19 @@ const AuthSignInRoute = AuthSignInRouteImport.update({
   path: '/sign-in',
   getParentRoute: () => AuthRoute,
 } as any)
+const AuthSetNewPasswordRoute = AuthSetNewPasswordRouteImport.update({
+  id: '/set-new-password',
+  path: '/set-new-password',
+  getParentRoute: () => AuthRoute,
+} as any)
 const AuthSelectClinicRoute = AuthSelectClinicRouteImport.update({
   id: '/select-clinic',
   path: '/select-clinic',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthForgotPasswordRoute = AuthForgotPasswordRouteImport.update({
+  id: '/forgot-password',
+  path: '/forgot-password',
   getParentRoute: () => AuthRoute,
 } as any)
 const AuthCreateClinicRoute = AuthCreateClinicRouteImport.update({
@@ -143,10 +161,13 @@ export interface FileRoutesByFullPath {
   '/settings': typeof AppSettingsRoute
   '/staff': typeof AppStaffRoute
   '/create-clinic': typeof AuthCreateClinicRoute
+  '/forgot-password': typeof AuthForgotPasswordRoute
   '/select-clinic': typeof AuthSelectClinicRoute
+  '/set-new-password': typeof AuthSetNewPasswordRoute
   '/sign-in': typeof AuthSignInRoute
   '/sign-up': typeof AuthSignUpRoute
   '/verify-email': typeof AuthVerifyEmailRoute
+  '/verify-otp': typeof AuthVerifyOtpRoute
   '/patients/$patientId': typeof AppPatientsPatientIdRoute
   '/accept-invitation/$invitationId': typeof AuthAcceptInvitationInvitationIdRoute
 }
@@ -163,10 +184,13 @@ export interface FileRoutesByTo {
   '/settings': typeof AppSettingsRoute
   '/staff': typeof AppStaffRoute
   '/create-clinic': typeof AuthCreateClinicRoute
+  '/forgot-password': typeof AuthForgotPasswordRoute
   '/select-clinic': typeof AuthSelectClinicRoute
+  '/set-new-password': typeof AuthSetNewPasswordRoute
   '/sign-in': typeof AuthSignInRoute
   '/sign-up': typeof AuthSignUpRoute
   '/verify-email': typeof AuthVerifyEmailRoute
+  '/verify-otp': typeof AuthVerifyOtpRoute
   '/patients/$patientId': typeof AppPatientsPatientIdRoute
   '/accept-invitation/$invitationId': typeof AuthAcceptInvitationInvitationIdRoute
 }
@@ -186,10 +210,13 @@ export interface FileRoutesById {
   '/_app/settings': typeof AppSettingsRoute
   '/_app/staff': typeof AppStaffRoute
   '/_auth/create-clinic': typeof AuthCreateClinicRoute
+  '/_auth/forgot-password': typeof AuthForgotPasswordRoute
   '/_auth/select-clinic': typeof AuthSelectClinicRoute
+  '/_auth/set-new-password': typeof AuthSetNewPasswordRoute
   '/_auth/sign-in': typeof AuthSignInRoute
   '/_auth/sign-up': typeof AuthSignUpRoute
   '/_auth/verify-email': typeof AuthVerifyEmailRoute
+  '/_auth/verify-otp': typeof AuthVerifyOtpRoute
   '/_app/patients_/$patientId': typeof AppPatientsPatientIdRoute
   '/_auth/accept-invitation/$invitationId': typeof AuthAcceptInvitationInvitationIdRoute
 }
@@ -208,10 +235,13 @@ export interface FileRouteTypes {
     | '/settings'
     | '/staff'
     | '/create-clinic'
+    | '/forgot-password'
     | '/select-clinic'
+    | '/set-new-password'
     | '/sign-in'
     | '/sign-up'
     | '/verify-email'
+    | '/verify-otp'
     | '/patients/$patientId'
     | '/accept-invitation/$invitationId'
   fileRoutesByTo: FileRoutesByTo
@@ -228,10 +258,13 @@ export interface FileRouteTypes {
     | '/settings'
     | '/staff'
     | '/create-clinic'
+    | '/forgot-password'
     | '/select-clinic'
+    | '/set-new-password'
     | '/sign-in'
     | '/sign-up'
     | '/verify-email'
+    | '/verify-otp'
     | '/patients/$patientId'
     | '/accept-invitation/$invitationId'
   id:
@@ -250,10 +283,13 @@ export interface FileRouteTypes {
     | '/_app/settings'
     | '/_app/staff'
     | '/_auth/create-clinic'
+    | '/_auth/forgot-password'
     | '/_auth/select-clinic'
+    | '/_auth/set-new-password'
     | '/_auth/sign-in'
     | '/_auth/sign-up'
     | '/_auth/verify-email'
+    | '/_auth/verify-otp'
     | '/_app/patients_/$patientId'
     | '/_auth/accept-invitation/$invitationId'
   fileRoutesById: FileRoutesById
@@ -287,6 +323,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_auth/verify-otp': {
+      id: '/_auth/verify-otp'
+      path: '/verify-otp'
+      fullPath: '/verify-otp'
+      preLoaderRoute: typeof AuthVerifyOtpRouteImport
+      parentRoute: typeof AuthRoute
+    }
     '/_auth/verify-email': {
       id: '/_auth/verify-email'
       path: '/verify-email'
@@ -308,11 +351,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthSignInRouteImport
       parentRoute: typeof AuthRoute
     }
+    '/_auth/set-new-password': {
+      id: '/_auth/set-new-password'
+      path: '/set-new-password'
+      fullPath: '/set-new-password'
+      preLoaderRoute: typeof AuthSetNewPasswordRouteImport
+      parentRoute: typeof AuthRoute
+    }
     '/_auth/select-clinic': {
       id: '/_auth/select-clinic'
       path: '/select-clinic'
       fullPath: '/select-clinic'
       preLoaderRoute: typeof AuthSelectClinicRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/forgot-password': {
+      id: '/_auth/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/forgot-password'
+      preLoaderRoute: typeof AuthForgotPasswordRouteImport
       parentRoute: typeof AuthRoute
     }
     '/_auth/create-clinic': {
@@ -441,19 +498,25 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 interface AuthRouteChildren {
   AuthCreateClinicRoute: typeof AuthCreateClinicRoute
+  AuthForgotPasswordRoute: typeof AuthForgotPasswordRoute
   AuthSelectClinicRoute: typeof AuthSelectClinicRoute
+  AuthSetNewPasswordRoute: typeof AuthSetNewPasswordRoute
   AuthSignInRoute: typeof AuthSignInRoute
   AuthSignUpRoute: typeof AuthSignUpRoute
   AuthVerifyEmailRoute: typeof AuthVerifyEmailRoute
+  AuthVerifyOtpRoute: typeof AuthVerifyOtpRoute
   AuthAcceptInvitationInvitationIdRoute: typeof AuthAcceptInvitationInvitationIdRoute
 }
 
 const AuthRouteChildren: AuthRouteChildren = {
   AuthCreateClinicRoute: AuthCreateClinicRoute,
+  AuthForgotPasswordRoute: AuthForgotPasswordRoute,
   AuthSelectClinicRoute: AuthSelectClinicRoute,
+  AuthSetNewPasswordRoute: AuthSetNewPasswordRoute,
   AuthSignInRoute: AuthSignInRoute,
   AuthSignUpRoute: AuthSignUpRoute,
   AuthVerifyEmailRoute: AuthVerifyEmailRoute,
+  AuthVerifyOtpRoute: AuthVerifyOtpRoute,
   AuthAcceptInvitationInvitationIdRoute: AuthAcceptInvitationInvitationIdRoute,
 }
 

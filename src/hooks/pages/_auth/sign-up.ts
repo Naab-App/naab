@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 
-import { authKeys, getSessionFn } from '@/api/auth';
+import { authKeys } from '@/api/auth';
 import { authClient } from '@/lib/auth-client';
 import {
   type SignUpFormSchema,
@@ -13,11 +13,11 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/sign-up';
-import { handleApiError } from '@/utils/common/handle-api-error';
 import {
-  clearPendingEmailVerification,
-  setPendingEmailVerification
-} from '@/utils/common/pending-email-verification';
+  getOAuthErrorMessage,
+  handleApiError
+} from '@/utils/common/handle-api-error';
+import { toast } from 'sonner';
 import { useInvitationData } from './use-invitation-data';
 
 export type SignUpHook = ReturnType<typeof useSignUp>;
@@ -26,12 +26,39 @@ export function useSignUp() {
   const { t } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { invitationId } = useSearch({ from: '/_auth/sign-up' });
-  const [isLoading, setIsLoading] = useState(false);
+  const {
+    invitationId,
+    error: oauthError,
+    error_description: oauthErrorDescription
+  } = useSearch({ from: '/_auth/sign-up' });
+  const [isEmailLoading, setIsEmailLoading] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const {
     invitation,
     isLoading: isInvitationLoading
   } = useInvitationData(invitationId);
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        setIsGoogleLoading(false);
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, []);
+  useEffect(() => {
+    if (oauthError) {
+      const errorMessage = getOAuthErrorMessage(oauthError, oauthErrorDescription);
+      toast.error(errorMessage);
+      router.navigate({
+        to: '/sign-up',
+        search: invitationId ? { invitationId } : undefined,
+        replace: true
+      });
+    }
+  }, [oauthError, oauthErrorDescription, router, invitationId]);
 
   const formSchema = useMemo(() => createSignUpFormSchema(t), [t]);
 
@@ -49,21 +76,21 @@ export function useSignUp() {
   }, [invitation?.email, form]);
 
   const onSubmit = form.handleSubmit(async (values) => {
-    setIsLoading(true);
+    setIsEmailLoading(true);
     try {
+      const fullName = `${values.firstName} ${values.lastName}`.trim();
       const response = await authClient.signUp.email({
-        name: values.name,
+        name: fullName,
         email: values.email,
         password: values.password
       });
       if (response.error) {
         handleApiError(response.error, { endpoint: '/api/auth/sign-up/email' });
-        setIsLoading(false);
+        setIsEmailLoading(false);
         return;
       }
       const emailVerified = response.data?.user?.emailVerified ?? false;
       if (emailVerified) {
-        clearPendingEmailVerification();
         queryClient.removeQueries({ queryKey: authKeys.getSession });
         if (invitationId) {
           router.navigate({
@@ -72,14 +99,11 @@ export function useSignUp() {
           });
           return;
         }
-        const session = await getSessionFn();
-        const hasActiveOrg = !!session?.data?.session?.activeOrganizationId;
         router.navigate({
-          to: hasActiveOrg ? '/dashboard' : '/select-clinic',
+          to: '/select-clinic',
           replace: true
         });
       } else {
-        // Send OTP for email verification
         const otpResponse = await authClient.emailOtp.sendVerificationOtp({
           email: values.email,
           type: 'email-verification'
@@ -88,58 +112,58 @@ export function useSignUp() {
           handleApiError(otpResponse.error, {
             endpoint: '/api/auth/email-otp/send-verification-otp'
           });
-          setIsLoading(false);
+          setIsEmailLoading(false);
           return;
         }
-        setPendingEmailVerification({
-          email: values.email,
-          createdAt: Date.now()
-        });
         await queryClient.invalidateQueries({ queryKey: authKeys.getSession });
-        // Keep loading state until navigation completes for better UX
-        if (invitationId) {
-          router.navigate({
-            to: '/verify-email',
-            replace: true,
-            search: { invitationId }
-          });
-          return;
-        }
-        router.navigate({ to: '/verify-email', replace: true });
+        router.navigate({
+          to: '/verify-otp',
+          search: { email: values.email, type: 'email-verification', invitationId },
+          replace: true
+        });
       }
     } catch (error) {
       handleApiError(error, { endpoint: '/api/auth/sign-up/email' });
-      setIsLoading(false);
+      setIsEmailLoading(false);
     }
   });
 
   const onGoogleLogin = async () => {
-    setIsLoading(true);
+    setIsGoogleLoading(true);
     try {
+      const baseUrl = window.location.origin;
+      const errorCallbackUrl = invitationId
+        ? `${baseUrl}/sign-up?invitationId=${invitationId}`
+        : `${baseUrl}/sign-up`;
       const callbackUrl = invitationId
-        ? `${window.location.origin}/accept-invitation/${invitationId}`
-        : `${window.location.origin}/dashboard`;
+        ? `${baseUrl}/accept-invitation/${invitationId}`
+        : `${baseUrl}/select-clinic`;
       const response = await authClient.signIn.social({
         provider: 'google',
-        callbackURL: callbackUrl
+        callbackURL: callbackUrl,
+        errorCallbackURL: errorCallbackUrl
       });
       if (response?.error) {
         handleApiError(response.error, {
           endpoint: '/api/auth/sign-in/social'
         });
-        setIsLoading(false);
       }
     } catch (error) {
       handleApiError(error, { endpoint: '/api/auth/sign-in/social' });
-      setIsLoading(false);
+    } finally {
+      setIsGoogleLoading(false);
     }
   };
+
+  const isLoading = isEmailLoading || isGoogleLoading;
 
   return {
     form,
     onSubmit,
     onGoogleLogin,
     isLoading,
+    isEmailLoading,
+    isGoogleLoading,
     invitationId,
     invitation,
     isInvitationLoading

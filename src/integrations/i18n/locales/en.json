@@ -1,6 +1,6 @@
 {
   "common": {
-    "appName": "Naab App",
+    "appName": "Naab",
     "loading": "Loading...",
     "save": "Save",
     "cancel": "Cancel",
@@ -45,7 +45,8 @@
     },
     "dataTable": {
       "documents": "documents",
-      "documentsSingular": "document"
+      "documentsSingular": "document",
+      "searchPlaceholder": "Search..."
     },
     "backendDown": {
       "title": "Connection Lost",
@@ -55,7 +56,13 @@
     },
     "noDoctorsTooltip": "You must create a doctor before creating a treatment plan",
     "noBranchesTooltip": "You need to create a branch first",
-    "unknownDoctor": "Unknown Doctor"
+    "unknownDoctor": "Unknown Doctor",
+    "deletePhotoDialog": {
+      "title": "Delete Photo",
+      "description": "Are you sure you want to delete this photo? This action cannot be undone.",
+      "cancelButton": "Cancel",
+      "confirmButton": "Delete"
+    }
   },
   "commandPalette": {
     "searchPlaceholder": "Search actions",
@@ -318,6 +325,7 @@
       "passwordLabel": "Password",
       "emailPlaceholder": "Email",
       "passwordPlaceholder": "Password",
+      "forgotPassword": "Forgot password?",
       "submitButton": "Sign in",
       "separator": "OR",
       "googleButton": "Continue with Google",
@@ -337,14 +345,16 @@
   },
   "signUp": {
     "pageHeader": {
-      "title": "Welcome to our platform",
+      "title": "Welcome to Naab",
       "subtitle": "Create your account to continue."
     },
     "formContent": {
-      "nameLabel": "Full Name",
+      "firstNameLabel": "First Name",
+      "lastNameLabel": "Last Name",
       "emailLabel": "Email",
       "passwordLabel": "Password",
-      "namePlaceholder": "Full Name",
+      "firstNamePlaceholder": "First Name",
+      "lastNamePlaceholder": "Last Name",
       "emailPlaceholder": "Email",
       "passwordPlaceholder": "Password",
       "submitButton": "Create Account",
@@ -359,9 +369,12 @@
       "terms": "By signing up, you agree to the Terms of Service and Privacy Policy."
     },
     "validation": {
-      "nameRequired": "Please enter your full name",
-      "nameMin": "Name must be at least 2 characters",
-      "nameMax": "Name must be at most 100 characters",
+      "firstNameRequired": "Please enter your first name",
+      "firstNameMin": "First name must be at least 2 characters",
+      "firstNameMax": "First name must be at most 50 characters",
+      "lastNameRequired": "Please enter your last name",
+      "lastNameMin": "Last name must be at least 2 characters",
+      "lastNameMax": "Last name must be at most 50 characters",
       "emailRequired": "Please enter your email",
       "emailInvalid": "Invalid email address",
       "emailMax": "Email must be at most 255 characters",
@@ -387,6 +400,70 @@
       "codeLength": "Code must be 6 digits",
       "codeNumeric": "Code must be numeric"
     }
+  },
+  "forgotPassword": {
+    "pageHeader": {
+      "title": "Forgot your password?",
+      "subtitle": "Enter your email to receive a reset code."
+    },
+    "formContent": {
+      "emailLabel": "Email",
+      "emailPlaceholder": "Enter your email",
+      "submitButton": "Send Reset Code"
+    },
+    "formFooter": {
+      "backToSignIn": "Back to sign in"
+    },
+    "validation": {
+      "emailRequired": "Please enter your email",
+      "emailInvalid": "Invalid email address"
+    }
+  },
+  "verifyOtp": {
+    "pageHeader": {
+      "emailVerification": {
+        "title": "Verify your email",
+        "subtitle": "We sent a code to {{email}}"
+      },
+      "resetPassword": {
+        "title": "Enter reset code",
+        "subtitle": "We sent a code to {{email}}"
+      },
+      "subtitleFallback": "Enter the verification code from your email."
+    },
+    "pageFooter": {
+      "verifyButton": "Verify",
+      "continueButton": "Continue",
+      "resendButton": "Resend code",
+      "resendIn": "Resend in",
+      "resendUnavailable": "Check your inbox for the code."
+    },
+    "validation": {
+      "codeRequired": "Please enter the verification code",
+      "codeLength": "Code must be 5 digits",
+      "codeNumeric": "Code must be numeric"
+    }
+  },
+  "setNewPassword": {
+    "pageHeader": {
+      "title": "Set new password",
+      "subtitle": "Create a strong password for your account."
+    },
+    "formContent": {
+      "passwordLabel": "New Password",
+      "passwordPlaceholder": "Enter new password",
+      "confirmPasswordLabel": "Confirm Password",
+      "confirmPasswordPlaceholder": "Confirm new password",
+      "submitButton": "Reset Password"
+    },
+    "validation": {
+      "passwordRequired": "Please enter a password",
+      "passwordMin": "Password must be at least 8 characters",
+      "passwordMax": "Password must be at most 128 characters",
+      "confirmPasswordRequired": "Please confirm your password",
+      "passwordsMustMatch": "Passwords do not match"
+    },
+    "success": "Password reset successfully"
   },
   "createClinic": {
     "pageHeader": {
@@ -605,6 +682,9 @@
         "roleRequired": "Please select a role"
       }
     },
+    "deleteStaffDialog": {
+      "adminOrOwnerOnly": "Only clinic owners and admins can remove staff members"
+    },
     "inviteMemberDialog": {
       "title": "Invite Member",
       "description": "Invite a team member to join your clinic.",
@@ -765,6 +845,44 @@
       "title": "Something went wrong",
       "description": "We couldn't load this page. Please try again.",
       "retry": "Try Again"
+    },
+    "oauth": {
+      "access_denied": "You cancelled the sign-in process. Please try again.",
+      "invalid_request": "Invalid sign-in request. Please try again.",
+      "server_error": "Google sign-in is temporarily unavailable. Please try again later.",
+      "temporarily_unavailable": "Google sign-in is temporarily unavailable. Please try again later.",
+      "default": "Sign-in with Google failed. Please try again."
+    },
+    "codes": {
+      "BAD_REQUEST": "Invalid request. Please check your input and try again.",
+      "UNAUTHORIZED": "Please sign in to continue.",
+      "FORBIDDEN": "You don't have permission to perform this action.",
+      "NOT_FOUND": "The requested item was not found.",
+      "CONFLICT": "This action conflicts with existing data.",
+      "VALIDATION_ERROR": "Please check your input and try again.",
+      "TOO_MANY_REQUESTS": "Too many requests. Please wait a moment and try again.",
+      "INTERNAL_SERVER_ERROR": "Something went wrong on our end. Please try again later.",
+      "SERVICE_UNAVAILABLE": "Service is temporarily unavailable. Please try again later.",
+      "USER_ALREADY_EXISTS": "An account with this email already exists.",
+      "INVALID_CREDENTIALS": "Invalid email or password. Please try again.",
+      "USER_NOT_FOUND": "User not found.",
+      "EMAIL_NOT_VERIFIED": "Please verify your email before continuing.",
+      "SESSION_EXPIRED": "Your session has expired. Please sign in again.",
+      "INVALID_TOKEN": "Invalid or expired link. Please request a new one.",
+      "TOO_MANY_ATTEMPTS": "Too many attempts. Please wait and try again.",
+      "NETWORK_ERROR": "Network error. Please check your connection.",
+      "SERVER_ERROR": "Server error. Please try again later.",
+      "SUBSCRIPTION_LIMIT_REACHED": "You've reached your plan limit. Please upgrade to continue.",
+      "NO_SUBSCRIPTION": "No active subscription. Please subscribe to continue.",
+      "TRIAL_EXPIRED": "Your free trial has expired. Please subscribe to continue.",
+      "SUBSCRIPTION_INACTIVE": "Your subscription is not active. Please renew.",
+      "USER_IS_ALREADY_A_MEMBER": "This user is already a member of your clinic.",
+      "NO_ACTIVE_ORGANIZATION": "No organization selected. Please select a clinic.",
+      "INSUFFICIENT_PERMISSIONS": "You don't have permission to perform this action.",
+      "BRANCH_NAME_DUPLICATE": "A branch with this name already exists.",
+      "BRANCH_CODE_DUPLICATE": "A branch with this code already exists.",
+      "CONFIRM_EMAIL_MISMATCH": "The email you entered doesn't match your account.",
+      "CANNOT_TRANSFER_TO_SELF": "You cannot transfer ownership to yourself."
     }
   },
   "subscriptionLimits": {
@@ -1068,7 +1186,14 @@
         "xray": "X-Ray",
         "labResult": "Lab Result",
         "other": "Other"
-      }
+      },
+      "deleteDialog": {
+        "title": "Delete Attachment",
+        "description": "Are you sure you want to delete \"{{name}}\"? This action cannot be undone.",
+        "cancelButton": "Cancel",
+        "confirmButton": "Delete"
+      },
+      "deleteSuccess": "Attachment deleted successfully"
     },
     "uploadAttachmentsDialog": {
       "title": "Upload Attachments",
@@ -2026,6 +2151,9 @@
       "forbidden": "You don't have permission to perform this action.",
       "notFound": "The requested resource was not found.",
       "conflict": "This action conflicts with existing data.",
+      "gone": "This resource is no longer available.",
+      "payloadTooLarge": "The file is too large. Please select a smaller file.",
+      "unprocessableEntity": "Unable to process your request. Please check your input.",
       "tooManyRequests": "Too many requests. Please try again later.",
       "serverError": "Something went wrong on our end. Please try again later."
     },

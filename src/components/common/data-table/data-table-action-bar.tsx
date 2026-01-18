@@ -1,6 +1,7 @@
 import type { DataTableAction } from '@/@types/common/data-table';
 import type { Icon } from '@phosphor-icons/react';
 
+import { DataTableSearch } from './data-table-search';
 import { LimitedActionButton } from '@/components/common/limited-action-button';
 import type { DataTableHook } from '@/hooks/common/data-table';
 
@@ -9,6 +10,8 @@ interface DataTableActionBarProps<TData> {
   action?: DataTableAction;
   entriesLabel?: string;
   entriesIcon?: Icon;
+  searchPlaceholder?: string;
+  onSearchChange?: (value: string) => void;
 }
 
 interface DataTableActionBarComponentProps<TData> {
@@ -41,6 +44,13 @@ export function DataTableActionBar<TData>(
         </div>
       </div>
       <div className="flex items-center gap-3">
+        <DataTableSearch
+          props={{
+            dataTable: actionBarProps.dataTable,
+            placeholder: actionBarProps.searchPlaceholder,
+            onSearchChange: actionBarProps.onSearchChange
+          }}
+        />
         {actionBarProps.action && (
           <LimitedActionButton action={actionBarProps.action} />
         )}

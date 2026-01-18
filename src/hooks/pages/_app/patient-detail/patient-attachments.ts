@@ -1,7 +1,8 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 
 import { patientAttachments as patientAttachmentsApi } from '@/api/patient-attachments';
 import { patientAttachmentsKeys } from '@/api/patient-attachments/keys';
@@ -52,6 +53,10 @@ export function usePatientAttachments(options: UsePatientAttachmentsOptions) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const patientId = options.patientDetail.patient?.id;
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const [pendingDeleteName, setPendingDeleteName] = useState<string | null>(
+    null
+  );
 
   const attachmentsQuery = patientAttachmentsApi.useGetPatientAttachments(
     { patientId: patientId ?? '' },
@@ -94,34 +99,44 @@ export function usePatientAttachments(options: UsePatientAttachmentsOptions) {
     }
   };
 
-  const handleDelete = async (attachmentId: string) => {
-    if (!patientId) return;
+  const requestDelete = (attachment: PatientAttachment) => {
+    setPendingDeleteId(attachment.id);
+    setPendingDeleteName(attachment.name);
+  };
 
+  const cancelDelete = () => {
+    setPendingDeleteId(null);
+    setPendingDeleteName(null);
+  };
+
+  const confirmDelete = async () => {
+    if (!pendingDeleteId || !patientId) return;
     const previousData = queryClient.getQueryData(
       patientAttachmentsKeys.list({ patientId })
     );
-
     queryClient.setQueryData<PatientAttachmentListResponse>(
       patientAttachmentsKeys.list({ patientId }),
       (old) => {
         if (!old) return old;
         return {
           ...old,
-          data: old.data.filter((att) => att.id !== attachmentId)
+          data: old.data.filter((att) => att.id !== pendingDeleteId)
         };
       }
     );
-
     try {
       await deleteAttachmentMutation.mutateAsync({
-        attachmentId,
+        attachmentId: pendingDeleteId,
         patientId
       });
+      toast.success(t('patientDetail.attachments.deleteSuccess' as never));
     } catch {
       queryClient.setQueryData(
         patientAttachmentsKeys.list({ patientId }),
         previousData
       );
+    } finally {
+      cancelDelete();
     }
   };
 
@@ -142,11 +157,16 @@ export function usePatientAttachments(options: UsePatientAttachmentsOptions) {
     attachments: mappedAttachments,
     isUploading: false,
     isLoading: attachmentsQuery.isLoading,
+    isDeleteDialogOpen: !!pendingDeleteId,
+    pendingDeleteName,
+    isDeleting: deleteAttachmentMutation.isPending,
     typeLabels,
     formatFileSize,
     getFileExtension,
     handleUpload,
     handleDownload,
-    handleDelete
+    requestDelete,
+    confirmDelete,
+    cancelDelete
   };
 }

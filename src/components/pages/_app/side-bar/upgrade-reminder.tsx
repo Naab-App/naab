@@ -12,7 +12,6 @@ import { PricingDialog } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
-import { Skeleton } from '@/components/ui/skeleton';
 import { usePricingDialog } from '@/hooks/common/pricing-dialog';
 import { useSubscription } from '@/hooks/common/use-subscription';
 import type { SidebarHook } from '@/hooks/pages/_app';
@@ -47,14 +46,6 @@ export function UpgradeReminder(props: UpgradeReminderProps) {
   const handleOpenPricing = () => {
     pricingDialog.setOpen(true);
   };
-
-  if (subscription.isLoading) {
-    return (
-      <div className="mt-auto overflow-hidden">
-        <Skeleton className="h-40 mx-4 mb-4 rounded-xl" />
-      </div>
-    );
-  }
 
   if (subscription.isActive && !subscription.cancelAtPeriodEnd) {
     const planLabelKey = subscription.plan

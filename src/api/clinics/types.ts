@@ -166,3 +166,33 @@ export interface ClinicWithOwner {
 }
 
 export type ClinicListWithOwnerResponse = ClinicWithOwner[];
+
+export interface StaffMemberUser {
+  id: string;
+  name: string;
+  email: string;
+  image: string | null;
+}
+
+export interface StaffMember {
+  id: string;
+  userId: string;
+  role: string;
+  createdAt: string;
+  user: StaffMemberUser;
+}
+
+export interface StaffInvitation {
+  id: string;
+  email: string;
+  role: string;
+  status: string;
+  expiresAt: string;
+  organizationId: string;
+  inviterId: string;
+}
+
+export interface ListClinicStaffResponse {
+  members: StaffMember[];
+  invitations: StaffInvitation[];
+}

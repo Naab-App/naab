@@ -62,7 +62,7 @@ export function useTreatmentPlanTeethDialog(
           string,
           { toothNumber: number; status: ToothStatus; comment?: string }
         >,
-        { shouldDirty: true }
+        { shouldDirty: true, shouldValidate: true }
       );
     },
     [props.form, visitIndex]

@@ -34,7 +34,7 @@ export function TabTreatmentPlans(props: TabTreatmentPlansComponentProps) {
     columns: treatmentPlansTable.columns,
     data: treatmentPlansTable.data,
     labels: treatmentPlansTable.labels,
-    pageSize: 10,
+    pageSize: 8,
     onRowClick: treatmentPlansTable.handleRowClick
   };
 

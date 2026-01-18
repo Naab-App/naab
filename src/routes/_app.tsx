@@ -7,23 +7,32 @@ import { dentistsListQueryOptions } from '@/api/dentists';
 import { invoicesListQueryOptions } from '@/api/invoices';
 import { patientsListQueryOptions } from '@/api/patients';
 import { myPermissionsQueryOptions } from '@/api/permissions';
+import { subscriptionsListQueryOptions } from '@/api/subscriptions';
 import { Outlet, createFileRoute, redirect } from '@tanstack/react-router';
 
 import { MobileSidebarDrawer, Sidebar } from '@/components/pages/_app';
-import { useDocumentTitle } from '@/hooks/core/document-title';
 import { useSubscriptionUsageSync } from '@/hooks/common/use-subscription-usage-sync';
+import { useDocumentTitle } from '@/hooks/core/document-title';
 
 export const Route = createFileRoute('/_app')({
   staticData: {
     noProtection: false
   },
   loader: async ({ context }) => {
-    const session = context.queryClient.getQueryData(authKeys.getSession) as
+    let session = context.queryClient.getQueryData(authKeys.getSession) as
       | Awaited<ReturnType<typeof getSessionFn>>
       | undefined;
     if (!session?.data?.session?.activeOrganizationId) {
+      session = await context.queryClient.fetchQuery({
+        queryKey: authKeys.getSession,
+        queryFn: getSessionFn,
+        staleTime: 0
+      });
+    }
+    if (!session?.data?.session?.activeOrganizationId) {
       throw redirect({ to: '/select-clinic', replace: true });
     }
+    const organizationId = session.data.session.activeOrganizationId;
     await context.queryClient.ensureQueryData(myPermissionsQueryOptions());
     await Promise.all([
       context.queryClient.prefetchQuery(patientsListQueryOptions()),
@@ -34,6 +43,9 @@ export const Route = createFileRoute('/_app')({
       context.queryClient.prefetchQuery(branchesListQueryOptions()),
       context.queryClient.prefetchQuery(
         appointmentsByDateQueryOptions(new Date())
+      ),
+      context.queryClient.prefetchQuery(
+        subscriptionsListQueryOptions(organizationId)
       )
     ]);
   },
@@ -43,7 +55,6 @@ export const Route = createFileRoute('/_app')({
 function RouteComponent() {
   useSubscriptionUsageSync();
   useDocumentTitle();
-
   return (
     <main className="flex-1 flex overflow-y-hidden h-dvh">
       <Sidebar className="hidden md:flex" />

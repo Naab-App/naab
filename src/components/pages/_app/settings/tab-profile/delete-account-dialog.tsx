@@ -177,9 +177,6 @@ export function DeleteAccountDialog(props: DeleteAccountDialogComponentProps) {
                     {t('settings.deleteAccount.noEligibleOwners')}
                   </p>
                 )}
-                <p className="text-xs text-text-tertiary">
-                  {t('settings.deleteAccount.selectNewOwnerHint')}
-                </p>
               </div>
             )}
           </>

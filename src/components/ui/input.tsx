@@ -10,32 +10,71 @@ const inputVariants = cva(
     variants: {
       variant: {
         default:
-          'border-border-default hover:border-border-dark focus-within:border-border-dark',
+          'border-border-default hover:border-secondary-foreground hover:bg-secondary-hover focus-within:border-border-dark',
         error: 'border-error/90 hover:border-error focus-within:border-error'
-      },
-      size: {
-        lg: 'h-10 px-3',
-        xl: 'h-11 px-3 py-3',
-        '2xl': 'h-12.5 px-4 py-3',
-        '3xl': 'h-15 px-4 py-2 text-lg'
       },
       roundness: {
         default: 'rounded-lg',
         full: 'rounded-full'
       },
       hasIcon: {
-        true: 'flex items-center gap-x-2'
+        true: 'flex items-center'
       }
     },
     defaultVariants: {
       variant: 'default',
-      size: 'lg',
       roundness: 'default'
     }
   }
 );
 
-type InputVariantProps = VariantProps<typeof inputVariants>;
+const inputInnerVariants = cva(
+  'selection:bg-black selection:text-white w-full bg-transparent text-ellipsis outline-none text-text-primary placeholder:text-text-tertiary',
+  {
+    variants: {
+      size: {
+        lg: 'h-10 px-3',
+        xl: 'h-11 px-3 py-3',
+        '2xl': 'h-12.5 px-4 py-3',
+        '3xl': 'h-15 px-4 py-2 text-lg'
+      }
+    },
+    defaultVariants: {
+      size: 'lg'
+    }
+  }
+);
+
+const inputIconVariants = cva('z-0 flex shrink-0 transition-all duration-100', {
+  variants: {
+    size: {
+      lg: '',
+      xl: '',
+      '2xl': '',
+      '3xl': ''
+    },
+    position: {
+      prefix: '',
+      suffix: ''
+    }
+  },
+  compoundVariants: [
+    { size: 'lg', position: 'prefix', class: 'ps-3' },
+    { size: 'lg', position: 'suffix', class: 'pe-3' },
+    { size: 'xl', position: 'prefix', class: 'ps-3' },
+    { size: 'xl', position: 'suffix', class: 'pe-3' },
+    { size: '2xl', position: 'prefix', class: 'ps-4' },
+    { size: '2xl', position: 'suffix', class: 'pe-4' },
+    { size: '3xl', position: 'prefix', class: 'ps-4' },
+    { size: '3xl', position: 'suffix', class: 'pe-4' }
+  ],
+  defaultVariants: {
+    size: 'lg'
+  }
+});
+
+type InputVariantProps = VariantProps<typeof inputVariants> &
+  VariantProps<typeof inputInnerVariants>;
 
 type InputProps = Omit<React.ComponentProps<'input'>, keyof InputVariantProps> &
   InputVariantProps & {
@@ -44,13 +83,17 @@ type InputProps = Omit<React.ComponentProps<'input'>, keyof InputVariantProps> &
     preferredDir?: 'rtl' | 'ltr';
   };
 
-const InputIcon = (props: { icon?: React.ReactNode; hasValue: boolean }) => {
+const InputIcon = (props: {
+  icon?: React.ReactNode;
+  hasValue: boolean;
+  size?: InputVariantProps['size'];
+  position: 'prefix' | 'suffix';
+}) => {
   if (!props.icon) return null;
-
   return (
     <span
       className={cn(
-        'z-0 flex shrink-0 transition-all duration-100',
+        inputIconVariants({ size: props.size, position: props.position }),
         props.hasValue ? 'text-text-primary' : 'text-text-tertiary'
       )}
     >
@@ -101,6 +144,14 @@ export const Input = ({
     originalOnChange?.(event);
   };
 
+  const handleInputWheel = (event: React.WheelEvent<HTMLInputElement>) => {
+    if (props.type === 'number') {
+      event.currentTarget.blur();
+    }
+
+    props.onWheel?.(event);
+  };
+
   return (
     <div
       onClick={(e) => {
@@ -110,23 +161,23 @@ export const Input = ({
       className={cn(
         inputVariants({
           variant: inputVariant,
-          size,
           roundness,
           hasIcon: !!(prefixIcon || suffixIcon)
         }),
         className
       )}
     >
-      <InputIcon icon={prefixIcon} hasValue={hasValue} />
+      <InputIcon icon={prefixIcon} hasValue={hasValue} size={size} position="prefix" />
       <input
         data-slot="input"
         data-preferred-direction={preferredDir}
-        className={`selection:bg-black selection:text-white h-full w-full bg-transparent text-ellipsis outline-none text-text-primary placeholder:text-text-tertiary direction-${effectiveDir}`}
+        className={cn(inputInnerVariants({ size }), `direction-${effectiveDir}`)}
         {...props}
         value={value ?? ''}
         onChange={handleInputChange}
+        onWheel={handleInputWheel}
       />
-      <InputIcon icon={suffixIcon} hasValue={hasValue} />
+      <InputIcon icon={suffixIcon} hasValue={hasValue} size={size} position="suffix" />
     </div>
   );
 };

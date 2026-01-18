@@ -10,12 +10,12 @@ import { useTheme } from 'next-themes';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+import { useUserPreferencesStore } from './user-preferences';
 import {
   applyFontSize,
   applyPrimaryColor,
   withTransitionsDisabled
 } from '@/utils/common/apply-preferences';
-import { useUserPreferencesStore } from './user-preferences';
 
 export type ThemePreference = 'light' | 'dark' | 'system';
 
@@ -103,7 +103,6 @@ export const useGlobalStore = create<GlobalStore>()(
       name: storageKey,
       storage: createJSONStorage(createStorage),
       partialize: (state) => ({
-        theme: state.theme,
         language: state.language,
         direction: state.direction
       }),
@@ -130,12 +129,24 @@ export function GlobalInitializer() {
   const syncTheme = useGlobalStore((store) => store.syncTheme);
   const syncLanguage = useGlobalStore((store) => store.syncLanguage);
   const setThemeAdapter = useGlobalStore((store) => store.setThemeAdapter);
-  const themeContextTheme = themeContext.theme;
+  const themeContextTheme = themeContext.theme as ThemePreference | undefined;
   const themeContextSetter = themeContext.setTheme;
   const isSyncingTheme = useRef(false);
+  const themeContextThemeRef = useRef<ThemePreference | undefined>(
+    themeContextTheme
+  );
 
-  const primaryColor = useUserPreferencesStore((store) => store.appearance.primaryColor);
-  const fontSize = useUserPreferencesStore((store) => store.appearance.fontSize);
+  const primaryColor = useUserPreferencesStore(
+    (store) => store.appearance.primaryColor
+  );
+
+  const fontSize = useUserPreferencesStore(
+    (store) => store.appearance.fontSize
+  );
+
+  const userPreferencesTheme = useUserPreferencesStore(
+    (store) => store.appearance.theme
+  );
 
   useEffect(() => {
     if (themeContextSetter) {
@@ -151,13 +162,14 @@ export function GlobalInitializer() {
       return;
     }
 
-    if (themeContextTheme === theme) {
+    if (themeContextThemeRef.current === theme) {
       return;
     }
 
     isSyncingTheme.current = true;
+    themeContextThemeRef.current = theme;
     themeContextSetter(theme);
-  }, [theme, themeContextSetter, themeContextTheme]);
+  }, [theme, themeContextSetter]);
 
   useEffect(() => {
     if (!themeContextTheme) {
@@ -171,11 +183,20 @@ export function GlobalInitializer() {
 
     if (isSyncingTheme.current) {
       isSyncingTheme.current = false;
+      themeContextThemeRef.current = nextTheme;
       return;
     }
 
-    syncTheme(nextTheme);
-  }, [syncTheme, themeContextTheme]);
+    if (themeContextThemeRef.current === nextTheme) {
+      return;
+    }
+
+    themeContextThemeRef.current = nextTheme;
+
+    if (theme !== nextTheme) {
+      syncTheme(nextTheme);
+    }
+  }, [syncTheme, themeContextTheme, theme]);
 
   useEffect(() => {
     const handler = (language: string) => {
@@ -198,6 +219,12 @@ export function GlobalInitializer() {
   useEffect(() => {
     applyFontSize(fontSize);
   }, [fontSize]);
+
+  useEffect(() => {
+    if (userPreferencesTheme && userPreferencesTheme !== theme) {
+      syncTheme(userPreferencesTheme);
+    }
+  }, [userPreferencesTheme, theme, syncTheme]);
 
   return null;
 }

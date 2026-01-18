@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 
 import { PaymentHistoryRow } from './payment-history-row';
 import { DialogWrapper } from '@/components/common/dialog-wrapper';
+import { usePermissions } from '@/hooks/common';
 import type { PaymentRecord } from '@/hooks/pages/_app/sales/sales-table';
 import { formatCurrency, handleApiError } from '@/utils/common';
 
@@ -50,6 +51,8 @@ export function InvoicePaymentsExpansionRow(
   const { t } = useTranslation();
   const props = componentProps.props;
   const payments = props.payments ?? [];
+  const { role } = usePermissions();
+  const isDentist = role === 'dentist';
   const [refundingPaymentId, setRefundingPaymentId] = useState<string | null>(
     null
   );
@@ -105,7 +108,7 @@ export function InvoicePaymentsExpansionRow(
         props={{
           payments: records,
           colSpan: props.colSpan,
-          onRefund: handleRefundClick,
+          onRefund: isDentist ? undefined : handleRefundClick,
           isRefunding: deletePaymentMutation.isPending,
           refundingPaymentId
         }}

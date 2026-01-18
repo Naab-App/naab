@@ -25,6 +25,7 @@ interface DataTablePageLabels {
   emptyTitle?: string;
   emptyDescription?: string;
   emptyIcon?: React.ElementType;
+  searchPlaceholder?: string;
 }
 
 interface DataTablePageProps<TData, TValue, TTab extends string = string> {
@@ -37,6 +38,7 @@ interface DataTablePageProps<TData, TValue, TTab extends string = string> {
   onRowClick?: (row: TData) => void;
   onRowHover?: (row: TData) => void;
   onVisibleRowsChange?: (rows: TData[]) => void;
+  onSearchChange?: (value: string) => void;
   containerClassName?: string;
   tabFilter?: TTab;
   onTabFilterChange?: (value: TTab) => void;
@@ -104,7 +106,9 @@ export function DataTablePage<
     dataTable,
     action: pageProps.action,
     entriesLabel: pageProps.labels?.entriesLabel,
-    entriesIcon: pageProps.labels?.entriesIcon
+    entriesIcon: pageProps.labels?.entriesIcon,
+    searchPlaceholder: pageProps.labels?.searchPlaceholder,
+    onSearchChange: pageProps.onSearchChange
   };
 
   const coreProps = {

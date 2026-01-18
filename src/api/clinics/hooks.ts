@@ -29,6 +29,7 @@ import {
   leaveClinicFn,
   listClinicInvitationsFn,
   listClinicMembersFn,
+  listClinicStaffFn,
   listUserInvitationsFn,
   rejectClinicInvitationFn,
   removeClinicMemberFn,
@@ -60,6 +61,7 @@ import {
   type LeaveClinicResponse,
   type ListClinicInvitationsResponse,
   type ListClinicMembersResponse,
+  type ListClinicStaffResponse,
   type ListUserInvitationsResponse,
   type RejectClinicInvitationRequest,
   type RejectClinicInvitationResponse,
@@ -413,6 +415,15 @@ export const clinics = {
     return useQuery({
       queryKey: clinicsKeys.membersList(),
       queryFn: listClinicMembersFn,
+      ...options
+    });
+  },
+  useListClinicStaff: (
+    options?: ClinicsQueryOptions<ListClinicStaffResponse>
+  ) => {
+    return useQuery({
+      queryKey: clinicsKeys.staffList(),
+      queryFn: listClinicStaffFn,
       ...options
     });
   },

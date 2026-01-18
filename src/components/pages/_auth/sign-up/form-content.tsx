@@ -2,8 +2,7 @@ import type { SignUpFormSchema } from '@/schemas/pages/_auth/sign-up';
 import { useTranslation } from 'react-i18next';
 
 import { GoogleLogo } from '@/assets/pages/_auth/sign-in';
-import { Form } from '@/components/common';
-import { LoadingSpinner } from '@/components/common/loading-spinner';
+import { Form, PasswordInput } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import {
   FormControl,
@@ -33,26 +32,47 @@ export function FormContent(props: FormContentProps) {
       className="flex flex-col gap-y-4"
     >
       <div className="flex flex-col gap-y-3">
-        <FormField
-          control={props.signUp.form.control}
-          name="name"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>{t('signUp.formContent.nameLabel')}</FormLabel>
-              <FormControl>
-                <Input
-                  id="name"
-                  size="xl"
-                  placeholder={t('signUp.formContent.namePlaceholder')}
-                  autoFocus
-                  disabled={isLoading}
-                  {...field}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+        <div className="flex gap-x-3">
+          <FormField
+            control={props.signUp.form.control}
+            name="firstName"
+            render={({ field }) => (
+              <FormItem className="flex-1">
+                <FormLabel>{t('signUp.formContent.firstNameLabel')}</FormLabel>
+                <FormControl>
+                  <Input
+                    id="firstName"
+                    size="lg"
+                    placeholder={t('signUp.formContent.firstNamePlaceholder')}
+                    autoFocus
+                    disabled={isLoading}
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={props.signUp.form.control}
+            name="lastName"
+            render={({ field }) => (
+              <FormItem className="flex-1">
+                <FormLabel>{t('signUp.formContent.lastNameLabel')}</FormLabel>
+                <FormControl>
+                  <Input
+                    id="lastName"
+                    size="lg"
+                    placeholder={t('signUp.formContent.lastNamePlaceholder')}
+                    disabled={isLoading}
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
         <FormField
           control={props.signUp.form.control}
           name="email"
@@ -63,7 +83,7 @@ export function FormContent(props: FormContentProps) {
                 <Input
                   id="email"
                   type="email"
-                  size="xl"
+                  size="lg"
                   placeholder={t('signUp.formContent.emailPlaceholder')}
                   autoComplete="email"
                   disabled={isLoading}
@@ -83,12 +103,11 @@ export function FormContent(props: FormContentProps) {
             <FormItem>
               <FormLabel>{t('signUp.formContent.passwordLabel')}</FormLabel>
               <FormControl>
-                <Input
+                <PasswordInput
                   id="password"
-                  type="password"
                   placeholder={t('signUp.formContent.passwordPlaceholder')}
-                  autoComplete="password"
-                  size="xl"
+                  autoComplete="new-password"
+                  size="lg"
                   disabled={isLoading}
                   {...field}
                 />
@@ -101,25 +120,24 @@ export function FormContent(props: FormContentProps) {
       <Button
         variant="primary"
         className="font-medium"
-        size="xl"
-        disabled={isLoading}
+        size="lgp"
+        disabled={props.signUp.isEmailLoading}
+        loading={props.signUp.isEmailLoading}
+        loadingProps={{ color: 'white' }}
       >
-        {isLoading ? (
-          <LoadingSpinner size="xs" color="white" removePadding />
-        ) : (
-          t('signUp.formContent.submitButton')
-        )}
+        {t('signUp.formContent.submitButton')}
       </Button>
       <Separator text={t('signUp.formContent.separator')} />
       <Button
         type="button"
         variant="outline"
-        size="xl"
+        size="lgp"
         prefixIcon={
           <img src={GoogleLogo} alt={t('signUp.formContent.googleLogoAlt')} />
         }
         className="text-[14px] font-medium"
-        disabled={isLoading}
+        disabled={props.signUp.isGoogleLoading}
+        loading={props.signUp.isGoogleLoading}
         onClick={() => props.signUp.onGoogleLogin()}
       >
         {t('signUp.formContent.googleButton')}

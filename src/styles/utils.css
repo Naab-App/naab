@@ -91,3 +91,9 @@ html[dir='rtl'] .font-special {
 html[dir='ltr'] .font-special {
   font-family: 'PT Serif', serif;
 }
+
+.password-input-hide-reveal::-ms-reveal,
+.password-input-hide-reveal::-ms-clear,
+.password-input-hide-reveal::-webkit-credentials-auto-fill-button {
+  display: none !important;
+}

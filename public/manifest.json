@@ -1,15 +1,19 @@
 {
-  "short_name": "My Clinic",
-  "name": "My Clinic",
+  "short_name": "ناب",
+  "name": "ناب - نظام إدارة العيادات",
+  "description": "نظام متكامل لإدارة عيادات الأسنان والمراكز الطبية",
   "icons": [
     {
       "src": "favicon.png",
       "sizes": "64x64 32x32 24x24 16x16",
-      "type": "image/x-icon"
+      "type": "image/png"
     }
   ],
-  "start_url": ".",
+  "start_url": "/",
   "display": "standalone",
   "theme_color": "#000000",
-  "background_color": "#ffffff"
+  "background_color": "#ffffff",
+  "orientation": "portrait-primary",
+  "lang": "ar",
+  "dir": "rtl"
 }

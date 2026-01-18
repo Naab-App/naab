@@ -1,5 +1,22 @@
-import { type KeyboardEvent as ReactKeyboardEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  type KeyboardEvent as ReactKeyboardEvent,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState
+} from 'react';
 
+import type { SettingsTab } from '@/@types/pages/_app/settings';
+import {
+  type DentistSummaryListResponse,
+  dentistsKeys,
+  getDentistsSummaryFn
+} from '@/api/dentists';
+import {
+  type PatientSummaryListResponse,
+  getPatientsSummaryFn,
+  patientsKeys
+} from '@/api/patients';
 import {
   ArrowDownIcon,
   CalendarCheckIcon,
@@ -9,13 +26,12 @@ import {
   StethoscopeIcon,
   UserIcon
 } from '@phosphor-icons/react';
+import type { InfiniteData } from '@tanstack/query-core';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
-import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
+import { useTranslation } from 'react-i18next';
 
-import { dentistsKeys, getDentistsSummaryFn } from '@/api/dentists';
-import { getPatientsSummaryFn, patientsKeys } from '@/api/patients';
 import type {
   CommandPaletteGroup,
   CommandPaletteItem
@@ -23,7 +39,6 @@ import type {
 import { COMMAND_PALETTE_GROUPS } from '@/constants/core/command-palette';
 import { useDebounce } from '@/hooks/common';
 import type { PatientDetailTab } from '@/hooks/pages/_app/patient-detail';
-import type { SettingsTab } from '@/@types/pages/_app/settings';
 import { useCommandPaletteStore } from '@/stores/command-palette';
 
 export type CommandPaletteHook = ReturnType<typeof useCommandPalette>;
@@ -218,7 +233,9 @@ export function useCommandPalette() {
   }, [isOpen]);
 
   const updateCurrentLevel = useCallback(
-    (updater: (level: CommandPaletteLevelState) => CommandPaletteLevelState) => {
+    (
+      updater: (level: CommandPaletteLevelState) => CommandPaletteLevelState
+    ) => {
       setLevelStack((prev) => {
         const existing = prev.length ? prev : [ROOT_LEVEL];
         const current = existing[existing.length - 1] ?? ROOT_LEVEL;
@@ -320,18 +337,28 @@ export function useCommandPalette() {
 
   const patientsSearchQuery =
     currentLevel.type === 'patients'
-      ? (debouncedPatientsSearch.length ? debouncedPatientsSearch : undefined)
-      : (shouldGlobalSearch ? debouncedRootSearch : undefined);
+      ? debouncedPatientsSearch.length
+        ? debouncedPatientsSearch
+        : undefined
+      : shouldGlobalSearch
+        ? debouncedRootSearch
+        : undefined;
 
-  const patientsSummaryQuery = useInfiniteQuery({
-    queryKey: [
-      ...patientsKeys.summaries(),
-      {
-        search: patientsSearchQuery,
-        limit: SUMMARY_LIST_LIMIT
-      }
-    ],
+  const patientsSummaryQueryKey = patientsKeys.summary({
+    search: patientsSearchQuery,
+    limit: SUMMARY_LIST_LIMIT
+  });
+
+  const patientsSummaryQuery = useInfiniteQuery<
+    PatientSummaryListResponse,
+    Error,
+    InfiniteData<PatientSummaryListResponse, number>,
+    typeof patientsSummaryQueryKey,
+    number
+  >({
+    queryKey: patientsSummaryQueryKey,
     enabled: currentLevel.type === 'root' || currentLevel.type === 'patients',
+    placeholderData: (previousData) => previousData,
     initialPageParam: 1,
     queryFn: ({ pageParam }) => {
       return getPatientsSummaryFn({
@@ -351,18 +378,28 @@ export function useCommandPalette() {
 
   const dentistsSearchQuery =
     currentLevel.type === 'dentists'
-      ? (debouncedDentistsSearch.length ? debouncedDentistsSearch : undefined)
-      : (shouldGlobalSearch ? debouncedRootSearch : undefined);
+      ? debouncedDentistsSearch.length
+        ? debouncedDentistsSearch
+        : undefined
+      : shouldGlobalSearch
+        ? debouncedRootSearch
+        : undefined;
 
-  const dentistsSummaryQuery = useInfiniteQuery({
-    queryKey: [
-      ...dentistsKeys.summaries(),
-      {
-        search: dentistsSearchQuery,
-        limit: SUMMARY_LIST_LIMIT
-      }
-    ],
+  const dentistsSummaryQueryKey = dentistsKeys.summary({
+    search: dentistsSearchQuery,
+    limit: SUMMARY_LIST_LIMIT
+  });
+
+  const dentistsSummaryQuery = useInfiniteQuery<
+    DentistSummaryListResponse,
+    Error,
+    InfiniteData<DentistSummaryListResponse, number>,
+    typeof dentistsSummaryQueryKey,
+    number
+  >({
+    queryKey: dentistsSummaryQueryKey,
     enabled: currentLevel.type === 'root' || currentLevel.type === 'dentists',
+    placeholderData: (previousData) => previousData,
     initialPageParam: 1,
     queryFn: ({ pageParam }) => {
       return getDentistsSummaryFn({
@@ -411,10 +448,13 @@ export function useCommandPalette() {
       return [];
     }
 
-    const patients = patientsSummaryQuery.data?.pages.flatMap((page) => page.data) ?? [];
+    const patients =
+      patientsSummaryQuery.data?.pages.flatMap((page) => page.data) ?? [];
     const baseItems: CommandPaletteItem[] = patients.map((patient) => {
       const name = `${patient.firstName} ${patient.lastName}`.trim();
-      const patientName = name.length ? name : String(patient.customId ?? patient.id);
+      const patientName = name.length
+        ? name
+        : String(patient.customId ?? patient.id);
 
       return {
         id: `patient.${patient.id}`,
@@ -472,7 +512,8 @@ export function useCommandPalette() {
       return [];
     }
 
-    const dentists = dentistsSummaryQuery.data?.pages.flatMap((page) => page.data) ?? [];
+    const dentists =
+      dentistsSummaryQuery.data?.pages.flatMap((page) => page.data) ?? [];
     const baseItems: CommandPaletteItem[] = dentists.map((dentist) => {
       const dentistName = dentist.user.name;
 
@@ -480,7 +521,9 @@ export function useCommandPalette() {
         id: `dentist.${dentist.id}`,
         labelKey: dentistName,
         icon: StethoscopeIcon,
-        keywords: [dentist.user.name, dentist.specialization ?? ''].filter(Boolean),
+        keywords: [dentist.user.name, dentist.specialization ?? ''].filter(
+          Boolean
+        ),
         onSelect: () => {
           router.navigate({
             to: '/reservations',
@@ -531,10 +574,13 @@ export function useCommandPalette() {
     if (currentLevel.type !== 'root' || !canShowGlobalSearch) {
       return [];
     }
-    const patients = patientsSummaryQuery.data?.pages.flatMap((page) => page.data) ?? [];
+    const patients =
+      patientsSummaryQuery.data?.pages.flatMap((page) => page.data) ?? [];
     return patients.map((patient) => {
       const name = `${patient.firstName} ${patient.lastName}`.trim();
-      const patientName = name.length ? name : String(patient.customId ?? patient.id);
+      const patientName = name.length
+        ? name
+        : String(patient.customId ?? patient.id);
       return {
         id: `globalSearch.patient.${patient.id}`,
         labelKey: patientName,
@@ -566,14 +612,17 @@ export function useCommandPalette() {
     if (currentLevel.type !== 'root' || !canShowGlobalSearch) {
       return [];
     }
-    const dentists = dentistsSummaryQuery.data?.pages.flatMap((page) => page.data) ?? [];
+    const dentists =
+      dentistsSummaryQuery.data?.pages.flatMap((page) => page.data) ?? [];
     return dentists.map((dentist) => {
       const dentistName = dentist.user.name;
       return {
         id: `globalSearch.dentist.${dentist.id}`,
         labelKey: dentistName,
         icon: StethoscopeIcon,
-        keywords: [dentist.user.name, dentist.specialization ?? ''].filter(Boolean),
+        keywords: [dentist.user.name, dentist.specialization ?? ''].filter(
+          Boolean
+        ),
         onSelect: () => {
           router.navigate({
             to: '/reservations',
@@ -620,9 +669,17 @@ export function useCommandPalette() {
 
   // Generate settings items (used for both sub-level and deep search)
   const allSettingsItems = useMemo<CommandPaletteItem[]>(() => {
-    const tabs: Array<{ tab: SettingsTab; labelKey: string; icon: CommandPaletteItem['icon'] }> = [
+    const tabs: Array<{
+      tab: SettingsTab;
+      labelKey: string;
+      icon: CommandPaletteItem['icon'];
+    }> = [
       { tab: 'profile', labelKey: 'settings.tabs.profile', icon: UserIcon },
-      { tab: 'appearance', labelKey: 'settings.tabs.appearance', icon: GearIcon },
+      {
+        tab: 'appearance',
+        labelKey: 'settings.tabs.appearance',
+        icon: GearIcon
+      },
       { tab: 'billing', labelKey: 'settings.tabs.billing', icon: GearIcon }
     ];
 
@@ -697,7 +754,11 @@ export function useCommandPalette() {
       return [];
     }
 
-    const tabs: Array<{ tab: PatientDetailTab; labelKey: string; icon: CommandPaletteItem['icon'] }> = [
+    const tabs: Array<{
+      tab: PatientDetailTab;
+      labelKey: string;
+      icon: CommandPaletteItem['icon'];
+    }> = [
       {
         tab: 'patient-information',
         labelKey: 'patientDetail.tabs.patientInformation',
@@ -937,7 +998,9 @@ export function useCommandPalette() {
       return;
     }
 
-    const exists = flatItems.some((item) => item.id === currentLevel.selectedId);
+    const exists = flatItems.some(
+      (item) => item.id === currentLevel.selectedId
+    );
     if (!exists) {
       setSelectedId(flatItems[0].id);
     }
@@ -963,7 +1026,9 @@ export function useCommandPalette() {
   );
 
   const openSubLevel = useCallback(() => {
-    const selected = flatItems.find((item) => item.id === currentLevel.selectedId);
+    const selected = flatItems.find(
+      (item) => item.id === currentLevel.selectedId
+    );
     if (!selected?.onOpenSubLevel) {
       return false;
     }
@@ -972,7 +1037,9 @@ export function useCommandPalette() {
   }, [currentLevel.selectedId, flatItems]);
 
   const canOpenSubLevel = useMemo(() => {
-    const selected = flatItems.find((item) => item.id === currentLevel.selectedId);
+    const selected = flatItems.find(
+      (item) => item.id === currentLevel.selectedId
+    );
     return Boolean(selected?.onOpenSubLevel);
   }, [currentLevel.selectedId, flatItems]);
 
@@ -990,8 +1057,7 @@ export function useCommandPalette() {
         return;
       }
 
-      const shouldGoBack =
-        event.key === backKey || event.key === 'Backspace';
+      const shouldGoBack = event.key === backKey || event.key === 'Backspace';
       if (!shouldGoBack || !canGoBack) {
         return;
       }

@@ -46,7 +46,8 @@ export function PatientHeader(props: PatientHeaderComponentProps) {
   );
   const [isDeletePatientOpen, setIsDeletePatientOpen] = useState(false);
   const avatarUpload = usePatientAvatarUpload({
-    patientId: headerProps.patientDetail.patientId
+    patientId: headerProps.patientDetail.patientId,
+    currentPhotoUrl: patient?.avatar ?? null
   });
   const addTreatmentPlanDialog = useAddTreatmentPlanDialog({
     patientId: headerProps.patientDetail.patientId,
@@ -98,11 +99,13 @@ export function PatientHeader(props: PatientHeaderComponentProps) {
           initialsClassName="text-xl md:text-2xl font-semibold text-primary"
           actionLabel={t('patientDetail.avatar.changePhoto')}
           accept={avatarUpload.accept}
-          disabled={!avatarUpload.isStorageEnabled}
+          disabled={!avatarUpload.isStorageEnabled || avatarUpload.isDeleting}
           disabledReason={avatarUpload.disabledReason}
           isUploading={avatarUpload.isUploading}
+          isDeleting={avatarUpload.isDeleting}
           onValidate={avatarUpload.validateFile}
           onUpload={avatarUpload.uploadAvatar}
+          onDelete={avatarUpload.deleteAvatar}
           onError={(error) =>
             handleApiError(error, t('patientDetail.avatar.uploadFailed'))
           }

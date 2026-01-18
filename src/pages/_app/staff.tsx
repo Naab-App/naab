@@ -5,11 +5,10 @@ import { StaffTable } from '@/components/pages/_app/staff';
 import { useStaff } from '@/hooks/pages/_app/staff';
 
 export function StaffPage() {
-  const membersQuery = clinics.useListClinicMembers();
-  const invitationsQuery = clinics.useListClinicInvitations();
+  const staffQuery = clinics.useListClinicStaff();
   const staff = useStaff({
-    membersData: membersQuery.data?.members ?? [],
-    invitationsData: invitationsQuery.data ?? []
+    membersData: staffQuery.data?.members ?? [],
+    invitationsData: staffQuery.data?.invitations ?? []
   });
   const staffTableProps = { staff };
 

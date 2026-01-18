@@ -4,11 +4,16 @@ import type { TFunction } from 'i18next';
 
 export function createSignUpFormSchema(t: TFunction) {
   return z.object({
-    name: z
-      .string({ message: t('signUp.validation.nameRequired') })
-      .min(1, { message: t('signUp.validation.nameRequired') })
-      .min(2, { message: t('signUp.validation.nameMin') })
-      .max(100, { message: t('signUp.validation.nameMax') }),
+    firstName: z
+      .string({ message: t('signUp.validation.firstNameRequired') })
+      .min(1, { message: t('signUp.validation.firstNameRequired') })
+      .min(2, { message: t('signUp.validation.firstNameMin') })
+      .max(50, { message: t('signUp.validation.firstNameMax') }),
+    lastName: z
+      .string({ message: t('signUp.validation.lastNameRequired') })
+      .min(1, { message: t('signUp.validation.lastNameRequired') })
+      .min(2, { message: t('signUp.validation.lastNameMin') })
+      .max(50, { message: t('signUp.validation.lastNameMax') }),
     email: z
       .string({ message: t('signUp.validation.emailRequired') })
       .min(1, { message: t('signUp.validation.emailRequired') })

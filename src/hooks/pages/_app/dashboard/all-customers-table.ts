@@ -181,6 +181,10 @@ export function useAllCustomersTable() {
     router.preloadRoute({ to: '/patients/$patientId', params: { patientId } });
   };
 
+  const handleRowClick = (patientId: string) => {
+    router.navigate({ to: '/patients/$patientId', params: { patientId } });
+  };
+
   return {
     patients: patientsWithLastVisit,
     statusMeta,
@@ -202,6 +206,7 @@ export function useAllCustomersTable() {
     endEntry,
     filteredCount: filteredPatients.length,
     isLoading: patientsQuery.isLoading,
-    handleRowHover
+    handleRowHover,
+    handleRowClick
   };
 }

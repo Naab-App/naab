@@ -16,11 +16,16 @@ const FALLBACK_MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 
 interface UsePatientAvatarUploadOptions {
   patientId: string;
+  currentPhotoUrl?: string | null;
 }
 
 interface UploadAvatarVariables {
   file: File;
   previewUrl: string;
+}
+
+interface DeleteAvatarVariables {
+  currentPhotoUrl: string | null;
 }
 
 export function usePatientAvatarUpload(options: UsePatientAvatarUploadOptions) {
@@ -77,6 +82,39 @@ export function usePatientAvatarUpload(options: UsePatientAvatarUploadOptions) {
     }
   });
 
+  const deleteMutation = useMutation({
+    mutationKey: ['patients', 'avatar', 'delete', options.patientId],
+    mutationFn: async ({ currentPhotoUrl }: DeleteAvatarVariables) => {
+      await updatePatientFn(options.patientId, { photoUrl: null });
+      if (currentPhotoUrl) {
+        const url = new URL(currentPhotoUrl);
+        const key = url.pathname.startsWith('/') ? url.pathname.slice(1) : url.pathname;
+        await deleteFileFn({ key }).catch(() => undefined);
+      }
+    },
+    onMutate: async () => {
+      return optimisticUpdatePatient(queryClient, options.patientId, {
+        photoUrl: null
+      });
+    },
+    onError: (_error, _variables, context) => {
+      rollbackPatient(
+        queryClient,
+        options.patientId,
+        context as PatientOptimisticContext
+      );
+    },
+    onSuccess: () => {
+      queryClient.setQueryData(
+        patientsKeys.detail(options.patientId),
+        (old) => (old ? { ...old, photoUrl: null } : old)
+      );
+      queryClient.invalidateQueries({ queryKey: patientsKeys.all });
+      queryClient.invalidateQueries({ queryKey: patientsKeys.detail(options.patientId) });
+      queryClient.invalidateQueries({ queryKey: patientsKeys.summaries() });
+    }
+  });
+
   const allowedTypes = useMemo(
     () => uploadConfigQuery.data?.allowedImageTypes ?? FALLBACK_ALLOWED_TYPES,
     [uploadConfigQuery.data?.allowedImageTypes]
@@ -126,6 +164,12 @@ export function usePatientAvatarUpload(options: UsePatientAvatarUploadOptions) {
     [validateFile, uploadMutation]
   );
 
+  const deleteAvatar = useCallback(async () => {
+    await deleteMutation.mutateAsync({
+      currentPhotoUrl: options.currentPhotoUrl ?? null
+    });
+  }, [deleteMutation, options.currentPhotoUrl]);
+
   const isStorageEnabled = uploadConfigQuery.data?.enabled ?? true;
   const disabledReason = useMemo(
     () =>
@@ -140,8 +184,10 @@ export function usePatientAvatarUpload(options: UsePatientAvatarUploadOptions) {
   return {
     accept,
     uploadAvatar,
+    deleteAvatar,
     validateFile,
     isUploading: uploadMutation.isPending,
+    isDeleting: deleteMutation.isPending,
     isStorageEnabled,
     disabledReason
   };

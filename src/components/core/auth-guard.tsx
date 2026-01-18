@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 
 import { authKeys, getSessionFn } from '@/api/auth';
+import { useAuthStore } from '@/stores/auth';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
 
@@ -11,6 +12,7 @@ export function AuthGuard() {
   const queryClient = useQueryClient();
   const routerState = useRouterState();
   const lastCheckRef = useRef<number>(Date.now());
+  const isLoggingOut = useAuthStore((state) => state.isLoggingOut);
 
   const currentPath = routerState.location.pathname;
 
@@ -18,9 +20,16 @@ export function AuthGuard() {
   const isAuthRoute =
     currentPath.startsWith('/sign-in') ||
     currentPath.startsWith('/sign-up') ||
-    currentPath.startsWith('/verify-email');
+    currentPath.startsWith('/verify-email') ||
+    currentPath.startsWith('/verify-otp') ||
+    currentPath.startsWith('/forgot-password') ||
+    currentPath.startsWith('/set-new-password');
 
-  const { data: sessionData, isError, isLoading } = useQuery({
+  const {
+    data: sessionData,
+    isError,
+    isLoading
+  } = useQuery({
     queryKey: authKeys.getSession,
     queryFn: getSessionFn,
     enabled: !isAuthRoute,
@@ -44,11 +53,13 @@ export function AuthGuard() {
     const isAuthenticated = !!sessionData?.data?.user;
 
     if (isError || !isAuthenticated) {
-      // Clear all cached data and redirect to sign-in
+      if (isLoggingOut) {
+        return;
+      }
       queryClient.clear();
       navigate({ to: '/sign-in', replace: true });
     }
-  }, [sessionData, isError, isAuthRoute, navigate, queryClient, isLoading]);
+  }, [sessionData, isError, isAuthRoute, navigate, queryClient, isLoading, isLoggingOut]);
 
   // Listen for storage events (logout from another tab)
   useEffect(() => {

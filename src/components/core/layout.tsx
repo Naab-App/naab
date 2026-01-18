@@ -11,7 +11,7 @@ import { KeyboardShortcutsManager } from './keyboard-shortcuts-manager';
 import { PaymentDialogManager } from './payment-dialog-manager';
 import { Toaster } from '@/components/ui/sonner';
 
-const AUTH_ROUTES = ['/sign-in', '/sign-up', '/verify-email', '/accept-invitation', '/create-clinic', '/select-clinic'];
+const AUTH_ROUTES = ['/sign-in', '/sign-up', '/verify-email', '/verify-otp', '/forgot-password', '/set-new-password', '/accept-invitation', '/create-clinic', '/select-clinic'];
 
 export function Layout() {
   const pathname = useRouterState({

@@ -2,7 +2,11 @@ import { useCallback, useEffect } from 'react';
 
 import type { DataTableTabsConfig } from '@/@types/common/data-table';
 import type { StaffRole } from '@/schemas/pages/_app/staff/edit-staff-dialog';
-import { IdentificationBadgeIcon, UserPlusIcon } from '@phosphor-icons/react';
+import {
+  IdentificationBadgeIcon,
+  TrashIcon,
+  UserPlusIcon
+} from '@phosphor-icons/react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { formatDistanceToNow } from 'date-fns';
@@ -11,12 +15,17 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
 import {
+  type DeleteStaffData,
+  useDeleteStaffDialog
+} from './staff/delete-staff-dialog';
+import {
   type EditStaffData,
   useEditStaffDialog
 } from './staff/edit-staff-dialog';
 import { useInviteMemberDialog } from './staff/invite-member-dialog';
 import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 
 const DEFAULT_TAB_FILTER = 'all';
 
@@ -73,6 +82,7 @@ export function useStaff(params: UseStaffParams) {
   const dateLocale = locale === 'ar' ? ar : enUS;
 
   const editStaffDialog = useEditStaffDialog();
+  const deleteStaffDialog = useDeleteStaffDialog();
   const inviteMemberDialog = useInviteMemberDialog();
 
   const roleMeta: Record<
@@ -137,9 +147,7 @@ export function useStaff(params: UseStaffParams) {
     })
   );
 
-  const memberEmailSet = new Set(
-    membersData.map((m) => m.email.toLowerCase())
-  );
+  const memberEmailSet = new Set(membersData.map((m) => m.email.toLowerCase()));
 
   const invitationsData: StaffMember[] = invitationsArray
     .filter((invitation: UseInvitationsData) => {
@@ -161,7 +169,19 @@ export function useStaff(params: UseStaffParams) {
 
   const data: StaffMember[] = [...membersData, ...invitationsData];
 
-  const columns: ColumnDef<StaffMember>[] = [
+  const handleDeleteClick = (e: React.MouseEvent, staff: StaffMember) => {
+    e.stopPropagation();
+    const deleteData: DeleteStaffData = {
+      memberId: staff.memberId,
+      odataUserId: staff.odataUserId,
+      name: staff.name,
+      email: staff.email,
+      role: staff.role
+    };
+    deleteStaffDialog.openDialog(deleteData);
+  };
+
+  const baseColumns: ColumnDef<StaffMember>[] = [
     {
       accessorKey: 'name',
       header: t('staff.columns.name'),
@@ -227,15 +247,46 @@ export function useStaff(params: UseStaffParams) {
     }
   ];
 
+  const actionsColumn: ColumnDef<StaffMember> = {
+    id: 'actions',
+    header: '',
+    meta: { align: 'center' },
+    cell: (info) => {
+      const staff = info.row.original;
+      const canDelete = deleteStaffDialog.canDeleteStaff({
+        memberId: staff.memberId,
+        odataUserId: staff.odataUserId,
+        name: staff.name,
+        email: staff.email,
+        role: staff.role
+      });
+      if (!canDelete) {
+        return null;
+      }
+      return (
+        <Button
+          variant="lightDestructive"
+          size="equal"
+          className="size-9"
+          onClick={(e) => handleDeleteClick(e, staff)}
+        >
+          <TrashIcon className="size-5" weight="bold" />
+        </Button>
+      );
+    }
+  };
+
+  const columns: ColumnDef<StaffMember>[] = deleteStaffDialog.canManageStaff
+    ? [...baseColumns, actionsColumn]
+    : baseColumns;
+
   const tabs: DataTableTabsConfig<StaffMember> = {
     field: 'role',
     tabs: [
       { label: t('staff.tabs.owner'), value: 'owner' },
       { label: t('staff.tabs.admin'), value: 'admin' },
       { label: t('staff.tabs.dentist'), value: 'dentist' },
-      { label: t('staff.tabs.receptionist'), value: 'receptionist' },
-      { label: t('staff.tabs.member'), value: 'member' },
-      { label: t('staff.tabs.pending'), value: 'pending' }
+      { label: t('staff.tabs.receptionist'), value: 'receptionist' }
     ]
   };
 
@@ -316,6 +367,7 @@ export function useStaff(params: UseStaffParams) {
     action,
     labels,
     editStaffDialog,
+    deleteStaffDialog,
     inviteMemberDialog,
     tabFilter,
     handleTabFilterChange,
