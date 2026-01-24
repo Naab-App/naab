@@ -17,9 +17,11 @@ interface MobileSelectContextValue {
   open: boolean;
   setOpen: (open: boolean) => void;
   value?: string;
-  onValueChange?: (value: string) => void;
+  onValueChange?: (value: string, label?: string) => void;
   title?: string;
   registerContent: (content: React.ReactNode) => void;
+  selectedLabel?: string;
+  registerItem: (value: string, label: string) => void;
 }
 
 const MobileSelectContext = createContext<MobileSelectContextValue | null>(null);
@@ -172,13 +174,20 @@ function Select({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileContent, setMobileContent] = useState<React.ReactNode>(null);
   const [mobileTitle, setMobileTitle] = useState<string | undefined>();
+  const [selectedLabel, setSelectedLabel] = useState<string | undefined>();
+  const itemLabelsRef = useRef<Map<string, string>>(new Map());
 
   const handleSetOpen = useCallback((open: boolean) => {
     setMobileOpen(open);
     onOpenChange?.(open);
   }, [onOpenChange]);
 
-  const handleValueChange = useCallback((newValue: string) => {
+  const handleValueChange = useCallback((newValue: string, label?: string) => {
+    // Update the selected label
+    const newLabel = label || itemLabelsRef.current.get(newValue);
+    if (newLabel) {
+      setSelectedLabel(newLabel);
+    }
     // Close first, then change value to ensure proper state update
     handleSetOpen(false);
     // Use requestAnimationFrame to ensure close happens first
@@ -191,6 +200,21 @@ function Select({
     setMobileContent(content);
   }, []);
 
+  const registerItem = useCallback((itemValue: string, label: string) => {
+    itemLabelsRef.current.set(itemValue, label);
+    // If this is the current value and we don't have a label, set it
+    if (itemValue === value && !selectedLabel) {
+      setSelectedLabel(label);
+    }
+  }, [value, selectedLabel]);
+
+  // Update selected label when value changes externally
+  React.useEffect(() => {
+    if (value && itemLabelsRef.current.has(value)) {
+      setSelectedLabel(itemLabelsRef.current.get(value));
+    }
+  }, [value]);
+
   if (isMobile) {
     return (
       <MobileSelectContext.Provider
@@ -199,7 +223,9 @@ function Select({
           setOpen: handleSetOpen,
           value,
           onValueChange: handleValueChange,
-          registerContent
+          registerContent,
+          selectedLabel,
+          registerItem
         }}
       >
         {children}
@@ -247,10 +273,11 @@ function SelectValue({
   const mobileContext = useMobileSelect();
 
   if (mobileContext) {
-    // On mobile, just render children or placeholder
+    // On mobile, show the selected label, children, or placeholder
+    const displayValue = mobileContext.selectedLabel || children || placeholder;
     return (
       <span data-slot="select-value" {...props}>
-        {children || placeholder}
+        {displayValue}
       </span>
     );
   }
@@ -354,7 +381,7 @@ function SelectContent({
           className={cn(
             'bg-background-base text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 relative z-50 max-h-(--radix-select-content-available-height) min-w-32 origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-lg border shadow-md',
             position === 'popper' &&
-              'data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1',
+            'data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1',
             className
           )}
           position={position}
@@ -367,7 +394,7 @@ function SelectContent({
             className={cn(
               'relative p-1',
               position === 'popper' &&
-                'h-(--radix-select-trigger-height) w-full min-w-(--radix-select-trigger-width) scroll-my-1'
+              'h-(--radix-select-trigger-height) w-full min-w-(--radix-select-trigger-width) scroll-my-1'
             )}
             onMouseLeave={() => setHighlightRect(null)}
           >
@@ -448,6 +475,8 @@ function SelectItem({
 
   if (mobileContext) {
     const isSelected = mobileContext.value === value;
+    // Exclude onMouseEnter for mobile since button types differ from Radix Item
+    const { onMouseEnter: _onMouseEnter, ...mobileProps } = props;
     return (
       <button
         type="button"
@@ -457,8 +486,8 @@ function SelectItem({
           isSelected ? 'bg-secondary text-secondary-foreground' : 'hover:bg-background-subtle',
           className
         )}
-        onClick={() => mobileContext.onValueChange?.(value)}
-        {...props}
+        onClick={() => mobileContext.onValueChange?.(value, labelText)}
+        {...mobileProps}
       >
         <span className="flex-1 text-start">{children}</span>
         {isSelected && (

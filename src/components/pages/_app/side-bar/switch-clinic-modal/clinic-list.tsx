@@ -76,7 +76,7 @@ export function ClinicList(props: ClinicListProps) {
   const { t } = useTranslation();
 
   return (
-    <ScrollArea className="max-h-[300px] px-6">
+    <ScrollArea className="max-h-[50dvh] md:max-h-[300px] px-6 overflow-y-auto">
       {props.switchClinicModal.isLoading ? (
         <Empty className="border-0 p-0 py-8">
           <EmptyHeader>

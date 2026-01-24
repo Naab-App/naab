@@ -6,7 +6,7 @@ import { TreatmentPlanForm } from '@/components/pages/_app/treatment-plan';
 import { useTreatmentPlan } from '@/hooks/pages/_app/treatment-plan';
 
 const routeApi = getRouteApi(
-  '/_app/patients_/$patientId/treatment-plans/$treatmentPlanId'
+  '/_app/patients/$patientId/treatment-plans/$treatmentPlanId'
 );
 
 export function TreatmentPlanPage() {

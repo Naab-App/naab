@@ -14,6 +14,10 @@
     "menu": "القائمة",
     "close": "إغلاق",
     "notes": "ملاحظات",
+    "back": "رجوع",
+    "next": "التالي",
+    "done": "تم",
+    "remove": "إزالة",
     "language": {
       "english": "الإنجليزية",
       "arabic": "العربية"
@@ -136,6 +140,7 @@
     }
   },
   "header": {
+    "profile": "الملف الشخصي",
     "theme": {
       "light": "فاتح",
       "dark": "داكن",
@@ -455,6 +460,10 @@
       "resetPassword": {
         "title": "أدخل رمز إعادة التعيين",
         "subtitle": "أرسلنا رمزًا إلى {{email}}"
+      },
+      "twoFactor": {
+        "title": "المصادقة الثنائية",
+        "subtitle": "أدخل الرمز المرسل إلى {{email}}"
       },
       "subtitleFallback": "أدخل رمز التحقق من بريدك الإلكتروني."
     },
@@ -1772,7 +1781,8 @@
         "description": "اختر لون التمييز المفضل لديك",
         "custom": "مخصص",
         "customPlaceholder": "#000000",
-        "invalidHex": "لون غير صالح"
+        "invalidHex": "لون غير صالح",
+        "livePreview": "معاينة مباشرة"
       },
       "fontSize": {
         "title": "حجم الخط",
@@ -2725,7 +2735,72 @@
       "warning": "يحتاج عمل",
       "danger": "عاجل"
     },
-    "toothCommentPlaceholder": "ملاحظات حول هذا السن..."
+    "toothCommentPlaceholder": "ملاحظات حول هذا السن...",
+    "noVisitsYet": "لم تتم إضافة زيارات بعد",
+    "notScheduled": "غير مجدول",
+    "noTeethSelected": "لم يتم اختيار أسنان",
+    "visitCount": "{{count}} زيارات",
+    "unscheduled": "غير مجدولة",
+    "addAnotherVisit": "إضافة زيارة أخرى",
+    "untitledPlan": "خطة بدون عنوان",
+    "createInvoiceDescription": "إنشاء فاتورة تلقائياً عند إنشاء الخطة",
+    "sections": {
+      "details": "تفاصيل الخطة",
+      "detailsSubtitle": "المعلومات الأساسية عن خطة العلاج",
+      "visits": "الزيارات",
+      "visitsSubtitle": "جدولة وإدارة زيارات العلاج",
+      "summary": "الملخص",
+      "summarySubtitle": "مراجعة خطة العلاج"
+    },
+    "summary": {
+      "treatmentPlan": "خطة العلاج",
+      "totalCost": "التكلفة الإجمالية",
+      "visits": "إجمالي الزيارات",
+      "totalTime": "الوقت الإجمالي",
+      "doctors": "الأطباء",
+      "visitsBreakdown": "تفاصيل الزيارات",
+      "scheduled": "مجدولة",
+      "unscheduled": "غير مجدولة",
+      "participatingDoctors": "الأطباء المشاركين"
+    }
+  },
+  "treatmentPlanLayouts": {
+    "title": "تخطيطات خطة العلاج",
+    "subtitle": "قارن خيارات التخطيط المختلفة",
+    "layoutPicker": {
+      "title": "التخطيط",
+      "layoutA": "أ: عمودين",
+      "layoutB": "ب: مع الأسنان",
+      "layoutC": "ج: رئيسي-تفصيلي",
+      "layoutD": "د: خطوات",
+      "layoutE": "هـ: الخط الزمني",
+      "layoutG": "ز: علامات تبويب",
+      "layoutH": "ح: أكورديون",
+      "layoutI": "ط: عرض مقسم"
+    },
+    "steps": {
+      "planInfo": "معلومات الخطة",
+      "visits": "الزيارات",
+      "review": "المراجعة"
+    },
+    "tabs": {
+      "planInfo": "معلومات الخطة",
+      "visits": "الزيارات",
+      "summary": "الملخص"
+    },
+    "accordion": {
+      "planDetails": "تفاصيل الخطة"
+    },
+    "timeline": {
+      "title": "الخط الزمني للعلاج"
+    },
+    "review": {
+      "planDetails": "تفاصيل الخطة",
+      "visitsOverview": "نظرة عامة على الزيارات"
+    },
+    "teethLegend": {
+      "title": "الأسنان حسب الزيارة"
+    }
   },
   "toasts": {
     "invitationAccepted": "تم قبول الدعوة بنجاح"

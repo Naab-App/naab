@@ -1,4 +1,4 @@
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs } from '@/components/common/custom-tabs';
 import { DataTableCore } from '@/components/common/data-table';
 import { useDataTable } from '@/hooks/common/data-table';
 import { useTreasuryTables } from '@/hooks/pages/_app/treasury';
@@ -24,25 +24,13 @@ export function TreasuryTableSection() {
     : treasuryTables.labels.transactions;
 
   return (
-    <div className="flex flex-col h-full w-full p-6 pt-0">
+    <div className="flex flex-col flex-1 min-h-0 w-full px-4 md:px-6 pt-3 md:pt-4 pb-4 md:pb-6">
       <Tabs
-        value={treasuryTables.tabFilter}
-        onValueChange={treasuryTables.handleTabFilterChange}
-        className="w-full"
-      >
-        <TabsList className="gap-2 bg-transparent p-0">
-          {treasuryTables.tabs.tabs.map((tab) => (
-            <TabsTrigger
-              key={tab.value}
-              value={tab.value}
-              className="data-[state=active]:bg-primary/10 data-[state=active]:text-primary px-4 py-2 rounded-lg transition-colors"
-            >
-              {tab.label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
-      <div className="mt-6">
+        tabs={treasuryTables.tabs.tabs}
+        activeTab={treasuryTables.tabFilter}
+        onTabChange={treasuryTables.handleTabFilterChange}
+      />
+      <div className="mt-4 md:mt-6 flex-1 min-h-0 overflow-hidden">
         {isTopDoctorsTab ? (
           <DataTableCore
             dataTable={dentistsDataTable}

@@ -9,7 +9,7 @@ export function SalesPage() {
   return (
     <PageLayout>
       {isDentist && (
-        <div className="flex flex-col gap-y-4 md:gap-y-6 p-4 md:p-6 pb-0 w-full">
+        <div className="flex flex-col gap-y-3 md:gap-y-6 px-4 md:px-6 pt-4 md:pt-6 w-full">
           <SalesStatsSection />
         </div>
       )}

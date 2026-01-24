@@ -21,7 +21,7 @@ export function TodayAppointmentsSection() {
     <Card className="gap-y-1.5 md:gap-y-3 max-h-64 md:max-h-95 flex-1 md:flex-auto">
       <CardHeader className="p-0 md:p-0">
         <CardTitle className="flex flex-col gap-y-0">
-          <p className="text-text-primary text-xs md:text-base font-semibold">
+          <p className="text-text-primary text-sm md:text-base font-semibold">
             {t('dashboard.todayAppointments.title')}
           </p>
           <p className="text-text-tertiary text-[10px] md:text-sm font-normal hidden md:block">

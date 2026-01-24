@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react';
 import { CheckIcon, PlusIcon } from '@phosphor-icons/react';
+import { HexColorPicker, HexColorInput } from 'react-colorful';
 import { useTranslation } from 'react-i18next';
 
 import { AppearanceSection } from './appearance-section';
-import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Switch } from '@/components/ui/switch';
 import { COLOR_OPTIONS } from '@/constants/pages/_app/settings';
 import { cn } from '@/utils/common';
 
@@ -16,47 +18,33 @@ interface ColorPickerSectionProps {
 const isPresetColor = (color: string) =>
   COLOR_OPTIONS.some((opt) => opt.value.toLowerCase() === color.toLowerCase());
 
-const isValidHex = (hex: string) => /^#[0-9A-Fa-f]{6}$/.test(hex);
-
-const normalizeHex = (hex: string): string => {
-  const trimmed = hex.trim();
-  if (!trimmed.startsWith('#')) {
-    return `#${trimmed}`;
-  }
-  return trimmed;
-};
-
 export function ColorPickerSection(props: ColorPickerSectionProps) {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
-  const [hexInput, setHexInput] = useState(props.value);
-  const [hexError, setHexError] = useState(false);
+  const [localColor, setLocalColor] = useState(props.value);
+  const [livePreview, setLivePreview] = useState(true);
   const isCustom = !isPresetColor(props.value);
   useEffect(() => {
-    setHexInput(props.value);
-    setHexError(false);
+    setLocalColor(props.value);
   }, [props.value]);
-  const handleColorPickerChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const color = e.target.value;
-    setHexInput(color);
-    setHexError(false);
-    props.onChange(color);
-  };
-  const handleHexInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value;
-    setHexInput(value);
-    const normalized = normalizeHex(value);
-    if (isValidHex(normalized)) {
-      setHexError(false);
-      props.onChange(normalized.toLowerCase());
-    } else {
-      setHexError(value.length > 0);
+  const handleColorChange = (color: string) => {
+    setLocalColor(color);
+    if (livePreview) {
+      props.onChange(color);
     }
   };
+  const handleOpenChange = (open: boolean) => {
+    if (!open && !livePreview && localColor !== props.value) {
+      props.onChange(localColor);
+    }
+    if (!open && !livePreview && localColor === props.value) {
+      setLocalColor(props.value);
+    }
+    setIsOpen(open);
+  };
   const handlePresetClick = (color: string) => {
+    setLocalColor(color);
     props.onChange(color);
-    setHexInput(color);
-    setHexError(false);
   };
   return (
     <AppearanceSection
@@ -88,7 +76,7 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
             </button>
           );
         })}
-        <Popover open={isOpen} onOpenChange={setIsOpen}>
+        <Popover open={isOpen} onOpenChange={handleOpenChange}>
           <PopoverTrigger asChild>
             <button
               type="button"
@@ -112,34 +100,36 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
               )}
             </button>
           </PopoverTrigger>
-          <PopoverContent className="w-56 p-3" align="start">
-            <div className="flex flex-col gap-y-3">
-              <div className="flex items-center gap-x-2">
-                <div
-                  className="size-10 rounded-lg border border-border-default shrink-0"
-                  style={{ backgroundColor: isValidHex(normalizeHex(hexInput)) ? normalizeHex(hexInput) : props.value }}
-                />
-                <input
-                  type="color"
-                  value={isValidHex(normalizeHex(hexInput)) ? normalizeHex(hexInput) : props.value}
-                  onChange={handleColorPickerChange}
-                  className="size-10 rounded-lg cursor-pointer border-0 p-0 bg-transparent [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:rounded-lg [&::-webkit-color-swatch]:border-border-default [&::-webkit-color-swatch]:border [&::-moz-color-swatch]:rounded-lg [&::-moz-color-swatch]:border-border-default [&::-moz-color-swatch]:border"
+          <PopoverContent className="w-72 p-0" align="start">
+            <div className="flex flex-col">
+              <div className="p-3">
+                <HexColorPicker
+                  color={localColor}
+                  onChange={handleColorChange}
+                  className="w-full!"
                 />
               </div>
-              <div className="flex flex-col gap-y-1">
-                <Input
-                  value={hexInput}
-                  onChange={handleHexInputChange}
-                  placeholder={t('settings.appearance.systemColor.customPlaceholder')}
-                  className="font-mono text-sm"
-                  variant={hexError ? 'error' : 'default'}
-                  maxLength={7}
+              <div className="flex items-center gap-x-3 px-3 pb-3">
+                <div
+                  className="size-10 rounded-lg border border-border-default shrink-0 shadow-sm"
+                  style={{ backgroundColor: localColor }}
                 />
-                {hexError && (
-                  <span className="text-xs text-error">
-                    {t('settings.appearance.systemColor.invalidHex')}
-                  </span>
-                )}
+                <HexColorInput
+                  color={localColor}
+                  onChange={handleColorChange}
+                  prefixed
+                  className="flex-1 h-10 px-3 font-mono text-sm uppercase bg-background-base border border-border-default rounded-lg transition-colors focus:outline-none focus:border-primary text-text-primary"
+                />
+              </div>
+              <div className="flex items-center justify-between px-3 py-2.5 border-t border-border-default bg-background-surface/50">
+                <Label className="text-sm text-text-secondary cursor-pointer" htmlFor="live-preview">
+                  {t('settings.appearance.systemColor.livePreview')}
+                </Label>
+                <Switch
+                  id="live-preview"
+                  checked={livePreview}
+                  onCheckedChange={setLivePreview}
+                />
               </div>
             </div>
           </PopoverContent>

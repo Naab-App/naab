@@ -20,8 +20,13 @@ import {
   TableHeader,
   TableRow
 } from '@/components/ui/table';
+import { useBreakpoint } from '@/hooks/common';
 import type { DataTableHook } from '@/hooks/common/data-table';
 import { cn } from '@/utils/common';
+
+function isHiddenOnMobile(meta?: unknown): boolean {
+  return Boolean((meta as { hideOnMobile?: boolean })?.hideOnMobile);
+}
 
 interface DataTableCoreProps<TData> {
   dataTable: DataTableHook<TData>;
@@ -71,9 +76,27 @@ function getAlignClasses(align: ColumnAlign) {
 }
 
 export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
+  const { isMobile } = useBreakpoint();
   const table = props.dataTable.table;
   const emptyTitle = props.emptyTitle || 'No results found';
   const EmptyIcon = props.emptyIcon;
+
+  // Filter headers for mobile
+  const filterHeaders = <T,>(headers: T[]) => {
+    if (!isMobile) return headers;
+    return headers.filter((header) => !isHiddenOnMobile((header as { column: { columnDef: { meta?: unknown } } }).column.columnDef.meta));
+  };
+
+  // Filter cells for mobile
+  const filterCells = <T,>(cells: T[]) => {
+    if (!isMobile) return cells;
+    return cells.filter((cell) => !isHiddenOnMobile((cell as { column: { columnDef: { meta?: unknown } } }).column.columnDef.meta));
+  };
+
+  // Calculate visible columns count for colspan
+  const visibleColumnsCount = isMobile 
+    ? table.getAllColumns().filter(col => !isHiddenOnMobile(col.columnDef.meta)).length
+    : table.getAllColumns().length;
 
   return (
     <Table containerClassName="rounded-xl h-full overflow-y-auto scrollbar-hidden hover:scrollbar-visible">
@@ -83,7 +106,7 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
             key={headerGroup.id}
             className="bg-background-table-header border-b border-border-default/60 hover:bg-background-table-header"
           >
-            {headerGroup.headers.map((header) => {
+            {filterHeaders(headerGroup.headers).map((header) => {
               const align = getColumnAlign(header.column.columnDef.meta);
               const alignClasses = getAlignClasses(align);
 
@@ -129,7 +152,7 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
               onClick={() => props.onRowClick?.(row.original)}
               onMouseEnter={() => props.onRowHover?.(row.original)}
             >
-              {row.getVisibleCells().map((cell) => {
+              {filterCells(row.getVisibleCells()).map((cell) => {
                 const align = getColumnAlign(cell.column.columnDef.meta);
                 const alignClasses = getAlignClasses(align);
 
@@ -147,14 +170,14 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
         ) : (
           <tr className="hover:bg-transparent">
             <TableCell
-              colSpan={table.getAllColumns().length}
-              className="py-8 md:py-12"
+              colSpan={visibleColumnsCount}
+              className="py-8 md:py-12 sticky left-0 w-screen md:w-auto"
             >
-              <Empty className="border-0 p-0 h-full min-h-32 md:min-h-40 flex items-center justify-center">
-                <EmptyHeader className="text-center">
+              <Empty className="border-0 p-0 h-full min-h-32 md:min-h-40 flex items-center justify-center w-[calc(100vw-32px)] md:w-auto mx-auto">
+                <EmptyHeader className="text-center mx-auto">
                   {EmptyIcon && (
-                    <EmptyMedia variant="icon" className="mx-auto">
-                      <EmptyIcon className="size-8" />
+                    <EmptyMedia variant="icon" className="mx-auto mb-4 md:mb-6">
+                      <EmptyIcon className="size-5" />
                     </EmptyMedia>
                   )}
                   <EmptyTitle className="text-base md:text-base">{emptyTitle}</EmptyTitle>

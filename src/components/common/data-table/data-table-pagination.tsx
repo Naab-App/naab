@@ -78,12 +78,11 @@ export function DataTablePagination<TData>(props: DataTablePaginationProps<TData
     props.dataTable.pageCount
   );
   return (
-    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 md:gap-3 border-t border-border-default pt-3 md:pt-4">
-      <span className="text-sm md:text-sm text-text-tertiary sm:hidden">
+    <div className="flex flex-row items-center justify-between gap-2 md:gap-3 border-t border-border-default pt-3 md:pt-4">
+      <span className="text-sm md:text-sm text-text-tertiary shrink-0">
         {props.dataTable.currentPage} / {props.dataTable.pageCount}
       </span>
-      <div className="hidden sm:block" />
-      <div className="flex items-center gap-2 md:gap-2">
+      <div className="flex items-center gap-1.5 md:gap-2">
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger
@@ -153,10 +152,10 @@ export function DataTablePagination<TData>(props: DataTablePaginationProps<TData
         value={String(props.dataTable.pageSize)}
         onValueChange={(value) => props.dataTable.setPageSize(Number(value))}
       >
-        <SelectTrigger className="w-auto h-9 md:h-10 text-sm md:text-sm px-3 md:px-3">
+        <SelectTrigger className="w-auto h-9 md:h-10 text-sm md:text-sm px-2.5 md:px-3">
           <SelectValue>
             {props.dataTable.pageSize}{' '}
-            {getDocumentsLabel(props.dataTable.pageSize)}
+            <span className="hidden sm:inline">{getDocumentsLabel(props.dataTable.pageSize)}</span>
           </SelectValue>
         </SelectTrigger>
         <SelectContent>

@@ -1,0 +1,21 @@
+---
+alwaysApply: true
+---
+
+# RALPH_MODE_ACTIVATED
+When I use the phrase "Activate Ralph Mode" or ask for a "Ralph Loop", you must strictly follow this autonomous loop protocol until the goal is 100% complete:
+
+1. **Phase 1: Planning**
+   - Briefly list the steps you will take.
+   - Define the "Exit Criteria" (e.g., "All tests pass" or "Server starts without errors").
+
+2. **Phase 2: The Loop (Autonomous Execution)**
+   - EXECUTE the next step.
+   - VERIFY the result immediately (run the code, run the test, or check the build).
+   - IF FAILURE: You must NOT ask for permission. Analyze the error, fix the code, and VERIFY again.
+   - IF SUCCESS: Move to the next step.
+
+3. **Constraints**
+   - Do NOT ask for user input unless you are completely stuck after 3 failed attempts at the same specific error.
+   - Run terminal commands explicitly to verify your own work.
+   - Do not stop until the "Exit Criteria" are met.

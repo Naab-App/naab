@@ -9,13 +9,13 @@ import {
   TrashIcon
 } from '@phosphor-icons/react';
 import { useQuery } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 
 import { DeletePatientDialog } from './delete-patient-dialog';
 import { EditNotesDialog } from './edit-notes-dialog';
 import { EditPatientDialog } from './edit-patient-dialog';
-import { AddTreatmentPlanDialog } from './treatment-plans';
 import { AvatarUpload } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from '@/components/ui/menu';
@@ -23,7 +23,6 @@ import { Tooltip, TooltipPopup, TooltipTrigger } from '@/components/ui/tooltip';
 import { PERMISSIONS } from '@/constants/core/route-permissions';
 import { usePermissions } from '@/hooks/common';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
-import { useAddTreatmentPlanDialog } from '@/hooks/pages/_app/patient-detail/add-treatment-plan-dialog';
 import { usePatientAvatarUpload } from '@/hooks/pages/_app/patient-detail/avatar-upload';
 import { useEditPatientDialog } from '@/hooks/pages/_app/patient-detail/edit-patient-dialog';
 import { handleApiError } from '@/utils/common/handle-api-error';
@@ -34,16 +33,13 @@ interface PatientHeaderProps {
 
 export function PatientHeader(props: PatientHeaderProps) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const patientDetail = props.patientDetail;
   const patient = patientDetail.patient;
   const [isDeletePatientOpen, setIsDeletePatientOpen] = useState(false);
   const avatarUpload = usePatientAvatarUpload({
     patientId: patientDetail.patientId,
     currentPhotoUrl: patient?.avatar ?? null
-  });
-  const addTreatmentPlanDialog = useAddTreatmentPlanDialog({
-    patientId: patientDetail.patientId,
-    dentistId: patient?.primaryDentistId ?? ''
   });
   const editPatientDialog = useEditPatientDialog({
     patientId: patientDetail.patientId,
@@ -151,7 +147,15 @@ export function PatientHeader(props: PatientHeaderProps) {
         {canCreateTreatmentPlan ? (
           <Button
             variant="primary"
-            onClick={() => addTreatmentPlanDialog.openDialog()}
+            onClick={() =>
+              navigate({
+                to: '/patients/$patientId/treatment-plans/$treatmentPlanId',
+                params: {
+                  patientId: patientDetail.patientId,
+                  treatmentPlanId: 'new'
+                }
+              })
+            }
           >
             {t('patientDetail.createTreatmentPlan')}
           </Button>
@@ -209,24 +213,19 @@ export function PatientHeader(props: PatientHeaderProps) {
       </div>
       <div className="absolute">
         <DeletePatientDialog
-          props={{
-            isOpen: isDeletePatientOpen,
-            onClose: closeDeletePatientDialog,
-            onConfirm: patientDetail.deletePatient,
-            patientName: patient.name,
-            isDeleting: patientDetail.isDeletingPatient
-          }}
+          isOpen={isDeletePatientOpen}
+          onClose={closeDeletePatientDialog}
+          onConfirm={patientDetail.deletePatient}
+          patientName={patient.name}
+          isDeleting={patientDetail.isDeletingPatient}
         />
         <EditNotesDialog
-          props={{
-            isOpen: patientDetail.isEditNotesOpen,
-            onClose: patientDetail.closeEditNotesDialog,
-            patientId: patientDetail.patientId,
-            currentNotes: patient.notes ?? ''
-          }}
+          isOpen={patientDetail.isEditNotesOpen}
+          onClose={patientDetail.closeEditNotesDialog}
+          patientId={patientDetail.patientId}
+          currentNotes={patient.notes ?? ''}
         />
         <EditPatientDialog editPatientDialog={editPatientDialog} />
-        <AddTreatmentPlanDialog dialog={addTreatmentPlanDialog} />
       </div>
     </div>
   );

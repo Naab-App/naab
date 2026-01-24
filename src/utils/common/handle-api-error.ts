@@ -97,7 +97,7 @@ export function handleFormApiError<TFieldValues extends FieldValues>(
     mode: 'form',
     form,
     fieldMap,
-    showToastOnFormError: true
+    showToastOnFormError: false
   });
 }
 

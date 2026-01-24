@@ -100,6 +100,7 @@ export function useSettings() {
       const newState = { ...formState, primaryColor: color };
       setFormState(newState);
       checkDirty(newState);
+      applyPrimaryColor(color);
     },
     [formState, checkDirty]
   );
@@ -162,6 +163,7 @@ export function useSettings() {
       theme: store.appearance.theme,
       language: store.appearance.language
     });
+    applyPrimaryColor(store.appearance.primaryColor);
     setIsDirty(false);
   }, [store.appearance]);
 

@@ -28,17 +28,18 @@ export function DateNavigator() {
                 <Button
                   variant="ghost"
                   size="equal"
+                  className="size-9 md:size-10"
                   onClick={calendar.goToPrevious}
                   aria-label={t('common.tooltips.previous')}
                 />
               }
             >
-              <CaretLeftIcon className="size-6 text-text-tertiary rtl:rotate-180" />
+              <CaretLeftIcon className="size-5 md:size-6 text-text-tertiary rtl:rotate-180" />
             </TooltipTrigger>
             <TooltipContent>{t('common.tooltips.previous')}</TooltipContent>
           </Tooltip>
         </TooltipProvider>
-        <p className="text-lg text-text-primary">
+        <p className="text-sm md:text-lg text-text-primary">
           {rangeText(
             calendar.view,
             calendar.selectedDate,
@@ -54,12 +55,13 @@ export function DateNavigator() {
                 <Button
                   variant="ghost"
                   size="equal"
+                  className="size-9 md:size-10"
                   onClick={calendar.goToNext}
                   aria-label={t('common.tooltips.next')}
                 />
               }
             >
-              <CaretRightIcon className="size-6 text-text-tertiary rtl:rotate-180" />
+              <CaretRightIcon className="size-5 md:size-6 text-text-tertiary rtl:rotate-180" />
             </TooltipTrigger>
             <TooltipContent>{t('common.tooltips.next')}</TooltipContent>
           </Tooltip>

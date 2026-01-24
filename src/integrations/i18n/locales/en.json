@@ -14,6 +14,10 @@
     "menu": "Menu",
     "close": "Close",
     "notes": "Notes",
+    "back": "Back",
+    "next": "Next",
+    "done": "Done",
+    "remove": "Remove",
     "language": {
       "english": "English",
       "arabic": "Arabic"
@@ -136,6 +140,7 @@
     }
   },
   "header": {
+    "profile": "Profile",
     "theme": {
       "light": "Light",
       "dark": "Dark",
@@ -454,6 +459,10 @@
       "resetPassword": {
         "title": "Enter reset code",
         "subtitle": "We sent a code to {{email}}"
+      },
+      "twoFactor": {
+        "title": "Two-Factor Authentication",
+        "subtitle": "Enter the code sent to {{email}}"
       },
       "subtitleFallback": "Enter the verification code from your email."
     },
@@ -1697,7 +1706,8 @@
         "description": "Select your preferred accent color",
         "custom": "Custom",
         "customPlaceholder": "#000000",
-        "invalidHex": "Invalid hex color"
+        "invalidHex": "Invalid hex color",
+        "livePreview": "Live preview"
       },
       "fontSize": {
         "title": "Font size",
@@ -2640,7 +2650,72 @@
       "warning": "Needs Work",
       "danger": "Urgent"
     },
-    "toothCommentPlaceholder": "Notes about this tooth..."
+    "toothCommentPlaceholder": "Notes about this tooth...",
+    "noVisitsYet": "No visits added yet",
+    "notScheduled": "Not scheduled",
+    "noTeethSelected": "No teeth selected",
+    "visitCount": "{{count}} visits",
+    "unscheduled": "Unscheduled",
+    "addAnotherVisit": "Add another visit",
+    "untitledPlan": "Untitled Plan",
+    "createInvoiceDescription": "Generate an invoice automatically when the plan is created",
+    "sections": {
+      "details": "Plan Details",
+      "detailsSubtitle": "Basic information about the treatment plan",
+      "visits": "Visits",
+      "visitsSubtitle": "Schedule and manage treatment visits",
+      "summary": "Summary",
+      "summarySubtitle": "Review your treatment plan"
+    },
+    "summary": {
+      "treatmentPlan": "Treatment Plan",
+      "totalCost": "Total Cost",
+      "visits": "Total Visits",
+      "totalTime": "Total Time",
+      "doctors": "Doctors",
+      "visitsBreakdown": "Visits Breakdown",
+      "scheduled": "Scheduled",
+      "unscheduled": "Unscheduled",
+      "participatingDoctors": "Participating Doctors"
+    }
+  },
+  "treatmentPlanLayouts": {
+    "title": "Treatment Plan Layouts",
+    "subtitle": "Compare different layout options",
+    "layoutPicker": {
+      "title": "Layout",
+      "layoutA": "A: Two Column",
+      "layoutB": "B: With Teeth",
+      "layoutC": "C: Master-Detail",
+      "layoutD": "D: Stepper",
+      "layoutE": "E: Timeline",
+      "layoutG": "G: Tabs",
+      "layoutH": "H: Accordion",
+      "layoutI": "I: Split View"
+    },
+    "steps": {
+      "planInfo": "Plan Info",
+      "visits": "Visits",
+      "review": "Review"
+    },
+    "tabs": {
+      "planInfo": "Plan Info",
+      "visits": "Visits",
+      "summary": "Summary"
+    },
+    "accordion": {
+      "planDetails": "Plan Details"
+    },
+    "timeline": {
+      "title": "Treatment Timeline"
+    },
+    "review": {
+      "planDetails": "Plan Details",
+      "visitsOverview": "Visits Overview"
+    },
+    "teethLegend": {
+      "title": "Teeth by Visit"
+    }
   },
   "toasts": {
     "invitationAccepted": "Invitation accepted successfully"

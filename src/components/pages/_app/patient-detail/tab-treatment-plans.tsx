@@ -1,7 +1,7 @@
-import { AddTreatmentPlanDialog } from './treatment-plans';
+import { useNavigate } from '@tanstack/react-router';
+
 import { DataTablePage } from '@/components/common/data-table';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
-import { useAddTreatmentPlanDialog } from '@/hooks/pages/_app/patient-detail/add-treatment-plan-dialog';
 import {
   type TreatmentPlanRow,
   useTreatmentPlansTable
@@ -13,17 +13,21 @@ interface TabTreatmentPlansProps {
 
 export function TabTreatmentPlans(props: TabTreatmentPlansProps) {
   const patientDetail = props.patientDetail;
+  const navigate = useNavigate();
 
-  const addTreatmentPlanDialog = useAddTreatmentPlanDialog({
-    patientId: patientDetail.patientId,
-    dentistId: patientDetail.patient.primaryDentistId ?? ''
-  });
-  const handleOpenTreatmentPlanDialog = (treatmentPlan?: TreatmentPlanRow) => {
-    addTreatmentPlanDialog.openDialog(treatmentPlan?.raw);
+  const handleNavigateToTreatmentPlan = (treatmentPlan?: TreatmentPlanRow) => {
+    navigate({
+      to: '/patients/$patientId/treatment-plans/$treatmentPlanId',
+      params: {
+        patientId: patientDetail.patientId,
+        treatmentPlanId: treatmentPlan?.id ?? 'new'
+      }
+    });
   };
+
   const treatmentPlansTable = useTreatmentPlansTable({
     patientDetail,
-    onOpenDialog: handleOpenTreatmentPlanDialog
+    onOpenDialog: handleNavigateToTreatmentPlan
   });
 
   const dataTableProps = {
@@ -34,10 +38,5 @@ export function TabTreatmentPlans(props: TabTreatmentPlansProps) {
     onRowClick: treatmentPlansTable.handleRowClick
   };
 
-  return (
-    <>
-      <DataTablePage {...dataTableProps} />
-      <AddTreatmentPlanDialog dialog={addTreatmentPlanDialog} />
-    </>
-  );
+  return <DataTablePage {...dataTableProps} />;
 }

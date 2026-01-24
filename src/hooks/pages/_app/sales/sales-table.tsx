@@ -180,6 +180,7 @@ export function useSalesTable(options?: UseSalesTableOptions) {
     {
       accessorKey: 'title',
       header: t('sales.table.columns.title' as never),
+      meta: { hideOnMobile: true },
       cell: (info) => (
         <span className="text-text-secondary">{info.getValue<string>()}</span>
       )
@@ -187,6 +188,7 @@ export function useSalesTable(options?: UseSalesTableOptions) {
     {
       accessorKey: 'createdAt',
       header: t('sales.table.columns.createdAt' as never),
+      meta: { hideOnMobile: true },
       cell: (info) => (
         <span className="text-text-primary">
           {formatDate(i18n.language, info.getValue<string>())}
@@ -205,6 +207,7 @@ export function useSalesTable(options?: UseSalesTableOptions) {
     {
       accessorKey: 'balance',
       header: t('sales.table.columns.balance' as never),
+      meta: { hideOnMobile: true },
       cell: (info) => {
         const balance = info.getValue<number>();
         const colorClass = balance > 0 ? 'text-red-500' : 'text-green-600';

@@ -213,11 +213,11 @@ export function AppHeader() {
       </div>
       <div className="flex items-center">
         <NotificationsPopover />
-        <Separator orientation="vertical" containerClassName="h-14 md:h-16" />
+        <Separator orientation="vertical" containerClassName="h-12 md:h-16" />
         {isMobile ? (
           <Dialog open={isProfileMenuOpen} onOpenChange={setIsProfileMenuOpen}>
             <Button
-              className="h-14 p-0 hover:bg-primary/5 rounded-none active:bg-primary/8 px-3 flex items-center gap-2 cursor-pointer outline-none"
+              className="h-12 p-0 hover:bg-primary/5 rounded-none active:bg-primary/8 px-2.5 flex items-center gap-2 cursor-pointer outline-none"
               variant="ghost"
               size="equal"
               onClick={() => setIsProfileMenuOpen(true)}
@@ -225,11 +225,11 @@ export function AppHeader() {
               <UserAvatar
                 name={userName}
                 imageUrl={profile.profileData.image}
-                size="md"
+                size="sm"
               />
             </Button>
             <DialogContent
-              className="rounded-t-2xl max-h-[85dvh] border-0 shadow-xl p-0"
+              className="h-dvh max-h-dvh rounded-none border-0 shadow-xl p-0"
               showCloseButton={false}
             >
               {mobileMenuContent}

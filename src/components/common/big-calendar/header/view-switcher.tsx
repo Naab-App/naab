@@ -54,6 +54,7 @@ export function ViewSwitcher() {
                     size="equal"
                     variant="outline"
                     className={cn(
+                      'size-9 md:size-10',
                       roundedClass,
                       'duration-100',
                       isSelected &&

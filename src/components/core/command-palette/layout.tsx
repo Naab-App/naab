@@ -2,6 +2,7 @@ import { type PropsWithChildren, useEffect, useRef } from 'react';
 
 import { AnimatePresence, motion } from 'framer-motion';
 
+import { useBreakpoint } from '@/hooks/common';
 import { useCommandPaletteStore } from '@/stores/command-palette';
 import { useOpenDialogsStore } from '@/stores/open-dialogs';
 
@@ -19,9 +20,17 @@ const CONTENT_ANIMATION = {
   transition: { duration: 0.15, ease: 'easeInOut' as const }
 };
 
+const CONTENT_ANIMATION_MOBILE = {
+  initial: { opacity: 0, y: '100%' },
+  animate: { opacity: 1, y: 0 },
+  exit: { opacity: 0, y: '100%' },
+  transition: { duration: 0.2, ease: 'easeOut' as const }
+};
+
 const COMMAND_PALETTE_DIALOG_ID = 'command-palette';
 
 export function CommandPaletteLayout(props: PropsWithChildren) {
+  const { isMobile } = useBreakpoint();
   const isOpen = useCommandPaletteStore((state) => state.isOpen);
   const toggle = useCommandPaletteStore((state) => state.toggle);
   const open = useCommandPaletteStore((state) => state.open);
@@ -93,6 +102,40 @@ export function CommandPaletteLayout(props: PropsWithChildren) {
     };
   }, [isOpen, close]);
 
+  // Mobile bottom sheet layout
+  if (isMobile) {
+    return (
+      <AnimatePresence>
+        {isOpen && (
+          <div className="fixed inset-0 z-50">
+            <motion.div
+              className="fixed inset-0 bg-black/40 backdrop-blur-[2px]"
+              onClick={close}
+              initial={OVERLAY_ANIMATION.initial}
+              animate={OVERLAY_ANIMATION.animate}
+              exit={OVERLAY_ANIMATION.exit}
+              transition={OVERLAY_ANIMATION.transition}
+            />
+            <motion.div
+              className="fixed inset-x-0 bottom-0 bg-background-base max-h-[85dvh] overflow-hidden rounded-t-2xl border-t border-border-default shadow-2xl"
+              initial={CONTENT_ANIMATION_MOBILE.initial}
+              animate={CONTENT_ANIMATION_MOBILE.animate}
+              exit={CONTENT_ANIMATION_MOBILE.exit}
+              transition={CONTENT_ANIMATION_MOBILE.transition}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Command Palette"
+              ref={contentRef}
+            >
+              <div className="flex w-full flex-col">{props.children}</div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+    );
+  }
+
+  // Desktop centered layout
   return (
     <AnimatePresence>
       {isOpen && (

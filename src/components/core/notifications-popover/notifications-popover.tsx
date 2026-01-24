@@ -178,7 +178,7 @@ export function NotificationsPopover() {
           </Tooltip>
         </TooltipProvider>
         <DialogContent
-          className="rounded-t-2xl max-h-[85dvh] border-0 shadow-xl p-0"
+          className="h-dvh max-h-dvh rounded-none border-0 shadow-xl p-0"
           showCloseButton={false}
         >
           {content}

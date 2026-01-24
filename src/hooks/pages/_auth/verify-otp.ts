@@ -63,7 +63,7 @@ export function useVerifyOtp() {
   const isTwoFactorFlow = type === 'two-factor';
   const verifyOtp = useCallback(
     async (otp: string) => {
-      if (!email) {
+      if (!email && !isTwoFactorFlow) {
         handleApiError(new Error('Email address is required for verification'));
         return;
       }
@@ -141,7 +141,7 @@ export function useVerifyOtp() {
     await verifyOtp(values.code);
   });
   const onResend = async () => {
-    if (!email) {
+    if (!email && !isTwoFactorFlow) {
       return;
     }
     setIsResending(true);

@@ -53,13 +53,13 @@ export function SalesTableSection() {
 
   return (
     <>
-      <div className="flex flex-col h-full w-full p-6 pt-0">
+      <div className="flex flex-col h-full w-full px-4 md:px-6 pt-3 md:pt-4 pb-4 md:pb-6">
         <DataTableTabs
           dataTable={{ ...dataTable, handleTabChange }}
           tabs={salesTable.tabs.tabs}
           allLabel={salesTable.labels.allTabLabel}
         />
-        <div className="mt-4">
+        <div className="mt-3 md:mt-4">
           <DataTableActionBar
             dataTable={dataTable}
             entriesLabel={salesTable.labels.entriesLabel}
@@ -67,7 +67,7 @@ export function SalesTableSection() {
             filtersConfig={salesTable.filtersConfig}
           />
         </div>
-        <div className="mt-6">
+        <div className="mt-4 md:mt-6">
           <SalesDataTable
             dataTable={dataTable}
             emptyTitle={salesTable.labels.emptyTitle}

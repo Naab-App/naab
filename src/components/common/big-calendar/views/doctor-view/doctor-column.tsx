@@ -90,7 +90,7 @@ export function DoctorColumn(props: DoctorColumnProps) {
       )}
       <div className="relative">
         {props.hasNoAppointments && (
-          <div className="pointer-events-none absolute inset-x-0 top-16 z-20 flex justify-center">
+          <div className="pointer-events-none sticky top-4 z-20 flex justify-center mt-16 md:mt-16">
             <div className="w-fit rounded-md border border-border-default bg-background-surface px-3 py-1.5 text-xs text-text-secondary shadow-sm">
               {t('bigCalendar.doctorNoAppointmentsToday')}
             </div>

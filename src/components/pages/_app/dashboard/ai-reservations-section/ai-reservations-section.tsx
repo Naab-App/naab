@@ -12,7 +12,7 @@ export function AIReservationsSection() {
       <CardHeader className="p-0 md:p-0">
         <CardTitle className="flex justify-between items-center">
           <div className="flex flex-col gap-y-0">
-            <p className="text-text-primary text-xs md:text-base font-semibold">
+            <p className="text-text-primary text-sm md:text-base font-semibold">
               {t('dashboard.aiReservations.title')}
             </p>
             <p className="text-text-tertiary text-[10px] md:text-sm font-normal hidden md:block">

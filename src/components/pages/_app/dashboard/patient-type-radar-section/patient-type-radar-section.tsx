@@ -32,9 +32,9 @@ export function PatientTypeRadarSection() {
 
   return (
     <Card className="flex flex-col gap-y-1.5 md:gap-y-4">
-      <CardHeader className="items-center p-0 md:p-0">
-        <CardTitle className="flex flex-col gap-y-0 text-center">
-          <p className="text-text-primary text-xs md:text-base font-semibold">
+      <CardHeader className="items-start md:items-center p-0 md:p-0">
+        <CardTitle className="flex flex-col gap-y-0 text-start md:text-center">
+          <p className="text-text-primary text-sm md:text-base font-semibold">
             {t('dashboard.popularTreatments.title')}
           </p>
           <p className="text-text-tertiary text-[10px] md:text-sm font-normal hidden md:block">
