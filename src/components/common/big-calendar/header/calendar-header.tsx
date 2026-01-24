@@ -7,6 +7,12 @@ import { FullScreenButton } from './fullscreen-button';
 import { RangeDaysSelect } from './range-days-select';
 import { ViewSwitcher } from './view-switcher';
 import { Button } from '@/components/ui/button';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger
+} from '@/components/ui/tooltip';
 import { cn } from '@/utils/common';
 
 export function CalendarHeader() {
@@ -44,17 +50,27 @@ export function CalendarHeader() {
       <div className="flex flex-col items-center gap-1.5 sm:flex-row sm:justify-between">
         <div className="flex w-full items-center gap-1.5 flex-wrap">
           {hasSelection && (
-            <Button
-              aria-label={t('bigCalendar.deleteSelected')}
-              title={t('bigCalendar.deleteSelected')}
-              size="equal"
-              variant="outline"
-              disabled={!canDelete}
-              onClick={calendar.deleteSelectedEvents}
-              className="text-[var(--error)] hover:bg-[var(--error-bg)]"
-            >
-              <Trash weight="regular" className="size-5" />
-            </Button>
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      aria-label={t('bigCalendar.deleteSelected')}
+                      size="equal"
+                      variant="outline"
+                      disabled={!canDelete}
+                      onClick={calendar.deleteSelectedEvents}
+                      className="text-[var(--error)] hover:bg-[var(--error-bg)]"
+                    />
+                  }
+                >
+                  <Trash weight="regular" className="size-5" />
+                </TooltipTrigger>
+                <TooltipContent>
+                  {t('bigCalendar.deleteSelected')}
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
           )}
           <div className="hidden sm:block">
             <RangeDaysSelect />

@@ -1,6 +1,7 @@
 import createClient from 'openapi-fetch';
 
 import type { paths } from '../@types/generated/api';
+import { useHealthCheckStore } from '@/stores/health-check';
 
 interface HttpError extends Error {
   response: {
@@ -11,6 +12,7 @@ interface HttpError extends Error {
   status: number;
   code?: string;
   endpoint?: string;
+  isNetworkError?: boolean;
 }
 
 const commonHeaders = {
@@ -29,6 +31,20 @@ function extractEndpoint(input: RequestInfo): string {
     const pathMatch = url.match(/\/api\/[^?]*/);
     return pathMatch ? pathMatch[0] : url;
   }
+}
+
+function isNetworkError(error: unknown): boolean {
+  if (error instanceof TypeError) {
+    const message = error.message.toLowerCase();
+    return (
+      message.includes('failed to fetch') ||
+      message.includes('network') ||
+      message.includes('connection refused') ||
+      message.includes('err_connection_refused') ||
+      message.includes('load failed')
+    );
+  }
+  return false;
 }
 
 const AUTH_ROUTES = ['/sign-in', '/sign-up', '/verify-email', '/verify-otp', '/forgot-password', '/set-new-password', '/accept-invitation', '/create-clinic', '/select-clinic'];
@@ -50,9 +66,26 @@ const customFetch = async (input: RequestInfo, init?: RequestInit) => {
     credentials: 'include'
   };
 
-  const res = await fetch(input, requestInit);
+  let res: Response;
+  try {
+    res = await fetch(input, requestInit);
+  } catch (fetchError) {
+    if (isNetworkError(fetchError)) {
+      useHealthCheckStore.getState().setBackendDown(true);
+      const error = new Error('Network error: Unable to connect to server') as HttpError;
+      error.isNetworkError = true;
+      error.endpoint = extractEndpoint(input);
+      throw error;
+    }
+    throw fetchError;
+  }
+
+  // If we got a response, backend is up
+  useHealthCheckStore.getState().setBackendDown(false);
 
   if (!res.ok) {
+    // Only redirect to sign-in on 401 if we're sure the token is invalid
+    // (i.e., the backend responded with 401, not a network error)
     if (res.status === 401) {
       handleUnauthorized();
     }

@@ -12,7 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/set-new-password';
-import { handleApiError } from '@/utils/common/handle-api-error';
+import { handleApiError, handleFormApiError } from '@/utils/common/handle-api-error';
 
 export type SetNewPasswordHook = ReturnType<typeof useSetNewPassword>;
 
@@ -41,9 +41,7 @@ export function useSetNewPassword() {
         password: values.password
       });
       if (response.error) {
-        handleApiError(response.error, {
-          endpoint: '/api/auth/email-otp/reset-password'
-        });
+        handleFormApiError(response.error, form);
         setIsLoading(false);
         return;
       }
@@ -53,9 +51,7 @@ export function useSetNewPassword() {
         replace: true
       });
     } catch (error) {
-      handleApiError(error, {
-        endpoint: '/api/auth/email-otp/reset-password'
-      });
+      handleFormApiError(error, form);
       setIsLoading(false);
     }
   });

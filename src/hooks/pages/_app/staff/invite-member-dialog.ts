@@ -12,7 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
 import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
-import { handleApiError } from '@/utils/common/handle-api-error';
+import { handleFormApiError } from '@/utils/common/handle-api-error';
 
 export type UseInviteMemberDialogHook = ReturnType<
   typeof useInviteMemberDialog
@@ -69,7 +69,7 @@ export function useInviteMemberDialog() {
         setIsSuccessClosing(false);
       }, 300);
     } catch (error) {
-      handleApiError(error);
+      handleFormApiError(error, form);
     }
   });
 

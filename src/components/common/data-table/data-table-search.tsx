@@ -4,6 +4,12 @@ import { MagnifyingGlassIcon, XIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger
+} from '@/components/ui/tooltip';
 import type { DataTableHook } from '@/hooks/common/data-table';
 
 interface DataTableSearchProps<TData> {
@@ -12,35 +18,25 @@ interface DataTableSearchProps<TData> {
   onSearchChange?: (value: string) => void;
 }
 
-interface DataTableSearchComponentProps<TData> {
-  props: DataTableSearchProps<TData>;
-}
-
 const DEBOUNCE_MS = 300;
 
-export function DataTableSearch<TData>(
-  props: DataTableSearchComponentProps<TData>
-) {
+export function DataTableSearch<TData>(props: DataTableSearchProps<TData>) {
   const { t } = useTranslation();
-  const searchProps = props.props;
   const [isExpanded, setIsExpanded] = useState(false);
   const [inputValue, setInputValue] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const placeholder =
-    searchProps.placeholder || t('common.dataTable.searchPlaceholder');
-
+    props.placeholder || t('common.dataTable.searchPlaceholder');
   const handleExpand = () => {
     setIsExpanded(true);
   };
-
   const handleClose = () => {
     setInputValue('');
-    searchProps.dataTable.setSearchQuery('');
-    searchProps.onSearchChange?.('');
+    props.dataTable.setSearchQuery('');
+    props.onSearchChange?.('');
     setIsExpanded(false);
   };
-
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const value = event.target.value;
     setInputValue(value);
@@ -48,8 +44,8 @@ export function DataTableSearch<TData>(
       clearTimeout(debounceRef.current);
     }
     debounceRef.current = setTimeout(() => {
-      searchProps.dataTable.setSearchQuery(value);
-      searchProps.onSearchChange?.(value);
+      props.dataTable.setSearchQuery(value);
+      props.onSearchChange?.(value);
     }, DEBOUNCE_MS);
   };
 
@@ -75,23 +71,32 @@ export function DataTableSearch<TData>(
 
   if (!isExpanded) {
     return (
-      <Button
-        variant="outline"
-        size="equal"
-        className="size-10"
-        onClick={handleExpand}
-        aria-label={placeholder}
-      >
-        <MagnifyingGlassIcon className="size-5" weight="regular" />
-      </Button>
+      <TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                variant="outline"
+                size="equal"
+                className="size-9 md:size-10"
+                onClick={handleExpand}
+                aria-label={t('common.tooltips.search')}
+              />
+            }
+          >
+            <MagnifyingGlassIcon className="size-4.5 md:size-5" weight="regular" />
+          </TooltipTrigger>
+          <TooltipContent>{t('common.tooltips.search')}</TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
     );
   }
 
   return (
-    <div className="flex items-center h-10 w-70 bg-background-base border border-border-default rounded-lg overflow-hidden focus-within:border-border-dark">
-      <div className="flex items-center justify-center w-10 shrink-0">
+    <div className="flex items-center h-9 md:h-10 w-56 md:w-70 bg-background-base border border-border-default rounded-lg overflow-hidden focus-within:border-border-dark">
+      <div className="flex items-center justify-center w-9 md:w-10 shrink-0">
         <MagnifyingGlassIcon
-          className="size-4.5 text-text-tertiary"
+          className="size-4 md:size-4.5 text-text-tertiary"
           weight="regular"
         />
       </div>
@@ -102,16 +107,26 @@ export function DataTableSearch<TData>(
         onChange={handleInputChange}
         onKeyDown={handleKeyDown}
         placeholder={placeholder}
-        className="flex-1 h-full bg-transparent text-sm text-text-primary placeholder:text-text-tertiary outline-none"
+        className="flex-1 h-full bg-transparent text-sm md:text-sm text-text-primary placeholder:text-text-tertiary outline-none"
       />
-      <Button
-        variant="ghost"
-        size="equal"
-        className="size-10 rounded-none"
-        onClick={handleClose}
-      >
-        <XIcon className="size-4 text-text-tertiary" weight="bold" />
-      </Button>
+      <TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="equal"
+                className="size-9 md:size-10 rounded-none"
+                onClick={handleClose}
+                aria-label={t('common.tooltips.close')}
+              />
+            }
+          >
+            <XIcon className="size-4 md:size-4 text-text-tertiary" weight="bold" />
+          </TooltipTrigger>
+          <TooltipContent>{t('common.tooltips.close')}</TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
     </div>
   );
 }

@@ -8,6 +8,7 @@ import type { TreatmentPlanListResponse } from '@/api/treatment-plans/types';
 import {
   type InvoiceOptimisticContext,
   onErrorInvoice,
+  onMutateDeleteInvoice,
   onSettledInvoice
 } from './cache-utils';
 import { invoicesKeys } from './keys';
@@ -15,6 +16,7 @@ import {
   addInvoicePaymentFn,
   cancelInvoiceFn,
   createInvoiceFn,
+  deleteInvoiceFn,
   deleteInvoicePaymentFn,
   getInvoiceFn,
   getInvoicesFn,
@@ -902,6 +904,35 @@ export const invoices = {
       },
       onSuccess: (data, variables, context) => {
         options?.onSuccess?.(data, variables, context);
+      }
+    });
+  },
+
+  useDeleteInvoice: (
+    options?: MutationCallbacks<void, string, InvoiceOptimisticContext>
+  ) => {
+    const queryClient = useQueryClient();
+    return useMutation<void, Error, string, InvoiceOptimisticContext>({
+      mutationKey: invoicesKeys.delete,
+      mutationFn: async (invoiceId: string) => {
+        await deleteInvoiceFn(invoiceId);
+      },
+      onMutate: async (invoiceId) => {
+        const context = await onMutateDeleteInvoice(queryClient, invoiceId);
+        await options?.onMutate?.(invoiceId);
+        return context;
+      },
+      onError: (error, invoiceId, context) => {
+        onErrorInvoice(queryClient, invoiceId, context);
+        options?.onError?.(error, invoiceId, context);
+      },
+      onSettled: (data, error, invoiceId, context) => {
+        onSettledInvoice(queryClient, invoiceId);
+        queryClient.removeQueries({ queryKey: invoicesKeys.detail(invoiceId) });
+        options?.onSettled?.(data, error, invoiceId, context);
+      },
+      onSuccess: (data, invoiceId, context) => {
+        options?.onSuccess?.(data, invoiceId, context);
       }
     });
   }

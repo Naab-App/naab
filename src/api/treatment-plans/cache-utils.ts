@@ -13,11 +13,14 @@ import type {
 
 export type TreatmentPlanOptimisticContext = OptimisticContext<TreatmentPlanResponse, TreatmentPlanListResponse>;
 
+type TreatmentPlanListItem = TreatmentPlanListResponse['data'][number];
+
 const cacheUtils = createCacheUtils<
   TreatmentPlanResponse,
   TreatmentPlanListResponse,
   CreateTreatmentPlanRequest,
-  UpdateTreatmentPlanRequest
+  UpdateTreatmentPlanRequest,
+  TreatmentPlanListItem
 >({
   keys: {
     all: treatmentPlansKeys.all,
@@ -37,3 +40,7 @@ export function onSettledTreatmentPlan(queryClient: QueryClient, treatmentPlanId
   queryClient.invalidateQueries({ queryKey: dashboardKeys.stats() });
   queryClient.invalidateQueries({ queryKey: dashboardKeys.popularTreatments() });
 }
+
+// Convenience aliases for consistency with other cache-utils
+export const optimisticUpdateTreatmentPlan = cacheUtils.onMutateUpdate;
+export const rollbackTreatmentPlan = cacheUtils.onError;

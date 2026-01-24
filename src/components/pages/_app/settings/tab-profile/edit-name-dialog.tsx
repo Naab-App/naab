@@ -22,39 +22,30 @@ interface EditNameDialogProps {
   currentName: string;
 }
 
-interface EditNameDialogComponentProps {
-  props: EditNameDialogProps;
-}
-
-export function EditNameDialog(props: EditNameDialogComponentProps) {
-  const dialogProps = props.props;
+export function EditNameDialog(props: EditNameDialogProps) {
   const { t } = useTranslation();
   const nameRef = useRef<HTMLInputElement | null>(null);
-
   const editNameDialog = useEditNameDialog({
-    currentName: dialogProps.currentName,
-    isOpen: dialogProps.isOpen,
-    onClose: dialogProps.onClose
+    currentName: props.currentName,
+    isOpen: props.isOpen,
+    onClose: props.onClose
   });
-
   useEffect(() => {
-    if (!dialogProps.isOpen) {
+    if (!props.isOpen) {
       return;
     }
-
     const input = nameRef.current;
     if (!input) {
       return;
     }
-
     const valueLength = input.value.length;
     input.focus();
     input.setSelectionRange(valueLength, valueLength);
-  }, [dialogProps.isOpen, dialogProps.currentName]);
+  }, [props.isOpen, props.currentName]);
 
   return (
     <DialogWrapper
-      open={dialogProps.isOpen}
+      open={props.isOpen}
       onOpenChange={editNameDialog.handleClose}
       title={t('settings.editNameDialog.title')}
       icon={UserIcon}

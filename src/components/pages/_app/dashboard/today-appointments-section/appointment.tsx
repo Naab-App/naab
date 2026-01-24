@@ -15,12 +15,7 @@ interface AppointmentProps {
   onClick: (appointment: TodayAppointment) => void;
 }
 
-interface AppointmentComponentProps {
-  props: AppointmentProps;
-}
-
-export function Appointment(componentProps: AppointmentComponentProps) {
-  const props = componentProps.props;
+export function Appointment(props: AppointmentProps) {
   const { i18n, t } = useTranslation();
   const locale = i18n.language === 'ar' ? ar : enUS;
   const appointment = props.appointment;
@@ -53,20 +48,20 @@ export function Appointment(componentProps: AppointmentComponentProps) {
 
   return (
     <Card
-      className="group px-4 cursor-pointer bg-background-base hover:bg-background-surface transition-colors"
+      className="group px-2 md:px-4 py-1.5 md:py-2.5 cursor-pointer bg-background-base hover:bg-background-surface transition-colors"
       onClick={handleClick}
     >
-      <CardContent className="flex gap-x-3 items-center">
+      <CardContent className="flex gap-x-1.5 md:gap-x-3 items-center p-0">
         <div
           className={cn(
-            'relative flex justify-center items-center h-11 w-[73px] transition-all duration-250 rounded-3xl px-4 overflow-hidden',
+            'relative flex justify-center items-center h-7 md:h-11 w-[55px] md:w-[73px] transition-all duration-250 rounded-3xl px-2 md:px-4 overflow-hidden',
             isPast ? 'bg-muted' : 'bg-secondary group-hover:bg-error-bg',
             hasHoursSegment && !isPast && 'group-hover:w-[90px]'
           )}
         >
           <p
             className={cn(
-              'absolute transition-all duration-250 font-medium',
+              'absolute transition-all duration-250 font-medium text-[10px] md:text-sm',
               isPast
                 ? 'text-muted-foreground translate-y-0'
                 : 'translate-y-0 group-hover:-translate-y-8 text-secondary-foreground'
@@ -77,22 +72,22 @@ export function Appointment(componentProps: AppointmentComponentProps) {
           {!isPast && (
             <CountDown
               targetDate={appointment.startTime}
-              className="absolute transition-all duration-250 translate-y-8.5 group-hover:translate-y-0 text-error"
+              className="absolute transition-all duration-250 translate-y-8.5 group-hover:translate-y-0 text-error text-[10px] md:text-sm"
               onDisplaySegmentsChange={handleDisplaySegmentsChange}
             />
           )}
         </div>
-        <div className="flex flex-col ms-1 min-w-0 flex-1">
-          <p className="text-text-primary text-base truncate">
+        <div className="flex flex-col ms-0.5 md:ms-1 min-w-0 flex-1">
+          <p className="text-text-primary text-xs md:text-base truncate">
             {appointment.patientName}
           </p>
-          <p className="flex gap-x-1 items-center text-text-tertiary text-sm">
-            <ToothIcon className="size-4 shrink-0" />
+          <p className="flex gap-x-1 items-center text-text-tertiary text-[10px] md:text-sm">
+            <ToothIcon className="size-3 md:size-4 shrink-0" />
             <span className="truncate">{treatmentLabel}</span>
           </p>
         </div>
         <div className="ms-auto shrink-0">
-          <CaretRightIcon className="size-5 text-text-tertiary rtl:rotate-180" />
+          <CaretRightIcon className="size-3.5 md:size-5 text-text-tertiary rtl:rotate-180" />
         </div>
       </CardContent>
     </Card>

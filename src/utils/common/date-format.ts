@@ -188,7 +188,7 @@ export function formatDurationHumanReadable(
   totalMinutes: number,
   locale: 'ar' | 'en'
 ): string {
-  if (totalMinutes === 0 || totalMinutes === undefined) {
+  if (totalMinutes === 0 || totalMinutes === undefined || Number.isNaN(totalMinutes)) {
     return '';
   }
 

@@ -13,28 +13,24 @@ interface ProfileRowProps {
   };
 }
 
-interface ProfileRowComponentProps {
-  props: ProfileRowProps;
-}
-
-export function ProfileRow(props: ProfileRowComponentProps) {
-  const rowProps = props.props;
+export function ProfileRow(props: ProfileRowProps) {
   return (
-    <div className="flex items-center justify-between py-4 border-b border-border-default last:border-b-0">
-      <div className="flex items-center gap-x-8">
-        <span className="text-sm text-text-secondary min-w-32">
-          {rowProps.label}
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4 py-2.5 md:py-4 border-b border-border-default last:border-b-0">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-x-8">
+        <span className="text-xs md:text-sm text-text-secondary sm:min-w-32">
+          {props.label}
         </span>
-        <div className="text-sm text-text-primary">{rowProps.value}</div>
+        <div className="text-xs md:text-sm text-text-primary">{props.value}</div>
       </div>
-      {rowProps.action && (
+      {props.action && (
         <Button
-          variant={rowProps.action.variant ?? 'outline'}
+          variant={props.action.variant ?? 'outline'}
           size="lg"
-          onClick={rowProps.action.onClick}
-          disabled={rowProps.action.disabled}
+          className="h-8 md:h-10 text-xs md:text-sm self-end sm:self-auto"
+          onClick={props.action.onClick}
+          disabled={props.action.disabled}
         >
-          {rowProps.action.label}
+          {props.action.label}
         </Button>
       )}
     </div>

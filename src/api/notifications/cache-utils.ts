@@ -144,9 +144,11 @@ export function onSettledNotification(queryClient: QueryClient): void {
   queryClient.invalidateQueries({ queryKey: notificationsKeys.all });
 }
 
-export function refetchNotifications(queryClient: QueryClient): void {
-  queryClient.invalidateQueries({ queryKey: notificationsKeys.all });
-}
+/**
+ * Alias for onSettledNotification - refetches all notification data.
+ * Use this when you need to refresh notifications from external events (e.g., WebSocket).
+ */
+export const refetchNotifications = onSettledNotification;
 
 export function addNotificationToCache(
   queryClient: QueryClient,

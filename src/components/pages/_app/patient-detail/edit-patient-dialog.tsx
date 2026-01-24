@@ -20,14 +20,12 @@ import { Input } from '@/components/ui/input';
 import type { UseEditPatientDialogHook } from '@/hooks/pages/_app/patient-detail/edit-patient-dialog';
 
 interface EditPatientDialogProps {
-  props: {
-    editPatientDialog: UseEditPatientDialogHook;
-  };
+  editPatientDialog: UseEditPatientDialogHook;
 }
 
 export function EditPatientDialog(props: EditPatientDialogProps) {
   const { t } = useTranslation();
-  const editPatientDialog = props.props.editPatientDialog;
+  const editPatientDialog = props.editPatientDialog;
 
   return (
     <DialogWrapper

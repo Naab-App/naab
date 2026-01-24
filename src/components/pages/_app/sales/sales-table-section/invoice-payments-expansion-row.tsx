@@ -18,10 +18,6 @@ interface InvoicePaymentsExpansionRowProps {
   invoiceId: string;
 }
 
-interface InvoicePaymentsExpansionRowComponentProps {
-  props: InvoicePaymentsExpansionRowProps;
-}
-
 interface PendingRefund {
   paymentId: string;
   amount: number;
@@ -45,11 +41,8 @@ function mapInvoicePaymentToRecord(payment: InvoicePayment): PaymentRecord {
   };
 }
 
-export function InvoicePaymentsExpansionRow(
-  componentProps: InvoicePaymentsExpansionRowComponentProps
-) {
+export function InvoicePaymentsExpansionRow(props: InvoicePaymentsExpansionRowProps) {
   const { t } = useTranslation();
-  const props = componentProps.props;
   const payments = props.payments ?? [];
   const { role } = usePermissions();
   const isDentist = role === 'dentist';
@@ -105,13 +98,11 @@ export function InvoicePaymentsExpansionRow(
   return (
     <>
       <PaymentHistoryRow
-        props={{
-          payments: records,
-          colSpan: props.colSpan,
-          onRefund: isDentist ? undefined : handleRefundClick,
-          isRefunding: deletePaymentMutation.isPending,
-          refundingPaymentId
-        }}
+        payments={records}
+        colSpan={props.colSpan}
+        onRefund={isDentist ? undefined : handleRefundClick}
+        isRefunding={deletePaymentMutation.isPending}
+        refundingPaymentId={refundingPaymentId}
       />
       <DialogWrapper
         open={pendingRefund !== null}

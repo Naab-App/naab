@@ -3,16 +3,18 @@ import { useTranslation } from 'react-i18next';
 interface PageHeaderProps {
   email?: string | null;
   isResetPasswordFlow: boolean;
+  isTwoFactorFlow?: boolean;
 }
 
 export function PageHeader(props: PageHeaderProps) {
   const { t } = useTranslation();
-  const titleKey = props.isResetPasswordFlow
-    ? 'verifyOtp.pageHeader.resetPassword.title'
-    : 'verifyOtp.pageHeader.emailVerification.title';
-  const subtitleKey = props.isResetPasswordFlow
-    ? 'verifyOtp.pageHeader.resetPassword.subtitle'
-    : 'verifyOtp.pageHeader.emailVerification.subtitle';
+  const flowType = props.isTwoFactorFlow
+    ? 'twoFactor'
+    : props.isResetPasswordFlow
+      ? 'resetPassword'
+      : 'emailVerification';
+  const titleKey = `verifyOtp.pageHeader.${flowType}.title`;
+  const subtitleKey = `verifyOtp.pageHeader.${flowType}.subtitle`;
   const subtitle = props.email
     ? t(subtitleKey, { email: props.email })
     : t('verifyOtp.pageHeader.subtitleFallback');

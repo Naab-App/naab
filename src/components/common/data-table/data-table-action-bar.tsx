@@ -1,6 +1,11 @@
 import type { DataTableAction } from '@/@types/common/data-table';
+import type {
+  ActiveFilters,
+  DataTableFiltersConfig
+} from '@/@types/common/data-table-filters';
 import type { Icon } from '@phosphor-icons/react';
 
+import { DataTableFilters } from './data-table-filters';
 import { DataTableSearch } from './data-table-search';
 import { LimitedActionButton } from '@/components/common/limited-action-button';
 import type { DataTableHook } from '@/hooks/common/data-table';
@@ -12,47 +17,47 @@ interface DataTableActionBarProps<TData> {
   entriesIcon?: Icon;
   searchPlaceholder?: string;
   onSearchChange?: (value: string) => void;
+  filtersConfig?: DataTableFiltersConfig;
+  onFiltersChange?: (filters: ActiveFilters) => void;
 }
 
-interface DataTableActionBarComponentProps<TData> {
-  props: DataTableActionBarProps<TData>;
-}
-
-export function DataTableActionBar<TData>(
-  props: DataTableActionBarComponentProps<TData>
-) {
-  const actionBarProps = props.props;
-  const entriesLabel = actionBarProps.entriesLabel || 'entries';
-  const EntriesIcon = actionBarProps.entriesIcon;
-
+export function DataTableActionBar<TData>(props: DataTableActionBarProps<TData>) {
+  const entriesLabel = props.entriesLabel || 'entries';
+  const EntriesIcon = props.entriesIcon;
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <div className="flex items-center gap-3">
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 md:gap-3">
+      <div className="flex items-center gap-2 md:gap-3">
         {EntriesIcon && (
-          <div className="bg-background-elevated p-2 rounded-lg">
+          <div className="bg-background-elevated p-2 md:p-2 rounded-lg">
             <EntriesIcon
-              className="size-5.5 text-text-secondary"
+              className="size-5 md:size-5.5 text-text-secondary"
               weight="bold"
             />
           </div>
         )}
-        <div className="flex items-center gap-x-1 text-sm text-text-tertiary">
-          <p className="text-xl sm:text-2xl font-semibold text-text-primary">
-            {actionBarProps.dataTable.totalRows}
+        <div className="flex items-center gap-x-1.5 text-sm md:text-sm text-text-tertiary">
+          <p className="text-xl md:text-2xl font-semibold text-text-primary">
+            {props.dataTable.totalRows}
           </p>
           <p className="mt-0.5">{entriesLabel}</p>
         </div>
       </div>
-      <div className="flex items-center gap-3">
-        <DataTableSearch
-          props={{
-            dataTable: actionBarProps.dataTable,
-            placeholder: actionBarProps.searchPlaceholder,
-            onSearchChange: actionBarProps.onSearchChange
-          }}
-        />
-        {actionBarProps.action && (
-          <LimitedActionButton action={actionBarProps.action} />
+      <div className="flex items-center gap-2 md:gap-3">
+        {props.filtersConfig ? (
+          <DataTableFilters
+            dataTable={props.dataTable}
+            config={props.filtersConfig}
+            onFiltersChange={props.onFiltersChange}
+          />
+        ) : (
+          <DataTableSearch
+            dataTable={props.dataTable}
+            placeholder={props.searchPlaceholder}
+            onSearchChange={props.onSearchChange}
+          />
+        )}
+        {props.action && (
+          <LimitedActionButton action={props.action} />
         )}
       </div>
     </div>

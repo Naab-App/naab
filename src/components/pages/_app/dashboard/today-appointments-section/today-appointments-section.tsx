@@ -18,34 +18,34 @@ export function TodayAppointmentsSection() {
   const todayAppointments = useTodayAppointmentsSection();
 
   return (
-    <Card className="p-4 md:p-5 gap-y-3 max-h-95 md:gap-y-4 flex-1 md:flex-auto">
-      <CardHeader>
-        <CardTitle className="flex flex-col gap-y-0.5">
-          <p className="text-text-primary text-sm md:text-base font-semibold">
+    <Card className="gap-y-1.5 md:gap-y-3 max-h-64 md:max-h-95 flex-1 md:flex-auto">
+      <CardHeader className="p-0 md:p-0">
+        <CardTitle className="flex flex-col gap-y-0">
+          <p className="text-text-primary text-xs md:text-base font-semibold">
             {t('dashboard.todayAppointments.title')}
           </p>
-          <p className="text-text-tertiary text-xs md:text-sm font-normal">
+          <p className="text-text-tertiary text-[10px] md:text-sm font-normal hidden md:block">
             {t('dashboard.todayAppointments.subtitle')}
           </p>
         </CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col gap-y-2 h-full overflow-y-auto hide-scrollbar">
+      <CardContent className="flex flex-col gap-y-1 md:gap-y-2 h-full overflow-y-auto hide-scrollbar p-0 md:p-0">
         {todayAppointments.isLoading ? (
           <>
-            <Skeleton className="h-16 rounded-xl" />
-            <Skeleton className="h-16 rounded-xl" />
-            <Skeleton className="h-16 rounded-xl" />
+            <Skeleton className="h-14 md:h-16 rounded-xl" />
+            <Skeleton className="h-14 md:h-16 rounded-xl" />
+            <Skeleton className="h-14 md:h-16 rounded-xl" />
           </>
         ) : todayAppointments.isEmpty ? (
-          <Empty className="py-8 border-0">
+          <Empty className="py-6 md:py-8 border-0">
             <EmptyHeader>
               <EmptyMedia variant="icon">
-                <CalendarBlankIcon weight="duotone" className="size-5" />
+                <CalendarBlankIcon weight="duotone" className="size-4 md:size-5" />
               </EmptyMedia>
-              <EmptyTitle className="text-base">
+              <EmptyTitle className="text-sm md:text-base">
                 {t('dashboard.todayAppointments.empty.title' as never)}
               </EmptyTitle>
-              <EmptyDescription>
+              <EmptyDescription className="text-xs md:text-sm">
                 {t('dashboard.todayAppointments.empty.description' as never)}
               </EmptyDescription>
             </EmptyHeader>
@@ -54,10 +54,8 @@ export function TodayAppointmentsSection() {
           todayAppointments.appointments.map((appointment) => (
             <Appointment
               key={appointment.id}
-              props={{
-                appointment,
-                onClick: todayAppointments.handleAppointmentClick
-              }}
+              appointment={appointment}
+              onClick={todayAppointments.handleAppointmentClick}
             />
           ))
         )}

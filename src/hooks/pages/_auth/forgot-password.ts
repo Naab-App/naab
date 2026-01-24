@@ -11,7 +11,7 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/forgot-password';
-import { handleApiError } from '@/utils/common/handle-api-error';
+import { handleFormApiError } from '@/utils/common/handle-api-error';
 
 export type ForgotPasswordHook = ReturnType<typeof useForgotPassword>;
 
@@ -34,9 +34,7 @@ export function useForgotPassword() {
         type: 'forget-password'
       });
       if (response.error) {
-        handleApiError(response.error, {
-          endpoint: '/api/auth/email-otp/send-verification-otp'
-        });
+        handleFormApiError(response.error, form);
         setIsLoading(false);
         return;
       }
@@ -46,9 +44,7 @@ export function useForgotPassword() {
         replace: true
       });
     } catch (error) {
-      handleApiError(error, {
-        endpoint: '/api/auth/email-otp/send-verification-otp'
-      });
+      handleFormApiError(error, form);
       setIsLoading(false);
     }
   });

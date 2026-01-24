@@ -32,25 +32,21 @@ interface DataTableCoreProps<TData> {
   onRowHover?: (row: TData) => void;
 }
 
-interface DataTableCoreComponentProps<TData> {
-  props: DataTableCoreProps<TData>;
+interface SortIconProps<TData> {
+  header: Header<TData, unknown>;
 }
 
-function SortIcon<TData>(props: { header: Header<TData, unknown> }) {
+function SortIcon<TData>(props: SortIconProps<TData>) {
   const sorted = props.header.column.getIsSorted();
-
   if (!props.header.column.getCanSort()) {
     return null;
   }
-
   if (sorted === 'asc') {
     return <CaretUpIcon className="size-3.5" weight="bold" />;
   }
-
   if (sorted === 'desc') {
     return <CaretDownIcon className="size-3.5" weight="bold" />;
   }
-
   return <CaretUpDownIcon className="size-3.5 opacity-40" weight="bold" />;
 }
 
@@ -68,24 +64,19 @@ function getAlignClasses(align: ColumnAlign) {
   if (align === 'center') {
     return { text: 'text-center', justify: 'justify-center' };
   }
-
   if (align === 'right') {
     return { text: 'text-end', justify: 'justify-end' };
   }
-
   return { text: 'text-start', justify: 'justify-start' };
 }
 
-export function DataTableCore<TData>(
-  props: DataTableCoreComponentProps<TData>
-) {
-  const coreProps = props.props;
-  const table = coreProps.dataTable.table;
-  const emptyTitle = coreProps.emptyTitle || 'No results found';
-  const EmptyIcon = coreProps.emptyIcon;
+export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
+  const table = props.dataTable.table;
+  const emptyTitle = props.emptyTitle || 'No results found';
+  const EmptyIcon = props.emptyIcon;
 
   return (
-    <Table containerClassName="rounded-xl h-[568px] overflow-y-auto scrollbar-hidden hover:scrollbar-visible">
+    <Table containerClassName="rounded-xl h-full overflow-y-auto scrollbar-hidden hover:scrollbar-visible">
       <TableHeader className="[&_tr]:border-0 sticky top-0 z-10 bg-background-table-header">
         {table.getHeaderGroups().map((headerGroup) => (
           <TableRow
@@ -133,10 +124,10 @@ export function DataTableCore<TData>(
               key={row.id}
               className={cn(
                 'border-b border-border-default/40 hover:bg-background-surface/30',
-                coreProps.onRowClick && 'cursor-pointer'
+                props.onRowClick && 'cursor-pointer'
               )}
-              onClick={() => coreProps.onRowClick?.(row.original)}
-              onMouseEnter={() => coreProps.onRowHover?.(row.original)}
+              onClick={() => props.onRowClick?.(row.original)}
+              onMouseEnter={() => props.onRowHover?.(row.original)}
             >
               {row.getVisibleCells().map((cell) => {
                 const align = getColumnAlign(cell.column.columnDef.meta);
@@ -157,19 +148,19 @@ export function DataTableCore<TData>(
           <tr className="hover:bg-transparent">
             <TableCell
               colSpan={table.getAllColumns().length}
-              className="py-12 text-center"
+              className="py-8 md:py-12"
             >
-              <Empty className="border-0 p-0 h-[420px]">
-                <EmptyHeader>
+              <Empty className="border-0 p-0 h-full min-h-32 md:min-h-40 flex items-center justify-center">
+                <EmptyHeader className="text-center">
                   {EmptyIcon && (
                     <EmptyMedia variant="icon" className="mx-auto">
-                      <EmptyIcon className="size-5" />
+                      <EmptyIcon className="size-8" />
                     </EmptyMedia>
                   )}
-                  <EmptyTitle>{emptyTitle}</EmptyTitle>
-                  {coreProps.emptyDescription && (
-                    <EmptyDescription>
-                      {coreProps.emptyDescription}
+                  <EmptyTitle className="text-base md:text-base">{emptyTitle}</EmptyTitle>
+                  {props.emptyDescription && (
+                    <EmptyDescription className="text-sm md:text-sm">
+                      {props.emptyDescription}
                     </EmptyDescription>
                   )}
                 </EmptyHeader>

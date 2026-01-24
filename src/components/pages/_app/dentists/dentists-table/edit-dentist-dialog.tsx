@@ -100,6 +100,35 @@ export function EditDentistDialog(props: EditDentistDialogProps) {
               </FormItem>
             )}
           />
+          <FormField
+            control={editDentistDialog.form.control}
+            name="commissionRate"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>
+                  {t('dentists.editDentistDialog.commissionRateLabel')}
+                </FormLabel>
+                <FormControl>
+                  <div className="relative">
+                    <Input
+                      type="number"
+                      min={0}
+                      max={100}
+                      placeholder="100"
+                      disabled={editDentistDialog.isSubmitting}
+                      className="pe-8"
+                      {...field}
+                      onChange={(e) => field.onChange(Number(e.target.value))}
+                    />
+                    <span className="absolute end-3 top-1/2 -translate-y-1/2 text-text-secondary">
+                      %
+                    </span>
+                  </div>
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
         </div>
         <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
           <DialogClose asChild>

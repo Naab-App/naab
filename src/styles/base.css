@@ -127,9 +127,13 @@
   }
 
   .no-transitions,
-  .no-transitions * {
+  .no-transitions *,
+  .no-transitions *::before,
+  .no-transitions *::after {
     transition-duration: 0s !important;
     transition: none !important;
+    animation: none !important;
+    animation-duration: 0s !important;
   }
 
   code {

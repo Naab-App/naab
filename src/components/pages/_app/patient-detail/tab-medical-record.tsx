@@ -21,18 +21,14 @@ interface TabMedicalRecordProps {
   patientDetail: PatientDetailHook;
 }
 
-interface TabMedicalRecordComponentProps {
-  props: TabMedicalRecordProps;
-}
-
 interface TreatmentCardProps {
   treatment: ToothTreatment;
   tabMedicalRecord: TabMedicalRecordHook;
 }
 
-function TreatmentCard(props: { props: TreatmentCardProps }) {
+function TreatmentCard(props: TreatmentCardProps) {
   const { t, i18n } = useTranslation();
-  const treatment = props.props.treatment;
+  const treatment = props.treatment;
   const isDone = treatment.status === 'done';
 
   const formatDay = (date: Date): string => {
@@ -118,7 +114,7 @@ function TreatmentCard(props: { props: TreatmentCardProps }) {
   );
 }
 
-export function TabMedicalRecord(_props: TabMedicalRecordComponentProps) {
+export function TabMedicalRecord(_props: TabMedicalRecordProps) {
   const { t } = useTranslation();
   const tabMedicalRecord = useTabMedicalRecord();
 
@@ -157,10 +153,8 @@ export function TabMedicalRecord(_props: TabMedicalRecordComponentProps) {
                   {toothData.treatments.map((treatment) => (
                     <TreatmentCard
                       key={treatment.id}
-                      props={{
-                        treatment: treatment,
-                        tabMedicalRecord: tabMedicalRecord
-                      }}
+                      treatment={treatment}
+                      tabMedicalRecord={tabMedicalRecord}
                     />
                   ))}
                 </div>

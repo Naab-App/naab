@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { treatmentPlansKeys } from '@/api/treatment-plans/keys';
+
 import {
   type DentistOptimisticContext,
   onErrorDentist,
@@ -194,6 +196,7 @@ export const dentists = {
       onSettled: (data, error, dentistId, context) => {
         onSettledDentist(queryClient, dentistId);
         queryClient.removeQueries({ queryKey: dentistsKeys.detail(dentistId) });
+        queryClient.invalidateQueries({ queryKey: treatmentPlansKeys.all });
         options?.onSettled?.(data, error, dentistId, context);
       },
       onSuccess: (data, dentistId, context) => {

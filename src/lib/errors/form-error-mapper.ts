@@ -1,28 +1,26 @@
 import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
 
-import { ApiError } from './api-error';
+import { i18n } from '@/integrations/i18n';
 
-export function mapErrorsToForm<TFieldValues extends FieldValues>(
+import { ApiError } from './api-error';
+import { getErrorTranslation } from './error-mapper';
+
+export function mapErrorToForm<TFieldValues extends FieldValues>(
   error: unknown,
   form: UseFormReturn<TFieldValues>,
-  fieldMap?: Record<string, string>
+  fieldMap?: Record<string, Path<TFieldValues>>
 ): boolean {
   const apiError = error instanceof ApiError ? error : ApiError.from(error);
-
-  if (!apiError.hasFieldErrors()) {
+  const errorField = apiError.getField();
+  if (!errorField) return false;
+  const mappedField = fieldMap?.[errorField] ?? (errorField as Path<TFieldValues>);
+  const translatedMessage = getErrorTranslation(i18n.t.bind(i18n), apiError.getCode());
+  try {
+    form.setError(mappedField, { type: 'server', message: translatedMessage });
+    return true;
+  } catch {
     return false;
   }
-
-  const fieldErrors = apiError.getFieldErrors(fieldMap);
-
-  for (const [field, message] of Object.entries(fieldErrors)) {
-    form.setError(field as Path<TFieldValues>, {
-      type: 'server',
-      message
-    });
-  }
-
-  return true;
 }
 
 export function setFormError<TFieldValues extends FieldValues>(
@@ -30,20 +28,14 @@ export function setFormError<TFieldValues extends FieldValues>(
   field: Path<TFieldValues>,
   message: string
 ): void {
-  form.setError(field, {
-    type: 'server',
-    message
-  });
+  form.setError(field, { type: 'server', message });
 }
 
 export function setRootFormError<TFieldValues extends FieldValues>(
   form: UseFormReturn<TFieldValues>,
   message: string
 ): void {
-  form.setError('root' as Path<TFieldValues>, {
-    type: 'server',
-    message
-  });
+  form.setError('root' as Path<TFieldValues>, { type: 'server', message });
 }
 
 export function clearServerErrors<TFieldValues extends FieldValues>(
@@ -52,7 +44,6 @@ export function clearServerErrors<TFieldValues extends FieldValues>(
 ): void {
   const errors = form.formState.errors;
   const fieldsToCheck = fields ?? (Object.keys(errors) as Array<Path<TFieldValues>>);
-
   for (const field of fieldsToCheck) {
     const error = errors[field as keyof typeof errors];
     if (error && (error as { type?: string }).type === 'server') {
@@ -62,28 +53,18 @@ export function clearServerErrors<TFieldValues extends FieldValues>(
 }
 
 export interface FormErrorResult {
-  hasFieldErrors: boolean;
-  rootMessage: string | undefined;
-  fieldErrors: Record<string, string>;
+  hasFieldError: boolean;
+  field: string | undefined;
+  translatedMessage: string;
+  code: string;
 }
 
-export function extractFormErrors(
-  error: unknown,
-  fieldMap?: Record<string, string>
-): FormErrorResult {
+export function extractFormError(error: unknown): FormErrorResult {
   const apiError = error instanceof ApiError ? error : ApiError.from(error);
-
-  if (!apiError.hasFieldErrors()) {
-    return {
-      hasFieldErrors: false,
-      rootMessage: apiError.message,
-      fieldErrors: {}
-    };
-  }
-
   return {
-    hasFieldErrors: true,
-    rootMessage: undefined,
-    fieldErrors: apiError.getFieldErrors(fieldMap)
+    hasFieldError: apiError.hasField(),
+    field: apiError.getField(),
+    translatedMessage: getErrorTranslation(i18n.t.bind(i18n), apiError.getCode()),
+    code: apiError.getCode()
   };
 }

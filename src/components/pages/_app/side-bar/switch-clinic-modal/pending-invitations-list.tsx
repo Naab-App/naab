@@ -28,13 +28,8 @@ interface InvitationCardProps {
   onAccept: (id: string) => void;
 }
 
-interface InvitationCardComponentProps {
-  props: InvitationCardProps;
-}
-
-function InvitationCard(props: InvitationCardComponentProps) {
+function InvitationCard(props: InvitationCardProps) {
   const { t } = useTranslation();
-  const cardProps = props.props;
   return (
     <div className="flex items-center justify-between bg-background-surface/50 rounded-2xl px-5 border py-4 w-full">
       <div className="flex items-center gap-x-3">
@@ -43,14 +38,14 @@ function InvitationCard(props: InvitationCardComponentProps) {
         </div>
         <div className="flex flex-col gap-y-1">
           <p className="text-text-primary text-sm font-medium">
-            {cardProps.organizationName}
+            {props.organizationName}
           </p>
           <p className="text-text-secondary text-xs">
             {t('switchClinic.invitations.invitedBy', {
-              email: cardProps.inviterEmail
+              email: props.inviterEmail
             })}
           </p>
-          {cardProps.role === 'owner' && (
+          {props.role === 'owner' && (
             <span className="text-xs text-purple bg-purple-bg px-2 py-0.5 rounded-full w-fit">
               {t('switchClinic.invitations.ownerTransfer')}
             </span>
@@ -60,10 +55,10 @@ function InvitationCard(props: InvitationCardComponentProps) {
       <Button
         size="sm"
         className="bg-purple hover:bg-purple-hover text-purple-foreground"
-        onClick={() => cardProps.onAccept(cardProps.id)}
-        disabled={cardProps.isAccepting}
+        onClick={() => props.onAccept(props.id)}
+        disabled={props.isAccepting}
       >
-        {cardProps.isAccepting ? (
+        {props.isAccepting ? (
           <SpinnerIcon className="size-4 animate-spin" />
         ) : (
           t('switchClinic.invitations.acceptButton')
@@ -103,16 +98,12 @@ export function PendingInvitationsList(props: PendingInvitationsListProps) {
           {props.switchClinicModal.pendingInvitations.map((invitation) => (
             <InvitationCard
               key={invitation.id}
-              props={{
-                id: invitation.id,
-                organizationName: invitation.organizationName,
-                inviterEmail: invitation.inviterEmail,
-                role: invitation.role,
-                isAccepting:
-                  props.switchClinicModal.acceptingInvitationId ===
-                  invitation.id,
-                onAccept: props.switchClinicModal.handleAcceptInvitation
-              }}
+              id={invitation.id}
+              organizationName={invitation.organizationName}
+              inviterEmail={invitation.inviterEmail}
+              role={invitation.role}
+              isAccepting={props.switchClinicModal.acceptingInvitationId === invitation.id}
+              onAccept={props.switchClinicModal.handleAcceptInvitation}
             />
           ))}
         </div>

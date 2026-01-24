@@ -1,5 +1,7 @@
 import { appointmentsKeys } from '@/api/appointments/keys';
 import type { AppointmentListResponse } from '@/api/appointments/types';
+import { invoicesKeys } from '@/api/invoices/keys';
+import { treatmentPlansKeys } from '@/api/treatment-plans/keys';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
@@ -12,15 +14,17 @@ import {
 } from './cache-utils';
 import { patientsKeys } from './keys';
 import {
+  patientAppointmentsQueryOptions,
+  patientDetailQueryOptions,
+  patientDoctorsQueryOptions,
+  patientsListQueryOptions,
+  patientsSummaryQueryOptions
+} from './query-options';
+import {
   createPatientAppointmentFn,
   createPatientFn,
   deletePatientAppointmentFn,
   deletePatientFn,
-  getPatientAppointmentsFn,
-  getPatientDoctorsFn,
-  getPatientFn,
-  getPatientsFn,
-  getPatientsSummaryFn,
   updatePatientAppointmentFn,
   updatePatientFn
 } from './requests';
@@ -33,6 +37,9 @@ import type {
   GetPatientsQueryParams,
   GetPatientsSummaryQueryParams,
   PatientDoctorsResponse,
+  PatientListResponse,
+  PatientResponse,
+  PatientSummaryListResponse,
   PatientsQueryOptions,
   UpdatePatientAppointmentRequest,
   UpdatePatientAppointmentResponse,
@@ -86,47 +93,38 @@ function saveAllAppointmentListQueries(
 export const patients = {
   useGetPatients: (
     params?: GetPatientsQueryParams,
-    options?: PatientsQueryOptions<Awaited<ReturnType<typeof getPatientsFn>>>
+    options?: PatientsQueryOptions<PatientListResponse>
   ) => {
     return useQuery({
-      queryKey: patientsKeys.list(params),
-      queryFn: () => getPatientsFn(params),
+      ...patientsListQueryOptions(params),
       ...options
     });
   },
-
   useGetPatientsSummary: (
     params?: GetPatientsSummaryQueryParams,
-    options?: PatientsQueryOptions<
-      Awaited<ReturnType<typeof getPatientsSummaryFn>>
-    >
+    options?: PatientsQueryOptions<PatientSummaryListResponse>
   ) => {
     return useQuery({
-      queryKey: patientsKeys.summary(params),
-      queryFn: () => getPatientsSummaryFn(params),
+      ...patientsSummaryQueryOptions(params),
       ...options
     });
   },
-
   useGetPatient: (
     patientId: string,
-    options?: PatientsQueryOptions<Awaited<ReturnType<typeof getPatientFn>>>
+    options?: PatientsQueryOptions<PatientResponse>
   ) => {
     return useQuery({
-      queryKey: patientsKeys.detail(patientId),
-      queryFn: () => getPatientFn(patientId),
+      ...patientDetailQueryOptions(patientId),
       enabled: !!patientId,
       ...options
     });
   },
-
   useGetPatientDoctors: (
     patientId: string,
     options?: PatientsQueryOptions<PatientDoctorsResponse>
   ) => {
     return useQuery({
-      queryKey: patientsKeys.patientDoctors(patientId),
-      queryFn: () => getPatientDoctorsFn(patientId),
+      ...patientDoctorsQueryOptions(patientId),
       enabled: !!patientId,
       ...options
     });
@@ -219,6 +217,8 @@ export const patients = {
       onSettled: (data, error, patientId, context) => {
         onSettledPatient(queryClient, patientId);
         queryClient.removeQueries({ queryKey: patientsKeys.detail(patientId) });
+        queryClient.invalidateQueries({ queryKey: treatmentPlansKeys.all });
+        queryClient.invalidateQueries({ queryKey: invoicesKeys.all });
         options?.onSettled?.(data, error, patientId, context);
       },
       onSuccess: (data, patientId, context) => {
@@ -229,13 +229,10 @@ export const patients = {
   useGetPatientAppointments: (
     patientId: string,
     params?: GetPatientAppointmentsQueryParams,
-    options?: PatientsQueryOptions<
-      Awaited<ReturnType<typeof getPatientAppointmentsFn>>
-    >
+    options?: PatientsQueryOptions<Awaited<ReturnType<typeof patientAppointmentsQueryOptions>>>
   ) => {
     return useQuery({
-      queryKey: patientsKeys.appointmentList(patientId, params),
-      queryFn: () => getPatientAppointmentsFn(patientId, params),
+      ...patientAppointmentsQueryOptions(patientId, params),
       enabled: !!patientId,
       ...options
     });

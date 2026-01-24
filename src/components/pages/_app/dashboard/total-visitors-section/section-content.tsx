@@ -26,10 +26,6 @@ interface SectionContentProps {
   period: CashFlowPeriod;
 }
 
-interface SectionContentComponentProps {
-  props: SectionContentProps;
-}
-
 const CHART_CONFIG: ChartConfig = {
   amount: {
     label: 'Amount',
@@ -39,11 +35,11 @@ const CHART_CONFIG: ChartConfig = {
 
 const GRADIENT_ID = 'cashFlowGradient';
 
-export function SectionContent(componentProps: SectionContentComponentProps) {
+export function SectionContent(props: SectionContentProps) {
   const { t, i18n } = useTranslation();
   const direction = useDirection();
   const isRTL = direction === 'rtl';
-  const period = componentProps.props.period;
+  const period = props.period;
 
   const { data: cashFlowData, isLoading } = dashboard.useGetCashFlow(period);
 
@@ -102,8 +98,8 @@ export function SectionContent(componentProps: SectionContentComponentProps) {
 
   if (isLoading) {
     return (
-      <CardContent className="mt-4 flex w-full flex-col items-center justify-center gap-4 p-0">
-        <div className="flex h-[280px] items-center justify-center text-sm text-text-tertiary">
+      <CardContent className="mt-2 md:mt-4 flex w-full flex-col items-center justify-center gap-4 p-0">
+        <div className="flex h-[140px] md:h-[280px] items-center justify-center text-sm md:text-sm text-text-tertiary">
           {t('common.loading' as never)}
         </div>
       </CardContent>
@@ -117,16 +113,16 @@ export function SectionContent(componentProps: SectionContentComponentProps) {
         : 'dashboard.cashFlow.noDataMonthly';
 
     return (
-      <CardContent className="mt-4 flex w-full flex-col items-center justify-center gap-4 p-0">
-        <Empty className="h-[280px] border-0">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <ChartLineIcon className="size-5" weight="duotone" />
+      <CardContent className="mt-2 md:mt-4 flex w-full flex-col items-center justify-center gap-4 p-0">
+        <Empty className="h-[140px] md:h-[280px] border-0">
+          <EmptyHeader className="text-center">
+            <EmptyMedia variant="icon" className="mx-auto">
+              <ChartLineIcon className="size-8 md:size-8" weight="duotone" />
             </EmptyMedia>
-            <EmptyTitle className="text-base">
+            <EmptyTitle className="text-base md:text-base">
               {t('dashboard.cashFlow.noDataTitle')}
             </EmptyTitle>
-            <EmptyDescription>
+            <EmptyDescription className="text-sm md:text-sm">
               {t(emptyMessageKey)}
             </EmptyDescription>
           </EmptyHeader>
@@ -136,8 +132,8 @@ export function SectionContent(componentProps: SectionContentComponentProps) {
   }
 
   return (
-    <CardContent className="mt-4 flex w-full flex-col gap-4 p-0 px-2">
-      <ChartContainer config={CHART_CONFIG} className="aspect-auto h-[280px] w-full" dir="ltr">
+    <CardContent className="mt-2 md:mt-4 flex w-full flex-col gap-4 p-0 px-0 md:px-2">
+      <ChartContainer config={CHART_CONFIG} className="aspect-auto h-[140px] md:h-[280px] w-full" dir="ltr">
         <AreaChart
           accessibilityLayer
           data={chartData}

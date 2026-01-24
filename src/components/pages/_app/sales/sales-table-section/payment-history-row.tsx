@@ -18,18 +18,11 @@ interface PaymentHistoryRowProps {
   refundingPaymentId?: string | null;
 }
 
-interface PaymentHistoryRowComponentProps {
-  props: PaymentHistoryRowProps;
-}
-
 function formatCurrency(amount: number): string {
   return '₪' + amount.toLocaleString('en-US', { minimumFractionDigits: 2 });
 }
 
-export function PaymentHistoryRow(
-  componentProps: PaymentHistoryRowComponentProps
-) {
-  const props = componentProps.props;
+export function PaymentHistoryRow(props: PaymentHistoryRowProps) {
   const { t, i18n } = useTranslation();
 
   const getPaymentMethodLabel = (method: PaymentMethodType) => {

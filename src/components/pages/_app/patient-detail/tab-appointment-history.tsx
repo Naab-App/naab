@@ -15,15 +15,9 @@ interface TabAppointmentHistoryProps {
   patientDetail: PatientDetailHook;
 }
 
-interface TabAppointmentHistoryComponentProps {
-  props: TabAppointmentHistoryProps;
-}
-
-export function TabAppointmentHistory(
-  props: TabAppointmentHistoryComponentProps
-) {
+export function TabAppointmentHistory(props: TabAppointmentHistoryProps) {
   const { t } = useTranslation();
-  const { patientDetail } = props.props;
+  const patientDetail = props.patientDetail;
   const patient = patientDetail.patient;
   const patientName = patient
     ? `${patient.firstName} ${patient.lastName}`.trim()

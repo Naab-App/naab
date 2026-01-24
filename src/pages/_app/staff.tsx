@@ -1,4 +1,7 @@
+import { useQuery } from '@tanstack/react-query';
+
 import { clinics } from '@/api/clinics';
+import { dentistsListQueryOptions } from '@/api/dentists';
 
 import { PageLayout } from '@/components/common/page-layout';
 import { StaffTable } from '@/components/pages/_app/staff';
@@ -6,15 +9,15 @@ import { useStaff } from '@/hooks/pages/_app/staff';
 
 export function StaffPage() {
   const staffQuery = clinics.useListClinicStaff();
+  const { data: dentistsData } = useQuery(dentistsListQueryOptions());
   const staff = useStaff({
     membersData: staffQuery.data?.members ?? [],
-    invitationsData: staffQuery.data?.invitations ?? []
+    invitationsData: staffQuery.data?.invitations ?? [],
+    dentistsData: dentistsData ?? null
   });
-  const staffTableProps = { staff };
-
   return (
     <PageLayout>
-      <StaffTable props={staffTableProps} />
+      <StaffTable staff={staff} />
     </PageLayout>
   );
 }

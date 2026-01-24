@@ -1,0 +1,35 @@
+import { apiClient } from '@/api/openapi-instance';
+
+import type {
+  TreasuryBalanceResponse,
+  TreasuryQueryParams,
+  TreasurySummaryResponse
+} from './types';
+
+export async function getTreasuryBalanceFn(
+  params?: TreasuryQueryParams
+): Promise<TreasuryBalanceResponse> {
+  const response = await apiClient.GET('/api/v1/treasury', {
+    params: { query: params }
+  });
+
+  if (response.data === undefined) {
+    throw new Error('No data returned from get treasury balance');
+  }
+
+  return response.data as TreasuryBalanceResponse;
+}
+
+export async function getTreasurySummaryFn(
+  params?: TreasuryQueryParams
+): Promise<TreasurySummaryResponse> {
+  const response = await apiClient.GET('/api/v1/treasury/summary', {
+    params: { query: params }
+  });
+
+  if (response.data === undefined) {
+    throw new Error('No data returned from get treasury summary');
+  }
+
+  return response.data as TreasurySummaryResponse;
+}

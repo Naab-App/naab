@@ -6,25 +6,17 @@ interface BillingHistoryProps {
   billing: BillingHook;
 }
 
-interface BillingHistoryComponentProps {
-  props: BillingHistoryProps;
-}
-
-export function BillingHistory(props: BillingHistoryComponentProps) {
-  const historyProps = props.props;
-
-  if (historyProps.billing.isLoading) {
+export function BillingHistory(props: BillingHistoryProps) {
+  if (props.billing.isLoading) {
     return <Skeleton className="h-48 rounded-xl" />;
   }
-
-  const dataTableProps = {
-    columns: historyProps.billing.columns,
-    data: historyProps.billing.data,
-    action: historyProps.billing.action,
-    labels: historyProps.billing.labels,
-    pageSize: 8,
-    containerClassName: 'px-0'
-  };
-
-  return <DataTablePage props={dataTableProps} />;
+  return (
+    <DataTablePage
+      columns={props.billing.columns}
+      data={props.billing.data}
+      action={props.billing.action}
+      labels={props.billing.labels}
+      containerClassName="px-0"
+    />
+  );
 }

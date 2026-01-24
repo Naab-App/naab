@@ -4,20 +4,40 @@ import { useTranslation } from 'react-i18next';
 
 import { useCalendarContext } from '../calendar-context';
 import { Button } from '@/components/ui/button';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger
+} from '@/components/ui/tooltip';
 import { rangeText } from '@/utils/common/big-calendar';
 
 export function DateNavigator() {
   const calendar = useCalendarContext();
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   const locale = i18n.language === 'ar' ? ar : enUS;
 
   return (
     <div className="flex flex-col gap-y-6.5">
       <div className="flex items-center gap-2">
-        <Button variant="ghost" size="equal" onClick={calendar.goToPrevious}>
-          <CaretLeftIcon className="size-6 text-text-tertiary rtl:rotate-180" />
-        </Button>
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="equal"
+                  onClick={calendar.goToPrevious}
+                  aria-label={t('common.tooltips.previous')}
+                />
+              }
+            >
+              <CaretLeftIcon className="size-6 text-text-tertiary rtl:rotate-180" />
+            </TooltipTrigger>
+            <TooltipContent>{t('common.tooltips.previous')}</TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
         <p className="text-lg text-text-primary">
           {rangeText(
             calendar.view,
@@ -27,9 +47,23 @@ export function DateNavigator() {
             calendar.rangeDays
           )}
         </p>
-        <Button variant="ghost" size="equal" onClick={calendar.goToNext}>
-          <CaretRightIcon className="size-6 text-text-tertiary rtl:rotate-180" />
-        </Button>
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="equal"
+                  onClick={calendar.goToNext}
+                  aria-label={t('common.tooltips.next')}
+                />
+              }
+            >
+              <CaretRightIcon className="size-6 text-text-tertiary rtl:rotate-180" />
+            </TooltipTrigger>
+            <TooltipContent>{t('common.tooltips.next')}</TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
       </div>
     </div>
   );

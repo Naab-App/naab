@@ -1,21 +1,36 @@
 export { ApiError, isApiError } from './api-error';
-export { ERROR_CODES, HTTP_STATUS_TO_ERROR_CODE } from './constants';
-export { getErrorTranslation, normalizeEndpoint } from './error-mapper';
+export {
+  ERROR_CODES,
+  ERROR_CODE_TO_I18N_KEY,
+  ERROR_CODE_TO_DEFAULT_FIELD,
+  DEFAULT_ERROR_MESSAGE
+} from './constants';
+export { getErrorTranslation, getErrorCodeTranslation } from './error-mapper';
 export {
   clearServerErrors,
-  extractFormErrors,
-  mapErrorsToForm,
+  extractFormError,
+  mapErrorToForm,
   setFormError,
   setRootFormError
 } from './form-error-mapper';
 export type {
   ApiErrorDetails,
+  ApiErrorResponse,
   ErrorCode,
+  ErrorDetails,
   ErrorDisplayMode,
   ExtractedErrorInfo,
   FieldError,
+  FieldErrorInfo,
   HandleErrorOptions,
   HttpError,
+  ParsedApiError,
   ValidationErrorDetails
 } from './types';
-export { handleApiErrorWithToast, useApiError } from './use-api-error';
+export {
+  getApiError,
+  getApiErrorMessage,
+  getOAuthErrorMessage,
+  handleApiError,
+  handleFormApiError
+} from '@/utils/common/handle-api-error';

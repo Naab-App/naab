@@ -1,10 +1,12 @@
 import { useState } from 'react';
+
+import { clinics, clinicsKeys } from '@/api/clinics';
+import { permissionsKeys } from '@/api/permissions';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
-import { clinics, clinicsKeys } from '@/api/clinics';
 import { useNotificationsStore } from '@/stores/notifications';
 import { useSwitchClinicModalStore } from '@/stores/switch-clinic-modal';
 import { clearQueryCacheExceptAuth } from '@/utils/common';
@@ -58,6 +60,9 @@ export function useSwitchClinicModal() {
           closeModal();
           void (async () => {
             await clearQueryCacheExceptAuth(queryClient);
+            await queryClient.invalidateQueries({
+              queryKey: permissionsKeys.all
+            });
             router.clearCache();
             await router.invalidate({ sync: true, forcePending: true });
           })();
@@ -83,14 +88,20 @@ export function useSwitchClinicModal() {
   const pendingInvitations =
     userInvitationsQuery.data
       ?.filter((inv) => inv.status === 'pending')
-      .map((inv) => ({
-        id: inv.id,
-        organizationName: inv.organizationName,
-        organizationId: inv.organizationId,
-        inviterEmail: inv.inviterEmail,
-        role: inv.role,
-        status: inv.status
-      })) ?? [];
+      .map((inv) => {
+        const inviterEmail =
+          (inv as { inviterEmail?: string; email?: string }).inviterEmail ??
+          inv.email;
+        return {
+          id: inv.id,
+          organizationName: inv.organizationName,
+          organizationId: inv.organizationId,
+          inviterEmail,
+          role: inv.role,
+          status: inv.status
+        };
+      }) ?? [];
+
   const handleAcceptInvitation = async (invitationId: string) => {
     const invitation = pendingInvitations.find(
       (inv) => inv.id === invitationId

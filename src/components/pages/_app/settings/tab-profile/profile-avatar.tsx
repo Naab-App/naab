@@ -12,52 +12,43 @@ interface ProfileAvatarProps {
   avatarUpload: UserAvatarUploadHook;
 }
 
-interface ProfileAvatarComponentProps {
-  props: ProfileAvatarProps;
-}
-
-export function ProfileAvatar(props: ProfileAvatarComponentProps) {
-  const avatarProps = props.props;
+export function ProfileAvatar(props: ProfileAvatarProps) {
   const { t } = useTranslation();
   const inputId = useId();
-
-  const isUploadDisabled = !avatarProps.avatarUpload.canUpload;
+  const isUploadDisabled = !props.avatarUpload.canUpload;
   const handlePickFile = () => {
     if (isUploadDisabled) return;
-
     const element = document.getElementById(inputId);
     if (!(element instanceof HTMLInputElement)) return;
-
     element.click();
   };
-
   return (
-    <div className="flex items-center gap-x-4 py-4 border-b border-border-default">
+    <div className="flex items-center gap-x-3 md:gap-x-4 py-2.5 md:py-4 border-b border-border-default">
       <AvatarUpload
         inputId={inputId}
-        name={avatarProps.name}
-        imageUrl={avatarProps.image}
-        avatarClassName="size-16"
-        initialsClassName="text-xl font-semibold text-primary"
+        name={props.name}
+        imageUrl={props.image}
+        avatarClassName="size-12 md:size-16"
+        initialsClassName="text-lg md:text-xl font-semibold text-primary"
         actionLabel={t('settings.profile.changePhoto')}
-        accept={avatarProps.avatarUpload.accept}
+        accept={props.avatarUpload.accept}
         disabled={isUploadDisabled}
-        disabledReason={avatarProps.avatarUpload.disabledReason}
-        isUploading={avatarProps.avatarUpload.isUploading}
-        onValidate={avatarProps.avatarUpload.validateFile}
-        onUpload={avatarProps.avatarUpload.uploadAvatar}
+        disabledReason={props.avatarUpload.disabledReason}
+        isUploading={props.avatarUpload.isUploading}
+        onValidate={props.avatarUpload.validateFile}
+        onUpload={props.avatarUpload.uploadAvatar}
         onError={(error) =>
           handleApiError(error, t('settings.profile.avatar.uploadFailed'))
         }
       />
       <div className="flex flex-col">
-        <span className="text-base font-medium text-text-primary">
-          {avatarProps.name || t('settings.profile.noName')}
+        <span className="text-sm md:text-base font-medium text-text-primary">
+          {props.name || t('settings.profile.noName')}
         </span>
         <Button
           variant="link"
           size="link"
-          className="text-primary text-sm p-0 h-auto"
+          className="text-primary text-xs md:text-sm p-0 h-auto"
           onClick={handlePickFile}
           disabled={isUploadDisabled}
         >

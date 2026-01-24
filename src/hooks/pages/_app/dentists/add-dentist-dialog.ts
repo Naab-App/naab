@@ -11,7 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
 import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
-import { handleApiError } from '@/utils/common/handle-api-error';
+import { handleFormApiError } from '@/utils/common/handle-api-error';
 
 export type UseAddDentistDialogHook = ReturnType<typeof useAddDentistDialog>;
 
@@ -52,7 +52,7 @@ export function useAddDentistDialog() {
         setIsSuccessClosing(false);
       }, 300);
     } catch (error) {
-      handleApiError(error);
+      handleFormApiError(error, form);
     }
   });
   const isSubmitting = promoteMutation.isPending || isSuccessClosing;

@@ -11,55 +11,26 @@ interface SettingsTabsProps {
   settings: SettingsHook;
 }
 
-interface SettingsTabsComponentProps {
-  props: SettingsTabsProps;
-}
-
-export function SettingsTabs(props: SettingsTabsComponentProps) {
-  const tabsProps = props.props;
+export function SettingsTabs(props: SettingsTabsProps) {
   const { t } = useTranslation();
-
   const tabs: Tab[] = [
-    {
-      label: t('settings.tabs.profile'),
-      value: 'profile'
-    },
-    {
-      label: t('settings.tabs.appearance'),
-      value: 'appearance'
-    },
-    {
-      label: t('settings.tabs.billing'),
-      value: 'billing'
-    }
+    { label: t('settings.tabs.profile'), value: 'profile' },
+    { label: t('settings.tabs.appearance'), value: 'appearance' },
+    { label: t('settings.tabs.billing'), value: 'billing' }
   ];
-
   const handleTabChange = (value: string) => {
-    if (value === tabsProps.settings.activeTab) {
+    if (value === props.settings.activeTab) {
       return;
     }
-
     const nextTab = value as SettingsTab;
-    tabsProps.settings.setActiveTab(nextTab);
+    props.settings.setActiveTab(nextTab);
   };
-
-  const commonTabsProps = {
-    tabs,
-    activeTab: tabsProps.settings.activeTab,
-    onTabChange: handleTabChange,
-    showAllTab: false
-  };
-
-  const tabAppearanceProps = {
-    settings: tabsProps.settings
-  };
-
   const renderTabContent = () => {
-    switch (tabsProps.settings.activeTab) {
+    switch (props.settings.activeTab) {
       case 'profile':
         return <TabProfile />;
       case 'appearance':
-        return <TabAppearance props={tabAppearanceProps} />;
+        return <TabAppearance settings={props.settings} />;
       case 'notifications':
         return (
           <div className="py-8 text-center text-text-secondary">
@@ -78,10 +49,14 @@ export function SettingsTabs(props: SettingsTabsComponentProps) {
         return <TabProfile />;
     }
   };
-
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      <Tabs props={commonTabsProps} />
+      <Tabs
+        tabs={tabs}
+        activeTab={props.settings.activeTab}
+        onTabChange={handleTabChange}
+        showAllTab={false}
+      />
       <div className="flex-1 min-h-0 overflow-y-auto">{renderTabContent()}</div>
     </div>
   );

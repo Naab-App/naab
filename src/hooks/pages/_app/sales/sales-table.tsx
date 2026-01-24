@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import type { DataTableTabsConfig } from '@/@types/common/data-table';
+import type { DataTableFiltersConfig } from '@/@types/common/data-table-filters';
 import { api } from '@/api';
 import type {
   InvoiceListItem,
@@ -18,6 +19,7 @@ import {
   ProhibitIcon,
   ReceiptIcon,
   StarIcon,
+  TrashIcon,
   WarningCircleIcon
 } from '@phosphor-icons/react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
@@ -77,7 +79,7 @@ const DEFAULT_TAB_FILTER: InvoiceTabFilter = 'all';
 export type SalesTableHook = ReturnType<typeof useSalesTable>;
 
 interface UseSalesTableOptions {
-  onCancelInvoice?: (invoice: InvoiceListItem) => void;
+  onDeleteInvoice?: (invoice: InvoiceListItem) => void;
 }
 
 export function useSalesTable(options?: UseSalesTableOptions) {
@@ -86,8 +88,8 @@ export function useSalesTable(options?: UseSalesTableOptions) {
   const { tab } = useSearch({ from: '/_app/sales' });
   const tabFilter = tab ?? DEFAULT_TAB_FILTER;
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
-  const { role } = usePermissions();
-  const isDentist = role === 'dentist';
+  const { role, dentistId } = usePermissions();
+  const isDentistRole = role === 'dentist';
 
   useEffect(() => {
     if (tab) {
@@ -101,11 +103,19 @@ export function useSalesTable(options?: UseSalesTableOptions) {
   }, [navigate, tab]);
 
   const statusFilter = tabFilter === 'all' ? undefined : tabFilter;
-  const invoicesQuery = api.invoices.useGetInvoices(
-    statusFilter
-      ? { status: statusFilter, include: 'payments,appointments' }
-      : { include: 'payments,appointments' }
-  );
+  const queryParams = useMemo(() => {
+    const params: Record<string, string | undefined> = {
+      include: 'payments,appointments'
+    };
+    if (statusFilter) {
+      params.status = statusFilter;
+    }
+    if (isDentistRole && dentistId) {
+      params.dentistId = dentistId;
+    }
+    return params;
+  }, [statusFilter, isDentistRole, dentistId]);
+  const invoicesQuery = api.invoices.useGetInvoices(queryParams);
 
   const toggleRowExpansion = (rowId: string) => {
     setExpandedRows((prev) => {
@@ -247,16 +257,16 @@ export function useSalesTable(options?: UseSalesTableOptions) {
         const expanded = isRowExpanded(invoice.id);
         return (
           <div className="flex items-center justify-end gap-1">
-            {options?.onCancelInvoice && invoice.status !== 'cancelled' && !isDentist && (
+            {options?.onDeleteInvoice && invoice.status !== 'cancelled' && !isDentistRole && (
               <button
                 onClick={(e) => {
                   e.stopPropagation();
-                  options.onCancelInvoice?.(invoice);
+                  options.onDeleteInvoice?.(invoice);
                 }}
                 className="p-2 rounded-lg hover:bg-destructive/10 transition-colors text-text-secondary hover:text-destructive cursor-pointer"
-                title={t('sales.table.actions.cancel' as never)}
+                title={t('sales.table.actions.delete' as never)}
               >
-                <ProhibitIcon className="size-5" weight="bold" />
+                <TrashIcon className="size-5" weight="bold" />
               </button>
             )}
             <button
@@ -322,7 +332,33 @@ export function useSalesTable(options?: UseSalesTableOptions) {
     emptyDescription: t('sales.table.labels.emptyDescription' as never),
     emptyIcon: ReceiptIcon
   };
-
+  const filtersConfig: DataTableFiltersConfig = useMemo(
+    () => ({
+      searchFields: ['invoiceNumber', 'title'],
+      searchPlaceholder: t('common.dataTable.searchPlaceholder'),
+      filters: [
+        {
+          type: 'dropdown',
+          field: 'status',
+          label: t('common.filters.status'),
+          options: [
+            { label: t('sales.table.status.draft' as never), value: 'draft' },
+            { label: t('sales.table.status.pending' as never), value: 'pending' },
+            { label: t('sales.table.status.partial' as never), value: 'partial' },
+            { label: t('sales.table.status.paid' as never), value: 'paid' },
+            { label: t('sales.table.status.overdue' as never), value: 'overdue' },
+            { label: t('sales.table.status.cancelled' as never), value: 'cancelled' }
+          ]
+        },
+        {
+          type: 'dateRange',
+          field: 'createdAt',
+          label: t('sales.table.columns.createdAt' as never)
+        }
+      ]
+    }),
+    [t]
+  );
   const handleTabFilterChange = (value: string) => {
     const nextTab = value as InvoiceTabFilter;
     if (nextTab === tabFilter) {
@@ -341,6 +377,7 @@ export function useSalesTable(options?: UseSalesTableOptions) {
     data: invoices,
     tabs,
     labels,
+    filtersConfig,
     tabFilter,
     handleTabFilterChange,
     expandedRows,

@@ -53,34 +53,38 @@ function InvitationCard(props: InvitationCardProps) {
       </div>
       <div className="flex items-center gap-x-1">
         <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="ghost"
-              size="equal"
-              onClick={() => props.onReject(invitation.id)}
-              disabled={isDisabled}
-              loading={props.isRejecting}
-              className="size-9 text-text-secondary hover:text-destructive"
-            >
-              <XIcon className="size-5" weight="bold" />
-            </Button>
+          <TooltipTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="equal"
+                onClick={() => props.onReject(invitation.id)}
+                disabled={isDisabled}
+                loading={props.isRejecting}
+                className="size-9 text-text-secondary hover:text-destructive"
+              />
+            }
+          >
+            <XIcon className="size-5" weight="bold" />
           </TooltipTrigger>
           <TooltipContent>
             {t('selectClinic.invitations.decline')}
           </TooltipContent>
         </Tooltip>
         <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="ghost"
-              size="equal"
-              onClick={() => props.onAccept(invitation.id)}
-              disabled={isDisabled}
-              loading={props.isAccepting}
-              className="size-9 text-text-secondary hover:text-primary"
-            >
-              <CheckIcon className="size-5" weight="bold" />
-            </Button>
+          <TooltipTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="equal"
+                onClick={() => props.onAccept(invitation.id)}
+                disabled={isDisabled}
+                loading={props.isAccepting}
+                className="size-9 text-text-secondary hover:text-primary"
+              />
+            }
+          >
+            <CheckIcon className="size-5" weight="bold" />
           </TooltipTrigger>
           <TooltipContent>
             {t('selectClinic.invitations.accept')}

@@ -23,40 +23,30 @@ interface EditNotesDialogProps {
   currentNotes: string;
 }
 
-interface EditNotesDialogComponentProps {
-  props: EditNotesDialogProps;
-}
-
-export function EditNotesDialog(props: EditNotesDialogComponentProps) {
-  const dialogProps = props.props;
+export function EditNotesDialog(props: EditNotesDialogProps) {
   const { t } = useTranslation();
   const notesRef = useRef<HTMLTextAreaElement | null>(null);
-
   const editNotesDialog = useEditNotesDialog({
-    patientId: dialogProps.patientId,
-    currentNotes: dialogProps.currentNotes,
-    isOpen: dialogProps.isOpen,
-    onClose: dialogProps.onClose
+    patientId: props.patientId,
+    currentNotes: props.currentNotes,
+    isOpen: props.isOpen,
+    onClose: props.onClose
   });
-
   useEffect(() => {
-    if (!dialogProps.isOpen) {
+    if (!props.isOpen) {
       return;
     }
-
     const textarea = notesRef.current;
     if (!textarea) {
       return;
     }
-
     const valueLength = textarea.value.length;
     textarea.focus();
     textarea.setSelectionRange(valueLength, valueLength);
-  }, [dialogProps.isOpen, dialogProps.currentNotes]);
-
+  }, [props.isOpen, props.currentNotes]);
   return (
     <DialogWrapper
-      open={dialogProps.isOpen}
+      open={props.isOpen}
       onOpenChange={editNotesDialog.handleClose}
       title={t('patientDetail.editNotesDialog.title')}
       icon={NoteIcon}

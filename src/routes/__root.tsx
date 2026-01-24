@@ -59,7 +59,9 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
     }
 
     const sessionUser = sessionPayload?.data?.user;
-    const sessionData = sessionPayload?.data?.session;
+    const sessionData = sessionPayload?.data?.session as
+      | { activeOrganizationId?: string | null }
+      | undefined;
     const isAuthenticated = !!sessionUser;
     const isEmailVerified = sessionUser?.emailVerified ?? false;
     const activeOrganizationId = sessionData?.activeOrganizationId ?? null;

@@ -34,6 +34,7 @@ export const clinicsKeys = {
   acceptInvitation: ['clinics', 'accept-invitation'] as const,
   rejectInvitation: ['clinics', 'reject-invitation'] as const,
   removeMember: ['clinics', 'remove-member'] as const,
+  deleteStaffMember: ['clinics', 'delete-staff-member'] as const,
   updateMemberRole: ['clinics', 'update-member-role'] as const,
   leave: ['clinics', 'leave'] as const,
   checkSlug: ['clinics', 'check-slug'] as const,

@@ -53,7 +53,6 @@ export function useNotificationsStream() {
           console.debug('[SSE] Notification received:', notification.type);
           addNotification(notification);
           addNotificationToCache(queryClient, notification);
-          refetchNotifications(queryClient);
         } catch (error) {
           console.error('[SSE] Failed to parse notification data:', error);
         }

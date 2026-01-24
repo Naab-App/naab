@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
+import { usePermissions } from '@/hooks/common';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { formatCurrency, formatDate } from '@/utils/common';
 
@@ -48,9 +49,22 @@ export function useTreatmentPlansTable(props: UseTreatmentPlansTableProps) {
   const [creatingInvoiceForPlanId, setCreatingInvoiceForPlanId] = useState<
     string | null
   >(null);
+  const { role, dentistId } = usePermissions();
+  const isDentistRole = role === 'dentist';
+
+  const queryParams = useMemo(() => {
+    const params: Record<string, string | undefined> = {
+      patientId,
+      include: 'procedures'
+    };
+    if (isDentistRole && dentistId) {
+      params.dentistId = dentistId;
+    }
+    return params;
+  }, [patientId, isDentistRole, dentistId]);
 
   const treatmentPlansQuery = api.treatmentPlans.useGetTreatmentPlans(
-    { patientId, include: 'procedures' },
+    queryParams,
     { enabled: !!patientId }
   );
 

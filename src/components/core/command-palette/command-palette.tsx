@@ -11,7 +11,7 @@ function CommandPaletteContent() {
 
   return (
     <Command
-      shouldFilter={false}
+      filter={() => 1}
       loop
       className="flex w-full flex-col"
       value={commandPalette.selectedId}

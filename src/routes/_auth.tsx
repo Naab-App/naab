@@ -1,8 +1,24 @@
-import { MoonIcon, TranslateIcon } from '@phosphor-icons/react';
-import { Outlet, createFileRoute } from '@tanstack/react-router';
+import { authClient } from '@/lib/auth-client';
+import { MoonIcon, SignOutIcon, TranslateIcon } from '@phosphor-icons/react';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  Outlet,
+  createFileRoute,
+  useNavigate,
+  useRouterState
+} from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
+import { useShallow } from 'zustand/react/shallow';
 
 import { Button } from '@/components/ui/button';
-import useAuth from '@/hooks/_auth';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger
+} from '@/components/ui/tooltip';
+import { useAuth } from '@/hooks/_auth';
+import { useAuthStore } from '@/stores/auth';
 
 export const Route = createFileRoute('/_auth')({
   staticData: {
@@ -13,28 +29,102 @@ export const Route = createFileRoute('/_auth')({
 
 function RouteComponent() {
   const auth = useAuth();
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname
+  });
+  const { setLoggingOut, isLoggingOut } = useAuthStore(
+    useShallow((state) => ({
+      setLoggingOut: state.setLoggingOut,
+      isLoggingOut: state.isLoggingOut
+    }))
+  );
+  const shouldShowSignOut =
+    pathname.startsWith('/select-clinic') ||
+    pathname.startsWith('/create-clinic');
+
+  const handleSignOut = async () => {
+    setLoggingOut(true);
+    try {
+      await authClient.signOut();
+    } catch {
+      // Ignore sign-out errors - proceed with local cleanup
+    }
+    queryClient.clear();
+    navigate({ to: '/sign-in', replace: true });
+  };
 
   return (
     <main className="flex justify-center items-center min-h-dvh">
       <div className="absolute top-3 start-3 flex gap-x-2 z-10">
-        <Button
-          variant="ghost"
-          size="equal"
-          onClick={auth.toggleLanguage}
-          prefixIcon={TranslateIcon}
-          prefixIconProps={{
-            weight: 'regular'
-          }}
-        />
-        <Button
-          variant="ghost"
-          size="equal"
-          onClick={auth.toggleTheme}
-          prefixIcon={MoonIcon}
-          prefixIconProps={{
-            weight: 'regular'
-          }}
-        />
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="equal"
+                  onClick={auth.toggleLanguage}
+                  prefixIcon={TranslateIcon}
+                  prefixIconProps={{
+                    weight: 'regular'
+                  }}
+                  aria-label={t('common.tooltips.changeLanguage')}
+                />
+              }
+            />
+            <TooltipContent>
+              {t('common.tooltips.changeLanguage')}
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="equal"
+                  onClick={auth.toggleTheme}
+                  prefixIcon={MoonIcon}
+                  prefixIconProps={{
+                    weight: 'regular'
+                  }}
+                  aria-label={t('common.tooltips.changeTheme')}
+                />
+              }
+            />
+            <TooltipContent>{t('common.tooltips.changeTheme')}</TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+        {shouldShowSignOut && (
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    variant="ghost"
+                    size="equal"
+                    onClick={handleSignOut}
+                    prefixIcon={SignOutIcon}
+                    prefixIconProps={{
+                      weight: 'regular'
+                    }}
+                    aria-label={t('common.tooltips.signOut')}
+                    loading={isLoggingOut}
+                    disabled={isLoggingOut}
+                    loadingProps={{
+                      color: 'default'
+                    }}
+                  />
+                }
+              />
+              <TooltipContent>{t('common.tooltips.signOut')}</TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        )}
       </div>
       <div className="absolute inset-0 isolate overflow-hidden bg-background-base">
         <div className="absolute inset-y-0 left-1/2 w-[1200px] -translate-x-1/2 mask-intersect mask-[linear-gradient(black,transparent_320px),linear-gradient(90deg,transparent,black_5%,black_95%,transparent)]">

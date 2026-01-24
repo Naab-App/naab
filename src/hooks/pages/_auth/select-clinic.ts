@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { authKeys, getSessionFn } from '@/api/auth';
 import { clinics, clinicsKeys, getActiveClinicFn } from '@/api/clinics';
+import { permissionsKeys } from '@/api/permissions';
+import { myPermissionsQueryOptions } from '@/api/permissions/query-options';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -58,6 +60,35 @@ export function useSelectClinic() {
     }
     if (selectedClinicId === activeClinicId) {
       setIsNavigating(true);
+      try {
+        const session = await queryClient.fetchQuery({
+          queryKey: authKeys.getSession,
+          queryFn: getSessionFn,
+          staleTime: 0
+        });
+        const sessionData = session?.data?.session as
+          | { activeOrganizationId?: string | null }
+          | undefined;
+        const activeOrganizationId = sessionData?.activeOrganizationId ?? null;
+        const sessionUser = session?.data?.user ?? null;
+        if (!activeOrganizationId || !sessionUser) {
+          throw new Error('Failed to activate clinic');
+        }
+        await queryClient.invalidateQueries({
+          queryKey: permissionsKeys.all
+        });
+        await queryClient.prefetchQuery(
+          myPermissionsQueryOptions({
+            organizationId: activeOrganizationId,
+            userId: sessionUser.id,
+            enabled: true
+          })
+        );
+      } catch (error) {
+        setIsNavigating(false);
+        handleApiError(error);
+        return;
+      }
       router.navigate({ to: '/dashboard', replace: true });
       return;
     }
@@ -78,9 +109,22 @@ export function useSelectClinic() {
           staleTime: 0
         })
       ]);
-      if (!session?.data?.session?.activeOrganizationId || !activeClinic) {
+      const sessionData = session?.data?.session as
+        | { activeOrganizationId?: string | null }
+        | undefined;
+      const activeOrganizationId = sessionData?.activeOrganizationId ?? null;
+      const sessionUser = session?.data?.user ?? null;
+      if (!activeOrganizationId || !activeClinic || !sessionUser) {
         throw new Error('Failed to activate clinic');
       }
+      await queryClient.invalidateQueries({ queryKey: permissionsKeys.all });
+      await queryClient.prefetchQuery(
+        myPermissionsQueryOptions({
+          organizationId: activeOrganizationId,
+          userId: sessionUser.id,
+          enabled: true
+        })
+      );
       router.navigate({ to: '/dashboard', replace: true });
     } catch (error) {
       setIsNavigating(false);
@@ -120,10 +164,26 @@ export function useSelectClinic() {
               staleTime: 0
             })
           ]);
-          if (!session?.data?.session?.activeOrganizationId || !activeClinic) {
+          const sessionData = session?.data?.session as
+            | { activeOrganizationId?: string | null }
+            | undefined;
+          const activeOrganizationId =
+            sessionData?.activeOrganizationId ?? null;
+          const sessionUser = session?.data?.user ?? null;
+          if (!activeOrganizationId || !activeClinic || !sessionUser) {
             setIsNavigating(false);
             throw new Error('Failed to activate clinic');
           }
+          await queryClient.invalidateQueries({
+            queryKey: permissionsKeys.all
+          });
+          await queryClient.prefetchQuery(
+            myPermissionsQueryOptions({
+              organizationId: activeOrganizationId,
+              userId: sessionUser.id,
+              enabled: true
+            })
+          );
           router.navigate({ to: '/dashboard', replace: true });
           return;
         }
@@ -150,7 +210,7 @@ export function useSelectClinic() {
       setRejectingId(invitationId);
       try {
         await rejectInvitation.mutateAsync({ invitationId });
-        toast.success(t('toasts.invitationRejected'));
+        toast.success(t('toast.success.invitationRejected'));
         await userInvitations.refetch();
       } catch (error) {
         handleApiError(error);

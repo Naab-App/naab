@@ -4,6 +4,12 @@ import { useTranslation } from 'react-i18next';
 
 import { useCalendarContext } from '../calendar-context';
 import { Button } from '@/components/ui/button';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger
+} from '@/components/ui/tooltip';
 import { cn } from '@/utils/common';
 
 const VIEW_ICONS: Record<CalendarView, React.ElementType> = {
@@ -39,27 +45,37 @@ export function ViewSwitcher() {
               : t('bigCalendar.viewByDoctor');
 
         return (
-          <Button
-            key={viewOption}
-            aria-label={viewLabel}
-            size="equal"
-            variant="outline"
-            className={cn(
-              roundedClass,
-              'duration-100',
-              isSelected &&
-                'bg-primary/10 hover:bg-primary/13 z-10 border-primary/20'
-            )}
-            onClick={() => calendar.setView(viewOption)}
-          >
-            <Icon
-              weight="regular"
-              className={cn(
-                'size-5',
-                isSelected ? 'text-secondary-foreground' : 'text-text-secondary'
-              )}
-            />
-          </Button>
+          <TooltipProvider key={viewOption}>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    aria-label={viewLabel}
+                    size="equal"
+                    variant="outline"
+                    className={cn(
+                      roundedClass,
+                      'duration-100',
+                      isSelected &&
+                        'bg-primary/10 hover:bg-primary/13 z-10 border-primary/20'
+                    )}
+                    onClick={() => calendar.setView(viewOption)}
+                  />
+                }
+              >
+                <Icon
+                  weight="regular"
+                  className={cn(
+                    'size-5',
+                    isSelected
+                      ? 'text-secondary-foreground'
+                      : 'text-text-secondary'
+                  )}
+                />
+              </TooltipTrigger>
+              <TooltipContent>{viewLabel}</TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
         );
       })}
     </div>

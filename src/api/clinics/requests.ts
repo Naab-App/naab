@@ -250,13 +250,10 @@ export async function listClinicMembersFn() {
 }
 
 export async function listClinicStaffFn() {
-  const response = await apiClient.GET('/api/v1/organizations/staff');
+  const response = await apiClient.GET('/api/auth/organization/list-members');
 
-  if (response.data === undefined) {
-    throw new Error('No data returned from list clinic staff');
-  }
-
-  return response.data as ListClinicStaffResponse;
+  // Spec is missing success response typing; keep best-effort.
+  return (response.data ?? {}) as ListClinicStaffResponse;
 }
 
 export async function removeClinicMemberFn(body: RemoveClinicMemberRequest) {
@@ -322,4 +319,14 @@ export async function hasClinicPermissionFn(body?: HasClinicPermissionRequest) {
   }
 
   return response.data as HasClinicPermissionResponse;
+}
+
+export async function deleteStaffMemberFn(organizationId: string, memberId: string) {
+  const response = await apiClient.DELETE(
+    '/api/v1/organizations/{organizationId}/members/{memberId}',
+    {
+      params: { path: { organizationId, memberId } }
+    }
+  );
+  return response;
 }

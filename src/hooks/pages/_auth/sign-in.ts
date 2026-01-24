@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 
 import { authKeys } from '@/api/auth';
-import { authClient } from '@/lib/auth-client';
+import { authClient, setTwoFactorEmail } from '@/lib/auth-client';
 import {
   type SignInFormSchema,
   createSignInFormSchema
@@ -17,7 +17,8 @@ import { useInvitationData } from './use-invitation-data';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/sign-in';
 import {
   getOAuthErrorMessage,
-  handleApiError
+  handleApiError,
+  handleFormApiError
 } from '@/utils/common/handle-api-error';
 
 export type SignInHook = ReturnType<typeof useSignIn>;
@@ -78,6 +79,7 @@ export function useSignIn() {
 
   const onSubmit = form.handleSubmit(async (values) => {
     setIsEmailLoading(true);
+    setTwoFactorEmail(values.email);
     try {
       const response = await authClient.signIn.email({
         email: values.email,
@@ -93,7 +95,7 @@ export function useSignIn() {
           });
           return;
         }
-        handleApiError(response.error, { endpoint: '/api/auth/sign-in/email' });
+        handleFormApiError(response.error, form);
         setIsEmailLoading(false);
         return;
       }
@@ -110,7 +112,7 @@ export function useSignIn() {
         replace: true
       });
     } catch (error) {
-      handleApiError(error, { endpoint: '/api/auth/sign-in/email' });
+      handleFormApiError(error, form);
       setIsEmailLoading(false);
     }
   });

@@ -62,6 +62,31 @@
       "description": "هل أنت متأكد من حذف هذه الصورة؟ لا يمكن التراجع عن هذا الإجراء.",
       "cancelButton": "إلغاء",
       "confirmButton": "حذف"
+    },
+    "filters": {
+      "status": "الحالة",
+      "all": "الكل",
+      "dateRange": {
+        "selectRange": "اختر نطاق التاريخ",
+        "selectEndDate": "اختر تاريخ الانتهاء"
+      }
+    },
+    "tooltips": {
+      "search": "بحث",
+      "close": "إغلاق",
+      "previousPage": "الصفحة السابقة",
+      "nextPage": "الصفحة التالية",
+      "notifications": "الإشعارات",
+      "changeLanguage": "تغيير اللغة",
+      "changeTheme": "تغيير المظهر",
+      "signOut": "تسجيل الخروج",
+      "closeMenu": "إغلاق القائمة",
+      "previousMonth": "الشهر السابق",
+      "nextMonth": "الشهر التالي",
+      "previous": "السابق",
+      "next": "التالي",
+      "exitFullscreen": "الخروج من ملء الشاشة",
+      "enterFullscreen": "ملء الشاشة"
     }
   },
   "commandPalette": {
@@ -83,6 +108,7 @@
       "dentists": "الأطباء",
       "branches": "الفروع",
       "sales": "المبيعات",
+      "treasury": "الخزينة",
       "reservations": "الحجوزات",
       "staff": "الفريق",
       "profile": "الملف الشخصي",
@@ -577,6 +603,7 @@
       "rolePlaceholder": "اختر الدور",
       "specializationLabel": "التخصص",
       "specializationPlaceholder": "أدخل التخصص (مثل: تقويم الأسنان)",
+      "commissionRateLabel": "نسبة العمولة",
       "saveButton": "حفظ التغييرات",
       "removeButton": "إزالة الطبيب",
       "deleteButton": "حذف",
@@ -594,7 +621,9 @@
       },
       "validation": {
         "roleRequired": "يرجى اختيار الدور",
-        "specializationMax": "يجب ألا يتجاوز التخصص 255 حرفاً"
+        "specializationMax": "يجب ألا يتجاوز التخصص 255 حرفاً",
+        "commissionRateMin": "يجب أن تكون نسبة العمولة 0% على الأقل",
+        "commissionRateMax": "يجب ألا تتجاوز نسبة العمولة 100%"
       }
     },
     "employment": {
@@ -912,6 +941,7 @@
       "INTERNAL_SERVER_ERROR": "حدث خطأ من جانبنا. يرجى المحاولة لاحقاً.",
       "SERVICE_UNAVAILABLE": "الخدمة غير متاحة مؤقتاً. يرجى المحاولة لاحقاً.",
       "USER_ALREADY_EXISTS": "يوجد حساب بهذا البريد الإلكتروني بالفعل.",
+      "EMAIL_ALREADY_EXISTS": "يوجد حساب بهذا البريد الإلكتروني بالفعل.",
       "INVALID_CREDENTIALS": "البريد الإلكتروني أو كلمة المرور غير صحيحة. يرجى المحاولة مرة أخرى.",
       "USER_NOT_FOUND": "المستخدم غير موجود.",
       "EMAIL_NOT_VERIFIED": "يرجى تأكيد بريدك الإلكتروني قبل المتابعة.",
@@ -927,11 +957,61 @@
       "USER_IS_ALREADY_A_MEMBER": "هذا المستخدم عضو بالفعل في عيادتك.",
       "NO_ACTIVE_ORGANIZATION": "لم يتم اختيار منظمة. يرجى اختيار عيادة.",
       "INSUFFICIENT_PERMISSIONS": "ليس لديك صلاحية للقيام بهذا الإجراء.",
+      "DUPLICATE_ENTRY": "هذه القيمة موجودة بالفعل. يرجى استخدام قيمة مختلفة.",
+      "DUPLICATE_PHONE": "يوجد سجل بهذا الرقم بالفعل.",
+      "DUPLICATE_EMAIL": "يوجد سجل بهذا البريد الإلكتروني بالفعل.",
+      "DUPLICATE_NAME": "يوجد سجل بهذا الاسم بالفعل.",
+      "DUPLICATE_CODE": "يوجد سجل بهذا الرمز بالفعل.",
+      "DUPLICATE_LICENSE": "يوجد طبيب برقم الترخيص هذا بالفعل.",
       "BRANCH_NAME_DUPLICATE": "يوجد فرع بهذا الاسم بالفعل.",
       "BRANCH_CODE_DUPLICATE": "يوجد فرع بهذا الرمز بالفعل.",
+      "RESOURCE_NOT_FOUND": "المورد المطلوب غير موجود.",
+      "PATIENT_NOT_FOUND": "المريض غير موجود.",
+      "DENTIST_NOT_FOUND": "الطبيب غير موجود.",
+      "BRANCH_NOT_FOUND": "الفرع غير موجود.",
+      "APPOINTMENT_NOT_FOUND": "الموعد غير موجود.",
+      "TREATMENT_PLAN_NOT_FOUND": "خطة العلاج غير موجودة.",
+      "INVOICE_NOT_FOUND": "الفاتورة غير موجودة.",
+      "PAYMENT_NOT_FOUND": "الدفعة غير موجودة.",
+      "ROLE_NOT_FOUND": "الدور غير موجود.",
+      "INVITATION_NOT_FOUND": "الدعوة غير موجودة.",
+      "NOTIFICATION_NOT_FOUND": "الإشعار غير موجود.",
+      "ATTACHMENT_NOT_FOUND": "المرفق غير موجود.",
+      "ORGANIZATION_NOT_FOUND": "المنظمة غير موجودة.",
+      "MEMBER_NOT_FOUND": "العضو غير موجود.",
+      "BRANCH_ACCESS_DENIED": "ليس لديك صلاحية الوصول لهذا الفرع.",
+      "TIME_SLOT_CONFLICT": "هذا الوقت يتعارض مع موعد آخر.",
+      "INVITATION_EXPIRED": "انتهت صلاحية هذه الدعوة.",
+      "ALREADY_MEMBER": "هذا المستخدم عضو بالفعل في عيادتك.",
+      "CANNOT_REMOVE_OWNER": "لا يمكن إزالة مالك العيادة.",
+      "CANNOT_LEAVE_AS_OWNER": "لا يمكنك المغادرة كمالك للعيادة. قم بنقل الملكية أولاً.",
+      "CANNOT_MODIFY_SYSTEM_ROLE": "لا يمكن تعديل أدوار النظام.",
+      "CANNOT_DELETE_SYSTEM_ROLE": "لا يمكن حذف أدوار النظام.",
+      "ROLE_ALREADY_EXISTS": "يوجد دور بهذا الاسم بالفعل.",
+      "FILE_TOO_LARGE": "الملف كبير جداً. يرجى اختيار ملف أصغر.",
+      "INVALID_FILE_TYPE": "نوع الملف غير صالح. يرجى اختيار صيغة مدعومة.",
+      "CANNOT_DELETE_MAIN_BRANCH": "لا يمكن حذف الفرع الرئيسي.",
+      "PENDING_DELETION_EXISTS": "لديك طلب حذف حساب معلق بالفعل.",
+      "PENDING_DELETION_NOT_FOUND": "لا يوجد طلب حذف معلق.",
       "CONFIRM_EMAIL_MISMATCH": "البريد الإلكتروني الذي أدخلته لا يطابق حسابك.",
-      "CANNOT_TRANSFER_TO_SELF": "لا يمكنك نقل الملكية لنفسك."
-    }
+      "CANNOT_TRANSFER_TO_SELF": "لا يمكنك نقل الملكية لنفسك.",
+      "OTP_EXPIRED": "انتهت صلاحية رمز التحقق. يرجى طلب رمز جديد.",
+      "OTP_INVALID": "رمز التحقق غير صحيح. يرجى المحاولة مرة أخرى.",
+      "INVOICE_ALREADY_ISSUED": "تم إصدار هذه الفاتورة بالفعل.",
+      "INVOICE_ALREADY_CANCELLED": "تم إلغاء هذه الفاتورة بالفعل.",
+      "INVOICE_NOT_ISSUED": "لم يتم إصدار هذه الفاتورة بعد.",
+      "PAYMENT_EXCEEDS_REMAINING": "مبلغ الدفع يتجاوز الرصيد المتبقي.",
+      "TWO_FACTOR_REQUIRED": "المصادقة الثنائية مطلوبة.",
+      "TWO_FACTOR_ALREADY_ENABLED": "المصادقة الثنائية مفعلة بالفعل.",
+      "TWO_FACTOR_NOT_ENABLED": "المصادقة الثنائية غير مفعلة.",
+      "INVALID_TOTP_CODE": "رمز التحقق غير صحيح. يرجى المحاولة مرة أخرى.",
+      "INVALID_BACKUP_CODE": "رمز الاسترداد غير صحيح. يرجى المحاولة مرة أخرى.",
+      "WEAK_PASSWORD": "كلمة المرور ضعيفة جداً. يرجى استخدام كلمة مرور أقوى.",
+      "INVALID_EMAIL": "عنوان البريد الإلكتروني غير صالح.",
+      "ACCOUNT_SUSPENDED": "الحساب معلق. يرجى التواصل مع الدعم.",
+      "ACCOUNT_DISABLED": "الحساب معطل. يرجى التواصل مع الدعم."
+    },
+    "default": "حدث خطأ. يرجى المحاولة مرة أخرى."
   },
   "subscriptionLimits": {
     "branches": "لقد وصلت للحد الأقصى من الفروع",
@@ -1244,6 +1324,7 @@
       "title": "المرفقات",
       "count": "{{count}} ملفات",
       "emptyTitle": "لا توجد مرفقات",
+      "uploadButton": "رفع",
       "dragDropHint": "اسحب وأفلت الملفات في أي مكان على هذه الصفحة للرفع",
       "dropToUpload": "أفلت الملفات للرفع",
       "releaseToUpload": "أفلت لرفع ملفاتك",
@@ -1260,7 +1341,8 @@
         "cancelButton": "إلغاء",
         "confirmButton": "حذف"
       },
-      "deleteSuccess": "تم حذف المرفق بنجاح"
+      "deleteSuccess": "تم حذف المرفق بنجاح",
+      "deleteFailed": "فشل حذف المرفق"
     },
     "uploadAttachmentsDialog": {
       "title": "رفع المرفقات",
@@ -1582,6 +1664,35 @@
     "saveError": "فشل في حفظ الإعدادات",
     "leaveWarning": "قد لا يتم حفظ التغييرات التي أجريتها.",
     "comingSoon": "قريباً",
+    "twoFactor": {
+      "label": "المصادقة الثنائية",
+      "enabled": "مفعّلة",
+      "disabled": "معطّلة",
+      "enable": "تفعيل",
+      "disable": "إلغاء",
+      "enableDialog": {
+        "title": "تفعيل المصادقة الثنائية",
+        "passwordLabel": "كلمة المرور الحالية",
+        "passwordPlaceholder": "أدخل كلمة المرور الحالية",
+        "cancelButton": "إلغاء",
+        "continueButton": "متابعة",
+        "codeSent": "أرسلنا رمز التحقق إلى {{email}}",
+        "verifyButton": "تفعيل المصادقة الثنائية",
+        "success": "تم تفعيل المصادقة الثنائية بنجاح"
+      },
+      "disableDialog": {
+        "title": "إلغاء المصادقة الثنائية",
+        "warning": "إلغاء المصادقة الثنائية سيجعل حسابك أقل أماناً. ننصح بإبقائها مفعلة.",
+        "passwordLabel": "كلمة المرور الحالية",
+        "passwordPlaceholder": "أدخل كلمة المرور الحالية",
+        "cancelButton": "إبقاء مفعلة",
+        "continueButton": "إلغاء المصادقة الثنائية",
+        "success": "تم إلغاء المصادقة الثنائية بنجاح"
+      },
+      "validation": {
+        "passwordRequired": "يرجى إدخال كلمة المرور"
+      }
+    },
     "tabs": {
       "profile": "الملف الشخصي",
       "appearance": "المظهر",
@@ -1597,6 +1708,7 @@
       "role": "الدور",
       "change": "تغيير",
       "copy": "نسخ",
+      "copied": "تم النسخ",
       "viewDetails": "عرض التفاصيل",
       "idCopied": "تم نسخ معرف المستخدم",
       "changePhoto": "تغيير الصورة",
@@ -1657,7 +1769,10 @@
     "appearance": {
       "systemColor": {
         "title": "لون النظام",
-        "description": "اختر لون التمييز المفضل لديك"
+        "description": "اختر لون التمييز المفضل لديك",
+        "custom": "مخصص",
+        "customPlaceholder": "#000000",
+        "invalidHex": "لون غير صالح"
       },
       "fontSize": {
         "title": "حجم الخط",
@@ -2144,6 +2259,58 @@
       }
     }
   },
+  "treasury": {
+    "stats": {
+      "totalRevenue": "إجمالي الإيرادات",
+      "clinicRevenue": "إيرادات العيادة",
+      "dentistPayouts": "مدفوعات الأطباء"
+    },
+    "dentistEarnings": {
+      "title": "أرباح الأطباء",
+      "empty": "لا توجد بيانات أرباح",
+      "name": "الطبيب",
+      "rate": "نسبة العمولة",
+      "procedures": "الإجراءات",
+      "earnings": "الأرباح"
+    },
+    "recentTransactions": {
+      "title": "المعاملات الأخيرة",
+      "empty": "لا توجد معاملات",
+      "invoice": "الفاتورة",
+      "clinic": "العيادة",
+      "dentist": "الطبيب",
+      "date": "التاريخ"
+    },
+    "tables": {
+      "tabs": {
+        "topDoctors": "أفضل الأطباء",
+        "transactions": "المعاملات"
+      },
+      "topDoctors": {
+        "columns": {
+          "name": "اسم الطبيب",
+          "rate": "نسبة العمولة",
+          "procedures": "الإجراءات",
+          "earnings": "الأرباح"
+        },
+        "entriesLabel": "أطباء",
+        "empty": "لا توجد بيانات أرباح",
+        "emptyDescription": "ستظهر أرباح الأطباء هنا بمجرد تسجيل المدفوعات."
+      },
+      "transactions": {
+        "columns": {
+          "invoice": "الفاتورة",
+          "total": "الإجمالي",
+          "clinic": "حصة العيادة",
+          "dentist": "حصة الطبيب",
+          "date": "التاريخ"
+        },
+        "entriesLabel": "معاملات",
+        "empty": "لا توجد معاملات",
+        "emptyDescription": "ستظهر المعاملات هنا بمجرد تسجيل المدفوعات."
+      }
+    }
+  },
   "keyboardShortcuts": {
     "title": "اختصارات لوحة المفاتيح",
     "description": "تنقل بشكل أسرع باستخدام اختصارات لوحة المفاتيح",
@@ -2520,6 +2687,45 @@
         "noPermission": "ليس لديك صلاحية لحذف هذا المرفق."
       }
     }
+  },
+  "treatmentPlanPage": {
+    "createTitle": "خطة علاج جديدة",
+    "editTitle": "تعديل خطة العلاج",
+    "create": "إنشاء الخطة",
+    "planName": "اسم الخطة",
+    "planNamePlaceholder": "أدخل اسم خطة العلاج",
+    "description": "الوصف",
+    "descriptionPlaceholder": "وصف اختياري لخطة العلاج...",
+    "branch": "الفرع",
+    "branchPlaceholder": "اختر الفرع",
+    "visits": "الزيارات",
+    "addVisit": "إضافة زيارة",
+    "visitNumber": "زيارة #{{number}}",
+    "visitTitle": "عنوان الزيارة",
+    "visitTitlePlaceholder": "مثال: علاج قناة الجذر",
+    "visitDescription": "الوصف",
+    "visitDescriptionPlaceholder": "تفاصيل حول هذه الزيارة...",
+    "dateTime": "التاريخ والوقت",
+    "selectDateTime": "اختر التاريخ والوقت",
+    "price": "السعر",
+    "teeth": "الأسنان",
+    "selectTeeth": "اختر الأسنان المصابة",
+    "teethSelected": "{{count}} أسنان محددة ({{numbers}})",
+    "selectTeethTitle": "اختر الأسنان",
+    "doctor": "الطبيب",
+    "selectDoctor": "اختر الطبيب",
+    "totalCost": "التكلفة الإجمالية",
+    "createInvoice": "إنشاء فاتورة تلقائياً",
+    "createSuccess": "تم إنشاء خطة العلاج بنجاح",
+    "updateSuccess": "تم تحديث خطة العلاج بنجاح",
+    "validation": {
+      "dentistRequired": "يجب تعيين طبيب لإنشاء خطة العلاج"
+    },
+    "teethStatus": {
+      "warning": "يحتاج عمل",
+      "danger": "عاجل"
+    },
+    "toothCommentPlaceholder": "ملاحظات حول هذا السن..."
   },
   "toasts": {
     "invitationAccepted": "تم قبول الدعوة بنجاح"

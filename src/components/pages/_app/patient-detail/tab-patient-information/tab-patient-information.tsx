@@ -9,6 +9,7 @@ import {
 import { AttachmentsSection } from './attachments-section';
 import { GlobalDropOverlay } from './global-drop-overlay';
 import { InformationSection } from './information-section';
+import { UploadAttachmentsDialog } from './upload-attachments-dialog';
 import {
   Accordion,
   AccordionItem,
@@ -59,15 +60,13 @@ export function TabPatientInformation(props: TabPatientInformationProps) {
           <AccordionItem value="personal">
             <AccordionTrigger>
               <InformationSection
-                props={{
-                  icon: (
-                    <UserCircleIcon
-                      weight="duotone"
-                      className="size-5 text-primary"
-                    />
-                  ),
-                  title: sections.personal.title
-                }}
+                icon={
+                  <UserCircleIcon
+                    weight="duotone"
+                    className="size-5 text-primary"
+                  />
+                }
+                title={sections.personal.title}
               />
             </AccordionTrigger>
             <AccordionPanel className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-x-6 gap-y-4">
@@ -88,15 +87,10 @@ export function TabPatientInformation(props: TabPatientInformationProps) {
           <AccordionItem value="contact">
             <AccordionTrigger>
               <InformationSection
-                props={{
-                  icon: (
-                    <PhoneIcon
-                      weight="duotone"
-                      className="size-5 text-primary"
-                    />
-                  ),
-                  title: sections.contact.title
-                }}
+                icon={
+                  <PhoneIcon weight="duotone" className="size-5 text-primary" />
+                }
+                title={sections.contact.title}
               />
             </AccordionTrigger>
             <AccordionPanel className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-x-6 gap-y-4">
@@ -138,23 +132,25 @@ export function TabPatientInformation(props: TabPatientInformationProps) {
           <AccordionItem value="attachments">
             <AccordionTrigger>
               <InformationSection
-                props={{
-                  icon: (
-                    <PaperclipIcon
-                      weight="duotone"
-                      className="size-5 text-primary"
-                    />
-                  ),
-                  title: sections.attachments.title
-                }}
+                icon={
+                  <PaperclipIcon
+                    weight="duotone"
+                    className="size-5 text-primary"
+                  />
+                }
+                title={sections.attachments.title}
               />
             </AccordionTrigger>
             <AccordionPanel>
-              <AttachmentsSection props={{ patientAttachments }} />
+              <AttachmentsSection
+                patientAttachments={patientAttachments}
+                onUploadClick={() => setIsUploadDialogOpen(true)}
+              />
             </AccordionPanel>
           </AccordionItem>
         </Accordion>
       </div>
+      <UploadAttachmentsDialog uploadAttachmentsDialog={uploadAttachmentsDialog} />
     </>
   );
 }

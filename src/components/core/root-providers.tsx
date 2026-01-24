@@ -1,4 +1,4 @@
-import { type ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 
 import { I18nProvider } from '@/integrations/i18n';
 import {
@@ -22,13 +22,21 @@ interface RootProvidersProps {
 const { queryClient } = getContext();
 
 export function RootProviders(props: RootProvidersProps) {
+  const [themeStorageKey] = useState(() => {
+    if (typeof window !== 'undefined' && window.crypto?.randomUUID) {
+      return `dms-theme-${window.crypto.randomUUID()}`;
+    }
+
+    return `dms-theme-${Math.random().toString(36).slice(2)}`;
+  });
+
   return (
     <TooltipProvider delay={0}>
       <ThemeProvider
         attribute="class"
         defaultTheme="light"
         enableSystem
-        storageKey={undefined}
+        storageKey={themeStorageKey}
         disableTransitionOnChange
       >
         <I18nProvider>

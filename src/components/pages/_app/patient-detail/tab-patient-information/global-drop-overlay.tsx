@@ -10,13 +10,11 @@ interface GlobalDropOverlayProps {
   isEnabled?: boolean;
 }
 
-export function GlobalDropOverlay({
-  onFileDrop,
-  isEnabled = true
-}: GlobalDropOverlayProps) {
+export function GlobalDropOverlay(props: GlobalDropOverlayProps) {
   const { t } = useTranslation();
   const [isDragging, setIsDragging] = useState(false);
   const dragCounter = useRef(0);
+  const isEnabled = props.isEnabled ?? true;
 
   const handleDragEnter = useCallback(
     (e: DragEvent) => {
@@ -63,10 +61,10 @@ export function GlobalDropOverlay({
       setIsDragging(false);
       const files = e.dataTransfer?.files;
       if (files && files.length > 0) {
-        onFileDrop(files[0]);
+        props.onFileDrop(files[0]);
       }
     },
-    [isEnabled, onFileDrop]
+    [isEnabled, props.onFileDrop]
   );
 
   useEffect(() => {

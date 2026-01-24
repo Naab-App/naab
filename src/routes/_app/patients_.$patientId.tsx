@@ -10,19 +10,12 @@ import { handleResourceNotFound } from '@/utils/common';
 export const Route = createFileRoute('/_app/patients_/$patientId')({
   loader: async ({ context, params }) => {
     const patientId = params.patientId;
-
-    // Prefetch tab data in parallel with patient data for instant tab switching
-    const [patientData] = await Promise.all([
-      handleResourceNotFound(
-        () => context.queryClient.ensureQueryData(patientDetailQueryOptions(patientId)),
-        'patient'
-      ),
-      // Prefetch treatment plans tab data
-      context.queryClient.prefetchQuery(treatmentPlansListQueryOptions({ patientId })),
-      // Prefetch appointment history tab data
-      context.queryClient.prefetchQuery(appointmentsListQueryOptions({ patientId, limit: 100 }))
-    ]);
-
+    context.queryClient.prefetchQuery(treatmentPlansListQueryOptions({ patientId }));
+    context.queryClient.prefetchQuery(appointmentsListQueryOptions({ patientId, limit: 100 }));
+    const patientData = await handleResourceNotFound(
+      () => context.queryClient.ensureQueryData(patientDetailQueryOptions(patientId)),
+      'patient'
+    );
     return { patientData };
   },
   component: PatientDetailPage,

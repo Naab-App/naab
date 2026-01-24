@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback } from 'react';
 
 import { GearIcon, WifiSlashIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -7,7 +7,6 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { useHealthCheckStore } from '@/stores/health-check';
 
-const HEALTH_CHECK_INTERVAL = 10000; // 10 seconds
 const HEALTH_CHECK_TIMEOUT = 5000; // 5 seconds timeout
 
 const GEAR_ANIMATION = {
@@ -51,60 +50,18 @@ export function HealthCheckOverlay() {
     (state) => state.setLastCheckTime
   );
   const setUserRetrying = useHealthCheckStore((state) => state.setUserRetrying);
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
-  const performHealthCheck = useCallback(async () => {
-    const isHealthy = await checkHealth();
-    setLastCheckTime(Date.now());
-
-    if (isHealthy) {
-      setBackendDown(false);
-    } else {
-      setBackendDown(true);
-    }
-
-    return isHealthy;
-  }, [setBackendDown, setLastCheckTime]);
 
   const handleRetry = useCallback(async () => {
     setUserRetrying(true);
-    await performHealthCheck();
-    setUserRetrying(false);
-  }, [performHealthCheck, setUserRetrying]);
-
-  // Initial health check and periodic checks
-  useEffect(() => {
-    // Perform initial check
-    performHealthCheck();
-
-    // Set up periodic health checks
-    intervalRef.current = setInterval(() => {
-      performHealthCheck();
-    }, HEALTH_CHECK_INTERVAL);
-
-    return () => {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-      }
-    };
-  }, [performHealthCheck]);
-
-  // When backend is down, check more frequently
-  useEffect(() => {
-    if (!isBackendDown) {
-      return;
+    const isHealthy = await checkHealth();
+    setLastCheckTime(Date.now());
+    if (isHealthy) {
+      setBackendDown(false);
     }
+    setUserRetrying(false);
+  }, [setBackendDown, setLastCheckTime, setUserRetrying]);
 
-    const fastCheckInterval = setInterval(() => {
-      performHealthCheck();
-    }, 5000); // Check every 5 seconds when down
-
-    return () => {
-      clearInterval(fastCheckInterval);
-    };
-  }, [isBackendDown, performHealthCheck]);
-
-  // Show overlay if backend is down OR if initial check is not complete
+  // Show overlay only when backend is down (detected from API calls)
   const showOverlay = isBackendDown;
 
   return (

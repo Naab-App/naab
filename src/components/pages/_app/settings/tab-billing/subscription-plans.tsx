@@ -6,14 +6,8 @@ interface SubscriptionPlansProps {
   billing: BillingHook;
 }
 
-interface SubscriptionPlansComponentProps {
-  props: SubscriptionPlansProps;
-}
-
-export function SubscriptionPlans(props: SubscriptionPlansComponentProps) {
-  const plansProps = props.props;
-
-  if (plansProps.billing.isLoading) {
+export function SubscriptionPlans(props: SubscriptionPlansProps) {
+  if (props.billing.isLoading) {
     return (
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {[1, 2, 3].map((i) => (
@@ -22,17 +16,16 @@ export function SubscriptionPlans(props: SubscriptionPlansComponentProps) {
       </div>
     );
   }
-
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-      {plansProps.billing.plans.map((plan) => {
-        const cardProps = {
-          plan,
-          onUpgrade: plansProps.billing.handleUpgrade,
-          isUpgrading: plansProps.billing.upgradingPlanId === plan.id
-        };
-        return <PlanCardCompact key={plan.id} props={cardProps} />;
-      })}
+      {props.billing.plans.map((plan) => (
+        <PlanCardCompact
+          key={plan.id}
+          plan={plan}
+          onUpgrade={props.billing.handleUpgrade}
+          isUpgrading={props.billing.upgradingPlanId === plan.id}
+        />
+      ))}
     </div>
   );
 }

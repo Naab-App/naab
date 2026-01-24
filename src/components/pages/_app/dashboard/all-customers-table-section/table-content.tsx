@@ -30,10 +30,6 @@ interface AllCustomersTableDataTableProps {
   allCustomersTable: AllCustomersTableHook;
 }
 
-interface AllCustomersTableDataTableComponentProps {
-  props: AllCustomersTableDataTableProps;
-}
-
 const STATUS_ICONS: Record<PatientStatus, React.ReactNode> = {
   active: <CheckCircle weight="bold" />,
   followUp: <ArrowClockwise weight="bold" />,
@@ -41,28 +37,25 @@ const STATUS_ICONS: Record<PatientStatus, React.ReactNode> = {
   inactive: <XCircle weight="bold" />
 };
 
-export function AllCustomersTableDataTable(
-  props: AllCustomersTableDataTableComponentProps
-) {
+export function AllCustomersTableDataTable(props: AllCustomersTableDataTableProps) {
   const { t } = useTranslation();
-  const tableProps = props.props;
-  const table = tableProps.allCustomersTable;
+  const table = props.allCustomersTable;
 
   return (
-    <div className="rounded-xl overflow-hidden">
+    <div className="rounded-lg md:rounded-xl overflow-hidden">
       <Table containerClassName="hide-scrollbar">
         <TableHeader>
-          <TableRow className="h-13 hover:bg-background-base">
-            <TableHead className="text-center text-sm font-semibold">
+          <TableRow className="h-11 md:h-13 hover:bg-background-base">
+            <TableHead className="text-center text-sm md:text-sm font-semibold px-3 md:px-4">
               {t('dashboard.allCustomers.table.headers.name')}
             </TableHead>
-            <TableHead className="text-center text-sm font-semibold">
+            <TableHead className="text-center text-sm md:text-sm font-semibold px-3 md:px-4 hidden sm:table-cell">
               {t('dashboard.allCustomers.table.headers.phone')}
             </TableHead>
-            <TableHead className="text-center text-sm font-semibold">
+            <TableHead className="text-center text-sm md:text-sm font-semibold px-3 md:px-4 hidden sm:table-cell">
               {t('dashboard.allCustomers.table.headers.lastVisit')}
             </TableHead>
-            <TableHead className="text-center text-sm font-semibold">
+            <TableHead className="text-center text-sm md:text-sm font-semibold px-3 md:px-4">
               {t('dashboard.allCustomers.table.headers.status')}
             </TableHead>
           </TableRow>
@@ -71,43 +64,44 @@ export function AllCustomersTableDataTable(
           {table.patients.map((patient) => (
             <TableRow
               key={patient.id}
-              className="h-14 cursor-pointer"
+              className="h-12 md:h-14 cursor-pointer"
               onClick={() => table.handleRowClick(patient.id)}
               onMouseEnter={() => table.handleRowHover(patient.id)}
             >
-              <TableCell className="text-center text-sm text-text-primary">
+              <TableCell className="text-center text-sm md:text-sm text-text-primary px-3 md:px-4">
                 {patient.name}
               </TableCell>
-              <TableCell className="text-center text-sm text-text-secondary">
+              <TableCell className="text-center text-sm md:text-sm text-text-secondary px-3 md:px-4 hidden sm:table-cell">
                 <span dir="ltr">{patient.phone || '-'}</span>
               </TableCell>
-              <TableCell className="text-center text-sm text-text-secondary">
-                <span dir="ltr" className="font-mono text-xs sm:text-sm">
+              <TableCell className="text-center text-sm md:text-sm text-text-secondary px-3 md:px-4 hidden sm:table-cell">
+                <span dir="ltr" className="font-mono text-sm md:text-sm">
                   {patient.lastVisit}
                 </span>
               </TableCell>
-              <TableCell className="text-center">
+              <TableCell className="text-center px-3 md:px-4">
                 <Badge
                   variant={table.statusMeta[patient.status].variant}
                   icon={STATUS_ICONS[patient.status]}
+                  className="text-xs md:text-xs px-2 md:px-2.5 py-0.5"
                 >
-                  {table.statusMeta[patient.status].label}
+                  <span className="hidden sm:inline">{table.statusMeta[patient.status].label}</span>
                 </Badge>
               </TableCell>
             </TableRow>
           ))}
           {!table.patients.length && (
             <tr className="hover:bg-transparent">
-              <TableCell colSpan={4} className="py-12 text-center">
-                <Empty className="border-0 p-0 min-h-[400px]">
-                  <EmptyHeader>
+              <TableCell colSpan={4} className="py-8 md:py-12">
+                <Empty className="border-0 p-0 min-h-[150px] md:min-h-[400px] flex items-center justify-center">
+                  <EmptyHeader className="text-center">
                     <EmptyMedia variant="icon" className="mx-auto">
-                      <UsersIcon className="size-5" />
+                      <UsersIcon className="size-8 md:size-8" />
                     </EmptyMedia>
-                    <EmptyTitle>
+                    <EmptyTitle className="text-base md:text-base">
                       {t('dashboard.allCustomers.table.emptyMessage')}
                     </EmptyTitle>
-                    <EmptyDescription>
+                    <EmptyDescription className="text-sm md:text-sm">
                       {t('dashboard.allCustomers.table.emptyDescription')}
                     </EmptyDescription>
                   </EmptyHeader>

@@ -1,15 +1,10 @@
 import { useMemo, useState } from 'react';
 
-import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
 import { patientAttachments as patientAttachmentsApi } from '@/api/patient-attachments';
-import { patientAttachmentsKeys } from '@/api/patient-attachments/keys';
-import type {
-  PatientAttachment as ApiPatientAttachment,
-  PatientAttachmentListResponse
-} from '@/api/patient-attachments/types';
+import type { PatientAttachment as ApiPatientAttachment } from '@/api/patient-attachments/types';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 
 export type AttachmentType =
@@ -51,7 +46,6 @@ function getAttachmentType(contentType: string): AttachmentType {
 
 export function usePatientAttachments(options: UsePatientAttachmentsOptions) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
   const patientId = options.patientDetail.patient?.id;
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [pendingDeleteName, setPendingDeleteName] = useState<string | null>(
@@ -111,19 +105,6 @@ export function usePatientAttachments(options: UsePatientAttachmentsOptions) {
 
   const confirmDelete = async () => {
     if (!pendingDeleteId || !patientId) return;
-    const previousData = queryClient.getQueryData(
-      patientAttachmentsKeys.list({ patientId })
-    );
-    queryClient.setQueryData<PatientAttachmentListResponse>(
-      patientAttachmentsKeys.list({ patientId }),
-      (old) => {
-        if (!old) return old;
-        return {
-          ...old,
-          data: old.data.filter((att) => att.id !== pendingDeleteId)
-        };
-      }
-    );
     try {
       await deleteAttachmentMutation.mutateAsync({
         attachmentId: pendingDeleteId,
@@ -131,10 +112,7 @@ export function usePatientAttachments(options: UsePatientAttachmentsOptions) {
       });
       toast.success(t('patientDetail.attachments.deleteSuccess' as never));
     } catch {
-      queryClient.setQueryData(
-        patientAttachmentsKeys.list({ patientId }),
-        previousData
-      );
+      toast.error(t('patientDetail.attachments.deleteFailed' as never));
     } finally {
       cancelDelete();
     }

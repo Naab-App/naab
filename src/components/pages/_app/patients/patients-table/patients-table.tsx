@@ -17,7 +17,7 @@ export function PatientsTable(props: PatientsTableComponentProps) {
     columns: tableProps.patients.columns,
     data: tableProps.patients.data,
     tabs: tableProps.patients.tabs,
-    action: tableProps.patients.action,
+    action: tableProps.patients.action ?? undefined,
     labels: tableProps.patients.labels,
     pageSize: 8,
     onRowClick: tableProps.patients.handleRowClick,
@@ -28,7 +28,7 @@ export function PatientsTable(props: PatientsTableComponentProps) {
 
   return (
     <>
-      <DataTablePage props={dataTableProps} />
+      <DataTablePage {...dataTableProps} />
       <AddPatientDialog
         addPatientDialog={tableProps.patients.addPatientDialog}
       />

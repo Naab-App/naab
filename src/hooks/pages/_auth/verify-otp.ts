@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { authKeys } from '@/api/auth';
-import { authClient } from '@/lib/auth-client';
+import { authClient, clearTwoFactorEmail } from '@/lib/auth-client';
 import {
   OTP_LENGTH,
   type VerifyOtpFormSchema,
@@ -14,7 +14,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/verify-otp';
-import { handleApiError } from '@/utils/common/handle-api-error';
+import { handleApiError, handleFormApiError } from '@/utils/common/handle-api-error';
 
 const RESEND_COOLDOWN_MS = 60_000;
 
@@ -60,6 +60,7 @@ export function useVerifyOtp() {
   const hasEmail = Boolean(email);
   const isResendCooldownActive = Boolean(resendAvailableAt);
   const isResetPasswordFlow = type === 'reset-password';
+  const isTwoFactorFlow = type === 'two-factor';
   const verifyOtp = useCallback(
     async (otp: string) => {
       if (!email) {
@@ -68,16 +69,36 @@ export function useVerifyOtp() {
       }
       setIsVerifying(true);
       try {
-        if (isResetPasswordFlow) {
+        if (isTwoFactorFlow) {
+          const response = await authClient.twoFactor.verifyOtp({
+            code: otp
+          });
+          if (response.error) {
+            handleFormApiError(response.error, form, { code: 'code' });
+            setIsVerifying(false);
+            return;
+          }
+          clearTwoFactorEmail();
+          await queryClient.invalidateQueries({ queryKey: authKeys.getSession });
+          if (invitationId) {
+            router.navigate({
+              to: `/accept-invitation/${invitationId}`,
+              replace: true
+            });
+            return;
+          }
+          router.navigate({
+            to: '/select-clinic',
+            replace: true
+          });
+        } else if (isResetPasswordFlow) {
           const response = await authClient.emailOtp.checkVerificationOtp({
             email,
             otp,
             type: 'forget-password'
           });
           if (response.error) {
-            handleApiError(response.error, {
-              endpoint: '/api/auth/email-otp/check-verification-otp'
-            });
+            handleFormApiError(response.error, form, { code: 'code', otp: 'code' });
             setIsVerifying(false);
             return;
           }
@@ -92,9 +113,7 @@ export function useVerifyOtp() {
             otp
           });
           if (response.error) {
-            handleApiError(response.error, {
-              endpoint: '/api/auth/email-otp/verify-email'
-            });
+            handleFormApiError(response.error, form, { code: 'code', otp: 'code' });
             setIsVerifying(false);
             return;
           }
@@ -112,14 +131,11 @@ export function useVerifyOtp() {
           });
         }
       } catch (error) {
-        const endpoint = isResetPasswordFlow
-          ? '/api/auth/email-otp/check-verification-otp'
-          : '/api/auth/email-otp/verify-email';
-        handleApiError(error, { endpoint });
+        handleFormApiError(error, form, { code: 'code', otp: 'code' });
         setIsVerifying(false);
       }
     },
-    [email, invitationId, isResetPasswordFlow, queryClient, router]
+    [email, invitationId, isResetPasswordFlow, isTwoFactorFlow, queryClient, router]
   );
   const onSubmit = form.handleSubmit(async (values) => {
     await verifyOtp(values.code);
@@ -130,23 +146,34 @@ export function useVerifyOtp() {
     }
     setIsResending(true);
     try {
-      const otpType = isResetPasswordFlow ? 'forget-password' : 'email-verification';
-      const response = await authClient.emailOtp.sendVerificationOtp({
-        email,
-        type: otpType
-      });
-      if (response.error) {
-        handleApiError(response.error, {
-          endpoint: '/api/auth/email-otp/send-verification-otp'
+      if (isTwoFactorFlow) {
+        const response = await authClient.twoFactor.sendOtp();
+        if (response.error) {
+          handleApiError(response.error, {
+            endpoint: '/api/auth/two-factor/send-otp'
+          });
+          return;
+        }
+      } else {
+        const otpType = isResetPasswordFlow ? 'forget-password' : 'email-verification';
+        const response = await authClient.emailOtp.sendVerificationOtp({
+          email,
+          type: otpType
         });
-        return;
+        if (response.error) {
+          handleApiError(response.error, {
+            endpoint: '/api/auth/email-otp/send-verification-otp'
+          });
+          return;
+        }
       }
       const nextAvailableAt = Date.now() + RESEND_COOLDOWN_MS;
       setResendAvailableAt(new Date(nextAvailableAt));
     } catch (error) {
-      handleApiError(error, {
-        endpoint: '/api/auth/email-otp/send-verification-otp'
-      });
+      const endpoint = isTwoFactorFlow
+        ? '/api/auth/two-factor/send-otp'
+        : '/api/auth/email-otp/send-verification-otp';
+      handleApiError(error, { endpoint });
     } finally {
       setIsResending(false);
     }
@@ -165,6 +192,7 @@ export function useVerifyOtp() {
     isResendCooldownActive,
     email,
     type,
-    isResetPasswordFlow
+    isResetPasswordFlow,
+    isTwoFactorFlow
   };
 }

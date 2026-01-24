@@ -9,22 +9,14 @@ interface DataTableTabsProps<TData> {
   allLabel?: string;
 }
 
-interface DataTableTabsComponentProps<TData> {
-  props: DataTableTabsProps<TData>;
-}
-
-export function DataTableTabs<TData>(
-  props: DataTableTabsComponentProps<TData>
-) {
-  const tabsProps = props.props;
-
-  const commonTabsProps = {
-    tabs: tabsProps.tabs,
-    activeTab: tabsProps.dataTable.tabFilter,
-    onTabChange: tabsProps.dataTable.handleTabChange,
-    allLabel: tabsProps.allLabel,
-    showAllTab: true
-  };
-
-  return <Tabs props={commonTabsProps} />;
+export function DataTableTabs<TData>(props: DataTableTabsProps<TData>) {
+  return (
+    <Tabs
+      tabs={props.tabs}
+      activeTab={props.dataTable.tabFilter}
+      onTabChange={props.dataTable.handleTabChange}
+      allLabel={props.allLabel}
+      showAllTab
+    />
+  );
 }

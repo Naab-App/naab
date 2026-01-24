@@ -1,6 +1,7 @@
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 
 import type { DataTableAction } from '@/@types/common/data-table';
+import type { DataTableFiltersConfig } from '@/@types/common/data-table-filters';
 import type { DentistListResponse } from '@/api/dentists';
 import { UserIcon } from '@phosphor-icons/react';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -38,6 +39,7 @@ export interface Dentist {
   email: string;
   specialization: string;
   rawSpecialization: string | null;
+  commissionRate: number;
   workingDays: WorkingDayKey[];
   avatar?: string;
 }
@@ -72,8 +74,7 @@ export function useDentists(params: UseDentistsParams) {
   const addDentistDialog = useAddDentistDialog();
   const editDentistDialog = useEditDentistDialog();
   const dentistLimit = useSubscriptionLimit('dentists');
-  const { role } = usePermissions();
-  const isDentist = role === 'dentist';
+  const { role, isOwner } = usePermissions();
 
   const weekDays = WORKING_DAY_KEYS.map((dayKey) => ({
     key: dayKey,
@@ -94,6 +95,7 @@ export function useDentists(params: UseDentistsParams) {
         specialization:
           dentist.specialization ?? t('dentists.defaults.specialization'),
         rawSpecialization: dentist.specialization ?? null,
+        commissionRate: (dentist as typeof dentist & { commissionRate?: number }).commissionRate ?? 100,
         workingDays: getWorkingDays(seed),
         avatar: dentist.user.image ?? undefined
       };
@@ -189,14 +191,15 @@ export function useDentists(params: UseDentistsParams) {
     }
   ];
 
-  const action: DataTableAction | null = isDentist
-    ? null
-    : {
+  const canAddDentist = role === 'admin' || role === 'owner' || isOwner;
+  const action: DataTableAction | null = canAddDentist
+    ? {
         label: t('dentists.action.addDentist'),
         onClick: addDentistDialog.openDialog,
         disabled: !dentistLimit.allowed,
         disabledReason: dentistLimit.message ?? undefined
-      };
+      }
+    : null;
 
   const labels = {
     entriesLabel: t('dentists.labels.entries'),
@@ -207,7 +210,13 @@ export function useDentists(params: UseDentistsParams) {
     emptyDescription: t('dentists.labels.emptyDescription'),
     emptyIcon: UserIcon
   };
-
+  const filtersConfig: DataTableFiltersConfig = useMemo(
+    () => ({
+      searchFields: ['name', 'email', 'phone', 'specialization'],
+      searchPlaceholder: t('common.dataTable.searchPlaceholder')
+    }),
+    [t]
+  );
   const handleRowClick = useCallback(
     (dentist: Dentist) => {
       if (!editDentistDialog.isOwner) {
@@ -218,7 +227,8 @@ export function useDentists(params: UseDentistsParams) {
         userId: dentist.odataUserId,
         name: dentist.name,
         email: dentist.email,
-        specialization: dentist.rawSpecialization
+        specialization: dentist.rawSpecialization,
+        commissionRate: dentist.commissionRate
       };
       editDentistDialog.openDialog(editData);
     },
@@ -230,6 +240,7 @@ export function useDentists(params: UseDentistsParams) {
     data,
     action,
     labels,
+    filtersConfig,
     addDentistDialog,
     editDentistDialog,
     handleRowClick

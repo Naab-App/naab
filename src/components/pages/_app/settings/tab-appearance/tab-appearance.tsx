@@ -12,54 +12,39 @@ interface TabAppearanceProps {
   settings: SettingsHook;
 }
 
-interface TabAppearanceComponentProps {
-  props: TabAppearanceProps;
-}
-
-export function TabAppearance(props: TabAppearanceComponentProps) {
-  const tabProps = props.props;
+export function TabAppearance(props: TabAppearanceProps) {
   const { t } = useTranslation();
-
-  const isDirty = tabProps.settings.isDirty;
-  const isSaving = tabProps.settings.isSaving;
-
-  const colorPickerProps = {
-    value: tabProps.settings.formState.primaryColor,
-    onChange: tabProps.settings.handlePrimaryColorChange
-  };
-
-  const fontSizeProps = {
-    value: tabProps.settings.formState.fontSize,
-    onChange: tabProps.settings.handleFontSizeChange
-  };
-
-  const languageProps = {
-    value: tabProps.settings.formState.language,
-    onChange: tabProps.settings.handleLanguageChange
-  };
-
-  const themeModeProps = {
-    value: tabProps.settings.formState.theme,
-    onChange: tabProps.settings.handleThemeChange
-  };
-
+  const isDirty = props.settings.isDirty;
+  const isSaving = props.settings.isSaving;
   return (
-    <div className="flex flex-col px-4 md:px-6">
-      <ColorPickerSection props={colorPickerProps} />
+    <div className="flex flex-col px-2.5 md:px-6">
+      <ColorPickerSection
+        value={props.settings.formState.primaryColor}
+        onChange={props.settings.handlePrimaryColorChange}
+      />
       <Separator />
-      <FontSizeSection props={fontSizeProps} />
+      <FontSizeSection
+        value={props.settings.formState.fontSize}
+        onChange={props.settings.handleFontSizeChange}
+      />
       <Separator />
-      <LanguageSection props={languageProps} />
+      <LanguageSection
+        value={props.settings.formState.language}
+        onChange={props.settings.handleLanguageChange}
+      />
       <Separator />
-      <ThemeModeSection props={themeModeProps} />
+      <ThemeModeSection
+        value={props.settings.formState.theme}
+        onChange={props.settings.handleThemeChange}
+      />
       <Separator />
-      <div className="flex flex-col-reverse sm:flex-row items-center justify-end gap-3 py-4 md:py-6">
+      <div className="flex flex-col-reverse sm:flex-row items-center justify-end gap-2 md:gap-3 py-3 md:py-6">
         {isDirty && (
           <Button
             variant="ghost"
             size="lg"
-            className="w-full sm:w-auto"
-            onClick={tabProps.settings.handleCancel}
+            className="w-full sm:w-auto h-8 md:h-10 text-xs md:text-sm"
+            onClick={props.settings.handleCancel}
             disabled={isSaving}
           >
             {t('settings.cancel')}
@@ -68,8 +53,8 @@ export function TabAppearance(props: TabAppearanceComponentProps) {
         <Button
           variant="primary"
           size="lg"
-          className="w-full sm:w-auto"
-          onClick={tabProps.settings.handleSave}
+          className="w-full sm:w-auto h-8 md:h-10 text-xs md:text-sm"
+          onClick={props.settings.handleSave}
           disabled={!isDirty || isSaving}
         >
           {t('settings.saveChanges')}

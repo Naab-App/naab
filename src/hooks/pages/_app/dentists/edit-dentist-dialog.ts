@@ -11,7 +11,7 @@ import {
   createEditDentistFormSchema,
   type EditDentistDialogFormSchema
 } from '@/schemas/pages/_app/dentists/edit-dentist-dialog';
-import { handleApiError } from '@/utils/common/handle-api-error';
+import { handleFormApiError } from '@/utils/common/handle-api-error';
 
 export type UseEditDentistDialogHook = ReturnType<typeof useEditDentistDialog>;
 
@@ -21,6 +21,7 @@ export interface EditDentistData {
   name: string;
   email: string;
   specialization: string | null;
+  commissionRate: number;
 }
 
 export function useEditDentistDialog() {
@@ -28,46 +29,37 @@ export function useEditDentistDialog() {
   const [isOpen, setIsOpen] = useState(false);
   const [selectedDentist, setSelectedDentist] = useState<EditDentistData | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-
   const memberRoleQuery = clinics.useGetActiveClinicMemberRole();
-  const activeClinicQuery = clinics.useGetActiveClinic();
-
   const isOwner = memberRoleQuery.data?.role === 'owner';
-
   const formSchema = useMemo(() => createEditDentistFormSchema(t), [t]);
-
   const form = useForm<EditDentistDialogFormSchema>({
     defaultValues: {
-      specialization: ''
+      specialization: '',
+      commissionRate: 100
     },
     resolver: zodResolver(formSchema),
     mode: 'onSubmit',
     reValidateMode: 'onChange'
   });
-
   const updateDentistMutation = dentistsApi.useUpdateDentist({
     onSuccess: () => {
       toast.success(t('dentists.editDentistDialog.updateSuccess'));
     }
   });
-
   const deleteDentistMutation = dentistsApi.useDeleteDentist({
     onSuccess: () => {
       toast.success(t('dentists.editDentistDialog.deleteSuccess'));
       closeDialog();
     }
   });
-
-  const removeClinicMemberMutation = clinics.useRemoveClinicMember();
-
   useEffect(() => {
     if (selectedDentist) {
       form.reset({
-        specialization: selectedDentist.specialization ?? ''
+        specialization: selectedDentist.specialization ?? '',
+        commissionRate: selectedDentist.commissionRate ?? 100
       });
     }
   }, [selectedDentist, form]);
-
   const openDialog = (dentist: EditDentistData) => {
     if (!isOwner) {
       toast.error(t('dentists.editDentistDialog.ownerOnly'));
@@ -76,57 +68,46 @@ export function useEditDentistDialog() {
     setSelectedDentist(dentist);
     setIsOpen(true);
   };
-
   const closeDialog = () => {
     setIsOpen(false);
     setShowDeleteConfirm(false);
     setTimeout(() => {
       setSelectedDentist(null);
-      form.reset({ specialization: '' });
+      form.reset({ specialization: '', commissionRate: 100 });
     }, 300);
   };
-
   const onSubmit = form.handleSubmit(async (values) => {
     if (!selectedDentist) return;
-
     try {
-      if (values.specialization !== selectedDentist.specialization) {
+      const hasChanges =
+        values.specialization !== selectedDentist.specialization ||
+        values.commissionRate !== selectedDentist.commissionRate;
+      if (hasChanges) {
         await updateDentistMutation.mutateAsync({
           dentistId: selectedDentist.dentistId,
           body: {
-            specialization: values.specialization || null
+            specialization: values.specialization || null,
+            commissionRate: values.commissionRate
           }
         });
       }
       closeDialog();
     } catch (error) {
-      handleApiError(error);
+      handleFormApiError(error, form);
     }
   });
-
   const handleDelete = async () => {
     if (!selectedDentist) return;
-
     try {
-      await removeClinicMemberMutation.mutateAsync({
-        memberIdOrEmail: selectedDentist.email,
-        organizationId: activeClinicQuery.data?.id ?? null
-      });
-
       await deleteDentistMutation.mutateAsync(selectedDentist.dentistId);
     } catch (error) {
-      handleApiError(error);
+      handleFormApiError(error, form);
     }
   };
-
   const openDeleteConfirm = () => setShowDeleteConfirm(true);
   const closeDeleteConfirm = () => setShowDeleteConfirm(false);
-
   const isSubmitting =
-    updateDentistMutation.isPending ||
-    deleteDentistMutation.isPending ||
-    removeClinicMemberMutation.isPending;
-
+    updateDentistMutation.isPending || deleteDentistMutation.isPending;
   return {
     isOpen,
     isOwner,

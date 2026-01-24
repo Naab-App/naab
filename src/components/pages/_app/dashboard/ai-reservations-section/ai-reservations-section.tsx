@@ -8,27 +8,27 @@ export function AIReservationsSection() {
   const { t } = useTranslation();
 
   return (
-    <Card className="p-5 gap-y-4 flex-1">
-      <CardHeader>
+    <Card className="gap-y-1.5 md:gap-y-4 flex-1">
+      <CardHeader className="p-0 md:p-0">
         <CardTitle className="flex justify-between items-center">
-          <div className="flex flex-col gap-y-0.5">
-            <p className="text-text-primary text-base font-semibold">
+          <div className="flex flex-col gap-y-0">
+            <p className="text-text-primary text-xs md:text-base font-semibold">
               {t('dashboard.aiReservations.title')}
             </p>
-            <p className="text-text-tertiary text-sm font-normal">
+            <p className="text-text-tertiary text-[10px] md:text-sm font-normal hidden md:block">
               {t('dashboard.aiReservations.subtitle')}
             </p>
           </div>
         </CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col flex-1 items-center justify-center">
+      <CardContent className="flex flex-col flex-1 items-center justify-center py-2 md:py-0 p-0 md:p-0">
         <Empty className="border-none">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <WhatsappLogoIcon className="size-5" />
+              <WhatsappLogoIcon className="size-4 md:size-5" />
             </EmptyMedia>
-            <EmptyTitle>{t('dashboard.aiReservations.empty.title')}</EmptyTitle>
-            <EmptyDescription>{t('dashboard.aiReservations.empty.description')}</EmptyDescription>
+            <EmptyTitle className="text-sm md:text-base">{t('dashboard.aiReservations.empty.title')}</EmptyTitle>
+            <EmptyDescription className="text-xs md:text-sm">{t('dashboard.aiReservations.empty.description')}</EmptyDescription>
           </EmptyHeader>
         </Empty>
       </CardContent>

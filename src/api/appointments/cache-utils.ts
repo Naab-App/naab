@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 
 import { dashboardKeys } from '@/api/dashboard/keys';
+import { patientsKeys } from '@/api/patients/keys';
 
 import { createCacheUtils, type OptimisticContext } from '../common';
 import { appointmentsKeys } from './keys';
@@ -13,11 +14,14 @@ import type {
 
 export type AppointmentOptimisticContext = OptimisticContext<AppointmentResponse, AppointmentListResponse>;
 
+type AppointmentListItem = AppointmentListResponse['data'][number];
+
 const cacheUtils = createCacheUtils<
   AppointmentResponse,
   AppointmentListResponse,
   CreateAppointmentRequest,
-  UpdateAppointmentRequest
+  UpdateAppointmentRequest,
+  AppointmentListItem
 >({
   keys: {
     all: appointmentsKeys.all,
@@ -33,23 +37,14 @@ export const onErrorAppointment = cacheUtils.onError;
 
 export function onSettledAppointment(queryClient: QueryClient, appointmentId?: string): void {
   cacheUtils.onSettled(queryClient, appointmentId);
+  // Invalidate dashboard stats that depend on appointments
   queryClient.invalidateQueries({ queryKey: dashboardKeys.popularTreatments() });
   queryClient.invalidateQueries({ queryKey: dashboardKeys.stats() });
   queryClient.invalidateQueries({ queryKey: [...dashboardKeys.all, 'visitor-stats'] });
+  // Invalidate patient appointment lists
+  queryClient.invalidateQueries({ queryKey: patientsKeys.appointments() });
 }
 
-export async function optimisticUpdateAppointment(
-  queryClient: QueryClient,
-  appointmentId: string,
-  updates: Partial<UpdateAppointmentRequest>
-): Promise<AppointmentOptimisticContext> {
-  return cacheUtils.onMutateUpdate(queryClient, appointmentId, updates);
-}
-
-export function rollbackAppointment(
-  queryClient: QueryClient,
-  appointmentId: string | undefined,
-  context: AppointmentOptimisticContext | undefined
-): void {
-  cacheUtils.onError(queryClient, appointmentId, context);
-}
+// Convenience aliases for consistency with other cache-utils
+export const optimisticUpdateAppointment = cacheUtils.onMutateUpdate;
+export const rollbackAppointment = cacheUtils.onError;

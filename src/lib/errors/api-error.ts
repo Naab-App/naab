@@ -3,80 +3,50 @@ import type { TFunction } from 'i18next';
 import { getErrorTranslation } from './error-mapper';
 import type {
   ApiErrorDetails,
+  ErrorDetails,
   ExtractedErrorInfo,
   FieldError,
-  HttpError,
-  ValidationErrorDetails,
-  ZodErrorDetails
+  HttpError
 } from './types';
 
-function isZodError(details: unknown): details is ZodErrorDetails {
-  return (
-    details !== null &&
-    typeof details === 'object' &&
-    'name' in details &&
-    details.name === 'ZodError' &&
-    'issues' in details &&
-    Array.isArray(details.issues)
-  );
+function extractFieldFromDetails(details: ErrorDetails | undefined): string | undefined {
+  if (!details) return undefined;
+  if (details.field) return details.field;
+  if (details.issues && details.issues.length > 0) {
+    return details.issues[0].field;
+  }
+  return undefined;
 }
 
-function isValidationErrorDetails(
-  details: unknown
-): details is ValidationErrorDetails {
-  if (details === null || typeof details !== 'object') return false;
-  const d = details as Record<string, unknown>;
-  return (
-    ('issues' in d && Array.isArray(d.issues)) ||
-    ('field' in d && typeof d.field === 'string')
-  );
-}
-
-function extractFieldErrorsFromZod(details: ZodErrorDetails): FieldError[] {
-  return details.issues.map((issue) => ({
-    field: issue.path.join('.'),
-    message: issue.message
-  }));
-}
-
-function extractFieldErrorsFromValidation(
-  details: ValidationErrorDetails
-): FieldError[] {
+function extractFieldErrorsFromDetails(details: ErrorDetails | undefined): FieldError[] {
+  if (!details) return [];
   const errors: FieldError[] = [];
+  if (details.field) {
+    errors.push({ field: details.field, message: '' });
+  }
   if (details.issues) {
     for (const issue of details.issues) {
-      errors.push({
-        field: issue.path.join('.'),
-        message: issue.message
-      });
+      errors.push({ field: issue.field, message: issue.message || '' });
     }
-  }
-  if (details.field) {
-    errors.push({
-      field: details.field,
-      message: details.reason || 'Validation error'
-    });
   }
   return errors;
 }
 
 export class ApiError extends Error {
-  readonly code: string | undefined;
-  readonly status: number | undefined;
-  readonly endpoint: string | undefined;
-  readonly details: unknown;
+  readonly code: string;
+  readonly status: number;
+  readonly details: ErrorDetails | undefined;
+  readonly field: string | undefined;
   readonly fieldErrors: FieldError[];
   readonly originalError: unknown;
-  readonly timestamp: string | undefined;
-  readonly path: string | undefined;
 
   constructor(info: ExtractedErrorInfo, originalError?: unknown) {
     super(info.message || 'An error occurred');
     this.name = 'ApiError';
-    this.code = info.code;
-    this.status = info.status;
-    this.endpoint = info.endpoint;
+    this.code = info.code || 'UNKNOWN_ERROR';
+    this.status = info.status || 500;
     this.details = info.details;
+    this.field = extractFieldFromDetails(info.details);
     this.fieldErrors = info.fieldErrors;
     this.originalError = originalError;
   }
@@ -90,15 +60,14 @@ export class ApiError extends Error {
     let code: string | undefined;
     let message: string | undefined;
     let status: number | undefined;
-    let endpoint: string | undefined;
-    let details: unknown;
+    let details: ErrorDetails | undefined;
     let fieldErrors: FieldError[] = [];
 
     if (!error || typeof error !== 'object') {
       return {
-        code: undefined,
+        code: 'UNKNOWN_ERROR',
         message: String(error) || 'An error occurred',
-        status: undefined,
+        status: 500,
         endpoint: undefined,
         details: undefined,
         fieldErrors: []
@@ -107,11 +76,10 @@ export class ApiError extends Error {
 
     const httpError = error as HttpError & {
       response?: { data?: unknown; status?: number };
-      error?: { code?: string; message?: string; details?: unknown };
+      error?: { code?: string; message?: string; details?: ErrorDetails };
     };
 
     status = httpError.status ?? httpError.response?.status;
-    endpoint = httpError.endpoint;
 
     if (httpError.response?.data && typeof httpError.response.data === 'object') {
       const data = httpError.response.data as ApiErrorDetails;
@@ -139,58 +107,47 @@ export class ApiError extends Error {
       }
     }
 
-    if (details) {
-      if (isZodError(details)) {
-        fieldErrors = extractFieldErrorsFromZod(details);
-      } else if (isValidationErrorDetails(details)) {
-        fieldErrors = extractFieldErrorsFromValidation(details);
-      }
-    }
+    fieldErrors = extractFieldErrorsFromDetails(details);
 
     return {
       code,
       message,
       status,
-      endpoint,
+      endpoint: undefined,
       details,
       fieldErrors
     };
   }
 
-  getCode(): string | undefined {
+  getCode(): string {
     return this.code;
   }
 
-  getStatus(): number | undefined {
+  getStatus(): number {
     return this.status;
   }
 
-  getEndpoint(): string | undefined {
-    return this.endpoint;
+  getField(): string | undefined {
+    return this.field;
   }
 
-  getDetails(): unknown {
+  getDetails(): ErrorDetails | undefined {
     return this.details;
   }
 
   getMessage(t?: TFunction): string {
     if (t) {
-      return getErrorTranslation(t, this.code, this.status, this.endpoint);
+      return getErrorTranslation(t, this.code);
     }
     return this.message;
   }
 
-  getFieldErrors(fieldMap?: Record<string, string>): Record<string, string> {
-    const errors: Record<string, string> = {};
-    for (const { field, message } of this.fieldErrors) {
-      const mappedField = fieldMap?.[field] ?? field;
-      errors[mappedField] = message;
-    }
-    return errors;
+  hasField(): boolean {
+    return this.field !== undefined;
   }
 
   hasFieldErrors(): boolean {
-    return this.fieldErrors.length > 0;
+    return this.fieldErrors.length > 0 || this.field !== undefined;
   }
 
   isCode(code: string): boolean {
@@ -201,33 +158,32 @@ export class ApiError extends Error {
     return this.status === status;
   }
 
+  isDuplicateError(): boolean {
+    return this.code.startsWith('DUPLICATE_') || this.code === 'CONFLICT';
+  }
+
   isValidationError(): boolean {
-    return this.code === 'VALIDATION_ERROR' || this.hasFieldErrors();
+    return this.code === 'VALIDATION_ERROR' || this.code === 'BAD_REQUEST';
   }
 
   isAuthError(): boolean {
-    return this.status === 401 || this.code === 'UNAUTHORIZED';
+    return this.code === 'UNAUTHORIZED' || this.code === 'SESSION_EXPIRED';
   }
 
   isForbiddenError(): boolean {
-    return this.status === 403 || this.code === 'FORBIDDEN';
+    return this.code === 'FORBIDDEN' || this.code === 'INSUFFICIENT_PERMISSIONS';
   }
 
   isNotFoundError(): boolean {
-    return this.status === 404 || this.code === 'NOT_FOUND';
-  }
-
-  isConflictError(): boolean {
-    return this.status === 409 || this.code === 'CONFLICT';
+    return this.code === 'NOT_FOUND' || this.code.endsWith('_NOT_FOUND');
   }
 
   isRateLimitError(): boolean {
-    return this.status === 429 || this.code === 'TOO_MANY_REQUESTS';
+    return this.code === 'TOO_MANY_REQUESTS' || this.code === 'TOO_MANY_ATTEMPTS';
   }
 
   isServerError(): boolean {
-    return (this.status !== undefined && this.status >= 500) || 
-           this.code === 'INTERNAL_SERVER_ERROR';
+    return this.code === 'INTERNAL_SERVER_ERROR' || this.code === 'SERVICE_UNAVAILABLE';
   }
 }
 

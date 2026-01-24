@@ -1,23 +1,18 @@
 import { CardContent } from '@/components/ui/card';
 
-interface KpiCardContentData {
+interface KpiCardContentProps {
   value: string;
   description: string;
 }
 
-interface KpiCardContentProps {
-  props: KpiCardContentData;
-}
-
 export function KpiCardContent(props: KpiCardContentProps) {
-  const contentProps = props.props;
   return (
-    <CardContent className="flex flex-col md:flex-row justify-between items-start md:items-end gap-1 md:gap-2">
-      <p className="text-text-primary text-2xl md:text-3xl font-bold">
-        {contentProps.value}
+    <CardContent className="flex flex-col justify-between items-start gap-0 md:gap-1 p-0">
+      <p className="text-text-primary text-2xl md:text-2xl font-bold">
+        {props.value}
       </p>
-      <p className="text-text-tertiary text-xs md:text-[13px] font-medium">
-        {contentProps.description}
+      <p className="text-text-tertiary text-xs hidden md:block font-medium leading-tight line-clamp-1">
+        {props.description}
       </p>
     </CardContent>
   );

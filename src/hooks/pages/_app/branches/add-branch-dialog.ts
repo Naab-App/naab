@@ -6,7 +6,7 @@ import {
   type AddBranchDialogFormSchema,
   createAddBranchFormSchema
 } from '@/schemas/pages/_app/branches/add-branch-dialog';
-import { handleApiError } from '@/utils/common/handle-api-error';
+import { handleFormApiError } from '@/utils/common/handle-api-error';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -113,7 +113,7 @@ export function useAddBranchDialog() {
         });
       }
     } catch (error) {
-      handleApiError(error);
+      handleFormApiError(error, form);
     }
   });
 

@@ -7,31 +7,19 @@ interface DentistsTableProps {
   dentists: DentistsHook;
 }
 
-interface DentistsTableComponentProps {
-  props: DentistsTableProps;
-}
-
-export function DentistsTable(props: DentistsTableComponentProps) {
-  const tableProps = props.props;
-
-  const dataTableProps = {
-    columns: tableProps.dentists.columns,
-    data: tableProps.dentists.data,
-    action: tableProps.dentists.action,
-    labels: tableProps.dentists.labels,
-    pageSize: 8,
-    onRowClick: tableProps.dentists.handleRowClick
-  };
-
+export function DentistsTable(props: DentistsTableProps) {
   return (
     <>
-      <DataTablePage props={dataTableProps} />
-      <AddDentistDialog
-        addDentistDialog={tableProps.dentists.addDentistDialog}
+      <DataTablePage
+        columns={props.dentists.columns}
+        data={props.dentists.data}
+        action={props.dentists.action}
+        labels={props.dentists.labels}
+        filtersConfig={props.dentists.filtersConfig}
+        onRowClick={props.dentists.handleRowClick}
       />
-      <EditDentistDialog
-        editDentistDialog={tableProps.dentists.editDentistDialog}
-      />
+      <AddDentistDialog addDentistDialog={props.dentists.addDentistDialog} />
+      <EditDentistDialog editDentistDialog={props.dentists.editDentistDialog} />
     </>
   );
 }

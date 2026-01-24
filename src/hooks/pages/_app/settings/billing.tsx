@@ -57,7 +57,7 @@ export function useBilling() {
     // Check URL params for billing portal return
     const urlParams = new URLSearchParams(window.location.search);
     const billingParam = urlParams.get('billing');
-    
+
     if (billingParam !== 'portal') {
       return;
     }
@@ -104,7 +104,7 @@ export function useBilling() {
           referenceId: organizationId,
           successUrl: `${window.location.origin}/dashboard?subscription=success`,
           cancelUrl: `${window.location.origin}/dashboard?subscription=cancelled`,
-          disableRedirect: 'false',
+          disableRedirect: false,
           ...(hasExistingSubscription && stripeSubscriptionId
             ? { subscriptionId: stripeSubscriptionId }
             : {})
@@ -179,7 +179,7 @@ export function useBilling() {
   const normalizedPlanId: BillingPlanId = subscriptionData.plan ?? 'starter';
   const normalizedStatusKey =
     subscriptionData.status &&
-    subscriptionData.status in
+      subscriptionData.status in
       { active: true, trialing: true, past_due: true, canceled: true }
       ? subscriptionData.status
       : 'inactive';
@@ -187,11 +187,11 @@ export function useBilling() {
   const subscriptionInfo: SubscriptionInfo | null =
     subscriptionData.subscription
       ? {
-          id: subscriptionData.subscription.id ?? '',
-          plan: normalizedPlanId,
-          periodEnd: subscriptionData.subscription.periodEnd ?? '',
-          status: normalizedStatusKey
-        }
+        id: subscriptionData.subscription.id ?? '',
+        plan: normalizedPlanId,
+        periodEnd: subscriptionData.subscription.periodEnd ?? '',
+        status: normalizedStatusKey
+      }
       : null;
 
   const data: SubscriptionInfo[] = subscriptionInfo ? [subscriptionInfo] : [];

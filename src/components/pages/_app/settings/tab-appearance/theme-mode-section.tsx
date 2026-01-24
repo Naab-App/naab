@@ -11,41 +11,32 @@ interface ThemeModeSectionProps {
   onChange: (theme: ThemeMode) => void;
 }
 
-interface ThemeModeSectionComponentProps {
-  props: ThemeModeSectionProps;
-}
-
 const THEME_ICONS = {
   light: SunIcon,
   dark: MoonIcon,
   system: MonitorIcon
 };
 
-export function ThemeModeSection(props: ThemeModeSectionComponentProps) {
-  const sectionProps = props.props;
+export function ThemeModeSection(props: ThemeModeSectionProps) {
   const { t } = useTranslation();
-
-  const appearanceSectionProps = {
-    title: t('settings.appearance.themeMode.title'),
-    description: t('settings.appearance.themeMode.description')
-  };
-
   const handleValueChange = (value: string | number | null) => {
     if (value) {
-      sectionProps.onChange(value as ThemeMode);
+      props.onChange(value as ThemeMode);
     }
   };
-
   return (
-    <AppearanceSection props={appearanceSectionProps}>
-      <Tabs value={sectionProps.value} onValueChange={handleValueChange}>
+    <AppearanceSection
+      title={t('settings.appearance.themeMode.title')}
+      description={t('settings.appearance.themeMode.description')}
+    >
+      <Tabs value={props.value} onValueChange={handleValueChange}>
         <TabsList>
           {THEME_MODE_OPTIONS.map((option) => {
             const IconComponent = THEME_ICONS[option.value];
             return (
               <TabsTab key={option.value} value={option.value}>
                 <IconComponent className="size-4" weight="duotone" />
-                <span>{t(option.labelKey as any)}</span>
+                <span>{t(option.labelKey as never)}</span>
               </TabsTab>
             );
           })}

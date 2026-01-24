@@ -1,6 +1,37 @@
+import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
+
 import type { ERROR_CODES } from './constants';
 
 export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];
+
+export interface FieldErrorInfo {
+  field: string;
+  message?: string;
+  value?: unknown;
+}
+
+export interface ErrorDetails {
+  field?: string;
+  fields?: FieldErrorInfo[];
+  issues?: Array<{
+    field: string;
+    message?: string;
+  }>;
+  [key: string]: unknown;
+}
+
+export interface ApiErrorResponse {
+  success: false;
+  error: {
+    message: string;
+    code: string;
+    status: number;
+    details?: ErrorDetails;
+    stack?: string;
+  };
+  timestamp: string;
+  path: string;
+}
 
 export interface ApiErrorDetails {
   success: false;
@@ -8,7 +39,7 @@ export interface ApiErrorDetails {
     message: string;
     code: string;
     status: number;
-    details?: ValidationErrorDetails | unknown;
+    details?: ErrorDetails;
     stack?: string;
   };
   timestamp: string;
@@ -38,13 +69,13 @@ export interface ZodErrorDetails {
   issues: ZodValidationIssue[];
 }
 
-export type ErrorDisplayMode = 'toast' | 'inline' | 'form' | 'silent';
+export type ErrorDisplayMode = 'toast' | 'form' | 'silent';
 
-export interface HandleErrorOptions {
+export interface HandleErrorOptions<TFieldValues extends FieldValues = FieldValues> {
   mode?: ErrorDisplayMode;
-  fallbackMessage?: string;
-  fieldMap?: Record<string, string>;
-  endpoint?: string;
+  form?: UseFormReturn<TFieldValues>;
+  fieldMap?: Record<string, Path<TFieldValues>>;
+  showToastOnFormError?: boolean;
 }
 
 export interface FieldError {
@@ -68,6 +99,15 @@ export interface ExtractedErrorInfo {
   message: string | undefined;
   status: number | undefined;
   endpoint: string | undefined;
-  details: unknown;
+  details: ErrorDetails | undefined;
   fieldErrors: FieldError[];
+}
+
+export interface ParsedApiError {
+  code: string;
+  message: string;
+  status: number;
+  field?: string;
+  fieldErrors: FieldError[];
+  translatedMessage: string;
 }

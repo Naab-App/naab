@@ -10,28 +10,19 @@ interface LanguageSectionProps {
   onChange: (language: Locale) => void;
 }
 
-interface LanguageSectionComponentProps {
-  props: LanguageSectionProps;
-}
-
-export function LanguageSection(props: LanguageSectionComponentProps) {
-  const sectionProps = props.props;
+export function LanguageSection(props: LanguageSectionProps) {
   const { t } = useTranslation();
-
-  const appearanceSectionProps = {
-    title: t('settings.appearance.language.title'),
-    description: t('settings.appearance.language.description')
-  };
-
   const handleValueChange = (value: string | number | null) => {
     if (value) {
-      sectionProps.onChange(value as Locale);
+      props.onChange(value as Locale);
     }
   };
-
   return (
-    <AppearanceSection props={appearanceSectionProps}>
-      <Tabs value={sectionProps.value} onValueChange={handleValueChange}>
+    <AppearanceSection
+      title={t('settings.appearance.language.title')}
+      description={t('settings.appearance.language.description')}
+    >
+      <Tabs value={props.value} onValueChange={handleValueChange}>
         <TabsList>
           {LANGUAGE_OPTIONS.map((option) => (
             <TabsTab key={option.value} value={option.value}>

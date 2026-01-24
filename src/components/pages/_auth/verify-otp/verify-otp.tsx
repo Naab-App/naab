@@ -19,6 +19,7 @@ export function VerifyOtp(props: VerifyOtpProps) {
       <PageHeader
         email={verifyOtp.email}
         isResetPasswordFlow={verifyOtp.isResetPasswordFlow}
+        isTwoFactorFlow={verifyOtp.isTwoFactorFlow}
       />
       <Form<VerifyOtpFormSchema>
         form={verifyOtp.form}

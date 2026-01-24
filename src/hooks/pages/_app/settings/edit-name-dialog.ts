@@ -9,7 +9,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import { handleApiError } from '@/utils/common/handle-api-error';
+import { handleFormApiError } from '@/utils/common/handle-api-error';
 
 export type EditNameDialogHook = ReturnType<typeof useEditNameDialog>;
 
@@ -56,7 +56,7 @@ export function useEditNameDialog(options: EditNameDialogOptions) {
         name: values.name
       });
     } catch (error) {
-      handleApiError(error);
+      handleFormApiError(error, form);
     }
   });
 

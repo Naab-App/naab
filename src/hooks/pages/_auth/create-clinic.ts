@@ -14,7 +14,7 @@ import { useTranslation } from 'react-i18next';
 
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/create-clinic';
 import { clearQueryCacheExceptAuth } from '@/utils/common';
-import { handleApiError } from '@/utils/common/handle-api-error';
+import { handleFormApiError } from '@/utils/common/handle-api-error';
 
 export type CreateClinicHook = ReturnType<typeof useCreateClinic>;
 
@@ -86,7 +86,7 @@ export function useCreateClinic() {
           router.navigate({ to: '/dashboard', replace: true });
         },
         onError: (error) => {
-          handleApiError(error, { endpoint: '/api/auth/organization/create' });
+          handleFormApiError(error, form);
         }
       }
     );

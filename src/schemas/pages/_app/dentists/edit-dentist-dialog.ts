@@ -9,7 +9,16 @@ export function createEditDentistFormSchema(t: TFunction) {
       .max(255, {
         message: t('dentists.editDentistDialog.validation.specializationMax')
       })
-      .optional()
+      .optional(),
+    commissionRate: z
+      .number()
+      .int()
+      .min(0, {
+        message: t('dentists.editDentistDialog.validation.commissionRateMin')
+      })
+      .max(100, {
+        message: t('dentists.editDentistDialog.validation.commissionRateMax')
+      })
   });
 }
 

@@ -10,6 +10,12 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger
+} from '@/components/ui/tooltip';
 import { useDatePicker } from '@/hooks/common/date-picker';
 import { useDialogSubmit } from '@/hooks/common/use-dialog-submit';
 import { cn } from '@/utils/common';
@@ -219,24 +225,48 @@ export function DatePicker(props: DatePickerProps) {
                       {datePicker.monthName}
                     </span>
                     <div className="flex items-center gap-x-1">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="equal"
-                        className="h-7 w-7 p-0"
-                        onClick={datePicker.prevMonth}
-                      >
-                        <CaretLeftIcon className="w-4 h-4 rtl:rotate-180" />
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="equal"
-                        className="h-7 w-7 p-0"
-                        onClick={datePicker.nextMonth}
-                      >
-                        <CaretRightIcon className="w-4 h-4 rtl:rotate-180" />
-                      </Button>
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger
+                            render={
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="equal"
+                                className="h-7 w-7 p-0"
+                                onClick={datePicker.prevMonth}
+                                aria-label={t('common.tooltips.previousMonth')}
+                              />
+                            }
+                          >
+                            <CaretLeftIcon className="w-4 h-4 rtl:rotate-180" />
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            {t('common.tooltips.previousMonth')}
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger
+                            render={
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="equal"
+                                className="h-7 w-7 p-0"
+                                onClick={datePicker.nextMonth}
+                                aria-label={t('common.tooltips.nextMonth')}
+                              />
+                            }
+                          >
+                            <CaretRightIcon className="w-4 h-4 rtl:rotate-180" />
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            {t('common.tooltips.nextMonth')}
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
                     </div>
                   </div>
                   <div className="grid grid-cols-7 gap-1 mb-2">

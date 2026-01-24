@@ -11,39 +11,30 @@ interface FontSizeSectionProps {
   onChange: (size: FontSize) => void;
 }
 
-interface FontSizeSectionComponentProps {
-  props: FontSizeSectionProps;
-}
-
 const FONT_SIZE_ICON_SIZES: Record<FontSize, string> = {
   small: 'size-3.5',
   medium: 'size-4',
   large: 'size-5'
 };
 
-export function FontSizeSection(props: FontSizeSectionComponentProps) {
-  const sectionProps = props.props;
+export function FontSizeSection(props: FontSizeSectionProps) {
   const { t } = useTranslation();
-
-  const appearanceSectionProps = {
-    title: t('settings.appearance.fontSize.title'),
-    description: t('settings.appearance.fontSize.description')
-  };
-
   const handleValueChange = (value: string | number | null) => {
     if (value) {
-      sectionProps.onChange(value as FontSize);
+      props.onChange(value as FontSize);
     }
   };
-
   return (
-    <AppearanceSection props={appearanceSectionProps}>
-      <Tabs value={sectionProps.value} onValueChange={handleValueChange}>
+    <AppearanceSection
+      title={t('settings.appearance.fontSize.title')}
+      description={t('settings.appearance.fontSize.description')}
+    >
+      <Tabs value={props.value} onValueChange={handleValueChange}>
         <TabsList>
           {FONT_SIZE_OPTIONS.map((option) => (
             <TabsTab key={option.value} value={option.value}>
               <TextAaIcon className={FONT_SIZE_ICON_SIZES[option.value]} />
-              <span>{t(option.labelKey as any)}</span>
+              <span>{t(option.labelKey as never)}</span>
             </TabsTab>
           ))}
         </TabsList>

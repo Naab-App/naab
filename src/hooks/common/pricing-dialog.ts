@@ -150,7 +150,7 @@ export function usePricingDialog(initialOpen = false): PricingDialogHook {
           referenceId: organizationId,
           successUrl: `${window.location.origin}/dashboard?subscription=success`,
           cancelUrl: `${window.location.origin}/dashboard?subscription=cancelled`,
-          disableRedirect: 'false',
+          disableRedirect: false,
           ...(hasExistingSubscription && stripeSubscriptionId
             ? { subscriptionId: stripeSubscriptionId }
             : {})

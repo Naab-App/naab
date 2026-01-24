@@ -16454,7 +16454,7 @@ export interface operations {
                     cancelUrl: string;
                     /** @description URL to take customers to when they click on the billing portal’s link to return to your website. Eg: "https://example.com/dashboard" */
                     returnUrl?: string | null;
-                    disableRedirect: string;
+                    disableRedirect: boolean;
                 };
             };
         };

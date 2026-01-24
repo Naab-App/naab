@@ -6,29 +6,21 @@ interface BranchesTableProps {
   branches: BranchesHook;
 }
 
-interface BranchesTableComponentProps {
-  props: BranchesTableProps;
-}
-
-export function BranchesTable(props: BranchesTableComponentProps) {
-  const tableProps = props.props;
-
-  const dataTableProps = {
-    columns: tableProps.branches.columns,
-    data: tableProps.branches.data,
-    tabs: tableProps.branches.tabs,
-    action: tableProps.branches.action,
-    labels: tableProps.branches.labels,
-    pageSize: 8,
-    tabFilter: tableProps.branches.tabFilter,
-    onTabFilterChange: tableProps.branches.handleTabFilterChange,
-    onRowClick: tableProps.branches.handleRowClick
-  };
-
+export function BranchesTable(props: BranchesTableProps) {
   return (
     <>
-      <DataTablePage props={dataTableProps} />
-      <AddBranchDialog addBranchDialog={tableProps.branches.addBranchDialog} />
+      <DataTablePage
+        columns={props.branches.columns}
+        data={props.branches.data}
+        tabs={props.branches.tabs}
+        action={props.branches.action}
+        labels={props.branches.labels}
+        filtersConfig={props.branches.filtersConfig}
+        tabFilter={props.branches.tabFilter}
+        onTabFilterChange={props.branches.handleTabFilterChange}
+        onRowClick={props.branches.handleRowClick}
+      />
+      <AddBranchDialog addBranchDialog={props.branches.addBranchDialog} />
     </>
   );
 }

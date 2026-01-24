@@ -1,10 +1,9 @@
 import { useState } from 'react';
-
-import { clinics } from '@/api/clinics';
-import type { StaffRole } from '@/schemas/pages/_app/staff/edit-staff-dialog';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
+import { clinics } from '@/api/clinics';
+import type { StaffRole } from '@/schemas/pages/_app/staff/edit-staff-dialog';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 export type UseDeleteStaffDialogHook = ReturnType<typeof useDeleteStaffDialog>;
@@ -28,7 +27,7 @@ export function useDeleteStaffDialog() {
   const currentUserRole = memberRoleQuery.data?.role;
   const currentUserId = memberRoleQuery.data?.userId;
   const canManageStaff = ['owner', 'admin'].includes(currentUserRole ?? '');
-  const removeClinicMemberMutation = clinics.useRemoveClinicMember({
+  const deleteStaffMemberMutation = clinics.useDeleteStaffMember({
     onSuccess: () => {
       toast.success(t('staff.editStaffDialog.removeSuccess'));
       closeDialog();
@@ -53,7 +52,7 @@ export function useDeleteStaffDialog() {
     setIsOpen(true);
   };
   const closeDialog = () => {
-    if (removeClinicMemberMutation.isPending) {
+    if (deleteStaffMemberMutation.isPending) {
       return;
     }
     setIsOpen(false);
@@ -62,13 +61,13 @@ export function useDeleteStaffDialog() {
     }, 300);
   };
   const confirmDelete = async () => {
-    if (!selectedStaff) {
+    if (!selectedStaff || !activeClinicQuery.data?.id) {
       return;
     }
     try {
-      await removeClinicMemberMutation.mutateAsync({
-        memberIdOrEmail: selectedStaff.email,
-        organizationId: activeClinicQuery.data?.id ?? null
+      await deleteStaffMemberMutation.mutateAsync({
+        organizationId: activeClinicQuery.data.id,
+        memberId: selectedStaff.memberId
       });
     } catch (error) {
       handleApiError(error);
@@ -84,7 +83,7 @@ export function useDeleteStaffDialog() {
   return {
     isOpen,
     selectedStaff,
-    isDeleting: removeClinicMemberMutation.isPending,
+    isDeleting: deleteStaffMemberMutation.isPending,
     canManageStaff,
     currentUserId,
     openDialog,

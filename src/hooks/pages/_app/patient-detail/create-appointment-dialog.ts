@@ -26,7 +26,7 @@ import {
   type CreateAppointmentDialogPatient,
   useCreateAppointmentDialogStore
 } from '@/stores/create-appointment-dialog';
-import { handleApiError } from '@/utils/common/handle-api-error';
+import { handleFormApiError } from '@/utils/common/handle-api-error';
 
 const DEFAULT_DURATION_MINUTES = 30;
 
@@ -504,7 +504,7 @@ export function useCreateAppointmentDialog(
         });
       }
     } catch (error) {
-      handleApiError(error);
+      handleFormApiError(error, form);
     }
   });
 

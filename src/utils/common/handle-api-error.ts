@@ -1,6 +1,10 @@
+import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
+import { toast } from 'sonner';
+
 import { i18n } from '@/integrations/i18n';
 import { ApiError, getErrorTranslation } from '@/lib/errors';
-import { toast } from 'sonner';
+import { ERROR_CODE_TO_DEFAULT_FIELD } from '@/lib/errors/constants';
+import type { ErrorDisplayMode, HandleErrorOptions } from '@/lib/errors/types';
 
 const OAUTH_ERROR_CODE_TO_TRANSLATION_KEY: Record<string, string> = {
   access_denied: 'errors.oauth.access_denied',
@@ -20,53 +24,88 @@ export function getOAuthErrorMessage(
   return description || i18n.t('errors.oauth.default');
 }
 
-export interface HandleApiErrorOptions {
-  endpoint?: string;
-  fallbackMessage?: string;
-  silent?: boolean;
-}
-
-function getTranslatedMessage(
-  apiError: ApiError,
-  options?: HandleApiErrorOptions
-): string {
-  const endpoint = options?.endpoint ?? apiError.getEndpoint();
-  const code = apiError.getCode();
-  const status = apiError.getStatus();
-  const translated = getErrorTranslation(
-    i18n.t.bind(i18n),
-    code,
-    status,
-    endpoint
-  );
+function getTranslatedMessage(apiError: ApiError): string {
+  const translated = getErrorTranslation(i18n.t.bind(i18n), apiError.getCode());
   if (translated && translated !== 'errors.default') {
     return translated;
   }
   if (apiError.message && apiError.message !== 'An error occurred') {
     return apiError.message;
   }
-  return options?.fallbackMessage ?? i18n.t('errors.default');
+  return i18n.t('errors.default');
 }
 
-export function handleApiError(
-  error: unknown,
-  optionsOrFallback?: HandleApiErrorOptions | string
+function getFieldForErrorCode(code: string): string | undefined {
+  return ERROR_CODE_TO_DEFAULT_FIELD[code];
+}
+
+function setFormFieldError<TFieldValues extends FieldValues>(
+  form: UseFormReturn<TFieldValues>,
+  field: Path<TFieldValues>,
+  message: string
 ): void {
-  const options: HandleApiErrorOptions | undefined =
-    typeof optionsOrFallback === 'string'
-      ? { fallbackMessage: optionsOrFallback }
-      : optionsOrFallback;
-  const apiError = ApiError.from(error);
-  const translatedMessage = getTranslatedMessage(apiError, options);
-  if (!options?.silent) {
-    toast.error(translatedMessage);
+  form.setError(field, { type: 'server', message });
+}
+
+function handleFormError<TFieldValues extends FieldValues>(
+  apiError: ApiError,
+  options: HandleErrorOptions<TFieldValues>
+): boolean {
+  if (!options.form) return false;
+  const form = options.form;
+  const fieldMap = options.fieldMap;
+  let errorField = apiError.getField();
+  if (!errorField) {
+    errorField = getFieldForErrorCode(apiError.getCode());
+  }
+  if (!errorField) return false;
+  const mappedField = fieldMap?.[errorField] ?? (errorField as Path<TFieldValues>);
+  const translatedMessage = getTranslatedMessage(apiError);
+  try {
+    setFormFieldError(form, mappedField, translatedMessage);
+    return true;
+  } catch {
+    return false;
   }
 }
 
-export function getApiErrorMessage(
+export function handleApiError<TFieldValues extends FieldValues = FieldValues>(
   error: unknown,
-  options?: HandleApiErrorOptions
-): string {
+  options?: HandleErrorOptions<TFieldValues>
+): void {
   const apiError = ApiError.from(error);
-  return getTranslatedMessage(apiError, options);
+  const mode: ErrorDisplayMode = options?.mode ?? 'toast';
+  if (mode === 'silent') {
+    return;
+  }
+  if (mode === 'form' && options?.form) {
+    const handled = handleFormError(apiError, options);
+    if (handled && !options.showToastOnFormError) {
+      return;
+    }
+  }
+  const translatedMessage = getTranslatedMessage(apiError);
+  toast.error(translatedMessage);
+}
+
+export function handleFormApiError<TFieldValues extends FieldValues>(
+  error: unknown,
+  form: UseFormReturn<TFieldValues>,
+  fieldMap?: Record<string, Path<TFieldValues>>
+): void {
+  handleApiError(error, {
+    mode: 'form',
+    form,
+    fieldMap,
+    showToastOnFormError: true
+  });
+}
+
+export function getApiErrorMessage(error: unknown): string {
+  const apiError = ApiError.from(error);
+  return getTranslatedMessage(apiError);
+}
+
+export function getApiError(error: unknown): ApiError {
+  return ApiError.from(error);
 }

@@ -13,6 +13,7 @@ import { patients } from './patients';
 import { permissions } from './permissions';
 import { subscriptions } from './subscriptions';
 import { treatmentPlans } from './treatment-plans';
+import { treasury } from './treasury';
 import { uploads } from './uploads';
 import { users } from './users';
 
@@ -32,6 +33,7 @@ export const api = {
   permissions,
   subscriptions,
   treatmentPlans,
+  treasury,
   uploads,
   users
 };
@@ -51,6 +53,7 @@ export * from './patients';
 export * from './permissions';
 export * from './subscriptions';
 export * from './treatment-plans';
+export * from './treasury';
 export * from './uploads';
 export * from './users';
 export { apiClient } from './openapi-instance';

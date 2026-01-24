@@ -9,6 +9,12 @@ import { GlobalSearch } from './global-search';
 import { NavigationLinks } from './navigation-links/navigation-links';
 import { SideBarHeader } from './sidebar-header';
 import { Button } from '@/components/ui/button';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger
+} from '@/components/ui/tooltip';
 import { useDirection } from '@/hooks/common';
 import { useMobileSidebarStore } from '@/stores/mobile-sidebar';
 import { cn } from '@/utils/common';
@@ -77,14 +83,25 @@ export function MobileSidebarDrawer(props: MobileSidebarDrawerProps) {
                 <div className="flex items-center gap-2">
                   <SideBarHeader sidebar={SIDEBAR_HOOK_MOBILE} />
                 </div>
-                <Button
-                  variant="ghost"
-                  size="equal"
-                  onClick={close}
-                  prefixIcon={XIcon}
-                  prefixIconProps={{ className: 'size-5' }}
-                  aria-label={t('common.close')}
-                />
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <Button
+                          variant="ghost"
+                          size="equal"
+                          onClick={close}
+                          prefixIcon={XIcon}
+                          prefixIconProps={{ className: 'size-5' }}
+                          aria-label={t('common.tooltips.closeMenu')}
+                        />
+                      }
+                    />
+                    <TooltipContent>
+                      {t('common.tooltips.closeMenu')}
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
               </div>
               <div className="flex flex-1 flex-col p-3 gap-y-3 overflow-y-auto">
                 <GlobalSearch sidebar={SIDEBAR_HOOK_MOBILE} />

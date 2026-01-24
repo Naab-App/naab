@@ -4,6 +4,10 @@ import type {
   DataTableAction,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
+import type {
+  ActiveFilters,
+  DataTableFiltersConfig
+} from '@/@types/common/data-table-filters';
 import type { Icon } from '@phosphor-icons/react';
 import type { ColumnDef } from '@tanstack/react-table';
 
@@ -43,106 +47,87 @@ interface DataTablePageProps<TData, TValue, TTab extends string = string> {
   tabFilter?: TTab;
   onTabFilterChange?: (value: TTab) => void;
   customFilterFn?: (item: TData, filterValue: string) => boolean;
-}
-
-interface DataTablePageComponentProps<
-  TData,
-  TValue,
-  TTab extends string = string
-> {
-  props: DataTablePageProps<TData, TValue, TTab>;
+  filtersConfig?: DataTableFiltersConfig;
+  onFiltersChange?: (filters: ActiveFilters) => void;
 }
 
 export function DataTablePage<
   TData,
   TValue = unknown,
   TTab extends string = string
->(props: DataTablePageComponentProps<TData, TValue, TTab>) {
-  const pageProps = props.props;
-
+>(props: DataTablePageProps<TData, TValue, TTab>) {
   const dataTable = useDataTable({
-    columns: pageProps.columns,
-    data: pageProps.data,
-    tabs: pageProps.tabs,
-    pageSize: pageProps.pageSize,
-    initialTabFilter: pageProps.tabFilter,
-    onVisibleRowsChange: pageProps.onVisibleRowsChange,
-    customFilterFn: pageProps.customFilterFn
+    columns: props.columns,
+    data: props.data,
+    tabs: props.tabs,
+    pageSize: props.pageSize,
+    initialTabFilter: props.tabFilter,
+    onVisibleRowsChange: props.onVisibleRowsChange,
+    customFilterFn: props.customFilterFn
   });
-
-  const hasTabs = Boolean(pageProps.tabs);
-
+  const hasTabs = Boolean(props.tabs);
   const handleTabChange = (value: string) => {
     if (value === dataTable.tabFilter) {
       return;
     }
     dataTable.handleTabChange(value);
-    pageProps.onTabFilterChange?.(value as TTab);
+    props.onTabFilterChange?.(value as TTab);
   };
-
   useEffect(() => {
     if (!hasTabs) {
       return;
     }
-    const nextTab = pageProps.tabFilter ?? 'all';
+    const nextTab = props.tabFilter ?? 'all';
     if (nextTab === dataTable.tabFilter) {
       return;
     }
     dataTable.handleTabChange(nextTab);
-  }, [
-    dataTable.handleTabChange,
-    dataTable.tabFilter,
-    hasTabs,
-    pageProps.tabFilter
-  ]);
-
-  const tabsProps = {
-    dataTable: { ...dataTable, handleTabChange },
-    tabs: pageProps.tabs?.tabs || [],
-    allLabel: pageProps.labels?.allTabLabel
-  };
-
-  const actionBarProps = {
-    dataTable,
-    action: pageProps.action,
-    entriesLabel: pageProps.labels?.entriesLabel,
-    entriesIcon: pageProps.labels?.entriesIcon,
-    searchPlaceholder: pageProps.labels?.searchPlaceholder,
-    onSearchChange: pageProps.onSearchChange
-  };
-
-  const coreProps = {
-    dataTable,
-    emptyTitle: pageProps.labels?.emptyTitle,
-    emptyDescription: pageProps.labels?.emptyDescription,
-    emptyIcon: pageProps.labels?.emptyIcon,
-    onRowClick: pageProps.onRowClick,
-    onRowHover: pageProps.onRowHover
-  };
-
-  const paginationProps = {
-    dataTable,
-    previousLabel: pageProps.labels?.previousLabel,
-    nextLabel: pageProps.labels?.nextLabel,
-    documentsLabel: pageProps.labels?.documentsLabel,
-    documentsSingularLabel: pageProps.labels?.documentsSingularLabel
-  };
-
+  }, [dataTable.handleTabChange, dataTable.tabFilter, hasTabs, props.tabFilter]);
   return (
     <div
       className={cn(
-        'flex flex-col h-full w-full p-4 md:p-6 !pt-0',
-        pageProps.containerClassName
+        'flex flex-col h-full w-full p-2.5 md:p-6 pt-0! overflow-hidden',
+        props.containerClassName
       )}
     >
-      {pageProps.tabs && <DataTableTabs props={tabsProps} />}
-      <div className="mt-4">
-        <DataTableActionBar props={actionBarProps} />
+      {props.tabs && (
+        <DataTableTabs
+          dataTable={{ ...dataTable, handleTabChange }}
+          tabs={props.tabs.tabs}
+          allLabel={props.labels?.allTabLabel}
+        />
+      )}
+      <div className="mt-2 md:mt-4 shrink-0">
+        <DataTableActionBar
+          dataTable={dataTable}
+          action={props.action}
+          entriesLabel={props.labels?.entriesLabel}
+          entriesIcon={props.labels?.entriesIcon}
+          searchPlaceholder={props.labels?.searchPlaceholder}
+          onSearchChange={props.onSearchChange}
+          filtersConfig={props.filtersConfig}
+          onFiltersChange={props.onFiltersChange}
+        />
       </div>
-      <div className="mt-6">
-        <DataTableCore props={coreProps} />
+      <div className="mt-3 md:mt-6 flex-1 min-h-0">
+        <DataTableCore
+          dataTable={dataTable}
+          emptyTitle={props.labels?.emptyTitle}
+          emptyDescription={props.labels?.emptyDescription}
+          emptyIcon={props.labels?.emptyIcon}
+          onRowClick={props.onRowClick}
+          onRowHover={props.onRowHover}
+        />
       </div>
-      <DataTablePagination props={paginationProps} />
+      <div className="shrink-0 mt-auto">
+        <DataTablePagination
+          dataTable={dataTable}
+          previousLabel={props.labels?.previousLabel}
+          nextLabel={props.labels?.nextLabel}
+          documentsLabel={props.labels?.documentsLabel}
+          documentsSingularLabel={props.labels?.documentsSingularLabel}
+        />
+      </div>
     </div>
   );
 }

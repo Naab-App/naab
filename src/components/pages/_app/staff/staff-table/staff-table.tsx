@@ -8,36 +8,24 @@ interface StaffTableProps {
   staff: StaffHook;
 }
 
-interface StaffTableComponentProps {
-  props: StaffTableProps;
-}
-
-export function StaffTable(props: StaffTableComponentProps) {
-  const tableProps = props.props;
-
-  const dataTableProps = {
-    columns: tableProps.staff.columns,
-    data: tableProps.staff.data,
-    tabs: tableProps.staff.tabs,
-    action: tableProps.staff.action,
-    labels: tableProps.staff.labels,
-    pageSize: 8,
-    tabFilter: tableProps.staff.tabFilter,
-    onTabFilterChange: tableProps.staff.handleTabFilterChange,
-    onRowClick: tableProps.staff.handleRowClick,
-    customFilterFn: tableProps.staff.customFilterFn
-  };
-
+export function StaffTable(props: StaffTableProps) {
   return (
     <>
-      <DataTablePage props={dataTableProps} />
-      <EditStaffDialog editStaffDialog={tableProps.staff.editStaffDialog} />
-      <DeleteStaffDialog
-        deleteStaffDialog={tableProps.staff.deleteStaffDialog}
+      <DataTablePage
+        columns={props.staff.columns}
+        data={props.staff.data}
+        tabs={props.staff.tabs}
+        action={props.staff.action}
+        labels={props.staff.labels}
+        pageSize={8}
+        tabFilter={props.staff.tabFilter}
+        onTabFilterChange={props.staff.handleTabFilterChange}
+        onRowClick={props.staff.handleRowClick}
+        customFilterFn={props.staff.customFilterFn}
       />
-      <InviteMemberDialog
-        inviteMemberDialog={tableProps.staff.inviteMemberDialog}
-      />
+      <EditStaffDialog editStaffDialog={props.staff.editStaffDialog} />
+      <DeleteStaffDialog deleteStaffDialog={props.staff.deleteStaffDialog} />
+      <InviteMemberDialog inviteMemberDialog={props.staff.inviteMemberDialog} />
     </>
   );
 }

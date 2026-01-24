@@ -7,6 +7,7 @@ import {
   FirstAidKitIcon,
   ImageIcon,
   FileIcon,
+  PlusIcon,
   TrashIcon,
   XIcon
 } from '@phosphor-icons/react';
@@ -37,10 +38,7 @@ import { cn } from '@/utils/common';
 
 interface AttachmentsSectionProps {
   patientAttachments: PatientAttachmentsHook;
-}
-
-interface AttachmentsSectionComponentProps {
-  props: AttachmentsSectionProps;
+  onUploadClick: () => void;
 }
 
 function getFileIcon(type: AttachmentType, extension: string) {
@@ -246,10 +244,7 @@ function AttachmentCard(cardProps: {
   );
 }
 
-export function AttachmentsSection(
-  componentProps: AttachmentsSectionComponentProps
-) {
-  const props = componentProps.props;
+export function AttachmentsSection(props: AttachmentsSectionProps) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language === 'ar' ? ar : enUS;
   const { role } = usePermissions();
@@ -270,6 +265,17 @@ export function AttachmentsSection(
   };
   return (
     <div className="space-y-4">
+      <div className="flex justify-end">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={props.onUploadClick}
+          className="gap-1.5"
+        >
+          <PlusIcon className="size-4" weight="bold" />
+          {t('patientDetail.attachments.uploadButton' as never)}
+        </Button>
+      </div>
       {props.patientAttachments.attachments.length > 0 ? (
         <div className="grid gap-2">
           {props.patientAttachments.attachments.map((attachment) => (

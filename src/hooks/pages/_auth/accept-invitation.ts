@@ -111,7 +111,7 @@ export function useAcceptInvitation() {
     setIsRejecting(true);
     try {
       await rejectMutation.mutateAsync({ invitationId });
-      toast.success(t('toasts.invitationRejected'));
+      toast.success(t('toast.success.invitationRejected'));
       router.navigate({ to: '/select-clinic', replace: true });
     } catch (error) {
       handleApiError(error, {

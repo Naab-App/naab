@@ -12,29 +12,32 @@ export function useDeleteInvoiceDialog() {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [invoice, setInvoice] = useState<InvoiceListItem | null>(null);
-
-  const cancelInvoiceMutation = api.invoices.useCancelInvoice();
-
+  const deleteInvoiceMutation = api.invoices.useDeleteInvoice();
   const openDialog = (invoiceToDelete: InvoiceListItem) => {
     setInvoice(invoiceToDelete);
     setIsOpen(true);
   };
-
   const closeDialog = () => {
-    if (cancelInvoiceMutation.isPending) {
+    if (deleteInvoiceMutation.isPending) {
       return;
     }
     setIsOpen(false);
     setInvoice(null);
   };
-
+  const canDelete = (inv: InvoiceListItem | null): boolean => {
+    if (!inv) return false;
+    return inv.paidAmount === 0;
+  };
   const confirmDelete = async () => {
     if (!invoice) {
       return;
     }
-
+    if (!canDelete(invoice)) {
+      toast.error(t('sales.deleteInvoiceDialog.hasPaymentsError' as never));
+      return;
+    }
     try {
-      await cancelInvoiceMutation.mutateAsync(invoice.id);
+      await deleteInvoiceMutation.mutateAsync(invoice.id);
       toast.success(t('sales.deleteInvoiceDialog.success' as never));
       setIsOpen(false);
       setInvoice(null);
@@ -42,11 +45,11 @@ export function useDeleteInvoiceDialog() {
       handleApiError(error);
     }
   };
-
   return {
     isOpen,
     invoice,
-    isDeleting: cancelInvoiceMutation.isPending,
+    isDeleting: deleteInvoiceMutation.isPending,
+    canDelete: canDelete(invoice),
     openDialog,
     closeDialog,
     confirmDelete

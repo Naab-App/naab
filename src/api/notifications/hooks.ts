@@ -25,8 +25,6 @@ import type {
   NotificationsQueryOptions
 } from './types';
 
-const REFETCH_INTERVAL = 1000 * 15;
-
 export const notifications = {
   useGetNotifications: (
     params?: GetNotificationsQueryParams,
@@ -49,7 +47,6 @@ export const notifications = {
     return useQuery({
       queryKey: notificationsKeys.unreadCount(),
       queryFn: () => getUnreadCountFn(),
-      refetchInterval: REFETCH_INTERVAL,
       ...options
     });
   },

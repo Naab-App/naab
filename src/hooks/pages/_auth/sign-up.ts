@@ -15,7 +15,8 @@ import { useTranslation } from 'react-i18next';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/sign-up';
 import {
   getOAuthErrorMessage,
-  handleApiError
+  handleApiError,
+  handleFormApiError
 } from '@/utils/common/handle-api-error';
 import { toast } from 'sonner';
 import { useInvitationData } from './use-invitation-data';
@@ -85,7 +86,7 @@ export function useSignUp() {
         password: values.password
       });
       if (response.error) {
-        handleApiError(response.error, { endpoint: '/api/auth/sign-up/email' });
+        handleFormApiError(response.error, form);
         setIsEmailLoading(false);
         return;
       }
@@ -109,9 +110,7 @@ export function useSignUp() {
           type: 'email-verification'
         });
         if (otpResponse.error) {
-          handleApiError(otpResponse.error, {
-            endpoint: '/api/auth/email-otp/send-verification-otp'
-          });
+          handleFormApiError(otpResponse.error, form);
           setIsEmailLoading(false);
           return;
         }
@@ -123,7 +122,7 @@ export function useSignUp() {
         });
       }
     } catch (error) {
-      handleApiError(error, { endpoint: '/api/auth/sign-up/email' });
+      handleFormApiError(error, form);
       setIsEmailLoading(false);
     }
   });

@@ -26,35 +26,27 @@ import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { useAddTreatmentPlanDialog } from '@/hooks/pages/_app/patient-detail/add-treatment-plan-dialog';
 import { usePatientAvatarUpload } from '@/hooks/pages/_app/patient-detail/avatar-upload';
 import { useEditPatientDialog } from '@/hooks/pages/_app/patient-detail/edit-patient-dialog';
-import { useCreateAppointmentDialogStore } from '@/stores/create-appointment-dialog';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 interface PatientHeaderProps {
   patientDetail: PatientDetailHook;
 }
 
-interface PatientHeaderComponentProps {
-  props: PatientHeaderProps;
-}
-
-export function PatientHeader(props: PatientHeaderComponentProps) {
-  const headerProps = props.props;
+export function PatientHeader(props: PatientHeaderProps) {
   const { t } = useTranslation();
-  const patient = headerProps.patientDetail.patient;
-  const openCreateAppointmentDialog = useCreateAppointmentDialogStore(
-    (state) => state.open
-  );
+  const patientDetail = props.patientDetail;
+  const patient = patientDetail.patient;
   const [isDeletePatientOpen, setIsDeletePatientOpen] = useState(false);
   const avatarUpload = usePatientAvatarUpload({
-    patientId: headerProps.patientDetail.patientId,
+    patientId: patientDetail.patientId,
     currentPhotoUrl: patient?.avatar ?? null
   });
   const addTreatmentPlanDialog = useAddTreatmentPlanDialog({
-    patientId: headerProps.patientDetail.patientId,
+    patientId: patientDetail.patientId,
     dentistId: patient?.primaryDentistId ?? ''
   });
   const editPatientDialog = useEditPatientDialog({
-    patientId: headerProps.patientDetail.patientId,
+    patientId: patientDetail.patientId,
     patientName: patient?.name ?? '',
     patientPhone: patient?.phone ?? null,
     patientGender: patient?.gender ?? null,
@@ -125,7 +117,7 @@ export function PatientHeader(props: PatientHeaderComponentProps) {
               tap: { scale: 1.01 }
             }}
             transition={{ type: 'spring', stiffness: 400, damping: 10 }}
-            onClick={headerProps.patientDetail.openEditNotesDialog}
+            onClick={patientDetail.openEditNotesDialog}
           >
             <div className="relative size-4 overflow-hidden shrink-0">
               <motion.div
@@ -204,7 +196,7 @@ export function PatientHeader(props: PatientHeaderComponentProps) {
                 <MenuItem
                   className="cursor-pointer text-error"
                   variant="destructive"
-                  disabled={headerProps.patientDetail.isDeletingPatient}
+                  disabled={patientDetail.isDeletingPatient}
                   onClick={openDeletePatientDialog}
                 >
                   <TrashIcon className="size-4" />
@@ -220,24 +212,20 @@ export function PatientHeader(props: PatientHeaderComponentProps) {
           props={{
             isOpen: isDeletePatientOpen,
             onClose: closeDeletePatientDialog,
-            onConfirm: headerProps.patientDetail.deletePatient,
+            onConfirm: patientDetail.deletePatient,
             patientName: patient.name,
-            isDeleting: headerProps.patientDetail.isDeletingPatient
+            isDeleting: patientDetail.isDeletingPatient
           }}
         />
         <EditNotesDialog
           props={{
-            isOpen: headerProps.patientDetail.isEditNotesOpen,
-            onClose: headerProps.patientDetail.closeEditNotesDialog,
-            patientId: headerProps.patientDetail.patientId,
+            isOpen: patientDetail.isEditNotesOpen,
+            onClose: patientDetail.closeEditNotesDialog,
+            patientId: patientDetail.patientId,
             currentNotes: patient.notes ?? ''
           }}
         />
-        <EditPatientDialog
-          props={{
-            editPatientDialog
-          }}
-        />
+        <EditPatientDialog editPatientDialog={editPatientDialog} />
         <AddTreatmentPlanDialog dialog={addTreatmentPlanDialog} />
       </div>
     </div>

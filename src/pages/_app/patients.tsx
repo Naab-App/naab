@@ -6,14 +6,11 @@ import { PatientsTable } from '@/components/pages/_app/patients';
 import { usePatients } from '@/hooks/pages/_app/patients';
 
 export function PatientsPage() {
-  // Data is guaranteed to be in cache from route loader
   const { data: patientsData } = useQuery(patientsListQueryOptions());
   const patients = usePatients({ patientsData: patientsData ?? [] });
-  const patientsTableProps = { patients };
-
   return (
     <PageLayout>
-      <PatientsTable props={patientsTableProps} />
+      <PatientsTable props={{ patients }} />
     </PageLayout>
   );
 }

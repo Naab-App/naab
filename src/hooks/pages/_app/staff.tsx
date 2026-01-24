@@ -1,6 +1,7 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 
 import type { DataTableTabsConfig } from '@/@types/common/data-table';
+import type { DentistListResponse } from '@/api/dentists';
 import type { StaffRole } from '@/schemas/pages/_app/staff/edit-staff-dialog';
 import {
   IdentificationBadgeIcon,
@@ -69,6 +70,7 @@ interface UseInvitationsData {
 interface UseStaffParams {
   membersData: UseMembersData[] | unknown;
   invitationsData: UseInvitationsData[] | unknown;
+  dentistsData?: DentistListResponse | null;
 }
 
 export type StaffHook = ReturnType<typeof useStaff>;
@@ -132,6 +134,13 @@ export function useStaff(params: UseStaffParams) {
   const invitationsArray = Array.isArray(params.invitationsData)
     ? params.invitationsData
     : [];
+
+  const dentistUserIdSet = useMemo(() => {
+    const dentistsArray = Array.isArray(params.dentistsData?.data)
+      ? params.dentistsData.data
+      : [];
+    return new Set(dentistsArray.map((dentist) => dentist.userId));
+  }, [params.dentistsData]);
 
   const membersData: StaffMember[] = membersArray.map(
     (member: UseMembersData) => ({
@@ -207,11 +216,26 @@ export function useStaff(params: UseStaffParams) {
       meta: { align: 'center' },
       cell: (info) => {
         const staff = info.row.original;
-        const meta = roleMeta[staff.role] ?? roleMeta.dentist;
+        const isAlsoDentist =
+          staff.role !== 'dentist' && dentistUserIdSet.has(staff.odataUserId);
+        const rolesToShow: StaffRole[] = isAlsoDentist
+          ? [staff.role, 'dentist']
+          : [staff.role];
         return (
-          <Badge variant={meta.variant} className="capitalize">
-            {meta.label}
-          </Badge>
+          <div className="flex flex-wrap items-center justify-center gap-1.5">
+            {rolesToShow.map((roleKey) => {
+              const meta = roleMeta[roleKey] ?? roleMeta.dentist;
+              return (
+                <Badge
+                  key={`${staff.id}-${roleKey}`}
+                  variant={meta.variant}
+                  className="capitalize"
+                >
+                  {meta.label}
+                </Badge>
+              );
+            })}
+          </div>
         );
       }
     },

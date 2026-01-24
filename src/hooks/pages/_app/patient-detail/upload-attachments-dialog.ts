@@ -12,7 +12,6 @@ import type {
 } from '@/api/patient-attachments/types';
 import {
   getPresignedUploadUrlFn,
-  getPublicUrlFromPresignedUrl,
   uploadToPresignedUrlFn,
   uploads
 } from '@/api/uploads';
@@ -116,7 +115,8 @@ export function useUploadAttachmentsDialog(
   );
 
   const addOptimisticAttachment = useCallback(
-    (file: File, fileUrl: string, contentType: string): PatientAttachment => {
+    (file: File, contentType: string): { attachment: PatientAttachment; blobUrl: string } => {
+      const blobUrl = URL.createObjectURL(file);
       const optimisticAttachment: PatientAttachment = {
         id: `temp-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
         patientId: options.patientId,
@@ -127,8 +127,8 @@ export function useUploadAttachmentsDialog(
         size: file.size,
         thumbnailKey: null,
         notes: null,
-        url: fileUrl,
-        thumbnailUrl: null,
+        url: blobUrl,
+        thumbnailUrl: blobUrl,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
       };
@@ -160,7 +160,7 @@ export function useUploadAttachmentsDialog(
         }
       );
 
-      return optimisticAttachment;
+      return { attachment: optimisticAttachment, blobUrl };
     },
     [queryClient, options.patientId]
   );
@@ -213,8 +213,14 @@ export function useUploadAttachmentsDialog(
       ]);
 
       let optimisticId: string | null = null;
+      let blobUrl: string | null = null;
 
       try {
+        const contentType = getContentType(file);
+        const optimistic = addOptimisticAttachment(file, contentType);
+        optimisticId = optimistic.attachment.id;
+        blobUrl = optimistic.blobUrl;
+
         setUploadingFiles((prev) =>
           prev.map((f) =>
             f.id === fileId ? { ...f, status: 'uploading', progress: 10 } : f
@@ -223,7 +229,6 @@ export function useUploadAttachmentsDialog(
 
         const extension = file.name.split('.').pop() || 'bin';
         const fileName = `attachment-${options.patientId}-${Date.now()}.${extension}`;
-        const contentType = getContentType(file);
 
         const presigned = await getPresignedUploadUrlFn({
           category: 'document',
@@ -235,10 +240,6 @@ export function useUploadAttachmentsDialog(
         setUploadingFiles((prev) =>
           prev.map((f) => (f.id === fileId ? { ...f, progress: 30 } : f))
         );
-
-        const fileUrl = getPublicUrlFromPresignedUrl(presigned.uploadUrl);
-        const optimisticAttachment = addOptimisticAttachment(file, fileUrl, contentType);
-        optimisticId = optimisticAttachment.id;
 
         await uploadToPresignedUrlFn(presigned.uploadUrl, file);
 
@@ -272,6 +273,10 @@ export function useUploadAttachmentsDialog(
 
         replaceOptimisticAttachment(optimisticId, realAttachment);
 
+        if (blobUrl) {
+          URL.revokeObjectURL(blobUrl);
+        }
+
         setUploadingFiles((prev) =>
           prev.map((f) =>
             f.id === fileId ? { ...f, progress: 100, status: 'success' } : f
@@ -281,6 +286,15 @@ export function useUploadAttachmentsDialog(
         if (optimisticId) {
           removeOptimisticAttachment(optimisticId);
         }
+        if (blobUrl) {
+          URL.revokeObjectURL(blobUrl);
+        }
+
+        const errorMessage = error instanceof Error
+          ? error.message
+          : t('patientDetail.uploadAttachmentsDialog.uploadFailed');
+
+        toast.error(errorMessage);
 
         setUploadingFiles((prev) =>
           prev.map((f) =>
@@ -288,10 +302,7 @@ export function useUploadAttachmentsDialog(
               ? {
                   ...f,
                   status: 'error',
-                  error:
-                    error instanceof Error
-                      ? error.message
-                      : t('patientDetail.uploadAttachmentsDialog.uploadFailed')
+                  error: errorMessage
                 }
               : f
           )

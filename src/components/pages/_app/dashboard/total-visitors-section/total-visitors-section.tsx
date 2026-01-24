@@ -9,24 +9,13 @@ import { Card } from '@/components/ui/card';
 
 export function TotalVisitorsSection() {
   const [period, setPeriod] = useState<CashFlowPeriod>(DEFAULT_PERIOD);
-
   const handlePeriodChange = useCallback((newPeriod: CashFlowPeriod) => {
     setPeriod(newPeriod);
   }, []);
-
-  const sectionHeaderProps = {
-    period,
-    onPeriodChange: handlePeriodChange
-  };
-
-  const sectionContentProps = {
-    period
-  };
-
   return (
-    <Card className="py-4 md:py-6">
-      <SectionHeader props={sectionHeaderProps} />
-      <SectionContent props={sectionContentProps} />
+    <Card className="py-2 md:py-6 gap-0.5 md:gap-4">
+      <SectionHeader period={period} onPeriodChange={handlePeriodChange} />
+      <SectionContent period={period} />
     </Card>
   );
 }

@@ -7,12 +7,12 @@ import type {
   CalendarView,
   RangeDays
 } from '@/@types/common/big-calendar';
-import { patients as patientsApi, patientsKeys } from '@/api/patients';
+import { patients as patientsApi } from '@/api/patients';
 import type { PatientAppointmentsResponse } from '@/api/patients/types';
-import { useQueryClient } from '@tanstack/react-query';
 import { endOfMonth, startOfMonth } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 
+import { usePermissions } from '@/hooks/common';
 import { useTransferAppointmentDialogStore } from '@/stores/transfer-appointment-dialog';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import {
@@ -22,12 +22,6 @@ import {
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 type AppointmentStatus = PatientAppointmentsResponse['data'][number]['status'];
-
-interface OptimisticUpdateContext {
-  previousQueries: Array<
-    [readonly unknown[], PatientAppointmentsResponse | undefined]
-  >;
-}
 
 const DOCTOR_COLORS = [
   '#4f46e5',
@@ -60,9 +54,10 @@ export function useTabAppointmentHistory(
   fallbackPatientName?: string
 ) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
   const transferDialogStore = useTransferAppointmentDialogStore();
   const storedPreferences = useUserPreferencesStore((state) => state.calendar);
+  const { role, dentistId } = usePermissions();
+  const isDentistRole = role === 'dentist';
 
   const [view, setView] = useState<CalendarView>(storedPreferences.view);
   const [rangeDays, setRangeDays] = useState<RangeDays>(
@@ -86,15 +81,18 @@ export function useTabAppointmentHistory(
     return getRangeEndDate(rangeStart, rangeDays);
   }, [view, selectedDate, rangeDays, rangeStart]);
 
-  const appointmentParams = useMemo(
-    () => ({
+  const appointmentParams = useMemo(() => {
+    const params: Record<string, string | number | undefined> = {
       startDate: rangeStart.toISOString(),
       endDate: rangeEnd.toISOString(),
       limit: 100,
       page: 1
-    }),
-    [rangeStart, rangeEnd]
-  );
+    };
+    if (isDentistRole && dentistId) {
+      params.dentistId = dentistId;
+    }
+    return params;
+  }, [rangeStart, rangeEnd, isDentistRole, dentistId]);
 
   const appointmentsQuery = patientsApi.useGetPatientAppointments(
     patientId,
@@ -105,45 +103,7 @@ export function useTabAppointmentHistory(
   });
 
   const updateAppointmentMutation = patientsApi.useUpdatePatientAppointment({
-    onMutate: async (variables) => {
-      const baseKey = patientsKeys.appointmentLists();
-      await queryClient.cancelQueries({ queryKey: baseKey });
-
-      const previousQueries =
-        queryClient.getQueriesData<PatientAppointmentsResponse>({
-          queryKey: baseKey
-        });
-
-      previousQueries.forEach(([queryKey, data]) => {
-        if (!data) return;
-        queryClient.setQueryData<PatientAppointmentsResponse>(queryKey, {
-          ...data,
-          data: data.data.map((appointment) => {
-            if (appointment.id !== variables.appointmentId) {
-              return appointment;
-            }
-
-            return {
-              ...appointment,
-              ...variables.body,
-              startTime: variables.body.startTime ?? appointment.startTime,
-              endTime: variables.body.endTime ?? appointment.endTime,
-              status: variables.body.status ?? appointment.status,
-              notes: variables.body.notes ?? appointment.notes,
-              updatedAt: new Date().toISOString()
-            };
-          })
-        });
-      });
-
-      return { previousQueries } satisfies OptimisticUpdateContext;
-    },
-    onError: (error, _variables, context) => {
-      if (context?.previousQueries) {
-        context.previousQueries.forEach(([queryKey, data]) => {
-          queryClient.setQueryData(queryKey, data);
-        });
-      }
+    onError: (error) => {
       handleApiError(error);
     }
   });

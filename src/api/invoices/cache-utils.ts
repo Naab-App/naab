@@ -3,6 +3,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import { dashboardKeys } from '@/api/dashboard/keys';
 import { patientsKeys } from '@/api/patients/keys';
 import { treatmentPlansKeys } from '@/api/treatment-plans/keys';
+import { treasuryKeys } from '@/api/treasury/keys';
 
 import { createCacheUtils, type OptimisticContext } from '../common';
 import { invoicesKeys } from './keys';
@@ -41,4 +42,5 @@ export function onSettledInvoice(queryClient: QueryClient, invoiceId?: string): 
   queryClient.invalidateQueries({ queryKey: [...dashboardKeys.all, 'cash-flow'] });
   queryClient.invalidateQueries({ queryKey: patientsKeys.lists() });
   queryClient.invalidateQueries({ queryKey: treatmentPlansKeys.lists() });
+  queryClient.invalidateQueries({ queryKey: treasuryKeys.all });
 }

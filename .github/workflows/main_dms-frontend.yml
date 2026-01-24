@@ -8,7 +8,7 @@ on:
 
 env:
   IMAGE_NAME: dms-frontend
-  VITE_API_BASE_URL: https://dms-backend-api-c6fbc9efbufgbmav.italynorth-01.azurewebsites.net
+  VITE_API_BASE_URL: https://naab-be.azurewebsites.net
 
 jobs:
   build-and-push:

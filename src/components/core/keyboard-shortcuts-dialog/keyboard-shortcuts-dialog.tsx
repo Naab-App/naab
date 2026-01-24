@@ -6,9 +6,9 @@ import { DialogWrapper } from '@/components/common/dialog-wrapper';
 import { Kbd, KbdGroup } from '@/components/ui/kbd';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useKeyboardShortcut } from '@/hooks/core/keyboard-shortcuts';
-import { useGlobalStore } from '@/stores/global';
 import { useKeyboardShortcutsDialogStore } from '@/stores/keyboard-shortcuts-dialog';
 import { useSwitchClinicModalStore } from '@/stores/switch-clinic-modal';
+import { useUserPreferencesStore } from '@/stores/user-preferences';
 
 interface ShortcutGroup {
   titleKey: string;
@@ -55,7 +55,7 @@ export function KeyboardShortcutsDialog() {
   const { t } = useTranslation();
   const isOpen = useKeyboardShortcutsDialogStore((state) => state.isOpen);
   const close = useKeyboardShortcutsDialogStore((state) => state.close);
-  const setTheme = useGlobalStore((store) => store.setTheme);
+  const setTheme = useUserPreferencesStore((store) => store.setTheme);
 
   useKeyboardShortcut({
     id: 'global.keyboard-shortcuts-dialog',
@@ -82,7 +82,7 @@ export function KeyboardShortcutsDialog() {
     preventDefault: true,
     global: true,
     handler: () => {
-      const currentTheme = useGlobalStore.getState().theme;
+      const currentTheme = useUserPreferencesStore.getState().appearance.theme;
       if (currentTheme === 'light') {
         setTheme('dark');
       } else if (currentTheme === 'dark') {

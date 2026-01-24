@@ -8,10 +8,8 @@ import {
   CaretRightIcon,
   GearIcon,
   ListIcon,
-  MonitorIcon,
-  MoonIcon,
   SignOutIcon,
-  SunIcon
+  XIcon
 } from '@phosphor-icons/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useRouter } from '@tanstack/react-router';
@@ -20,20 +18,16 @@ import { useTranslation } from 'react-i18next';
 import { UserAvatar } from '../ui/avatar';
 import { Menu, MenuGroup, MenuItem, MenuPopup, MenuTrigger } from '../ui/menu';
 import { Separator } from '../ui/separator';
-import { Tabs, TabsList, TabsTab } from '../ui/tabs';
 import { NotificationsPopover } from './notifications-popover';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { Dialog, DialogClose, DialogContent } from '@/components/ui/dialog';
 import { useBreakpoint } from '@/hooks/common';
 import { useBreadcrumbs } from '@/hooks/core/breadcrumbs';
 import { useProfile } from '@/hooks/pages/_app/settings/profile';
-import type { ThemePreference } from '@/stores/global';
 import { useAuthStore } from '@/stores/auth';
 import { useMobileSidebarStore } from '@/stores/mobile-sidebar';
 import { useSwitchClinicModalStore } from '@/stores/switch-clinic-modal';
-import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { cn } from '@/utils/common';
-import { applyThemeMode } from '@/utils/common/apply-preferences';
 
 export function AppHeader() {
   const breadcrumbs = useBreadcrumbs();
@@ -42,20 +36,10 @@ export function AppHeader() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { isMobile } = useBreakpoint();
-  const theme = useUserPreferencesStore((store) => store.appearance.theme);
-  const setTheme = useUserPreferencesStore((store) => store.setTheme);
 
   const profile = useProfile();
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const setLoggingOut = useAuthStore((state) => state.setLoggingOut);
-
-  const handleThemeChange = (value: string | number | null) => {
-    if (value) {
-      const newTheme = value as ThemePreference;
-      setTheme(newTheme);
-      applyThemeMode(newTheme);
-    }
-  };
 
   const handlePrefetchSettings = () => {
     router.preloadRoute({ to: '/settings' });
@@ -101,33 +85,9 @@ export function AppHeader() {
       </div>
     </div>
   );
-  const profileTheme = (
-    <div
-      className="px-2 py-3 border-b border-border"
-      onClick={(e) => e.stopPropagation()}
-    >
-      <Tabs value={theme} onValueChange={handleThemeChange}>
-        <TabsList className="w-full">
-          <TabsTab value="light" className="flex-1 gap-1.5 text-xs">
-            <SunIcon className="size-4" weight="duotone" />
-            {t('header.theme.light')}
-          </TabsTab>
-          <TabsTab value="dark" className="flex-1 gap-1.5 text-xs">
-            <MoonIcon className="size-4" weight="duotone" />
-            {t('header.theme.dark')}
-          </TabsTab>
-          <TabsTab value="system" className="flex-1 gap-1.5 text-xs">
-            <MonitorIcon className="size-4" weight="duotone" />
-            {t('header.theme.system')}
-          </TabsTab>
-        </TabsList>
-      </Tabs>
-    </div>
-  );
   const desktopMenuContent = (
     <>
       {profileHeader}
-      {profileTheme}
       <MenuGroup className="p-1.5">
         <MenuItem
           className="cursor-pointer"
@@ -154,8 +114,21 @@ export function AppHeader() {
   );
   const mobileMenuContent = (
     <>
+      <div className="flex items-center justify-between px-4 py-3 border-b border-border">
+        <h3 className="text-sm font-semibold text-text-primary">
+          {t('header.profile')}
+        </h3>
+        <DialogClose asChild>
+          <button
+            type="button"
+            className="flex items-center justify-center cursor-pointer size-8 rounded-lg hover:bg-background-subtle transition-colors"
+            aria-label={t('common.close')}
+          >
+            <XIcon className="size-5 text-text-secondary" weight="bold" />
+          </button>
+        </DialogClose>
+      </div>
       {profileHeader}
-      {profileTheme}
       <div className="p-2">
         <button
           type="button"
@@ -256,7 +229,7 @@ export function AppHeader() {
               />
             </Button>
             <DialogContent
-              className="inset-0 rounded-none max-h-dvh border-0 shadow-none p-0"
+              className="rounded-t-2xl max-h-[85dvh] border-0 shadow-xl p-0"
               showCloseButton={false}
             >
               {mobileMenuContent}

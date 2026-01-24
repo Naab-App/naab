@@ -1,21 +1,16 @@
-import { useEffect, useRef } from 'react';
-
 import i18n, {
   type Locale,
   SUPPORTED_LANGUAGES,
   getDirection,
   resolveLocale
 } from '@/integrations/i18n/config';
-import { useTheme } from 'next-themes';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import { useUserPreferencesStore } from './user-preferences';
-import {
-  applyFontSize,
-  applyPrimaryColor,
-  withTransitionsDisabled
-} from '@/utils/common/apply-preferences';
+import { useAppearanceSync } from '@/hooks/core/use-appearance-sync';
+import { useLanguageSync } from '@/hooks/core/use-language-sync';
+import { useThemeSync } from '@/hooks/core/use-theme-sync';
+import { withTransitionsDisabled } from '@/utils/common/apply-preferences';
 
 export type ThemePreference = 'light' | 'dark' | 'system';
 
@@ -123,108 +118,13 @@ export const useGlobalStore = create<GlobalStore>()(
   )
 );
 
+export { useAppearanceSync } from '@/hooks/core/use-appearance-sync';
+export { useLanguageSync } from '@/hooks/core/use-language-sync';
+export { useThemeSync } from '@/hooks/core/use-theme-sync';
+
 export function GlobalInitializer() {
-  const themeContext = useTheme();
-  const theme = useGlobalStore((store) => store.theme);
-  const syncTheme = useGlobalStore((store) => store.syncTheme);
-  const syncLanguage = useGlobalStore((store) => store.syncLanguage);
-  const setThemeAdapter = useGlobalStore((store) => store.setThemeAdapter);
-  const themeContextTheme = themeContext.theme as ThemePreference | undefined;
-  const themeContextSetter = themeContext.setTheme;
-  const isSyncingTheme = useRef(false);
-  const themeContextThemeRef = useRef<ThemePreference | undefined>(
-    themeContextTheme
-  );
-
-  const primaryColor = useUserPreferencesStore(
-    (store) => store.appearance.primaryColor
-  );
-
-  const fontSize = useUserPreferencesStore(
-    (store) => store.appearance.fontSize
-  );
-
-  const userPreferencesTheme = useUserPreferencesStore(
-    (store) => store.appearance.theme
-  );
-
-  useEffect(() => {
-    if (themeContextSetter) {
-      setThemeAdapter((newTheme) => {
-        isSyncingTheme.current = true;
-        themeContextSetter(newTheme);
-      });
-    }
-  }, [themeContextSetter, setThemeAdapter]);
-
-  useEffect(() => {
-    if (!themeContextSetter) {
-      return;
-    }
-
-    if (themeContextThemeRef.current === theme) {
-      return;
-    }
-
-    isSyncingTheme.current = true;
-    themeContextThemeRef.current = theme;
-    themeContextSetter(theme);
-  }, [theme, themeContextSetter]);
-
-  useEffect(() => {
-    if (!themeContextTheme) {
-      return;
-    }
-
-    const nextTheme =
-      themeContextTheme === 'light' || themeContextTheme === 'dark'
-        ? themeContextTheme
-        : 'system';
-
-    if (isSyncingTheme.current) {
-      isSyncingTheme.current = false;
-      themeContextThemeRef.current = nextTheme;
-      return;
-    }
-
-    if (themeContextThemeRef.current === nextTheme) {
-      return;
-    }
-
-    themeContextThemeRef.current = nextTheme;
-
-    if (theme !== nextTheme) {
-      syncTheme(nextTheme);
-    }
-  }, [syncTheme, themeContextTheme, theme]);
-
-  useEffect(() => {
-    const handler = (language: string) => {
-      syncLanguage(resolveLocale(language));
-    };
-
-    syncLanguage(resolveLocale(i18n.language));
-
-    i18n.on('languageChanged', handler);
-
-    return () => {
-      i18n.off('languageChanged', handler);
-    };
-  }, [syncLanguage]);
-
-  useEffect(() => {
-    applyPrimaryColor(primaryColor);
-  }, [primaryColor]);
-
-  useEffect(() => {
-    applyFontSize(fontSize);
-  }, [fontSize]);
-
-  useEffect(() => {
-    if (userPreferencesTheme && userPreferencesTheme !== theme) {
-      syncTheme(userPreferencesTheme);
-    }
-  }, [userPreferencesTheme, theme, syncTheme]);
-
+  useThemeSync();
+  useLanguageSync();
+  useAppearanceSync();
   return null;
 }

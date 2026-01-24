@@ -9,7 +9,7 @@ import {
   type EditPatientDialogFormSchema,
   createEditPatientFormSchema
 } from '@/schemas/pages/_app/patient-detail/edit-patient-dialog';
-import { handleApiError } from '@/utils/common/handle-api-error';
+import { handleFormApiError } from '@/utils/common/handle-api-error';
 
 export type UseEditPatientDialogHook = ReturnType<typeof useEditPatientDialog>;
 
@@ -126,7 +126,7 @@ export function useEditPatientDialog(options: EditPatientDialogOptions) {
         }
       });
     } catch (error) {
-      handleApiError(error);
+      handleFormApiError(error, form);
     }
   });
 

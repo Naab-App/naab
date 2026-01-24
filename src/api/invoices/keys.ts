@@ -13,6 +13,7 @@ export const invoicesKeys = {
   update: ['invoices', 'update'] as const,
   issue: ['invoices', 'issue'] as const,
   cancel: ['invoices', 'cancel'] as const,
+  delete: ['invoices', 'delete'] as const,
 
   addPayment: ['invoices', 'payments', 'add'] as const,
   deletePayment: ['invoices', 'payments', 'delete'] as const

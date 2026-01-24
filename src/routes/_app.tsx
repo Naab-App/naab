@@ -22,18 +22,37 @@ export const Route = createFileRoute('/_app')({
     let session = context.queryClient.getQueryData(authKeys.getSession) as
       | Awaited<ReturnType<typeof getSessionFn>>
       | undefined;
-    if (!session?.data?.session?.activeOrganizationId) {
+    const sessionData = session?.data?.session as
+      | { activeOrganizationId?: string | null }
+      | undefined;
+    const sessionUserId = session?.data?.user?.id ?? null;
+    const hasSessionUser = !!sessionUserId;
+    const hasActiveOrganization = !!sessionData?.activeOrganizationId;
+    if (!hasSessionUser || !hasActiveOrganization) {
       session = await context.queryClient.fetchQuery({
         queryKey: authKeys.getSession,
         queryFn: getSessionFn,
         staleTime: 0
       });
     }
-    if (!session?.data?.session?.activeOrganizationId) {
+    const refreshedSessionData = session?.data?.session as
+      | { activeOrganizationId?: string | null }
+      | undefined;
+    const sessionUser = session?.data?.user ?? null;
+    const organizationId = refreshedSessionData?.activeOrganizationId ?? null;
+    const refreshedUserId = sessionUser?.id ?? null;
+    if (!sessionUser) {
+      throw redirect({ to: '/sign-in', replace: true });
+    }
+    if (!organizationId) {
       throw redirect({ to: '/select-clinic', replace: true });
     }
-    const organizationId = session.data.session.activeOrganizationId;
-    await context.queryClient.ensureQueryData(myPermissionsQueryOptions());
+    await context.queryClient.ensureQueryData(
+      myPermissionsQueryOptions({
+        organizationId,
+        userId: refreshedUserId
+      })
+    );
     await Promise.all([
       context.queryClient.prefetchQuery(patientsListQueryOptions()),
       context.queryClient.prefetchQuery(dentistsListQueryOptions()),

@@ -1,10 +1,11 @@
 import { type Locale, SUPPORTED_LANGUAGES } from '@/integrations/i18n/config';
 
 import { useGlobalStore } from '@/stores/global';
+import { useUserPreferencesStore } from '@/stores/user-preferences';
 
-export default function useAuth() {
-  const theme = useGlobalStore((store) => store.theme);
-  const setTheme = useGlobalStore((store) => store.setTheme);
+export function useAuth() {
+  const theme = useUserPreferencesStore((store) => store.appearance.theme);
+  const setTheme = useUserPreferencesStore((store) => store.setTheme);
   const language = useGlobalStore((store) => store.language);
   const setLanguage = useGlobalStore((store) => store.setLanguage);
 

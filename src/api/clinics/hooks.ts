@@ -18,6 +18,7 @@ import {
   checkClinicSlugFn,
   createClinicFn,
   deleteClinicFn,
+  deleteStaffMemberFn,
   getActiveClinicFn,
   getActiveClinicMemberFn,
   getActiveClinicMemberRoleFn,
@@ -445,6 +446,38 @@ export const clinics = {
       onSettled: (data, error, variables, context) => {
         onSettledMember(queryClient);
         queryClient.invalidateQueries({ queryKey: clinicsKeys.membersList() });
+        queryClient.invalidateQueries({ queryKey: clinicsKeys.activeMember });
+        options?.onSettled?.(data, error, variables, context);
+      },
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
+      },
+      onError: (error, variables, context) => {
+        options?.onError?.(error, variables, context);
+      }
+    });
+  },
+  useDeleteStaffMember: (
+    options?: MutationCallbacks<
+      void,
+      { organizationId: string; memberId: string },
+      void
+    >
+  ) => {
+    const queryClient = useQueryClient();
+    return useMutation({
+      mutationKey: clinicsKeys.deleteStaffMember,
+      mutationFn: async ({ organizationId, memberId }) => {
+        await deleteStaffMemberFn(organizationId, memberId);
+      },
+      onMutate: async (variables) => {
+        await onMutateMemberAction(queryClient);
+        await options?.onMutate?.(variables);
+      },
+      onSettled: (data, error, variables, context) => {
+        onSettledMember(queryClient);
+        queryClient.invalidateQueries({ queryKey: clinicsKeys.membersList() });
+        queryClient.invalidateQueries({ queryKey: clinicsKeys.staffList() });
         queryClient.invalidateQueries({ queryKey: clinicsKeys.activeMember });
         options?.onSettled?.(data, error, variables, context);
       },

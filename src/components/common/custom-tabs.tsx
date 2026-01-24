@@ -13,30 +13,23 @@ interface TabsProps {
   showAllTab?: boolean;
 }
 
-interface TabsComponentProps {
-  props: TabsProps;
-}
-
-export function Tabs(props: TabsComponentProps) {
-  const tabsProps = props.props;
-  const showAllTab = tabsProps.showAllTab ?? false;
-
+export function Tabs(props: TabsProps) {
+  const showAllTab = props.showAllTab ?? false;
   const allTabs: Tab[] = showAllTab
-    ? [{ label: tabsProps.allLabel || 'All', value: 'all' }, ...tabsProps.tabs]
-    : tabsProps.tabs;
-
+    ? [{ label: props.allLabel || 'All', value: 'all' }, ...props.tabs]
+    : props.tabs;
   return (
     <div className="border-b border-border-default overflow-x-auto hide-scrollbar">
       <div className="flex min-w-max">
         {allTabs.map((tab) => {
-          const isSelected = tabsProps.activeTab === tab.value;
+          const isSelected = props.activeTab === tab.value;
           return (
             <button
               key={tab.value}
               type="button"
-              onClick={() => tabsProps.onTabChange(tab.value)}
+              onClick={() => props.onTabChange(tab.value)}
               className={cn(
-                'relative px-3 md:px-4 py-3.25 text-sm font-medium transition-colors border-b-2 -mb-px cursor-pointer whitespace-nowrap',
+                'relative px-3 md:px-4 py-2.5 md:py-3.25 text-sm md:text-sm font-medium transition-colors border-b-2 -mb-px cursor-pointer whitespace-nowrap',
                 isSelected
                   ? 'text-primary border-primary'
                   : 'text-text-secondary border-transparent hover:text-text-primary'

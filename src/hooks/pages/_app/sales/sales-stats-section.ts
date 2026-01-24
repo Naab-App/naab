@@ -36,7 +36,9 @@ function mapStatsToCards(
 
 export function useSalesStatsSection() {
   const { t } = useTranslation();
-  const { data: stats } = useSuspenseQuery(salesStatsQueryOptions());
+  const { data: stats } = useSuspenseQuery<SalesStatsResponse>(
+    salesStatsQueryOptions()
+  );
 
   const cards = mapStatsToCards(stats, t);
 

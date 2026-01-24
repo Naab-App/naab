@@ -110,4 +110,12 @@ export async function deleteInvoicePaymentFn(invoiceId: string, paymentId: strin
   return response;
 }
 
+export async function deleteInvoiceFn(invoiceId: string) {
+  const response = await apiClient.DELETE('/api/v1/invoices/{invoiceId}', {
+    params: { path: { invoiceId } }
+  });
+
+  return response;
+}
+
 

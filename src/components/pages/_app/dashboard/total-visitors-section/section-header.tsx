@@ -16,30 +16,23 @@ interface SectionHeaderProps {
   onPeriodChange: (period: CashFlowPeriod) => void;
 }
 
-interface SectionHeaderComponentProps {
-  props: SectionHeaderProps;
-}
-
-export function SectionHeader(componentProps: SectionHeaderComponentProps) {
+export function SectionHeader(props: SectionHeaderProps) {
   const { t } = useTranslation();
-
   return (
-    <CardHeader className="flex flex-col sm:flex-row items-start justify-between gap-3">
-      <CardTitle className="flex flex-col gap-y-0.5">
-        <p className="text-text-primary text-sm md:text-base font-semibold">
+    <CardHeader className="flex flex-row items-center justify-between gap-2 p-0 md:p-0">
+      <CardTitle className="flex flex-col gap-y-0">
+        <p className="text-text-primary text-base md:text-base font-semibold">
           {t('dashboard.cashFlow.title' as never)}
         </p>
-        <p className="text-text-tertiary text-xs md:text-sm font-normal">
+        <p className="text-text-tertiary text-xs md:text-sm font-normal hidden md:block">
           {t('dashboard.cashFlow.subtitle' as never)}
         </p>
       </CardTitle>
       <Select
-        value={componentProps.props.period}
-        onValueChange={(value) =>
-          componentProps.props.onPeriodChange(value as CashFlowPeriod)
-        }
+        value={props.period}
+        onValueChange={(value) => props.onPeriodChange(value as CashFlowPeriod)}
       >
-        <SelectTrigger className="h-8 w-full sm:w-auto min-w-[120px] text-sm">
+        <SelectTrigger className="h-9 md:h-9 w-auto min-w-[90px] md:min-w-[120px] text-sm md:text-sm px-3 md:px-3">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

@@ -11,35 +11,27 @@ interface DeletePatientDialogProps {
   isDeleting?: boolean;
 }
 
-interface DeletePatientDialogComponentProps {
-  props: DeletePatientDialogProps;
-}
-
-export function DeletePatientDialog(props: DeletePatientDialogComponentProps) {
-  const dialogProps = props.props;
+export function DeletePatientDialog(props: DeletePatientDialogProps) {
   const { t } = useTranslation();
-  const isDeleting = dialogProps.isDeleting ?? false;
-
+  const isDeleting = props.isDeleting ?? false;
   const handleOpenChange = (nextOpen: boolean) => {
     if (!nextOpen && !isDeleting) {
-      dialogProps.onClose();
+      props.onClose();
     }
   };
-
   const handleConfirm = () => {
     if (isDeleting) {
       return;
     }
-    dialogProps.onConfirm();
+    props.onConfirm();
   };
-
   return (
     <DialogWrapper
-      open={dialogProps.isOpen}
+      open={props.isOpen}
       onOpenChange={handleOpenChange}
       title={t('patientDetail.deleteDialog.title')}
       description={t('patientDetail.deleteDialog.description', {
-        name: dialogProps.patientName
+        name: props.patientName
       })}
       icon={TrashIcon}
       isLoading={isDeleting}

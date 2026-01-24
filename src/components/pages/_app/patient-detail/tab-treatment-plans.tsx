@@ -11,22 +11,18 @@ interface TabTreatmentPlansProps {
   patientDetail: PatientDetailHook;
 }
 
-interface TabTreatmentPlansComponentProps {
-  props: TabTreatmentPlansProps;
-}
-
-export function TabTreatmentPlans(props: TabTreatmentPlansComponentProps) {
-  const tabProps = props.props;
+export function TabTreatmentPlans(props: TabTreatmentPlansProps) {
+  const patientDetail = props.patientDetail;
 
   const addTreatmentPlanDialog = useAddTreatmentPlanDialog({
-    patientId: tabProps.patientDetail.patientId,
-    dentistId: tabProps.patientDetail.patient.primaryDentistId ?? ''
+    patientId: patientDetail.patientId,
+    dentistId: patientDetail.patient.primaryDentistId ?? ''
   });
   const handleOpenTreatmentPlanDialog = (treatmentPlan?: TreatmentPlanRow) => {
     addTreatmentPlanDialog.openDialog(treatmentPlan?.raw);
   };
   const treatmentPlansTable = useTreatmentPlansTable({
-    patientDetail: tabProps.patientDetail,
+    patientDetail,
     onOpenDialog: handleOpenTreatmentPlanDialog
   });
 
@@ -40,7 +36,7 @@ export function TabTreatmentPlans(props: TabTreatmentPlansComponentProps) {
 
   return (
     <>
-      <DataTablePage props={dataTableProps} />
+      <DataTablePage {...dataTableProps} />
       <AddTreatmentPlanDialog dialog={addTreatmentPlanDialog} />
     </>
   );

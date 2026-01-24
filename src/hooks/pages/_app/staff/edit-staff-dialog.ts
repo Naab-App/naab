@@ -11,7 +11,7 @@ import {
   type StaffRole,
   type EditStaffDialogFormSchema
 } from '@/schemas/pages/_app/staff/edit-staff-dialog';
-import { handleApiError } from '@/utils/common/handle-api-error';
+import { handleFormApiError } from '@/utils/common/handle-api-error';
 
 export type UseEditStaffDialogHook = ReturnType<typeof useEditStaffDialog>;
 
@@ -98,7 +98,7 @@ export function useEditStaffDialog() {
       }
       closeDialog();
     } catch (error) {
-      handleApiError(error);
+      handleFormApiError(error, form);
     }
   });
 
@@ -111,7 +111,7 @@ export function useEditStaffDialog() {
         organizationId: activeClinicQuery.data?.id ?? null
       });
     } catch (error) {
-      handleApiError(error);
+      handleFormApiError(error, form);
     }
   };
 

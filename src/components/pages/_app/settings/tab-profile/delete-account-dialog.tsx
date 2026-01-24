@@ -25,21 +25,16 @@ interface DeleteAccountDialogProps {
   onClose: () => void;
 }
 
-interface DeleteAccountDialogComponentProps {
-  props: DeleteAccountDialogProps;
-}
-
-export function DeleteAccountDialog(props: DeleteAccountDialogComponentProps) {
-  const dialogProps = props.props;
+export function DeleteAccountDialog(props: DeleteAccountDialogProps) {
   const { t } = useTranslation();
   const deleteAccountDialog = useDeleteAccountDialog({
-    isOpen: dialogProps.isOpen,
-    onClose: dialogProps.onClose
+    isOpen: props.isOpen,
+    onClose: props.onClose
   });
   if (deleteAccountDialog.showDeleteWarning) {
     return (
       <DialogWrapper
-        open={dialogProps.isOpen}
+        open={props.isOpen}
         onOpenChange={deleteAccountDialog.handleClose}
         title={t('settings.deleteAccount.clinicWarning.title')}
         icon={WarningCircleIcon}
@@ -96,7 +91,7 @@ export function DeleteAccountDialog(props: DeleteAccountDialogComponentProps) {
   }
   return (
     <DialogWrapper
-      open={dialogProps.isOpen}
+      open={props.isOpen}
       onOpenChange={deleteAccountDialog.handleClose}
       title={t('settings.deleteAccount.title')}
       icon={TrashIcon}

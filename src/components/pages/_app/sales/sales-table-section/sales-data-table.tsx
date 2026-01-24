@@ -37,10 +37,6 @@ interface SalesDataTableProps {
   canExpand: (invoice: InvoiceListItem) => boolean;
 }
 
-interface SalesDataTableComponentProps {
-  props: SalesDataTableProps;
-}
-
 function SortIcon<TData>(props: { header: Header<TData, unknown> }) {
   const sorted = props.header.column.getIsSorted();
 
@@ -81,8 +77,7 @@ function getAlignClasses(align: ColumnAlign) {
   return { text: 'text-start', justify: 'justify-start' };
 }
 
-export function SalesDataTable(componentProps: SalesDataTableComponentProps) {
-  const props = componentProps.props;
+export function SalesDataTable(props: SalesDataTableProps) {
   const table = props.dataTable.table;
   const emptyTitle = props.emptyTitle || 'No results found';
   const EmptyIcon = props.emptyIcon;
@@ -190,11 +185,9 @@ export function SalesDataTable(componentProps: SalesDataTableComponentProps) {
                 </TableRow>
                 {isExpanded && props.canExpand(invoice) && (
                   <InvoicePaymentsExpansionRow
-                    props={{
-                      payments: invoice.payments,
-                      colSpan: columnsCount,
-                      invoiceId: invoice.id
-                    }}
+                    payments={invoice.payments}
+                    colSpan={columnsCount}
+                    invoiceId={invoice.id}
                   />
                 )}
               </Fragment>

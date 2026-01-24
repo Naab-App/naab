@@ -1,13 +1,13 @@
 import { useMemo } from 'react';
 
 import { api } from '@/api';
-import { BellIcon, ChecksIcon } from '@phosphor-icons/react';
+import { BellIcon, ChecksIcon, XIcon } from '@phosphor-icons/react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 
 import { NotificationItem } from './notification-item';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { Dialog, DialogClose, DialogContent } from '@/components/ui/dialog';
 import {
   Empty,
   EmptyDescription,
@@ -21,6 +21,12 @@ import {
   PopoverTrigger
 } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger
+} from '@/components/ui/tooltip';
 import { useBreakpoint } from '@/hooks/common';
 import { useNotificationsStream } from '@/hooks/common/use-notifications-stream';
 import { useNotificationsStore } from '@/stores/notifications';
@@ -87,6 +93,17 @@ export function NotificationsPopover() {
               {t('notifications.markAllAsRead')}
             </button>
           )}
+          {isMobile && (
+            <DialogClose asChild>
+              <button
+                type="button"
+                className="flex items-center justify-center cursor-pointer size-8 rounded-lg hover:bg-background-subtle transition-colors"
+                aria-label={t('common.close')}
+              >
+                <XIcon className="size-5 text-text-secondary" weight="bold" />
+              </button>
+            </DialogClose>
+          )}
         </div>
       </div>
       <ScrollArea className="max-h-[calc(100dvh-64px)] md:max-h-96 overflow-auto">
@@ -121,35 +138,47 @@ export function NotificationsPopover() {
   if (isMobile) {
     return (
       <Dialog open={isOpen} onOpenChange={handleOpenChange}>
-        <Button
-          className="size-16 hover:bg-primary/5 rounded-none active:bg-primary/8 p-0 relative"
-          variant="ghost"
-          size="equal"
-          onClick={() => handleOpenChange(true)}
-        >
-          <motion.div
-            animate={
-              unreadCount > 0
-                ? { rotate: [0, -10, 10, -6, 6, 0] }
-                : { rotate: 0 }
-            }
-            transition={{
-              repeat: unreadCount > 0 ? Infinity : 0,
-              repeatDelay: 4,
-              duration: 0.6,
-              ease: 'easeInOut'
-            }}
-          >
-            <BellIcon className="size-6 text-text-secondary" />
-          </motion.div>
-          {unreadCount > 0 && (
-            <span className="absolute top-3.5 end-3.5 flex size-5 items-center justify-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">
-              {unreadCount > 9 ? '9+' : unreadCount}
-            </span>
-          )}
-        </Button>
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  className="size-16 hover:bg-primary/5 rounded-none active:bg-primary/8 p-0 relative"
+                  variant="ghost"
+                  size="equal"
+                  onClick={() => handleOpenChange(true)}
+                  aria-label={t('common.tooltips.notifications')}
+                />
+              }
+            >
+              <motion.div
+                animate={
+                  unreadCount > 0
+                    ? { rotate: [0, -10, 10, -6, 6, 0] }
+                    : { rotate: 0 }
+                }
+                transition={{
+                  repeat: unreadCount > 0 ? Infinity : 0,
+                  repeatDelay: 4,
+                  duration: 0.6,
+                  ease: 'easeInOut'
+                }}
+              >
+                <BellIcon className="size-6 text-text-secondary" />
+              </motion.div>
+              {unreadCount > 0 && (
+                <span className="absolute top-3.5 end-3.5 flex size-5 items-center justify-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">
+                  {unreadCount > 9 ? '9+' : unreadCount}
+                </span>
+              )}
+            </TooltipTrigger>
+            <TooltipContent>
+              {t('common.tooltips.notifications')}
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
         <DialogContent
-          className="inset-0 rounded-none max-h-dvh border-0 shadow-none p-0"
+          className="rounded-t-2xl max-h-[85dvh] border-0 shadow-xl p-0"
           showCloseButton={false}
         >
           {content}
@@ -159,34 +188,44 @@ export function NotificationsPopover() {
   }
   return (
     <Popover open={isOpen} onOpenChange={handleOpenChange}>
-      <PopoverTrigger asChild>
-        <Button
-          className="size-16 hover:bg-primary/5 rounded-none active:bg-primary/8 p-0 relative"
-          variant="ghost"
-          size="equal"
-        >
-          <motion.div
-            animate={
-              unreadCount > 0
-                ? { rotate: [0, -10, 10, -6, 6, 0] }
-                : { rotate: 0 }
-            }
-            transition={{
-              repeat: unreadCount > 0 ? Infinity : 0,
-              repeatDelay: 4,
-              duration: 0.6,
-              ease: 'easeInOut'
-            }}
-          >
-            <BellIcon className="size-6 text-text-secondary" />
-          </motion.div>
-          {unreadCount > 0 && (
-            <span className="absolute top-3.5 end-3.5 flex size-5 items-center justify-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">
-              {unreadCount > 9 ? '9+' : unreadCount}
-            </span>
-          )}
-        </Button>
-      </PopoverTrigger>
+      <TooltipProvider>
+        <Tooltip>
+          <PopoverTrigger asChild>
+            <TooltipTrigger
+              render={
+                <Button
+                  className="size-16 hover:bg-primary/5 rounded-none active:bg-primary/8 p-0 relative"
+                  variant="ghost"
+                  size="equal"
+                  aria-label={t('common.tooltips.notifications')}
+                />
+              }
+            >
+              <motion.div
+                animate={
+                  unreadCount > 0
+                    ? { rotate: [0, -10, 10, -6, 6, 0] }
+                    : { rotate: 0 }
+                }
+                transition={{
+                  repeat: unreadCount > 0 ? Infinity : 0,
+                  repeatDelay: 4,
+                  duration: 0.6,
+                  ease: 'easeInOut'
+                }}
+              >
+                <BellIcon className="size-6 text-text-secondary" />
+              </motion.div>
+              {unreadCount > 0 && (
+                <span className="absolute top-3.5 end-3.5 flex size-5 items-center justify-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">
+                  {unreadCount > 9 ? '9+' : unreadCount}
+                </span>
+              )}
+            </TooltipTrigger>
+          </PopoverTrigger>
+          <TooltipContent>{t('common.tooltips.notifications')}</TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
       <PopoverContent
         align="end"
         className="w-96 p-0 overflow-hidden"

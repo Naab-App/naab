@@ -1,4 +1,4 @@
-import { WarningCircleIcon, XCircleIcon } from '@phosphor-icons/react';
+import { TrashIcon, WarningCircleIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { DialogWrapper } from '@/components/common';
@@ -16,7 +16,7 @@ export function DeleteInvoiceDialog(props: DeleteInvoiceDialogProps) {
   const paidAmount = invoice?.paidAmount ?? 0;
   const hasPayments = paidAmount > 0;
   const description = hasPayments
-    ? t('sales.deleteInvoiceDialog.descriptionWithRefund' as never, {
+    ? t('sales.deleteInvoiceDialog.descriptionWithPayments' as never, {
         invoiceNumber,
         amount: formatCurrency(paidAmount)
       })
@@ -32,13 +32,14 @@ export function DeleteInvoiceDialog(props: DeleteInvoiceDialogProps) {
       onOpenChange={handleOpenChange}
       title={t('sales.deleteInvoiceDialog.title' as never)}
       description={description}
-      icon={XCircleIcon}
+      icon={hasPayments ? WarningCircleIcon : TrashIcon}
       isLoading={props.deleteInvoiceDialog.isDeleting}
       showCloseButton={!props.deleteInvoiceDialog.isDeleting}
       cancelLabel={t('sales.deleteInvoiceDialog.cancelButton' as never)}
-      confirmLabel={t('sales.deleteInvoiceDialog.confirmButton' as never)}
-      confirmVariant="destructive"
-      onConfirm={props.deleteInvoiceDialog.confirmDelete}
+      confirmLabel={hasPayments ? t('common.close') : t('sales.deleteInvoiceDialog.confirmButton' as never)}
+      confirmVariant={hasPayments ? 'outline' : 'destructive'}
+      confirmDisabled={hasPayments}
+      onConfirm={hasPayments ? props.deleteInvoiceDialog.closeDialog : props.deleteInvoiceDialog.confirmDelete}
     />
   );
 }

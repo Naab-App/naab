@@ -9,6 +9,12 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger
+} from '@/components/ui/tooltip';
 import type { DataTableHook } from '@/hooks/common/data-table';
 import { useDirection } from '@/hooks/common/use-direction';
 
@@ -21,25 +27,18 @@ interface DataTablePaginationProps<TData> {
   documentsSingularLabel?: string;
 }
 
-interface DataTablePaginationComponentProps<TData> {
-  props: DataTablePaginationProps<TData>;
-}
-
 function getPageNumbers(
   currentPage: number,
   totalPages: number
 ): (number | 'ellipsis')[] {
   const pages: (number | 'ellipsis')[] = [];
-
   if (totalPages <= 7) {
     for (let i = 1; i <= totalPages; i++) {
       pages.push(i);
     }
     return pages;
   }
-
   pages.push(1);
-
   if (currentPage <= 3) {
     pages.push(2, 3);
     pages.push('ellipsis');
@@ -51,30 +50,19 @@ function getPageNumbers(
     pages.push(currentPage - 1, currentPage, currentPage + 1);
     pages.push('ellipsis');
   }
-
   pages.push(totalPages);
-
   return pages;
 }
 
-export function DataTablePagination<TData>(
-  props: DataTablePaginationComponentProps<TData>
-) {
+export function DataTablePagination<TData>(props: DataTablePaginationProps<TData>) {
   const { t } = useTranslation();
-  const paginationProps = props.props;
   const direction = useDirection();
   const isRtl = direction === 'rtl';
-
-  const previousLabel = paginationProps.previousLabel || 'Previous';
-  const nextLabel = paginationProps.nextLabel || 'Next';
-  const pageSizeOptions = paginationProps.pageSizeOptions || [
-    8, 16, 24, 50, 100
-  ];
+  const pageSizeOptions = props.pageSizeOptions || [10, 20, 30, 50, 100];
   const documentsLabel =
-    paginationProps.documentsLabel || t('common.dataTable.documents');
+    props.documentsLabel || t('common.dataTable.documents');
   const documentsSingularLabel =
-    paginationProps.documentsSingularLabel ||
-    t('common.dataTable.documentsSingular');
+    props.documentsSingularLabel || t('common.dataTable.documentsSingular');
 
   const getDocumentsLabel = (count: number) => {
     if (count === 1) {
@@ -85,75 +73,90 @@ export function DataTablePagination<TData>(
 
   const PreviousIcon = isRtl ? CaretRightIcon : CaretLeftIcon;
   const NextIcon = isRtl ? CaretLeftIcon : CaretRightIcon;
-
   const pageNumbers = getPageNumbers(
-    paginationProps.dataTable.currentPage,
-    paginationProps.dataTable.pageCount
+    props.dataTable.currentPage,
+    props.dataTable.pageCount
   );
-
   return (
-    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-border-default pt-4">
-      <span className="text-sm text-text-tertiary sm:hidden">
-        {paginationProps.dataTable.currentPage} /{' '}
-        {paginationProps.dataTable.pageCount}
+    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 md:gap-3 border-t border-border-default pt-3 md:pt-4">
+      <span className="text-sm md:text-sm text-text-tertiary sm:hidden">
+        {props.dataTable.currentPage} / {props.dataTable.pageCount}
       </span>
       <div className="hidden sm:block" />
-      <div className="flex items-center gap-2">
-        <Button
-          variant="pagination"
-          size="equal"
-          aria-label={previousLabel}
-          disabled={!paginationProps.dataTable.canGoPrevious}
-          onClick={paginationProps.dataTable.goToPreviousPage}
-        >
-          <PreviousIcon className="size-4" weight="bold" />
-        </Button>
-        <div className="hidden sm:flex items-center gap-2">
+      <div className="flex items-center gap-2 md:gap-2">
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  variant="pagination"
+                  size="equal"
+                  className="size-9 md:size-10"
+                  aria-label={t('common.tooltips.previousPage')}
+                  disabled={!props.dataTable.canGoPrevious}
+                  onClick={props.dataTable.goToPreviousPage}
+                />
+              }
+            >
+              <PreviousIcon className="size-4 md:size-4" weight="bold" />
+            </TooltipTrigger>
+            <TooltipContent>{t('common.tooltips.previousPage')}</TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+        <div className="hidden sm:flex items-center gap-1.5 md:gap-2">
           {pageNumbers.map((page, index) => {
             if (page === 'ellipsis') {
               return (
                 <span
                   key={`ellipsis-${index}`}
-                  className="px-2 text-text-secondary"
+                  className="px-1.5 md:px-2 text-text-secondary text-sm md:text-sm"
                 >
                   ...
                 </span>
               );
             }
-            const isActive = page === paginationProps.dataTable.currentPage;
+            const isActive = page === props.dataTable.currentPage;
             return (
               <Button
                 key={page}
                 variant={isActive ? 'paginationActive' : 'pagination'}
                 size="equal"
-                className={isActive ? 'pointer-events-none' : ''}
-                onClick={() => paginationProps.dataTable.goToPage(page)}
+                className={`size-9 md:size-10 text-sm md:text-sm ${isActive ? 'pointer-events-none' : ''}`}
+                onClick={() => props.dataTable.goToPage(page)}
               >
                 {page}
               </Button>
             );
           })}
         </div>
-        <Button
-          variant="pagination"
-          size="equal"
-          aria-label={nextLabel}
-          disabled={!paginationProps.dataTable.canGoNext}
-          onClick={paginationProps.dataTable.goToNextPage}
-        >
-          <NextIcon className="size-4" weight="bold" />
-        </Button>
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  variant="pagination"
+                  size="equal"
+                  className="size-9 md:size-10"
+                  aria-label={t('common.tooltips.nextPage')}
+                  disabled={!props.dataTable.canGoNext}
+                  onClick={props.dataTable.goToNextPage}
+                />
+              }
+            >
+              <NextIcon className="size-4 md:size-4" weight="bold" />
+            </TooltipTrigger>
+            <TooltipContent>{t('common.tooltips.nextPage')}</TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
       </div>
       <Select
-        value={String(paginationProps.dataTable.pageSize)}
-        onValueChange={(value) =>
-          paginationProps.dataTable.setPageSize(Number(value))
-        }
+        value={String(props.dataTable.pageSize)}
+        onValueChange={(value) => props.dataTable.setPageSize(Number(value))}
       >
-        <SelectTrigger className="w-auto h-10 text-sm">
+        <SelectTrigger className="w-auto h-9 md:h-10 text-sm md:text-sm px-3 md:px-3">
           <SelectValue>
-            {paginationProps.dataTable.pageSize}{' '}
-            {getDocumentsLabel(paginationProps.dataTable.pageSize)}
+            {props.dataTable.pageSize}{' '}
+            {getDocumentsLabel(props.dataTable.pageSize)}
           </SelectValue>
         </SelectTrigger>
         <SelectContent>

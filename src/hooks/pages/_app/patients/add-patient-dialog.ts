@@ -12,7 +12,7 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
-import { handleApiError } from '@/utils/common/handle-api-error';
+import { handleFormApiError } from '@/utils/common/handle-api-error';
 
 export type UseAddPatientDialogHook = ReturnType<typeof useAddPatientDialog>;
 
@@ -81,7 +81,7 @@ export function useAddPatientDialog() {
         ...(values.gender ? { gender: values.gender } : {})
       });
     } catch (error) {
-      handleApiError(error);
+      handleFormApiError(error, form);
     }
   });
 
