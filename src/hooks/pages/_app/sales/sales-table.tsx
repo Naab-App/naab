@@ -342,27 +342,7 @@ export function useSalesTable(options?: UseSalesTableOptions) {
   const filtersConfig: DataTableFiltersConfig = useMemo(
     () => ({
       searchFields: ['invoiceNumber', 'title'],
-      searchPlaceholder: t('common.dataTable.searchPlaceholder'),
-      filters: [
-        {
-          type: 'dropdown',
-          field: 'status',
-          label: t('common.filters.status'),
-          options: [
-            { label: t('sales.table.status.draft' as never), value: 'draft' },
-            { label: t('sales.table.status.pending' as never), value: 'pending' },
-            { label: t('sales.table.status.partial' as never), value: 'partial' },
-            { label: t('sales.table.status.paid' as never), value: 'paid' },
-            { label: t('sales.table.status.overdue' as never), value: 'overdue' },
-            { label: t('sales.table.status.cancelled' as never), value: 'cancelled' }
-          ]
-        },
-        {
-          type: 'date',
-          field: 'createdAt',
-          label: t('sales.table.columns.createdAt' as never)
-        }
-      ]
+      searchPlaceholder: t('common.dataTable.searchPlaceholder')
     }),
     [t]
   );

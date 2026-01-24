@@ -7,6 +7,8 @@ interface DataTableTabsProps<TData> {
   dataTable: DataTableHook<TData>;
   tabs: DataTableTab[];
   allLabel?: string;
+  tabMinWidth?: number;
+  tabMaxWidth?: number;
 }
 
 export function DataTableTabs<TData>(props: DataTableTabsProps<TData>) {
@@ -16,6 +18,8 @@ export function DataTableTabs<TData>(props: DataTableTabsProps<TData>) {
       activeTab={props.dataTable.tabFilter}
       onTabChange={props.dataTable.handleTabChange}
       allLabel={props.allLabel}
+      tabMinWidth={props.tabMinWidth}
+      tabMaxWidth={props.tabMaxWidth}
       showAllTab
     />
   );

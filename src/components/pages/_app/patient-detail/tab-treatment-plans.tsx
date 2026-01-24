@@ -35,7 +35,8 @@ export function TabTreatmentPlans(props: TabTreatmentPlansProps) {
     data: treatmentPlansTable.data,
     labels: treatmentPlansTable.labels,
     pageSize: 8,
-    onRowClick: treatmentPlansTable.handleRowClick
+    onRowClick: treatmentPlansTable.handleRowClick,
+    containerClassName: 'px-0'
   };
 
   return <DataTablePage {...dataTableProps} />;

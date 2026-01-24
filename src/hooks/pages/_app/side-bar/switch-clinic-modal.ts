@@ -26,11 +26,15 @@ export function useSwitchClinicModal() {
   const [acceptingInvitationId, setAcceptingInvitationId] = useState<
     string | null
   >(null);
+  const [rejectingInvitationId, setRejectingInvitationId] = useState<
+    string | null
+  >(null);
   const getClinics = clinics.useGetClinicsWithOwner();
   const getActiveClinic = clinics.useGetActiveClinic();
   const switchClinic = clinics.useSwitchClinic();
   const userInvitationsQuery = clinics.useListUserInvitations();
   const acceptInvitationMutation = clinics.useAcceptClinicInvitation();
+  const rejectInvitationMutation = clinics.useRejectClinicInvitation();
   const activeClinicId = getActiveClinic.data?.id ?? null;
   const openModal = () => {
     setSelectedClinicId(activeClinicId);
@@ -112,12 +116,31 @@ export function useSwitchClinicModal() {
       await acceptInvitationMutation.mutateAsync({ invitationId });
       toast.success(t('switchClinic.invitations.invitationAccepted'));
       await queryClient.invalidateQueries({ queryKey: clinicsKeys.all });
+      closeModal();
     } catch (error) {
       handleApiError(error, {
         endpoint: '/api/auth/organization/accept-invitation'
       });
     } finally {
       setAcceptingInvitationId(null);
+    }
+  };
+  const handleRejectInvitation = async (invitationId: string) => {
+    const invitation = pendingInvitations.find(
+      (inv) => inv.id === invitationId
+    );
+    if (!invitation) return;
+    setRejectingInvitationId(invitationId);
+    try {
+      await rejectInvitationMutation.mutateAsync({ invitationId });
+      toast.success(t('switchClinic.invitations.invitationRejected'));
+      await queryClient.invalidateQueries({ queryKey: clinicsKeys.all });
+    } catch (error) {
+      handleApiError(error, {
+        endpoint: '/api/auth/organization/reject-invitation'
+      });
+    } finally {
+      setRejectingInvitationId(null);
     }
   };
   const canSwitch = selectedClinicId !== null && !switchClinic.isPending;
@@ -131,10 +154,12 @@ export function useSwitchClinicModal() {
     handleSwitch,
     handleCreateClinic,
     handleAcceptInvitation,
+    handleRejectInvitation,
     clinics: clinicsList,
     activeClinic: getActiveClinic.data,
     pendingInvitations,
     acceptingInvitationId,
+    rejectingInvitationId,
     isLoading: getClinics.isLoading,
     isLoadingInvitations: userInvitationsQuery.isLoading,
     isSwitching: switchClinic.isPending,

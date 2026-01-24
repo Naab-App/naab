@@ -95,7 +95,7 @@ export function AllCustomersTableDataTable(props: AllCustomersTableDataTableProp
               <TableCell colSpan={4} className="py-8 md:py-12">
                 <Empty className="border-0 p-0 min-h-[150px] md:min-h-[400px] flex items-center justify-center">
                   <EmptyHeader className="text-center">
-                    <EmptyMedia variant="icon" className="mx-auto mb-4 md:mb-6">
+                    <EmptyMedia variant="icon" className="mx-auto mb-2">
                       <UsersIcon className="size-5 md:size-5" />
                     </EmptyMedia>
                     <EmptyTitle className="text-base md:text-base">

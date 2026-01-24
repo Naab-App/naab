@@ -1,9 +1,13 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 
-import type { DataTableAction } from '@/@types/common/data-table';
+import type {
+  DataTableAction,
+  DataTableTabsConfig
+} from '@/@types/common/data-table';
 import type { DataTableFiltersConfig } from '@/@types/common/data-table-filters';
 import type { DentistListResponse } from '@/api/dentists';
 import { UserIcon } from '@phosphor-icons/react';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 
@@ -37,8 +41,13 @@ interface UseDentistsParams {
 
 export type DentistsHook = ReturnType<typeof useDentists>;
 
+const DEFAULT_TAB_FILTER = 'all';
+
 export function useDentists(params: UseDentistsParams) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
+  const { tab } = useSearch({ from: '/_app/dentists' });
+  const tabFilter = tab ?? DEFAULT_TAB_FILTER;
 
   const addDentistDialog = useAddDentistDialog();
   const editDentistDialog = useEditDentistDialog();
@@ -62,6 +71,34 @@ export function useDentists(params: UseDentistsParams) {
         avatar: dentist.user.image ?? undefined
       };
     }) ?? [];
+  const uniqueSpecializations = useMemo(() => {
+    return Array.from(new Set(data.map((d) => d.specialization))).filter(Boolean);
+  }, [data]);
+  const tabs: DataTableTabsConfig<Dentist> = useMemo(
+    () => ({
+      field: 'specialization',
+      tabs: uniqueSpecializations.map((spec) => ({
+        label: spec,
+        value: spec
+      })),
+      tabMinWidth: 80,
+      tabMaxWidth: 240
+    }),
+    [uniqueSpecializations]
+  );
+  useEffect(() => {
+    if (tab) {
+      return;
+    }
+    navigate({
+      to: '/dentists',
+      search: (prev) => ({ ...prev, tab: DEFAULT_TAB_FILTER }),
+      replace: true
+    });
+  }, [navigate, tab]);
+  const handleTabFilterChange = (value: string) => {
+    navigate({ to: '/dentists', search: (prev) => ({ ...prev, tab: value }) });
+  };
 
   const columns: ColumnDef<Dentist>[] = [
     {
@@ -136,14 +173,15 @@ export function useDentists(params: UseDentistsParams) {
   const canAddDentist = role === 'admin' || role === 'owner' || isOwner;
   const action: DataTableAction | null = canAddDentist
     ? {
-        label: t('dentists.action.addDentist'),
-        onClick: addDentistDialog.openDialog,
-        disabled: !dentistLimit.allowed,
-        disabledReason: dentistLimit.message ?? undefined
-      }
+      label: t('dentists.action.addDentist'),
+      onClick: addDentistDialog.openDialog,
+      disabled: !dentistLimit.allowed,
+      disabledReason: dentistLimit.message ?? undefined
+    }
     : null;
 
   const labels = {
+    allTabLabel: t('dentists.tabs.all'),
     entriesLabel: t('dentists.labels.entries'),
     entriesIcon: UserIcon,
     previousLabel: t('dentists.labels.previous'),
@@ -193,9 +231,12 @@ export function useDentists(params: UseDentistsParams) {
   return {
     columns,
     data,
+    tabs,
     action,
     labels,
     filtersConfig,
+    tabFilter,
+    handleTabFilterChange,
     addDentistDialog,
     editDentistDialog,
     handleRowClick

@@ -94,7 +94,7 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
   };
 
   // Calculate visible columns count for colspan
-  const visibleColumnsCount = isMobile 
+  const visibleColumnsCount = isMobile
     ? table.getAllColumns().filter(col => !isHiddenOnMobile(col.columnDef.meta)).length
     : table.getAllColumns().length;
 
@@ -129,9 +129,9 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
                     {header.isPlaceholder
                       ? null
                       : flexRender(
-                          header.column.columnDef.header,
-                          header.getContext()
-                        )}
+                        header.column.columnDef.header,
+                        header.getContext()
+                      )}
                     <SortIcon header={header} />
                   </div>
                 </TableHead>
@@ -176,7 +176,7 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
               <Empty className="border-0 p-0 h-full min-h-32 md:min-h-40 flex items-center justify-center w-[calc(100vw-32px)] md:w-auto mx-auto">
                 <EmptyHeader className="text-center mx-auto">
                   {EmptyIcon && (
-                    <EmptyMedia variant="icon" className="mx-auto mb-4 md:mb-6">
+                    <EmptyMedia variant="icon" className="mx-auto mb-2">
                       <EmptyIcon className="size-5" />
                     </EmptyMedia>
                   )}

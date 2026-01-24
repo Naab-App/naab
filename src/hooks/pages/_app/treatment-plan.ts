@@ -35,6 +35,7 @@ interface UseTreatmentPlanProps {
   patientData: PatientResponse;
   treatmentPlanData: TreatmentPlanResponse | null;
   isNewPlan: boolean;
+  addVisit?: boolean;
 }
 
 type ProcedureItem = NonNullable<TreatmentPlanResponse['procedures']>[number];
@@ -297,6 +298,8 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
   const [expandedVisitIndex, setExpandedVisitIndex] = useState<number | null>(
     null
   );
+  const [shouldScrollToNewVisit, setShouldScrollToNewVisit] = useState(false);
+  const hasAutoAddedVisitRef = useRef(false);
 
   const formSchema = useMemo(() => createAddTreatmentPlanFormSchema(t), [t]);
 
@@ -405,6 +408,22 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
       setExpandedVisitIndex(0);
     }
   }, [props.isNewPlan, visits.length, append]);
+
+  // Auto-add visit when coming from appointment dialog with addVisit=true
+  useEffect(() => {
+    if (
+      props.addVisit &&
+      isEditMode &&
+      visits.length > 0 &&
+      !hasAutoAddedVisitRef.current
+    ) {
+      hasAutoAddedVisitRef.current = true;
+      const newIndex = visits.length;
+      append(createEmptyVisit(), { shouldFocus: false });
+      setExpandedVisitIndex(newIndex);
+      setShouldScrollToNewVisit(true);
+    }
+  }, [props.addVisit, isEditMode, visits.length, append]);
 
   // Mutations
   const createTreatmentPlanMutation =
@@ -673,6 +692,8 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
     isDentistRole,
     showCreateInvoice,
     totalCost,
-    goBack
+    goBack,
+    shouldScrollToNewVisit,
+    setShouldScrollToNewVisit
   };
 }

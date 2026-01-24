@@ -565,7 +565,9 @@
       "invitedBy": "دعوة من {{email}}",
       "ownerTransfer": "نقل الملكية",
       "acceptButton": "قبول",
+      "rejectButton": "رفض",
       "invitationAccepted": "تم قبول الدعوة بنجاح",
+      "invitationRejected": "تم رفض الدعوة",
       "ownershipAccepted": "تم نقل الملكية بنجاح"
     }
   },
@@ -574,7 +576,7 @@
       "name": "اسم الطبيب",
       "contact": "التواصل",
       "commissionRate": "العمولة",
-      "specialization": "الخدمة",
+      "specialization": "التخصص",
       "status": "الحالة"
     },
     "tabs": {
@@ -587,7 +589,7 @@
       "pending": "معلق"
     },
     "action": {
-      "addDentist": "دعوة طبيب"
+      "addDentist": "إضافة طبيب"
     },
     "labels": {
       "entries": "أطباء",
@@ -1258,6 +1260,11 @@
     "createAppointmentDialog": {
       "title": "موعد جديد",
       "editTitle": "تعديل الموعد",
+      "selectTreatmentPlanTitle": "اختر خطة العلاج",
+      "selectTreatmentPlanDescription": "اختر خطة العلاج لإضافة زيارة جديدة إليها",
+      "continueToTreatmentPlan": "متابعة",
+      "noTreatmentPlansMessage": "لا توجد خطط علاج لهذا المريض. يمكنك إنشاء خطة علاج جديدة أولاً.",
+      "createTreatmentPlanLink": "إنشاء خطة علاج جديدة",
       "patientLabel": "المريض",
       "patientPlaceholder": "اختر مريض",
       "loadingPatient": "جارٍ تحميل المريض...",
@@ -2777,6 +2784,9 @@
       "scheduled": "مجدولة",
       "unscheduled": "غير مجدولة",
       "participatingDoctors": "الأطباء المشاركين"
+    },
+    "breadcrumb": {
+      "treatmentPlan": "خطة العلاج"
     }
   },
   "treatmentPlanLayouts": {

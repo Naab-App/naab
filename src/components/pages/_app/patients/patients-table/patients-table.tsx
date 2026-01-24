@@ -19,7 +19,7 @@ export function PatientsTable(props: PatientsTableComponentProps) {
     tabs: tableProps.patients.tabs,
     action: tableProps.patients.action ?? undefined,
     labels: tableProps.patients.labels,
-    pageSize: 8,
+    pageSize: 10,
     onRowClick: tableProps.patients.handleRowClick,
     onRowHover: tableProps.patients.handleRowHover,
     tabFilter: tableProps.patients.tabFilter,

@@ -12,12 +12,14 @@ const routeApi = getRouteApi(
 export function TreatmentPlanPage() {
   const loaderData = routeApi.useLoaderData();
   const params = routeApi.useParams();
+  const search = routeApi.useSearch();
   const treatmentPlan = useTreatmentPlan({
     patientId: params.patientId,
     treatmentPlanId: params.treatmentPlanId,
     patientData: loaderData.patientData,
     treatmentPlanData: loaderData.treatmentPlanData,
-    isNewPlan: loaderData.isNewPlan
+    isNewPlan: loaderData.isNewPlan,
+    addVisit: search.addVisit
   });
 
   return (

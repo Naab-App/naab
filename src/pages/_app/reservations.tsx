@@ -8,7 +8,7 @@ export function ReservationsPage() {
 
   return (
     <PageLayout>
-      <div className="flex flex-col h-full w-full p-2 md:p-6">
+      <div className="flex flex-col h-full w-full ">
         <BigCalendar
           events={reservations.events}
           users={reservations.users}

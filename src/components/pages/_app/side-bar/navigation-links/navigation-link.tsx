@@ -12,12 +12,23 @@ function normalizePath(path: string) {
   return path.replace(/\/+$/, '');
 }
 
+const RELATED_ROUTES: Record<string, string[]> = {
+  '/patients': ['/treatment-plan']
+};
+
 function isPathActive(currentPath: string, targetPath: string) {
   const current = normalizePath(currentPath);
   const target = normalizePath(targetPath);
   if (target === '/') return current === '/';
   if (current === target) return true;
-  return current.startsWith(`${target}/`);
+  if (current.startsWith(`${target}/`)) return true;
+  const relatedPaths = RELATED_ROUTES[target];
+  if (relatedPaths) {
+    return relatedPaths.some(
+      (related) => current === related || current.startsWith(`${related}/`)
+    );
+  }
+  return false;
 }
 
 const DEFAULT_ICON_PROPS: IconProps = {

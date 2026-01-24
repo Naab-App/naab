@@ -27,7 +27,7 @@ export function SalesTableSection() {
     columns: salesTable.columns,
     data: salesTable.data,
     tabs: salesTable.tabs,
-    pageSize: 8,
+    pageSize: 10,
     initialTabFilter: salesTable.tabFilter,
     autoResetPageIndex: false
   });
@@ -53,7 +53,7 @@ export function SalesTableSection() {
 
   return (
     <>
-      <div className="flex flex-col h-full w-full px-4 md:px-6 pt-3 md:pt-4 pb-4 md:pb-6">
+      <div className="flex flex-col h-full w-full px-4 pb-4 md:pb-6">
         <DataTableTabs
           dataTable={{ ...dataTable, handleTabChange }}
           tabs={salesTable.tabs.tabs}

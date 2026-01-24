@@ -17442,6 +17442,258 @@ export interface paths {
         };
         trace?: never;
     };
+    "/api/v1/treasury": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get treasury balance
+         * @description Returns the treasury balance including total revenue, clinic revenue, and dentist payouts
+         */
+        get: {
+            parameters: {
+                query?: {
+                    startDate?: string;
+                    endDate?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Treasury balance */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            totalRevenue: number;
+                            clinicRevenue: number;
+                            dentistPayouts: number;
+                            period: {
+                                start: string;
+                                end: string;
+                            } | null;
+                        };
+                    };
+                };
+                /** @description No active organization selected */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/treasury/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get treasury summary
+         * @description Returns a comprehensive treasury summary including revenue breakdown, dentist earnings, and recent transactions
+         */
+        get: {
+            parameters: {
+                query?: {
+                    startDate?: string;
+                    endDate?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Treasury summary */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            totalRevenue: number;
+                            clinicRevenue: number;
+                            dentistPayouts: number;
+                            byDentist: {
+                                /** Format: uuid */
+                                dentistId: string;
+                                dentistName: string;
+                                commissionRate: number;
+                                totalEarnings: number;
+                                procedureCount: number;
+                            }[];
+                            recentTransactions: {
+                                /** Format: uuid */
+                                paymentId: string;
+                                /** Format: uuid */
+                                invoiceId: string;
+                                invoiceNumber: string;
+                                patientName: string;
+                                totalAmount: number;
+                                clinicShare: number;
+                                dentistShare: number;
+                                receivedAt: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description No active organization selected */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {

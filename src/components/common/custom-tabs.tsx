@@ -11,6 +11,8 @@ interface TabsProps {
   onTabChange: (value: string) => void;
   allLabel?: string;
   showAllTab?: boolean;
+  tabMinWidth?: number;
+  tabMaxWidth?: number;
 }
 
 export function Tabs(props: TabsProps) {
@@ -18,18 +20,25 @@ export function Tabs(props: TabsProps) {
   const allTabs: Tab[] = showAllTab
     ? [{ label: props.allLabel || 'All', value: 'all' }, ...props.tabs]
     : props.tabs;
+  const hasWidthConstraints = props.tabMinWidth || props.tabMaxWidth;
   return (
-    <div className="border-b border-border-default overflow-x-auto hide-scrollbar">
-      <div className="flex min-w-max">
+    <div className="border-b border-border-default overflow-x-auto hide-scrollbar -ms-4 mb-px">
+      <div className={cn('flex', !hasWidthConstraints && 'min-w-max')}>
         {allTabs.map((tab) => {
           const isSelected = props.activeTab === tab.value;
           return (
             <button
               key={tab.value}
               type="button"
+              title={hasWidthConstraints ? tab.label : undefined}
               onClick={() => props.onTabChange(tab.value)}
+              style={{
+                minWidth: props.tabMinWidth ? `${props.tabMinWidth}px` : undefined,
+                maxWidth: props.tabMaxWidth ? `${props.tabMaxWidth}px` : undefined
+              }}
               className={cn(
-                'relative px-2 md:px-4 py-1.5 md:py-3.25 text-xs md:text-sm font-medium transition-colors border-b-2 -mb-px cursor-pointer whitespace-nowrap',
+                'relative px-2 md:px-4 py-1.5 md:py-3.25 text-xs md:text-sm font-medium transition-colors border-b-2 -mb-px cursor-pointer',
+                hasWidthConstraints ? 'truncate' : 'whitespace-nowrap',
                 isSelected
                   ? 'text-primary border-primary'
                   : 'text-text-secondary border-transparent hover:text-text-primary'

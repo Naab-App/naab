@@ -116,7 +116,7 @@ export function SectionContent(props: SectionContentProps) {
       <CardContent className="mt-2 md:mt-4 flex w-full flex-col items-center justify-center gap-4 p-0">
         <Empty className="h-[140px] md:h-[280px] border-0">
           <EmptyHeader className="text-center">
-            <EmptyMedia variant="icon" className="mx-auto mb-4 md:mb-6">
+            <EmptyMedia variant="icon" className="mx-auto mb-2">
               <ChartLineIcon className="size-5 md:size-5" weight="duotone" />
             </EmptyMedia>
             <EmptyTitle className="text-base md:text-base">

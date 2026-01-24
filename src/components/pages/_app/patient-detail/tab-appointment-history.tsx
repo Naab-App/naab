@@ -119,6 +119,7 @@ export function TabAppointmentHistory(props: TabAppointmentHistoryProps) {
             : undefined
         }
         classNames={{
+          header: 'px-0',
           viewContainer: 'flex-1 overflow-hidden'
         }}
         showFullScreenButton

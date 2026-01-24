@@ -50,7 +50,7 @@ export function SettingsTabs(props: SettingsTabsProps) {
     }
   };
   return (
-    <div className="flex flex-col h-full overflow-hidden">
+    <div className="flex flex-col h-full overflow-hidden px-4 pb-4">
       <Tabs
         tabs={tabs}
         activeTab={props.settings.activeTab}

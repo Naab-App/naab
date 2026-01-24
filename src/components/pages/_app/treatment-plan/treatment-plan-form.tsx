@@ -21,10 +21,12 @@ import {
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 
-import { Tabs } from '@/components/common/custom-tabs';
 import { DateTimePicker } from '@/components/common/date-time-picker';
 import {
+  TEETH_CONFIG,
+  type TeethData,
   TeethSchema,
+  ToothSchema,
   type ToothStatus
 } from '@/components/common/teeth-schema';
 import { Button } from '@/components/ui/button';
@@ -77,46 +79,15 @@ const MINUTES_TO_DURATION: Record<number, string> = {
   120: '2h'
 };
 
-const SECTION_TABS = [
-  { label: 'treatmentPlanPage.sections.details', value: 'details' },
-  { label: 'treatmentPlanPage.sections.visits', value: 'visits' }
-];
-
 export function TreatmentPlanForm(props: TreatmentPlanFormProps) {
   const { t, i18n } = useTranslation();
   const tp = props.treatmentPlan;
 
-  // Scrollspy state
-  const [activeSection, setActiveSection] = useState<SectionId>('details');
   const containerRef = useRef<HTMLDivElement>(null);
   const sectionRefs = useRef<Record<SectionId, HTMLDivElement | null>>({
     details: null,
     visits: null
   });
-
-  // Handle scroll to update active section
-  useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
-
-    const handleScroll = () => {
-      const scrollTop = container.scrollTop;
-      const offset = 150;
-
-      // Check visits first, then details (reverse order)
-      const visitsEl = sectionRefs.current.visits;
-      const detailsEl = sectionRefs.current.details;
-
-      if (visitsEl && visitsEl.offsetTop - offset <= scrollTop) {
-        setActiveSection('visits');
-      } else if (detailsEl) {
-        setActiveSection('details');
-      }
-    };
-
-    container.addEventListener('scroll', handleScroll, { passive: true });
-    return () => container.removeEventListener('scroll', handleScroll);
-  }, []);
 
   // Scroll to section
   const scrollToSection = useCallback((sectionId: SectionId) => {
@@ -131,6 +102,18 @@ export function TreatmentPlanForm(props: TreatmentPlanFormProps) {
     }
   }, []);
 
+  // Auto-scroll to visits section when a new visit is auto-added from appointment dialog
+  useEffect(() => {
+    if (tp.shouldScrollToNewVisit) {
+      const timeoutId = setTimeout(() => {
+        scrollToSection('visits');
+        tp.setShouldScrollToNewVisit(false);
+      }, 100);
+      return () => clearTimeout(timeoutId);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tp.shouldScrollToNewVisit, tp.setShouldScrollToNewVisit, scrollToSection]);
+
   const pageTitle = tp.isEditMode
     ? t('treatmentPlanPage.editTitle')
     : t('treatmentPlanPage.createTitle');
@@ -142,16 +125,10 @@ export function TreatmentPlanForm(props: TreatmentPlanFormProps) {
   // RTL-aware back icon
   const BackIcon = i18n.dir() === 'rtl' ? ArrowRightIcon : ArrowLeftIcon;
 
-  // Tabs with translated labels
-  const tabs = SECTION_TABS.map((tab) => ({
-    label: t(tab.label as 'treatmentPlanPage.sections.details' | 'treatmentPlanPage.sections.visits'),
-    value: tab.value
-  }));
-
   return (
     <div className="flex flex-col h-full bg-background-base">
       {/* Header */}
-      <header className="flex items-center gap-4 px-6 py-4 border-b bg-background-base/95 backdrop-blur-sm sticky top-0 z-20">
+      <header className="flex items-center gap-2 px-6 py-3 border-b bg-background-base/95 backdrop-blur-sm sticky top-0 z-20">
         <Button
           type="button"
           variant="ghost"
@@ -185,22 +162,10 @@ export function TreatmentPlanForm(props: TreatmentPlanFormProps) {
           )}
         </Button>
       </header>
-
-      {/* Scrollspy Tabs */}
-      <div className="px-6 bg-background-surface/50 sticky top-[73px] z-10 backdrop-blur-sm">
-        <div className="max-w-5xl mx-auto">
-          <Tabs
-            tabs={tabs}
-            activeTab={activeSection}
-            onTabChange={(value) => scrollToSection(value as SectionId)}
-          />
-        </div>
-      </div>
-
       {/* Content */}
       <div
         ref={containerRef}
-        className="flex-1 overflow-y-auto scroll-smooth"
+        className="flex-1"
       >
         <div className="max-w-5xl mx-auto p-6 space-y-8">
           {/* Section: Plan Details */}
@@ -296,7 +261,7 @@ export function TreatmentPlanForm(props: TreatmentPlanFormProps) {
                   <FormField
                     name="createInvoice"
                     render={({ field }) => (
-                      <FormItem className="flex items-center gap-3 pt-2">
+                      <FormItem className="flex flex-row items-center gap-3 pt-2">
                         <FormControl>
                           <Checkbox
                             checked={field.value}
@@ -418,16 +383,31 @@ function VisitTimelineCard(props: VisitTimelineCardProps) {
   const duration = tp.form.watch(`visits.${index}.duration`);
   const scheduledDateTime = tp.form.watch(`visits.${index}.scheduledDateTime`);
   const price = tp.form.watch(`visits.${index}.price`);
-  const teethData = (tp.form.watch(`visits.${index}.teethData`) ?? {}) as Record<
-    string,
-    { toothNumber: number; status?: ToothStatus; comment?: string }
-  >;
+  const watchedTeethData = tp.form.watch(`visits.${index}.teethData`);
+  const rawTeethData = useMemo(() => {
+    return (watchedTeethData ?? {}) as Record<
+      string,
+      { toothNumber: number; status?: ToothStatus; comment?: string }
+    >;
+  }, [watchedTeethData]);
+
+  const teethData: TeethData = useMemo(() => {
+    const normalized: TeethData = {};
+    for (const [key, value] of Object.entries(rawTeethData)) {
+      normalized[Number(key)] = {
+        toothNumber: value.toothNumber,
+        status: value.status ?? 'warning',
+        comment: value.comment
+      };
+    }
+    return normalized;
+  }, [rawTeethData]);
 
   const selectedTeethWithStatus = useMemo(() => {
     return Object.values(teethData)
       .map((tooth) => ({
         toothNumber: tooth.toothNumber,
-        status: tooth.status ?? 'warning'
+        status: tooth.status
       }))
       .sort((a, b) => a.toothNumber - b.toothNumber);
   }, [teethData]);
@@ -454,7 +434,8 @@ function VisitTimelineCard(props: VisitTimelineCardProps) {
   };
 
   // Teeth management functions
-  const setTeethData = (next: typeof teethData) => {
+  const setTeethData = (next: typeof rawTeethData) => {
+    // @ts-expect-error - Form schema expects strict TeethData but we handle defaults in normalization
     tp.form.setValue(`visits.${index}.teethData`, next, {
       shouldDirty: true,
       shouldValidate: true
@@ -462,12 +443,12 @@ function VisitTimelineCard(props: VisitTimelineCardProps) {
   };
 
   const handleToothSelect = (toothNumber: number) => {
-    const isAlreadySelected = teethData[toothNumber] !== undefined;
+    const isAlreadySelected = rawTeethData[toothNumber] !== undefined;
     if (isAlreadySelected) {
       setPopoverTooth(toothNumber);
     } else {
       const next = {
-        ...teethData,
+        ...rawTeethData,
         [toothNumber]: { toothNumber, status: 'warning' as ToothStatus }
       };
       setTeethData(next);
@@ -476,10 +457,10 @@ function VisitTimelineCard(props: VisitTimelineCardProps) {
   };
 
   const handleStatusChange = (toothNumber: number, status: ToothStatus) => {
-    const existing = teethData[toothNumber];
+    const existing = rawTeethData[toothNumber];
     if (existing) {
       const next = {
-        ...teethData,
+        ...rawTeethData,
         [toothNumber]: { ...existing, status }
       };
       setTeethData(next);
@@ -487,10 +468,10 @@ function VisitTimelineCard(props: VisitTimelineCardProps) {
   };
 
   const handleCommentChange = (toothNumber: number, comment: string) => {
-    const existing = teethData[toothNumber];
+    const existing = rawTeethData[toothNumber];
     if (existing) {
       const next = {
-        ...teethData,
+        ...rawTeethData,
         [toothNumber]: {
           ...existing,
           comment: comment.trim().length > 0 ? comment : undefined
@@ -501,7 +482,7 @@ function VisitTimelineCard(props: VisitTimelineCardProps) {
   };
 
   const handleRemoveTooth = (toothNumber: number) => {
-    const next = { ...teethData };
+    const next = { ...rawTeethData };
     delete next[toothNumber];
     setTeethData(next);
     setPopoverTooth(null);
@@ -550,24 +531,20 @@ function VisitTimelineCard(props: VisitTimelineCardProps) {
                 <p className="text-sm font-medium text-text-primary truncate">
                   {cardTitle}
                 </p>
-                {/* Selected teeth badges */}
+                {/* Selected teeth badges - show actual teeth when collapsed */}
                 {!isExpanded && selectedTeethWithStatus.length > 0 && (
-                  <div className="flex items-center gap-1">
-                    {selectedTeethWithStatus.slice(0, 5).map((tooth) => (
-                      <div
+                  <div className="flex items-center gap-0.5">
+                    {selectedTeethWithStatus.slice(0, 6).map((tooth) => (
+                      <ToothSchema
                         key={tooth.toothNumber}
-                        className={cn(
-                          'flex items-center justify-center w-6 h-6 rounded text-xs font-medium',
-                          tooth.status === 'warning' && 'bg-warning/10 text-warning border border-warning/30',
-                          tooth.status === 'danger' && 'bg-error/10 text-error border border-error/30'
-                        )}
-                      >
-                        {tooth.toothNumber}
-                      </div>
+                        tooth={tooth.toothNumber}
+                        size={TEETH_CONFIG.find((c) => c.tooth === tooth.toothNumber)?.size ? Math.min(TEETH_CONFIG.find((c) => c.tooth === tooth.toothNumber)!.size * 0.5, 20) : 16}
+                        status={tooth.status}
+                      />
                     ))}
-                    {selectedTeethWithStatus.length > 5 && (
-                      <span className="text-xs text-text-secondary">
-                        +{selectedTeethWithStatus.length - 5}
+                    {selectedTeethWithStatus.length > 6 && (
+                      <span className="text-xs text-text-secondary ms-1">
+                        +{selectedTeethWithStatus.length - 6}
                       </span>
                     )}
                   </div>
@@ -622,11 +599,11 @@ function VisitTimelineCard(props: VisitTimelineCardProps) {
         >
           <div className="overflow-hidden">
             <Separator />
-            <CardContent className="pt-4">
+            <CardContent className={cn('transition-all duration-200', isExpanded ? 'pt-4' : 'p-0')}>
               {/* Two column layout: Form fields + Teeth Schema */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="flex gap-6">
                 {/* Left column: Form fields */}
-                <div className="space-y-4">
+                <div className="space-y-4 flex-1 flex flex-col">
                   <FormField
                     name={`visits.${index}.name`}
                     render={({ field }) => (
@@ -636,23 +613,6 @@ function VisitTimelineCard(props: VisitTimelineCardProps) {
                           <Input
                             placeholder={t('treatmentPlanPage.visitTitlePlaceholder')}
                             className="h-10"
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    name={`visits.${index}.description`}
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>{t('treatmentPlanPage.visitDescription')}</FormLabel>
-                        <FormControl>
-                          <Textarea
-                            placeholder={t('treatmentPlanPage.visitDescriptionPlaceholder')}
-                            className="min-h-16 resize-none"
-                            maxLength={200}
                             {...field}
                           />
                         </FormControl>
@@ -696,7 +656,7 @@ function VisitTimelineCard(props: VisitTimelineCardProps) {
                             <button
                               type="button"
                               onClick={() => setIsDateTimePickerOpen(true)}
-                              className="text-xs font-medium text-primary cursor-pointer"
+                              className="text-xs font-medium text-primary cursor-pointer text-start"
                             >
                               {durationDisplay}
                             </button>
@@ -774,9 +734,26 @@ function VisitTimelineCard(props: VisitTimelineCardProps) {
                       )}
                     />
                   )}
+                  {/* Description moved to last and fills remaining space */}
+                  <FormField
+                    name={`visits.${index}.description`}
+                    render={({ field }) => (
+                      <FormItem className="flex-1 flex flex-col">
+                        <FormLabel>{t('treatmentPlanPage.visitDescription')}</FormLabel>
+                        <FormControl>
+                          <Textarea
+                            placeholder={t('treatmentPlanPage.visitDescriptionPlaceholder')}
+                            className="flex-1 min-h-16 resize-none"
+                            maxLength={200}
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                 </div>
-
-                {/* Right column: Inline Teeth Schema with Popover */}
+                {/* Right column: Inline Teeth Schema with per-tooth Popover */}
                 <div className="space-y-3">
                   <FormLabel>{t('treatmentPlanPage.teeth')}</FormLabel>
                   <Popover
@@ -785,16 +762,21 @@ function VisitTimelineCard(props: VisitTimelineCardProps) {
                       if (!open) setPopoverTooth(null);
                     }}
                   >
-                    <PopoverAnchor asChild>
-                      <div className="rounded-xl bg-background-surface border border-border-default p-4 flex items-center justify-center min-h-[280px]">
-                        <TeethSchema
-                          teethData={teethData}
-                          selectedTooth={popoverTooth}
-                          onToothSelect={handleToothSelect}
-                          orientation="vertical"
-                        />
-                      </div>
-                    </PopoverAnchor>
+                    <div className="rounded-xl bg-background-surface border border-border-default p-4 flex items-center justify-center min-h-[280px]">
+                      <TeethSchema
+                        teethData={teethData}
+                        selectedTooth={popoverTooth}
+                        onToothSelect={handleToothSelect}
+                        orientation="vertical"
+                        renderToothWrapper={(toothNumber, toothElement) =>
+                          toothNumber === popoverTooth ? (
+                            <PopoverAnchor key={toothNumber} asChild>
+                              {toothElement}
+                            </PopoverAnchor>
+                          ) : toothElement
+                        }
+                      />
+                    </div>
                     <PopoverContent
                       side="top"
                       align="center"

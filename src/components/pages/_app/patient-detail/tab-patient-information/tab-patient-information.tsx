@@ -46,7 +46,7 @@ export function TabPatientInformation(props: TabPatientInformationProps) {
       <GlobalDropOverlay
         onFileDrop={uploadAttachmentsDialog.handleUploadSuccess}
       />
-      <div className="p-4 md:p-6 overflow-y-auto h-full !pt-0">
+      <div className="overflow-y-auto h-full px-0.5">
         <Accordion
           defaultValue={[
             'personal',
@@ -104,13 +104,13 @@ export function TabPatientInformation(props: TabPatientInformationProps) {
                       href={item.href}
                       target={
                         item.href.startsWith('http://') ||
-                        item.href.startsWith('https://')
+                          item.href.startsWith('https://')
                           ? '_blank'
                           : undefined
                       }
                       rel={
                         item.href.startsWith('http://') ||
-                        item.href.startsWith('https://')
+                          item.href.startsWith('https://')
                           ? 'noreferrer'
                           : undefined
                       }

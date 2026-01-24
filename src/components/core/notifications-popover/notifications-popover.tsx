@@ -106,7 +106,7 @@ export function NotificationsPopover() {
           </button>
         )}
       </div>
-      <ScrollArea className="max-h-[calc(100dvh-64px)] md:max-h-96 overflow-auto">
+      <ScrollArea className="md:max-h-96 overflow-auto">
         {notifications.length > 0 ? (
           <div className="p-2 flex flex-col gap-2 bg-background-surface">
             {notifications.map((notification) => (

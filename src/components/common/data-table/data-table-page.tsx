@@ -86,7 +86,7 @@ export function DataTablePage<
   return (
     <div
       className={cn(
-        'flex flex-col h-full w-full p-2.5 md:p-6 pt-0! overflow-hidden',
+        'flex flex-col h-full w-full overflow-hidden px-4 pb-4',
         props.containerClassName
       )}
     >
@@ -95,6 +95,8 @@ export function DataTablePage<
           dataTable={{ ...dataTable, handleTabChange }}
           tabs={props.tabs.tabs}
           allLabel={props.labels?.allTabLabel}
+          tabMinWidth={props.tabs.tabMinWidth}
+          tabMaxWidth={props.tabs.tabMaxWidth}
         />
       )}
       <div className="mt-2 md:mt-4 shrink-0">

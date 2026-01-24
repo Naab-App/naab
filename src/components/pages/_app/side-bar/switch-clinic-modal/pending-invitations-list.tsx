@@ -1,7 +1,9 @@
 import {
+  CheckIcon,
   EnvelopeSimpleIcon,
   SpinnerIcon,
-  StethoscopeIcon
+  StethoscopeIcon,
+  XIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
@@ -13,6 +15,11 @@ import {
   EmptyTitle
 } from '@/components/ui/empty';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger
+} from '@/components/ui/tooltip';
 import type { SwitchClinicModalHook } from '@/hooks/pages/_app/side-bar/switch-clinic-modal';
 
 interface PendingInvitationsListProps {
@@ -25,11 +32,14 @@ interface InvitationCardProps {
   inviterEmail: string;
   role: string;
   isAccepting: boolean;
+  isRejecting: boolean;
   onAccept: (id: string) => void;
+  onReject: (id: string) => void;
 }
 
 function InvitationCard(props: InvitationCardProps) {
   const { t } = useTranslation();
+  const isDisabled = props.isAccepting || props.isRejecting;
   return (
     <div className="flex items-center justify-between bg-background-surface/50 rounded-2xl px-5 border py-4 w-full">
       <div className="flex items-center gap-x-3">
@@ -52,18 +62,47 @@ function InvitationCard(props: InvitationCardProps) {
           )}
         </div>
       </div>
-      <Button
-        size="sm"
-        className="bg-purple hover:bg-purple-hover text-purple-foreground"
-        onClick={() => props.onAccept(props.id)}
-        disabled={props.isAccepting}
-      >
-        {props.isAccepting ? (
-          <SpinnerIcon className="size-4 animate-spin" />
-        ) : (
-          t('switchClinic.invitations.acceptButton')
-        )}
-      </Button>
+      <div className="flex items-center gap-x-2">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              size="icon"
+              variant="ghost"
+              className="size-8 text-destructive hover:bg-destructive/10 hover:text-destructive"
+              onClick={() => props.onReject(props.id)}
+              disabled={isDisabled}
+            >
+              {props.isRejecting ? (
+                <SpinnerIcon className="size-4 animate-spin" />
+              ) : (
+                <XIcon className="size-4" weight="bold" />
+              )}
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>
+            {t('switchClinic.invitations.rejectButton')}
+          </TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              size="icon"
+              className="size-8 bg-purple hover:bg-purple-hover text-purple-foreground"
+              onClick={() => props.onAccept(props.id)}
+              disabled={isDisabled}
+            >
+              {props.isAccepting ? (
+                <SpinnerIcon className="size-4 animate-spin" />
+              ) : (
+                <CheckIcon className="size-4" weight="bold" />
+              )}
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>
+            {t('switchClinic.invitations.acceptButton')}
+          </TooltipContent>
+        </Tooltip>
+      </div>
     </div>
   );
 }
@@ -103,7 +142,9 @@ export function PendingInvitationsList(props: PendingInvitationsListProps) {
               inviterEmail={invitation.inviterEmail}
               role={invitation.role}
               isAccepting={props.switchClinicModal.acceptingInvitationId === invitation.id}
+              isRejecting={props.switchClinicModal.rejectingInvitationId === invitation.id}
               onAccept={props.switchClinicModal.handleAcceptInvitation}
+              onReject={props.switchClinicModal.handleRejectInvitation}
             />
           ))}
         </div>

@@ -15,7 +15,7 @@ export function TabProfile() {
     return t(`settings.profile.roles.${role}` as never, { defaultValue: role });
   };
   return (
-    <div className="flex flex-col py-2 px-3 md:px-4">
+    <div className="flex flex-col">
       <ProfileAvatar
         image={profile.profileData.image}
         name={profile.profileData.name}

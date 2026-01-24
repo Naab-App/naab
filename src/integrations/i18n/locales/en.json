@@ -564,7 +564,9 @@
       "invitedBy": "Invited by {{email}}",
       "ownerTransfer": "Ownership Transfer",
       "acceptButton": "Accept",
+      "rejectButton": "Reject",
       "invitationAccepted": "Invitation accepted successfully",
+      "invitationRejected": "Invitation rejected",
       "ownershipAccepted": "Ownership transferred successfully"
     }
   },
@@ -1190,6 +1192,11 @@
     "createAppointmentDialog": {
       "title": "New Appointment",
       "editTitle": "Edit Appointment",
+      "selectTreatmentPlanTitle": "Select Treatment Plan",
+      "selectTreatmentPlanDescription": "Select a treatment plan to add a new visit to it",
+      "continueToTreatmentPlan": "Continue",
+      "noTreatmentPlansMessage": "No treatment plans exist for this patient. You can create a new treatment plan first.",
+      "createTreatmentPlanLink": "Create New Treatment Plan",
       "patientLabel": "Patient",
       "patientPlaceholder": "Select a patient",
       "loadingPatient": "Loading patient...",
@@ -2692,6 +2699,9 @@
       "scheduled": "Scheduled",
       "unscheduled": "Unscheduled",
       "participatingDoctors": "Participating Doctors"
+    },
+    "breadcrumb": {
+      "treatmentPlan": "Treatment Plan"
     }
   },
   "treatmentPlanLayouts": {

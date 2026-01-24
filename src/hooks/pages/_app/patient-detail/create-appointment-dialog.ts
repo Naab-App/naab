@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { branches as branchesApi } from '@/api/branches';
 import { dentists as dentistsApi } from '@/api/dentists';
 import { patients as patientsApi, patientsKeys } from '@/api/patients';
@@ -15,6 +14,7 @@ import {
 } from '@/schemas/pages/_app/patient-detail/create-appointment-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
 import { addMinutes, format } from 'date-fns';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -117,6 +117,7 @@ export function useCreateAppointmentDialog(
   options: UseCreateAppointmentDialogOptions
 ) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const formSchema = useMemo(() => createAppointmentFormSchema(t), [t]);
   const queryClient = useQueryClient();
   const sessionQuery = authClient.useSession();
@@ -510,6 +511,18 @@ export function useCreateAppointmentDialog(
 
   const isLimitReached = !isEditMode && !appointmentLimit.allowed;
 
+  const handleContinueToTreatmentPlan = useCallback(() => {
+    const patientId = form.getValues('patientId');
+    const treatmentPlanId = form.getValues('treatmentPlanId');
+    if (!patientId || !treatmentPlanId) return;
+    closeDialogState();
+    navigate({
+      to: '/treatment-plan/$patientId/$treatmentPlanId',
+      params: { patientId, treatmentPlanId },
+      search: { addVisit: true }
+    });
+  }, [form, closeDialogState, navigate]);
+
   return {
     isOpen,
     isEditMode,
@@ -539,6 +552,7 @@ export function useCreateAppointmentDialog(
     setIsDateTimePickerOpen,
     dateTimePickerTriggerRef,
     appointmentLimit,
-    isLimitReached
+    isLimitReached,
+    handleContinueToTreatmentPlan
   };
 }

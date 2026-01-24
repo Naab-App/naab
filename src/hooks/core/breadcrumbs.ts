@@ -1,4 +1,5 @@
 import {
+  BankIcon,
   BuildingsIcon,
   CalendarCheckIcon,
   CalendarIcon,
@@ -7,6 +8,7 @@ import {
   HouseIcon,
   type Icon,
   StethoscopeIcon,
+  ToothIcon,
   UserIcon,
   UsersIcon
 } from '@phosphor-icons/react';
@@ -38,6 +40,8 @@ type BreadcrumbLabelKey =
   | 'commandPalette.items.staff'
   | 'commandPalette.items.profile'
   | 'commandPalette.items.settings'
+  | 'commandPalette.items.treasury'
+  | 'treatmentPlanPage.breadcrumb.treatmentPlan'
   | 'patientDetail.breadcrumb';
 
 const ROUTE_METADATA: Record<
@@ -79,6 +83,14 @@ const ROUTE_METADATA: Record<
   '/settings': {
     labelKey: 'commandPalette.items.settings',
     icon: GearIcon
+  },
+  '/treasury': {
+    labelKey: 'commandPalette.items.treasury',
+    icon: BankIcon
+  },
+  '/treatment-plan': {
+    labelKey: 'treatmentPlanPage.breadcrumb.treatmentPlan',
+    icon: ToothIcon
   }
 };
 

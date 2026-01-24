@@ -15,6 +15,8 @@ export interface DataTableTabsConfig<TData> {
   field: keyof TData;
   tabs: DataTableTab[];
   allLabel?: string;
+  tabMinWidth?: number;
+  tabMaxWidth?: number;
 }
 
 export interface DataTableAction {
