@@ -268,7 +268,7 @@ export function CompactDateRangePicker(props: CompactDateRangePickerProps) {
           )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-auto p-0" align="start" sideOffset={4}>
+      <PopoverContent className="w-[calc(100vw-2rem)] sm:w-auto p-0" align="start" sideOffset={4}>
         <div className="p-3">
           <div className="flex items-center gap-2">
             <Button
@@ -280,14 +280,15 @@ export function CompactDateRangePicker(props: CompactDateRangePickerProps) {
             >
               <CaretLeftIcon className="size-4 rtl:rotate-180" />
             </Button>
-            <div className="flex gap-4">
+            <div className="flex flex-col sm:flex-row gap-4 flex-1">
               <CalendarMonth
                 month={leftMonth}
                 tempFrom={tempFrom}
                 tempTo={tempTo}
                 onDayClick={handleDayClick}
               />
-              <div className="w-px bg-border-default" />
+              <div className="hidden sm:block w-px bg-border-default" />
+              <div className="sm:hidden h-px bg-border-default" />
               <CalendarMonth
                 month={rightMonth}
                 tempFrom={tempFrom}

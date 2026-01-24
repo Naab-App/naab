@@ -2,6 +2,7 @@ import * as React from 'react';
 
 import * as ReactDOM from 'react-dom';
 
+import { AnimatePresence, motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 
 import { CalendarPicker } from './calendar-picker';
@@ -9,6 +10,13 @@ import { DurationInput } from './duration-input';
 import { DurationTiles } from './duration-tiles';
 import { DateTimeInput } from '@/components/common/date-time-input';
 import { Button } from '@/components/ui/button';
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle
+} from '@/components/ui/sheet';
+import { useBreakpoint } from '@/hooks/common';
 import { useDateTimePicker } from '@/hooks/common/date-time-picker';
 import { useDialogSubmit } from '@/hooks/common/use-dialog-submit';
 import { cn } from '@/utils/common';
@@ -35,12 +43,18 @@ const PICKER_GAP = 8;
 const CENTER_OFFSET = 40;
 const EDGE_PADDING = 24;
 
+type MobileTab = 'date' | 'time' | 'duration';
+
 export function DateTimePicker(props: DateTimePickerProps) {
   const { t, i18n } = useTranslation();
+  const { isMobile } = useBreakpoint();
   const mode = props.mode ?? 'datetime';
   const includesDate = mode === 'date' || mode === 'datetime';
   const includesTime = mode === 'time' || mode === 'datetime';
   const showDuration = (props.showDuration ?? true) && includesTime;
+  const [mobileActiveTab, setMobileActiveTab] = React.useState<MobileTab>(
+    includesDate ? 'date' : 'time'
+  );
 
   const pickerRef = React.useRef<HTMLDivElement>(null);
   const durationInputRef = React.useRef<{ focus: () => void }>(null);
@@ -219,6 +233,165 @@ export function DateTimePicker(props: DateTimePickerProps) {
     dateTimeInputRef.current?.focusTime();
   }, []);
 
+  // Build available tabs for mobile
+  const mobileTabs = React.useMemo(() => {
+    const tabs: { id: MobileTab; label: string }[] = [];
+    if (includesDate) {
+      tabs.push({ id: 'date', label: t('common.dateTimePicker.tabs.date') });
+    }
+    if (includesTime) {
+      tabs.push({ id: 'time', label: t('common.dateTimePicker.tabs.time') });
+    }
+    if (showDuration) {
+      tabs.push({ id: 'duration', label: t('common.dateTimePicker.tabs.duration') });
+    }
+    return tabs;
+  }, [includesDate, includesTime, showDuration, t]);
+
+  // Mobile rendering with Sheet
+  if (isMobile) {
+    return (
+      <Sheet open={props.open} onOpenChange={props.onOpenChange}>
+        <SheetContent side="bottom" className="p-0 rounded-t-2xl max-h-[85dvh]" showCloseButton={false}>
+          <SheetHeader className="px-4 py-3 border-b border-border-default">
+            <SheetTitle className="text-base">
+              {t('common.dateTimePicker.title')}
+            </SheetTitle>
+          </SheetHeader>
+          {/* Tabs */}
+          {mobileTabs.length > 1 && (
+            <div className="flex border-b border-border-default">
+              {mobileTabs.map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setMobileActiveTab(tab.id)}
+                  className={cn(
+                    'flex-1 py-3 text-sm font-medium transition-colors relative',
+                    mobileActiveTab === tab.id
+                      ? 'text-primary'
+                      : 'text-text-secondary hover:text-text-primary'
+                  )}
+                >
+                  {tab.label}
+                  {mobileActiveTab === tab.id && (
+                    <motion.div
+                      layoutId="mobile-tab-indicator"
+                      className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary"
+                      transition={{ type: 'spring', stiffness: 500, damping: 35 }}
+                    />
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
+          {/* Tab Content */}
+          <div className="overflow-y-auto max-h-[60dvh]">
+            <AnimatePresence mode="wait">
+              {mobileActiveTab === 'date' && includesDate && (
+                <motion.div
+                  key="date"
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: 20 }}
+                  transition={{ duration: 0.2 }}
+                  className="p-4"
+                >
+                  <DateTimeInput
+                    ref={dateTimeInputRef}
+                    date={dateTimePicker.selectedDate}
+                    hours={dateTimePicker.hours}
+                    minutes={dateTimePicker.minutes}
+                    onDateInput={dateTimePicker.handleFlexibleDateInput}
+                    onTimeInput={dateTimePicker.handleFlexibleTimeInput}
+                    onTimeNext={handleTimeNext}
+                    dateError={dateTimePicker.dateInputError}
+                    timeError={dateTimePicker.timeInputError}
+                    autoFocus={false}
+                    showDate={true}
+                    showTime={false}
+                    className="w-full mb-4"
+                  />
+                  <CalendarPicker dateTimePicker={dateTimePicker} />
+                </motion.div>
+              )}
+              {mobileActiveTab === 'time' && includesTime && (
+                <motion.div
+                  key="time"
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: 20 }}
+                  transition={{ duration: 0.2 }}
+                  className="p-4"
+                >
+                  <DateTimeInput
+                    ref={dateTimeInputRef}
+                    date={dateTimePicker.selectedDate}
+                    hours={dateTimePicker.hours}
+                    minutes={dateTimePicker.minutes}
+                    onDateInput={dateTimePicker.handleFlexibleDateInput}
+                    onTimeInput={dateTimePicker.handleFlexibleTimeInput}
+                    onTimeNext={handleTimeNext}
+                    dateError={dateTimePicker.dateInputError}
+                    timeError={dateTimePicker.timeInputError}
+                    autoFocus={false}
+                    showDate={false}
+                    showTime={true}
+                    className="w-full"
+                  />
+                </motion.div>
+              )}
+              {mobileActiveTab === 'duration' && showDuration && (
+                <motion.div
+                  key="duration"
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: 20 }}
+                  transition={{ duration: 0.2 }}
+                  className="p-4"
+                >
+                  <div className="flex items-center gap-3 bg-background-base rounded-lg px-3 py-2 border border-border-default mb-4">
+                    <DurationInput
+                      ref={durationInputRef}
+                      hours={dateTimePicker.durationHours}
+                      minutes={dateTimePicker.durationMinutes}
+                      onInput={dateTimePicker.handleDurationInput}
+                      onPrev={handleDurationPrev}
+                    />
+                  </div>
+                  <DurationTiles
+                    selectedDuration={dateTimePicker.selectedDuration}
+                    onSelect={dateTimePicker.handleDurationSelect}
+                  />
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+          {/* Footer */}
+          <div className="flex items-center gap-2 px-4 py-3 border-t border-border-default">
+            <Button
+              type="button"
+              variant="outline"
+              className="flex-1"
+              onClick={handleCancel}
+            >
+              {t('common.dateTimePicker.cancel')}
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              className="flex-1"
+              onClick={handleApply}
+            >
+              {t('common.dateTimePicker.apply')}
+            </Button>
+          </div>
+        </SheetContent>
+      </Sheet>
+    );
+  }
+
+  // Desktop rendering
   if (!props.open && !isAnimating) {
     return null;
   }

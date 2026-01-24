@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { DialogWrapper, Form } from '@/components/common';
 import { UserAvatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { DialogClose, DialogFooter } from '@/components/ui/dialog';
+import { DialogCancelButton, DialogFooter } from '@/components/ui/dialog';
 import {
   FormControl,
   FormField,
@@ -145,16 +145,12 @@ export function EditStaffDialog(props: EditStaffDialogProps) {
           )}
         </div>
         <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
-          <DialogClose asChild>
-            <Button
-              type="button"
-              variant="outline"
-              className="min-w-18 flex-1"
-              disabled={editStaffDialog.isSubmitting}
-            >
-              {t('common.cancel')}
-            </Button>
-          </DialogClose>
+          <DialogCancelButton
+            className="min-w-18 flex-1"
+            disabled={editStaffDialog.isSubmitting}
+          >
+            {t('common.cancel')}
+          </DialogCancelButton>
           <Button
             type="submit"
             variant="primary"

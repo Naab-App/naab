@@ -103,7 +103,7 @@ export function TwoFactorDialog(props: TwoFactorDialogProps) {
             <Button
               type="button"
               variant="outline"
-              className="min-w-18 flex-1"
+              className="min-w-18 flex-1 hidden md:flex"
               onClick={twoFactorDialog.handleClose}
               disabled={isLoading}
             >
@@ -207,7 +207,7 @@ export function TwoFactorDialog(props: TwoFactorDialogProps) {
           <Button
             type="button"
             variant="outline"
-            className="min-w-18 flex-1"
+            className="min-w-18 flex-1 hidden md:flex"
             onClick={twoFactorDialog.handleClose}
             disabled={twoFactorDialog.isVerifying}
           >

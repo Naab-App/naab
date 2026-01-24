@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 
 import { authKeys } from '@/api/auth';
-import { authClient, setTwoFactorEmail } from '@/lib/auth-client';
+import { authClient } from '@/lib/auth-client';
 import {
   type SignInFormSchema,
   createSignInFormSchema
@@ -79,7 +79,6 @@ export function useSignIn() {
 
   const onSubmit = form.handleSubmit(async (values) => {
     setIsEmailLoading(true);
-    setTwoFactorEmail(values.email);
     try {
       const response = await authClient.signIn.email({
         email: values.email,
@@ -88,6 +87,15 @@ export function useSignIn() {
       if (response.error) {
         const errorCode = (response.error as { code?: string })?.code;
         if (errorCode === 'EMAIL_NOT_VERIFIED') {
+          const otpResponse = await authClient.emailOtp.sendVerificationOtp({
+            email: values.email,
+            type: 'email-verification'
+          });
+          if (otpResponse.error) {
+            handleFormApiError(otpResponse.error, form);
+            setIsEmailLoading(false);
+            return;
+          }
           router.navigate({
             to: '/verify-otp',
             search: { email: values.email, type: 'email-verification', invitationId },
@@ -97,6 +105,14 @@ export function useSignIn() {
         }
         handleFormApiError(response.error, form);
         setIsEmailLoading(false);
+        return;
+      }
+      if (response.data?.twoFactorRedirect) {
+        router.navigate({
+          to: '/verify-otp',
+          search: { email: values.email, type: 'two-factor', invitationId },
+          replace: true
+        });
         return;
       }
       queryClient.removeQueries({ queryKey: authKeys.getSession });

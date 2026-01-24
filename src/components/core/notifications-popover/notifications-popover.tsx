@@ -78,21 +78,11 @@ export function NotificationsPopover() {
   };
   const content = (
     <>
-      <div className="flex items-center justify-between px-4 py-3 border-b border-border-subtle bg-background-surface">
-        <h3 className="text-sm font-semibold text-text-primary">
-          {t('notifications.title')}
-        </h3>
-        <div className="flex items-center gap-2">
-          {unreadCount > 0 && (
-            <button
-              type="button"
-              onClick={handleMarkAllAsRead}
-              className="flex items-center cursor-pointer gap-1.5 text-xs font-medium text-primary hover:text-primary/80 transition-colors"
-            >
-              <ChecksIcon className="size-4" weight="bold" />
-              {t('notifications.markAllAsRead')}
-            </button>
-          )}
+      <div className="flex flex-col gap-2 px-4 py-3 border-b border-border-subtle bg-background-surface">
+        <div className="flex items-center justify-between">
+          <h3 className="text-base font-semibold text-text-primary">
+            {t('notifications.title')}
+          </h3>
           {isMobile && (
             <DialogClose asChild>
               <button
@@ -105,6 +95,16 @@ export function NotificationsPopover() {
             </DialogClose>
           )}
         </div>
+        {unreadCount > 0 && (
+          <button
+            type="button"
+            onClick={handleMarkAllAsRead}
+            className="flex items-center cursor-pointer gap-1.5 text-xs font-medium text-primary hover:text-primary/80 transition-colors self-start"
+          >
+            <ChecksIcon className="size-4" weight="bold" />
+            {t('notifications.markAllAsRead')}
+          </button>
+        )}
       </div>
       <ScrollArea className="max-h-[calc(100dvh-64px)] md:max-h-96 overflow-auto">
         {notifications.length > 0 ? (
@@ -178,7 +178,7 @@ export function NotificationsPopover() {
           </Tooltip>
         </TooltipProvider>
         <DialogContent
-          className="h-dvh max-h-dvh rounded-none border-0 shadow-xl p-0"
+          className="min-h-[75dvh] max-h-[90dvh] rounded-t-2xl border-0 shadow-xl p-0 top-auto bottom-0 translate-y-0 data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom"
           showCloseButton={false}
         >
           {content}

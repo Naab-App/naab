@@ -20,6 +20,7 @@ export function CalendarHeader() {
   const calendar = useCalendarContext();
   const hasSelection = calendar.selectedEventIds.size > 0;
   const canDelete = Boolean(calendar.onEventsDelete);
+  const showCountSection = calendar.showCountSection ?? true;
 
   return (
     <div
@@ -29,22 +30,24 @@ export function CalendarHeader() {
       )}
     >
       {/* Left: Count */}
-      <div className="flex items-center gap-2 md:gap-3 shrink-0">
-        <div className="bg-background-elevated size-9 md:size-11 flex items-center justify-center rounded-lg shrink-0">
-          <DatabaseIcon
-            className="size-5 md:size-6 text-text-secondary"
-            weight="bold"
-          />
+      {showCountSection && (
+        <div className="hidden md:flex items-center gap-2 md:gap-3 shrink-0">
+          <div className="bg-background-elevated size-9 md:size-10 flex items-center justify-center rounded-lg shrink-0">
+            <DatabaseIcon
+              className="size-5 md:size-6 text-text-secondary"
+              weight="bold"
+            />
+          </div>
+          <div className="flex items-center gap-x-1 text-sm text-text-tertiary">
+            <p className="text-lg md:text-2xl font-semibold text-text-primary">
+              {calendar.selectedEventIds.size}
+            </p>
+            <p className="mt-0.5 text-xs md:text-sm hidden sm:block">
+              {t('bigCalendar.upcomingAppointments')}
+            </p>
+          </div>
         </div>
-        <div className="flex items-center gap-x-1 text-sm text-text-tertiary">
-          <p className="text-lg md:text-2xl font-semibold text-text-primary">
-            {calendar.selectedEventIds.size}
-          </p>
-          <p className="mt-0.5 text-xs md:text-sm hidden sm:block">
-            {t('bigCalendar.upcomingAppointments')}
-          </p>
-        </div>
-      </div>
+      )}
       {/* Center: Date Navigator */}
       <div className="flex items-center gap-2 md:gap-3 flex-1 justify-center">
         {calendar.showDateNavigator && <DateNavigator />}

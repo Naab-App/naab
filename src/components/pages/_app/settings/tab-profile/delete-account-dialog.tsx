@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { DialogWrapper } from '@/components/common';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { DialogClose, DialogFooter } from '@/components/ui/dialog';
+import { DialogCancelButton, DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -178,16 +178,12 @@ export function DeleteAccountDialog(props: DeleteAccountDialogProps) {
         )}
       </div>
       <DialogFooter className="px-6 py-5">
-        <DialogClose asChild>
-          <Button
-            type="button"
-            variant="outline"
-            className="min-w-18 flex-1"
-            disabled={deleteAccountDialog.isDeleting}
-          >
-            {t('settings.deleteAccount.cancelButton')}
-          </Button>
-        </DialogClose>
+        <DialogCancelButton
+          className="min-w-18 flex-1"
+          disabled={deleteAccountDialog.isDeleting}
+        >
+          {t('settings.deleteAccount.cancelButton')}
+        </DialogCancelButton>
         <Button
           type="button"
           variant="destructive"

@@ -16,7 +16,13 @@ export interface FilterDateRangeConfig {
   label: string;
 }
 
-export type FilterConfig = FilterDropdownConfig | FilterDateRangeConfig;
+export interface FilterDateConfig {
+  type: 'date';
+  field: string;
+  label: string;
+}
+
+export type FilterConfig = FilterDropdownConfig | FilterDateRangeConfig | FilterDateConfig;
 
 export interface DataTableFiltersConfig {
   searchFields: string[];
@@ -33,4 +39,5 @@ export interface ActiveFilters {
   search: string;
   dropdowns: Record<string, string>;
   dateRanges: Record<string, DateRange>;
+  dates: Record<string, Date | null>;
 }

@@ -136,6 +136,7 @@ export interface BigCalendarProps {
   showViewSwitcher?: boolean;
   showDateNavigator?: boolean;
   showFullScreenButton?: boolean;
+  showCountSection?: boolean;
 }
 
 export interface UseBigCalendarOptions {

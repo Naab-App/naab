@@ -18,18 +18,6 @@ import { usePermissions } from '@/hooks/common';
 import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
 import { cn } from '@/utils/common';
 
-const WORKING_DAY_KEYS = [
-  'sun',
-  'mon',
-  'tue',
-  'wed',
-  'thu',
-  'fri',
-  'sat'
-] as const;
-
-type WorkingDayKey = (typeof WORKING_DAY_KEYS)[number];
-
 export interface Dentist {
   id: string;
   odataId: string;
@@ -40,7 +28,6 @@ export interface Dentist {
   specialization: string;
   rawSpecialization: string | null;
   commissionRate: number;
-  workingDays: WorkingDayKey[];
   avatar?: string;
 }
 
@@ -50,24 +37,6 @@ interface UseDentistsParams {
 
 export type DentistsHook = ReturnType<typeof useDentists>;
 
-function hashString(value: string): number {
-  let hash = 0;
-  for (let i = 0; i < value.length; i++) {
-    hash = value.charCodeAt(i) + ((hash << 5) - hash);
-  }
-  return Math.abs(hash);
-}
-
-function getWorkingDays(seed: string): WorkingDayKey[] {
-  const hash = hashString(seed);
-  const activeCount = 4 + (hash % 3);
-  const startIndex = hash % WORKING_DAY_KEYS.length;
-  return Array.from({ length: activeCount }, (_, index) => {
-    const dayIndex = (startIndex + index) % WORKING_DAY_KEYS.length;
-    return WORKING_DAY_KEYS[dayIndex];
-  });
-}
-
 export function useDentists(params: UseDentistsParams) {
   const { t } = useTranslation();
 
@@ -76,15 +45,9 @@ export function useDentists(params: UseDentistsParams) {
   const dentistLimit = useSubscriptionLimit('dentists');
   const { role, isOwner } = usePermissions();
 
-  const weekDays = WORKING_DAY_KEYS.map((dayKey) => ({
-    key: dayKey,
-    label: String(t(`bigCalendar.weekDays.${dayKey}` as never))
-  }));
-
   const data: Dentist[] =
     params.dentistsData.data?.map((dentist) => {
       const name = dentist.user.name?.trim() || t('dentists.defaults.name');
-      const seed = dentist.id || name;
       return {
         id: dentist.id,
         odataId: dentist.id,
@@ -96,7 +59,6 @@ export function useDentists(params: UseDentistsParams) {
           dentist.specialization ?? t('dentists.defaults.specialization'),
         rawSpecialization: dentist.specialization ?? null,
         commissionRate: (dentist as typeof dentist & { commissionRate?: number }).commissionRate ?? 100,
-        workingDays: getWorkingDays(seed),
         avatar: dentist.user.image ?? undefined
       };
     }) ?? [];
@@ -151,33 +113,13 @@ export function useDentists(params: UseDentistsParams) {
       }
     },
     {
-      accessorKey: 'workingDays',
-      header: t('dentists.columns.workingDays'),
-      meta: { align: 'center' },
-      enableSorting: false,
+      accessorKey: 'commissionRate',
+      header: t('dentists.columns.commissionRate'),
+      meta: { align: 'center', hideOnMobile: true },
       cell: (info) => {
-        const dentist = info.row.original;
+        const rate = info.getValue<number>();
         return (
-          <div className="flex items-center justify-center gap-1.5">
-            {weekDays.map((day) => {
-              const isWorkingDay = dentist.workingDays.includes(day.key);
-              const label = day.label.slice(0, 1);
-              return (
-                <span
-                  key={day.key}
-                  title={day.label}
-                  className={cn(
-                    'size-6 rounded-full text-[10px] font-semibold flex items-center justify-center',
-                    isWorkingDay
-                      ? 'bg-primary/10 text-text-state-primary ring-1 ring-primary/20'
-                      : 'bg-background-elevated text-text-tertiary'
-                  )}
-                >
-                  {label}
-                </span>
-              );
-            })}
-          </div>
+          <span className="text-text-primary font-medium">{rate}%</span>
         );
       }
     },
@@ -213,9 +155,22 @@ export function useDentists(params: UseDentistsParams) {
   const filtersConfig: DataTableFiltersConfig = useMemo(
     () => ({
       searchFields: ['name', 'email', 'phone', 'specialization'],
-      searchPlaceholder: t('common.dataTable.searchPlaceholder')
+      searchPlaceholder: t('common.dataTable.searchPlaceholder'),
+      filters: [
+        {
+          type: 'dropdown',
+          field: 'specialization',
+          label: t('dentists.columns.specialization'),
+          options: Array.from(new Set(data.map((d) => d.specialization)))
+            .filter(Boolean)
+            .map((spec) => ({
+              label: spec,
+              value: spec
+            }))
+        }
+      ]
     }),
-    [t]
+    [t, data]
   );
   const handleRowClick = useCallback(
     (dentist: Dentist) => {

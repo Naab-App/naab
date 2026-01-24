@@ -1,5 +1,5 @@
 import { DataTablePage } from '@/components/common/data-table';
-import { Skeleton } from '@/components/ui/skeleton';
+import { LoadingSpinner } from '@/components/common/loading-spinner';
 import type { BillingHook } from '@/hooks/pages/_app/settings/billing';
 
 interface BillingHistoryProps {
@@ -8,7 +8,11 @@ interface BillingHistoryProps {
 
 export function BillingHistory(props: BillingHistoryProps) {
   if (props.billing.isLoading) {
-    return <Skeleton className="h-48 rounded-xl" />;
+    return (
+      <div className="flex items-center justify-center h-48">
+        <LoadingSpinner size="md" />
+      </div>
+    );
   }
   return (
     <DataTablePage

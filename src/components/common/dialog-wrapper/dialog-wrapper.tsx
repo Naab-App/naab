@@ -5,7 +5,7 @@ import type { Icon } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
-  DialogClose,
+  DialogCancelButton,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -84,16 +84,12 @@ export function DialogWrapper(props: DialogWrapperProps) {
           </div>
         ) : !props.hideFooter && props.cancelLabel && props.confirmLabel ? (
           <DialogFooter className="px-6 py-5">
-            <DialogClose asChild>
-              <Button
-                type="button"
-                variant="outline"
-                className="min-w-18 flex-1"
-                disabled={props.isLoading}
-              >
-                {props.cancelLabel}
-              </Button>
-            </DialogClose>
+            <DialogCancelButton
+              className="min-w-18 flex-1"
+              disabled={props.isLoading}
+            >
+              {props.cancelLabel}
+            </DialogCancelButton>
             <Button
               type={confirmType}
               variant={confirmVariant}

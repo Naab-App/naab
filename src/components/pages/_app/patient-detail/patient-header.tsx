@@ -6,6 +6,7 @@ import {
   DotsThreeVerticalIcon,
   NoteIcon,
   PencilSimpleIcon,
+  PlusIcon,
   TrashIcon
 } from '@phosphor-icons/react';
 import { useQuery } from '@tanstack/react-query';
@@ -21,7 +22,7 @@ import { Button } from '@/components/ui/button';
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from '@/components/ui/menu';
 import { Tooltip, TooltipPopup, TooltipTrigger } from '@/components/ui/tooltip';
 import { PERMISSIONS } from '@/constants/core/route-permissions';
-import { usePermissions } from '@/hooks/common';
+import { useBreakpoint, usePermissions } from '@/hooks/common';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { usePatientAvatarUpload } from '@/hooks/pages/_app/patient-detail/avatar-upload';
 import { useEditPatientDialog } from '@/hooks/pages/_app/patient-detail/edit-patient-dialog';
@@ -56,6 +57,7 @@ export function PatientHeader(props: PatientHeaderProps) {
     branchesQuery.data?.data && branchesQuery.data.data.length > 0;
   const canCreateTreatmentPlan = hasDoctors && hasBranches;
   const { hasPermission } = usePermissions();
+  const { isMobile } = useBreakpoint();
   const canEditPatient = hasPermission(PERMISSIONS.PATIENTS_UPDATE);
   const canDeletePatient = hasPermission(PERMISSIONS.PATIENTS_DELETE);
   const showActionsMenu = canEditPatient || canDeletePatient;
@@ -147,9 +149,11 @@ export function PatientHeader(props: PatientHeaderProps) {
         {canCreateTreatmentPlan ? (
           <Button
             variant="primary"
+            size="equal"
+            className="sm:w-auto sm:px-4"
             onClick={() =>
               navigate({
-                to: '/patients/$patientId/treatment-plans/$treatmentPlanId',
+                to: '/treatment-plan/$patientId/$treatmentPlanId',
                 params: {
                   patientId: patientDetail.patientId,
                   treatmentPlanId: 'new'
@@ -157,7 +161,10 @@ export function PatientHeader(props: PatientHeaderProps) {
               })
             }
           >
-            {t('patientDetail.createTreatmentPlan')}
+            <PlusIcon className="size-5 sm:hidden" weight="bold" />
+            <span className="hidden sm:inline">
+              {t('patientDetail.createTreatmentPlan')}
+            </span>
           </Button>
         ) : (
           <Tooltip>
@@ -166,10 +173,14 @@ export function PatientHeader(props: PatientHeaderProps) {
                 <span className="inline-block">
                   <Button
                     variant="primary"
+                    size="equal"
+                    className="sm:w-auto sm:px-4"
                     disabled
-                    className="pointer-events-none"
                   >
-                    {t('patientDetail.createTreatmentPlan')}
+                    <PlusIcon className="size-5 sm:hidden" weight="bold" />
+                    <span className="hidden sm:inline">
+                      {t('patientDetail.createTreatmentPlan')}
+                    </span>
                   </Button>
                 </span>
               }

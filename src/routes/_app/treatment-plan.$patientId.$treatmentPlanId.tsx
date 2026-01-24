@@ -11,8 +11,9 @@ import {
 import { TreatmentPlanPage } from '@/pages/_app/treatment-plan';
 import { handleResourceNotFound } from '@/utils/common';
 
+// This route renders the TreatmentPlanPage directly without nesting
 export const Route = createFileRoute(
-  '/_app/patients/$patientId/treatment-plans/$treatmentPlanId'
+  '/_app/treatment-plan/$patientId/$treatmentPlanId'
 )({
   loader: async ({ context, params }) => {
     const { patientId, treatmentPlanId } = params;

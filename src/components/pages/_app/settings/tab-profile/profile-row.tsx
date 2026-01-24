@@ -15,18 +15,18 @@ interface ProfileRowProps {
 
 export function ProfileRow(props: ProfileRowProps) {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4 py-2.5 md:py-4 border-b border-border-default last:border-b-0">
-      <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-x-8">
-        <span className="text-xs md:text-sm text-text-secondary sm:min-w-32">
+    <div className="flex items-center justify-between gap-3 py-3 md:py-4 border-b border-border-default last:border-b-0">
+      <div className="flex flex-col gap-0.5 min-w-0 flex-1">
+        <span className="text-xs md:text-sm text-text-secondary">
           {props.label}
         </span>
-        <div className="text-xs md:text-sm text-text-primary">{props.value}</div>
+        <div className="text-sm md:text-base text-text-primary truncate">{props.value}</div>
       </div>
       {props.action && (
         <Button
           variant={props.action.variant ?? 'outline'}
-          size="lg"
-          className="h-8 md:h-10 text-xs md:text-sm self-end sm:self-auto"
+          size="sm"
+          className="h-9 md:h-10 text-sm shrink-0 px-3 md:px-6"
           onClick={props.action.onClick}
           disabled={props.action.disabled}
         >

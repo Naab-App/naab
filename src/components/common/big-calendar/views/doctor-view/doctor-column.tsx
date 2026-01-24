@@ -90,7 +90,7 @@ export function DoctorColumn(props: DoctorColumnProps) {
       )}
       <div className="relative">
         {props.hasNoAppointments && (
-          <div className="pointer-events-none sticky top-4 z-20 flex justify-center mt-16 md:mt-16">
+          <div className="pointer-events-none absolute inset-x-0 top-32 z-20 flex justify-center">
             <div className="w-fit rounded-md border border-border-default bg-background-surface px-3 py-1.5 text-xs text-text-secondary shadow-sm">
               {t('bigCalendar.doctorNoAppointmentsToday')}
             </div>
@@ -113,34 +113,34 @@ export function DoctorColumn(props: DoctorColumnProps) {
                   <div className="pointer-events-none absolute inset-x-0 top-0 border-b" />
                 )}
                 <div
-                  className="group absolute inset-x-0 top-0 cursor-pointer transition-colors hover:bg-accent"
+                  className="group absolute inset-x-0 top-0 cursor-pointer transition-colors hover:bg-accent active:bg-accent"
                   style={{ height: `${PIXELS_PER_HOUR / 2}px` }}
                   onClick={() => handleTimeSlotClick(hour, 0)}
                 >
-                  <div className="flex h-full items-center justify-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100">
+                  <div className="flex h-full items-center justify-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100 group-active:opacity-100">
                     <Plus
                       className="size-4 text-muted-foreground"
                       weight="bold"
                     />
-                    <span className="text-xs font-medium text-muted-foreground">
+                    <span className="hidden sm:inline text-xs font-medium text-muted-foreground">
                       {t('bigCalendar.addAppointment')}
                     </span>
                   </div>
                 </div>
                 <div
-                  className="group absolute inset-x-0 cursor-pointer transition-colors hover:bg-accent"
+                  className="group absolute inset-x-0 cursor-pointer transition-colors hover:bg-accent active:bg-accent"
                   style={{
                     top: `${PIXELS_PER_HOUR / 2}px`,
                     height: `${PIXELS_PER_HOUR / 2}px`
                   }}
                   onClick={() => handleTimeSlotClick(hour, 30)}
                 >
-                  <div className="flex h-full items-center justify-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100">
+                  <div className="flex h-full items-center justify-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100 group-active:opacity-100">
                     <Plus
                       className="size-4 text-muted-foreground"
                       weight="bold"
                     />
-                    <span className="text-xs font-medium text-muted-foreground">
+                    <span className="hidden sm:inline text-xs font-medium text-muted-foreground">
                       {t('bigCalendar.addAppointment')}
                     </span>
                   </div>

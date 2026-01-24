@@ -1701,6 +1701,982 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/two-factor/get-totp-uri": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Use this endpoint to get the TOTP URI */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description User password */
+                        password: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Successful response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            totpURI?: string;
+                        };
+                    };
+                };
+                /** @description Bad Request. Usually due to missing parameters, or invalid parameters. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized. Due to missing or invalid authentication. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message: string;
+                        };
+                    };
+                };
+                /** @description Forbidden. You do not have permission to access this resource or to perform this action. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message?: string;
+                        };
+                    };
+                };
+                /** @description Not Found. The requested resource was not found. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message?: string;
+                        };
+                    };
+                };
+                /** @description Too Many Requests. You have exceeded the rate limit. Try again later. */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message?: string;
+                        };
+                    };
+                };
+                /** @description Internal Server Error. This is a problem with the server that you cannot fix. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message?: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/two-factor/verify-totp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Verify two factor TOTP */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description The otp code to verify. Eg: "012345" */
+                        code: string;
+                        /** @description If true, the device will be trusted for 30 days. It'll be refreshed on every sign in request within this time. Eg: true */
+                        trustDevice?: boolean | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Successful response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            status?: boolean;
+                        };
+                    };
+                };
+                /** @description Bad Request. Usually due to missing parameters, or invalid parameters. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized. Due to missing or invalid authentication. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message: string;
+                        };
+                    };
+                };
+                /** @description Forbidden. You do not have permission to access this resource or to perform this action. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message?: string;
+                        };
+                    };
+                };
+                /** @description Not Found. The requested resource was not found. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message?: string;
+                        };
+                    };
+                };
+                /** @description Too Many Requests. You have exceeded the rate limit. Try again later. */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message?: string;
+                        };
+                    };
+                };
+                /** @description Internal Server Error. This is a problem with the server that you cannot fix. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message?: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/two-factor/send-otp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Send two factor OTP to the user */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Successful response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            status?: boolean;
+                        };
+                    };
+                };
+                /** @description Bad Request. Usually due to missing parameters, or invalid parameters. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized. Due to missing or invalid authentication. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message: string;
+                        };
+                    };
+                };
+                /** @description Forbidden. You do not have permission to access this resource or to perform this action. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message?: string;
+                        };
+                    };
+                };
+                /** @description Not Found. The requested resource was not found. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message?: string;
+                        };
+                    };
+                };
+                /** @description Too Many Requests. You have exceeded the rate limit. Try again later. */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message?: string;
+                        };
+                    };
+                };
+                /** @description Internal Server Error. This is a problem with the server that you cannot fix. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message?: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/two-factor/verify-otp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Verify two factor OTP */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description The otp code to verify. Eg: "012345" */
+                        code: string;
+                        trustDevice?: boolean | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Two-factor OTP verified successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description Session token for the authenticated session */
+                            token: string;
+                            /** @description The authenticated user object */
+                            user: {
+                                /** @description Unique identifier of the user */
+                                id: string;
+                                /**
+                                 * Format: email
+                                 * @description User's email address
+                                 */
+                                email?: string | null;
+                                /** @description Whether the email is verified */
+                                emailVerified?: boolean | null;
+                                /** @description User's name */
+                                name?: string | null;
+                                /**
+                                 * Format: uri
+                                 * @description User's profile image URL
+                                 */
+                                image?: string | null;
+                                /**
+                                 * Format: date-time
+                                 * @description Timestamp when the user was created
+                                 */
+                                createdAt: string;
+                                /**
+                                 * Format: date-time
+                                 * @description Timestamp when the user was last updated
+                                 */
+                                updatedAt: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Bad Request. Usually due to missing parameters, or invalid parameters. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized. Due to missing or invalid authentication. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message: string;
+                        };
+                    };
+                };
+                /** @description Forbidden. You do not have permission to access this resource or to perform this action. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message?: string;
+                        };
+                    };
+                };
+                /** @description Not Found. The requested resource was not found. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message?: string;
+                        };
+                    };
+                };
+                /** @description Too Many Requests. You have exceeded the rate limit. Try again later. */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message?: string;
+                        };
+                    };
+                };
+                /** @description Internal Server Error. This is a problem with the server that you cannot fix. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message?: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/two-factor/verify-backup-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Verify a backup code for two-factor authentication */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description A backup code to verify. Eg: "123456" */
+                        code: string;
+                        /** @description If true, the session cookie will not be set. */
+                        disableSession?: boolean | null;
+                        /** @description If true, the device will be trusted for 30 days. It'll be refreshed on every sign in request within this time. Eg: true */
+                        trustDevice?: boolean | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Backup code verified successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description The authenticated user object with two-factor details */
+                            user: {
+                                /** @description Unique identifier of the user */
+                                id: string;
+                                /**
+                                 * Format: email
+                                 * @description User's email address
+                                 */
+                                email?: string | null;
+                                /** @description Whether the email is verified */
+                                emailVerified?: boolean | null;
+                                /** @description User's name */
+                                name?: string | null;
+                                /**
+                                 * Format: uri
+                                 * @description User's profile image URL
+                                 */
+                                image?: string | null;
+                                /** @description Whether two-factor authentication is enabled for the user */
+                                twoFactorEnabled: boolean;
+                                /**
+                                 * Format: date-time
+                                 * @description Timestamp when the user was created
+                                 */
+                                createdAt: string;
+                                /**
+                                 * Format: date-time
+                                 * @description Timestamp when the user was last updated
+                                 */
+                                updatedAt: string;
+                            };
+                            /** @description The current session object, included unless disableSession is true */
+                            session: {
+                                /** @description Session token */
+                                token: string;
+                                /** @description ID of the user associated with the session */
+                                userId: string;
+                                /**
+                                 * Format: date-time
+                                 * @description Timestamp when the session was created
+                                 */
+                                createdAt: string;
+                                /**
+                                 * Format: date-time
+                                 * @description Timestamp when the session expires
+                                 */
+                                expiresAt: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Bad Request. Usually due to missing parameters, or invalid parameters. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized. Due to missing or invalid authentication. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message: string;
+                        };
+                    };
+                };
+                /** @description Forbidden. You do not have permission to access this resource or to perform this action. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message?: string;
+                        };
+                    };
+                };
+                /** @description Not Found. The requested resource was not found. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message?: string;
+                        };
+                    };
+                };
+                /** @description Too Many Requests. You have exceeded the rate limit. Try again later. */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message?: string;
+                        };
+                    };
+                };
+                /** @description Internal Server Error. This is a problem with the server that you cannot fix. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message?: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/two-factor/generate-backup-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Generate new backup codes for two-factor authentication */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description The users password. */
+                        password: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Backup codes generated successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /**
+                             * @description Indicates if the backup codes were generated successfully
+                             * @enum {boolean}
+                             */
+                            status: true;
+                            /** @description Array of generated backup codes in plain text */
+                            backupCodes: string[];
+                        };
+                    };
+                };
+                /** @description Bad Request. Usually due to missing parameters, or invalid parameters. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized. Due to missing or invalid authentication. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message: string;
+                        };
+                    };
+                };
+                /** @description Forbidden. You do not have permission to access this resource or to perform this action. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message?: string;
+                        };
+                    };
+                };
+                /** @description Not Found. The requested resource was not found. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message?: string;
+                        };
+                    };
+                };
+                /** @description Too Many Requests. You have exceeded the rate limit. Try again later. */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message?: string;
+                        };
+                    };
+                };
+                /** @description Internal Server Error. This is a problem with the server that you cannot fix. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message?: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/two-factor/enable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Use this endpoint to enable two factor authentication. This will generate a TOTP URI and backup codes. Once the user verifies the TOTP URI, the two factor authentication will be enabled. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description User password */
+                        password: string;
+                        /** @description Custom issuer for the TOTP URI */
+                        issuer?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Successful response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description TOTP URI */
+                            totpURI?: string;
+                            /** @description Backup codes */
+                            backupCodes?: string[];
+                        };
+                    };
+                };
+                /** @description Bad Request. Usually due to missing parameters, or invalid parameters. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized. Due to missing or invalid authentication. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message: string;
+                        };
+                    };
+                };
+                /** @description Forbidden. You do not have permission to access this resource or to perform this action. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message?: string;
+                        };
+                    };
+                };
+                /** @description Not Found. The requested resource was not found. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message?: string;
+                        };
+                    };
+                };
+                /** @description Too Many Requests. You have exceeded the rate limit. Try again later. */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message?: string;
+                        };
+                    };
+                };
+                /** @description Internal Server Error. This is a problem with the server that you cannot fix. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message?: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/two-factor/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Use this endpoint to disable two factor authentication. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description User password */
+                        password: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Successful response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            status?: boolean;
+                        };
+                    };
+                };
+                /** @description Bad Request. Usually due to missing parameters, or invalid parameters. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized. Due to missing or invalid authentication. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message: string;
+                        };
+                    };
+                };
+                /** @description Forbidden. You do not have permission to access this resource or to perform this action. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message?: string;
+                        };
+                    };
+                };
+                /** @description Not Found. The requested resource was not found. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message?: string;
+                        };
+                    };
+                };
+                /** @description Too Many Requests. You have exceeded the rate limit. Try again later. */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message?: string;
+                        };
+                    };
+                };
+                /** @description Internal Server Error. This is a problem with the server that you cannot fix. */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            message?: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/organization/create": {
         parameters: {
             query?: never;
@@ -3882,7 +4858,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -3903,7 +4892,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -3921,7 +4923,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/account-deletion/status": {
+    "/api/v1/account-deletion/eligible-owners": {
         parameters: {
             query?: never;
             header?: never;
@@ -3929,8 +4931,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get pending deletion status
-         * @description Get the current pending account deletion status
+         * Get eligible owners for ownership transfer
+         * @description Get list of all staff members who can become the new owner of owned clinics
          */
         get: {
             parameters: {
@@ -3941,31 +4943,34 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Pending deletion status retrieved successfully */
+                /** @description Eligible owners retrieved successfully */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
                         "application/json": {
-                            /** @example true */
-                            hasPendingDeletion: boolean;
-                            pendingDeletion: {
-                                /** @example pd_123 */
+                            owners: {
+                                /** @example member_123 */
                                 id: string;
+                                /** @example user_456 */
+                                userId: string;
+                                /** @example John Doe */
+                                name: string;
                                 /**
                                  * Format: email
-                                 * @example newowner@example.com
+                                 * @example john@example.com
                                  */
-                                newOwnerEmail: string;
-                                /**
-                                 * @example pending
-                                 * @enum {string}
-                                 */
-                                status: "pending" | "completed" | "cancelled";
-                                /** @example 2024-01-15T00:00:00.000Z */
-                                createdAt: string;
-                            } | null;
+                                email: string;
+                                /** @example https://example.com/avatar.jpg */
+                                image: string | null;
+                                /** @example org_123 */
+                                organizationId: string;
+                                /** @example My Dental Clinic */
+                                organizationName: string;
+                                /** @example admin */
+                                role: string;
+                            }[];
                         };
                     };
                 };
@@ -3982,7 +4987,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -4003,7 +5021,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -4031,8 +5062,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Initiate account deletion
-         * @description Start account deletion with optional ownership transfer
+         * Delete account
+         * @description Delete the user account. If the user owns clinics, optionally transfer ownership to another user or delete all owned clinics.
          */
         post: {
             parameters: {
@@ -4045,11 +5076,10 @@ export interface paths {
                 content: {
                     "application/json": {
                         /**
-                         * Format: email
-                         * @description Email of the new owner to transfer clinics to. If not provided, clinics will be deleted.
-                         * @example newowner@example.com
+                         * @description User ID of the new owner to transfer clinics to. If not provided, clinics will be deleted.
+                         * @example user_456
                          */
-                        newOwnerEmail?: string;
+                        newOwnerId?: string;
                         /**
                          * Format: email
                          * @description User must confirm with their own email address
@@ -4060,7 +5090,7 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Account deletion initiated successfully */
+                /** @description Account deleted successfully */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -4069,161 +5099,12 @@ export interface paths {
                         "application/json": {
                             /** @example true */
                             success: boolean;
-                            /** @example Account deletion initiated */
+                            /** @example Account deleted successfully */
                             message: string;
-                            /** @example pd_123 */
-                            pendingDeletionId?: string;
                             /** @example false */
                             clinicsDeleted?: boolean;
-                        };
-                    };
-                };
-                /** @description Bad request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            success: false;
-                            error: {
-                                message: string;
-                                code: string;
-                                status: number;
-                                details?: unknown;
-                                stack?: string;
-                            };
-                            timestamp: string;
-                            path: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            success: false;
-                            error: {
-                                message: string;
-                                code: string;
-                                status: number;
-                                details?: unknown;
-                                stack?: string;
-                            };
-                            timestamp: string;
-                            path: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            success: false;
-                            error: {
-                                message: string;
-                                code: string;
-                                status: number;
-                                details?: unknown;
-                                stack?: string;
-                            };
-                            timestamp: string;
-                            path: string;
-                        };
-                    };
-                };
-                /** @description Not found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            success: false;
-                            error: {
-                                message: string;
-                                code: string;
-                                status: number;
-                                details?: unknown;
-                                stack?: string;
-                            };
-                            timestamp: string;
-                            path: string;
-                        };
-                    };
-                };
-                /** @description Conflict */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            success: false;
-                            error: {
-                                message: string;
-                                code: string;
-                                status: number;
-                                details?: unknown;
-                                stack?: string;
-                            };
-                            timestamp: string;
-                            path: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/account-deletion/cancel": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Cancel pending account deletion
-         * @description Cancel a pending account deletion request
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Account deletion cancelled successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
                             /** @example true */
-                            success: boolean;
-                            /** @example Account deletion cancelled */
-                            message: string;
+                            ownershipTransferred?: boolean;
                         };
                     };
                 };
@@ -4240,7 +5121,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -4261,7 +5155,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -4282,7 +5189,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -4303,7 +5223,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -4324,168 +5257,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
-                                stack?: string;
-                            };
-                            timestamp: string;
-                            path: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/account-deletion/accept-ownership-transfer": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Accept ownership transfer invitation
-         * @description Accept an owner invitation and trigger account deletion of previous owner
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        /**
-                         * @description The ID of the owner invitation to accept
-                         * @example inv_123
-                         */
-                        invitationId: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Ownership transferred successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @example true */
-                            success: boolean;
-                            /** @example Ownership transferred successfully */
-                            message: string;
-                            /** @example org_123 */
-                            organizationId: string;
-                        };
-                    };
-                };
-                /** @description Bad request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            success: false;
-                            error: {
-                                message: string;
-                                code: string;
-                                status: number;
-                                details?: unknown;
-                                stack?: string;
-                            };
-                            timestamp: string;
-                            path: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            success: false;
-                            error: {
-                                message: string;
-                                code: string;
-                                status: number;
-                                details?: unknown;
-                                stack?: string;
-                            };
-                            timestamp: string;
-                            path: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            success: false;
-                            error: {
-                                message: string;
-                                code: string;
-                                status: number;
-                                details?: unknown;
-                                stack?: string;
-                            };
-                            timestamp: string;
-                            path: string;
-                        };
-                    };
-                };
-                /** @description Not found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            success: false;
-                            error: {
-                                message: string;
-                                code: string;
-                                status: number;
-                                details?: unknown;
-                                stack?: string;
-                            };
-                            timestamp: string;
-                            path: string;
-                        };
-                    };
-                };
-                /** @description Conflict */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            success: false;
-                            error: {
-                                message: string;
-                                code: string;
-                                status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -4575,7 +5360,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -4596,7 +5394,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -4673,7 +5484,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -4694,7 +5518,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -4715,7 +5552,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -4736,7 +5586,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -4810,7 +5673,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -4831,7 +5707,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -4852,7 +5741,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -4896,7 +5798,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -4917,7 +5832,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -4938,7 +5866,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -5018,7 +5959,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -5039,7 +5993,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -5060,7 +6027,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -5081,7 +6061,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -5102,7 +6095,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -5169,7 +6175,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -5190,7 +6209,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -5255,7 +6287,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -5276,7 +6321,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -5344,7 +6402,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -5365,7 +6436,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -5435,7 +6519,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -5456,7 +6553,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -5527,7 +6637,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -5548,7 +6671,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -5654,7 +6790,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -5675,7 +6824,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -5775,7 +6937,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -5796,7 +6971,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -5817,7 +7005,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -5898,7 +7099,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -5919,7 +7133,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -6010,7 +7237,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -6031,7 +7271,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -6052,7 +7305,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -6073,7 +7339,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -6120,7 +7399,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -6141,7 +7433,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -6162,7 +7467,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -6183,7 +7501,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -6286,7 +7617,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -6307,7 +7651,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -6328,7 +7685,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -6349,7 +7719,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -6370,7 +7753,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -6457,7 +7853,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -6478,7 +7887,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -6550,7 +7972,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -6571,7 +8006,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -6655,7 +8103,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -6676,7 +8137,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -6746,7 +8220,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -6767,7 +8254,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -6851,7 +8351,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -6872,7 +8385,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -6893,7 +8419,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -6969,7 +8508,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -6990,7 +8542,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -7011,7 +8576,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -7032,7 +8610,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -7079,7 +8670,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -7100,7 +8704,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -7121,7 +8738,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -7142,7 +8772,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -7216,7 +8859,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -7237,7 +8893,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -7258,7 +8927,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -7279,7 +8961,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -7356,7 +9051,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -7377,7 +9085,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -7398,7 +9119,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -7525,7 +9259,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -7546,7 +9293,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -7656,7 +9416,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -7677,7 +9450,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -7780,7 +9566,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -7801,7 +9600,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -7822,7 +9634,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -7843,7 +9668,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -7890,7 +9728,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -7911,7 +9762,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -7932,7 +9796,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -7953,7 +9830,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -8065,7 +9955,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -8086,7 +9989,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -8107,7 +10023,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -8128,7 +10057,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -8267,7 +10209,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -8288,7 +10243,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -8438,7 +10406,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -8459,7 +10440,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -8585,7 +10579,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -8606,7 +10613,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -8627,7 +10647,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -8648,7 +10681,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -8695,7 +10741,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -8716,7 +10775,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -8737,7 +10809,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -8758,7 +10843,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -8886,7 +10984,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -8907,7 +11018,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -8928,7 +11052,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -8949,7 +11086,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -9058,7 +11208,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -9079,7 +11242,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -9100,7 +11276,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -9162,7 +11351,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -9183,7 +11385,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -9204,7 +11419,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -9305,7 +11533,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -9326,7 +11567,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -9347,7 +11601,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -9473,7 +11740,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -9494,7 +11774,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -9607,7 +11900,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -9628,7 +11934,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -9741,7 +12060,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -9762,7 +12094,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -9783,7 +12128,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -9804,7 +12162,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -9921,7 +12292,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -9942,7 +12326,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -9963,7 +12360,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -9984,7 +12394,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -10095,7 +12518,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -10116,7 +12552,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -10137,7 +12586,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -10253,7 +12715,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -10274,7 +12749,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -10295,7 +12783,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -10382,7 +12883,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -10403,7 +12917,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -10424,7 +12951,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -10486,7 +13026,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -10507,7 +13060,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -10528,7 +13094,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -10638,7 +13217,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -10659,7 +13251,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -10780,7 +13385,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -10801,7 +13419,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -10884,7 +13515,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -10905,7 +13549,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -11038,7 +13695,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -11059,7 +13729,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -11080,7 +13763,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -11101,7 +13797,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -11122,7 +13831,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -11143,7 +13865,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -11164,7 +13899,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -11240,7 +13988,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -11261,7 +14022,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -11282,7 +14056,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -11303,7 +14090,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -11324,7 +14124,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -11345,7 +14158,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -11366,7 +14192,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -11431,7 +14270,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -11452,7 +14304,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -11473,7 +14338,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -11494,7 +14372,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -11515,7 +14406,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -11536,7 +14440,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -11557,7 +14474,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -11618,7 +14548,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -11639,7 +14582,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -11722,7 +14678,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -11808,7 +14777,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -11829,7 +14811,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -11902,7 +14897,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -11923,7 +14931,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -11944,7 +14965,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -11965,7 +14999,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -12043,7 +15090,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -12064,7 +15124,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -12085,7 +15158,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -12132,7 +15218,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -12153,7 +15252,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -12174,7 +15286,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -12195,7 +15320,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -12269,7 +15407,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -12290,7 +15441,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -12311,7 +15475,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -12332,7 +15509,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -12353,7 +15543,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -12434,7 +15637,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -12455,7 +15671,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -12476,7 +15705,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -12497,7 +15739,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -12586,7 +15841,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -12607,7 +15875,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -12669,7 +15950,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -12690,7 +15984,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -12760,7 +16067,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -12781,7 +16101,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -12802,7 +16135,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -12823,7 +16169,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -12881,7 +16240,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -12902,7 +16274,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -12967,7 +16352,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -12988,7 +16386,183 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get organization staff (members and invitations)
+         * @description Retrieves all members and pending invitations for the active organization
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Staff data including members and pending invitations */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            members: {
+                                id: string;
+                                userId: string;
+                                role: string;
+                                createdAt: string;
+                                user: {
+                                    id: string;
+                                    name: string;
+                                    email: string;
+                                    image: string | null;
+                                };
+                            }[];
+                            invitations: {
+                                id: string;
+                                email: string;
+                                role: string;
+                                status: string;
+                                expiresAt: string;
+                                organizationId: string;
+                                inviterId: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Bad request (no active organization) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -13080,7 +16654,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -13101,7 +16688,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -13122,7 +16722,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -13197,7 +16810,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -13218,7 +16844,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -13239,7 +16878,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -13315,7 +16967,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -13336,7 +17001,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -13357,7 +17035,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -13378,7 +17069,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -13425,7 +17129,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -13446,7 +17163,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -13467,7 +17197,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -13488,7 +17231,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -13559,7 +17315,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -13580,7 +17349,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -13601,7 +17383,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -13622,7 +17417,20 @@ export interface paths {
                                 message: string;
                                 code: string;
                                 status: number;
-                                details?: unknown;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
                                 stack?: string;
                             };
                             timestamp: string;
@@ -13655,6 +17463,8 @@ export interface components {
              * @default Generated at runtime
              */
             updatedAt: string;
+            /** @default false */
+            readonly twoFactorEnabled: boolean;
             stripeCustomerId?: string;
         };
         Session: {
@@ -13712,6 +17522,12 @@ export interface components {
              * @default Generated at runtime
              */
             updatedAt: string;
+        };
+        TwoFactor: {
+            id?: string;
+            secret: string;
+            backupCodes: string;
+            userId: string;
         };
         Organization: {
             id?: string;
@@ -16454,7 +20270,7 @@ export interface operations {
                     cancelUrl: string;
                     /** @description URL to take customers to when they click on the billing portal’s link to return to your website. Eg: "https://example.com/dashboard" */
                     returnUrl?: string | null;
-                    disableRedirect: boolean;
+                    disableRedirect: string;
                 };
             };
         };

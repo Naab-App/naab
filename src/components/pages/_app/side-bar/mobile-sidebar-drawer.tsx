@@ -76,7 +76,7 @@ export function MobileSidebarDrawer(props: MobileSidebarDrawerProps) {
               exit={{ x: translateX }}
               transition={{ duration: 0.25, ease: 'easeOut' }}
               className={cn(
-                'fixed inset-y-0 start-0 z-50 w-72 bg-background-surface border-e flex flex-col safe-top safe-bottom'
+                'fixed inset-y-0 start-0 z-50 w-[85vw] max-w-72 bg-background-surface border-e flex flex-col safe-top safe-bottom'
               )}
             >
               <div className="flex items-center justify-between p-3 border-b border-border-default">

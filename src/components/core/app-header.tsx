@@ -114,8 +114,8 @@ export function AppHeader() {
   );
   const mobileMenuContent = (
     <>
-      <div className="flex items-center justify-between px-4 py-3 border-b border-border">
-        <h3 className="text-sm font-semibold text-text-primary">
+      <div className="flex items-center justify-between px-4 py-4 border-b border-border">
+        <h3 className="text-base font-semibold text-text-primary">
           {t('header.profile')}
         </h3>
         <DialogClose asChild>
@@ -229,7 +229,7 @@ export function AppHeader() {
               />
             </Button>
             <DialogContent
-              className="h-dvh max-h-dvh rounded-none border-0 shadow-xl p-0"
+              className="min-h-[75dvh] max-h-[90dvh] rounded-t-2xl border-0 shadow-xl p-0 top-auto bottom-0 translate-y-0 data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom"
               showCloseButton={false}
             >
               {mobileMenuContent}

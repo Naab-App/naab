@@ -260,7 +260,11 @@ export function useSalesTable(options?: UseSalesTableOptions) {
         const expanded = isRowExpanded(invoice.id);
         return (
           <div className="flex items-center justify-end gap-1">
-            {options?.onDeleteInvoice && invoice.status !== 'cancelled' && !isDentistRole && (
+            {options?.onDeleteInvoice &&
+              invoice.status !== 'cancelled' &&
+              invoice.status !== 'paid' &&
+              invoice.paidAmount === 0 &&
+              !isDentistRole && (
               <button
                 onClick={(e) => {
                   e.stopPropagation();
@@ -354,7 +358,7 @@ export function useSalesTable(options?: UseSalesTableOptions) {
           ]
         },
         {
-          type: 'dateRange',
+          type: 'date',
           field: 'createdAt',
           label: t('sales.table.columns.createdAt' as never)
         }

@@ -17,7 +17,7 @@ export function TabTreatmentPlans(props: TabTreatmentPlansProps) {
 
   const handleNavigateToTreatmentPlan = (treatmentPlan?: TreatmentPlanRow) => {
     navigate({
-      to: '/patients/$patientId/treatment-plans/$treatmentPlanId',
+      to: '/treatment-plan/$patientId/$treatmentPlanId',
       params: {
         patientId: patientDetail.patientId,
         treatmentPlanId: treatmentPlan?.id ?? 'new'

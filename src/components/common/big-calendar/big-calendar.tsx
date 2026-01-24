@@ -403,6 +403,7 @@ export function BigCalendar(props: BigCalendarProps) {
     showViewSwitcher: props.showViewSwitcher ?? true,
     showDateNavigator: props.showDateNavigator ?? true,
     showFullScreenButton: props.showFullScreenButton ?? false,
+    showCountSection: props.showCountSection,
     selectedEventIds,
     isEventSelected,
     toggleEventSelection,
@@ -491,6 +492,12 @@ export function BigCalendar(props: BigCalendarProps) {
       return changed ? next : prev;
     });
   }, [calendarState.events, pendingResizes.size]);
+
+  useEffect(() => {
+    if (isMobile && calendarState.view === 'month') {
+      calendarState.setView('range');
+    }
+  }, [isMobile, calendarState.view, calendarState.setView]);
 
   const { view, setRangeDays, goToToday } = calendarState;
 

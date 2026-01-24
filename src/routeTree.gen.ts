@@ -33,8 +33,8 @@ import { Route as AppBranchesRouteImport } from './routes/_app/branches'
 import { Route as AppAppointmentsRouteImport } from './routes/_app/appointments'
 import { Route as AuthAcceptInvitationInvitationIdRouteImport } from './routes/_auth/accept-invitation.$invitationId'
 import { Route as AppPatientsPatientIdRouteImport } from './routes/_app/patients_.$patientId'
+import { Route as AppTreatmentPlanPatientIdTreatmentPlanIdRouteImport } from './routes/_app/treatment-plan.$patientId.$treatmentPlanId'
 import { Route as AppDemoTreatmentPlanLayoutsLayoutRouteImport } from './routes/_app/demo.treatment-plan-layouts.$layout'
-import { Route as AppPatientsPatientIdTreatmentPlansTreatmentPlanIdRouteImport } from './routes/_app/patients.$patientId.treatment-plans.$treatmentPlanId'
 
 const AuthRoute = AuthRouteImport.update({
   id: '/_auth',
@@ -155,17 +155,17 @@ const AppPatientsPatientIdRoute = AppPatientsPatientIdRouteImport.update({
   path: '/patients/$patientId',
   getParentRoute: () => AppRoute,
 } as any)
+const AppTreatmentPlanPatientIdTreatmentPlanIdRoute =
+  AppTreatmentPlanPatientIdTreatmentPlanIdRouteImport.update({
+    id: '/treatment-plan/$patientId/$treatmentPlanId',
+    path: '/treatment-plan/$patientId/$treatmentPlanId',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppDemoTreatmentPlanLayoutsLayoutRoute =
   AppDemoTreatmentPlanLayoutsLayoutRouteImport.update({
     id: '/demo/treatment-plan-layouts/$layout',
     path: '/demo/treatment-plan-layouts/$layout',
     getParentRoute: () => AppRoute,
-  } as any)
-const AppPatientsPatientIdTreatmentPlansTreatmentPlanIdRoute =
-  AppPatientsPatientIdTreatmentPlansTreatmentPlanIdRouteImport.update({
-    id: '/$patientId/treatment-plans/$treatmentPlanId',
-    path: '/$patientId/treatment-plans/$treatmentPlanId',
-    getParentRoute: () => AppPatientsRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
@@ -174,7 +174,7 @@ export interface FileRoutesByFullPath {
   '/branches': typeof AppBranchesRoute
   '/dashboard': typeof AppDashboardRoute
   '/dentists': typeof AppDentistsRoute
-  '/patients': typeof AppPatientsRouteWithChildren
+  '/patients': typeof AppPatientsRoute
   '/profile': typeof AppProfileRoute
   '/reservations': typeof AppReservationsRoute
   '/sales': typeof AppSalesRoute
@@ -192,7 +192,7 @@ export interface FileRoutesByFullPath {
   '/patients/$patientId': typeof AppPatientsPatientIdRoute
   '/accept-invitation/$invitationId': typeof AuthAcceptInvitationInvitationIdRoute
   '/demo/treatment-plan-layouts/$layout': typeof AppDemoTreatmentPlanLayoutsLayoutRoute
-  '/patients/$patientId/treatment-plans/$treatmentPlanId': typeof AppPatientsPatientIdTreatmentPlansTreatmentPlanIdRoute
+  '/treatment-plan/$patientId/$treatmentPlanId': typeof AppTreatmentPlanPatientIdTreatmentPlanIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -200,7 +200,7 @@ export interface FileRoutesByTo {
   '/branches': typeof AppBranchesRoute
   '/dashboard': typeof AppDashboardRoute
   '/dentists': typeof AppDentistsRoute
-  '/patients': typeof AppPatientsRouteWithChildren
+  '/patients': typeof AppPatientsRoute
   '/profile': typeof AppProfileRoute
   '/reservations': typeof AppReservationsRoute
   '/sales': typeof AppSalesRoute
@@ -218,7 +218,7 @@ export interface FileRoutesByTo {
   '/patients/$patientId': typeof AppPatientsPatientIdRoute
   '/accept-invitation/$invitationId': typeof AuthAcceptInvitationInvitationIdRoute
   '/demo/treatment-plan-layouts/$layout': typeof AppDemoTreatmentPlanLayoutsLayoutRoute
-  '/patients/$patientId/treatment-plans/$treatmentPlanId': typeof AppPatientsPatientIdTreatmentPlansTreatmentPlanIdRoute
+  '/treatment-plan/$patientId/$treatmentPlanId': typeof AppTreatmentPlanPatientIdTreatmentPlanIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -229,7 +229,7 @@ export interface FileRoutesById {
   '/_app/branches': typeof AppBranchesRoute
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/dentists': typeof AppDentistsRoute
-  '/_app/patients': typeof AppPatientsRouteWithChildren
+  '/_app/patients': typeof AppPatientsRoute
   '/_app/profile': typeof AppProfileRoute
   '/_app/reservations': typeof AppReservationsRoute
   '/_app/sales': typeof AppSalesRoute
@@ -247,7 +247,7 @@ export interface FileRoutesById {
   '/_app/patients_/$patientId': typeof AppPatientsPatientIdRoute
   '/_auth/accept-invitation/$invitationId': typeof AuthAcceptInvitationInvitationIdRoute
   '/_app/demo/treatment-plan-layouts/$layout': typeof AppDemoTreatmentPlanLayoutsLayoutRoute
-  '/_app/patients/$patientId/treatment-plans/$treatmentPlanId': typeof AppPatientsPatientIdTreatmentPlansTreatmentPlanIdRoute
+  '/_app/treatment-plan/$patientId/$treatmentPlanId': typeof AppTreatmentPlanPatientIdTreatmentPlanIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -275,7 +275,7 @@ export interface FileRouteTypes {
     | '/patients/$patientId'
     | '/accept-invitation/$invitationId'
     | '/demo/treatment-plan-layouts/$layout'
-    | '/patients/$patientId/treatment-plans/$treatmentPlanId'
+    | '/treatment-plan/$patientId/$treatmentPlanId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -301,7 +301,7 @@ export interface FileRouteTypes {
     | '/patients/$patientId'
     | '/accept-invitation/$invitationId'
     | '/demo/treatment-plan-layouts/$layout'
-    | '/patients/$patientId/treatment-plans/$treatmentPlanId'
+    | '/treatment-plan/$patientId/$treatmentPlanId'
   id:
     | '__root__'
     | '/'
@@ -329,7 +329,7 @@ export interface FileRouteTypes {
     | '/_app/patients_/$patientId'
     | '/_auth/accept-invitation/$invitationId'
     | '/_app/demo/treatment-plan-layouts/$layout'
-    | '/_app/patients/$patientId/treatment-plans/$treatmentPlanId'
+    | '/_app/treatment-plan/$patientId/$treatmentPlanId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -508,6 +508,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPatientsPatientIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/treatment-plan/$patientId/$treatmentPlanId': {
+      id: '/_app/treatment-plan/$patientId/$treatmentPlanId'
+      path: '/treatment-plan/$patientId/$treatmentPlanId'
+      fullPath: '/treatment-plan/$patientId/$treatmentPlanId'
+      preLoaderRoute: typeof AppTreatmentPlanPatientIdTreatmentPlanIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/demo/treatment-plan-layouts/$layout': {
       id: '/_app/demo/treatment-plan-layouts/$layout'
       path: '/demo/treatment-plan-layouts/$layout'
@@ -515,35 +522,15 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDemoTreatmentPlanLayoutsLayoutRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/patients/$patientId/treatment-plans/$treatmentPlanId': {
-      id: '/_app/patients/$patientId/treatment-plans/$treatmentPlanId'
-      path: '/$patientId/treatment-plans/$treatmentPlanId'
-      fullPath: '/patients/$patientId/treatment-plans/$treatmentPlanId'
-      preLoaderRoute: typeof AppPatientsPatientIdTreatmentPlansTreatmentPlanIdRouteImport
-      parentRoute: typeof AppPatientsRoute
-    }
   }
 }
-
-interface AppPatientsRouteChildren {
-  AppPatientsPatientIdTreatmentPlansTreatmentPlanIdRoute: typeof AppPatientsPatientIdTreatmentPlansTreatmentPlanIdRoute
-}
-
-const AppPatientsRouteChildren: AppPatientsRouteChildren = {
-  AppPatientsPatientIdTreatmentPlansTreatmentPlanIdRoute:
-    AppPatientsPatientIdTreatmentPlansTreatmentPlanIdRoute,
-}
-
-const AppPatientsRouteWithChildren = AppPatientsRoute._addFileChildren(
-  AppPatientsRouteChildren,
-)
 
 interface AppRouteChildren {
   AppAppointmentsRoute: typeof AppAppointmentsRoute
   AppBranchesRoute: typeof AppBranchesRoute
   AppDashboardRoute: typeof AppDashboardRoute
   AppDentistsRoute: typeof AppDentistsRoute
-  AppPatientsRoute: typeof AppPatientsRouteWithChildren
+  AppPatientsRoute: typeof AppPatientsRoute
   AppProfileRoute: typeof AppProfileRoute
   AppReservationsRoute: typeof AppReservationsRoute
   AppSalesRoute: typeof AppSalesRoute
@@ -552,6 +539,7 @@ interface AppRouteChildren {
   AppTreasuryRoute: typeof AppTreasuryRoute
   AppPatientsPatientIdRoute: typeof AppPatientsPatientIdRoute
   AppDemoTreatmentPlanLayoutsLayoutRoute: typeof AppDemoTreatmentPlanLayoutsLayoutRoute
+  AppTreatmentPlanPatientIdTreatmentPlanIdRoute: typeof AppTreatmentPlanPatientIdTreatmentPlanIdRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -559,7 +547,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppBranchesRoute: AppBranchesRoute,
   AppDashboardRoute: AppDashboardRoute,
   AppDentistsRoute: AppDentistsRoute,
-  AppPatientsRoute: AppPatientsRouteWithChildren,
+  AppPatientsRoute: AppPatientsRoute,
   AppProfileRoute: AppProfileRoute,
   AppReservationsRoute: AppReservationsRoute,
   AppSalesRoute: AppSalesRoute,
@@ -569,6 +557,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppPatientsPatientIdRoute: AppPatientsPatientIdRoute,
   AppDemoTreatmentPlanLayoutsLayoutRoute:
     AppDemoTreatmentPlanLayoutsLayoutRoute,
+  AppTreatmentPlanPatientIdTreatmentPlanIdRoute:
+    AppTreatmentPlanPatientIdTreatmentPlanIdRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

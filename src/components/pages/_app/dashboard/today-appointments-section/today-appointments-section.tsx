@@ -2,6 +2,7 @@ import { CalendarBlankIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { Appointment } from './appointment';
+import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Empty,
@@ -10,7 +11,6 @@ import {
   EmptyMedia,
   EmptyTitle
 } from '@/components/ui/empty';
-import { Skeleton } from '@/components/ui/skeleton';
 import { useTodayAppointmentsSection } from '@/hooks/pages/_app/dashboard';
 
 export function TodayAppointmentsSection() {
@@ -31,11 +31,9 @@ export function TodayAppointmentsSection() {
       </CardHeader>
       <CardContent className="flex flex-col gap-y-1 md:gap-y-2 h-full overflow-y-auto hide-scrollbar p-0 md:p-0">
         {todayAppointments.isLoading ? (
-          <>
-            <Skeleton className="h-14 md:h-16 rounded-xl" />
-            <Skeleton className="h-14 md:h-16 rounded-xl" />
-            <Skeleton className="h-14 md:h-16 rounded-xl" />
-          </>
+          <div className="flex items-center justify-center h-full min-h-32">
+            <LoadingSpinner size="md" />
+          </div>
         ) : todayAppointments.isEmpty ? (
           <Empty className="py-6 md:py-8 border-0">
             <EmptyHeader>

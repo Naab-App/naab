@@ -22,7 +22,8 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [localColor, setLocalColor] = useState(props.value);
-  const [livePreview, setLivePreview] = useState(true);
+  const [livePreview, setLivePreview] = useState(false);
+  const [originalColor, setOriginalColor] = useState(props.value);
   const isCustom = !isPresetColor(props.value);
   useEffect(() => {
     setLocalColor(props.value);
@@ -34,13 +35,24 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
     }
   };
   const handleOpenChange = (open: boolean) => {
-    if (!open && !livePreview && localColor !== props.value) {
-      props.onChange(localColor);
-    }
-    if (!open && !livePreview && localColor === props.value) {
-      setLocalColor(props.value);
+    if (open) {
+      setOriginalColor(props.value);
+    } else {
+      if (livePreview) {
+        props.onChange(originalColor);
+      }
+      setLocalColor(originalColor);
     }
     setIsOpen(open);
+  };
+  const handleLivePreviewChange = (enabled: boolean) => {
+    if (!enabled && livePreview) {
+      props.onChange(originalColor);
+    }
+    if (enabled && !livePreview) {
+      props.onChange(localColor);
+    }
+    setLivePreview(enabled);
   };
   const handlePresetClick = (color: string) => {
     setLocalColor(color);
@@ -128,7 +140,7 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
                 <Switch
                   id="live-preview"
                   checked={livePreview}
-                  onCheckedChange={setLivePreview}
+                  onCheckedChange={handleLivePreviewChange}
                 />
               </div>
             </div>

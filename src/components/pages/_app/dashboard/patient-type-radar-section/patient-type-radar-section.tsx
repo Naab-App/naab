@@ -4,6 +4,7 @@ import { ChartPolarIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { useInView } from 'react-intersection-observer';
 
+import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Empty,
@@ -12,15 +13,14 @@ import {
   EmptyMedia,
   EmptyTitle
 } from '@/components/ui/empty';
-import { Skeleton } from '@/components/ui/skeleton';
 import { usePopularTreatments } from '@/hooks/pages/_app/dashboard/patient-type-radar';
 
 const RadarChartContent = lazy(() => import('./radar-chart-content'));
 
-function ChartSkeleton() {
+function ChartLoading() {
   return (
     <div className="flex h-full w-full items-center justify-center p-2 md:p-4">
-      <Skeleton className="aspect-square h-full max-h-60 md:max-h-80 rounded-full" />
+      <LoadingSpinner size="md" />
     </div>
   );
 }
@@ -32,8 +32,8 @@ export function PatientTypeRadarSection() {
 
   return (
     <Card className="flex flex-col gap-y-1.5 md:gap-y-4">
-      <CardHeader className="items-start md:items-center p-0 md:p-0">
-        <CardTitle className="flex flex-col gap-y-0 text-start md:text-center">
+      <CardHeader className="items-start p-0 md:p-0">
+        <CardTitle className="flex flex-col gap-y-0 text-start">
           <p className="text-text-primary text-sm md:text-base font-semibold">
             {t('dashboard.popularTreatments.title')}
           </p>
@@ -59,14 +59,14 @@ export function PatientTypeRadarSection() {
               </EmptyHeader>
             </Empty>
           ) : inView ? (
-            <Suspense fallback={<ChartSkeleton />}>
+            <Suspense fallback={<ChartLoading />}>
               <RadarChartContent
                 data={popularTreatments.data}
                 appointmentsLabel={t('dashboard.popularTreatments.appointments')}
               />
             </Suspense>
           ) : (
-            <ChartSkeleton />
+            <ChartLoading />
           )}
         </div>
       </CardContent>

@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import { DialogWrapper, Form } from '@/components/common';
 import { Button } from '@/components/ui/button';
-import { DialogClose, DialogFooter } from '@/components/ui/dialog';
+import { DialogCancelButton, DialogFooter } from '@/components/ui/dialog';
 import {
   FormControl,
   FormField,
@@ -88,17 +88,12 @@ export function EditNotesDialog(props: EditNotesDialogProps) {
           />
         </div>
         <DialogFooter className="px-6 py-5 border-t border-border-subtle">
-          <DialogClose asChild>
-            <Button
-              type="button"
-              variant="outline"
-              size="xl"
-              className="min-w-18 flex-1"
-              disabled={editNotesDialog.isSubmitting}
-            >
-              {t('patientDetail.editNotesDialog.cancelButton')}
-            </Button>
-          </DialogClose>
+          <DialogCancelButton
+            className="min-w-18 flex-1 h-11"
+            disabled={editNotesDialog.isSubmitting}
+          >
+            {t('patientDetail.editNotesDialog.cancelButton')}
+          </DialogCancelButton>
           <Button
             type="submit"
             variant="primary"

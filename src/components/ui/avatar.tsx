@@ -7,9 +7,14 @@ import { cn } from '@/utils/common';
 
 // Unified primary color for all avatars - uses CSS variable for theme consistency
 const AVATAR_COLOR = 'bg-primary text-white';
+const AVATAR_COLOR_SOFT = 'bg-primary/10 text-primary ring-1 ring-primary/20';
 
 export function getAvatarColorFromName(_name: string): string {
   return AVATAR_COLOR;
+}
+
+export function getAvatarColorSoftFromName(_name: string): string {
+  return AVATAR_COLOR_SOFT;
 }
 
 export function getInitialsFromName(name: string): string {
@@ -112,11 +117,20 @@ interface UserAvatarProps extends VariantProps<typeof avatarVariants> {
   className?: string;
   fallbackClassName?: string;
   style?: React.CSSProperties;
+  /**
+   * Avatar color variant:
+   * - 'default': solid primary background with white text
+   * - 'soft': light primary background with primary text (pastel style)
+   */
+  variant?: 'default' | 'soft';
 }
 
 function UserAvatar(props: UserAvatarProps) {
   const initials = getInitialsFromName(props.name);
-  const colorClassName = getAvatarColorFromName(props.name);
+  const variant = props.variant ?? 'default';
+  const colorClassName = variant === 'soft' 
+    ? getAvatarColorSoftFromName(props.name) 
+    : getAvatarColorFromName(props.name);
 
   return (
     <Avatar size={props.size} className={props.className} style={props.style}>

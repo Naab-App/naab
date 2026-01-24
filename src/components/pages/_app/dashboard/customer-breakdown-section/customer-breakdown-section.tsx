@@ -4,6 +4,7 @@ import { TrendUpIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { useInView } from 'react-intersection-observer';
 
+import { LoadingSpinner } from '@/components/common/loading-spinner';
 import {
   Card,
   CardContent,
@@ -11,15 +12,14 @@ import {
   CardHeader,
   CardTitle
 } from '@/components/ui/card';
-import { Skeleton } from '@/components/ui/skeleton';
 import { useCustomerBreakdown } from '@/hooks/pages/_app/dashboard/customer-breakdown';
 
 const CustomerBreakdownChart = lazy(() => import('./radial-chart-content'));
 
-function ChartSkeleton() {
+function ChartLoading() {
   return (
     <div className="mx-auto aspect-square w-full max-w-[260px] min-h-[220px] flex items-center justify-center">
-      <Skeleton className="h-52 w-52 rounded-full" />
+      <LoadingSpinner size="md" />
     </div>
   );
 }
@@ -63,7 +63,7 @@ export function CustomerBreakdownSection() {
         </div>
         <div ref={ref} className="flex w-full items-center justify-center">
           {inView ? (
-            <Suspense fallback={<ChartSkeleton />}>
+            <Suspense fallback={<ChartLoading />}>
               <CustomerBreakdownChart
                 chartData={customerBreakdown.chartData}
                 chartConfig={customerBreakdown.chartConfig}
@@ -72,7 +72,7 @@ export function CustomerBreakdownSection() {
               />
             </Suspense>
           ) : (
-            <ChartSkeleton />
+            <ChartLoading />
           )}
         </div>
       </CardContent>

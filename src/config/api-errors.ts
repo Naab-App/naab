@@ -223,6 +223,7 @@ export const API_ERROR_CONFIG: ApiErrorConfig = {
       404: 'apiErrors.invoices.notFound'
     },
     '/api/v1/invoices/{invoiceId}/cancel': {
+      400: 'apiErrors.invoices.cancel.badRequest',
       403: 'apiErrors.invoices.cancel.noPermission',
       404: 'apiErrors.invoices.notFound'
     },

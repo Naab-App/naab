@@ -8,7 +8,7 @@ export function ProfilePage() {
 
   return (
     <PageLayout>
-      <div className="flex flex-col gap-y-4 p-6 w-full">
+      <div className="flex flex-col gap-y-4 p-4 md:p-6 w-full">
         <Card className="gap-3">
           <CardHeader className="gap-1">
             <CardTitle className="text-lg">

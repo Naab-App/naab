@@ -66,21 +66,29 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
     const isEmailVerified = sessionUser?.emailVerified ?? false;
     const activeOrganizationId = sessionData?.activeOrganizationId ?? null;
     const isVerifyEmailRoute = targetRoute.routeId === '/_auth/verify-email';
+    const isVerifyOtpRoute = targetRoute.routeId === '/_auth/verify-otp';
     const isCreateClinicRoute = targetRoute.routeId === '/_auth/create-clinic';
     const isSelectClinicRoute = targetRoute.routeId === '/_auth/select-clinic';
     const isClinicSetupRoute = isCreateClinicRoute || isSelectClinicRoute;
+    const isEmailVerificationRoute = isVerifyEmailRoute || isVerifyOtpRoute;
 
-    if (isAuthenticated && !isEmailVerified) {
-      if (!isVerifyEmailRoute) {
+    if (isAuthRoute) {
+      if (isAuthenticated && isEmailVerified) {
+        if (!activeOrganizationId) {
+          throw redirect({
+            to: '/select-clinic',
+            replace: true
+          });
+        }
         throw redirect({
-          to: '/verify-email',
+          to: '/dashboard',
           replace: true
         });
       }
       return;
     }
 
-    if (isVerifyEmailRoute) {
+    if (isEmailVerificationRoute) {
       if (isAuthenticated && isEmailVerified) {
         throw redirect({
           to: '/dashboard',
@@ -90,16 +98,10 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
       return;
     }
 
-    if (isAuthRoute) {
-      if (isAuthenticated) {
-        if (!activeOrganizationId) {
-          throw redirect({
-            to: '/select-clinic',
-            replace: true
-          });
-        }
+    if (isAuthenticated && !isEmailVerified) {
+      if (!isEmailVerificationRoute) {
         throw redirect({
-          to: '/dashboard',
+          to: '/sign-in',
           replace: true
         });
       }
@@ -115,6 +117,24 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
         to: '/sign-in',
         replace: true
       });
+    }
+
+    if (isSelectClinicRoute && !activeOrganizationId) {
+      let clinicsData;
+      try {
+        clinicsData = await queryClient.fetchQuery({
+          queryKey: clinicsKeys.list(),
+          queryFn: getClinicsFn,
+          staleTime: Infinity,
+          gcTime: 1000 * 60 * 30,
+          retry: false
+        });
+      } catch {
+        clinicsData = null;
+      }
+      if (clinicsData && clinicsData.length === 0) {
+        throw redirect({ to: '/create-clinic', replace: true });
+      }
     }
 
     if (!isClinicSetupRoute) {

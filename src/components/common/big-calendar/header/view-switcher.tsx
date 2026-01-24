@@ -1,3 +1,5 @@
+import { useMemo } from 'react';
+
 import type { CalendarView } from '@/@types/common/big-calendar';
 import { ListIcon, SquaresFourIcon, UsersThreeIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
@@ -10,6 +12,7 @@ import {
   TooltipProvider,
   TooltipTrigger
 } from '@/components/ui/tooltip';
+import { useBreakpoint } from '@/hooks/common';
 import { cn } from '@/utils/common';
 
 const VIEW_ICONS: Record<CalendarView, React.ElementType> = {
@@ -23,12 +26,20 @@ const VIEW_ORDER: CalendarView[] = ['range', 'month', 'doctor'];
 export function ViewSwitcher() {
   const { t } = useTranslation();
   const calendar = useCalendarContext();
+  const { isMobile } = useBreakpoint();
+
+  const visibleViews = useMemo(() => {
+    if (isMobile) {
+      return VIEW_ORDER.filter((view) => view !== 'month');
+    }
+    return VIEW_ORDER;
+  }, [isMobile]);
 
   return (
     <div className="inline-flex first:rounded-e-none last:rounded-s-none [&:not(:first-child):not(:last-child)]:rounded-none">
-      {VIEW_ORDER.map((viewOption, index) => {
+      {visibleViews.map((viewOption, index) => {
         const isFirst = index === 0;
-        const isLast = index === VIEW_ORDER.length - 1;
+        const isLast = index === visibleViews.length - 1;
 
         let roundedClass = '';
         if (isFirst) roundedClass = 'rounded-e-none';

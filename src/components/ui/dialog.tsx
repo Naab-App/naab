@@ -40,6 +40,7 @@ const CONTENT_ANIMATION_DESKTOP = {
 
 type DialogContextValue = {
   open: boolean;
+  isMobile: boolean;
   onEnterSubmit?: () => void;
   isEnterDisabled?: () => boolean;
 };
@@ -85,6 +86,7 @@ function Dialog({
   const dialogIdRef = React.useRef(
     `dialog-${Math.random().toString(36).slice(2)}`
   );
+  const { isMobile } = useBreakpoint();
 
   const open = isControlled ? openProp : uncontrolledOpen;
 
@@ -115,7 +117,9 @@ function Dialog({
   }, [open, closeDialog]);
 
   return (
-    <DialogContext.Provider value={{ open, onEnterSubmit, isEnterDisabled }}>
+    <DialogContext.Provider
+      value={{ open, isMobile, onEnterSubmit, isEnterDisabled }}
+    >
       <DialogPrimitive.Root
         data-slot="dialog"
         open={openProp}
@@ -293,7 +297,7 @@ function DialogFooter({ className, ...props }: React.ComponentProps<'div'>) {
     <div
       data-slot="dialog-footer"
       className={cn(
-        'flex flex-col-reverse gap-2 sm:flex-row sm:justify-end border-sat border-border-default',
+        'flex flex-col-reverse gap-2 sm:flex-row sm:justify-end border-t border-border-default pt-4',
         className
       )}
       {...props}
@@ -327,8 +331,53 @@ function DialogDescription({
   );
 }
 
+function useDialog() {
+  const context = React.useContext(DialogContext);
+  if (!context) {
+    throw new Error('useDialog must be used within a Dialog');
+  }
+  return context;
+}
+
+/**
+ * A cancel button that automatically hides on mobile/sheet view.
+ * On mobile, dialogs appear as bottom sheets which can be dismissed by swiping
+ * or tapping outside, making an explicit cancel button redundant.
+ */
+function DialogCancelButton(
+  props: React.ComponentProps<'button'> & {
+    variant?: 'outline' | 'ghost';
+  }
+) {
+  const context = React.useContext(DialogContext);
+  const isMobile = context?.isMobile ?? false;
+
+  // Hide cancel button on mobile (sheet view)
+  if (isMobile) {
+    return null;
+  }
+
+  const { variant = 'outline', className, ...buttonProps } = props;
+
+  return (
+    <DialogPrimitive.Close
+      data-slot="dialog-cancel-button"
+      className={cn(
+        'flex full-center gap-x-2 group rounded-lg outline-none focus-visible:ring-0.4 cursor-pointer transition-all border duration-100 py-2 px-4 text-sm h-9',
+        variant === 'outline' &&
+          'bg-background-base border-border-default active:bg-background-elevated hover:bg-background-surface',
+        variant === 'ghost' &&
+          'border-transparent hover:text-secondary-foreground hover:bg-secondary active:bg-secondary-active focus-visible:bg-secondary',
+        className
+      )}
+      {...buttonProps}
+    />
+  );
+}
+
 export {
   Dialog,
+  DialogCancelButton,
   DialogClose,
   DialogContent,
   DialogDescription,
@@ -337,5 +386,6 @@ export {
   DialogOverlay,
   DialogPortal,
   DialogTitle,
-  DialogTrigger
+  DialogTrigger,
+  useDialog
 };

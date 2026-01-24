@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { BigCalendar } from '@/components/common/big-calendar';
 import { TransferAppointmentDialog } from '@/components/common/transfer-appointment-dialog';
 import { PERMISSIONS } from '@/constants/core/route-permissions';
-import { usePermissions } from '@/hooks/common';
+import { useBreakpoint, usePermissions } from '@/hooks/common';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { useTabAppointmentHistory } from '@/hooks/pages/_app/patient-detail/tab-appointment-history';
 import { useCreateAppointmentDialogStore } from '@/stores/create-appointment-dialog';
@@ -17,6 +17,7 @@ interface TabAppointmentHistoryProps {
 
 export function TabAppointmentHistory(props: TabAppointmentHistoryProps) {
   const { t } = useTranslation();
+  const { isMobile } = useBreakpoint();
   const patientDetail = props.patientDetail;
   const patient = patientDetail.patient;
   const patientName = patient
@@ -121,6 +122,7 @@ export function TabAppointmentHistory(props: TabAppointmentHistoryProps) {
           viewContainer: 'flex-1 overflow-hidden'
         }}
         showFullScreenButton
+        showCountSection={!isMobile}
         isFullScreen={patientDetail.isFullScreen}
         onFullScreenToggle={patientDetail.toggleFullScreen}
       />

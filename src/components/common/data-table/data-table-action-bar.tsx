@@ -29,7 +29,7 @@ export function DataTableActionBar<TData>(props: DataTableActionBarProps<TData>)
       <div className="flex flex-row items-center justify-between gap-2 md:gap-3">
         <div className="flex items-center gap-2 md:gap-3">
           {EntriesIcon && (
-            <div className="bg-background-elevated size-9 md:size-11 flex items-center justify-center rounded-lg shrink-0">
+            <div className="bg-background-elevated size-9 md:size-10 flex items-center justify-center rounded-lg shrink-0">
               <EntriesIcon
                 className="size-5 md:size-6 text-text-secondary"
                 weight="bold"

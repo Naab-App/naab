@@ -29,7 +29,7 @@ export function Tabs(props: TabsProps) {
               type="button"
               onClick={() => props.onTabChange(tab.value)}
               className={cn(
-                'relative px-3 md:px-4 py-2.5 md:py-3.25 text-sm md:text-sm font-medium transition-colors border-b-2 -mb-px cursor-pointer whitespace-nowrap',
+                'relative px-2 md:px-4 py-1.5 md:py-3.25 text-xs md:text-sm font-medium transition-colors border-b-2 -mb-px cursor-pointer whitespace-nowrap',
                 isSelected
                   ? 'text-primary border-primary'
                   : 'text-text-secondary border-transparent hover:text-text-primary'

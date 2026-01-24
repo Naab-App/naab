@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { authKeys } from '@/api/auth';
-import { authClient, clearTwoFactorEmail } from '@/lib/auth-client';
+import { authClient } from '@/lib/auth-client';
 import {
   OTP_LENGTH,
   type VerifyOtpFormSchema,
@@ -78,7 +78,6 @@ export function useVerifyOtp() {
             setIsVerifying(false);
             return;
           }
-          clearTwoFactorEmail();
           await queryClient.invalidateQueries({ queryKey: authKeys.getSession });
           if (invitationId) {
             router.navigate({

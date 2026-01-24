@@ -8,7 +8,7 @@ import {
   PhoneInput
 } from '@/components/common';
 import { Button } from '@/components/ui/button';
-import { DialogClose, DialogFooter } from '@/components/ui/dialog';
+import { DialogCancelButton, DialogFooter } from '@/components/ui/dialog';
 import {
   FormControl,
   FormField,
@@ -106,16 +106,12 @@ export function EditPatientDialog(props: EditPatientDialogProps) {
           />
         </div>
         <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
-          <DialogClose asChild>
-            <Button
-              type="button"
-              variant="outline"
-              className="min-w-18 flex-1"
-              disabled={editPatientDialog.isSubmitting}
-            >
-              {t('patients.addPatientDialog.cancelButton')}
-            </Button>
-          </DialogClose>
+          <DialogCancelButton
+            className="min-w-18 flex-1"
+            disabled={editPatientDialog.isSubmitting}
+          >
+            {t('patients.addPatientDialog.cancelButton')}
+          </DialogCancelButton>
           <Button
             type="submit"
             variant="primary"

@@ -90,7 +90,7 @@ export function DraggableEventBadge(props: DraggableEventBadgeProps) {
       {!disableDragDrop && (
         <div
           ref={setResizeNodeRef}
-          className="absolute inset-x-0 bottom-0 z-10 h-2 cursor-s-resize opacity-0 group-hover:opacity-100"
+          className="absolute inset-x-0 bottom-0 z-10 h-3 cursor-s-resize opacity-0 group-hover:opacity-100 sm:h-2 touch-none after:absolute after:inset-x-0 after:bottom-0.5 after:mx-auto after:h-1 after:w-8 after:rounded-full after:bg-current after:opacity-30"
           {...resizeListeners}
           {...resizeAttributes}
         />

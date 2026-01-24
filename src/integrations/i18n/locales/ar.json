@@ -23,6 +23,12 @@
       "arabic": "العربية"
     },
     "dateTimePicker": {
+      "title": "اختر التاريخ والوقت",
+      "tabs": {
+        "date": "التاريخ",
+        "time": "الوقت",
+        "duration": "المدة"
+      },
       "cancel": "إلغاء",
       "apply": "تطبيق",
       "sessionDuration": "مدة الجلسة",
@@ -68,11 +74,15 @@
       "confirmButton": "حذف"
     },
     "filters": {
+      "filters": "الفلاتر",
       "status": "الحالة",
       "all": "الكل",
       "dateRange": {
         "selectRange": "اختر نطاق التاريخ",
         "selectEndDate": "اختر تاريخ الانتهاء"
+      },
+      "date": {
+        "selectDate": "اختر التاريخ"
       }
     },
     "tooltips": {
@@ -563,7 +573,7 @@
     "columns": {
       "name": "اسم الطبيب",
       "contact": "التواصل",
-      "workingDays": "أيام العمل",
+      "commissionRate": "العمولة",
       "specialization": "الخدمة",
       "status": "الحالة"
     },
@@ -1809,7 +1819,9 @@
     "billing": {
       "perMonth": "/شهرياً",
       "currentPlan": "الخطة الحالية",
+      "currentPlanShort": "الحالية",
       "upgradePlan": "ترقية الخطة",
+      "upgradePlanShort": "ترقية",
       "current": "الحالية",
       "unlimited": "غير محدود",
       "currentSubscription": "الاشتراك الحالي",
@@ -2643,6 +2655,7 @@
         "noPermission": "ليس لديك صلاحية لإصدار الفواتير."
       },
       "cancel": {
+        "badRequest": "لا يمكن إلغاء هذه الفاتورة. قد تكون مدفوعة أو لديها مدفوعات.",
         "noPermission": "ليس لديك صلاحية لإلغاء هذه الفاتورة."
       }
     },
@@ -2736,6 +2749,8 @@
       "danger": "عاجل"
     },
     "toothCommentPlaceholder": "ملاحظات حول هذا السن...",
+    "toothTitle": "السن #{{number}}",
+    "selectToothStatus": "اختر حالة هذا السن",
     "noVisitsYet": "لم تتم إضافة زيارات بعد",
     "notScheduled": "غير مجدول",
     "noTeethSelected": "لم يتم اختيار أسنان",

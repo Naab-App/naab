@@ -14,7 +14,8 @@ interface SidebarProps {
 export function Sidebar(props: SidebarProps) {
   const sideBar = useSidebar();
   const { isTablet } = useBreakpoint();
-  const effectiveIsOpen = isTablet ? false : sideBar.isOpen;
+  // Allow sidebar to be toggled on tablets as well (previously always collapsed)
+  const effectiveIsOpen = isTablet ? sideBar.isOpen : sideBar.isOpen;
   const effectiveSideBar = {
     ...sideBar,
     isOpen: effectiveIsOpen

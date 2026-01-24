@@ -5,13 +5,15 @@ import type {
   DataTableFiltersConfig,
   DateRange,
   FilterDropdownConfig,
-  FilterDateRangeConfig
+  FilterDateRangeConfig,
+  FilterDateConfig
 } from '@/@types/common/data-table-filters';
 import { FunnelSimpleIcon, MagnifyingGlassIcon, XIcon, CaretDownIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 
 import { CompactDateRangePicker } from '@/components/common/compact-date-range-picker';
+import { SimpleDatePicker } from '@/components/common/simple-date-picker';
 import { Button } from '@/components/ui/button';
 import {
   Select,
@@ -51,6 +53,7 @@ export function DataTableFilters<TData>(props: DataTableFiltersProps<TData>) {
   const [dateRanges, setDateRanges] = React.useState<Record<string, DateRange>>(
     {}
   );
+  const [dates, setDates] = React.useState<Record<string, Date | null>>({});
   const inputRef = React.useRef<HTMLInputElement>(null);
   const debounceRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const placeholder =
@@ -61,7 +64,10 @@ export function DataTableFilters<TData>(props: DataTableFiltersProps<TData>) {
   const dateRangeFilters = config.filters?.filter(
     (f): f is FilterDateRangeConfig => f.type === 'dateRange'
   );
-  const hasFilters = (dropdownFilters && dropdownFilters.length > 0) || (dateRangeFilters && dateRangeFilters.length > 0);
+  const dateFilters = config.filters?.filter(
+    (f): f is FilterDateConfig => f.type === 'date'
+  );
+  const hasFilters = (dropdownFilters && dropdownFilters.length > 0) || (dateRangeFilters && dateRangeFilters.length > 0) || (dateFilters && dateFilters.length > 0);
   const handleSearchChange = React.useCallback(
     (value: string) => {
       setSearchValue(value);
@@ -73,11 +79,12 @@ export function DataTableFilters<TData>(props: DataTableFiltersProps<TData>) {
         onFiltersChange?.({
           search: value,
           dropdowns: dropdownValues,
-          dateRanges
+          dateRanges,
+          dates
         });
       }, DEBOUNCE_MS);
     },
-    [dataTable, onFiltersChange, dropdownValues, dateRanges]
+    [dataTable, onFiltersChange, dropdownValues, dateRanges, dates]
   );
   const handleDropdownChange = React.useCallback(
     (field: string, value: string) => {
@@ -86,10 +93,11 @@ export function DataTableFilters<TData>(props: DataTableFiltersProps<TData>) {
       onFiltersChange?.({
         search: searchValue,
         dropdowns: newDropdownValues,
-        dateRanges
+        dateRanges,
+        dates
       });
     },
-    [dropdownValues, searchValue, dateRanges, onFiltersChange]
+    [dropdownValues, searchValue, dateRanges, dates, onFiltersChange]
   );
   const handleDateRangeChange = React.useCallback(
     (field: string, range: DateRange) => {
@@ -98,10 +106,24 @@ export function DataTableFilters<TData>(props: DataTableFiltersProps<TData>) {
       onFiltersChange?.({
         search: searchValue,
         dropdowns: dropdownValues,
-        dateRanges: newDateRanges
+        dateRanges: newDateRanges,
+        dates
       });
     },
-    [dateRanges, searchValue, dropdownValues, onFiltersChange]
+    [dateRanges, searchValue, dropdownValues, dates, onFiltersChange]
+  );
+  const handleDateChange = React.useCallback(
+    (field: string, date: Date | null) => {
+      const newDates = { ...dates, [field]: date };
+      setDates(newDates);
+      onFiltersChange?.({
+        search: searchValue,
+        dropdowns: dropdownValues,
+        dateRanges,
+        dates: newDates
+      });
+    },
+    [dates, searchValue, dropdownValues, dateRanges, onFiltersChange]
   );
   const handleExpandSearch = () => {
     setIsSearchExpanded(true);
@@ -112,7 +134,8 @@ export function DataTableFilters<TData>(props: DataTableFiltersProps<TData>) {
     onFiltersChange?.({
       search: '',
       dropdowns: dropdownValues,
-      dateRanges
+      dateRanges,
+      dates
     });
     setIsSearchExpanded(false);
   };
@@ -207,33 +230,72 @@ export function DataTableFilters<TData>(props: DataTableFiltersProps<TData>) {
               className="overflow-hidden"
             >
               <div className="flex flex-col gap-2 pt-0.5">
-                {dropdownFilters?.map((filter) => (
-                  <Select
-                    key={filter.field}
-                    value={dropdownValues[filter.field] || 'all'}
-                    onValueChange={(value) => handleDropdownChange(filter.field, value)}
-                  >
-                    <SelectTrigger className="h-9 text-sm">
-                      <SelectValue placeholder={filter.label} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">{t('common.filters.all')}</SelectItem>
-                      {filter.options.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {option.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                ))}
-                {dateRangeFilters?.map((filter) => (
-                  <CompactDateRangePicker
-                    key={filter.field}
-                    label={filter.label}
-                    value={dateRanges[filter.field] || { from: null, to: null }}
-                    onChange={(range) => handleDateRangeChange(filter.field, range)}
+                {/* Row 1: Full-width search input */}
+                <div className="flex items-center h-9 w-full bg-background-base border border-border-default rounded-lg overflow-hidden focus-within:border-border-dark">
+                  <div className="flex items-center justify-center w-9 shrink-0">
+                    <MagnifyingGlassIcon
+                      className="size-4 text-text-tertiary"
+                      weight="regular"
+                    />
+                  </div>
+                  <input
+                    type="text"
+                    value={searchValue}
+                    onChange={(e) => handleSearchChange(e.target.value)}
+                    placeholder={placeholder}
+                    className="flex-1 h-full bg-transparent text-sm text-text-primary placeholder:text-text-tertiary outline-none pe-3"
                   />
-                ))}
+                  {searchValue && (
+                    <Button
+                      variant="ghost"
+                      size="equal"
+                      className="size-8 rounded-none hover:bg-transparent"
+                      onClick={() => handleSearchChange('')}
+                    >
+                      <XIcon className="size-3.5 text-text-tertiary" weight="bold" />
+                    </Button>
+                  )}
+                </div>
+                {/* Row 2: Status dropdown + Date picker side by side */}
+                <div className="flex items-center gap-2">
+                  {dropdownFilters?.map((filter) => (
+                    <Select
+                      key={filter.field}
+                      value={dropdownValues[filter.field] || 'all'}
+                      onValueChange={(value) => handleDropdownChange(filter.field, value)}
+                    >
+                      <SelectTrigger className="h-9 text-sm flex-1">
+                        <SelectValue placeholder={filter.label} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">{t('common.filters.all')}</SelectItem>
+                        {filter.options.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  ))}
+                  {dateRangeFilters?.map((filter) => (
+                    <div key={filter.field} className="flex-1">
+                      <CompactDateRangePicker
+                        label={filter.label}
+                        value={dateRanges[filter.field] || { from: null, to: null }}
+                        onChange={(range) => handleDateRangeChange(filter.field, range)}
+                      />
+                    </div>
+                  ))}
+                  {dateFilters?.map((filter) => (
+                    <div key={filter.field} className="flex-1">
+                      <SimpleDatePicker
+                        label={filter.label}
+                        value={dates[filter.field] || null}
+                        onChange={(date) => handleDateChange(filter.field, date)}
+                      />
+                    </div>
+                  ))}
+                </div>
               </div>
             </motion.div>
           )}
@@ -244,65 +306,106 @@ export function DataTableFilters<TData>(props: DataTableFiltersProps<TData>) {
 
   // Desktop view
   return (
-    <div className="flex items-center gap-2 flex-wrap">
-      <div
-        className={cn(
-          'flex items-center h-9 w-56 bg-background-base border border-border-default rounded-lg overflow-hidden transition-colors',
-          'focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/20'
-        )}
-      >
-        <div className="flex items-center justify-center w-9 shrink-0">
-          <MagnifyingGlassIcon
-            className="size-4 text-text-tertiary"
-            weight="regular"
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center gap-2">
+        <div
+          className={cn(
+            'flex items-center h-9 w-56 bg-background-base border border-border-default rounded-lg overflow-hidden transition-colors',
+            'focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/20'
+          )}
+        >
+          <div className="flex items-center justify-center w-9 shrink-0">
+            <MagnifyingGlassIcon
+              className="size-4 text-text-tertiary"
+              weight="regular"
+            />
+          </div>
+          <input
+            ref={inputRef}
+            type="text"
+            value={searchValue}
+            onChange={(e) => handleSearchChange(e.target.value)}
+            placeholder={placeholder}
+            className="flex-1 h-full bg-transparent text-sm text-text-primary placeholder:text-text-tertiary outline-none pe-2"
           />
+          {searchValue && (
+            <Button
+              variant="ghost"
+              size="equal"
+              className="size-8 rounded-none hover:bg-transparent"
+              onClick={() => handleSearchChange('')}
+            >
+              <XIcon className="size-3.5 text-text-tertiary" weight="bold" />
+            </Button>
+          )}
         </div>
-        <input
-          ref={inputRef}
-          type="text"
-          value={searchValue}
-          onChange={(e) => handleSearchChange(e.target.value)}
-          placeholder={placeholder}
-          className="flex-1 h-full bg-transparent text-sm text-text-primary placeholder:text-text-tertiary outline-none pe-2"
-        />
-        {searchValue && (
+        {hasFilters && (
           <Button
-            variant="ghost"
-            size="equal"
-            className="size-8 rounded-none hover:bg-transparent"
-            onClick={() => handleSearchChange('')}
+            variant="outline"
+            size="sm"
+            className="h-9 px-3 gap-2"
+            onClick={() => setIsFiltersExpanded(!isFiltersExpanded)}
           >
-            <XIcon className="size-3.5 text-text-tertiary" weight="bold" />
+            <FunnelSimpleIcon className="size-4" weight="bold" />
+            <span className="text-sm">{t('common.filters.filters')}</span>
+            <CaretDownIcon
+              className={cn(
+                'size-3 transition-transform duration-200',
+                isFiltersExpanded && 'rotate-180'
+              )}
+            />
           </Button>
         )}
       </div>
-      {dropdownFilters?.map((filter) => (
-        <Select
-          key={filter.field}
-          value={dropdownValues[filter.field] || 'all'}
-          onValueChange={(value) => handleDropdownChange(filter.field, value)}
-        >
-          <SelectTrigger className="h-9 w-auto min-w-32 gap-2">
-            <SelectValue placeholder={filter.label} />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{t('common.filters.all')}</SelectItem>
-            {filter.options.map((option) => (
-              <SelectItem key={option.value} value={option.value}>
-                {option.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      ))}
-      {dateRangeFilters?.map((filter) => (
-        <CompactDateRangePicker
-          key={filter.field}
-          label={filter.label}
-          value={dateRanges[filter.field] || { from: null, to: null }}
-          onChange={(range) => handleDateRangeChange(filter.field, range)}
-        />
-      ))}
+      <AnimatePresence>
+        {isFiltersExpanded && hasFilters && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.2, ease: 'easeInOut' }}
+            className="overflow-hidden"
+          >
+            <div className="flex items-center gap-2 flex-wrap pb-1">
+              {dropdownFilters?.map((filter) => (
+                <Select
+                  key={filter.field}
+                  value={dropdownValues[filter.field] || 'all'}
+                  onValueChange={(value) => handleDropdownChange(filter.field, value)}
+                >
+                  <SelectTrigger className="h-9 w-auto min-w-32 gap-2">
+                    <SelectValue placeholder={filter.label} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">{t('common.filters.all')}</SelectItem>
+                    {filter.options.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              ))}
+              {dateRangeFilters?.map((filter) => (
+                <CompactDateRangePicker
+                  key={filter.field}
+                  label={filter.label}
+                  value={dateRanges[filter.field] || { from: null, to: null }}
+                  onChange={(range) => handleDateRangeChange(filter.field, range)}
+                />
+              ))}
+              {dateFilters?.map((filter) => (
+                <SimpleDatePicker
+                  key={filter.field}
+                  label={filter.label}
+                  value={dates[filter.field] || null}
+                  onChange={(date) => handleDateChange(filter.field, date)}
+                />
+              ))}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

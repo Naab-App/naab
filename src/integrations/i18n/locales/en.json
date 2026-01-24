@@ -23,6 +23,12 @@
       "arabic": "Arabic"
     },
     "dateTimePicker": {
+      "title": "Select Date & Time",
+      "tabs": {
+        "date": "Date",
+        "time": "Time",
+        "duration": "Duration"
+      },
       "cancel": "Cancel",
       "apply": "Apply",
       "sessionDuration": "Session Duration",
@@ -68,11 +74,15 @@
       "confirmButton": "Delete"
     },
     "filters": {
+      "filters": "Filters",
       "status": "Status",
       "all": "All",
       "dateRange": {
         "selectRange": "Select date range",
         "selectEndDate": "Select end date"
+      },
+      "date": {
+        "selectDate": "Select date"
       }
     },
     "tooltips": {
@@ -562,7 +572,7 @@
     "columns": {
       "name": "Dentist Name",
       "contact": "Contact",
-      "workingDays": "Working Days",
+      "commissionRate": "Commission",
       "specialization": "Service",
       "status": "Status"
     },
@@ -1734,7 +1744,9 @@
     "billing": {
       "perMonth": "per month",
       "currentPlan": "Current plan",
+      "currentPlanShort": "Current",
       "upgradePlan": "Upgrade plan",
+      "upgradePlanShort": "Upgrade",
       "current": "Current",
       "unlimited": "Unlimited",
       "currentSubscription": "Current Subscription",
@@ -2558,6 +2570,7 @@
         "noPermission": "You don't have permission to issue invoices."
       },
       "cancel": {
+        "badRequest": "Cannot cancel this invoice. It may be paid or have payments.",
         "noPermission": "You don't have permission to cancel this invoice."
       }
     },
@@ -2651,6 +2664,8 @@
       "danger": "Urgent"
     },
     "toothCommentPlaceholder": "Notes about this tooth...",
+    "toothTitle": "Tooth #{{number}}",
+    "selectToothStatus": "Select status for this tooth",
     "noVisitsYet": "No visits added yet",
     "notScheduled": "Not scheduled",
     "noTeethSelected": "No teeth selected",

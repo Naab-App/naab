@@ -8,6 +8,7 @@ interface PlanCardCompactProps {
   plan: BillingPlan;
   onUpgrade: (planId: BillingPlanId) => void;
   isUpgrading?: boolean;
+  isCompactMobile?: boolean;
 }
 
 export function PlanCardCompact(props: PlanCardCompactProps) {
@@ -17,10 +18,19 @@ export function PlanCardCompact(props: PlanCardCompactProps) {
       props.onUpgrade(props.plan.id);
     }
   };
+
+  const buttonLabel = props.plan.isCurrent
+    ? t('settings.billing.currentPlan')
+    : t('settings.billing.upgradePlan');
+
+  const buttonLabelShort = props.plan.isCurrent
+    ? t('settings.billing.currentPlanShort')
+    : t('settings.billing.upgradePlanShort');
+
   return (
     <div
       className={cn(
-        'flex flex-col rounded-xl border p-5 transition-all duration-200',
+        'flex flex-col rounded-xl border p-5 transition-all duration-200 h-full',
         props.plan.isCurrent
           ? 'border-primary/50 bg-primary/5 ring-1 ring-primary/20'
           : 'border-border-default bg-background-surface hover:border-primary/30'
@@ -47,14 +57,19 @@ export function PlanCardCompact(props: PlanCardCompactProps) {
       <Button
         variant={props.plan.isCurrent ? 'outline' : 'primary'}
         size="lg"
-        className="w-full"
+        className="w-full mt-auto"
         onClick={handleClick}
         disabled={props.plan.isCurrent || props.isUpgrading}
         loading={props.isUpgrading}
       >
-        {props.plan.isCurrent
-          ? t('settings.billing.currentPlan')
-          : t('settings.billing.upgradePlan')}
+        {props.isCompactMobile ? (
+          <>
+            <span className="md:hidden">{buttonLabelShort}</span>
+            <span className="hidden md:inline">{buttonLabel}</span>
+          </>
+        ) : (
+          buttonLabel
+        )}
       </Button>
     </div>
   );
