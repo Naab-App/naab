@@ -977,35 +977,40 @@ function Tooth(props: ToothSchemaProps) {
   }
 }
 
-export function ToothSchema(props: ToothSchemaProps) {
-  const handleClick = () => {
-    props.onClick?.(props.tooth);
-  };
+import { forwardRef } from 'react';
 
-  return (
-    <div
-      role="button"
-      tabIndex={0}
-      className={cn(
-        'relative h-fit w-fit',
-        'cursor-pointer transition-transform hover:scale-110',
-        props.isSelected && 'scale-110',
-        props.className
-      )}
-      onClick={handleClick}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          handleClick();
-        }
-      }}
-    >
-      <Tooth
-        tooth={props.tooth}
-        size={props.size}
-        status={props.status}
-        isSelected={props.isSelected}
-      />
-    </div>
-  );
-}
+export const ToothSchema = forwardRef<HTMLDivElement, ToothSchemaProps>(
+  function ToothSchema(props, ref) {
+    const handleClick = () => {
+      props.onClick?.(props.tooth);
+    };
+
+    return (
+      <div
+        ref={ref}
+        role="button"
+        tabIndex={0}
+        className={cn(
+          'relative h-fit w-fit',
+          'cursor-pointer transition-transform hover:scale-110',
+          props.isSelected && 'scale-110',
+          props.className
+        )}
+        onClick={handleClick}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            handleClick();
+          }
+        }}
+      >
+        <Tooth
+          tooth={props.tooth}
+          size={props.size}
+          status={props.status}
+          isSelected={props.isSelected}
+        />
+      </div>
+    );
+  }
+);

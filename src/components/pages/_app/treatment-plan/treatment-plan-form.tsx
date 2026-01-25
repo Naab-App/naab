@@ -533,7 +533,7 @@ function VisitTimelineCard(props: VisitTimelineCardProps) {
                 </p>
                 {/* Selected teeth badges - show actual teeth when collapsed */}
                 {!isExpanded && selectedTeethWithStatus.length > 0 && (
-                  <div className="flex items-center gap-0.5">
+                  <div className="flex items-center gap-1 px-2 py-1 rounded-lg bg-background-surface border border-border-default">
                     {selectedTeethWithStatus.slice(0, 6).map((tooth) => (
                       <ToothSchema
                         key={tooth.toothNumber}
@@ -590,16 +590,11 @@ function VisitTimelineCard(props: VisitTimelineCardProps) {
           </div>
         </button>
 
-        {/* Expandable content with CSS grid transition */}
-        <div
-          className={cn(
-            'grid transition-all duration-200 ease-out',
-            isExpanded ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
-          )}
-        >
-          <div className="overflow-hidden">
+        {/* Expandable content - completely hidden when collapsed */}
+        {isExpanded && (
+          <>
             <Separator />
-            <CardContent className={cn('transition-all duration-200', isExpanded ? 'pt-4' : 'p-0')}>
+            <CardContent className="pt-4">
               {/* Two column layout: Form fields + Teeth Schema */}
               <div className="flex gap-6">
                 {/* Left column: Form fields */}
@@ -795,30 +790,32 @@ function VisitTimelineCard(props: VisitTimelineCardProps) {
                       )}
                     </PopoverContent>
                   </Popover>
-                  {/* Selected teeth summary */}
+                  {/* Selected teeth summary in a container */}
                   {selectedTeethWithStatus.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5 pt-1">
-                      {selectedTeethWithStatus.map((tooth) => (
-                        <button
-                          key={tooth.toothNumber}
-                          type="button"
-                          onClick={() => setPopoverTooth(tooth.toothNumber)}
-                          className={cn(
-                            'flex items-center justify-center w-8 h-8 rounded-lg text-xs font-semibold transition-all hover:scale-105',
-                            tooth.status === 'warning' && 'bg-warning/15 text-warning border border-warning/40',
-                            tooth.status === 'danger' && 'bg-error/15 text-error border border-error/40'
-                          )}
-                        >
-                          {tooth.toothNumber}
-                        </button>
-                      ))}
+                    <div className="rounded-lg bg-background-surface border border-border-default p-3">
+                      <div className="flex flex-wrap gap-1.5">
+                        {selectedTeethWithStatus.map((tooth) => (
+                          <button
+                            key={tooth.toothNumber}
+                            type="button"
+                            onClick={() => setPopoverTooth(tooth.toothNumber)}
+                            className={cn(
+                              'flex items-center justify-center w-8 h-8 rounded-lg text-xs font-semibold transition-all hover:scale-105',
+                              tooth.status === 'warning' && 'bg-warning/15 text-warning border border-warning/40',
+                              tooth.status === 'danger' && 'bg-error/15 text-error border border-error/40'
+                            )}
+                          >
+                            {tooth.toothNumber}
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   )}
                 </div>
               </div>
             </CardContent>
-          </div>
-        </div>
+          </>
+        )}
       </Card>
     </div>
   );
