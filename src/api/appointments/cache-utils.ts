@@ -1,5 +1,6 @@
 import { dashboardKeys } from '@/api/dashboard/keys';
 import { patientsKeys } from '@/api/patients/keys';
+import { treatmentPlansKeys } from '@/api/treatment-plans/keys';
 import type { QueryClient } from '@tanstack/react-query';
 
 import { type OptimisticContext, createCacheUtils } from '../common';
@@ -46,6 +47,8 @@ export function onSettledAppointment(
   queryClient.invalidateQueries({ queryKey: dashboardKeys.stats() });
   queryClient.invalidateQueries({ queryKey: [...dashboardKeys.all, 'visitor-stats'] });
   queryClient.invalidateQueries({ queryKey: patientsKeys.appointments() });
+  // Invalidate treatment plans since appointments are linked to procedures
+  queryClient.invalidateQueries({ queryKey: treatmentPlansKeys.details() });
 }
 
 export const optimisticUpdateAppointment = cacheUtils.onMutateUpdate;

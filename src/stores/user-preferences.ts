@@ -30,6 +30,7 @@ interface UserPreferencesState {
   setLanguage: (language: Locale) => void;
   setAppearance: (appearance: Partial<AppearancePreferences>) => void;
   toggleStarredColor: (color: string) => void;
+  updateStarredColor: (oldColor: string, newColor: string) => void;
   isColorStarred: (color: string) => boolean;
 }
 
@@ -93,11 +94,21 @@ export const useUserPreferencesStore = create<UserPreferencesState>()(
             appearance: { ...state.appearance, starredColors }
           };
         }),
-      isColorStarred: (color) => {
+      updateStarredColor: (oldColor, newColor) =>
+        set((state) => {
+          const normalizedOldColor = oldColor.toLowerCase();
+          const starredColors = state.appearance.starredColors.map((c) =>
+            c.toLowerCase() === normalizedOldColor ? newColor : c
+          );
+          return {
+            appearance: { ...state.appearance, starredColors }
+          };
+        }),
+      isColorStarred: (color): boolean => {
         const state = useUserPreferencesStore.getState();
         const normalizedColor = color.toLowerCase();
         return state.appearance.starredColors.some(
-          (c) => c.toLowerCase() === normalizedColor
+          (c: string) => c.toLowerCase() === normalizedColor
         );
       }
     }),

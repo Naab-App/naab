@@ -30,19 +30,7 @@ function mapStatusToColor(status: ApiAppointmentStatus): EventColor {
   return statusColorMap[status] ?? 'blue';
 }
 
-function mapApiStatusToDialogStatus(
-  status: ApiAppointmentStatus
-): AppointmentStatus {
-  const statusMap: Record<ApiAppointmentStatus, AppointmentStatus> = {
-    scheduled: 'registered',
-    confirmed: 'confirmed',
-    in_progress: 'confirmed',
-    completed: 'completed',
-    cancelled: 'cancelled',
-    no_show: 'cancelled'
-  };
-  return statusMap[status] ?? 'registered';
-}
+
 
 type ApiAppointment = AppointmentListResponse['data'][number];
 
@@ -96,7 +84,8 @@ function transformToCalendarEvent(appointment: ApiAppointment): CalendarEvent {
       id: appointment.dentist?.userId ?? '',
       name: appointment.dentist?.user?.name ?? '',
       picturePath: appointment.dentist?.user?.image ?? null
-    }
+    },
+    treatmentPlanId: appointment.treatmentPlanId ?? null
   };
 }
 
@@ -105,7 +94,7 @@ export type TodayAppointmentsSectionHook = ReturnType<
 >;
 
 export function useTodayAppointmentsSection() {
-  const appointmentDetailsStore = useAppointmentDetailsDialogStore();
+  const navigateToAppointmentDialogStore = useNavigateToAppointmentDialogStore();
   const sessionQuery = authClient.useSession();
   const currentUserId = sessionQuery.data?.user?.id;
   const dentistsQuery = useQuery({
@@ -151,15 +140,9 @@ export function useTodayAppointmentsSection() {
       if (!apiAppointment) return;
 
       const calendarEvent = transformToCalendarEvent(apiAppointment);
-
-      appointmentDetailsStore.open({
-        ...calendarEvent,
-        reservationId: String(calendarEvent.id),
-        status: mapApiStatusToDialogStatus(apiAppointment.status),
-        notes: apiAppointment.notes ?? undefined
-      });
+      navigateToAppointmentDialogStore.open(calendarEvent);
     },
-    [appointmentDetailsStore, appointmentsQuery.data]
+    [navigateToAppointmentDialogStore, appointmentsQuery.data]
   );
 
   const isLoading =

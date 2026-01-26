@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import {
   CheckIcon,
+  PencilSimpleIcon,
   PlusIcon,
   StarIcon,
   XIcon
@@ -24,11 +25,11 @@ interface ColorPickerSectionProps {
   onChange: (color: string) => void;
 }
 
-const isPresetColor = (color: string) =>
-  COLOR_OPTIONS.some((opt) => opt.value.toLowerCase() === color.toLowerCase());
-
 const isStarredColor = (color: string, starredColors: string[]) =>
   starredColors.some((c) => c.toLowerCase() === color.toLowerCase());
+
+const isPresetColor = (color: string) =>
+  COLOR_OPTIONS.some((opt) => opt.value.toLowerCase() === color.toLowerCase());
 
 const EMPTY_STARRED_COLORS: string[] = [];
 
@@ -37,43 +38,118 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [localColor, setLocalColor] = useState(value);
+  // Track which starred color is being edited (null = adding new)
+  const [editingStarredColor, setEditingStarredColor] = useState<string | null>(
+    null
+  );
+  // Track temporary custom color (shown in row but not yet starred)
+  const [tempCustomColor, setTempCustomColor] = useState<string | null>(null);
+
   const starredColors = useUserPreferencesStore(
     (state) => state.appearance.starredColors ?? EMPTY_STARRED_COLORS
   );
   const toggleStarredColor = useUserPreferencesStore(
     (state) => state.toggleStarredColor
   );
+  const updateStarredColor = useUserPreferencesStore(
+    (state) => state.updateStarredColor
+  );
   const isCurrentColorStarred = useMemo(
-    () => isStarredColor(value, starredColors),
-    [value, starredColors]
+    () => isStarredColor(localColor, starredColors),
+    [localColor, starredColors]
   );
-  const isCustom = useMemo(
-    () => !isPresetColor(value) && !isStarredColor(value, starredColors),
-    [value, starredColors]
+
+  // Check if current value is the temp custom color
+  const isTempColorSelected = useMemo(
+    () =>
+      tempCustomColor !== null &&
+      value.toLowerCase() === tempCustomColor.toLowerCase(),
+    [value, tempCustomColor]
   );
+
   useEffect(() => {
     setLocalColor(value);
   }, [value]);
+
   const handleColorChange = useCallback(
     (color: string) => {
       setLocalColor(color);
       onChange(color);
+      // Update temp custom color if we're adding new (not editing starred)
+      if (!editingStarredColor) {
+        setTempCustomColor(color);
+      }
     },
-    [onChange]
+    [onChange, editingStarredColor]
   );
-  const handleOpenChange = useCallback((open: boolean) => {
-    setIsOpen(open);
-  }, []);
+
+  const handleOpenChange = useCallback(
+    (open: boolean) => {
+      setIsOpen(open);
+      if (!open) {
+        // Reset editing state when closing
+        setEditingStarredColor(null);
+        // Keep temp color as long as it's selected - only clear it if user selects another color
+      }
+    },
+    []
+  );
+
   const handlePresetClick = useCallback(
     (color: string) => {
       setLocalColor(color);
       onChange(color);
+      // Clear temp custom color when selecting a preset
+      setTempCustomColor(null);
     },
     [onChange]
   );
+
+  const handleStarredColorClick = useCallback(
+    (color: string) => {
+      setLocalColor(color);
+      onChange(color);
+      setEditingStarredColor(color);
+      setTempCustomColor(null);
+      setIsOpen(true);
+    },
+    [onChange]
+  );
+
+  const handleTempColorClick = useCallback(() => {
+    if (tempCustomColor) {
+      setLocalColor(tempCustomColor);
+      onChange(tempCustomColor);
+      setEditingStarredColor(null);
+      setIsOpen(true);
+    }
+  }, [tempCustomColor, onChange]);
+
+  const handleAddNewClick = useCallback(() => {
+    setEditingStarredColor(null);
+    // Set initial temp color to current value or a default
+    const initialColor = isPresetColor(value) || isStarredColor(value, starredColors)
+      ? value
+      : value;
+    setTempCustomColor(initialColor);
+    setLocalColor(initialColor);
+    onChange(initialColor);
+    setIsOpen(true);
+  }, [value, starredColors, onChange]);
+
   const handleStarClick = useCallback(() => {
-    toggleStarredColor(value);
-  }, [value, toggleStarredColor]);
+    if (editingStarredColor) {
+      // We're editing an existing starred color - update it
+      updateStarredColor(editingStarredColor, localColor);
+      setEditingStarredColor(localColor);
+    } else {
+      // Adding a new starred color
+      toggleStarredColor(localColor);
+      // Clear temp color since it's now starred
+      setTempCustomColor(null);
+    }
+  }, [localColor, editingStarredColor, toggleStarredColor, updateStarredColor]);
+
   const handleRemoveStarred = useCallback(
     (color: string, e: React.MouseEvent) => {
       e.stopPropagation();
@@ -85,6 +161,17 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
     },
     [toggleStarredColor, value, onChange]
   );
+
+  const handleRemoveTempColor = useCallback(
+    (e: React.MouseEvent) => {
+      e.stopPropagation();
+      // Reset to first preset
+      onChange(COLOR_OPTIONS[0].value);
+      setTempCustomColor(null);
+    },
+    [onChange]
+  );
+
   return (
     <AppearanceSection
       title={t('settings.appearance.systemColor.title')}
@@ -122,7 +209,7 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
             <div key={color} className="relative group">
               <button
                 type="button"
-                onClick={() => handlePresetClick(color)}
+                onClick={() => handleStarredColorClick(color)}
                 className={cn(
                   'size-8 rounded-full transition-all duration-200 flex items-center justify-center cursor-pointer',
                   'hover:scale-110 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-background-base',
@@ -137,7 +224,7 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
                 {isSelected ? (
                   <CheckIcon className="size-4 text-white" weight="bold" />
                 ) : (
-                  <StarIcon className="size-3.5 text-white/70" weight="fill" />
+                  <PencilSimpleIcon className="size-3.5 text-white/0 group-hover:text-white/70 transition-colors" weight="bold" />
                 )}
               </button>
               <button
@@ -151,28 +238,47 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
             </div>
           );
         })}
+        {/* Temporary custom color circle */}
+        {tempCustomColor && (
+          <div className="relative group">
+            <button
+              type="button"
+              onClick={handleTempColorClick}
+              className={cn(
+                'size-8 rounded-full transition-all duration-200 flex items-center justify-center cursor-pointer',
+                'hover:scale-110 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-background-base',
+                'border-2 border-dashed border-white/50',
+                isTempColorSelected && 'ring-2 ring-offset-2 ring-offset-background-base'
+              )}
+              style={{
+                backgroundColor: tempCustomColor,
+                ['--tw-ring-color' as string]: tempCustomColor
+              }}
+              title={t('settings.appearance.systemColor.custom')}
+            >
+              {isTempColorSelected && (
+                <CheckIcon className="size-4 text-white" weight="bold" />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={handleRemoveTempColor}
+              className="absolute -top-1 -end-1 size-4 rounded-full bg-background-base border border-border-default flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer hover:bg-background-surface"
+              title={t('settings.appearance.systemColor.unstar')}
+            >
+              <XIcon className="size-2.5 text-text-secondary" weight="bold" />
+            </button>
+          </div>
+        )}
         <Popover open={isOpen} onOpenChange={handleOpenChange}>
           <PopoverTrigger asChild>
             <button
               type="button"
-              className={cn(
-                'size-8 rounded-full transition-all duration-200 flex items-center justify-center cursor-pointer',
-                'hover:scale-110 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-background-base',
-                isCustom
-                  ? 'ring-2 ring-offset-2 ring-offset-background-base'
-                  : 'border-2 border-dashed border-border-default hover:border-text-secondary'
-              )}
-              style={{
-                backgroundColor: isCustom ? value : 'transparent',
-                ['--tw-ring-color' as string]: isCustom ? value : undefined
-              }}
+              onClick={handleAddNewClick}
+              className="size-8 rounded-full transition-all duration-200 flex items-center justify-center cursor-pointer hover:scale-110 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-background-base border-2 border-dashed border-border-default hover:border-text-secondary"
               title={t('settings.appearance.systemColor.custom')}
             >
-              {isCustom ? (
-                <CheckIcon className="size-4 text-white" weight="bold" />
-              ) : (
-                <PlusIcon className="size-4 text-text-tertiary" weight="bold" />
-              )}
+              <PlusIcon className="size-4 text-text-tertiary" weight="bold" />
             </button>
           </PopoverTrigger>
           <PopoverContent className="w-72 p-0" align="start">
@@ -196,21 +302,25 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
                     'size-10 rounded-lg transition-all duration-200 flex items-center justify-center cursor-pointer shrink-0',
                     'hover:scale-105 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-background-base',
                     'border border-border-default hover:border-text-secondary',
-                    isCurrentColorStarred &&
+                    (isCurrentColorStarred || editingStarredColor) &&
                       'border-amber-400 bg-amber-50 dark:bg-amber-950/30'
                   )}
                   title={
-                    isCurrentColorStarred
-                      ? t('settings.appearance.systemColor.unstar')
-                      : t('settings.appearance.systemColor.star')
+                    editingStarredColor
+                      ? t('settings.appearance.systemColor.star')
+                      : isCurrentColorStarred
+                        ? t('settings.appearance.systemColor.unstar')
+                        : t('settings.appearance.systemColor.star')
                   }
                 >
                   <StarIcon
                     className={cn(
                       'size-5 transition-colors',
-                      isCurrentColorStarred ? 'text-amber-500' : 'text-text-tertiary'
+                      isCurrentColorStarred || editingStarredColor
+                        ? 'text-amber-500'
+                        : 'text-text-tertiary'
                     )}
-                    weight={isCurrentColorStarred ? 'fill' : 'regular'}
+                    weight={isCurrentColorStarred || editingStarredColor ? 'fill' : 'regular'}
                   />
                 </button>
                 <HexColorInput
@@ -227,3 +337,4 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
     </AppearanceSection>
   );
 }
+
