@@ -10,13 +10,18 @@ function getPatientFullName(patient: InvoiceListItem['patient']): string {
 }
 
 export async function downloadInvoice(invoice: InvoiceListItem): Promise<void> {
-  const [{ pdf }, { InvoicePDF }, activeClinic, invoiceDetails] =
-    await Promise.all([
-      import('@react-pdf/renderer'),
-      import('@/components/pages/_app/sales/invoice-pdf'),
-      getActiveClinicFn().catch(() => null),
-      getInvoiceFn(invoice.id).catch(() => null)
-    ]);
+  const [
+    { pdf },
+    { InvoicePDF, registerInvoiceFonts },
+    activeClinic,
+    invoiceDetails
+  ] = await Promise.all([
+    import('@react-pdf/renderer'),
+    import('@/components/pages/_app/sales/invoice-pdf'),
+    getActiveClinicFn().catch(() => null),
+    getInvoiceFn(invoice.id).catch(() => null)
+  ]);
+  registerInvoiceFonts();
   const patientName = getPatientFullName(invoice.patient);
   const appointments = invoiceDetails?.appointments ?? [];
   const subtotal = invoice.totalAmount;

@@ -1,9 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
 
-import { useQueryClient } from '@tanstack/react-query';
-import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
-
 import { patientAttachmentsKeys } from '@/api/patient-attachments/keys';
 import type {
   CreatePatientAttachmentRequest,
@@ -15,6 +11,9 @@ import {
   uploadToPresignedUrlFn,
   uploads
 } from '@/api/uploads';
+import { useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 
 const FALLBACK_ALLOWED_TYPES = [
   'image/jpeg',
@@ -115,7 +114,10 @@ export function useUploadAttachmentsDialog(
   );
 
   const addOptimisticAttachment = useCallback(
-    (file: File, contentType: string): { attachment: PatientAttachment; blobUrl: string } => {
+    (
+      file: File,
+      contentType: string
+    ): { attachment: PatientAttachment; blobUrl: string } => {
       const blobUrl = URL.createObjectURL(file);
       const optimisticAttachment: PatientAttachment = {
         id: `temp-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
@@ -290,9 +292,10 @@ export function useUploadAttachmentsDialog(
           URL.revokeObjectURL(blobUrl);
         }
 
-        const errorMessage = error instanceof Error
-          ? error.message
-          : t('patientDetail.uploadAttachmentsDialog.uploadFailed');
+        const errorMessage =
+          error instanceof Error
+            ? error.message
+            : t('patientDetail.uploadAttachmentsDialog.uploadFailed');
 
         toast.error(errorMessage);
 
@@ -331,7 +334,9 @@ export function useUploadAttachmentsDialog(
       setUploadingFiles((current) => {
         const hasError = current.some((f) => f.status === 'error');
         if (!hasError) {
-          toast.success(t('patientDetail.uploadAttachmentsDialog.uploadSuccess'));
+          toast.success(
+            t('patientDetail.uploadAttachmentsDialog.uploadSuccess')
+          );
         }
         return [];
       });

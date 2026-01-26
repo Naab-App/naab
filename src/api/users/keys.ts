@@ -10,5 +10,3 @@ export const usersKeys = {
   requestPasswordReset: ['users', 'request-password-reset'] as const,
   resetPassword: ['users', 'reset-password'] as const
 };
-
-

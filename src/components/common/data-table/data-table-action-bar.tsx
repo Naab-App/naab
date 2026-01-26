@@ -1,11 +1,6 @@
 import type { DataTableAction } from '@/@types/common/data-table';
-import type {
-  ActiveFilters,
-  DataTableFiltersConfig
-} from '@/@types/common/data-table-filters';
 import type { Icon } from '@phosphor-icons/react';
 
-import { DataTableFilters } from './data-table-filters';
 import { DataTableSearch } from './data-table-search';
 import { LimitedActionButton } from '@/components/common/limited-action-button';
 import type { DataTableHook } from '@/hooks/common/data-table';
@@ -17,11 +12,11 @@ interface DataTableActionBarProps<TData> {
   entriesIcon?: Icon;
   searchPlaceholder?: string;
   onSearchChange?: (value: string) => void;
-  filtersConfig?: DataTableFiltersConfig;
-  onFiltersChange?: (filters: ActiveFilters) => void;
 }
 
-export function DataTableActionBar<TData>(props: DataTableActionBarProps<TData>) {
+export function DataTableActionBar<TData>(
+  props: DataTableActionBarProps<TData>
+) {
   const entriesLabel = props.entriesLabel || 'entries';
   const EntriesIcon = props.entriesIcon;
   return (
@@ -44,22 +39,12 @@ export function DataTableActionBar<TData>(props: DataTableActionBarProps<TData>)
           </div>
         </div>
         <div className="flex items-center gap-2 md:gap-3">
-          {props.filtersConfig ? (
-            <DataTableFilters
-              dataTable={props.dataTable}
-              config={props.filtersConfig}
-              onFiltersChange={props.onFiltersChange}
-            />
-          ) : (
-            <DataTableSearch
-              dataTable={props.dataTable}
-              placeholder={props.searchPlaceholder}
-              onSearchChange={props.onSearchChange}
-            />
-          )}
-          {props.action && (
-            <LimitedActionButton action={props.action} />
-          )}
+          <DataTableSearch
+            dataTable={props.dataTable}
+            placeholder={props.searchPlaceholder}
+            onSearchChange={props.onSearchChange}
+          />
+          {props.action && <LimitedActionButton action={props.action} />}
         </div>
       </div>
     </div>

@@ -1,4 +1,8 @@
-import type { CalendarDoctor, CalendarEvent } from '@/@types/common/big-calendar';
+import type {
+  CalendarDoctor,
+  CalendarEvent
+} from '@/@types/common/big-calendar';
+
 import { UserAvatar } from '@/components/ui/avatar';
 import { cn } from '@/utils/common';
 
@@ -24,7 +28,12 @@ export function DoctorHeaderRow(props: DoctorHeaderRowProps) {
             )}
             style={{ width: `${props.columnWidth}px` }}
           >
-            <div className={cn('flex items-center gap-2', hasNoAppointments && 'opacity-50 grayscale')}>
+            <div
+              className={cn(
+                'flex items-center gap-2',
+                hasNoAppointments && 'opacity-50 grayscale'
+              )}
+            >
               <UserAvatar
                 name={doctor.name}
                 imageUrl={doctor.avatar}

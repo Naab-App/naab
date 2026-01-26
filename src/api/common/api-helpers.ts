@@ -4,12 +4,11 @@ export interface ApiRequestError extends Error {
   endpoint?: string;
 }
 
-export function ensureData<T>(
-  data: T | undefined,
-  endpoint: string
-): T {
+export function ensureData<T>(data: T | undefined, endpoint: string): T {
   if (data === undefined) {
-    const error = new Error(`No data returned from ${endpoint}`) as ApiRequestError;
+    const error = new Error(
+      `No data returned from ${endpoint}`
+    ) as ApiRequestError;
     error.endpoint = endpoint;
     error.code = 'NO_DATA';
     throw error;

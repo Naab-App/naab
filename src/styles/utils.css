@@ -92,8 +92,140 @@ html[dir='ltr'] .font-special {
   font-family: 'PT Serif', serif;
 }
 
+/* =============================================================================
+   HIDE NATIVE BROWSER PASSWORD REVEAL BUTTONS - BULLETPROOF FIX
+   
+   Targets: Microsoft Edge, IE, Chrome, Safari, Firefox
+   
+   This applies globally to ALL password inputs to prevent "double eye" issues
+   when using custom password toggle buttons.
+   
+   Uses multiple CSS techniques layered together:
+   1. display: none - Primary hide method
+   2. visibility: hidden - Secondary hide method  
+   3. opacity: 0 - Tertiary hide method
+   4. width/height: 0 - Collapse the element
+   5. position: absolute + off-screen - Nuclear option to move element away
+   6. pointer-events: none - Prevent any interaction
+   7. clip/clip-path - Accessible hiding technique
+   ============================================================================= */
+
+/* Microsoft Edge & IE - Password Reveal Eye Icon (MOST IMPORTANT) */
+input[type='password']::-ms-reveal,
+input::-ms-reveal {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: 0 !important;
+  max-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  overflow: hidden !important;
+  position: absolute !important;
+  right: -9999px !important;
+  clip: rect(0, 0, 0, 0) !important;
+  clip-path: inset(50%) !important;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+}
+
+/* Microsoft Edge & IE - Clear Button (X icon) */
+input[type='password']::-ms-clear,
+input::-ms-clear {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  overflow: hidden !important;
+  position: absolute !important;
+  right: -9999px !important;
+  clip: rect(0, 0, 0, 0) !important;
+}
+
+/* Webkit - Credentials Autofill Button */
+input[type='password']::-webkit-credentials-auto-fill-button {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  position: absolute !important;
+  right: -9999px !important;
+  width: 0 !important;
+  height: 0 !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  clip: rect(0, 0, 0, 0) !important;
+}
+
+/* Webkit - Textfield Decoration Container (wraps internal UI elements) */
+input[type='password']::-webkit-textfield-decoration-container {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  overflow: hidden !important;
+}
+
+/* Webkit - Contacts Autofill Button */
+input[type='password']::-webkit-contacts-auto-fill-button {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Webkit - Strong Password Autofill Button */
+input[type='password']::-webkit-strong-password-auto-fill-button {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Webkit - Caps Lock Indicator */
+input[type='password']::-webkit-caps-lock-indicator {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+}
+
+/* Webkit - Inner/Outer Spin Buttons (shouldn't appear on password but just in case) */
+input[type='password']::-webkit-inner-spin-button,
+input[type='password']::-webkit-outer-spin-button {
+  display: none !important;
+  -webkit-appearance: none !important;
+  margin: 0 !important;
+}
+
+/* Legacy class-based selectors (backwards compatibility) */
 .password-input-hide-reveal::-ms-reveal,
 .password-input-hide-reveal::-ms-clear,
-.password-input-hide-reveal::-webkit-credentials-auto-fill-button {
+.password-input-hide-reveal::-webkit-credentials-auto-fill-button,
+.password-input-hide-reveal::-webkit-textfield-decoration-container {
   display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  width: 0 !important;
+  height: 0 !important;
+  pointer-events: none !important;
+  position: absolute !important;
+  right: -9999px !important;
 }

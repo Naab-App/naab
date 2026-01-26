@@ -4,7 +4,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { z } from 'zod';
 
 import { authKeys } from '@/api/auth';
 import { authClient } from '@/lib/auth-client';
@@ -13,6 +12,10 @@ import {
   type VerifyOtpFormSchema,
   createVerifyOtpFormSchema
 } from '@/schemas/pages/_auth/verify-otp';
+import {
+  type TwoFactorPasswordFormSchema,
+  createTwoFactorPasswordFormSchema
+} from '@/schemas/pages/_app/settings';
 import { handleApiError, handleFormApiError } from '@/utils/common/handle-api-error';
 
 const RESEND_COOLDOWN_MS = 60_000;
@@ -33,13 +36,7 @@ export function useTwoFactorDialog(props: UseTwoFactorDialogProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const otpFormSchema = useMemo(() => createVerifyOtpFormSchema(t), [t]);
-  const passwordFormSchema = useMemo(
-    () =>
-      z.object({
-        password: z.string().min(1, t('settings.twoFactor.validation.passwordRequired'))
-      }),
-    [t]
-  );
+  const passwordFormSchema = useMemo(() => createTwoFactorPasswordFormSchema(t), [t]);
   const [step, setStep] = useState<TwoFactorDialogStep>('password');
   const [isSendingCode, setIsSendingCode] = useState(false);
   const [isVerifying, setIsVerifying] = useState(false);
@@ -52,7 +49,7 @@ export function useTwoFactorDialog(props: UseTwoFactorDialogProps) {
     mode: 'onSubmit',
     reValidateMode: 'onChange'
   });
-  const passwordForm = useForm<{ password: string }>({
+  const passwordForm = useForm<TwoFactorPasswordFormSchema>({
     defaultValues: { password: '' },
     resolver: zodResolver(passwordFormSchema),
     mode: 'onSubmit',
@@ -69,17 +66,28 @@ export function useTwoFactorDialog(props: UseTwoFactorDialogProps) {
       setResendAvailableAt(null);
     }
   }, [isOpen, otpForm, passwordForm]);
+  // Focus password input when step changes to password
+  // Note: OTP input focus is handled by the OtpInputField component itself
   useEffect(() => {
-    if (step === 'verify') {
-      setTimeout(() => {
-        inputRef.current?.focus();
-      }, 100);
-    } else if (step === 'password') {
-      setTimeout(() => {
+    if (step === 'password') {
+      const timeoutId = setTimeout(() => {
         passwordInputRef.current?.focus();
       }, 100);
+      return () => clearTimeout(timeoutId);
     }
   }, [step]);
+
+  useEffect(() => {
+    if (!isVerifying && step === 'verify') {
+      const handleClick = () => {
+        inputRef.current?.focus();
+      };
+      document.addEventListener('click', handleClick);
+      return () => {
+        document.removeEventListener('click', handleClick);
+      };
+    }
+  }, [isVerifying, step]);
   useEffect(() => {
     if (!resendAvailableAt) {
       return;
@@ -187,7 +195,10 @@ export function useTwoFactorDialog(props: UseTwoFactorDialogProps) {
           code: otp
         });
         if (response.error) {
-          handleFormApiError(response.error, otpForm, { code: 'code', otp: 'code' });
+          handleFormApiError(response.error, otpForm, {
+            code: 'code',
+            otp: 'code'
+          });
           setIsVerifying(false);
           return;
         }

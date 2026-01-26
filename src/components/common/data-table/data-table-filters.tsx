@@ -4,9 +4,9 @@ import type {
   ActiveFilters,
   DataTableFiltersConfig,
   DateRange,
-  FilterDropdownConfig,
+  FilterDateConfig,
   FilterDateRangeConfig,
-  FilterDateConfig
+  FilterDropdownConfig
 } from '@/@types/common/data-table-filters';
 import { MagnifyingGlassIcon, XIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';

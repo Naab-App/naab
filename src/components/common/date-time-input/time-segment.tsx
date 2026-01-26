@@ -77,10 +77,7 @@ export const TimeSegment = React.forwardRef<
   const processInput = (shouldClose = true) => {
     const trimmed = editValue.trim();
     if (trimmed) {
-      const success = props.onInput(trimmed);
-      if (success && !shouldClose) {
-        // We will sync in useEffect
-      }
+      props.onInput(trimmed);
     }
     if (shouldClose) {
       setIsEditing(false);

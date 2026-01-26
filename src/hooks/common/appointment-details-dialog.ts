@@ -3,14 +3,16 @@ import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
 
 import {
-  useAppointmentDetailsDialogStore,
   type AppointmentDetails,
   type AppointmentStatus,
   type InvoiceStatus,
-  type PaymentStatus
+  type PaymentStatus,
+  useAppointmentDetailsDialogStore
 } from '@/stores/appointment-details-dialog';
 
-export type AppointmentDetailsDialogHook = ReturnType<typeof useAppointmentDetailsDialog>;
+export type AppointmentDetailsDialogHook = ReturnType<
+  typeof useAppointmentDetailsDialog
+>;
 
 export function useAppointmentDetailsDialog() {
   const { t, i18n } = useTranslation();
@@ -33,7 +35,9 @@ export function useAppointmentDetailsDialog() {
 
   const paymentStatusLabels: Record<PaymentStatus, string> = {
     unpaid: t('appointmentDetails.paymentStatus.unpaid' as never),
-    partially_paid: t('appointmentDetails.paymentStatus.partiallyPaid' as never),
+    partially_paid: t(
+      'appointmentDetails.paymentStatus.partiallyPaid' as never
+    ),
     paid: t('appointmentDetails.paymentStatus.paid' as never)
   };
 
@@ -82,24 +86,17 @@ export function useAppointmentDetailsDialog() {
     return name.substring(0, 2).toUpperCase();
   };
 
-  const handleChangeStatus = (_status: AppointmentStatus) => {
-    // TODO: Implement status change
-  };
+  const handleChangeStatus = (_status: AppointmentStatus) => {};
 
-  const handleEditNotes = () => {
-    // TODO: Implement notes editing
-  };
+  const handleEditNotes = () => {};
 
-  const handleOpenInvoice = (_invoiceId: string) => {
-    // TODO: Implement open invoice - will be handled by parent component with steps dialog
-  };
+  const handleOpenInvoice = (_invoiceId: string) => {};
 
   const handleCancel = () => {
     store.close();
   };
 
   const handleReschedule = () => {
-    // TODO: Implement reschedule - open create appointment dialog with edit data
     store.close();
   };
 

@@ -5,7 +5,6 @@ import { useDndMonitor } from '@dnd-kit/core';
 import { CalendarX, Plus } from '@phosphor-icons/react';
 import {
   addDays,
-  areIntervalsOverlapping,
   differenceInMinutes,
   format,
   isSameDay,
@@ -29,13 +28,50 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/utils/common';
 import {
   MINUTES_PER_SNAP,
+  type OverlapPosition,
   PIXELS_PER_HOUR,
-  getEventBlockStyle,
+  calculateOverlapPositions,
+  calculateSnappedMoveMinutes,
+  calculateSnappedResizeMinutes,
   getRangeStartDate,
   getVisibleHours,
-  groupEvents,
   isWorkingHour
 } from '@/utils/common/big-calendar';
+
+function getRangeEventStyle(
+  event: CalendarEvent,
+  firstHour: number,
+  lastHour: number,
+  position: OverlapPosition
+): {
+  top: string;
+  height: string;
+  left: string;
+  width: string;
+} {
+  const start = parseISO(event.startDate);
+  const end = parseISO(event.endDate);
+  const duration = differenceInMinutes(end, start);
+
+  const startMinutes = start.getHours() * 60 + start.getMinutes();
+  const firstHourMinutes = firstHour * 60;
+  const visibleRangeMinutes = (lastHour - firstHour) * 60;
+  const topMinutes = startMinutes - firstHourMinutes;
+
+  const top = (topMinutes / visibleRangeMinutes) * 100;
+  const height = (duration / visibleRangeMinutes) * 100;
+
+  // Calculate width and left based on column position
+  const width = 100 / position.totalColumns;
+  const left = position.column * width;
+
+  return {
+    top: `${top}%`,
+    height: `${height}%`,
+    left: `${left}%`,
+    width: `${width}%`
+  };
+}
 
 export function CalendarRangeView() {
   const { t, i18n } = useTranslation();
@@ -59,29 +95,34 @@ export function CalendarRangeView() {
       event: CalendarEvent | null,
       targetDayOffset: number
     ): number => {
-      const rawMinutes = (deltaY / PIXELS_PER_HOUR) * 60;
-      let snapped =
-        Math.round(rawMinutes / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
+      if (!event) {
+        // Fallback if no event provided (shouldn't happen in practice)
+        const rawMinutes = (deltaY / PIXELS_PER_HOUR) * 60;
+        return Math.round(rawMinutes / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
+      }
 
-      if (event) {
-        const startDate = parseISO(event.startDate);
-        const endDate = parseISO(event.endDate);
-        const targetDayOfWeek = (startDate.getDay() + targetDayOffset + 7) % 7;
-        const workingHoursForDay = calendar.workingHours[targetDayOfWeek];
+      const startDate = parseISO(event.startDate);
+      const endDate = parseISO(event.endDate);
 
-        if (workingHoursForDay) {
-          const eventStartMinutes =
-            startDate.getHours() * 60 + startDate.getMinutes();
-          const eventDuration = differenceInMinutes(endDate, startDate);
-          const workingStartMinutes = workingHoursForDay.from * 60;
-          const workingEndMinutes = workingHoursForDay.to * 60;
+      // Calculate snapped minutes using absolute 15-minute boundaries
+      let snapped = calculateSnappedMoveMinutes(deltaY, startDate);
 
-          const minOffset = workingStartMinutes - eventStartMinutes;
-          const maxOffset =
-            workingEndMinutes - (eventStartMinutes + eventDuration);
+      // Apply working hours constraints
+      const targetDayOfWeek = (startDate.getDay() + targetDayOffset + 7) % 7;
+      const workingHoursForDay = calendar.workingHours[targetDayOfWeek];
 
-          snapped = Math.max(minOffset, Math.min(maxOffset, snapped));
-        }
+      if (workingHoursForDay) {
+        const eventStartMinutes =
+          startDate.getHours() * 60 + startDate.getMinutes();
+        const eventDuration = differenceInMinutes(endDate, startDate);
+        const workingStartMinutes = workingHoursForDay.from * 60;
+        const workingEndMinutes = workingHoursForDay.to * 60;
+
+        const minOffset = workingStartMinutes - eventStartMinutes;
+        const maxOffset =
+          workingEndMinutes - (eventStartMinutes + eventDuration);
+
+        snapped = Math.max(minOffset, Math.min(maxOffset, snapped));
       }
 
       return snapped;
@@ -91,29 +132,27 @@ export function CalendarRangeView() {
 
   const calculateResizeMinutes = useCallback(
     (deltaY: number, event: CalendarEvent | null): number => {
-      const rawMinutes = (deltaY / PIXELS_PER_HOUR) * 60;
-      let snapped =
-        Math.round(rawMinutes / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
+      if (!event) {
+        // Fallback if no event provided (shouldn't happen in practice)
+        const rawMinutes = (deltaY / PIXELS_PER_HOUR) * 60;
+        return Math.round(rawMinutes / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
+      }
 
-      if (event) {
-        const startDate = parseISO(event.startDate);
-        const endDate = parseISO(event.endDate);
-        const currentDuration = differenceInMinutes(endDate, startDate);
-        const dayOfWeek = startDate.getDay();
-        const workingHoursForDay = calendar.workingHours[dayOfWeek];
+      const startDate = parseISO(event.startDate);
+      const endDate = parseISO(event.endDate);
 
-        const minDuration = MINUTES_PER_SNAP;
-        const minResize = minDuration - currentDuration;
+      // Calculate snapped resize minutes using absolute 15-minute boundaries
+      let snapped = calculateSnappedResizeMinutes(deltaY, endDate, startDate);
 
-        if (workingHoursForDay) {
-          const eventEndMinutes =
-            endDate.getHours() * 60 + endDate.getMinutes();
-          const workingEndMinutes = workingHoursForDay.to * 60;
-          const maxResize = workingEndMinutes - eventEndMinutes;
-          snapped = Math.max(minResize, Math.min(maxResize, snapped));
-        } else {
-          snapped = Math.max(minResize, snapped);
-        }
+      // Apply working hours constraints
+      const dayOfWeek = startDate.getDay();
+      const workingHoursForDay = calendar.workingHours[dayOfWeek];
+
+      if (workingHoursForDay) {
+        const eventEndMinutes = endDate.getHours() * 60 + endDate.getMinutes();
+        const workingEndMinutes = workingHoursForDay.to * 60;
+        const maxResize = workingEndMinutes - eventEndMinutes;
+        snapped = Math.min(maxResize, snapped);
       }
 
       return snapped;
@@ -334,7 +373,7 @@ export function CalendarRangeView() {
                   const dayEvents = calendar.filteredEvents.filter((event) =>
                     isSameDay(parseISO(event.startDate), day)
                   );
-                  const groupedEvents = groupEvents(dayEvents);
+                  const overlapPositions = calculateOverlapPositions(dayEvents);
                   return (
                     <div key={dayIndex} className="relative">
                       {hours.map((hour, index) => {
@@ -392,63 +431,45 @@ export function CalendarRangeView() {
                           </div>
                         );
                       })}
-                      {groupedEvents.map((group, groupIndex) =>
-                        group.map((event) => {
-                          let style = getEventBlockStyle(
-                            event,
-                            day,
-                            groupIndex,
-                            groupedEvents.length,
-                            { from: earliestEventHour, to: latestEventHour }
-                          );
-                          const hasOverlap = groupedEvents.some(
-                            (otherGroup, otherIndex) =>
-                              otherIndex !== groupIndex &&
-                              otherGroup.some((otherEvent) =>
-                                areIntervalsOverlapping(
-                                  {
-                                    start: parseISO(event.startDate),
-                                    end: parseISO(event.endDate)
-                                  },
-                                  {
-                                    start: parseISO(otherEvent.startDate),
-                                    end: parseISO(otherEvent.endDate)
-                                  }
-                                )
-                              )
-                          );
-                          if (!hasOverlap)
-                            style = { ...style, width: '100%', left: '0%' };
-                          const isBeingMoved =
-                            activeEvent?.id === event.id && dragType === 'move';
-                          const isBeingResized =
-                            resizingEventId === event.id &&
-                            dragType === 'resize';
-                          return (
-                            <div
-                              key={event.id}
-                              className="absolute z-10 p-1"
-                              style={style}
-                            >
-                              <DraggableEventBadge
-                                event={event}
-                                isResizing={isBeingResized}
-                                resizeDeltaMinutes={
-                                  isBeingResized ? resizeDeltaMinutes : 0
+                      {dayEvents.map((event) => {
+                        const position = overlapPositions.get(event.id) ?? {
+                          column: 0,
+                          totalColumns: 1
+                        };
+                        const style = getRangeEventStyle(
+                          event,
+                          earliestEventHour,
+                          latestEventHour,
+                          position
+                        );
+                        const isBeingMoved =
+                          activeEvent?.id === event.id && dragType === 'move';
+                        const isBeingResized =
+                          resizingEventId === event.id && dragType === 'resize';
+                        return (
+                          <div
+                            key={event.id}
+                            className="absolute z-10 px-0.5 py-1"
+                            style={style}
+                          >
+                            <DraggableEventBadge
+                              event={event}
+                              isResizing={isBeingResized}
+                              resizeDeltaMinutes={
+                                isBeingResized ? resizeDeltaMinutes : 0
+                              }
+                            />
+                            {isBeingMoved && (
+                              <EventDropIndicator
+                                snappedOffsetY={
+                                  (snappedDeltaMinutes / 60) * PIXELS_PER_HOUR
                                 }
+                                dayOffset={dayOffset}
                               />
-                              {isBeingMoved && (
-                                <EventDropIndicator
-                                  snappedOffsetY={
-                                    (snappedDeltaMinutes / 60) * PIXELS_PER_HOUR
-                                  }
-                                  dayOffset={dayOffset}
-                                />
-                              )}
-                            </div>
-                          );
-                        })
-                      )}
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
                   );
                 })}

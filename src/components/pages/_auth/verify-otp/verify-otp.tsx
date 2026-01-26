@@ -1,12 +1,11 @@
-import type { VerifyOtpHook } from '@/hooks/pages/_auth/verify-otp';
 import type { VerifyOtpFormSchema } from '@/schemas/pages/_auth/verify-otp';
-
-import { Form } from '@/components/common';
-import { AuthPageWrapper } from '@/components/pages/_auth/auth-page-wrapper';
 
 import { OtpInput } from './otp-input';
 import { PageFooter } from './page-footer';
 import { PageHeader } from './page-header';
+import { Form } from '@/components/common';
+import { AuthPageWrapper } from '@/components/pages/_auth/auth-page-wrapper';
+import type { VerifyOtpHook } from '@/hooks/pages/_auth/verify-otp';
 
 interface VerifyOtpProps {
   verifyOtp: VerifyOtpHook;

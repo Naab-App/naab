@@ -71,13 +71,7 @@ export const DateSegment = React.forwardRef<
   const processInput = (shouldClose = true) => {
     const trimmed = editValue.trim();
     if (trimmed) {
-      const success = props.onInput(trimmed);
-      if (success && !shouldClose) {
-        // If successful and keeping open, update the edit value to reflect the new state (optional, but good for feedback)
-        // Actually, props.value will update, but since we are in editing mode, we are showing editValue.
-        // We need to sync editValue with the new props.value if we stay in editing mode.
-        // We'll rely on a useEffect to sync props.value to editValue when isEditing is true.
-      }
+      props.onInput(trimmed);
     }
     if (shouldClose) {
       setIsEditing(false);

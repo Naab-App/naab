@@ -515,7 +515,9 @@ await page.waitForTimeout(2000);
 await expect(page.locator('[data-testid="user-menu"]')).toBeVisible();
 
 // ✅ Good (recommended)
-await expect(page.locator('[data-testid="user-menu"]')).toBeVisible({ timeout: 10000 });
+await expect(page.locator('[data-testid="user-menu"]')).toBeVisible({
+  timeout: 10000
+});
 ```
 ````
 
@@ -550,7 +552,7 @@ const test = base.extend({
     const user = createTestUser();
     await loginPage.login(user.email, user.password);
     await use(page);
-  },
+  }
 });
 
 test('user can access dashboard', async ({ authenticatedPage }) => {

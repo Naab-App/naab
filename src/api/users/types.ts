@@ -46,5 +46,3 @@ export type UsersQueryOptions<TData> = Omit<
   UseQueryOptions<TData, unknown>,
   'queryFn' | 'queryKey'
 >;
-
-

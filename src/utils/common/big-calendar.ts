@@ -1,30 +1,29 @@
-import {
-  addDays,
-  addMonths,
-  subDays,
-  subMonths,
-  isSameDay,
-  isSameMonth,
-  startOfMonth,
-  endOfMonth,
-  startOfDay,
-  endOfDay,
-  format,
-  parseISO,
-  differenceInMinutes,
-  isWithinInterval,
-  type Locale
-} from 'date-fns';
-
 import type {
   CalendarCell,
   CalendarEvent,
+  CalendarEventWithPosition,
   CalendarView,
   RangeDays,
   VisibleHours,
-  WorkingHours,
-  CalendarEventWithPosition
+  WorkingHours
 } from '@/@types/common/big-calendar';
+import {
+  type Locale,
+  addDays,
+  addMonths,
+  differenceInMinutes,
+  endOfDay,
+  endOfMonth,
+  format,
+  isSameDay,
+  isSameMonth,
+  isWithinInterval,
+  parseISO,
+  startOfDay,
+  startOfMonth,
+  subDays,
+  subMonths
+} from 'date-fns';
 
 export const DEFAULT_WORKING_HOURS: WorkingHours = {
   0: { from: 0, to: 24 },
@@ -40,6 +39,63 @@ export const DEFAULT_VISIBLE_HOURS: VisibleHours = { from: 0, to: 24 };
 
 export const PIXELS_PER_HOUR = 216;
 export const MINUTES_PER_SNAP = 15;
+
+/**
+ * Calculates the delta minutes needed to snap an event's start time to the nearest
+ * absolute 15-minute boundary (e.g., 9:00, 9:15, 9:30, 9:45).
+ *
+ * @param deltaY - The vertical pixel delta from dragging
+ * @param originalStartDate - The original start date of the event being dragged
+ * @returns The delta in minutes to apply to the original start time to reach
+ *          the nearest 15-minute boundary
+ */
+export function calculateSnappedMoveMinutes(
+  deltaY: number,
+  originalStartDate: Date
+): number {
+  const rawDeltaMinutes = (deltaY / PIXELS_PER_HOUR) * 60;
+  const originalMinutesFromMidnight =
+    originalStartDate.getHours() * 60 + originalStartDate.getMinutes();
+  const newMinutesFromMidnight = originalMinutesFromMidnight + rawDeltaMinutes;
+  const snappedMinutesFromMidnight =
+    Math.round(newMinutesFromMidnight / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
+  return snappedMinutesFromMidnight - originalMinutesFromMidnight;
+}
+
+/**
+ * Calculates the delta minutes needed to snap an event's end time to the nearest
+ * absolute 15-minute boundary (e.g., 9:00, 9:15, 9:30, 9:45) during resize.
+ *
+ * @param deltaY - The vertical pixel delta from resizing
+ * @param originalEndDate - The original end date of the event being resized
+ * @param originalStartDate - The original start date of the event (to enforce minimum duration)
+ * @returns The delta in minutes to apply to the original end time to reach
+ *          the nearest 15-minute boundary
+ */
+export function calculateSnappedResizeMinutes(
+  deltaY: number,
+  originalEndDate: Date,
+  originalStartDate: Date
+): number {
+  const rawDeltaMinutes = (deltaY / PIXELS_PER_HOUR) * 60;
+  const originalEndMinutesFromMidnight =
+    originalEndDate.getHours() * 60 + originalEndDate.getMinutes();
+  const newEndMinutesFromMidnight =
+    originalEndMinutesFromMidnight + rawDeltaMinutes;
+  const snappedEndMinutesFromMidnight =
+    Math.round(newEndMinutesFromMidnight / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
+
+  let delta = snappedEndMinutesFromMidnight - originalEndMinutesFromMidnight;
+
+  // Enforce minimum duration of MINUTES_PER_SNAP
+  const originalStartMinutes =
+    originalStartDate.getHours() * 60 + originalStartDate.getMinutes();
+  const currentDuration = originalEndMinutesFromMidnight - originalStartMinutes;
+  const minDelta = MINUTES_PER_SNAP - currentDuration;
+  delta = Math.max(minDelta, delta);
+
+  return delta;
+}
 
 export function rangeText(
   view: CalendarView,
@@ -133,6 +189,121 @@ export function groupEvents(dayEvents: CalendarEvent[]) {
   }
 
   return groups;
+}
+
+export interface OverlapPosition {
+  column: number;
+  totalColumns: number;
+}
+
+/**
+ * Calculate overlap positions for events using a proper interval graph coloring algorithm.
+ * This ensures events are positioned in columns that minimize width while preventing visual overlap.
+ */
+export function calculateOverlapPositions(
+  events: CalendarEvent[]
+): Map<CalendarEvent['id'], OverlapPosition> {
+  if (events.length === 0) return new Map();
+
+  const sortedEvents = [...events].sort(
+    (a, b) => parseISO(a.startDate).getTime() - parseISO(b.startDate).getTime()
+  );
+
+  // Track which column each event is assigned to
+  const eventColumns = new Map<CalendarEvent['id'], number>();
+  // Track end times for each column
+  const columnEndTimes: Date[] = [];
+
+  for (const event of sortedEvents) {
+    const eventStart = parseISO(event.startDate);
+    const eventEnd = parseISO(event.endDate);
+
+    // Find the first column where this event can fit (no overlap)
+    let assignedColumn = -1;
+    for (let col = 0; col < columnEndTimes.length; col++) {
+      if (columnEndTimes[col] <= eventStart) {
+        assignedColumn = col;
+        break;
+      }
+    }
+
+    // If no existing column works, create a new one
+    if (assignedColumn === -1) {
+      assignedColumn = columnEndTimes.length;
+      columnEndTimes.push(eventEnd);
+    } else {
+      columnEndTimes[assignedColumn] = eventEnd;
+    }
+
+    eventColumns.set(event.id, assignedColumn);
+  }
+
+  // Now calculate the actual number of concurrent columns each event needs to share with
+  const result = new Map<CalendarEvent['id'], OverlapPosition>();
+
+  for (const event of sortedEvents) {
+    const eventStart = parseISO(event.startDate);
+    const eventEnd = parseISO(event.endDate);
+
+    // Find all events that overlap with this event
+    const overlappingEvents = sortedEvents.filter((other) => {
+      if (other.id === event.id) return true;
+      const otherStart = parseISO(other.startDate);
+      const otherEnd = parseISO(other.endDate);
+      // Check if intervals overlap
+      return eventStart < otherEnd && eventEnd > otherStart;
+    });
+
+    // Get the maximum column used by any overlapping event
+    let maxColumn = 0;
+    for (const overlapping of overlappingEvents) {
+      const col = eventColumns.get(overlapping.id) ?? 0;
+      maxColumn = Math.max(maxColumn, col);
+    }
+
+    result.set(event.id, {
+      column: eventColumns.get(event.id) ?? 0,
+      totalColumns: maxColumn + 1
+    });
+  }
+
+  return result;
+}
+
+/**
+ * Get style for an event block that properly handles overlapping events
+ */
+export function getOverlappingEventStyle(
+  event: CalendarEvent,
+  firstHour: number,
+  position: OverlapPosition
+): {
+  top: string;
+  height: string;
+  left: string;
+  width: string;
+} {
+  const start = parseISO(event.startDate);
+  const end = parseISO(event.endDate);
+  const duration = differenceInMinutes(end, start);
+
+  const startMinutes = start.getHours() * 60 + start.getMinutes();
+  const firstHourMinutes = firstHour * 60;
+  const topMinutes = startMinutes - firstHourMinutes;
+
+  const top = (topMinutes / 60) * PIXELS_PER_HOUR;
+  const height = (duration / 60) * PIXELS_PER_HOUR;
+
+  // Calculate width and left based on column position
+  const width = 100 / position.totalColumns;
+  const left = position.column * width;
+
+  return {
+    top: `${top}px`,
+    height: `${height}px`,
+    left: `${left}%`,
+    width: `${width}%`
+  };
 }
 
 export function getEventBlockStyle(
@@ -251,7 +422,8 @@ export function getCalendarCells(
     date: new Date(currentYear, currentMonth, i + 1)
   }));
 
-  const remainingCells = TOTAL_CELLS - prevMonthCells.length - currentMonthCells.length;
+  const remainingCells =
+    TOTAL_CELLS - prevMonthCells.length - currentMonthCells.length;
   const nextMonthCells = Array.from({ length: remainingCells }, (_, i) => ({
     day: i + 1,
     currentMonth: false,
@@ -302,8 +474,10 @@ export function filterEventsByView(
       );
       const rangeEnd = getRangeEndDate(rangeStart, rangeDays);
       return (
-        isWithinInterval(eventStartDate, { start: rangeStart, end: rangeEnd }) &&
-        isUserMatch
+        isWithinInterval(eventStartDate, {
+          start: rangeStart,
+          end: rangeEnd
+        }) && isUserMatch
       );
     }
 

@@ -1,6 +1,6 @@
-import { useState } from 'react';
 import { TrashIcon, UserIcon, XIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+
 import { DialogWrapper } from '@/components/common/dialog-wrapper';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { useAvatarUpload } from '@/hooks/common/avatar-upload';
@@ -29,35 +29,21 @@ interface AvatarUploadProps {
 
 export function AvatarUpload(props: AvatarUploadProps) {
   const { t } = useTranslation();
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const avatarUpload = useAvatarUpload({
     name: props.name,
     imageUrl: props.imageUrl,
     disabled: props.disabled,
     isUploading: props.isUploading,
+    isDeleting: props.isDeleting,
     onValidate: props.onValidate,
     onUpload: props.onUpload,
-    onError: props.onError
+    onError: props.onError,
+    onDelete: props.onDelete
   });
   const actionLabel = props.actionLabel ?? 'Change photo';
   const accept = props.accept ?? 'image/*';
   const isUploading = props.isUploading ?? false;
-  const isDeleting = props.isDeleting ?? false;
   const label = props.disabledReason ?? actionLabel;
-  const openDeleteDialog = () => setIsDeleteDialogOpen(true);
-  const closeDeleteDialog = () => {
-    if (!isDeleting) {
-      setIsDeleteDialogOpen(false);
-    }
-  };
-  const handleConfirmDelete = async () => {
-    try {
-      await props.onDelete?.();
-      setIsDeleteDialogOpen(false);
-    } catch {
-      // Error handling is done by the parent via onError
-    }
-  };
 
   return (
     <div className={cn('group relative inline-flex', props.className)}>
@@ -65,7 +51,9 @@ export function AvatarUpload(props: AvatarUploadProps) {
         className={cn(
           'relative rounded-full overflow-hidden flex items-center justify-center',
           props.avatarClassName,
-          avatarUpload.isDisabled ? 'cursor-not-allowed opacity-70' : 'cursor-pointer'
+          avatarUpload.isDisabled
+            ? 'cursor-not-allowed opacity-70'
+            : 'cursor-pointer'
         )}
         role="button"
         tabIndex={avatarUpload.isDisabled ? -1 : 0}
@@ -111,27 +99,28 @@ export function AvatarUpload(props: AvatarUploadProps) {
       {avatarUpload.currentImage && props.onDelete && !isUploading && (
         <button
           type="button"
-          className="absolute -top-1 -start-1 size-5 rounded-full bg-red-50 border border-red-200 shadow-sm flex items-center justify-center invisible group-hover:visible hover:bg-red-100 transition-colors z-10 cursor-pointer"
+          className="absolute -top-1 -start-1 size-6 rounded-full bg-red-50 border border-red-200 shadow-sm flex items-center justify-center opacity-0 group-hover:opacity-100 hover:bg-red-100 transition-all duration-200 z-10 cursor-pointer"
           onClick={(e) => {
             e.stopPropagation();
-            openDeleteDialog();
+            avatarUpload.openDeleteDialog();
           }}
           aria-label="Delete photo"
         >
-          <XIcon className="size-3 text-error" weight="bold" />
+          <XIcon className="size-3.5 text-error" weight="bold" />
         </button>
       )}
       <DialogWrapper
-        open={isDeleteDialogOpen}
-        onOpenChange={(open) => !open && closeDeleteDialog()}
+        open={avatarUpload.isDeleteDialogOpen}
+        onOpenChange={(open) => !open && avatarUpload.closeDeleteDialog()}
         title={t('common.deletePhotoDialog.title')}
         description={t('common.deletePhotoDialog.description')}
         icon={TrashIcon}
-        isLoading={isDeleting}
-        showCloseButton={!isDeleting}
+        isLoading={avatarUpload.isDeleting}
+        showCloseButton={!avatarUpload.isDeleting}
         cancelLabel={t('common.deletePhotoDialog.cancelButton')}
         confirmLabel={t('common.deletePhotoDialog.confirmButton')}
-        onConfirm={handleConfirmDelete}
+        confirmVariant="destructive"
+        onConfirm={avatarUpload.handleConfirmDelete}
       >
         {null}
       </DialogWrapper>

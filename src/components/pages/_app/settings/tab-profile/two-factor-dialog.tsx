@@ -1,4 +1,5 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
+
 import { ShieldCheckIcon, WarningIcon } from '@phosphor-icons/react';
 import { REGEXP_ONLY_DIGITS } from 'input-otp';
 import { useTranslation } from 'react-i18next';
@@ -22,6 +23,89 @@ import {
 } from '@/components/ui/input-otp';
 import { useTwoFactorDialog } from '@/hooks/pages/_app/settings';
 
+/**
+ * OTP Input wrapper that handles focus management when mounted inside a dialog.
+ * This ensures the OTP input receives focus after the dialog's animations complete.
+ */
+function OtpInputField(props: {
+  field: {
+    value: string;
+    name: string;
+    onChange: (value: string) => void;
+    onBlur: () => void;
+  };
+  fieldRef: (element: HTMLInputElement | null) => void;
+  inputRef: React.MutableRefObject<HTMLInputElement | null>;
+  otpLength: number;
+  onComplete: () => void;
+  isVerifying: boolean;
+}) {
+  const localRef = useRef<HTMLInputElement | null>(null);
+
+  // Focus the input when this component mounts
+  useEffect(() => {
+    const focusInput = () => {
+      const input = localRef.current;
+      if (input) {
+        input.focus();
+      }
+    };
+
+    // Use multiple attempts to ensure focus is set after dialog animations
+    const timeoutId = setTimeout(() => {
+      requestAnimationFrame(() => {
+        focusInput();
+        // Fallback: try again after a short delay
+        setTimeout(focusInput, 100);
+      });
+    }, 50);
+
+    return () => clearTimeout(timeoutId);
+  }, []);
+
+  // Also handle clicks to refocus
+  useEffect(() => {
+    const handleClick = () => {
+      if (!props.isVerifying && localRef.current) {
+        localRef.current.focus();
+      }
+    };
+    document.addEventListener('click', handleClick);
+    return () => document.removeEventListener('click', handleClick);
+  }, [props.isVerifying]);
+
+  return (
+    <InputOTP
+      ref={(element) => {
+        localRef.current = element;
+        props.inputRef.current = element;
+        props.fieldRef(element);
+      }}
+      value={props.field.value ?? ''}
+      onChange={props.field.onChange}
+      onBlur={props.field.onBlur}
+      name={props.field.name}
+      onComplete={props.onComplete}
+      maxLength={props.otpLength}
+      autoComplete="one-time-code"
+      inputMode="numeric"
+      pattern={REGEXP_ONLY_DIGITS}
+      containerClassName="flex w-full justify-center"
+      className="text-text-primary"
+    >
+      <InputOTPGroup className="flex gap-x-3 w-[75%]">
+        {Array.from({ length: props.otpLength }).map((_, index) => (
+          <InputOTPSlot
+            key={index}
+            index={index}
+            className="flex h-12 w-12 items-center justify-center rounded-xl border border-border-default bg-background-surface text-xl font-semibold text-text-primary shadow-xs transition-all duration-150 data-[active=true]:border-border-dark data-[active=true]:bg-background-base data-[active=true]:shadow-[0_0_0_4px_rgba(10,10,10,0.05)]"
+          />
+        ))}
+      </InputOTPGroup>
+    </InputOTP>
+  );
+}
+
 interface TwoFactorDialogProps {
   isOpen: boolean;
   onClose: () => void;
@@ -38,26 +122,13 @@ export function TwoFactorDialog(props: TwoFactorDialogProps) {
     isEnabled: props.isEnabled
   });
   const dialogKey = props.isEnabled ? 'disableDialog' : 'enableDialog';
-  useEffect(() => {
-    if (!twoFactorDialog.isVerifying && twoFactorDialog.step === 'verify') {
-      const handleClick = () => {
-        twoFactorDialog.inputRef.current?.focus();
-      };
-      document.addEventListener('click', handleClick);
-      return () => {
-        document.removeEventListener('click', handleClick);
-      };
-    }
-  }, [
-    twoFactorDialog.isVerifying,
-    twoFactorDialog.step,
-    twoFactorDialog.inputRef
-  ]);
-  const isLoading = twoFactorDialog.isSendingCode || twoFactorDialog.isVerifying;
+  const isLoading =
+    twoFactorDialog.isSendingCode || twoFactorDialog.isVerifying;
   const renderContent = () => {
     if (twoFactorDialog.step === 'password') {
       return (
         <Form
+          key="password-form"
           form={twoFactorDialog.passwordForm}
           onSubmit={twoFactorDialog.onPasswordSubmit}
           className="flex flex-col"
@@ -125,6 +196,7 @@ export function TwoFactorDialog(props: TwoFactorDialogProps) {
     }
     return (
       <Form
+        key="otp-form"
         form={twoFactorDialog.otpForm}
         onSubmit={twoFactorDialog.onOtpSubmit}
         className="flex flex-col"
@@ -138,49 +210,24 @@ export function TwoFactorDialog(props: TwoFactorDialogProps) {
           <FormField
             control={twoFactorDialog.otpForm.control}
             name="code"
-            render={({ field }) => (
+            render={({ field: { ref, ...field } }) => (
               <FormItem className="flex w-full flex-col items-center gap-y-3">
                 <FormControl>
-                  <InputOTP
-                    ref={(element) => {
-                      twoFactorDialog.inputRef.current = element;
-                      field.ref(element);
-                    }}
-                    value={field.value ?? ''}
-                    onChange={(value) => {
-                      field.onChange(value);
-                    }}
-                    onComplete={() => {
-                      twoFactorDialog.onOtpSubmit();
-                    }}
-                    onBlur={field.onBlur}
-                    maxLength={twoFactorDialog.otpLength}
-                    autoFocus
-                    autoComplete="one-time-code"
-                    inputMode="numeric"
-                    pattern={REGEXP_ONLY_DIGITS}
-                    containerClassName="flex w-full justify-center"
-                    className="text-text-primary"
-                  >
-                    <InputOTPGroup className="flex gap-x-3 w-[75%]">
-                      {Array.from({ length: twoFactorDialog.otpLength }).map(
-                        (_, index) => (
-                          <InputOTPSlot
-                            key={index}
-                            index={index}
-                            className="flex h-12 w-12 items-center justify-center rounded-xl border border-border-default bg-background-surface text-xl font-semibold text-text-primary shadow-xs transition-all duration-150 data-[active=true]:border-border-dark data-[active=true]:bg-background-base data-[active=true]:shadow-[0_0_0_4px_rgba(10,10,10,0.05)]"
-                          />
-                        )
-                      )}
-                    </InputOTPGroup>
-                  </InputOTP>
+                  <OtpInputField
+                    field={field}
+                    fieldRef={ref}
+                    inputRef={twoFactorDialog.inputRef}
+                    otpLength={twoFactorDialog.otpLength}
+                    onComplete={() => twoFactorDialog.onOtpSubmit()}
+                    isVerifying={twoFactorDialog.isVerifying}
+                  />
                 </FormControl>
               </FormItem>
             )}
           />
           <div className="flex items-center justify-center text-sm text-text-tertiary">
             {twoFactorDialog.isResendCooldownActive &&
-              twoFactorDialog.resendAvailableAt ? (
+            twoFactorDialog.resendAvailableAt ? (
               <span className="flex items-center gap-x-1">
                 {t('verifyOtp.pageFooter.resendIn')}
                 <CountDown

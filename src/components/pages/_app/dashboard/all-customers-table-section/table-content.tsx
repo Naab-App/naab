@@ -23,8 +23,8 @@ import {
   TableHeader,
   TableRow
 } from '@/components/ui/table';
-import type { AllCustomersTableHook } from '@/hooks/pages/_app/dashboard/all-customers-table';
-import type { PatientStatus } from '@/hooks/pages/_app/dashboard/all-customers-table';
+import type { AllCustomersTableHook , PatientStatus } from '@/hooks/pages/_app/dashboard/all-customers-table';
+
 
 interface AllCustomersTableDataTableProps {
   allCustomersTable: AllCustomersTableHook;
@@ -37,7 +37,9 @@ const STATUS_ICONS: Record<PatientStatus, React.ReactNode> = {
   inactive: <XCircle weight="bold" />
 };
 
-export function AllCustomersTableDataTable(props: AllCustomersTableDataTableProps) {
+export function AllCustomersTableDataTable(
+  props: AllCustomersTableDataTableProps
+) {
   const { t } = useTranslation();
   const table = props.allCustomersTable;
 
@@ -85,7 +87,9 @@ export function AllCustomersTableDataTable(props: AllCustomersTableDataTableProp
                   icon={STATUS_ICONS[patient.status]}
                   className="text-xs md:text-xs px-2 md:px-2.5 py-0.5"
                 >
-                  <span className="hidden sm:inline">{table.statusMeta[patient.status].label}</span>
+                  <span className="hidden sm:inline">
+                    {table.statusMeta[patient.status].label}
+                  </span>
                 </Badge>
               </TableCell>
             </TableRow>

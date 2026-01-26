@@ -41,7 +41,9 @@ function mapInvoicePaymentToRecord(payment: InvoicePayment): PaymentRecord {
   };
 }
 
-export function InvoicePaymentsExpansionRow(props: InvoicePaymentsExpansionRowProps) {
+export function InvoicePaymentsExpansionRow(
+  props: InvoicePaymentsExpansionRowProps
+) {
   const { t } = useTranslation();
   const payments = props.payments ?? [];
   const { role } = usePermissions();

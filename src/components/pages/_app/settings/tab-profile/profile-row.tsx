@@ -20,7 +20,9 @@ export function ProfileRow(props: ProfileRowProps) {
         <span className="text-xs md:text-sm text-text-secondary">
           {props.label}
         </span>
-        <div className="text-sm md:text-base text-text-primary truncate">{props.value}</div>
+        <div className="text-sm md:text-base text-text-primary truncate">
+          {props.value}
+        </div>
       </div>
       {props.action && (
         <Button

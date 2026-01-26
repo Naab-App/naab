@@ -1,6 +1,5 @@
-import { redirect } from '@tanstack/react-router';
-
 import { i18n } from '@/integrations/i18n';
+import { redirect } from '@tanstack/react-router';
 import { toast } from 'sonner';
 
 interface RouteLoaderErrorOptions {

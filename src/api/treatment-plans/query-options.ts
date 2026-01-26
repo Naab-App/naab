@@ -5,7 +5,9 @@ import { treatmentPlansKeys } from './keys';
 import { getTreatmentPlanFn, getTreatmentPlansFn } from './requests';
 import type { GetTreatmentPlansQueryParams } from './types';
 
-export function treatmentPlansListQueryOptions(params?: GetTreatmentPlansQueryParams) {
+export function treatmentPlansListQueryOptions(
+  params?: GetTreatmentPlansQueryParams
+) {
   return queryOptions({
     queryKey: treatmentPlansKeys.list(params),
     queryFn: () => getTreatmentPlansFn(params),

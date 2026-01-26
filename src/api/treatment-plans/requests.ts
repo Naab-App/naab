@@ -12,7 +12,9 @@ import type {
   UpdateTreatmentPlanResponse
 } from './types';
 
-export async function getTreatmentPlansFn(params?: GetTreatmentPlansQueryParams) {
+export async function getTreatmentPlansFn(
+  params?: GetTreatmentPlansQueryParams
+) {
   const response = await apiClient.GET('/api/v1/treatment-plans', {
     params: { query: params }
   });
@@ -25,9 +27,12 @@ export async function getTreatmentPlansFn(params?: GetTreatmentPlansQueryParams)
 }
 
 export async function getTreatmentPlanFn(treatmentPlanId: string) {
-  const response = await apiClient.GET('/api/v1/treatment-plans/{treatmentPlanId}', {
-    params: { path: { treatmentPlanId } }
-  });
+  const response = await apiClient.GET(
+    '/api/v1/treatment-plans/{treatmentPlanId}',
+    {
+      params: { path: { treatmentPlanId } }
+    }
+  );
 
   if (response.data === undefined) {
     throw new Error('No data returned from get treatment plan');
@@ -50,10 +55,13 @@ export async function updateTreatmentPlanFn(
   treatmentPlanId: string,
   body: UpdateTreatmentPlanRequest
 ) {
-  const response = await apiClient.PATCH('/api/v1/treatment-plans/{treatmentPlanId}', {
-    params: { path: { treatmentPlanId } },
-    body
-  });
+  const response = await apiClient.PATCH(
+    '/api/v1/treatment-plans/{treatmentPlanId}',
+    {
+      params: { path: { treatmentPlanId } },
+      body
+    }
+  );
 
   if (response.data === undefined) {
     throw new Error('No data returned from update treatment plan');
@@ -63,9 +71,12 @@ export async function updateTreatmentPlanFn(
 }
 
 export async function deleteTreatmentPlanFn(treatmentPlanId: string) {
-  const response = await apiClient.DELETE('/api/v1/treatment-plans/{treatmentPlanId}', {
-    params: { path: { treatmentPlanId } }
-  });
+  const response = await apiClient.DELETE(
+    '/api/v1/treatment-plans/{treatmentPlanId}',
+    {
+      params: { path: { treatmentPlanId } }
+    }
+  );
 
   return response;
 }
@@ -109,7 +120,10 @@ export async function updateProcedureFn(
   return response.data as UpdateProcedureResponse;
 }
 
-export async function deleteProcedureFn(treatmentPlanId: string, procedureId: string) {
+export async function deleteProcedureFn(
+  treatmentPlanId: string,
+  procedureId: string
+) {
   const response = await apiClient.DELETE(
     '/api/v1/treatment-plans/{treatmentPlanId}/procedures/{procedureId}',
     {
@@ -119,5 +133,3 @@ export async function deleteProcedureFn(treatmentPlanId: string, procedureId: st
 
   return response;
 }
-
-

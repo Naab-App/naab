@@ -20,20 +20,26 @@ interface ClinicCardProps {
   name: string;
   ownerName: string | null;
   isSelected: boolean;
+  hasAccess: boolean;
   onSelect: (id: string) => void;
 }
 
 function ClinicCard(props: ClinicCardProps) {
   const { t } = useTranslation();
+  // const isDisabled = !props.hasAccess;
+  const isDisabled = false;
   return (
     <button
       type="button"
-      onClick={() => props.onSelect(props.id)}
+      onClick={() => !isDisabled && props.onSelect(props.id)}
+      disabled={isDisabled}
       className={cn(
         'flex items-center outline-none justify-between bg-background-surface/50 rounded-2xl px-5 border py-4 transition-colors duration-150 text-start w-full',
-        props.isSelected
-          ? 'border-border-dark cursor-default bg-base'
-          : 'cursor-pointer hover:bg-background-surface active:bg-background-surface/70 focus-within:bg-background-elevated/80 focus-visible:border-border-dark'
+        isDisabled
+          ? 'cursor-not-allowed opacity-60'
+          : props.isSelected
+            ? 'border-border-dark cursor-default bg-base'
+            : 'cursor-pointer hover:bg-background-surface active:bg-background-surface/70 focus-within:bg-background-elevated/80 focus-visible:border-border-dark'
       )}
     >
       <div className="flex items-center gap-x-3">
@@ -44,7 +50,16 @@ function ClinicCard(props: ClinicCardProps) {
           />
         </div>
         <div className="flex flex-col gap-y-1">
-          <p className="text-text-primary text-sm font-medium">{props.name}</p>
+          <div className="flex items-center gap-x-2">
+            <p className="text-text-primary text-sm font-medium">
+              {props.name}
+            </p>
+            {/* {!props.hasAccess && (
+              <Badge variant="destructive" className="text-[10px] px-1.5 py-0.5 h-auto">
+                {t('switchClinic.subscriptionExpired')}
+              </Badge>
+            )} */}
+          </div>
           <p className="text-text-secondary text-xs">
             {props.ownerName
               ? t('switchClinic.clinicOwner', { name: props.ownerName })
@@ -53,7 +68,9 @@ function ClinicCard(props: ClinicCardProps) {
         </div>
       </div>
       <div className="flex items-center gap-x-2">
-        {props.isSelected && <CheckIcon weight="regular" className="size-5" />}
+        {props.isSelected && props.hasAccess && (
+          <CheckIcon weight="regular" className="size-5" />
+        )}
       </div>
     </button>
   );
@@ -88,6 +105,7 @@ export function ClinicList(props: ClinicListProps) {
               id={clinic.id!}
               name={clinic.name}
               ownerName={clinic.ownerName}
+              hasAccess={clinic.hasAccess}
               isSelected={props.selectClinic.selectedClinicId === clinic.id}
               onSelect={props.selectClinic.handleSelect}
             />

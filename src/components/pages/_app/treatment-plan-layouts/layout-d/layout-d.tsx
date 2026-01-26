@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 
 import {
   ArrowLeftIcon,
@@ -9,6 +9,7 @@ import {
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
+import { PlanDetailsCard, VisitCardExpanded } from '../shared';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -21,24 +22,36 @@ import {
 import type { UseTreatmentPlanLayoutsDemoHook } from '@/hooks/pages/_app/treatment-plan-layouts-demo';
 import { cn } from '@/utils/common';
 
-import { PlanDetailsCard, VisitCardExpanded } from '../shared';
-
 interface LayoutDProps {
   treatmentPlan: UseTreatmentPlanLayoutsDemoHook;
 }
 
 type Step = 'plan-info' | 'visits' | 'review';
 
-const STEPS: { id: Step; labelKey: string; icon: typeof ClipboardTextIcon }[] = [
-  { id: 'plan-info', labelKey: 'treatmentPlanLayouts.steps.planInfo', icon: ClipboardTextIcon },
-  { id: 'visits', labelKey: 'treatmentPlanLayouts.steps.visits', icon: ListChecksIcon },
-  { id: 'review', labelKey: 'treatmentPlanLayouts.steps.review', icon: CheckIcon }
-];
+const STEPS: { id: Step; labelKey: string; icon: typeof ClipboardTextIcon }[] =
+  [
+    {
+      id: 'plan-info',
+      labelKey: 'treatmentPlanLayouts.steps.planInfo',
+      icon: ClipboardTextIcon
+    },
+    {
+      id: 'visits',
+      labelKey: 'treatmentPlanLayouts.steps.visits',
+      icon: ListChecksIcon
+    },
+    {
+      id: 'review',
+      labelKey: 'treatmentPlanLayouts.steps.review',
+      icon: CheckIcon
+    }
+  ];
 
 export function LayoutD(props: LayoutDProps) {
   const { t } = useTranslation();
   const tp = props.treatmentPlan;
-  const patientName = `${tp.patientData.firstName} ${tp.patientData.lastName}`.trim();
+  const patientName =
+    `${tp.patientData.firstName} ${tp.patientData.lastName}`.trim();
   const pageTitle = tp.isEditMode
     ? t('treatmentPlanPage.editTitle')
     : t('treatmentPlanPage.createTitle');
@@ -113,7 +126,9 @@ export function LayoutD(props: LayoutDProps) {
                     'flex items-center gap-2 px-4 py-2 rounded-full transition-colors',
                     isActive && 'bg-primary text-primary-foreground',
                     isCompleted && !isActive && 'bg-primary/10 text-primary',
-                    !isActive && !isCompleted && 'bg-background-base text-text-secondary'
+                    !isActive &&
+                      !isCompleted &&
+                      'bg-background-base text-text-secondary'
                   )}
                 >
                   <div
@@ -177,7 +192,9 @@ export function LayoutD(props: LayoutDProps) {
   );
 }
 
-function StepPlanInfo(props: { treatmentPlan: UseTreatmentPlanLayoutsDemoHook }) {
+function StepPlanInfo(props: {
+  treatmentPlan: UseTreatmentPlanLayoutsDemoHook;
+}) {
   return <PlanDetailsCard treatmentPlan={props.treatmentPlan} />;
 }
 
@@ -231,17 +248,27 @@ function StepReview(props: { treatmentPlan: UseTreatmentPlanLayoutsDemoHook }) {
           </h3>
           <div className="grid grid-cols-2 gap-4 text-sm">
             <div>
-              <p className="text-text-secondary">{t('treatmentPlanPage.planName')}</p>
+              <p className="text-text-secondary">
+                {t('treatmentPlanPage.planName')}
+              </p>
               <p className="font-medium text-text-primary">{planName || '-'}</p>
             </div>
             <div>
-              <p className="text-text-secondary">{t('treatmentPlanPage.branch')}</p>
-              <p className="font-medium text-text-primary">{branch?.name || '-'}</p>
+              <p className="text-text-secondary">
+                {t('treatmentPlanPage.branch')}
+              </p>
+              <p className="font-medium text-text-primary">
+                {branch?.name || '-'}
+              </p>
             </div>
             {planDescription && (
               <div className="col-span-2">
-                <p className="text-text-secondary">{t('treatmentPlanPage.description')}</p>
-                <p className="font-medium text-text-primary">{planDescription}</p>
+                <p className="text-text-secondary">
+                  {t('treatmentPlanPage.description')}
+                </p>
+                <p className="font-medium text-text-primary">
+                  {planDescription}
+                </p>
               </div>
             )}
           </div>
@@ -257,8 +284,11 @@ function StepReview(props: { treatmentPlan: UseTreatmentPlanLayoutsDemoHook }) {
             {tp.visits.map((visit, index) => {
               const visitName = tp.form.watch(`visits.${index}.name`);
               const visitPrice = tp.form.watch(`visits.${index}.price`);
-              const scheduledDateTime = tp.form.watch(`visits.${index}.scheduledDateTime`);
-              const teethData = tp.form.watch(`visits.${index}.teethData`) ?? {};
+              const scheduledDateTime = tp.form.watch(
+                `visits.${index}.scheduledDateTime`
+              );
+              const teethData =
+                tp.form.watch(`visits.${index}.teethData`) ?? {};
               const teethCount = Object.keys(teethData).length;
 
               return (
@@ -268,16 +298,26 @@ function StepReview(props: { treatmentPlan: UseTreatmentPlanLayoutsDemoHook }) {
                 >
                   <div>
                     <p className="text-sm font-medium text-text-primary">
-                      {index + 1}. {visitName || t('treatmentPlanPage.visitNumber', { number: index + 1 })}
+                      {index + 1}.{' '}
+                      {visitName ||
+                        t('treatmentPlanPage.visitNumber', {
+                          number: index + 1
+                        })}
                     </p>
                     <p className="text-xs text-text-secondary">
                       {scheduledDateTime
                         ? scheduledDateTime.toLocaleDateString(
                             i18n.language === 'ar' ? 'ar-SA' : 'en-US',
-                            { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }
+                            {
+                              month: 'short',
+                              day: 'numeric',
+                              hour: 'numeric',
+                              minute: '2-digit'
+                            }
                           )
                         : t('treatmentPlanPage.notScheduled')}
-                      {teethCount > 0 && ` • ${teethCount} ${t('treatmentPlanPage.teeth')}`}
+                      {teethCount > 0 &&
+                        ` • ${teethCount} ${t('treatmentPlanPage.teeth')}`}
                     </p>
                   </div>
                   <span className="text-sm font-semibold text-text-primary">
@@ -294,7 +334,9 @@ function StepReview(props: { treatmentPlan: UseTreatmentPlanLayoutsDemoHook }) {
         <CardContent className="pt-6">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-text-secondary">{t('treatmentPlanPage.totalCost')}</p>
+              <p className="text-sm text-text-secondary">
+                {t('treatmentPlanPage.totalCost')}
+              </p>
               <p className="text-2xl font-bold text-text-primary">
                 ₪{tp.totalCost.toLocaleString()}
               </p>

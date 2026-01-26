@@ -11,15 +11,15 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSearch } from '@tanstack/react-router';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 
+import { useInvitationData } from './use-invitation-data';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/sign-up';
 import {
   getOAuthErrorMessage,
   handleApiError,
   handleFormApiError
 } from '@/utils/common/handle-api-error';
-import { toast } from 'sonner';
-import { useInvitationData } from './use-invitation-data';
 
 export type SignUpHook = ReturnType<typeof useSignUp>;
 
@@ -34,10 +34,8 @@ export function useSignUp() {
   } = useSearch({ from: '/_auth/sign-up' });
   const [isEmailLoading, setIsEmailLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
-  const {
-    invitation,
-    isLoading: isInvitationLoading
-  } = useInvitationData(invitationId);
+  const { invitation, isLoading: isInvitationLoading } =
+    useInvitationData(invitationId);
   useEffect(() => {
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
@@ -51,7 +49,10 @@ export function useSignUp() {
   }, []);
   useEffect(() => {
     if (oauthError) {
-      const errorMessage = getOAuthErrorMessage(oauthError, oauthErrorDescription);
+      const errorMessage = getOAuthErrorMessage(
+        oauthError,
+        oauthErrorDescription
+      );
       toast.error(errorMessage);
       router.navigate({
         to: '/sign-up',
@@ -117,7 +118,11 @@ export function useSignUp() {
         await queryClient.invalidateQueries({ queryKey: authKeys.getSession });
         router.navigate({
           to: '/verify-otp',
-          search: { email: values.email, type: 'email-verification', invitationId },
+          search: {
+            email: values.email,
+            type: 'email-verification',
+            invitationId
+          },
           replace: true
         });
       }

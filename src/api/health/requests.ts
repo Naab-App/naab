@@ -21,5 +21,3 @@ export async function getDetailedHealthFn() {
 
   return response.data as DetailedHealthResponse;
 }
-
-

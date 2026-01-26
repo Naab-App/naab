@@ -15,6 +15,6 @@ This is how Ralph maintains continuity across iterations.
 
 ## Session History
 
-
 ### 2026-01-24 11:14:37
+
 **Session 1 started** (model: opus-4.5-thinking)

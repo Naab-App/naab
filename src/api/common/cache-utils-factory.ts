@@ -27,10 +27,18 @@ export interface SummaryConfig<TSummaryItem, TCreate, TUpdate> {
   createOptimisticSummary?: (newItem: TCreate) => TSummaryItem;
   getSummaryId?: (item: TSummaryItem) => string;
   shouldUpdateSummary?: (updates: Partial<TUpdate>) => boolean;
-  updateSummaryItem?: (item: TSummaryItem, updates: Partial<TUpdate>) => TSummaryItem;
+  updateSummaryItem?: (
+    item: TSummaryItem,
+    updates: Partial<TUpdate>
+  ) => TSummaryItem;
 }
 
-export interface CacheUtilsConfig<TListItem, TCreate, TUpdate, TSummaryItem = unknown> {
+export interface CacheUtilsConfig<
+  TListItem,
+  TCreate,
+  TUpdate,
+  TSummaryItem = unknown
+> {
   keys: {
     all: readonly unknown[];
     lists: () => readonly unknown[];
@@ -71,7 +79,8 @@ export function createCacheUtils<
   TUpdate,
   TListItem,
   TSummaryItem = unknown,
-  TSummaryList extends SummaryListResponse<TSummaryItem> = SummaryListResponse<TSummaryItem>
+  TSummaryList extends
+    SummaryListResponse<TSummaryItem> = SummaryListResponse<TSummaryItem>
 >(config: CacheUtilsConfig<TListItem, TCreate, TUpdate, TSummaryItem>) {
   const {
     keys,
@@ -80,7 +89,9 @@ export function createCacheUtils<
     summary,
     additionalInvalidations
   } = config;
-  const getSummaryId = summary?.getSummaryId ?? ((item: TSummaryItem) => (item as { id: string }).id);
+  const getSummaryId =
+    summary?.getSummaryId ??
+    ((item: TSummaryItem) => (item as { id: string }).id);
 
   async function onMutateCreate(
     queryClient: QueryClient,
@@ -88,7 +99,10 @@ export function createCacheUtils<
   ): Promise<OptimisticContext<TDetail, TList, TSummaryList>> {
     await queryClient.cancelQueries({ queryKey: keys.lists(), exact: false });
     if (summary) {
-      await queryClient.cancelQueries({ queryKey: summary.keys.summaries(), exact: false });
+      await queryClient.cancelQueries({
+        queryKey: summary.keys.summaries(),
+        exact: false
+      });
     }
     const previousLists = saveAllQueries<TList>(queryClient, keys.lists());
     const previousSummaries = summary
@@ -107,10 +121,16 @@ export function createCacheUtils<
     }
     if (summary?.createOptimisticSummary) {
       const optimisticSummary = summary.createOptimisticSummary(newItem);
-      queryClient.setQueriesData<TSummaryList>({ queryKey: summary.keys.summaries() }, (old) => {
-        if (!old) return old;
-        return { ...old, data: [optimisticSummary, ...old.data] } as TSummaryList;
-      });
+      queryClient.setQueriesData<TSummaryList>(
+        { queryKey: summary.keys.summaries() },
+        (old) => {
+          if (!old) return old;
+          return {
+            ...old,
+            data: [optimisticSummary, ...old.data]
+          } as TSummaryList;
+        }
+      );
     }
     return { previousDetail: undefined, previousLists, previousSummaries };
   }
@@ -123,7 +143,10 @@ export function createCacheUtils<
     await queryClient.cancelQueries({ queryKey: keys.detail(id) });
     await queryClient.cancelQueries({ queryKey: keys.lists(), exact: false });
     if (summary) {
-      await queryClient.cancelQueries({ queryKey: summary.keys.summaries(), exact: false });
+      await queryClient.cancelQueries({
+        queryKey: summary.keys.summaries(),
+        exact: false
+      });
     }
     const previousDetail = queryClient.getQueryData<TDetail>(keys.detail(id));
     const previousLists = saveAllQueries<TList>(queryClient, keys.lists());
@@ -148,20 +171,26 @@ export function createCacheUtils<
         )
       } as TList;
     });
-    if (summary && (!summary.shouldUpdateSummary || summary.shouldUpdateSummary(updates))) {
-      queryClient.setQueriesData<TSummaryList>({ queryKey: summary.keys.summaries() }, (old) => {
-        if (!old) return old;
-        return {
-          ...old,
-          data: old.data.map((item) =>
-            getSummaryId(item) === id
-              ? summary.updateSummaryItem
-                ? summary.updateSummaryItem(item, updates)
-                : { ...item, ...updates }
-              : item
-          )
-        } as TSummaryList;
-      });
+    if (
+      summary &&
+      (!summary.shouldUpdateSummary || summary.shouldUpdateSummary(updates))
+    ) {
+      queryClient.setQueriesData<TSummaryList>(
+        { queryKey: summary.keys.summaries() },
+        (old) => {
+          if (!old) return old;
+          return {
+            ...old,
+            data: old.data.map((item) =>
+              getSummaryId(item) === id
+                ? summary.updateSummaryItem
+                  ? summary.updateSummaryItem(item, updates)
+                  : { ...item, ...updates }
+                : item
+            )
+          } as TSummaryList;
+        }
+      );
     }
     return { previousDetail, previousLists, previousSummaries };
   }
@@ -173,7 +202,10 @@ export function createCacheUtils<
     await queryClient.cancelQueries({ queryKey: keys.detail(id) });
     await queryClient.cancelQueries({ queryKey: keys.lists(), exact: false });
     if (summary) {
-      await queryClient.cancelQueries({ queryKey: summary.keys.summaries(), exact: false });
+      await queryClient.cancelQueries({
+        queryKey: summary.keys.summaries(),
+        exact: false
+      });
     }
     const previousDetail = queryClient.getQueryData<TDetail>(keys.detail(id));
     const previousLists = saveAllQueries<TList>(queryClient, keys.lists());
@@ -189,13 +221,16 @@ export function createCacheUtils<
       } as TList;
     });
     if (summary) {
-      queryClient.setQueriesData<TSummaryList>({ queryKey: summary.keys.summaries() }, (old) => {
-        if (!old) return old;
-        return {
-          ...old,
-          data: old.data.filter((item) => getSummaryId(item) !== id)
-        } as TSummaryList;
-      });
+      queryClient.setQueriesData<TSummaryList>(
+        { queryKey: summary.keys.summaries() },
+        (old) => {
+          if (!old) return old;
+          return {
+            ...old,
+            data: old.data.filter((item) => getSummaryId(item) !== id)
+          } as TSummaryList;
+        }
+      );
     }
     queryClient.removeQueries({ queryKey: keys.detail(id) });
     return { previousDetail, previousLists, previousSummaries };

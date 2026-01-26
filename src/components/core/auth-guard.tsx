@@ -1,22 +1,23 @@
-import { useEffect, useRef } from 'react';
+import React, { useEffect } from 'react';
 
 import { authKeys, getSessionFn } from '@/api/auth';
-import { useAuthStore } from '@/stores/auth';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
 
-const AUTH_CHECK_INTERVAL = 30000; // 30 seconds
+import { useAuthStore } from '@/stores/auth';
+
+const SESSION_STALE_TIME = 5 * 60 * 1000;
+const AUTH_CHECK_INTERVAL = 60000;
 
 export function AuthGuard() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const routerState = useRouterState();
-  const lastCheckRef = useRef<number>(Date.now());
   const isLoggingOut = useAuthStore((state) => state.isLoggingOut);
+  const lastCheckRef = React.useRef(0);
 
   const currentPath = routerState.location.pathname;
 
-  // Skip auth check for auth routes
   const isAuthRoute =
     currentPath.startsWith('/sign-in') ||
     currentPath.startsWith('/sign-up') ||
@@ -33,10 +34,10 @@ export function AuthGuard() {
     queryKey: authKeys.getSession,
     queryFn: getSessionFn,
     enabled: !isAuthRoute,
-    staleTime: AUTH_CHECK_INTERVAL,
-    gcTime: AUTH_CHECK_INTERVAL * 2,
-    refetchInterval: AUTH_CHECK_INTERVAL,
+    staleTime: SESSION_STALE_TIME,
+    gcTime: SESSION_STALE_TIME * 2,
     refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
     retry: false
   });
 
@@ -45,7 +46,6 @@ export function AuthGuard() {
       return;
     }
 
-    // Don't redirect while still loading - wait for query to complete
     if (isLoading) {
       return;
     }
@@ -59,9 +59,16 @@ export function AuthGuard() {
       queryClient.clear();
       navigate({ to: '/sign-in', replace: true });
     }
-  }, [sessionData, isError, isAuthRoute, navigate, queryClient, isLoading, isLoggingOut]);
+  }, [
+    sessionData,
+    isError,
+    isAuthRoute,
+    navigate,
+    queryClient,
+    isLoading,
+    isLoggingOut
+  ]);
 
-  // Listen for storage events (logout from another tab)
   useEffect(() => {
     const handleStorageChange = (event: StorageEvent) => {
       if (event.key === 'accessToken' && !event.newValue) {
@@ -74,7 +81,6 @@ export function AuthGuard() {
     return () => window.removeEventListener('storage', handleStorageChange);
   }, [navigate, queryClient]);
 
-  // Periodic auth check
   useEffect(() => {
     if (isAuthRoute) {
       return;

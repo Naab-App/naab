@@ -1,5 +1,3 @@
-import { useCallback, useState } from 'react';
-
 import { PrinterIcon, ReceiptIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
@@ -8,6 +6,7 @@ import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { StepsDialogStep } from '@/components/common/steps-dialog';
 import { Button } from '@/components/ui/button';
 import type { UsePaymentDialogHook } from '@/hooks/pages/_app/sales/payment-dialog';
+import { usePaymentSuccessStep } from '@/hooks/pages/_app/sales/payment-success-step';
 import { formatCurrency, formatDurationHumanReadable } from '@/utils/common';
 
 interface PaymentSuccessStepProps {
@@ -25,16 +24,9 @@ function formatDate(date: Date, locale: string): string {
 
 export function PaymentSuccessStep(props: PaymentSuccessStepProps) {
   const { t, i18n } = useTranslation();
-  const [isPrinting, setIsPrinting] = useState(false);
-
-  const handlePrintReceipt = useCallback(async () => {
-    setIsPrinting(true);
-    try {
-      await props.paymentDialog.handlePrintReceipt();
-    } finally {
-      setIsPrinting(false);
-    }
-  }, [props.paymentDialog]);
+  const paymentSuccessStep = usePaymentSuccessStep({
+    paymentDialog: props.paymentDialog
+  });
 
   return (
     <StepsDialogStep
@@ -49,10 +41,10 @@ export function PaymentSuccessStep(props: PaymentSuccessStepProps) {
             variant="outline"
             className="flex-1 text-base"
             size="xl"
-            onClick={handlePrintReceipt}
-            disabled={isPrinting}
+            onClick={paymentSuccessStep.handlePrintReceipt}
+            disabled={paymentSuccessStep.isPrinting}
           >
-            {isPrinting ? (
+            {paymentSuccessStep.isPrinting ? (
               <LoadingSpinner size="xxs" removePadding />
             ) : (
               <PrinterIcon className="size-5" weight="duotone" />
@@ -117,9 +109,7 @@ export function PaymentSuccessStep(props: PaymentSuccessStepProps) {
                 {formatCurrency(props.paymentDialog.tax)}
               </span>
             </div>
-
             <div className="border-t border-t-border-dark/60 border-dashed my-1" />
-
             <div className="flex justify-between items-center">
               <span className="text-sm font-medium text-text-primary">
                 {t('sales.paymentDialog.total' as never)}

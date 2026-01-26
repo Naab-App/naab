@@ -1,6 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-
 import { treatmentPlansKeys } from '@/api/treatment-plans/keys';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
   type DentistOptimisticContext,
@@ -206,7 +205,9 @@ export const dentists = {
   },
 
   useGetEligibleMembers: (
-    options?: DentistsQueryOptions<Awaited<ReturnType<typeof getEligibleMembersFn>>>
+    options?: DentistsQueryOptions<
+      Awaited<ReturnType<typeof getEligibleMembersFn>>
+    >
   ) => {
     return useQuery({
       queryKey: dentistsKeys.eligibleMembers(),
@@ -216,7 +217,11 @@ export const dentists = {
   },
 
   usePromoteMember: (
-    options?: MutationCallbacks<PromoteMemberResponse, PromoteMemberRequest, void>
+    options?: MutationCallbacks<
+      PromoteMemberResponse,
+      PromoteMemberRequest,
+      void
+    >
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
@@ -224,7 +229,9 @@ export const dentists = {
       mutationFn: promoteMemberFn,
       onSettled: (data, error, variables, context) => {
         onSettledDentist(queryClient);
-        queryClient.invalidateQueries({ queryKey: dentistsKeys.eligibleMembers() });
+        queryClient.invalidateQueries({
+          queryKey: dentistsKeys.eligibleMembers()
+        });
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {

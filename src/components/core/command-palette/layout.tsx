@@ -57,19 +57,19 @@ export function CommandPaletteLayout(props: PropsWithChildren) {
       if (isKShortcut) {
         event.preventDefault();
         event.stopPropagation();
-        
+
         // If command palette is already open, close it
         if (isOpen) {
           close();
           return;
         }
-        
+
         // Close any other open dialogs first, then open command palette
         const openDialogsStore = useOpenDialogsStore.getState();
         if (openDialogsStore.hasOpenDialogs()) {
           openDialogsStore.closeAll();
         }
-        
+
         open();
         return;
       }

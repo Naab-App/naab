@@ -17,7 +17,7 @@ export function TabAppearance(props: TabAppearanceProps) {
   const isDirty = props.settings.isDirty;
   const isSaving = props.settings.isSaving;
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col pe-1.5">
       <ColorPickerSection
         value={props.settings.formState.primaryColor}
         onChange={props.settings.handlePrimaryColorChange}

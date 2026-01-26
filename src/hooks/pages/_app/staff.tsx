@@ -328,8 +328,12 @@ export function useStaff(params: UseStaffParams) {
     nextLabel: t('staff.labels.next'),
     emptyTitle: t('staff.labels.emptyMessage'),
     emptyDescription: t('staff.labels.emptyDescription'),
-    emptyIcon: IdentificationBadgeIcon
+    emptyIcon: IdentificationBadgeIcon,
+    searchPlaceholder: t('common.dataTable.searchPlaceholder')
   };
+
+  // Search fields for local search (staff API doesn't support backend search)
+  const searchFields: (keyof StaffMember)[] = ['name', 'email'];
 
   useEffect(() => {
     if (tab) {
@@ -396,6 +400,7 @@ export function useStaff(params: UseStaffParams) {
     tabFilter,
     handleTabFilterChange,
     handleRowClick,
-    customFilterFn
+    customFilterFn,
+    searchFields
   };
 }

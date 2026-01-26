@@ -1,9 +1,6 @@
 const MEASUREMENT_ELEMENT_ID = 'text-measurement-element';
 
-export function measureTextWidth(
-  text: string,
-  classNames: string
-): number {
+export function measureTextWidth(text: string, classNames: string): number {
   let measureElement = document.getElementById(
     MEASUREMENT_ELEMENT_ID
   ) as HTMLParagraphElement | null;

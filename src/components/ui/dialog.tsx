@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { useBreakpoint } from '@/hooks/common';
 import { useDialogSubmit } from '@/hooks/common/use-dialog-submit';
+import { useDialogSubmitStore } from '@/stores/dialog-submit';
 import { useOpenDialogsStore } from '@/stores/open-dialogs';
 import { cn } from '@/utils/common';
 
@@ -37,6 +38,14 @@ const CONTENT_ANIMATION_DESKTOP = {
   exit: { opacity: 0, scale: 0.95, x: '-50%', y: '-50%' },
   transition: { duration: 0.15, ease: 'easeInOut' as const }
 };
+
+const ENTER_PRESS_SPRING = {
+  type: 'spring' as const,
+  bounce: 0.35,
+  duration: 0.3
+};
+
+const ENTER_PRESS_SCALE = 0.98;
 
 type DialogContextValue = {
   open: boolean;
@@ -83,9 +92,8 @@ function Dialog({
   const [uncontrolledOpen, setUncontrolledOpen] = React.useState(
     defaultOpen ?? false
   );
-  const dialogIdRef = React.useRef(
-    `dialog-${Math.random().toString(36).slice(2)}`
-  );
+  const reactId = React.useId();
+  const dialogIdRef = React.useRef(`dialog-${reactId}`);
   const { isMobile } = useBreakpoint();
 
   const open = isControlled ? openProp : uncontrolledOpen;
@@ -98,12 +106,10 @@ function Dialog({
     [isControlled, onOpenChange]
   );
 
-  // Close callback for the closeAll system
   const closeDialog = React.useCallback(() => {
     handleOpenChange(false);
   }, [handleOpenChange]);
 
-  // Track open state in the global store
   React.useEffect(() => {
     const { register, unregister } = useOpenDialogsStore.getState();
     if (open) {
@@ -191,6 +197,10 @@ function DialogContent({
     ? CONTENT_ANIMATION_MOBILE
     : CONTENT_ANIMATION_DESKTOP;
 
+  const isEnterPressed = useDialogSubmitStore((state) => state.isEnterPressed);
+  const hasHandlers = useDialogSubmitStore((state) => state.handlers.size > 0);
+  const showEnterPressAnimation = isEnterPressed && hasHandlers && open;
+
   useDialogSubmit({
     open,
     onSubmit: dialog?.onEnterSubmit,
@@ -220,6 +230,18 @@ function DialogContent({
     [onOpenAutoFocus]
   );
 
+  const animateState = React.useMemo(() => {
+    const base = animation.animate;
+    if (showEnterPressAnimation) {
+      return { ...base, scale: ENTER_PRESS_SCALE };
+    }
+    return base;
+  }, [animation.animate, showEnterPressAnimation]);
+
+  const transitionState = showEnterPressAnimation
+    ? ENTER_PRESS_SPRING
+    : animation.transition;
+
   return (
     <DialogPortal>
       <AnimatePresence>
@@ -243,9 +265,9 @@ function DialogContent({
                 aria-busy={isLoading}
                 style={style}
                 initial={animation.initial}
-                animate={animation.animate}
+                animate={animateState}
                 exit={animation.exit}
-                transition={animation.transition}
+                transition={transitionState}
               >
                 {children}
                 {showCloseButton && (
@@ -352,7 +374,6 @@ function DialogCancelButton(
   const context = React.useContext(DialogContext);
   const isMobile = context?.isMobile ?? false;
 
-  // Hide cancel button on mobile (sheet view)
   if (isMobile) {
     return null;
   }

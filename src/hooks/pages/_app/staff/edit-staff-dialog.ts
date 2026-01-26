@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 
+import { clinics } from '@/api/clinics';
+import {
+  type EditStaffDialogFormSchema,
+  type StaffRole,
+  createEditStaffFormSchema
+} from '@/schemas/pages/_app/staff/edit-staff-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
-import { clinics } from '@/api/clinics';
-import {
-  createEditStaffFormSchema,
-  type StaffRole,
-  type EditStaffDialogFormSchema
-} from '@/schemas/pages/_app/staff/edit-staff-dialog';
 import { handleFormApiError } from '@/utils/common/handle-api-error';
 
 export type UseEditStaffDialogHook = ReturnType<typeof useEditStaffDialog>;
@@ -27,7 +27,9 @@ export interface EditStaffData {
 export function useEditStaffDialog() {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
-  const [selectedStaff, setSelectedStaff] = useState<EditStaffData | null>(null);
+  const [selectedStaff, setSelectedStaff] = useState<EditStaffData | null>(
+    null
+  );
   const [showRemoveConfirm, setShowRemoveConfirm] = useState(false);
 
   const memberRoleQuery = clinics.useGetActiveClinicMemberRole();
@@ -121,7 +123,8 @@ export function useEditStaffDialog() {
   const isSubmitting =
     updateMemberRoleMutation.isPending || removeClinicMemberMutation.isPending;
 
-  const isCurrentUserSelected = selectedStaff?.userId === memberRoleQuery.data?.userId;
+  const isCurrentUserSelected =
+    selectedStaff?.userId === memberRoleQuery.data?.userId;
 
   return {
     isOpen,

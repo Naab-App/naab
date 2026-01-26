@@ -1,8 +1,4 @@
-import {
-  PencilSimpleIcon,
-  TrashIcon,
-  WarningIcon
-} from '@phosphor-icons/react';
+import { PencilSimpleIcon, WarningIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { DialogWrapper, Form } from '@/components/common';
@@ -79,27 +75,6 @@ export function EditDentistDialog(props: EditDentistDialogProps) {
               </p>
             </div>
           </div>
-          <FormField
-            control={editDentistDialog.form.control}
-            name="specialization"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>
-                  {t('dentists.editDentistDialog.specializationLabel')}
-                </FormLabel>
-                <FormControl>
-                  <Input
-                    placeholder={t(
-                      'dentists.editDentistDialog.specializationPlaceholder'
-                    )}
-                    disabled={editDentistDialog.isSubmitting}
-                    {...field}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
           <FormField
             control={editDentistDialog.form.control}
             name="commissionRate"

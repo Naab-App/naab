@@ -48,4 +48,3 @@ export type PromoteMemberRequest = NonNullable<
 
 export type PromoteMemberResponse =
   paths['/api/v1/dentists/promote-member']['post']['responses']['201']['content']['application/json'];
-

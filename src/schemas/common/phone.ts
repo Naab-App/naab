@@ -1,3 +1,4 @@
+import { isValidPhoneNumber } from 'libphonenumber-js/mobile';
 import { z } from 'zod';
 
 import { COUNTRIES, type Country } from '@/constants/common/countries';
@@ -8,7 +9,10 @@ export interface PhoneValidationConfig {
   maxLength: number;
 }
 
-const COUNTRY_PHONE_CONFIG: Record<string, { minLength: number; maxLength: number }> = {
+const COUNTRY_PHONE_CONFIG: Record<
+  string,
+  { minLength: number; maxLength: number }
+> = {
   PS: { minLength: 9, maxLength: 10 },
   SA: { minLength: 9, maxLength: 9 },
   AE: { minLength: 9, maxLength: 9 },
@@ -46,7 +50,10 @@ const COUNTRY_PHONE_CONFIG: Record<string, { minLength: number; maxLength: numbe
 
 const DEFAULT_PHONE_CONFIG = { minLength: 7, maxLength: 15 };
 
-export function getPhoneConfigForCountry(countryCode: string): { minLength: number; maxLength: number } {
+export function getPhoneConfigForCountry(countryCode: string): {
+  minLength: number;
+  maxLength: number;
+} {
   return COUNTRY_PHONE_CONFIG[countryCode] ?? DEFAULT_PHONE_CONFIG;
 }
 
@@ -60,10 +67,9 @@ export function findCountryByDialCode(fullPhone: string): Country | undefined {
 export interface PhoneValidationResult {
   valid: boolean;
   errorKey?: string;
-  errorParams?: Record<string, number>;
 }
 
-export function validatePhoneWithCountry(
+export function validatePhone(
   phone: string,
   options?: { required?: boolean }
 ): PhoneValidationResult {
@@ -82,33 +88,8 @@ export function validatePhoneWithCountry(
     return { valid: false, errorKey: 'validation.phoneMustStartWithPlus' };
   }
 
-  const country = findCountryByDialCode(cleanPhone);
-  if (!country) {
-    return { valid: false, errorKey: 'validation.phoneInvalidCountryCode' };
-  }
-
-  const localNumber = cleanPhone.slice(country.dialCode.length);
-
-  if (!/^\d+$/.test(localNumber)) {
-    return { valid: false, errorKey: 'validation.phoneOnlyDigits' };
-  }
-
-  const config = getPhoneConfigForCountry(country.code);
-
-  if (localNumber.length < config.minLength) {
-    return {
-      valid: false,
-      errorKey: 'validation.phoneTooShort',
-      errorParams: { min: config.minLength }
-    };
-  }
-
-  if (localNumber.length > config.maxLength) {
-    return {
-      valid: false,
-      errorKey: 'validation.phoneTooLong',
-      errorParams: { max: config.maxLength }
-    };
+  if (!isValidPhoneNumber(cleanPhone)) {
+    return { valid: false, errorKey: 'validation.phoneInvalid' };
   }
 
   return { valid: true };
@@ -125,7 +106,7 @@ export function createPhoneSchema(options: {
       .string()
       .min(1)
       .refine(
-        (value) => validatePhoneWithCountry(value, { required: true }).valid,
+        (value) => validatePhone(value, { required: true }).valid,
         { message: options.invalidMessage }
       );
   }
@@ -136,7 +117,7 @@ export function createPhoneSchema(options: {
     .refine(
       (value) => {
         if (!value || value.trim() === '') return true;
-        return validatePhoneWithCountry(value).valid;
+        return validatePhone(value).valid;
       },
       { message: options.invalidMessage }
     );

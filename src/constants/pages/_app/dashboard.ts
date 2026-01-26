@@ -27,7 +27,8 @@ export const CUSTOMER_BREAKDOWN_META: Record<
   },
   underTreatment: {
     labelKey: 'dashboard.customerBreakdown.status.underTreatment.label',
-    shortLabelKey: 'dashboard.customerBreakdown.status.underTreatment.shortLabel',
+    shortLabelKey:
+      'dashboard.customerBreakdown.status.underTreatment.shortLabel',
     color: 'var(--color-chart-3)'
   },
   completed: {

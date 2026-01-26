@@ -1,20 +1,15 @@
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useCallback, useMemo, useState } from 'react';
+
+import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { z } from 'zod';
 
 import type { UsePaymentDialogHook } from './payment-dialog';
-
-const MAX_AMOUNT = 99999;
-
-function createCashPaymentSchema(errorMessage: string) {
-  return z.object({
-    amount: z.number().gt(0, { message: errorMessage }).max(MAX_AMOUNT)
-  });
-}
-
-type CashPaymentFormValues = z.infer<ReturnType<typeof createCashPaymentSchema>>;
+import {
+  type CashPaymentFormSchema,
+  createCashPaymentSchema,
+  CASH_PAYMENT_MAX_AMOUNT
+} from '@/schemas/pages/_app/sales';
 
 export type UseCashPaymentStepHook = ReturnType<typeof useCashPaymentStep>;
 
@@ -27,15 +22,9 @@ export function useCashPaymentStep(options: UseCashPaymentStepOptions) {
   const [hasError, setHasError] = useState(false);
   const [isSuccessLoading, setIsSuccessLoading] = useState(false);
 
-  const schema = useMemo(
-    () =>
-      createCashPaymentSchema(
-        t('sales.paymentDialog.cashStep.amountMustBeGreaterThanZero' as never)
-      ),
-    [t]
-  );
+  const schema = useMemo(() => createCashPaymentSchema(t), [t]);
 
-  const form = useForm<CashPaymentFormValues>({
+  const form = useForm<CashPaymentFormSchema>({
     defaultValues: {
       amount: 0
     },
@@ -69,13 +58,13 @@ export function useCashPaymentStep(options: UseCashPaymentStepOptions) {
 
     setHasError(false);
     const success = await options.paymentDialog.handlePay();
-    
+
     // Keep loading state if payment was successful to prevent visual jarring
     // during the transition to the next step
     if (success) {
       setIsSuccessLoading(true);
     }
-    
+
     return success;
   }, [form, options.paymentDialog]);
 
@@ -90,7 +79,7 @@ export function useCashPaymentStep(options: UseCashPaymentStepOptions) {
     errorMessage,
     handleAmountChange,
     handleSubmit,
-    maxAmount: MAX_AMOUNT,
+    maxAmount: CASH_PAYMENT_MAX_AMOUNT,
     isLoading
   };
 }

@@ -7,5 +7,3 @@ export const subscriptionsKeys = {
   restore: ['subscriptions', 'restore'] as const,
   billingPortal: ['subscriptions', 'billing-portal'] as const
 };
-
-

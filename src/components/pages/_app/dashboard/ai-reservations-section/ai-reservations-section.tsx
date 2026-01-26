@@ -2,7 +2,13 @@ import { WhatsappLogoIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle
+} from '@/components/ui/empty';
 
 export function AIReservationsSection() {
   const { t } = useTranslation();
@@ -27,8 +33,12 @@ export function AIReservationsSection() {
             <EmptyMedia variant="icon">
               <WhatsappLogoIcon className="size-4 md:size-5" />
             </EmptyMedia>
-            <EmptyTitle className="text-sm md:text-base">{t('dashboard.aiReservations.empty.title')}</EmptyTitle>
-            <EmptyDescription className="text-xs md:text-sm">{t('dashboard.aiReservations.empty.description')}</EmptyDescription>
+            <EmptyTitle className="text-sm md:text-base">
+              {t('dashboard.aiReservations.empty.title')}
+            </EmptyTitle>
+            <EmptyDescription className="text-xs md:text-sm">
+              {t('dashboard.aiReservations.empty.description')}
+            </EmptyDescription>
           </EmptyHeader>
         </Empty>
       </CardContent>

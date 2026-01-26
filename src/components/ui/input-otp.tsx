@@ -5,50 +5,50 @@ import { OTPInput, OTPInputContext } from 'input-otp';
 
 import { cn } from '@/utils/common';
 
-function InputOTP({
-  className,
-  containerClassName,
-  ...props
-}: React.ComponentProps<typeof OTPInput> & {
-  containerClassName?: string;
-}) {
-  return (
-    <div dir="ltr" className="w-full">
-      <OTPInput
-        data-slot="input-otp"
-        containerClassName={cn(
-          'flex items-center gap-x-3 has-disabled:opacity-50',
-          containerClassName
-        )}
-        className={cn('disabled:cursor-not-allowed', className)}
-        {...props}
-      />
-    </div>
-  );
-}
-
-function InputOTPGroup({ className, ...props }: React.ComponentProps<'div'>) {
-  return (
-    <div
-      data-slot="input-otp-group"
-      className={cn('flex items-center justify-between w-full', className)}
+const InputOTP = React.forwardRef<
+  React.ComponentRef<typeof OTPInput>,
+  React.ComponentPropsWithoutRef<typeof OTPInput> & {
+    containerClassName?: string;
+  }
+>(({ className, containerClassName, ...props }, ref) => (
+  <div dir="ltr" className="w-full">
+    <OTPInput
+      ref={ref}
+      data-slot="input-otp"
+      containerClassName={cn(
+        'flex items-center gap-x-3 has-disabled:opacity-50',
+        containerClassName
+      )}
+      className={cn('disabled:cursor-not-allowed', className)}
       {...props}
     />
-  );
-}
+  </div>
+));
+InputOTP.displayName = 'InputOTP';
 
-function InputOTPSlot({
-  index,
-  className,
-  ...props
-}: React.ComponentProps<'div'> & {
-  index: number;
-}) {
+const InputOTPGroup = React.forwardRef<
+  HTMLDivElement,
+  React.ComponentPropsWithoutRef<'div'>
+>(({ className, ...props }, ref) => (
+  <div
+    ref={ref}
+    data-slot="input-otp-group"
+    className={cn('flex items-center justify-between w-full', className)}
+    {...props}
+  />
+));
+InputOTPGroup.displayName = 'InputOTPGroup';
+
+const InputOTPSlot = React.forwardRef<
+  HTMLDivElement,
+  React.ComponentPropsWithoutRef<'div'> & { index: number }
+>(({ index, className, ...props }, ref) => {
   const inputOTPContext = React.useContext(OTPInputContext);
   const { char, hasFakeCaret, isActive } = inputOTPContext?.slots[index] ?? {};
 
   return (
     <div
+      ref={ref}
       data-slot="input-otp-slot"
       data-active={isActive}
       className={cn(
@@ -65,14 +65,17 @@ function InputOTPSlot({
       )}
     </div>
   );
-}
+});
+InputOTPSlot.displayName = 'InputOTPSlot';
 
-function InputOTPSeparator({ ...props }: React.ComponentProps<'div'>) {
-  return (
-    <div data-slot="input-otp-separator" role="separator" {...props}>
-      <MinusIcon className="text-text-secondary" weight="regular" />
-    </div>
-  );
-}
+const InputOTPSeparator = React.forwardRef<
+  HTMLDivElement,
+  React.ComponentPropsWithoutRef<'div'>
+>(({ ...props }, ref) => (
+  <div ref={ref} data-slot="input-otp-separator" role="separator" {...props}>
+    <MinusIcon className="text-text-secondary" weight="regular" />
+  </div>
+));
+InputOTPSeparator.displayName = 'InputOTPSeparator';
 
 export { InputOTP, InputOTPGroup, InputOTPSlot, InputOTPSeparator };

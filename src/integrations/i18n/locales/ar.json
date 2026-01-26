@@ -88,6 +88,7 @@
     "tooltips": {
       "search": "بحث",
       "close": "إغلاق",
+      "clear": "مسح",
       "previousPage": "الصفحة السابقة",
       "nextPage": "الصفحة التالية",
       "notifications": "الإشعارات",
@@ -122,7 +123,7 @@
       "dentists": "الأطباء",
       "branches": "الفروع",
       "sales": "المبيعات",
-      "treasury": "الخزينة",
+      "clinic": "العيادة",
       "reservations": "الحجوزات",
       "staff": "الفريق",
       "profile": "الملف الشخصي",
@@ -139,14 +140,17 @@
       "close": "إغلاق"
     },
     "keywords": {
-      "dashboard": ["الرئيسية", "لوحة"],
+      "dashboard": ["الرئيسية", "لوحة", "العيادة"],
       "patients": ["المرضى", "العملاء"],
       "appointments": ["المواعيد", "جدول"],
       "dentists": ["الأطباء", "الطاقم"],
-      "branches": ["الفروع", "المواقع", "المكاتب"],
-      "sales": ["المبيعات", "الإيرادات", "الأرباح"],
+      "staff": ["الفريق", "الموظفين", "الأعضاء"],
+      "branches": ["الفروع", "المواقع", "المكاتب", "العيادة"],
+      "reservations": ["الحجوزات", "المواعيد", "التقويم"],
+      "sales": ["المبيعات", "الإيرادات", "الأرباح", "الفواتير"],
+      "clinic": ["العيادة", "المالية", "الإيرادات", "المركز"],
       "profile": ["الملف", "حساب"],
-      "settings": ["الإعدادات", "تفضيلات"]
+      "settings": ["الإعدادات", "تفضيلات", "العيادة"]
     }
   },
   "header": {
@@ -552,6 +556,7 @@
   "switchClinic": {
     "clinicOwner": "مسؤول العيادة: {{name}}",
     "noOwner": "لا يوجد مسؤول",
+    "subscriptionExpired": "انتهى الاشتراك",
     "modal": {
       "title": "اختر عيادة",
       "subtitle": "اختر العيادة التي تريد العمل بها",
@@ -576,7 +581,6 @@
       "name": "اسم الطبيب",
       "contact": "التواصل",
       "commissionRate": "العمولة",
-      "specialization": "التخصص",
       "status": "الحالة"
     },
     "tabs": {
@@ -622,8 +626,6 @@
       "title": "تعديل الطبيب",
       "roleLabel": "الدور",
       "rolePlaceholder": "اختر الدور",
-      "specializationLabel": "التخصص",
-      "specializationPlaceholder": "أدخل التخصص (مثل: تقويم الأسنان)",
       "commissionRateLabel": "نسبة العمولة",
       "saveButton": "حفظ التغييرات",
       "removeButton": "إزالة الطبيب",
@@ -642,7 +644,6 @@
       },
       "validation": {
         "roleRequired": "يرجى اختيار الدور",
-        "specializationMax": "يجب ألا يتجاوز التخصص 255 حرفاً",
         "commissionRateMin": "يجب أن تكون نسبة العمولة 0% على الأقل",
         "commissionRateMax": "يجب ألا تتجاوز نسبة العمولة 100%"
       }
@@ -652,7 +653,6 @@
       "partTime": "دوام جزئي"
     },
     "defaults": {
-      "specialization": "طب الأسنان العام",
       "name": "طبيب بدون اسم"
     },
     "pendingInvitations": {
@@ -962,6 +962,7 @@
       "INTERNAL_SERVER_ERROR": "حدث خطأ من جانبنا. يرجى المحاولة لاحقاً.",
       "SERVICE_UNAVAILABLE": "الخدمة غير متاحة مؤقتاً. يرجى المحاولة لاحقاً.",
       "USER_ALREADY_EXISTS": "يوجد حساب بهذا البريد الإلكتروني بالفعل.",
+      "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL": "يوجد حساب بهذا البريد الإلكتروني بالفعل. يرجى استخدام عنوان بريد إلكتروني مختلف.",
       "EMAIL_ALREADY_EXISTS": "يوجد حساب بهذا البريد الإلكتروني بالفعل.",
       "INVALID_CREDENTIALS": "البريد الإلكتروني أو كلمة المرور غير صحيحة. يرجى المحاولة مرة أخرى.",
       "USER_NOT_FOUND": "المستخدم غير موجود.",
@@ -1030,7 +1031,25 @@
       "WEAK_PASSWORD": "كلمة المرور ضعيفة جداً. يرجى استخدام كلمة مرور أقوى.",
       "INVALID_EMAIL": "عنوان البريد الإلكتروني غير صالح.",
       "ACCOUNT_SUSPENDED": "الحساب معلق. يرجى التواصل مع الدعم.",
-      "ACCOUNT_DISABLED": "الحساب معطل. يرجى التواصل مع الدعم."
+      "ACCOUNT_DISABLED": "الحساب معطل. يرجى التواصل مع الدعم.",
+      "FAILED_TO_CREATE_USER": "فشل إنشاء حسابك. يرجى المحاولة مرة أخرى.",
+      "FAILED_TO_CREATE_SESSION": "فشل إنشاء الجلسة. يرجى تسجيل الدخول مرة أخرى.",
+      "FAILED_TO_UPDATE_USER": "فشل تحديث حسابك. يرجى المحاولة مرة أخرى.",
+      "FAILED_TO_GET_SESSION": "فشل استرداد جلستك. يرجى تسجيل الدخول مرة أخرى.",
+      "INVALID_PASSWORD": "كلمة المرور غير صحيحة. يرجى المحاولة مرة أخرى.",
+      "INVALID_EMAIL_OR_PASSWORD": "البريد الإلكتروني أو كلمة المرور غير صحيحة. يرجى المحاولة مرة أخرى.",
+      "SOCIAL_ACCOUNT_ALREADY_LINKED": "هذا الحساب الاجتماعي مرتبط بمستخدم آخر بالفعل.",
+      "PROVIDER_NOT_FOUND": "مزود تسجيل الدخول غير موجود. يرجى تجربة طريقة أخرى.",
+      "ID_TOKEN_NOT_SUPPORTED": "طريقة المصادقة هذه غير مدعومة.",
+      "FAILED_TO_GET_USER_INFO": "فشل استرداد معلوماتك. يرجى المحاولة مرة أخرى.",
+      "USER_EMAIL_NOT_FOUND": "لا يوجد حساب بهذا البريد الإلكتروني.",
+      "PASSWORD_TOO_SHORT": "كلمة المرور قصيرة جداً. يرجى استخدام كلمة مرور أطول.",
+      "PASSWORD_TOO_LONG": "كلمة المرور طويلة جداً. يرجى استخدام كلمة مرور أقصر.",
+      "EMAIL_CAN_NOT_BE_UPDATED": "لا يمكن تحديث البريد الإلكتروني في الوقت الحالي.",
+      "CREDENTIAL_ACCOUNT_NOT_FOUND": "بيانات الاعتماد غير موجودة. يرجى إنشاء حساب أولاً.",
+      "FAILED_TO_UNLINK_LAST_ACCOUNT": "لا يمكن إلغاء ربط طريقة تسجيل الدخول الأخيرة. يرجى إضافة طريقة أخرى قبل إزالة هذه.",
+      "ACCOUNT_NOT_FOUND": "الحساب غير موجود. يرجى التحقق من بياناتك.",
+      "USER_ALREADY_HAS_PASSWORD": "لديك كلمة مرور محددة بالفعل. يرجى استخدامها لتسجيل الدخول."
     },
     "default": "حدث خطأ. يرجى المحاولة مرة أخرى."
   },
@@ -1211,7 +1230,14 @@
     "fullScreen": {
       "escapeHint": "للخروج من ملء الشاشة"
     },
-    "addAppointment": "إضافة موعد"
+    "addAppointment": "إضافة موعد",
+    "navigateToAppointment": {
+      "title": "عرض الموعد",
+      "description": "سيتم توجيهك إلى صفحة خطة العلاج لعرض وتعديل هذا الموعد.",
+      "confirm": "الذهاب لخطة العلاج",
+      "date": "التاريخ",
+      "time": "الوقت"
+    }
   },
   "patientDetail": {
     "breadcrumb": "تفاصيل المريض",
@@ -1275,6 +1301,7 @@
       "treatmentPlanLabel": "خطة العلاج",
       "treatmentPlanPlaceholder": "اختر خطة علاج (اختياري)",
       "noTreatmentPlans": "لا توجد خطط علاج لهذا المريض",
+      "noTreatmentPlansPlaceholder": "لا توجد خطط علاج لهذا المريض",
       "titleLabel": "العنوان",
       "titlePlaceholder": "عنوان الموعد (اختياري)",
       "notesLabel": "ملاحظات",
@@ -2256,7 +2283,8 @@
       },
       "visits": {
         "title": "الزيارة",
-        "date": "التاريخ"
+        "date": "التاريخ",
+        "noVisits": "لا توجد مواعيد"
       },
       "paymentMethods": {
         "cash": "نقداً",
@@ -2288,7 +2316,7 @@
       }
     }
   },
-  "treasury": {
+  "clinic": {
     "stats": {
       "totalRevenue": "إجمالي الإيرادات",
       "clinicRevenue": "إيرادات العيادة",
@@ -2423,7 +2451,21 @@
     "uploadFile": "رفع ملف",
     "orDragAndDrop": "أو اسحب وأفلت ملفك هنا",
     "cancel": "إلغاء",
-    "uploading": "جارٍ الرفع..."
+    "uploading": "جارٍ الرفع...",
+    "dialogTitle": "رفع وإرفاق الملفات",
+    "dialogDescription": "المرفقات ستكون جزءاً من هذا المشروع.",
+    "clickToUpload": "انقر للرفع",
+    "orDragDrop": "أو اسحب وأفلت",
+    "maxFileSize": "الحجم الأقصى للملف",
+    "selectFiles": "اختر الملفات",
+    "filesUploading": "ملفات قيد الرفع",
+    "filesReady": "ملفات جاهزة",
+    "attachFiles": "إرفاق الملفات",
+    "secLeft": "ثانية متبقية",
+    "minLeft": "دقيقة متبقية",
+    "completed": "مكتمل",
+    "fileTooLarge": "حجم الملف يتجاوز الحد المسموح",
+    "invalidFileType": "نوع الملف غير صالح"
   },
   "apiErrors": {
     "default": {
@@ -2617,13 +2659,11 @@
       "notFound": "الموعد غير موجود.",
       "create": {
         "badRequest": "يرجى إدخال معلومات موعد صالحة.",
-        "limitReached": "لقد وصلت للحد الأقصى من المواعيد الشهرية في خطتك.",
-        "timeConflict": "هذا الوقت يتعارض مع موعد آخر."
+        "limitReached": "لقد وصلت للحد الأقصى من المواعيد الشهرية في خطتك."
       },
       "update": {
         "badRequest": "يرجى إدخال معلومات موعد صالحة.",
-        "noPermission": "ليس لديك صلاحية لتحديث هذا الموعد.",
-        "timeConflict": "هذا الوقت يتعارض مع موعد آخر."
+        "noPermission": "ليس لديك صلاحية لتحديث هذا الموعد."
       }
     },
     "treatmentPlans": {
@@ -2752,18 +2792,32 @@
       "dentistRequired": "يجب تعيين طبيب لإنشاء خطة العلاج"
     },
     "teethStatus": {
+      "healthy": "جيد",
       "warning": "يحتاج عمل",
       "danger": "عاجل"
     },
+    "toothComment": "تعليق (اختياري)",
+    "selectedTeeth": "الأسنان المحددة",
     "toothCommentPlaceholder": "ملاحظات حول هذا السن...",
     "toothTitle": "السن #{{number}}",
     "selectToothStatus": "اختر حالة هذا السن",
     "noVisitsYet": "لم تتم إضافة زيارات بعد",
+    "emptyVisits": {
+      "title": "لا توجد زيارات بعد",
+      "description": "أضف زيارتك الأولى لبدء بناء خطة العلاج."
+    },
     "notScheduled": "غير مجدول",
     "noTeethSelected": "لم يتم اختيار أسنان",
     "visitCount": "{{count}} زيارات",
     "unscheduled": "غير مجدولة",
     "addAnotherVisit": "إضافة زيارة أخرى",
+    "resetVisit": "إعادة تعيين الزيارة",
+    "deleteVisit": "حذف الزيارة",
+    "addFirstVisit": "إضافة الزيارة الأولى",
+    "noVisits": {
+      "title": "لا توجد زيارات بعد",
+      "description": "أضف زيارات لتخطيط خطوات العلاج للمريض"
+    },
     "untitledPlan": "خطة بدون عنوان",
     "createInvoiceDescription": "إنشاء فاتورة تلقائياً عند إنشاء الخطة",
     "sections": {

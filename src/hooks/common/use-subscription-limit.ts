@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 
 import type { LimitType } from '@/api/subscriptions/types';
+
 import {
   type LimitCheckResult,
   useSubscriptionUsageStore
@@ -13,5 +14,5 @@ export function useSubscriptionLimit(type: LimitType): LimitCheckResult {
   const usage = useSubscriptionUsageStore((state) => state.usage);
   const plan = useSubscriptionUsageStore((state) => state.plan);
 
-  return useMemo(() => canCreate(type), [canCreate, type, usage, plan]);
+  return useMemo(() => canCreate(type), [canCreate, type]);
 }

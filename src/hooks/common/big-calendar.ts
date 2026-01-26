@@ -1,12 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
 
-import {
-  DEFAULT_VISIBLE_HOURS,
-  DEFAULT_WORKING_HOURS,
-  filterEventsByView,
-  navigateDate
-} from '@/utils/common/big-calendar';
-
 import type {
   BadgeVariant,
   CalendarDoctor,
@@ -18,7 +11,14 @@ import type {
   VisibleHours,
   WorkingHours
 } from '@/@types/common/big-calendar';
+
 import { useUserPreferencesStore } from '@/stores/user-preferences';
+import {
+  DEFAULT_VISIBLE_HOURS,
+  DEFAULT_WORKING_HOURS,
+  filterEventsByView,
+  navigateDate
+} from '@/utils/common/big-calendar';
 
 export interface UseBigCalendarReturn {
   view: CalendarView;
@@ -76,12 +76,14 @@ export function useBigCalendar(
   } = options;
 
   const resolvedDefaultView = defaultView ?? storedPreferences.view;
-  const resolvedDefaultRangeDays = defaultRangeDays ?? storedPreferences.rangeDays;
+  const resolvedDefaultRangeDays =
+    defaultRangeDays ?? storedPreferences.rangeDays;
 
   const [internalView, setInternalView] =
     useState<CalendarView>(resolvedDefaultView);
-  const [internalRangeDays, setInternalRangeDays] =
-    useState<RangeDays>(resolvedDefaultRangeDays);
+  const [internalRangeDays, setInternalRangeDays] = useState<RangeDays>(
+    resolvedDefaultRangeDays
+  );
   const [internalSelectedDate, setInternalSelectedDate] = useState<Date>(
     defaultSelectedDate ?? new Date()
   );
@@ -182,4 +184,3 @@ export function useBigCalendar(
     goToNext
   };
 }
-

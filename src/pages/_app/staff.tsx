@@ -1,7 +1,6 @@
-import { useQuery } from '@tanstack/react-query';
-
 import { clinics } from '@/api/clinics';
 import { dentistsListQueryOptions } from '@/api/dentists';
+import { useQuery } from '@tanstack/react-query';
 
 import { PageLayout } from '@/components/common/page-layout';
 import { StaffTable } from '@/components/pages/_app/staff';

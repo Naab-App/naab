@@ -2,9 +2,12 @@ import { useEffect, useRef } from 'react';
 
 import { useTheme } from 'next-themes';
 
-import { useGlobalStore, type ThemePreference } from '@/stores/global';
+import { type ThemePreference, useGlobalStore } from '@/stores/global';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
-import { applyThemeMode, withTransitionsDisabled } from '@/utils/common/apply-preferences';
+import {
+  applyThemeMode,
+  withTransitionsDisabled
+} from '@/utils/common/apply-preferences';
 
 export function useThemeSync() {
   const themeContext = useTheme();
@@ -15,8 +18,12 @@ export function useThemeSync() {
   const themeContextSetter = themeContext.setTheme;
   const lastAppliedTheme = useRef<ThemePreference | null>(null);
   const isSyncingTheme = useRef(false);
-  const themeContextThemeRef = useRef<ThemePreference | undefined>(themeContextTheme);
-  const userPreferencesTheme = useUserPreferencesStore((store) => store.appearance.theme);
+  const themeContextThemeRef = useRef<ThemePreference | undefined>(
+    themeContextTheme
+  );
+  const userPreferencesTheme = useUserPreferencesStore(
+    (store) => store.appearance.theme
+  );
   useEffect(() => {
     if (themeContextSetter) {
       setThemeAdapter((newTheme) => {

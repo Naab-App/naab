@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
-import { formatDate, formatDateTime } from '@/utils/common';
+import { formatDateTime } from '@/utils/common';
 
 type BadgeVariant =
   | 'default'
@@ -43,23 +43,6 @@ export function useTabPatientInformation(
     return { value: notAvailable, isPlaceholder: true };
   };
 
-  const getNumberValue = (value: number | null | undefined) => {
-    if (value === null || value === undefined) {
-      return { value: notAvailable, isPlaceholder: true };
-    }
-    return { value: String(value), isPlaceholder: false };
-  };
-
-  const getDateValue = (value: string | null | undefined) => {
-    if (!value) {
-      return { value: notAvailable, isPlaceholder: true };
-    }
-    return {
-      value: formatDate(i18n.language, value),
-      isPlaceholder: false
-    };
-  };
-
   const getDateTimeValue = (value: string | null | undefined) => {
     if (!value) {
       return { value: notAvailable, isPlaceholder: true };
@@ -95,16 +78,6 @@ export function useTabPatientInformation(
           label: t('patientDetail.patientInformation.fields.gender'),
           value: getGenderLabel(patient.gender),
           isPlaceholder: !patient.gender
-        },
-        {
-          label: t('patientDetail.patientInformation.fields.dateOfBirth'),
-          value: getDateValue(patient.dateOfBirth).value,
-          isPlaceholder: getDateValue(patient.dateOfBirth).isPlaceholder
-        },
-        {
-          label: t('patientDetail.patientInformation.fields.age'),
-          value: getNumberValue(patient.age).value,
-          isPlaceholder: getNumberValue(patient.age).isPlaceholder
         }
       ]
     : [];

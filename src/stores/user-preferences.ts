@@ -1,8 +1,7 @@
 import type { CalendarView, RangeDays } from '@/@types/common/big-calendar';
+import type { Locale } from '@/integrations/i18n/config';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-
-import type { Locale } from '@/integrations/i18n/config';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 export type FontSize = 'small' | 'medium' | 'large';
@@ -17,6 +16,7 @@ interface AppearancePreferences {
   fontSize: FontSize;
   theme: ThemeMode;
   language: Locale;
+  starredColors: string[];
 }
 
 interface UserPreferencesState {
@@ -29,6 +29,8 @@ interface UserPreferencesState {
   setTheme: (theme: ThemeMode) => void;
   setLanguage: (language: Locale) => void;
   setAppearance: (appearance: Partial<AppearancePreferences>) => void;
+  toggleStarredColor: (color: string) => void;
+  isColorStarred: (color: string) => boolean;
 }
 
 const STORAGE_KEY = 'user-preferences';
@@ -37,7 +39,8 @@ const DEFAULT_APPEARANCE: AppearancePreferences = {
   primaryColor: '#2e6acd',
   fontSize: 'medium',
   theme: 'light',
-  language: 'ar'
+  language: 'ar',
+  starredColors: []
 };
 
 export const useUserPreferencesStore = create<UserPreferencesState>()(
@@ -75,7 +78,28 @@ export const useUserPreferencesStore = create<UserPreferencesState>()(
       setAppearance: (appearance) =>
         set((state) => ({
           appearance: { ...state.appearance, ...appearance }
-        }))
+        })),
+      toggleStarredColor: (color) =>
+        set((state) => {
+          const normalizedColor = color.toLowerCase();
+          const currentStarred = state.appearance.starredColors;
+          const isStarred = currentStarred.some(
+            (c) => c.toLowerCase() === normalizedColor
+          );
+          const starredColors = isStarred
+            ? currentStarred.filter((c) => c.toLowerCase() !== normalizedColor)
+            : [...currentStarred, color];
+          return {
+            appearance: { ...state.appearance, starredColors }
+          };
+        }),
+      isColorStarred: (color) => {
+        const state = useUserPreferencesStore.getState();
+        const normalizedColor = color.toLowerCase();
+        return state.appearance.starredColors.some(
+          (c) => c.toLowerCase() === normalizedColor
+        );
+      }
     }),
     {
       name: STORAGE_KEY,
@@ -83,8 +107,21 @@ export const useUserPreferencesStore = create<UserPreferencesState>()(
       partialize: (state) => ({
         calendar: state.calendar,
         appearance: state.appearance
-      })
+      }),
+      merge: (persistedState, currentState) => {
+        const persisted = persistedState as Partial<UserPreferencesState> | undefined;
+        return {
+          ...currentState,
+          calendar: {
+            ...currentState.calendar,
+            ...persisted?.calendar
+          },
+          appearance: {
+            ...DEFAULT_APPEARANCE,
+            ...persisted?.appearance
+          }
+        };
+      }
     }
   )
 );
-

@@ -20,7 +20,9 @@ export async function getDentistsFn(params?: GetDentistsQueryParams) {
   return ensureData(response.data, '/api/v1/dentists');
 }
 
-export async function getDentistsSummaryFn(params?: GetDentistsSummaryQueryParams) {
+export async function getDentistsSummaryFn(
+  params?: GetDentistsSummaryQueryParams
+) {
   const response = await apiClient.GET('/api/v1/dentists/summary', {
     params: { query: params }
   });
@@ -39,12 +41,18 @@ export async function createDentistFn(body: CreateDentistRequest) {
   return ensureData(response.data, '/api/v1/dentists') as CreateDentistResponse;
 }
 
-export async function updateDentistFn(dentistId: string, body: UpdateDentistRequest) {
+export async function updateDentistFn(
+  dentistId: string,
+  body: UpdateDentistRequest
+) {
   const response = await apiClient.PATCH('/api/v1/dentists/{dentistId}', {
     params: { path: { dentistId } },
     body
   });
-  return ensureData(response.data, `/api/v1/dentists/${dentistId}`) as UpdateDentistResponse;
+  return ensureData(
+    response.data,
+    `/api/v1/dentists/${dentistId}`
+  ) as UpdateDentistResponse;
 }
 
 export async function deleteDentistFn(dentistId: string) {
@@ -57,9 +65,12 @@ export async function getDentistScheduleFn(
   dentistId: string,
   params?: GetDentistScheduleQueryParams
 ) {
-  const response = await apiClient.GET('/api/v1/dentists/{dentistId}/schedule', {
-    params: { path: { dentistId }, query: params }
-  });
+  const response = await apiClient.GET(
+    '/api/v1/dentists/{dentistId}/schedule',
+    {
+      params: { path: { dentistId }, query: params }
+    }
+  );
   return ensureData(response.data, `/api/v1/dentists/${dentistId}/schedule`);
 }
 
@@ -69,6 +80,11 @@ export async function getEligibleMembersFn() {
 }
 
 export async function promoteMemberFn(body: PromoteMemberRequest) {
-  const response = await apiClient.POST('/api/v1/dentists/promote-member', { body });
-  return ensureData(response.data, '/api/v1/dentists/promote-member') as PromoteMemberResponse;
+  const response = await apiClient.POST('/api/v1/dentists/promote-member', {
+    body
+  });
+  return ensureData(
+    response.data,
+    '/api/v1/dentists/promote-member'
+  ) as PromoteMemberResponse;
 }

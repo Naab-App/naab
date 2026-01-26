@@ -13,7 +13,7 @@ interface SidebarProps {
 
 export function Sidebar(props: SidebarProps) {
   const sideBar = useSidebar();
-  const { isTablet } = useBreakpoint();
+  const { isTablet, isMobile } = useBreakpoint();
   // Allow sidebar to be toggled on tablets as well (previously always collapsed)
   const effectiveIsOpen = isTablet ? sideBar.isOpen : sideBar.isOpen;
   const effectiveSideBar = {
@@ -31,7 +31,7 @@ export function Sidebar(props: SidebarProps) {
     >
       <div className="flex flex-1 flex-col p-3 gap-y-3">
         <SideBarHeader sidebar={effectiveSideBar} />
-        <GlobalSearch sidebar={effectiveSideBar} />
+        {!isMobile && <GlobalSearch sidebar={effectiveSideBar} />}
         <NavigationLinks sidebar={effectiveSideBar} />
         <UpgradeReminder sidebar={effectiveSideBar} />
       </div>

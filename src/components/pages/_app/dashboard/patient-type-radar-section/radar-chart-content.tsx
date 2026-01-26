@@ -83,13 +83,7 @@ export default function RadarChartContent(props: RadarChartContentProps) {
         x={x}
         y={y}
         textAnchor={
-          x > cx
-            ? isRTL
-              ? 'end'
-              : 'start'
-            : isRTL
-              ? 'start'
-              : 'end'
+          x > cx ? (isRTL ? 'end' : 'start') : isRTL ? 'start' : 'end'
         }
         dominantBaseline="central"
         className="fill-text-secondary text-xs"
@@ -100,7 +94,11 @@ export default function RadarChartContent(props: RadarChartContentProps) {
   };
 
   return (
-    <ChartContainer config={chartConfig} className="h-full w-full" dir={direction}>
+    <ChartContainer
+      config={chartConfig}
+      className="h-full w-full"
+      dir={direction}
+    >
       <PieChart margin={{ top: 12, right: 32, bottom: 12, left: 32 }}>
         <ChartTooltip
           cursor={false}

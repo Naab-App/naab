@@ -12,7 +12,9 @@ export const Route = createFileRoute('/_app/dashboard')({
   loader: ({ context }) => {
     context.queryClient.prefetchQuery(dashboardStatsQueryOptions());
     context.queryClient.prefetchQuery(visitorStatsQueryOptions());
-    context.queryClient.prefetchQuery(appointmentsByDateQueryOptions(new Date()));
+    context.queryClient.prefetchQuery(
+      appointmentsByDateQueryOptions(new Date())
+    );
   },
   component: DashboardPage,
   validateSearch: dashboardSearchSchema

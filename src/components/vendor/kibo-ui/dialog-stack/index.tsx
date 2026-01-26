@@ -9,6 +9,7 @@ import type {
   ReactElement,
   SetStateAction
 } from 'react';
+import * as React from 'react';
 import {
   Children,
   cloneElement,
@@ -16,6 +17,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useId,
   useRef,
   useState
 } from 'react';
@@ -96,7 +98,8 @@ export const DialogStack = ({
     prop: open,
     onChange: onOpenChange
   });
-  const dialogIdRef = useRef(`dialog-stack-${Math.random().toString(36).slice(2)}`);
+  const reactId = useId();
+  const dialogIdRef = useRef(`dialog-stack-${reactId}`);
 
   // Close handler for the closeAll system
   const closeDialog = useCallback(() => {
@@ -309,7 +312,10 @@ export const DialogStackBody = ({
       const next =
         prev.length > index
           ? [...prev]
-          : [...prev, ...Array.from({ length: index + 1 - prev.length }, () => 0)];
+          : [
+              ...prev,
+              ...Array.from({ length: index + 1 - prev.length }, () => 0)
+            ];
       next[index] = nextHeight;
       return next;
     });
@@ -454,7 +460,9 @@ export const DialogStackContent = ({
       ref={contentRef}
       className={cn(
         'bg-background grid h-auto w-full gap-6 border p-6 shadow-lg transition-all duration-300',
-        isMobile ? 'rounded-t-2xl rounded-b-none max-h-[90dvh] overflow-y-auto' : 'rounded-3xl',
+        isMobile
+          ? 'rounded-t-2xl rounded-b-none max-h-[90dvh] overflow-y-auto'
+          : 'rounded-3xl',
         className
       )}
       onClick={handleClick}

@@ -12,8 +12,8 @@ import { patientAttachments } from './patient-attachments';
 import { patients } from './patients';
 import { permissions } from './permissions';
 import { subscriptions } from './subscriptions';
-import { treatmentPlans } from './treatment-plans';
 import { treasury } from './treasury';
+import { treatmentPlans } from './treatment-plans';
 import { uploads } from './uploads';
 import { users } from './users';
 

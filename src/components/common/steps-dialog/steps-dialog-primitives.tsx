@@ -11,7 +11,9 @@ import { cn } from '@/utils/common';
 export function StepsDialogTrigger(
   props: React.ComponentProps<typeof DialogPrimitive.Trigger>
 ) {
-  return <DialogPrimitive.Trigger data-slot="steps-dialog-trigger" {...props} />;
+  return (
+    <DialogPrimitive.Trigger data-slot="steps-dialog-trigger" {...props} />
+  );
 }
 
 export function StepsDialogPortal(
@@ -100,7 +102,10 @@ export function StepsDialogDescription(
   return (
     <DialogPrimitive.Description
       data-slot="steps-dialog-description"
-      className={cn('text-muted-foreground text-sm text-start', props.className)}
+      className={cn(
+        'text-muted-foreground text-sm text-start',
+        props.className
+      )}
       {...props}
     />
   );

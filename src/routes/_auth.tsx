@@ -58,7 +58,33 @@ function RouteComponent() {
 
   return (
     <main className="flex justify-center items-center min-h-dvh">
-      <div className="absolute top-3 start-3 flex gap-x-2 z-10">
+      <div className="absolute top-3 end-3 flex gap-x-2 z-10">
+        {shouldShowSignOut && (
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    variant="ghost"
+                    size="equal"
+                    onClick={handleSignOut}
+                    prefixIcon={SignOutIcon}
+                    prefixIconProps={{
+                      weight: 'regular'
+                    }}
+                    aria-label={t('common.tooltips.signOut')}
+                    loading={isLoggingOut}
+                    disabled={isLoggingOut}
+                    loadingProps={{
+                      color: 'default'
+                    }}
+                  />
+                }
+              />
+              <TooltipContent>{t('common.tooltips.signOut')}</TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        )}
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger
@@ -99,32 +125,6 @@ function RouteComponent() {
             <TooltipContent>{t('common.tooltips.changeTheme')}</TooltipContent>
           </Tooltip>
         </TooltipProvider>
-        {shouldShowSignOut && (
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Button
-                    variant="ghost"
-                    size="equal"
-                    onClick={handleSignOut}
-                    prefixIcon={SignOutIcon}
-                    prefixIconProps={{
-                      weight: 'regular'
-                    }}
-                    aria-label={t('common.tooltips.signOut')}
-                    loading={isLoggingOut}
-                    disabled={isLoggingOut}
-                    loadingProps={{
-                      color: 'default'
-                    }}
-                  />
-                }
-              />
-              <TooltipContent>{t('common.tooltips.signOut')}</TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-        )}
       </div>
       <div className="absolute inset-0 isolate overflow-hidden bg-background-base">
         <div className="absolute inset-y-0 left-1/2 w-[1200px] -translate-x-1/2 mask-intersect mask-[linear-gradient(black,transparent_320px),linear-gradient(90deg,transparent,black_5%,black_95%,transparent)]">

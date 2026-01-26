@@ -199,11 +199,11 @@ az webapp restart --name naab-fe --resource-group naab-rg
 
 Update the following secrets in both GitHub repositories:
 
-| Secret Name | Value |
-|-------------|-------|
-| ACR_LOGIN_SERVER | naabacr.azurecr.io |
-| ACR_USERNAME | naabacr |
-| ACR_PASSWORD | (Get from `az acr credential show --name naabacr`) |
+| Secret Name      | Value                                              |
+| ---------------- | -------------------------------------------------- |
+| ACR_LOGIN_SERVER | naabacr.azurecr.io                                 |
+| ACR_USERNAME     | naabacr                                            |
+| ACR_PASSWORD     | (Get from `az acr credential show --name naabacr`) |
 
 ## URLs
 

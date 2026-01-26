@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react';
 
 export interface UseVirtualNumberInputOptions {
   initialValue?: string;
@@ -7,29 +14,27 @@ export interface UseVirtualNumberInputOptions {
   maxValue?: number;
 }
 
-export type UseVirtualNumberInputHook = ReturnType<typeof useVirtualNumberInput>;
+export type UseVirtualNumberInputHook = ReturnType<
+  typeof useVirtualNumberInput
+>;
 
-export function useVirtualNumberInput(options: UseVirtualNumberInputOptions = {}) {
+export function useVirtualNumberInput(
+  options: UseVirtualNumberInputOptions = {}
+) {
   const initialValue = options.initialValue ?? '';
   const maxDecimals = options.maxDecimals ?? 2;
   const maxValue = options.maxValue;
 
-  const [value, setValue] = useState(initialValue);
+  const [internalValue, setInternalValue] = useState(initialValue);
   const onChangeRef = useRef(options.onChange);
   const isControlled = options.initialValue !== undefined;
-  const previousInitialValue = useRef(initialValue);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     onChangeRef.current = options.onChange;
   }, [options.onChange]);
 
-  // Sync with external value changes (controlled mode)
-  useEffect(() => {
-    if (isControlled && options.initialValue !== previousInitialValue.current) {
-      setValue(options.initialValue ?? '');
-      previousInitialValue.current = options.initialValue ?? '';
-    }
-  }, [isControlled, options.initialValue]);
+  // In controlled mode, use the external value; otherwise use internal state
+  const value = isControlled ? (options.initialValue ?? '') : internalValue;
 
   const formatDisplayValue = useCallback(
     (val: string): string => {
@@ -48,6 +53,12 @@ export function useVirtualNumberInput(options: UseVirtualNumberInputOptions = {}
     [maxDecimals]
   );
 
+  // Store current value in a ref for use in keyboard handlers
+  const valueRef = useRef(value);
+  useEffect(() => {
+    valueRef.current = value;
+  }, [value]);
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const key = e.key;
@@ -61,61 +72,62 @@ export function useVirtualNumberInput(options: UseVirtualNumberInputOptions = {}
 
       if (key === 'Backspace') {
         e.preventDefault();
-        setValue((prev) => {
-          const newValue = prev.slice(0, -1);
-          onChangeRef.current?.(newValue);
-          return newValue;
-        });
+        const currentValue = valueRef.current;
+        const newValue = currentValue.slice(0, -1);
+        setInternalValue(newValue);
+        onChangeRef.current?.(newValue);
         return;
       }
 
       if (key === 'Delete') {
         e.preventDefault();
-        setValue('');
+        setInternalValue('');
         onChangeRef.current?.('');
         return;
       }
 
       if (key === '.' || key === ',') {
         e.preventDefault();
-        setValue((prev) => {
-          if (prev.includes('.')) return prev;
-          const newValue = prev === '' ? '0.' : prev + '.';
-          onChangeRef.current?.(newValue);
-          return newValue;
-        });
+        const currentValue = valueRef.current;
+        if (currentValue.includes('.')) return;
+        const newValue = currentValue === '' ? '0.' : currentValue + '.';
+        setInternalValue(newValue);
+        onChangeRef.current?.(newValue);
         return;
       }
 
       if (/^[0-9]$/.test(key)) {
         e.preventDefault();
-        setValue((prev) => {
-          const decimalIndex = prev.indexOf('.');
-          if (decimalIndex !== -1) {
-            const decimals = prev.length - decimalIndex - 1;
-            if (decimals >= maxDecimals) return prev;
+        const currentValue = valueRef.current;
+        const decimalIndex = currentValue.indexOf('.');
+        if (decimalIndex !== -1) {
+          const decimals = currentValue.length - decimalIndex - 1;
+          if (decimals >= maxDecimals) return;
+        }
+
+        let newValue = currentValue + key;
+
+        if (
+          newValue.startsWith('0') &&
+          newValue.length > 1 &&
+          newValue[1] !== '.'
+        ) {
+          newValue = newValue.replace(/^0+/, '') || '0';
+        }
+
+        if (maxValue !== undefined) {
+          const numValue = parseFloat(newValue);
+          if (!isNaN(numValue) && numValue > maxValue) {
+            // Cap at maxValue instead of blocking input
+            const hasDecimals = newValue.includes('.');
+            newValue = hasDecimals
+              ? maxValue.toFixed(maxDecimals)
+              : String(maxValue);
           }
+        }
 
-          let newValue = prev + key;
-
-          if (newValue.startsWith('0') && newValue.length > 1 && newValue[1] !== '.') {
-            newValue = newValue.replace(/^0+/, '') || '0';
-          }
-
-          if (maxValue !== undefined) {
-            const numValue = parseFloat(newValue);
-            if (!isNaN(numValue) && numValue > maxValue) {
-              // Cap at maxValue instead of blocking input
-              const hasDecimals = newValue.includes('.');
-              newValue = hasDecimals
-                ? maxValue.toFixed(maxDecimals)
-                : String(maxValue);
-            }
-          }
-
-          onChangeRef.current?.(newValue);
-          return newValue;
-        });
+        setInternalValue(newValue);
+        onChangeRef.current?.(newValue);
       }
     };
 
@@ -124,17 +136,14 @@ export function useVirtualNumberInput(options: UseVirtualNumberInputOptions = {}
   }, [maxDecimals, maxValue]);
 
   const clear = useCallback(() => {
-    setValue('');
+    setInternalValue('');
     onChangeRef.current?.('');
   }, []);
 
-  const setValueExternal = useCallback(
-    (newValue: string) => {
-      setValue(newValue);
-      onChangeRef.current?.(newValue);
-    },
-    []
-  );
+  const setValueExternal = useCallback((newValue: string) => {
+    setInternalValue(newValue);
+    onChangeRef.current?.(newValue);
+  }, []);
 
   const displayValue = formatDisplayValue(value);
   const isEmpty = value === '' || value === '0';
@@ -145,7 +154,9 @@ export function useVirtualNumberInput(options: UseVirtualNumberInputOptions = {}
     const [intPart, decimalPart] = value.split('.');
     const hasDot = value.includes('.');
     const enteredDecimals = decimalPart ?? '';
-    const paddingDecimals = '0'.repeat(Math.max(0, maxDecimals - enteredDecimals.length));
+    const paddingDecimals = '0'.repeat(
+      Math.max(0, maxDecimals - enteredDecimals.length)
+    );
     const formattedInt = parseInt(intPart || '0', 10).toLocaleString('en-US');
 
     return {

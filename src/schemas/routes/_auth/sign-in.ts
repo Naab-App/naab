@@ -7,4 +7,3 @@ export const signInSearchSchema = z.object({
 });
 
 export type SignInSearch = z.infer<typeof signInSearchSchema>;
-

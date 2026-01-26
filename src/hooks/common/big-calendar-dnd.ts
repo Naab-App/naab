@@ -1,10 +1,17 @@
 import { useCallback, useState } from 'react';
 
 import type { CalendarEvent } from '@/@types/common/big-calendar';
-import type { DragEndEvent, DragMoveEvent, DragStartEvent } from '@dnd-kit/core';
+import type {
+  DragEndEvent,
+  DragMoveEvent,
+  DragStartEvent
+} from '@dnd-kit/core';
 import { addMinutes, differenceInMinutes, parseISO } from 'date-fns';
 
-import { MINUTES_PER_SNAP, PIXELS_PER_HOUR } from '@/utils/common/big-calendar';
+import {
+  PIXELS_PER_HOUR,
+  calculateSnappedMoveMinutes
+} from '@/utils/common/big-calendar';
 
 export interface DragState {
   activeEvent: CalendarEvent | null;
@@ -38,10 +45,12 @@ export function useBigCalendarDnd(
     rawDeltaY: 0
   });
 
-  const calculateSnappedMinutes = useCallback((deltaY: number): number => {
-    const rawMinutes = (deltaY / PIXELS_PER_HOUR) * 60;
-    return Math.round(rawMinutes / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
-  }, []);
+  const calculateSnappedMinutes = useCallback(
+    (deltaY: number, originalStartDate: Date): number => {
+      return calculateSnappedMoveMinutes(deltaY, originalStartDate);
+    },
+    []
+  );
 
   const handleDragStart = useCallback((event: DragStartEvent) => {
     const calendarEvent = event.active.data.current?.event as
@@ -58,14 +67,26 @@ export function useBigCalendarDnd(
 
   const handleDragMove = useCallback(
     (event: DragMoveEvent) => {
+      const calendarEvent = event.active.data.current?.event as
+        | CalendarEvent
+        | undefined;
       const deltaY = event.delta.y;
-      const snappedMinutes = calculateSnappedMinutes(deltaY);
 
-      setDragState((prev) => ({
-        ...prev,
-        snappedDeltaMinutes: snappedMinutes,
-        rawDeltaY: deltaY
-      }));
+      setDragState((prev) => {
+        if (!calendarEvent) {
+          return { ...prev, rawDeltaY: deltaY };
+        }
+        const originalStartDate = parseISO(calendarEvent.startDate);
+        const snappedMinutes = calculateSnappedMinutes(
+          deltaY,
+          originalStartDate
+        );
+        return {
+          ...prev,
+          snappedDeltaMinutes: snappedMinutes,
+          rawDeltaY: deltaY
+        };
+      });
     },
     [calculateSnappedMinutes]
   );
@@ -123,4 +144,3 @@ export function useBigCalendarDnd(
     getSnappedPosition
   };
 }
-

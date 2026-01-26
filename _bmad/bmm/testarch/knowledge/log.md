@@ -87,7 +87,7 @@ test('logging demo', async ({ page }) => {
 test('object logging', async ({ apiRequest }) => {
   const { body } = await apiRequest({
     method: 'GET',
-    path: '/api/users',
+    path: '/api/users'
   });
 
   // Log array of objects
@@ -97,7 +97,7 @@ test('object logging', async ({ apiRequest }) => {
   await log.info({
     totalUsers: body.length,
     firstUser: body[0]?.name,
-    timestamp: new Date().toISOString(),
+    timestamp: new Date().toISOString()
   });
 
   // Complex nested structures
@@ -105,12 +105,12 @@ test('object logging', async ({ apiRequest }) => {
     request: {
       method: 'GET',
       path: '/api/users',
-      timestamp: Date.now(),
+      timestamp: Date.now()
     },
     response: {
       status: 200,
-      body: body.slice(0, 3), // First 3 items
-    },
+      body: body.slice(0, 3) // First 3 items
+    }
   });
 });
 ```
@@ -134,7 +134,7 @@ test('organized with steps', async ({ page, apiRequest }) => {
   const { body: user } = await apiRequest({
     method: 'POST',
     path: '/api/users',
-    body: { name: 'Test User' },
+    body: { name: 'Test User' }
   });
 
   await log.step('ACT: Perform user action');
@@ -199,17 +199,20 @@ import { functionTestStep } from '@seontechnologies/playwright-utils';
 // Define todo items for the test
 const TODO_ITEMS = ['buy groceries', 'pay bills', 'schedule meeting'];
 
-const createDefaultTodos = functionTestStep('Create default todos', async (page: Page) => {
-  await log.info('Creating default todos');
-  await log.step('step within a functionWrapper');
-  const todoPage = new TodoPage(page);
+const createDefaultTodos = functionTestStep(
+  'Create default todos',
+  async (page: Page) => {
+    await log.info('Creating default todos');
+    await log.step('step within a functionWrapper');
+    const todoPage = new TodoPage(page);
 
-  for (const item of TODO_ITEMS) {
-    await todoPage.addTodo(item);
+    for (const item of TODO_ITEMS) {
+      await todoPage.addTodo(item);
+    }
+
+    await log.success('Created all default todos');
   }
-
-  await log.success('Created all default todos');
-});
+);
 
 const checkNumberOfTodosInLocalStorage = functionTestStep(
   'Check total todos count fn-step',
@@ -234,24 +237,27 @@ const checkNumberOfTodosInLocalStorage = functionTestStep(
 ```typescript
 // playwright/support/fixtures.ts
 import { test as base } from '@playwright/test';
-import { log, captureTestContext } from '@seontechnologies/playwright-utils';
+import { captureTestContext, log } from '@seontechnologies/playwright-utils';
 
 // Configure file logging globally
 log.configure({
   fileLogging: {
     enabled: true,
     outputDir: 'playwright-logs/organized-logs',
-    forceConsolidated: false, // One file per test
-  },
+    forceConsolidated: false // One file per test
+  }
 });
 
 // Extend base test with file logging context capture
 export const test = base.extend({
   // Auto-capture test context for file logging
-  autoTestContext: [async ({}, use, testInfo) => {
-    captureTestContext(testInfo);
-    await use(undefined);
-  }, { auto: true }],
+  autoTestContext: [
+    async ({}, use, testInfo) => {
+      captureTestContext(testInfo);
+      await use(undefined);
+    },
+    { auto: true }
+  ]
 });
 ```
 
@@ -277,15 +283,15 @@ test('should log auth flow', async ({ authToken, apiRequest }) => {
   const { status, body } = await apiRequest({
     method: 'GET',
     path: '/api/protected',
-    headers: { Authorization: `Bearer ${authToken}` },
+    headers: { Authorization: `Bearer ${authToken}` }
   });
 
   await log.debug({
     status,
     bodyPreview: {
       id: body.id,
-      recordCount: body.data?.length,
-    },
+      recordCount: body.data?.length
+    }
   });
 
   await log.success('Protected resource accessed successfully');
@@ -310,14 +316,14 @@ log.configure({
   fileLogging: {
     enabled: true,
     outputDir: 'playwright-logs',
-    forceConsolidated: false, // One file per test
-  },
+    forceConsolidated: false // One file per test
+  }
 });
 
 // Per-test override
 await log.info('Message', {
   console: { enabled: false },
-  fileLogging: { enabled: true },
+  fileLogging: { enabled: true }
 });
 ```
 
@@ -338,7 +344,7 @@ DISABLE_CONSOLE_LOGS=true
 
 ```typescript
 log.configure({
-  level: 'warning', // Only warning, error levels will show
+  level: 'warning' // Only warning, error levels will show
 });
 
 // Available levels (in priority order):

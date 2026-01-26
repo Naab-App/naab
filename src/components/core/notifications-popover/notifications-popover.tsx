@@ -28,7 +28,6 @@ import {
   TooltipTrigger
 } from '@/components/ui/tooltip';
 import { useBreakpoint } from '@/hooks/common';
-import { useNotificationsStream } from '@/hooks/common/use-notifications-stream';
 import { useNotificationsStore } from '@/stores/notifications';
 
 export function NotificationsPopover() {
@@ -44,11 +43,9 @@ export function NotificationsPopover() {
   const storeMarkAllAsRead = useNotificationsStore(
     (state) => state.markAllAsRead
   );
-  useNotificationsStream();
-  const { data: notificationsData } = api.notifications.useGetNotifications(
-    { limit: 20 },
-    { refetchOnWindowFocus: true }
-  );
+  const { data: notificationsData } = api.notifications.useGetNotifications({
+    limit: 20
+  });
   const { data: unreadCountData } = api.notifications.useGetUnreadCount();
   const markAsReadMutation = api.notifications.useMarkAsRead();
   const markAllAsReadMutation = api.notifications.useMarkAllAsRead();
@@ -228,7 +225,7 @@ export function NotificationsPopover() {
       </TooltipProvider>
       <PopoverContent
         align="end"
-        className="w-96 p-0 overflow-hidden"
+        className="w-[560px] p-0 overflow-hidden"
         sideOffset={0}
       >
         {content}

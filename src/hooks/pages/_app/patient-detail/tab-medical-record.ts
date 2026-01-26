@@ -83,7 +83,8 @@ const MOCK_TEETH_DATA: Record<number, ToothData> = {
         id: '4',
         date: new Date(2024, 0, 20),
         conditionKey: 'patientDetail.medicalRecord.conditions.rootCanal',
-        treatmentKey: 'patientDetail.medicalRecord.treatments.endodonticTherapy',
+        treatmentKey:
+          'patientDetail.medicalRecord.treatments.endodonticTherapy',
         dentist: 'د. عمر خالد',
         status: 'done',
         noteKeys: [

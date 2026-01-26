@@ -1,8 +1,7 @@
+import type { EventColor } from '@/@types/common/big-calendar';
 import { cva } from 'class-variance-authority';
 
 import { cn } from '@/utils/common';
-
-import type { EventColor } from '@/@types/common/big-calendar';
 
 const eventBulletVariants = cva('size-2 rounded-full', {
   variants: {
@@ -35,4 +34,3 @@ export function EventBullet(props: EventBulletProps) {
     />
   );
 }
-

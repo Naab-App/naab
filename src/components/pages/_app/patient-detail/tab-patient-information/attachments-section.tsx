@@ -2,11 +2,11 @@ import { useState } from 'react';
 
 import {
   DownloadSimpleIcon,
+  FileIcon,
   FilePdfIcon,
   FileTextIcon,
   FirstAidKitIcon,
   ImageIcon,
-  FileIcon,
   PlusIcon,
   TrashIcon,
   XIcon
@@ -16,12 +16,10 @@ import { format, parseISO } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
 
+import { DeleteAttachmentDialog } from './delete-attachment-dialog';
 import { UploadIllustration } from '@/components/kokonutui/file-upload';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogClose } from '@/components/ui/dialog';
-import { usePermissions } from '@/hooks/common';
-
-import { DeleteAttachmentDialog } from './delete-attachment-dialog';
+import { Dialog, DialogClose, DialogContent } from '@/components/ui/dialog';
 import {
   Empty,
   EmptyDescription,
@@ -29,6 +27,7 @@ import {
   EmptyMedia,
   EmptyTitle
 } from '@/components/ui/empty';
+import { usePermissions } from '@/hooks/common';
 import type {
   AttachmentType,
   PatientAttachment,

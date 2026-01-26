@@ -54,7 +54,9 @@ function getPageNumbers(
   return pages;
 }
 
-export function DataTablePagination<TData>(props: DataTablePaginationProps<TData>) {
+export function DataTablePagination<TData>(
+  props: DataTablePaginationProps<TData>
+) {
   const { t } = useTranslation();
   const direction = useDirection();
   const isRtl = direction === 'rtl';
@@ -155,7 +157,9 @@ export function DataTablePagination<TData>(props: DataTablePaginationProps<TData
         <SelectTrigger className="w-auto h-9 md:h-10 text-sm md:text-sm px-2.5 md:px-3">
           <SelectValue>
             {props.dataTable.pageSize}{' '}
-            <span className="hidden sm:inline">{getDocumentsLabel(props.dataTable.pageSize)}</span>
+            <span className="hidden sm:inline">
+              {getDocumentsLabel(props.dataTable.pageSize)}
+            </span>
           </SelectValue>
         </SelectTrigger>
         <SelectContent>

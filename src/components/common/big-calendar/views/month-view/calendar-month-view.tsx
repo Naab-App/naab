@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useCalendarContext } from '../../calendar-context';
 import { DayCell } from './day-cell';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/utils/common';
 import { getCalendarCells } from '@/utils/common/big-calendar';
 
@@ -32,28 +33,37 @@ export function CalendarMonthView() {
   return (
     <div
       className={cn(
-        'flex h-full min-h-0 flex-col overflow-y-auto',
+        'flex h-full min-h-0 flex-col overflow-hidden',
         calendar.classNames?.monthView
       )}
     >
-      <div className="grid grid-cols-7 divide-x">
-        {weekDays.map((day) => (
-          <div key={day} className="flex items-center justify-center py-2">
+      <div className="grid grid-cols-7 border-b">
+        {weekDays.map((day, index) => (
+          <div
+            key={day}
+            className={cn(
+              'flex items-center justify-center border-s py-2',
+              index === 0 && 'border-s-0'
+            )}
+          >
             <span className="text-xs font-medium text-muted-foreground">
               {day}
             </span>
           </div>
         ))}
       </div>
-      <div className="grid grid-cols-7">
-        {cells.map((cell) => (
-          <DayCell
-            key={cell.date.toISOString()}
-            cell={cell}
-            events={calendar.filteredEvents}
-          />
-        ))}
-      </div>
+      <ScrollArea className="flex-1 min-h-0" type="always">
+        <div className="grid grid-cols-7">
+          {cells.map((cell, index) => (
+            <DayCell
+              key={cell.date.toISOString()}
+              cell={cell}
+              events={calendar.filteredEvents}
+              isFirstColumn={index % 7 === 0}
+            />
+          ))}
+        </div>
+      </ScrollArea>
     </div>
   );
 }

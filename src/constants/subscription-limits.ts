@@ -17,7 +17,10 @@ export interface TierLimits {
   maxTeamMembers: number;
 }
 
-export const SUBSCRIPTION_LIMITS: Record<Uppercase<SubscriptionPlan>, TierLimits> = {
+export const SUBSCRIPTION_LIMITS: Record<
+  Uppercase<SubscriptionPlan>,
+  TierLimits
+> = {
   STARTER: {
     maxBranches: 1,
     maxDentists: 5,
@@ -60,7 +63,10 @@ export const getPlanLimits = (plan: SubscriptionPlan): TierLimits => {
   return SUBSCRIPTION_LIMITS[normalizedPlan] ?? SUBSCRIPTION_LIMITS.STARTER;
 };
 
-export const getLimitForType = (plan: SubscriptionPlan, type: LimitType): number => {
+export const getLimitForType = (
+  plan: SubscriptionPlan,
+  type: LimitType
+): number => {
   const limits = getPlanLimits(plan);
   const key = LIMIT_TYPE_TO_KEY[type];
   return limits[key];

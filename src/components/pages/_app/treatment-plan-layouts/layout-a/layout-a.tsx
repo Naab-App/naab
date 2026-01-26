@@ -1,14 +1,18 @@
 import { ArrowLeftIcon, PlusIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
+import { PlanDetailsCard, VisitCardExpanded } from '../shared';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
-import { FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form';
+import {
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel
+} from '@/components/ui/form';
 import { Separator } from '@/components/ui/separator';
 import type { UseTreatmentPlanLayoutsDemoHook } from '@/hooks/pages/_app/treatment-plan-layouts-demo';
-
-import { PlanDetailsCard, VisitCardExpanded } from '../shared';
 
 interface LayoutAProps {
   treatmentPlan: UseTreatmentPlanLayoutsDemoHook;
@@ -17,7 +21,8 @@ interface LayoutAProps {
 export function LayoutA(props: LayoutAProps) {
   const { t } = useTranslation();
   const tp = props.treatmentPlan;
-  const patientName = `${tp.patientData.firstName} ${tp.patientData.lastName}`.trim();
+  const patientName =
+    `${tp.patientData.firstName} ${tp.patientData.lastName}`.trim();
   const pageTitle = tp.isEditMode
     ? t('treatmentPlanPage.editTitle')
     : t('treatmentPlanPage.createTitle');

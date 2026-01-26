@@ -88,6 +88,7 @@
     "tooltips": {
       "search": "Search",
       "close": "Close",
+      "clear": "Clear",
       "previousPage": "Previous page",
       "nextPage": "Next page",
       "notifications": "Notifications",
@@ -122,7 +123,7 @@
       "dentists": "Dentists",
       "branches": "Branches",
       "sales": "Sales",
-      "treasury": "Treasury",
+      "clinic": "Clinic",
       "reservations": "Reservations",
       "staff": "Staff",
       "profile": "Profile",
@@ -139,14 +140,17 @@
       "close": "Close"
     },
     "keywords": {
-      "dashboard": ["dashboard", "home"],
+      "dashboard": ["dashboard", "home", "clinic"],
       "patients": ["patients", "customers", "people"],
       "appointments": ["appointments", "calendar", "schedule"],
-      "dentists": ["dentists", "doctors", "staff"],
-      "sales": ["sales", "revenue", "profit"],
-      "reservations": ["reservations", "schedule", "doctors"],
+      "dentists": ["dentists", "doctors"],
+      "staff": ["staff", "team", "members", "employees"],
+      "branches": ["branches", "locations", "offices", "clinic"],
+      "reservations": ["reservations", "appointments", "calendar", "schedule"],
+      "sales": ["sales", "revenue", "profit", "invoices"],
+      "clinic": ["clinic", "finance", "revenue", "earnings", "practice", "center"],
       "profile": ["profile", "account", "me"],
-      "settings": ["settings", "preferences", "config"]
+      "settings": ["settings", "preferences", "config", "clinic"]
     }
   },
   "header": {
@@ -551,6 +555,7 @@
   "switchClinic": {
     "clinicOwner": "Clinic owner: {{name}}",
     "noOwner": "No owner",
+    "subscriptionExpired": "Subscription Expired",
     "modal": {
       "title": "Select Clinic",
       "subtitle": "Choose the clinic you want to work with",
@@ -575,7 +580,6 @@
       "name": "Dentist Name",
       "contact": "Contact",
       "commissionRate": "Commission",
-      "specialization": "Service",
       "status": "Status"
     },
     "tabs": {
@@ -621,8 +625,6 @@
       "title": "Edit Dentist",
       "roleLabel": "Role",
       "rolePlaceholder": "Select role",
-      "specializationLabel": "Specialization",
-      "specializationPlaceholder": "Enter specialization (e.g., Orthodontics)",
       "commissionRateLabel": "Commission Rate",
       "saveButton": "Save Changes",
       "removeButton": "Remove Dentist",
@@ -641,7 +643,6 @@
       },
       "validation": {
         "roleRequired": "Please select a role",
-        "specializationMax": "Specialization must be at most 255 characters",
         "commissionRateMin": "Commission rate must be at least 0%",
         "commissionRateMax": "Commission rate must be at most 100%"
       }
@@ -651,7 +652,6 @@
       "partTime": "Part-Time"
     },
     "defaults": {
-      "specialization": "General Dentistry",
       "name": "Unnamed Dentist"
     },
     "pendingInvitations": {
@@ -914,6 +914,7 @@
       "INTERNAL_SERVER_ERROR": "Something went wrong on our end. Please try again later.",
       "SERVICE_UNAVAILABLE": "Service is temporarily unavailable. Please try again later.",
       "USER_ALREADY_EXISTS": "An account with this email already exists.",
+      "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL": "An account with this email already exists. Please use a different email address.",
       "EMAIL_ALREADY_EXISTS": "An account with this email already exists.",
       "INVALID_CREDENTIALS": "Invalid email or password. Please try again.",
       "USER_NOT_FOUND": "User not found.",
@@ -982,7 +983,25 @@
       "WEAK_PASSWORD": "Password is too weak. Please use a stronger password.",
       "INVALID_EMAIL": "Invalid email address.",
       "ACCOUNT_SUSPENDED": "Account suspended. Please contact support.",
-      "ACCOUNT_DISABLED": "Account disabled. Please contact support."
+      "ACCOUNT_DISABLED": "Account disabled. Please contact support.",
+      "FAILED_TO_CREATE_USER": "Failed to create your account. Please try again.",
+      "FAILED_TO_CREATE_SESSION": "Failed to create session. Please try signing in again.",
+      "FAILED_TO_UPDATE_USER": "Failed to update your account. Please try again.",
+      "FAILED_TO_GET_SESSION": "Failed to retrieve your session. Please sign in again.",
+      "INVALID_PASSWORD": "Invalid password. Please try again.",
+      "INVALID_EMAIL_OR_PASSWORD": "Invalid email or password. Please try again.",
+      "SOCIAL_ACCOUNT_ALREADY_LINKED": "This social account is already linked to another user.",
+      "PROVIDER_NOT_FOUND": "Sign-in provider not found. Please try another method.",
+      "ID_TOKEN_NOT_SUPPORTED": "This authentication method is not supported.",
+      "FAILED_TO_GET_USER_INFO": "Failed to retrieve your information. Please try again.",
+      "USER_EMAIL_NOT_FOUND": "No account found with this email address.",
+      "PASSWORD_TOO_SHORT": "Password is too short. Please use a longer password.",
+      "PASSWORD_TOO_LONG": "Password is too long. Please use a shorter password.",
+      "EMAIL_CAN_NOT_BE_UPDATED": "Email address cannot be updated at this time.",
+      "CREDENTIAL_ACCOUNT_NOT_FOUND": "Account credentials not found. Please sign up first.",
+      "FAILED_TO_UNLINK_LAST_ACCOUNT": "Cannot unlink your last sign-in method. Please add another before removing this one.",
+      "ACCOUNT_NOT_FOUND": "Account not found. Please check your credentials.",
+      "USER_ALREADY_HAS_PASSWORD": "You already have a password set. Please use it to sign in."
     },
     "default": "An error occurred. Please try again."
   },
@@ -1143,7 +1162,14 @@
     "fullScreen": {
       "escapeHint": "to exit full screen"
     },
-    "addAppointment": "Add"
+    "addAppointment": "Add",
+    "navigateToAppointment": {
+      "title": "View Appointment",
+      "description": "You will be redirected to the treatment plan page to view and edit this appointment.",
+      "confirm": "Go to Treatment Plan",
+      "date": "Date",
+      "time": "Time"
+    }
   },
   "patientDetail": {
     "breadcrumb": "Patient details",
@@ -1724,7 +1750,10 @@
         "custom": "Custom",
         "customPlaceholder": "#000000",
         "invalidHex": "Invalid hex color",
-        "livePreview": "Live preview"
+        "livePreview": "Live preview",
+        "star": "Star this color",
+        "unstar": "Remove from starred",
+        "starred": "Starred color"
       },
       "fontSize": {
         "title": "Font size",
@@ -2166,7 +2195,8 @@
       },
       "visits": {
         "title": "Visit",
-        "date": "Date"
+        "date": "Date",
+        "noVisits": "No appointments"
       },
       "paymentMethods": {
         "cash": "Cash",
@@ -2198,7 +2228,7 @@
       }
     }
   },
-  "treasury": {
+  "clinic": {
     "stats": {
       "totalRevenue": "Total Revenue",
       "clinicRevenue": "Clinic Revenue",
@@ -2307,7 +2337,21 @@
     "uploadFile": "Upload File",
     "orDragAndDrop": "or drag and drop your file here",
     "cancel": "Cancel",
-    "uploading": "Uploading..."
+    "uploading": "Uploading...",
+    "dialogTitle": "Upload and attach files",
+    "dialogDescription": "Attachments will be a part of this project.",
+    "clickToUpload": "Click to Upload",
+    "orDragDrop": "or drag and drop",
+    "maxFileSize": "Max. File size",
+    "selectFiles": "Select files",
+    "filesUploading": "files uploading",
+    "filesReady": "files ready",
+    "attachFiles": "Attach files",
+    "secLeft": "sec left",
+    "minLeft": "min left",
+    "completed": "Completed",
+    "fileTooLarge": "File size exceeds limit",
+    "invalidFileType": "Invalid file type"
   },
   "invoicePdf": {
     "issueDate": "Issue Date",
@@ -2532,13 +2576,11 @@
       "notFound": "Appointment not found.",
       "create": {
         "badRequest": "Please enter valid appointment information.",
-        "limitReached": "You've reached the monthly appointment limit for your plan.",
-        "timeConflict": "This time slot conflicts with another appointment."
+        "limitReached": "You've reached the monthly appointment limit for your plan."
       },
       "update": {
         "badRequest": "Please enter valid appointment information.",
-        "noPermission": "You don't have permission to update this appointment.",
-        "timeConflict": "This time slot conflicts with another appointment."
+        "noPermission": "You don't have permission to update this appointment."
       }
     },
     "treatmentPlans": {
@@ -2667,18 +2709,32 @@
       "dentistRequired": "A doctor must be assigned to create a treatment plan"
     },
     "teethStatus": {
+      "healthy": "Good",
       "warning": "Needs Work",
       "danger": "Urgent"
     },
+    "toothComment": "Comment (optional)",
+    "selectedTeeth": "Selected Teeth",
     "toothCommentPlaceholder": "Notes about this tooth...",
     "toothTitle": "Tooth #{{number}}",
     "selectToothStatus": "Select status for this tooth",
     "noVisitsYet": "No visits added yet",
+    "emptyVisits": {
+      "title": "No visits yet",
+      "description": "Add your first visit to start building the treatment plan."
+    },
     "notScheduled": "Not scheduled",
     "noTeethSelected": "No teeth selected",
     "visitCount": "{{count}} visits",
     "unscheduled": "Unscheduled",
     "addAnotherVisit": "Add another visit",
+    "resetVisit": "Reset visit",
+    "deleteVisit": "Delete visit",
+    "addFirstVisit": "Add First Visit",
+    "noVisits": {
+      "title": "No visits yet",
+      "description": "Add visits to plan out the treatment steps for your patient"
+    },
     "untitledPlan": "Untitled Plan",
     "createInvoiceDescription": "Generate an invoice automatically when the plan is created",
     "sections": {

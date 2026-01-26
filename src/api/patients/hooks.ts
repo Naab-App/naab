@@ -15,8 +15,8 @@ import {
 import { patientsKeys } from './keys';
 import {
   patientAppointmentsQueryOptions,
+  patientDentistsQueryOptions,
   patientDetailQueryOptions,
-  patientDoctorsQueryOptions,
   patientsListQueryOptions,
   patientsSummaryQueryOptions
 } from './query-options';
@@ -36,7 +36,7 @@ import type {
   GetPatientAppointmentsQueryParams,
   GetPatientsQueryParams,
   GetPatientsSummaryQueryParams,
-  PatientDoctorsResponse,
+  PatientDentistsResponse,
   PatientListResponse,
   PatientResponse,
   PatientSummaryListResponse,
@@ -119,12 +119,12 @@ export const patients = {
       ...options
     });
   },
-  useGetPatientDoctors: (
+  useGetPatientDentists: (
     patientId: string,
-    options?: PatientsQueryOptions<PatientDoctorsResponse>
+    options?: PatientsQueryOptions<PatientDentistsResponse>
   ) => {
     return useQuery({
-      ...patientDoctorsQueryOptions(patientId),
+      ...patientDentistsQueryOptions(patientId),
       enabled: !!patientId,
       ...options
     });
@@ -229,7 +229,9 @@ export const patients = {
   useGetPatientAppointments: (
     patientId: string,
     params?: GetPatientAppointmentsQueryParams,
-    options?: PatientsQueryOptions<Awaited<ReturnType<typeof patientAppointmentsQueryOptions>>>
+    options?: PatientsQueryOptions<
+      Awaited<ReturnType<typeof patientAppointmentsQueryOptions>>
+    >
   ) => {
     return useQuery({
       ...patientAppointmentsQueryOptions(patientId, params),

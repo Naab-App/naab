@@ -14,7 +14,10 @@ import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/verify-otp';
-import { handleApiError, handleFormApiError } from '@/utils/common/handle-api-error';
+import {
+  handleApiError,
+  handleFormApiError
+} from '@/utils/common/handle-api-error';
 
 const RESEND_COOLDOWN_MS = 60_000;
 
@@ -24,7 +27,9 @@ export function useVerifyOtp() {
   const { t } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { email, type, invitationId } = useSearch({ from: '/_auth/verify-otp' });
+  const { email, type, invitationId } = useSearch({
+    from: '/_auth/verify-otp'
+  });
   const formSchema = useMemo(() => createVerifyOtpFormSchema(t), [t]);
   const [isVerifying, setIsVerifying] = useState(false);
   const [isResending, setIsResending] = useState(false);
@@ -39,6 +44,18 @@ export function useVerifyOtp() {
   useEffect(() => {
     inputRef.current?.focus();
   }, []);
+
+  useEffect(() => {
+    const handleClick = () => {
+      if (!isVerifying) {
+        inputRef.current?.focus();
+      }
+    };
+    document.addEventListener('click', handleClick);
+    return () => {
+      document.removeEventListener('click', handleClick);
+    };
+  }, [isVerifying]);
   const code = useWatch({ control: form.control, name: 'code' }) ?? '';
   const isOtpComplete = code.length === OTP_LENGTH;
   useEffect(() => {
@@ -78,7 +95,9 @@ export function useVerifyOtp() {
             setIsVerifying(false);
             return;
           }
-          await queryClient.invalidateQueries({ queryKey: authKeys.getSession });
+          await queryClient.invalidateQueries({
+            queryKey: authKeys.getSession
+          });
           if (invitationId) {
             router.navigate({
               to: `/accept-invitation/${invitationId}`,
@@ -97,7 +116,10 @@ export function useVerifyOtp() {
             type: 'forget-password'
           });
           if (response.error) {
-            handleFormApiError(response.error, form, { code: 'code', otp: 'code' });
+            handleFormApiError(response.error, form, {
+              code: 'code',
+              otp: 'code'
+            });
             setIsVerifying(false);
             return;
           }
@@ -112,11 +134,16 @@ export function useVerifyOtp() {
             otp
           });
           if (response.error) {
-            handleFormApiError(response.error, form, { code: 'code', otp: 'code' });
+            handleFormApiError(response.error, form, {
+              code: 'code',
+              otp: 'code'
+            });
             setIsVerifying(false);
             return;
           }
-          await queryClient.invalidateQueries({ queryKey: authKeys.getSession });
+          await queryClient.invalidateQueries({
+            queryKey: authKeys.getSession
+          });
           if (invitationId) {
             router.navigate({
               to: `/accept-invitation/${invitationId}`,
@@ -134,7 +161,14 @@ export function useVerifyOtp() {
         setIsVerifying(false);
       }
     },
-    [email, invitationId, isResetPasswordFlow, isTwoFactorFlow, queryClient, router]
+    [
+      email,
+      invitationId,
+      isResetPasswordFlow,
+      isTwoFactorFlow,
+      queryClient,
+      router
+    ]
   );
   const onSubmit = form.handleSubmit(async (values) => {
     await verifyOtp(values.code);
@@ -154,7 +188,9 @@ export function useVerifyOtp() {
           return;
         }
       } else {
-        const otpType = isResetPasswordFlow ? 'forget-password' : 'email-verification';
+        const otpType = isResetPasswordFlow
+          ? 'forget-password'
+          : 'email-verification';
         const response = await authClient.emailOtp.sendVerificationOtp({
           email,
           type: otpType

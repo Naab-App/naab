@@ -21,8 +21,13 @@ interface DeleteAttachmentDialogProps {
 
 export function DeleteAttachmentDialog(props: DeleteAttachmentDialogProps) {
   const { t } = useTranslation();
-  const { isDeleteDialogOpen, pendingDeleteName, isDeleting, cancelDelete, confirmDelete } =
-    props.patientAttachments;
+  const {
+    isDeleteDialogOpen,
+    pendingDeleteName,
+    isDeleting,
+    cancelDelete,
+    confirmDelete
+  } = props.patientAttachments;
   const displayName = truncateFilename(pendingDeleteName);
   const handleOpenChange = (open: boolean) => {
     if (!open && !isDeleting) {

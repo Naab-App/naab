@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 
-import { patients as patientsApi, type PatientResponse } from '@/api/patients';
+import { type PatientResponse, patients as patientsApi } from '@/api/patients';
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -57,7 +57,9 @@ export function usePatientDetail(params: UsePatientDetailParams) {
 
   const deletePatientMutation = patientsApi.useDeletePatient({
     onSuccess: () => {
-      toast.success(t('patientDetail.deleteSuccess', 'Patient deleted successfully'));
+      toast.success(
+        t('patientDetail.deleteSuccess', 'Patient deleted successfully')
+      );
       navigate({ to: '/patients' });
     },
     onError: () => {

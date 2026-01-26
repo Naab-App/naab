@@ -22,7 +22,7 @@ import { Button } from '@/components/ui/button';
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from '@/components/ui/menu';
 import { Tooltip, TooltipPopup, TooltipTrigger } from '@/components/ui/tooltip';
 import { PERMISSIONS } from '@/constants/core/route-permissions';
-import { useBreakpoint, usePermissions } from '@/hooks/common';
+import { usePermissions } from '@/hooks/common';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { usePatientAvatarUpload } from '@/hooks/pages/_app/patient-detail/avatar-upload';
 import { useEditPatientDialog } from '@/hooks/pages/_app/patient-detail/edit-patient-dialog';
@@ -57,7 +57,6 @@ export function PatientHeader(props: PatientHeaderProps) {
     branchesQuery.data?.data && branchesQuery.data.data.length > 0;
   const canCreateTreatmentPlan = hasDoctors && hasBranches;
   const { hasPermission } = usePermissions();
-  const { isMobile } = useBreakpoint();
   const canEditPatient = hasPermission(PERMISSIONS.PATIENTS_UPDATE);
   const canDeletePatient = hasPermission(PERMISSIONS.PATIENTS_DELETE);
   const showActionsMenu = canEditPatient || canDeletePatient;
@@ -65,16 +64,6 @@ export function PatientHeader(props: PatientHeaderProps) {
   if (!patient) {
     return null;
   }
-
-  const patientPayload = {
-    id: patient.id,
-    firstName: patient.firstName,
-    lastName: patient.lastName,
-    customId: patient.customId ?? null,
-    photoUrl: patient.avatar ?? null,
-    primaryDentistId: patient.primaryDentistId ?? null,
-    organizationId: patient.organizationId
-  };
 
   const openDeletePatientDialog = () => setIsDeletePatientOpen(true);
   const closeDeletePatientDialog = () => setIsDeletePatientOpen(false);

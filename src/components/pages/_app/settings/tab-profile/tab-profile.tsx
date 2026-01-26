@@ -1,4 +1,8 @@
-import { CheckCircleIcon, ShieldCheckIcon, LockKeyIcon } from '@phosphor-icons/react';
+import {
+  CheckCircleIcon,
+  LockKeyIcon,
+  ShieldCheckIcon
+} from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { DeleteAccountDialog } from './delete-account-dialog';

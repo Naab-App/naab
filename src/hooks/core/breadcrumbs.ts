@@ -1,5 +1,4 @@
 import {
-  BankIcon,
   BuildingsIcon,
   CalendarCheckIcon,
   CalendarIcon,
@@ -40,7 +39,7 @@ type BreadcrumbLabelKey =
   | 'commandPalette.items.staff'
   | 'commandPalette.items.profile'
   | 'commandPalette.items.settings'
-  | 'commandPalette.items.treasury'
+  | 'commandPalette.items.clinic'
   | 'treatmentPlanPage.breadcrumb.treatmentPlan'
   | 'patientDetail.breadcrumb';
 
@@ -84,9 +83,9 @@ const ROUTE_METADATA: Record<
     labelKey: 'commandPalette.items.settings',
     icon: GearIcon
   },
-  '/treasury': {
-    labelKey: 'commandPalette.items.treasury',
-    icon: BankIcon
+  '/clinic': {
+    labelKey: 'commandPalette.items.clinic',
+    icon: StethoscopeIcon
   },
   '/treatment-plan': {
     labelKey: 'treatmentPlanPage.breadcrumb.treatmentPlan',
@@ -119,19 +118,21 @@ export function useBreadcrumbs(): BreadcrumbsHook {
   const primaryPath = `/${primarySegment}`;
   const hasDetailSegment = segments.length > 1;
   const isPatientDetail = primarySegment === 'patients' && hasDetailSegment;
+  const isTreatmentPlan = primarySegment === 'treatment-plan' && hasDetailSegment;
 
   const dashboardItem: BreadcrumbItem = {
     href: '/dashboard',
     label: translation.t('commandPalette.items.dashboard'),
     icon: HouseIcon,
-    isCurrent: primaryPath === '/dashboard'
+    isCurrent: false
   };
 
   const metadata = ROUTE_METADATA[primaryPath];
+  const patientsMetadata = ROUTE_METADATA['/patients'];
 
   const buildItems = (): BreadcrumbItem[] => {
     if (primaryPath === '/dashboard') {
-      return [dashboardItem];
+      return [{ ...dashboardItem, isCurrent: true }];
     }
 
     const primaryItem: BreadcrumbItem = {
@@ -140,7 +141,7 @@ export function useBreadcrumbs(): BreadcrumbsHook {
         ? translation.t(metadata.labelKey)
         : toTitleCase(primarySegment),
       icon: metadata ? metadata.icon : HouseIcon,
-      isCurrent: !hasDetailSegment
+      isCurrent: false
     };
 
     if (isPatientDetail) {
@@ -156,7 +157,31 @@ export function useBreadcrumbs(): BreadcrumbsHook {
       ];
     }
 
-    return [dashboardItem, primaryItem];
+    if (isTreatmentPlan) {
+      const patientsItem: BreadcrumbItem = {
+        href: '/patients',
+        label: patientsMetadata
+          ? translation.t(patientsMetadata.labelKey)
+          : translation.t('commandPalette.items.patients'),
+        icon: patientsMetadata ? patientsMetadata.icon : UsersIcon,
+        isCurrent: false
+      };
+
+      return [
+        dashboardItem,
+        patientsItem,
+        {
+          href: normalizedPathname,
+          label: metadata
+            ? translation.t(metadata.labelKey)
+            : translation.t('treatmentPlanPage.breadcrumb.treatmentPlan'),
+          icon: metadata ? metadata.icon : ToothIcon,
+          isCurrent: true
+        }
+      ];
+    }
+
+    return [dashboardItem, { ...primaryItem, isCurrent: true }];
   };
 
   const items = buildItems();

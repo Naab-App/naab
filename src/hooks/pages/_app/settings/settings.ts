@@ -83,53 +83,38 @@ export function useSettings() {
     };
   }, [shouldWarnOnLeave]);
 
-  const checkDirty = useCallback(
-    (newState: AppearanceSettings) => {
-      const hasChanges =
-        newState.primaryColor !== store.appearance.primaryColor ||
-        newState.fontSize !== store.appearance.fontSize ||
-        newState.theme !== store.appearance.theme ||
-        newState.language !== store.appearance.language;
-      setIsDirty(hasChanges);
-    },
-    [store.appearance]
-  );
+  useEffect(() => {
+    const hasChanges =
+      formState.primaryColor !== store.appearance.primaryColor ||
+      formState.fontSize !== store.appearance.fontSize ||
+      formState.theme !== store.appearance.theme ||
+      formState.language !== store.appearance.language;
+    setIsDirty(hasChanges);
+  }, [formState, store.appearance]);
 
-  const handlePrimaryColorChange = useCallback(
-    (color: string) => {
-      const newState = { ...formState, primaryColor: color };
-      setFormState(newState);
-      checkDirty(newState);
-      applyPrimaryColor(color);
-    },
-    [formState, checkDirty]
-  );
+  const handlePrimaryColorChange = useCallback((color: string) => {
+    setFormState((prev) => ({ ...prev, primaryColor: color }));
+    applyPrimaryColor(color);
+  }, []);
 
-  const handleFontSizeChange = useCallback(
-    (fontSize: FontSize) => {
-      const newState = { ...formState, fontSize };
-      setFormState(newState);
-      checkDirty(newState);
-    },
-    [formState, checkDirty]
-  );
+  const handleFontSizeChange = useCallback((fontSize: FontSize) => {
+    setFormState((prev) => ({ ...prev, fontSize }));
+    applyFontSize(fontSize);
+  }, []);
 
-  const handleThemeChange = useCallback(
-    (theme: ThemeMode) => {
-      const newState = { ...formState, theme };
-      setFormState(newState);
-      checkDirty(newState);
-    },
-    [formState, checkDirty]
-  );
+  const handleThemeChange = useCallback((theme: ThemeMode) => {
+    setFormState((prev) => ({ ...prev, theme }));
+    applyThemeMode(theme);
+  }, []);
 
   const handleLanguageChange = useCallback(
     (language: Locale) => {
-      const newState = { ...formState, language };
-      setFormState(newState);
-      checkDirty(newState);
+      setFormState((prev) => ({ ...prev, language }));
+      i18n.changeLanguage(language);
+      document.documentElement.dir = getDirection(language);
+      document.documentElement.lang = language;
     },
-    [formState, checkDirty]
+    [i18n]
   );
 
   const handleSave = useCallback(async () => {
@@ -156,7 +141,7 @@ export function useSettings() {
     }
   }, [formState, store, i18n, t]);
 
-  const handleCancel = useCallback(() => {
+  const handleCancel = useCallback(async () => {
     setFormState({
       primaryColor: store.appearance.primaryColor,
       fontSize: store.appearance.fontSize,
@@ -164,8 +149,15 @@ export function useSettings() {
       language: store.appearance.language
     });
     applyPrimaryColor(store.appearance.primaryColor);
+    applyFontSize(store.appearance.fontSize);
+    applyThemeMode(store.appearance.theme);
+    if (store.appearance.language !== i18n.language) {
+      await i18n.changeLanguage(store.appearance.language);
+      document.documentElement.dir = getDirection(store.appearance.language);
+      document.documentElement.lang = store.appearance.language;
+    }
     setIsDirty(false);
-  }, [store.appearance]);
+  }, [store.appearance, i18n]);
 
   useBlocker({
     disabled: !shouldWarnOnLeave,
@@ -195,7 +187,10 @@ export function useSettings() {
 
   const setActiveTab = useCallback(
     (nextTab: SettingsTab) => {
-      navigate({ to: '/settings', search: (prev) => ({ ...prev, tab: nextTab }) });
+      navigate({
+        to: '/settings',
+        search: (prev) => ({ ...prev, tab: nextTab })
+      });
     },
     [navigate]
   );

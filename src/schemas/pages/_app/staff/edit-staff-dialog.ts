@@ -1,10 +1,19 @@
+import type { TFunction } from 'i18next';
 import z from 'zod';
 
-import type { TFunction } from 'i18next';
-
-export const STAFF_ROLES = ['owner', 'admin', 'dentist', 'receptionist', 'member'] as const;
+export const STAFF_ROLES = [
+  'owner',
+  'admin',
+  'dentist',
+  'receptionist',
+  'member'
+] as const;
 export type StaffRole = (typeof STAFF_ROLES)[number];
-export const EDITABLE_STAFF_ROLES = ['admin', 'dentist', 'receptionist'] as const;
+export const EDITABLE_STAFF_ROLES = [
+  'admin',
+  'dentist',
+  'receptionist'
+] as const;
 export type EditableStaffRole = (typeof EDITABLE_STAFF_ROLES)[number];
 
 export function createEditStaffFormSchema(t: TFunction) {

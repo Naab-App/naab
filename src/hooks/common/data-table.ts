@@ -24,6 +24,8 @@ interface UseDataTableOptions<TData, TValue> {
   onVisibleRowsChange?: (rows: TData[]) => void;
   autoResetPageIndex?: boolean;
   customFilterFn?: (item: TData, filterValue: string) => boolean;
+  /** Fields to search in for local search (used when no backend search) */
+  searchFields?: (keyof TData)[];
 }
 
 export type DataTableHook<TData> = ReturnType<typeof useDataTable<TData>>;
@@ -39,7 +41,8 @@ export function useDataTable<TData, TValue = unknown>(
     initialTabFilter = 'all',
     onVisibleRowsChange,
     autoResetPageIndex = true,
-    customFilterFn
+    customFilterFn,
+    searchFields
   } = options;
 
   const [sorting, setSorting] = useState<SortingState>([]);
@@ -52,19 +55,33 @@ export function useDataTable<TData, TValue = unknown>(
   const [searchQuery, setSearchQuery] = useState<string>('');
 
   const filteredData = useMemo(() => {
-    if (tabFilter === 'all') {
-      return data;
+    let result = data;
+
+    // Apply tab filter
+    if (tabFilter !== 'all') {
+      if (customFilterFn) {
+        result = result.filter((row) => customFilterFn(row, tabFilter));
+      } else if (tabs) {
+        result = result.filter(
+          (row) => String(row[tabs.field as keyof TData]) === tabFilter
+        );
+      }
     }
-    if (customFilterFn) {
-      return data.filter((row) => customFilterFn(row, tabFilter));
+
+    // Apply local search filter if searchFields are defined and there's a search query
+    if (searchQuery && searchFields && searchFields.length > 0) {
+      const lowerQuery = searchQuery.toLowerCase();
+      result = result.filter((row) =>
+        searchFields.some((field) => {
+          const value = row[field];
+          if (value == null) return false;
+          return String(value).toLowerCase().includes(lowerQuery);
+        })
+      );
     }
-    if (!tabs) {
-      return data;
-    }
-    return data.filter(
-      (row) => String(row[tabs.field as keyof TData]) === tabFilter
-    );
-  }, [data, tabs, tabFilter, customFilterFn]);
+
+    return result;
+  }, [data, tabs, tabFilter, customFilterFn, searchQuery, searchFields]);
 
   const table = useReactTable({
     data: filteredData,

@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
 
+import { patients as patientsApi } from '@/api/patients';
 import { useRouterState } from '@tanstack/react-router';
 
 import { CreateAppointmentDialog } from '@/components/pages/_app/patient-detail/create-appointment-dialog';
 import { useCreateAppointmentDialog } from '@/hooks/pages/_app/patient-detail/create-appointment-dialog';
-import { patients as patientsApi } from '@/api/patients';
 import type { CreateAppointmentDialogPatient } from '@/stores/create-appointment-dialog';
 
 export function CreateAppointmentDialogManager() {
@@ -42,6 +42,8 @@ export function CreateAppointmentDialogManager() {
   });
 
   return (
-    <CreateAppointmentDialog createAppointmentDialog={createAppointmentDialog} />
+    <CreateAppointmentDialog
+      createAppointmentDialog={createAppointmentDialog}
+    />
   );
 }

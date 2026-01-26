@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 
+import { patientAttachments as patientAttachmentsApi } from '@/api/patient-attachments';
+import type { PatientAttachment as ApiPatientAttachment } from '@/api/patient-attachments/types';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
-import { patientAttachments as patientAttachmentsApi } from '@/api/patient-attachments';
-import type { PatientAttachment as ApiPatientAttachment } from '@/api/patient-attachments/types';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 
 export type AttachmentType =

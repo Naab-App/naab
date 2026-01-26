@@ -84,18 +84,32 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
   // Filter headers for mobile
   const filterHeaders = <T,>(headers: T[]) => {
     if (!isMobile) return headers;
-    return headers.filter((header) => !isHiddenOnMobile((header as { column: { columnDef: { meta?: unknown } } }).column.columnDef.meta));
+    return headers.filter(
+      (header) =>
+        !isHiddenOnMobile(
+          (header as { column: { columnDef: { meta?: unknown } } }).column
+            .columnDef.meta
+        )
+    );
   };
 
   // Filter cells for mobile
   const filterCells = <T,>(cells: T[]) => {
     if (!isMobile) return cells;
-    return cells.filter((cell) => !isHiddenOnMobile((cell as { column: { columnDef: { meta?: unknown } } }).column.columnDef.meta));
+    return cells.filter(
+      (cell) =>
+        !isHiddenOnMobile(
+          (cell as { column: { columnDef: { meta?: unknown } } }).column
+            .columnDef.meta
+        )
+    );
   };
 
   // Calculate visible columns count for colspan
   const visibleColumnsCount = isMobile
-    ? table.getAllColumns().filter(col => !isHiddenOnMobile(col.columnDef.meta)).length
+    ? table
+        .getAllColumns()
+        .filter((col) => !isHiddenOnMobile(col.columnDef.meta)).length
     : table.getAllColumns().length;
 
   return (
@@ -129,9 +143,9 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
                     {header.isPlaceholder
                       ? null
                       : flexRender(
-                        header.column.columnDef.header,
-                        header.getContext()
-                      )}
+                          header.column.columnDef.header,
+                          header.getContext()
+                        )}
                     <SortIcon header={header} />
                   </div>
                 </TableHead>
@@ -180,7 +194,9 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
                       <EmptyIcon className="size-5" />
                     </EmptyMedia>
                   )}
-                  <EmptyTitle className="text-base md:text-base">{emptyTitle}</EmptyTitle>
+                  <EmptyTitle className="text-base md:text-base">
+                    {emptyTitle}
+                  </EmptyTitle>
                   {props.emptyDescription && (
                     <EmptyDescription className="text-sm md:text-sm">
                       {props.emptyDescription}

@@ -1,17 +1,20 @@
+import { appointmentsKeys } from '@/api/appointments/keys';
+import { dashboardKeys } from '@/api/dashboard/keys';
 import type { QueryClient } from '@tanstack/react-query';
 
-import { dashboardKeys } from '@/api/dashboard/keys';
-
-import { createCacheUtils, type OptimisticContext } from '../common';
+import { type OptimisticContext, createCacheUtils } from '../common';
 import { treatmentPlansKeys } from './keys';
 import type {
+  CreateTreatmentPlanRequest,
   TreatmentPlanListResponse,
   TreatmentPlanResponse,
-  CreateTreatmentPlanRequest,
   UpdateTreatmentPlanRequest
 } from './types';
 
-export type TreatmentPlanOptimisticContext = OptimisticContext<TreatmentPlanResponse, TreatmentPlanListResponse>;
+export type TreatmentPlanOptimisticContext = OptimisticContext<
+  TreatmentPlanResponse,
+  TreatmentPlanListResponse
+>;
 
 type TreatmentPlanListItem = TreatmentPlanListResponse['data'][number];
 
@@ -35,12 +38,19 @@ export const onMutateDeleteTreatmentPlan = cacheUtils.onMutateDelete;
 export const onMutateProcedureAction = cacheUtils.onMutateDelete;
 export const onErrorTreatmentPlan = cacheUtils.onError;
 
-export function onSettledTreatmentPlan(queryClient: QueryClient, treatmentPlanId?: string): void {
+export function onSettledTreatmentPlan(
+  queryClient: QueryClient,
+  treatmentPlanId?: string
+): void {
   cacheUtils.onSettled(queryClient, treatmentPlanId);
   queryClient.invalidateQueries({ queryKey: dashboardKeys.stats() });
-  queryClient.invalidateQueries({ queryKey: dashboardKeys.popularTreatments() });
+  queryClient.invalidateQueries({
+    queryKey: dashboardKeys.popularTreatments()
+  });
+  // Invalidate appointments since the backend automatically creates/updates
+  // appointments when procedures are created/updated with scheduledAt
+  queryClient.invalidateQueries({ queryKey: appointmentsKeys.lists() });
 }
 
-// Convenience aliases for consistency with other cache-utils
 export const optimisticUpdateTreatmentPlan = cacheUtils.onMutateUpdate;
 export const rollbackTreatmentPlan = cacheUtils.onError;

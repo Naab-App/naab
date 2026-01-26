@@ -1,5 +1,3 @@
-import * as React from 'react';
-
 import {
   CaretDownIcon,
   FunnelSimpleIcon,
@@ -18,10 +16,8 @@ import {
   SelectValue
 } from '@/components/ui/select';
 import { useBreakpoint } from '@/hooks/common';
-import type {
-  AllCustomersTableHook,
-  FilterStatus
-} from '@/hooks/pages/_app/dashboard/all-customers-table';
+import type { AllCustomersTableHook } from '@/hooks/pages/_app/dashboard/all-customers-table';
+import { useAllCustomersTableFilters } from '@/hooks/pages/_app/dashboard/all-customers-table-filters';
 import { cn } from '@/utils/common';
 
 interface AllCustomersTableFiltersProps {
@@ -31,18 +27,10 @@ interface AllCustomersTableFiltersProps {
 export function AllCustomersTableFilters(props: AllCustomersTableFiltersProps) {
   const { t } = useTranslation();
   const { isMobile } = useBreakpoint();
-  const [isFiltersOpen, setIsFiltersOpen] = React.useState(false);
+  const filters = useAllCustomersTableFilters({
+    allCustomersTable: props.allCustomersTable
+  });
   const table = props.allCustomersTable;
-
-  const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    table.handleSearchChange(event.target.value);
-  };
-
-  const handleStatusChange = (value: string) => {
-    table.handleStatusFilterChange(value as FilterStatus);
-  };
-
-  const toggleFilters = () => setIsFiltersOpen(!isFiltersOpen);
 
   if (isMobile) {
     return (
@@ -50,7 +38,7 @@ export function AllCustomersTableFilters(props: AllCustomersTableFiltersProps) {
         <div className="flex items-center gap-2">
           <Input
             value={table.searchTerm}
-            onChange={handleSearchChange}
+            onChange={filters.handleSearchChange}
             prefixIcon={
               <MagnifyingGlassIcon
                 className="size-4 text-text-secondary"
@@ -64,19 +52,19 @@ export function AllCustomersTableFilters(props: AllCustomersTableFiltersProps) {
             variant="outline"
             size="sm"
             className="h-9 px-3 shrink-0"
-            onClick={toggleFilters}
+            onClick={filters.toggleFilters}
           >
             <FunnelSimpleIcon className="size-4" weight="bold" />
             <CaretDownIcon
               className={cn(
                 'size-3 transition-transform duration-200',
-                isFiltersOpen && 'rotate-180'
+                filters.isFiltersOpen && 'rotate-180'
               )}
             />
           </Button>
         </div>
         <AnimatePresence>
-          {isFiltersOpen && (
+          {filters.isFiltersOpen && (
             <motion.div
               initial={{ height: 0, opacity: 0 }}
               animate={{ height: 'auto', opacity: 1 }}
@@ -87,7 +75,7 @@ export function AllCustomersTableFilters(props: AllCustomersTableFiltersProps) {
               <div className="flex flex-col gap-2 pt-0.5">
                 <Select
                   value={table.statusFilter}
-                  onValueChange={handleStatusChange}
+                  onValueChange={filters.handleStatusChange}
                 >
                   <SelectTrigger className="h-9 text-sm">
                     <SelectValue
@@ -131,7 +119,7 @@ export function AllCustomersTableFilters(props: AllCustomersTableFiltersProps) {
       <div className="flex flex-1 flex-wrap gap-3">
         <Input
           value={table.searchTerm}
-          onChange={handleSearchChange}
+          onChange={filters.handleSearchChange}
           prefixIcon={
             <MagnifyingGlassIcon
               className="size-4 text-text-secondary"
@@ -141,10 +129,12 @@ export function AllCustomersTableFilters(props: AllCustomersTableFiltersProps) {
           placeholder={t('dashboard.allCustomers.filters.searchPlaceholder')}
           className="flex-1 min-w-64 max-w-xl"
         />
-        <Select value={table.statusFilter} onValueChange={handleStatusChange}>
+        <Select value={table.statusFilter} onValueChange={filters.handleStatusChange}>
           <SelectTrigger className="min-w-45">
             <SelectValue
-              placeholder={t('dashboard.allCustomers.filters.statusPlaceholder')}
+              placeholder={t(
+                'dashboard.allCustomers.filters.statusPlaceholder'
+              )}
             />
           </SelectTrigger>
           <SelectContent align="end" className="w-full">

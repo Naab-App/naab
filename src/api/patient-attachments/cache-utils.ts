@@ -1,6 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
 
-import { createCacheUtils, type OptimisticContext } from '../common';
+import { type OptimisticContext, createCacheUtils } from '../common';
 import { patientAttachmentsKeys } from './keys';
 import type {
   CreatePatientAttachmentRequest,
@@ -58,27 +58,26 @@ export async function onMutateDeletePatientAttachment(
   attachmentId: string,
   patientId: string
 ): Promise<PatientAttachmentOptimisticContext> {
-  // Cancel all relevant queries to prevent race conditions
   await queryClient.cancelQueries({ queryKey: patientAttachmentsKeys.detail(attachmentId) });
   await queryClient.cancelQueries({ queryKey: patientAttachmentsKeys.lists(), exact: false });
   await queryClient.cancelQueries({ queryKey: patientAttachmentsKeys.byPatient(patientId) });
 
-  // Save previous state for rollback
   const previousDetail = queryClient.getQueryData<PatientAttachmentResponse>(
     patientAttachmentsKeys.detail(attachmentId)
   );
 
-  // Save all list queries for rollback
   const allListQueries = queryClient.getQueriesData<PatientAttachmentListResponse>({
     queryKey: patientAttachmentsKeys.lists()
   });
   const previousLists = new Map(
     allListQueries
       .filter(([, data]) => data !== undefined)
-      .map(([key, data]) => [JSON.stringify(key), data as PatientAttachmentListResponse])
+      .map(([key, data]) => [
+        JSON.stringify(key),
+        data as PatientAttachmentListResponse
+      ])
   );
 
-  // Optimistically update all list caches
   queryClient.setQueriesData<PatientAttachmentListResponse>(
     { queryKey: patientAttachmentsKeys.lists() },
     (old) => {
@@ -91,7 +90,6 @@ export async function onMutateDeletePatientAttachment(
     }
   );
 
-  // Remove the detail query
   queryClient.removeQueries({ queryKey: patientAttachmentsKeys.detail(attachmentId) });
 
   return { previousDetail, previousLists };
@@ -107,13 +105,16 @@ export function onSettledPatientAttachment(
 ): void {
   queryClient.invalidateQueries({ queryKey: patientAttachmentsKeys.all });
   if (attachmentId) {
-    queryClient.invalidateQueries({ queryKey: patientAttachmentsKeys.detail(attachmentId) });
+    queryClient.invalidateQueries({
+      queryKey: patientAttachmentsKeys.detail(attachmentId)
+    });
   }
   if (patientId) {
-    queryClient.invalidateQueries({ queryKey: patientAttachmentsKeys.byPatient(patientId) });
+    queryClient.invalidateQueries({
+      queryKey: patientAttachmentsKeys.byPatient(patientId)
+    });
   }
 }
 
-// Convenience aliases for consistency with other cache-utils
 export const optimisticUpdatePatientAttachment = cacheUtils.onMutateUpdate;
 export const rollbackPatientAttachment = cacheUtils.onError;

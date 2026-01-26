@@ -1,6 +1,6 @@
 import { dashboardKeys } from '@/api/dashboard/keys';
 
-import { createCacheUtils, type OptimisticContext } from '../common';
+import { type OptimisticContext, createCacheUtils } from '../common';
 import { patientsKeys } from './keys';
 import type {
   CreatePatientRequest,
@@ -66,7 +66,9 @@ const cacheUtils = createCacheUtils<
   },
   additionalInvalidations: (queryClient) => {
     queryClient.invalidateQueries({ queryKey: dashboardKeys.stats() });
-    queryClient.invalidateQueries({ queryKey: [...dashboardKeys.all, 'visitor-stats'] });
+    queryClient.invalidateQueries({
+      queryKey: [...dashboardKeys.all, 'visitor-stats']
+    });
   }
 });
 

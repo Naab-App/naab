@@ -13,6 +13,7 @@ import { getMonthCellEvents } from '@/utils/common/big-calendar';
 interface DayCellProps {
   cell: CalendarCell;
   events: CalendarEvent[];
+  isFirstColumn: boolean;
 }
 
 const MAX_VISIBLE_EVENTS = 1;
@@ -27,7 +28,6 @@ export function DayCell(props: DayCellProps) {
     () => getMonthCellEvents(date, props.events),
     [date, props.events]
   );
-  const isSunday = date.getDay() === 0;
 
   const handleClick = () => {
     calendar.setSelectedDate(date);
@@ -41,7 +41,7 @@ export function DayCell(props: DayCellProps) {
     <div
       className={cn(
         'flex h-[139px] flex-col gap-1 border-s border-t py-1.5 lg:pb-2 lg:pt-1',
-        isSunday && 'border-s-0'
+        props.isFirstColumn && 'border-s-0'
       )}
     >
       <button
@@ -87,9 +87,7 @@ export function DayCell(props: DayCellProps) {
             !currentMonth && 'opacity-50'
           )}
         >
-          <span className="sm:hidden">
-            +{hiddenEventsCount}
-          </span>
+          <span className="sm:hidden">+{hiddenEventsCount}</span>
           <span className="hidden sm:inline">
             {t('bigCalendar.monthView.more', { count: hiddenEventsCount })}
           </span>

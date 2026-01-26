@@ -25,6 +25,7 @@ import {
   useAppointmentDetailsDialogStore
 } from '@/stores/appointment-details-dialog';
 import { useCreateAppointmentDialogStore } from '@/stores/create-appointment-dialog';
+import { useNavigateToAppointmentDialogStore } from '@/stores/navigate-to-appointment-dialog';
 import { useTransferAppointmentDialogStore } from '@/stores/transfer-appointment-dialog';
 
 const DOCTOR_COLORS = [
@@ -112,6 +113,7 @@ function transformAppointmentToCalendarEvent(
     description: appointment.notes ?? '',
     dentistId: appointment.dentistId,
     patientId: appointment.patientId,
+    treatmentPlanId: appointment.treatmentPlanId ?? null,
     user: {
       id: appointment.dentist?.userId ?? '',
       name: appointment.dentist?.user?.name ?? '',
@@ -209,6 +211,10 @@ export function useReservationsCalendar() {
 
   const handleEventPress = useCallback(
     (event: CalendarEvent) => {
+      if (event.treatmentPlanId && event.patientId) {
+        useNavigateToAppointmentDialogStore.getState().open(event);
+        return;
+      }
       const apiAppointment = appointmentsQuery.data?.data.find(
         (a) => a.id === event.id
       );

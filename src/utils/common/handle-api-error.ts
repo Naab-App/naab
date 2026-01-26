@@ -1,10 +1,13 @@
-import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
-import { toast } from 'sonner';
-
 import { i18n } from '@/integrations/i18n';
-import { ApiError, getErrorTranslation } from '@/lib/errors';
+import {
+  ApiError,
+  getErrorTranslation,
+  sanitizeErrorMessage
+} from '@/lib/errors';
 import { ERROR_CODE_TO_DEFAULT_FIELD } from '@/lib/errors/constants';
 import type { ErrorDisplayMode, HandleErrorOptions } from '@/lib/errors/types';
+import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
+import { toast } from 'sonner';
 
 const OAUTH_ERROR_CODE_TO_TRANSLATION_KEY: Record<string, string> = {
   access_denied: 'errors.oauth.access_denied',
@@ -25,13 +28,22 @@ export function getOAuthErrorMessage(
 }
 
 function getTranslatedMessage(apiError: ApiError): string {
+  // First, try to get a translation based on the error code
   const translated = getErrorTranslation(i18n.t.bind(i18n), apiError.getCode());
   if (translated && translated !== 'errors.default') {
     return translated;
   }
+
+  // If no translation found, try to use the original message
+  // but only if it's readable and user-friendly
   if (apiError.message && apiError.message !== 'An error occurred') {
-    return apiError.message;
+    const sanitized = sanitizeErrorMessage(apiError.message);
+    if (sanitized) {
+      return sanitized;
+    }
   }
+
+  // Fall back to a generic error message
   return i18n.t('errors.default');
 }
 
@@ -59,7 +71,8 @@ function handleFormError<TFieldValues extends FieldValues>(
     errorField = getFieldForErrorCode(apiError.getCode());
   }
   if (!errorField) return false;
-  const mappedField = fieldMap?.[errorField] ?? (errorField as Path<TFieldValues>);
+  const mappedField =
+    fieldMap?.[errorField] ?? (errorField as Path<TFieldValues>);
   const translatedMessage = getTranslatedMessage(apiError);
   try {
     setFormFieldError(form, mappedField, translatedMessage);

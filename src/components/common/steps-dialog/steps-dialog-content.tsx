@@ -7,11 +7,14 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { AnimatePresence, motion } from 'framer-motion';
 
 import {
-  getFirstFocusableInput,
   LOADING_ANIMATION,
-  StepsDialogContext
+  StepsDialogContext,
+  getFirstFocusableInput
 } from './context';
-import { StepsDialogOverlay, StepsDialogPortal } from './steps-dialog-primitives';
+import {
+  StepsDialogOverlay,
+  StepsDialogPortal
+} from './steps-dialog-primitives';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { Button } from '@/components/ui/button';
 import { useBreakpoint } from '@/hooks/common';

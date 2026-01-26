@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 
 import { patients as patientsApi } from '@/api/patients';
 import {
@@ -22,6 +22,7 @@ interface EditNotesDialogOptions {
 
 export function useEditNotesDialog(options: EditNotesDialogOptions) {
   const { t } = useTranslation();
+  const notesInputRef = useRef<HTMLTextAreaElement | null>(null);
 
   const formSchema = useMemo(() => createEditNotesFormSchema(t), [t]);
 
@@ -39,6 +40,19 @@ export function useEditNotesDialog(options: EditNotesDialogOptions) {
       form.reset({ notes: options.currentNotes });
     }
   }, [options.isOpen, options.currentNotes, form]);
+
+  useEffect(() => {
+    if (!options.isOpen) {
+      return;
+    }
+    const textarea = notesInputRef.current;
+    if (!textarea) {
+      return;
+    }
+    const valueLength = textarea.value.length;
+    textarea.focus();
+    textarea.setSelectionRange(valueLength, valueLength);
+  }, [options.isOpen, options.currentNotes]);
 
   const updatePatientMutation = patientsApi.useUpdatePatient({
     onSuccess: () => {
@@ -66,6 +80,7 @@ export function useEditNotesDialog(options: EditNotesDialogOptions) {
 
   return {
     form,
+    notesInputRef,
     onSubmit,
     handleClose,
     isSubmitting: updatePatientMutation.isPending

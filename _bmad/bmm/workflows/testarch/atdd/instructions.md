@@ -275,7 +275,7 @@ Generates failing acceptance tests BEFORE implementation following TDD's red-gre
    **Use Given-When-Then format:**
 
    ```typescript
-   import { test, expect } from '@playwright/test';
+   import { expect, test } from '@playwright/test';
 
    test.describe('User Login', () => {
      test('should display error for invalid credentials', async ({ page }) => {
@@ -288,7 +288,9 @@ Generates failing acceptance tests BEFORE implementation following TDD's red-gre
        await page.click('[data-testid="login-button"]');
 
        // THEN: Error message is displayed
-       await expect(page.locator('[data-testid="error-message"]')).toHaveText('Invalid email or password');
+       await expect(page.locator('[data-testid="error-message"]')).toHaveText(
+         'Invalid email or password'
+       );
      });
    });
    ```
@@ -310,33 +312,35 @@ Generates failing acceptance tests BEFORE implementation following TDD's red-gre
      await page.route('**/api/user', (route) =>
        route.fulfill({
          status: 200,
-         body: JSON.stringify({ id: 1, name: 'Test User' }),
-       }),
+         body: JSON.stringify({ id: 1, name: 'Test User' })
+       })
      );
 
      // NOW navigate
      await page.goto('/dashboard');
 
-     await expect(page.locator('[data-testid="user-name"]')).toHaveText('Test User');
+     await expect(page.locator('[data-testid="user-name"]')).toHaveText(
+       'Test User'
+     );
    });
    ```
 
 4. **Write Failing API Tests (If Applicable)**
 
    ```typescript
-   import { test, expect } from '@playwright/test';
+   import { expect, test } from '@playwright/test';
 
    test.describe('User API', () => {
      test('POST /api/users - should create new user', async ({ request }) => {
        // GIVEN: Valid user data
        const userData = {
          email: 'newuser@example.com',
-         name: 'New User',
+         name: 'New User'
        };
 
        // WHEN: Creating user via API
        const response = await request.post('/api/users', {
-         data: userData,
+         data: userData
        });
 
        // THEN: User is created successfully
@@ -345,7 +349,7 @@ Generates failing acceptance tests BEFORE implementation following TDD's red-gre
        expect(body).toMatchObject({
          email: userData.email,
          name: userData.name,
-         id: expect.any(Number),
+         id: expect.any(Number)
        });
      });
    });
@@ -402,10 +406,11 @@ Generates failing acceptance tests BEFORE implementation following TDD's red-gre
      email: faker.internet.email(),
      name: faker.person.fullName(),
      createdAt: faker.date.recent().toISOString(),
-     ...overrides,
+     ...overrides
    });
 
-   export const createUsers = (count: number) => Array.from({ length: count }, () => createUser());
+   export const createUsers = (count: number) =>
+     Array.from({ length: count }, () => createUser());
    ```
 
    **Factory principles:**
@@ -437,7 +442,7 @@ Generates failing acceptance tests BEFORE implementation following TDD's red-gre
 
        // Cleanup: Delete user
        await deleteUser(user.id);
-     },
+     }
    });
    ```
 
@@ -690,7 +695,9 @@ test('should display user name', async ({ page }) => {
 // ❌ WRONG: Multiple assertions (not atomic)
 test('should display user info', async ({ page }) => {
   await expect(page.locator('[data-testid="user-name"]')).toHaveText('John');
-  await expect(page.locator('[data-testid="user-email"]')).toHaveText('john@example.com');
+  await expect(page.locator('[data-testid="user-email"]')).toHaveText(
+    'john@example.com'
+  );
 });
 ```
 

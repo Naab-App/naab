@@ -93,13 +93,20 @@ export const test = base.extend<{ apiRequest: typeof apiRequest }>({
 ```typescript
 // playwright/support/fixtures/merged-fixtures.ts
 import { test as base, mergeTests } from '@playwright/test';
+
 import { test as apiRequestFixture } from './api-request-fixture';
-import { test as networkFixture } from './network-fixture';
 import { test as authFixture } from './auth-fixture';
 import { test as logFixture } from './log-fixture';
+import { test as networkFixture } from './network-fixture';
 
 // Compose all fixtures for comprehensive capabilities
-export const test = mergeTests(base, apiRequestFixture, networkFixture, authFixture, logFixture);
+export const test = mergeTests(
+  base,
+  apiRequestFixture,
+  networkFixture,
+  authFixture,
+  logFixture
+);
 
 export { expect } from '@playwright/test';
 
@@ -174,6 +181,15 @@ export const test = base.extend({
 **Implementation**:
 
 ```typescript
+// Playwright fixture wrapper
+// playwright/support/fixtures/http-fixture.ts
+import { test as base } from '@playwright/test';
+
+import { makeHttpRequest } from '../../shared/helpers/http-helper';
+// Cypress command wrapper
+// cypress/support/commands.ts
+import { makeHttpRequest } from '../../shared/helpers/http-helper';
+
 // shared/helpers/http-helper.ts
 // Pure, framework-agnostic function
 type HttpHelperParams = {
@@ -185,44 +201,44 @@ type HttpHelperParams = {
   token?: string;
 };
 
-export async function makeHttpRequest({ baseUrl, endpoint, method, body, headers = {}, token }: HttpHelperParams): Promise<unknown> {
+export async function makeHttpRequest({
+  baseUrl,
+  endpoint,
+  method,
+  body,
+  headers = {},
+  token
+}: HttpHelperParams): Promise<unknown> {
   const url = `${baseUrl}${endpoint}`;
   const requestHeaders = {
     'Content-Type': 'application/json',
     ...(token && { Authorization: `Bearer ${token}` }),
-    ...headers,
+    ...headers
   };
 
   const response = await fetch(url, {
     method,
     headers: requestHeaders,
-    body: body ? JSON.stringify(body) : undefined,
+    body: body ? JSON.stringify(body) : undefined
   });
 
   if (!response.ok) {
     const errorText = await response.text();
-    throw new Error(`HTTP ${method} ${url} failed: ${response.status} ${errorText}`);
+    throw new Error(
+      `HTTP ${method} ${url} failed: ${response.status} ${errorText}`
+    );
   }
 
   return response.json();
 }
-
-// Playwright fixture wrapper
-// playwright/support/fixtures/http-fixture.ts
-import { test as base } from '@playwright/test';
-import { makeHttpRequest } from '../../shared/helpers/http-helper';
 
 export const test = base.extend({
   httpHelper: async ({}, use) => {
     const baseUrl = process.env.API_BASE_URL || 'http://localhost:3000';
 
     await use((params) => makeHttpRequest({ baseUrl, ...params }));
-  },
+  }
 });
-
-// Cypress command wrapper
-// cypress/support/commands.ts
-import { makeHttpRequest } from '../../shared/helpers/http-helper';
 
 Cypress.Commands.add('apiRequest', (params) => {
   const baseUrl = Cypress.env('API_BASE_URL') || 'http://localhost:3000';
@@ -246,7 +262,8 @@ Cypress.Commands.add('apiRequest', (params) => {
 ```typescript
 // playwright/support/fixtures/database-fixture.ts
 import { test as base } from '@playwright/test';
-import { seedDatabase, deleteRecord } from '../helpers/db-helpers';
+
+import { deleteRecord, seedDatabase } from '../helpers/db-helpers';
 
 type DatabaseFixture = {
   seedUser: (userData: Partial<User>) => Promise<User>;
@@ -288,7 +305,7 @@ export const test = base.extend<DatabaseFixture>({
       await deleteRecord('orders', orderId);
     }
     createdOrders.length = 0;
-  },
+  }
 });
 
 // Example usage:
@@ -375,7 +392,7 @@ export const test = base.extend({
     await login(page, 'admin@example.com', 'admin123');
     await navigate(page, '/admin');
     await use(page);
-  },
+  }
 });
 
 // Tests import exactly what they need—no inheritance

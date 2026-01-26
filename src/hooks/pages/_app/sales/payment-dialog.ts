@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { api } from '@/api';
-import type { InvoiceListItem, InvoiceProcedure } from '@/api/invoices/types';
+import type { InvoiceListItem } from '@/api/invoices/types';
 import { refetchNotifications } from '@/api/notifications';
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -271,15 +271,12 @@ export function usePaymentDialog() {
   };
 
   const visits: Visit[] = useMemo(() => {
-    const procedures = (
-      (invoice as InvoiceListItem & { procedures?: InvoiceProcedure[] })
-        ?.procedures ?? []
-    ).map((proc) => ({
-      id: proc.id,
-      title: proc.name,
-      startTime: proc.scheduledAt ?? null
+    const appointments = invoice?.appointments ?? [];
+    return appointments.map((appointment) => ({
+      id: appointment.id,
+      title: appointment.title,
+      startTime: appointment.startTime
     }));
-    return procedures;
   }, [invoice]);
 
   const totalDurationMinutes = invoice?.totalDurationMinutes ?? 0;

@@ -54,7 +54,9 @@ export function PlanDetailsCard(props: PlanDetailsCardProps) {
           <FormItem>
             <div className="flex items-center justify-between">
               <FormLabel>{t('treatmentPlanPage.description')}</FormLabel>
-              <span className="text-xs text-text-tertiary">{charCount}/200</span>
+              <span className="text-xs text-text-tertiary">
+                {charCount}/200
+              </span>
             </div>
             <FormControl>
               <Textarea

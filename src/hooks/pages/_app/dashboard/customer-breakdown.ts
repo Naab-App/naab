@@ -1,11 +1,11 @@
 import { useMemo } from 'react';
-import { useTranslation } from 'react-i18next';
-import type { TFunction } from 'i18next';
 
 import type {
   CustomerBreakdownChartDatum,
   CustomerBreakdownItem
 } from '@/@types/pages/_app/dashboard';
+import type { TFunction } from 'i18next';
+import { useTranslation } from 'react-i18next';
 
 import type { ChartConfig } from '@/components/ui/chart';
 import {

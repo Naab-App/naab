@@ -7,19 +7,14 @@ import {
   ToothIcon,
   TrashIcon
 } from '@phosphor-icons/react';
-import { format, isSameDay } from 'date-fns';
+import { format } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
 
+import { VisitCardExpanded, VisitsSummaryFooter } from '../shared';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import {
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage
-} from '@/components/ui/form';
+import { FormControl, FormField, FormItem } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -31,8 +26,6 @@ import {
 import type { UseTreatmentPlanLayoutsDemoHook } from '@/hooks/pages/_app/treatment-plan-layouts-demo';
 import { cn } from '@/utils/common';
 
-import { VisitCardExpanded, VisitsSummaryFooter } from '../shared';
-
 interface LayoutEProps {
   treatmentPlan: UseTreatmentPlanLayoutsDemoHook;
 }
@@ -40,13 +33,17 @@ interface LayoutEProps {
 interface VisitGroup {
   date: Date | null;
   label: string;
-  visits: { index: number; visit: (typeof props.treatmentPlan.visits)[number] }[];
+  visits: {
+    index: number;
+    visit: (typeof props.treatmentPlan.visits)[number];
+  }[];
 }
 
 export function LayoutE(props: LayoutEProps) {
   const { t, i18n } = useTranslation();
   const tp = props.treatmentPlan;
-  const patientName = `${tp.patientData.firstName} ${tp.patientData.lastName}`.trim();
+  const patientName =
+    `${tp.patientData.firstName} ${tp.patientData.lastName}`.trim();
   const pageTitle = tp.isEditMode
     ? t('treatmentPlanPage.editTitle')
     : t('treatmentPlanPage.createTitle');
@@ -173,7 +170,12 @@ export function LayoutE(props: LayoutEProps) {
             <h2 className="text-base font-semibold text-text-primary">
               {t('treatmentPlanLayouts.timeline.title')}
             </h2>
-            <Button type="button" variant="outline" size="sm" onClick={tp.addVisit}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={tp.addVisit}
+            >
               <PlusIcon size={16} weight="bold" className="me-1.5" />
               {t('treatmentPlanPage.addVisit')}
             </Button>
@@ -184,7 +186,7 @@ export function LayoutE(props: LayoutEProps) {
             {/* Timeline line */}
             <div className="absolute start-4 top-0 bottom-0 w-px bg-border-default" />
 
-            {visitGroups.map((group, groupIndex) => (
+            {visitGroups.map((group) => (
               <div key={group.label} className="relative mb-8 last:mb-0">
                 {/* Date marker */}
                 <div className="flex items-center gap-3 mb-4">
@@ -264,10 +266,8 @@ function TimelineVisitCard(props: TimelineVisitCardProps) {
   const visitTitle = tp.form.watch(`visits.${index}.name`) ?? '';
   const scheduledDateTime = tp.form.watch(`visits.${index}.scheduledDateTime`);
   const price = tp.form.watch(`visits.${index}.price`);
-  const teethData = (tp.form.watch(`visits.${index}.teethData`) ?? {}) as Record<
-    string,
-    { toothNumber: number }
-  >;
+  const teethData = (tp.form.watch(`visits.${index}.teethData`) ??
+    {}) as Record<string, { toothNumber: number }>;
   const teethCount = Object.keys(teethData).length;
 
   const cardTitle = visitTitle.trim()

@@ -175,8 +175,8 @@ const config: BurnInConfig = {
 
   burnIn: {
     repeatEach: process.env.CI ? 2 : 3,
-    retries: process.env.CI ? 0 : 1, // No retries in CI
-  },
+    retries: process.env.CI ? 0 : 1 // No retries in CI
+  }
 };
 
 export default config;
@@ -207,7 +207,7 @@ async function main() {
   }
 
   await runBurnIn({
-    configPath: 'playwright/config/.burn-in.config.ts',
+    configPath: 'playwright/config/.burn-in.config.ts'
   });
 }
 ```
@@ -250,7 +250,7 @@ When setting up CI with `*ci` workflow, recommend burn-in for:
 
 ```typescript
 skipBurnInPatterns: [
-  '**/*', // Skips everything!
+  '**/*' // Skips everything!
 ];
 ```
 

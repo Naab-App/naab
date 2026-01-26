@@ -1,17 +1,19 @@
 'use client';
 
 import * as React from 'react';
-import { createContext, useCallback, useContext, useRef, useState } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useRef,
+  useState
+} from 'react';
 
 import { Menu as MenuPrimitive } from '@base-ui/react/menu';
 import { CaretRightIcon, CheckIcon } from '@phosphor-icons/react';
-import { motion, AnimatePresence } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 
 import { cn } from '@/utils/common';
-
-// ============================================================================
-// Sliding Highlight Context
-// ============================================================================
 
 interface HighlightRect {
   top: number;
@@ -57,10 +59,6 @@ function useMenuItemHighlight() {
 
   return { itemRef, onMouseEnter };
 }
-
-// ============================================================================
-// Menu Components
-// ============================================================================
 
 const Menu = MenuPrimitive.Root;
 
@@ -324,11 +322,12 @@ function MenuSubTrigger({
 }) {
   const { itemRef, onMouseEnter } = useMenuItemHighlight();
 
-  const handleMouseEnter: MenuPrimitive.SubmenuTrigger.Props['onMouseEnter'] =
-    (e) => {
-      onMouseEnter();
-      onMouseEnterProp?.(e);
-    };
+  const handleMouseEnter: MenuPrimitive.SubmenuTrigger.Props['onMouseEnter'] = (
+    e
+  ) => {
+    onMouseEnter();
+    onMouseEnterProp?.(e);
+  };
 
   return (
     <MenuPrimitive.SubmenuTrigger
@@ -343,7 +342,10 @@ function MenuSubTrigger({
       {...props}
     >
       {children}
-      <CaretRightIcon className="-me-1 ms-auto opacity-60 rtl:rotate-180" weight="bold" />
+      <CaretRightIcon
+        className="-me-1 ms-auto opacity-60 rtl:rotate-180"
+        weight="bold"
+      />
     </MenuPrimitive.SubmenuTrigger>
   );
 }

@@ -15,13 +15,11 @@ import { authClient } from '@/lib/auth-client';
 import {
   type AddTreatmentPlanFormSchema,
   type Visit,
-  type VisitDurationOption,
   createAddTreatmentPlanFormSchema,
   createEmptyVisit
 } from '@/schemas/pages/_app/patient-detail/add-treatment-plan-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { addMinutes } from 'date-fns';
 import {
   type Resolver,
   useFieldArray,
@@ -72,17 +70,6 @@ function extractNotesFromTeethData(
   return notes.length > 0 ? notes : null;
 }
 
-function serializeTeethData(teethData: Visit['teethData']): string {
-  const normalized = Object.values(teethData)
-    .map((tooth) => ({
-      toothNumber: tooth.toothNumber,
-      status: tooth.status,
-      comment: tooth.comment ?? ''
-    }))
-    .sort((a, b) => a.toothNumber - b.toothNumber);
-  return JSON.stringify(normalized);
-}
-
 function mapVisitsToProcedures(
   visits: Visit[],
   defaultDentistId: string
@@ -114,17 +101,6 @@ function mapVisitsToProcedures(
         ? visit.scheduledDateTime.toISOString()
         : null
     }));
-}
-
-function durationToMinutes(duration: VisitDurationOption): number {
-  const map: Record<VisitDurationOption, number> = {
-    '15m': 15,
-    '30m': 30,
-    '45m': 45,
-    '1h': 60,
-    '2h': 120
-  };
-  return map[duration];
 }
 
 type ProcedureItem = NonNullable<TreatmentPlanResponse['procedures']>[number];
@@ -180,12 +156,25 @@ function mapProceduresToVisits(procedures: ProcedureItem[]): Visit[] {
     .map((proc) => {
       const teethData = buildTeethDataFromProcedure(proc);
       let scheduledDateTime: Date | undefined;
-      if (proc.scheduledAt) {
+
+      // Prefer appointment startTime if available (linked appointment)
+      // Otherwise fall back to scheduledAt on the procedure itself
+      const appointmentData = proc.appointment as
+        | { startTime: string | Date }
+        | null
+        | undefined;
+      if (appointmentData?.startTime) {
+        scheduledDateTime =
+          appointmentData.startTime instanceof Date
+            ? appointmentData.startTime
+            : new Date(appointmentData.startTime);
+      } else if (proc.scheduledAt) {
         scheduledDateTime =
           proc.scheduledAt instanceof Date
             ? proc.scheduledAt
             : new Date(proc.scheduledAt);
       }
+
       return {
         id: proc.id,
         name: proc.name,
@@ -245,44 +234,26 @@ function diffProcedures(
     const dentistId = visit.dentistId || defaultDentistId || null;
     const toothNumber = extractToothNumbersFromTeethData(visit.teethData);
     const teethData = visit.teethData;
-    const teethDataSnapshot = serializeTeethData(teethData);
     const notes = extractNotesFromTeethData(visit.teethData);
     const scheduledAt = visit.scheduledDateTime
       ? visit.scheduledDateTime.toISOString()
       : null;
     if (visit.id && originalMap.has(visit.id)) {
       seenIds.add(visit.id);
-      const original = originalMap.get(visit.id)!;
-      const originalTeethData = buildTeethDataFromProcedure(original);
-      const originalTeethDataSnapshot = serializeTeethData(originalTeethData);
-      const originalScheduledAt =
-        original.scheduledAt instanceof Date
-          ? original.scheduledAt.toISOString()
-          : (original.scheduledAt ?? null);
-      const hasChanges =
-        original.name !== visit.name ||
-        original.description !== description ||
-        original.stepOrder !== stepOrder ||
-        original.cost !== cost ||
-        original.dentistId !== dentistId ||
-        original.toothNumber !== toothNumber ||
-        originalTeethDataSnapshot !== teethDataSnapshot ||
-        original.notes !== notes ||
-        originalScheduledAt !== scheduledAt;
-      if (hasChanges) {
-        updated.push({
-          id: visit.id,
-          name: visit.name,
-          description,
-          stepOrder,
-          cost,
-          dentistId,
-          toothNumber,
-          teethData,
-          notes,
-          scheduledAt
-        });
-      }
+      // Always include the procedure in updated array to ensure all data is sent to backend
+      // The backend will handle determining what has actually changed
+      updated.push({
+        id: visit.id,
+        name: visit.name,
+        description,
+        stepOrder,
+        cost,
+        dentistId,
+        toothNumber,
+        teethData,
+        notes,
+        scheduledAt
+      });
     } else {
       added.push({
         name: visit.name,
@@ -467,6 +438,8 @@ export function useAddTreatmentPlanDialog(
     : appointmentsPrefetchQuery.isSuccess || appointmentsPrefetchQuery.isError;
 
   // Use mutations - they now handle optimistic updates automatically
+  // Note: The backend automatically creates/updates/deletes appointments when
+  // procedures are created/updated/deleted with scheduledAt dates
   const createTreatmentPlanMutation =
     api.treatmentPlans.useCreateTreatmentPlan();
   const updateTreatmentPlanMutation =
@@ -475,7 +448,6 @@ export function useAddTreatmentPlanDialog(
   const updateProcedureMutation = api.treatmentPlans.useUpdateProcedure();
   const deleteProcedureMutation = api.treatmentPlans.useDeleteProcedure();
   const createInvoiceMutation = api.invoices.useCreateInvoice();
-  const createAppointmentMutation = api.appointments.useCreateAppointment();
 
   const hasProceduresFromList =
     editingTreatmentPlan?.procedures &&
@@ -808,47 +780,15 @@ export function useAddTreatmentPlanDialog(
       }
 
       // Create mutation - estimatedCost is auto-calculated by backend from procedures
-      // branchId is removed as it's not supported by the treatment plan API
+      // The backend automatically creates appointments for procedures with scheduledAt
       const treatmentPlan = await createTreatmentPlanMutation.mutateAsync({
         patientId: patientIdToUse,
         dentistId: resolvedDentistId,
+        branchId: values.branchId || null,
         title: values.name,
         description: values.description || null,
         procedures
       });
-
-      // Create appointments in parallel for visits with scheduled dates
-      // Appointment mutations now handle optimistic updates automatically
-      if (values.hasMultipleVisits && values.visits.length > 0) {
-        const visitsWithDates = values.visits.filter(
-          (visit: Visit) => visit.scheduledDateTime
-        );
-        if (visitsWithDates.length > 0) {
-          const appointmentPromises = visitsWithDates.map((visit: Visit) => {
-            const startTime = visit.scheduledDateTime as Date;
-            const endTime = addMinutes(
-              startTime,
-              durationToMinutes(visit.duration)
-            );
-            const visitDentistId = visit.dentistId || resolvedDentistId;
-            return createAppointmentMutation.mutateAsync({
-              patientId: patientIdToUse,
-              dentistId: visitDentistId,
-              treatmentPlanId: treatmentPlan.id,
-              title: visit.name || null,
-              startTime: startTime.toISOString(),
-              endTime: endTime.toISOString(),
-              notes: visit.description || null,
-              status: 'scheduled'
-            });
-          });
-          try {
-            await Promise.all(appointmentPromises);
-          } catch {
-            toast.error(t('errors.default'));
-          }
-        }
-      }
 
       // Create invoice optimistically if checkbox is checked - mutation handles it
       if (values.createInvoice) {
@@ -891,8 +831,7 @@ export function useAddTreatmentPlanDialog(
     addProcedureMutation.isPending ||
     updateProcedureMutation.isPending ||
     deleteProcedureMutation.isPending ||
-    createInvoiceMutation.isPending ||
-    createAppointmentMutation.isPending;
+    createInvoiceMutation.isPending;
 
   const isLoadingAppointments = appointmentsQuery.isLoading;
   const { role } = usePermissions();

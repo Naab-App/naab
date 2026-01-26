@@ -1,6 +1,5 @@
-import z from 'zod';
-
 import type { TFunction } from 'i18next';
+import z from 'zod';
 
 export function createSignInFormSchema(t: TFunction) {
   return z.object({
@@ -14,4 +13,6 @@ export function createSignInFormSchema(t: TFunction) {
   });
 }
 
-export type SignInFormSchema = z.infer<ReturnType<typeof createSignInFormSchema>>;
+export type SignInFormSchema = z.infer<
+  ReturnType<typeof createSignInFormSchema>
+>;

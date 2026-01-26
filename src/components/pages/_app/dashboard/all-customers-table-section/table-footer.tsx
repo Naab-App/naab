@@ -28,11 +28,16 @@ export function AllCustomersTableFooter(props: AllCustomersTableFooterProps) {
           className="size-8 md:size-auto md:gap-1.5 md:px-4 md:ps-3 md:h-10"
           aria-label={t('dashboard.allCustomers.pagination.previousAria')}
           prefixIcon={CaretLeftIcon}
-          prefixIconProps={{ className: 'size-4 rtl:rotate-180', weight: 'regular' }}
+          prefixIconProps={{
+            className: 'size-4 rtl:rotate-180',
+            weight: 'regular'
+          }}
           disabled={!table.hasResults || table.page === 1}
           onClick={table.goToPreviousPage}
         >
-          <span className="hidden md:inline">{t('dashboard.allCustomers.pagination.previous')}</span>
+          <span className="hidden md:inline">
+            {t('dashboard.allCustomers.pagination.previous')}
+          </span>
         </Button>
         <Button
           variant="outline"
@@ -40,11 +45,16 @@ export function AllCustomersTableFooter(props: AllCustomersTableFooterProps) {
           className="size-8 md:size-auto md:gap-1.5 md:ps-4 md:pe-3 md:h-10"
           aria-label={t('dashboard.allCustomers.pagination.nextAria')}
           suffixIcon={CaretRightIcon}
-          suffixIconProps={{ className: 'size-4 rtl:rotate-180', weight: 'regular' }}
+          suffixIconProps={{
+            className: 'size-4 rtl:rotate-180',
+            weight: 'regular'
+          }}
           disabled={!table.hasResults || table.page === table.totalPages}
           onClick={table.goToNextPage}
         >
-          <span className="hidden md:inline">{t('dashboard.allCustomers.pagination.next')}</span>
+          <span className="hidden md:inline">
+            {t('dashboard.allCustomers.pagination.next')}
+          </span>
         </Button>
       </div>
     </div>

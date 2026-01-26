@@ -9,7 +9,9 @@ import type {
   HttpError
 } from './types';
 
-function extractFieldFromDetails(details: ErrorDetails | undefined): string | undefined {
+function extractFieldFromDetails(
+  details: ErrorDetails | undefined
+): string | undefined {
   if (!details) return undefined;
   if (details.field) return details.field;
   if (details.issues && details.issues.length > 0) {
@@ -18,7 +20,9 @@ function extractFieldFromDetails(details: ErrorDetails | undefined): string | un
   return undefined;
 }
 
-function extractFieldErrorsFromDetails(details: ErrorDetails | undefined): FieldError[] {
+function extractFieldErrorsFromDetails(
+  details: ErrorDetails | undefined
+): FieldError[] {
   if (!details) return [];
   const errors: FieldError[] = [];
   if (details.field) {
@@ -81,7 +85,10 @@ export class ApiError extends Error {
 
     status = httpError.status ?? httpError.response?.status;
 
-    if (httpError.response?.data && typeof httpError.response.data === 'object') {
+    if (
+      httpError.response?.data &&
+      typeof httpError.response.data === 'object'
+    ) {
       const data = httpError.response.data as ApiErrorDetails;
       if (data.error) {
         code = data.error.code;
@@ -103,7 +110,6 @@ export class ApiError extends Error {
         if (parsed.error?.message) message = parsed.error.message;
         if (parsed.error?.details) details = details ?? parsed.error.details;
       } catch {
-        // Not JSON, use original message
       }
     }
 
@@ -171,7 +177,9 @@ export class ApiError extends Error {
   }
 
   isForbiddenError(): boolean {
-    return this.code === 'FORBIDDEN' || this.code === 'INSUFFICIENT_PERMISSIONS';
+    return (
+      this.code === 'FORBIDDEN' || this.code === 'INSUFFICIENT_PERMISSIONS'
+    );
   }
 
   isNotFoundError(): boolean {
@@ -179,11 +187,16 @@ export class ApiError extends Error {
   }
 
   isRateLimitError(): boolean {
-    return this.code === 'TOO_MANY_REQUESTS' || this.code === 'TOO_MANY_ATTEMPTS';
+    return (
+      this.code === 'TOO_MANY_REQUESTS' || this.code === 'TOO_MANY_ATTEMPTS'
+    );
   }
 
   isServerError(): boolean {
-    return this.code === 'INTERNAL_SERVER_ERROR' || this.code === 'SERVICE_UNAVAILABLE';
+    return (
+      this.code === 'INTERNAL_SERVER_ERROR' ||
+      this.code === 'SERVICE_UNAVAILABLE'
+    );
   }
 }
 

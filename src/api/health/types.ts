@@ -11,5 +11,3 @@ export type HealthQueryOptions<TData> = Omit<
   UseQueryOptions<TData, unknown>,
   'queryFn' | 'queryKey'
 >;
-
-

@@ -3,10 +3,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import { useDndMonitor } from '@dnd-kit/core';
 import { UsersIcon } from '@phosphor-icons/react';
-import { differenceInMinutes, parseISO , format, isToday } from 'date-fns';
+import { differenceInMinutes, format, isToday, parseISO } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
 
+import { useCalendarContext } from '../../calendar-context';
+import { CalendarTimeline } from '../../shared/calendar-timeline';
+import { DoctorColumn } from './doctor-column';
+import { DoctorHeaderRow } from './doctor-header-row';
 import {
   Empty,
   EmptyDescription,
@@ -19,13 +23,10 @@ import { cn } from '@/utils/common';
 import {
   MINUTES_PER_SNAP,
   PIXELS_PER_HOUR,
+  calculateSnappedMoveMinutes,
+  calculateSnappedResizeMinutes,
   getVisibleHours
 } from '@/utils/common/big-calendar';
-
-import { useCalendarContext } from '../../calendar-context';
-import { CalendarTimeline } from '../../shared/calendar-timeline';
-import { DoctorColumn } from './doctor-column';
-import { DoctorHeaderRow } from './doctor-header-row';
 
 const TIME_COLUMN_WIDTH = 72;
 const MIN_COLUMN_WIDTH = 180;
@@ -40,7 +41,9 @@ export function CalendarDoctorView() {
   const [activeEvent, setActiveEvent] = useState<CalendarEvent | null>(null);
   const [dragType, setDragType] = useState<'move' | 'resize' | null>(null);
   const [snappedDeltaMinutes, setSnappedDeltaMinutes] = useState(0);
-  const [resizingEventId, setResizingEventId] = useState<CalendarEvent['id'] | null>(null);
+  const [resizingEventId, setResizingEventId] = useState<
+    CalendarEvent['id'] | null
+  >(null);
   const [resizeDeltaMinutes, setResizeDeltaMinutes] = useState(0);
   const [dragOverDoctorId, setDragOverDoctorId] = useState<string | null>(null);
 
@@ -50,24 +53,23 @@ export function CalendarDoctorView() {
   const onTimeSlotWithDoctorPress = calendar.onTimeSlotWithDoctorPress;
   const isTodaySelected = isToday(selectedDate);
 
-  const calculateSnappedMinutes = useCallback((deltaY: number): number => {
-    const rawMinutes = (deltaY / PIXELS_PER_HOUR) * 60;
-    return Math.round(rawMinutes / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
-  }, []);
+  const calculateSnappedMinutes = useCallback(
+    (deltaY: number, originalStartDate: Date): number => {
+      return calculateSnappedMoveMinutes(deltaY, originalStartDate);
+    },
+    []
+  );
 
   const calculateResizeMinutes = useCallback(
     (deltaY: number, event: CalendarEvent | null): number => {
-      const rawMinutes = (deltaY / PIXELS_PER_HOUR) * 60;
-      let snapped = Math.round(rawMinutes / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
-      if (event) {
-        const startDate = parseISO(event.startDate);
-        const endDate = parseISO(event.endDate);
-        const currentDuration = differenceInMinutes(endDate, startDate);
-        const minDuration = MINUTES_PER_SNAP;
-        const minResize = minDuration - currentDuration;
-        snapped = Math.max(minResize, snapped);
+      if (!event) {
+        // Fallback if no event provided (shouldn't happen in practice)
+        const rawMinutes = (deltaY / PIXELS_PER_HOUR) * 60;
+        return Math.round(rawMinutes / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
       }
-      return snapped;
+      const startDate = parseISO(event.startDate);
+      const endDate = parseISO(event.endDate);
+      return calculateSnappedResizeMinutes(deltaY, endDate, startDate);
     },
     []
   );
@@ -76,14 +78,18 @@ export function CalendarDoctorView() {
     (clientX: number): string | null => {
       const scrollArea = scrollAreaRef.current;
       if (!scrollArea) return null;
-      const viewport = scrollArea.querySelector('[data-radix-scroll-area-viewport]') as HTMLElement | null;
+      const viewport = scrollArea.querySelector(
+        '[data-radix-scroll-area-viewport]'
+      ) as HTMLElement | null;
       if (!viewport) return null;
-      const isRtl = document.dir === 'rtl' || document.documentElement.dir === 'rtl';
+      const isRtl =
+        document.dir === 'rtl' || document.documentElement.dir === 'rtl';
       const rect = viewport.getBoundingClientRect();
       const scrollLeft = viewport.scrollLeft;
       let relativeX: number;
       if (isRtl) {
-        const scrollRight = viewport.scrollWidth - viewport.clientWidth + scrollLeft;
+        const scrollRight =
+          viewport.scrollWidth - viewport.clientWidth + scrollLeft;
         relativeX = rect.right - clientX - TIME_COLUMN_WIDTH + scrollRight;
       } else {
         relativeX = clientX - rect.left - TIME_COLUMN_WIDTH + scrollLeft;
@@ -100,8 +106,13 @@ export function CalendarDoctorView() {
 
   useDndMonitor({
     onDragStart(event) {
-      const calendarEvent = event.active.data.current?.event as CalendarEvent | undefined;
-      const type = event.active.data.current?.type as 'move' | 'resize' | undefined;
+      const calendarEvent = event.active.data.current?.event as
+        | CalendarEvent
+        | undefined;
+      const type = event.active.data.current?.type as
+        | 'move'
+        | 'resize'
+        | undefined;
       if (calendarEvent && type) {
         setDragType(type);
         if (type === 'move') {
@@ -115,10 +126,19 @@ export function CalendarDoctorView() {
       }
     },
     onDragMove(event) {
-      const calendarEvent = event.active.data.current?.event as CalendarEvent | undefined;
-      const type = event.active.data.current?.type as 'move' | 'resize' | undefined;
-      if (type === 'move') {
-        const snapped = calculateSnappedMinutes(event.delta.y);
+      const calendarEvent = event.active.data.current?.event as
+        | CalendarEvent
+        | undefined;
+      const type = event.active.data.current?.type as
+        | 'move'
+        | 'resize'
+        | undefined;
+      if (type === 'move' && calendarEvent) {
+        const originalStartDate = parseISO(calendarEvent.startDate);
+        const snapped = calculateSnappedMinutes(
+          event.delta.y,
+          originalStartDate
+        );
         setSnappedDeltaMinutes(snapped);
         const activatorEvent = event.activatorEvent as PointerEvent;
         if (activatorEvent) {
@@ -128,7 +148,10 @@ export function CalendarDoctorView() {
           calendar.setTargetDoctorId(hoveredDoctorId);
         }
       } else if (type === 'resize') {
-        const snapped = calculateResizeMinutes(event.delta.y, calendarEvent ?? null);
+        const snapped = calculateResizeMinutes(
+          event.delta.y,
+          calendarEvent ?? null
+        );
         setResizeDeltaMinutes(snapped);
       }
     },
@@ -214,7 +237,9 @@ export function CalendarDoctorView() {
     const scrollArea = scrollAreaRef.current;
     if (!scrollArea) return;
 
-    const viewport = scrollArea.querySelector('[data-slot="scroll-area-viewport"]');
+    const viewport = scrollArea.querySelector(
+      '[data-slot="scroll-area-viewport"]'
+    );
     if (!viewport) return;
 
     const currentHour = new Date().getHours();
@@ -262,7 +287,10 @@ export function CalendarDoctorView() {
         <ScrollArea className="h-full" ref={scrollAreaRef} type="always">
           <div className="flex flex-col">
             <div className="flex sticky top-0 z-20 border-b bg-background">
-              <div className="shrink-0 h-14 border-e bg-background sticky start-0 z-30 flex items-center justify-center" style={{ width: `${TIME_COLUMN_WIDTH}px` }}>
+              <div
+                className="shrink-0 h-14 border-e bg-background sticky start-0 z-30 flex items-center justify-center"
+                style={{ width: `${TIME_COLUMN_WIDTH}px` }}
+              >
                 <span className="text-xs text-muted-foreground">
                   {format(selectedDate, 'EEE d', { locale })}
                 </span>
@@ -281,11 +309,17 @@ export function CalendarDoctorView() {
                 style={{ width: `${TIME_COLUMN_WIDTH}px` }}
               >
                 {hours.map((hour, index) => (
-                  <div key={hour} className="relative" style={{ height: `${PIXELS_PER_HOUR}px` }}>
+                  <div
+                    key={hour}
+                    className="relative"
+                    style={{ height: `${PIXELS_PER_HOUR}px` }}
+                  >
                     <div className="absolute -top-2.5 end-2 flex h-5 items-center">
                       {index !== 0 && (
                         <span className="text-xs text-text-secondary">
-                          {format(new Date().setHours(hour, 0, 0, 0), 'h a', { locale })}
+                          {format(new Date().setHours(hour, 0, 0, 0), 'h a', {
+                            locale
+                          })}
                         </span>
                       )}
                     </div>

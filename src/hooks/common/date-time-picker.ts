@@ -4,9 +4,9 @@ import {
   formatDateInput,
   formatTimeInput,
   parseDateInput,
-  parseTimeInput,
   parseFlexibleDate,
-  parseFlexibleTime
+  parseFlexibleTime,
+  parseTimeInput
 } from '@/schemas/common/date-time-picker';
 
 type DateTimePickerMode = 'date' | 'time' | 'datetime';
@@ -77,7 +77,11 @@ export function useDateTimePicker(options: UseDateTimePickerOptions) {
   }, [options.duration]);
 
   const buildDateTime = React.useCallback(
-    (newDate?: Date | null, newHours?: number, newMinutes?: number): Date | null => {
+    (
+      newDate?: Date | null,
+      newHours?: number,
+      newMinutes?: number
+    ): Date | null => {
       const baseDate = newDate !== undefined ? newDate : selectedDate;
       if (!baseDate) return null;
       const date = new Date(baseDate);

@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import type { ToothData, TeethData } from '@/components/common/teeth-schema/types';
+
+import type {
+  TeethData,
+  ToothData
+} from '@/components/common/teeth-schema/types';
 
 export function useVisitCardTeeth(initialTeethData?: TeethData) {
-  const [teethData, setTeethData] = useState<TeethData>(
-    initialTeethData || {}
-  );
+  const [teethData, setTeethData] = useState<TeethData>(initialTeethData || {});
   const [isTeethPopoverOpen, setIsTeethPopoverOpen] = useState(false);
   const [selectedTooth, setSelectedTooth] = useState<number | null>(null);
 

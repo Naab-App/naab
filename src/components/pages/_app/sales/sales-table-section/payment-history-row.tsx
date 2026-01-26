@@ -32,7 +32,7 @@ export function PaymentHistoryRow(props: PaymentHistoryRowProps) {
   };
 
   const hasActions = Boolean(props.onRefund);
-  const baseColumnsCount = 5 + (hasActions ? 1 : 0);
+  const baseColumnsCount = 4 + (hasActions ? 1 : 0);
   const fillerColSpan = Math.max(1, props.colSpan - baseColumnsCount);
 
   return (
@@ -60,7 +60,7 @@ export function PaymentHistoryRow(props: PaymentHistoryRowProps) {
       {props.payments.length === 0 && (
         <TableRow className="border-b border-border-default/40 bg-background-surface/10">
           <TableCell
-            colSpan={Math.max(1, props.colSpan - 1)}
+            colSpan={props.colSpan}
             className="text-[15px] py-3 text-text-secondary"
           >
             {t('sales.table.paymentHistory.noPayments' as never)}
@@ -108,9 +108,6 @@ export function PaymentHistoryRow(props: PaymentHistoryRowProps) {
               </TableCell>
             )}
             <TableCell className="text-[15px] py-3" colSpan={fillerColSpan} />
-            <TableCell className="w-[220px] ps-4">
-              <div className="w-5" />
-            </TableCell>
           </TableRow>
         );
       })}

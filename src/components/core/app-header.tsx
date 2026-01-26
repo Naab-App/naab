@@ -78,10 +78,10 @@ export function AppHeader() {
         size="lg"
       />
       <div className="flex flex-col min-w-0">
-        <p className="text-sm font-medium text-text-primary truncate">
+        <p className="text-base font-medium text-text-primary truncate">
           {profile.profileData.name || t('settings.profile.noName')}
         </p>
-        <p className="text-xs text-text-tertiary truncate">{userEmail}</p>
+        <p className="text-sm text-text-tertiary truncate">{userEmail}</p>
       </div>
     </div>
   );

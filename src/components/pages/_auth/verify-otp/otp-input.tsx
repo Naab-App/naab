@@ -1,5 +1,3 @@
-import { useEffect } from 'react';
-
 import { REGEXP_ONLY_DIGITS } from 'input-otp';
 
 import { FormControl, FormField, FormItem } from '@/components/ui/form';
@@ -16,17 +14,7 @@ interface OtpInputProps {
 
 export function OtpInput(props: OtpInputProps) {
   const verifyOtp = props.verifyOtp;
-  useEffect(() => {
-    const handleClick = () => {
-      if (!verifyOtp.isVerifying) {
-        verifyOtp.inputRef.current?.focus();
-      }
-    };
-    document.addEventListener('click', handleClick);
-    return () => {
-      document.removeEventListener('click', handleClick);
-    };
-  }, [verifyOtp.isVerifying, verifyOtp.inputRef]);
+
   return (
     <FormField
       control={verifyOtp.form.control}

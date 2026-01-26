@@ -34,7 +34,9 @@ function calculateDaysRemaining(endDate: string | undefined): number | null {
   return Math.max(0, diffDays);
 }
 
-export function useSubscription(organizationId?: string): UseSubscriptionResult {
+export function useSubscription(
+  organizationId?: string
+): UseSubscriptionResult {
   const { data, isLoading, isError, refetch } =
     subscriptions.useListSubscriptions(organizationId);
 
@@ -43,9 +45,8 @@ export function useSubscription(organizationId?: string): UseSubscriptionResult 
     const subscription = subscriptionList?.[0] ?? null;
 
     const status = (subscription?.status as SubscriptionStatus) ?? null;
-    // Normalize plan to lowercase since backend returns UPPERCASE but frontend uses lowercase
     const plan = subscription?.plan
-      ? ((subscription.plan.toLowerCase()) as SubscriptionPlan)
+      ? (subscription.plan.toLowerCase() as SubscriptionPlan)
       : null;
 
     const isActive = status === 'active';
@@ -66,8 +67,7 @@ export function useSubscription(organizationId?: string): UseSubscriptionResult 
       ? new Date(subscription.trialEnd)
       : null;
 
-    const hasAccess =
-      isActive || (isTrialing && (trialDaysRemaining ?? 0) > 0);
+    const hasAccess = isActive || (isTrialing && (trialDaysRemaining ?? 0) > 0);
 
     return {
       subscription,

@@ -1,13 +1,9 @@
-import {
-  BankIcon,
-  ChartLineUpIcon,
-  UsersIcon
-} from '@phosphor-icons/react';
+import { treasurySummaryQueryOptions } from '@/api/treasury';
+import type { TreasurySummaryResponse } from '@/api/treasury/types';
+import { BankIcon, ChartLineUpIcon, UsersIcon } from '@phosphor-icons/react';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
-import { treasurySummaryQueryOptions } from '@/api/treasury';
-import type { TreasurySummaryResponse } from '@/api/treasury/types';
 import { formatCurrency } from '@/utils/common';
 
 interface TreasuryStatCard {

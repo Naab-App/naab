@@ -13,13 +13,11 @@ export function DentistsTable(props: DentistsTableProps) {
       <DataTablePage
         columns={props.dentists.columns}
         data={props.dentists.data}
-        tabs={props.dentists.tabs}
         action={props.dentists.action}
         labels={props.dentists.labels}
         filtersConfig={props.dentists.filtersConfig}
-        tabFilter={props.dentists.tabFilter}
-        onTabFilterChange={props.dentists.handleTabFilterChange}
         onRowClick={props.dentists.handleRowClick}
+        onSearchChange={props.dentists.onSearchChange}
       />
       <AddDentistDialog addDentistDialog={props.dentists.addDentistDialog} />
       <EditDentistDialog editDentistDialog={props.dentists.editDentistDialog} />

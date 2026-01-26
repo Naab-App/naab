@@ -13,7 +13,7 @@ import { useTreasury } from '@/hooks/pages/_app/treasury';
 import { formatCurrency, formatDate } from '@/utils/common';
 
 export function TreasuryRecentTransactions() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const treasury = useTreasury();
   const transactions = treasury.summary.recentTransactions;
 
@@ -33,7 +33,9 @@ export function TreasuryRecentTransactions() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>{t('treasury.recentTransactions.invoice')}</TableHead>
+                <TableHead>
+                  {t('treasury.recentTransactions.invoice')}
+                </TableHead>
                 <TableHead className="text-end">
                   {t('treasury.recentTransactions.clinic')}
                 </TableHead>
@@ -65,7 +67,7 @@ export function TreasuryRecentTransactions() {
                     {formatCurrency(transaction.dentistShare)}
                   </TableCell>
                   <TableCell className="text-end text-text-secondary text-sm">
-                    {formatDate(new Date(transaction.receivedAt), 'short')}
+                    {formatDate(i18n.language, transaction.receivedAt)}
                   </TableCell>
                 </TableRow>
               ))}

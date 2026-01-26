@@ -1,13 +1,9 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 
-import type {
-  DataTableAction,
-  DataTableTabsConfig
-} from '@/@types/common/data-table';
+import type { DataTableAction } from '@/@types/common/data-table';
 import type { DataTableFiltersConfig } from '@/@types/common/data-table-filters';
 import type { DentistListResponse } from '@/api/dentists';
 import { UserIcon } from '@phosphor-icons/react';
-import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 
@@ -29,25 +25,19 @@ export interface Dentist {
   name: string;
   phone: string;
   email: string;
-  specialization: string;
-  rawSpecialization: string | null;
   commissionRate: number;
   avatar?: string;
 }
 
 interface UseDentistsParams {
   dentistsData: DentistListResponse;
+  onSearchChange?: (value: string) => void;
 }
 
 export type DentistsHook = ReturnType<typeof useDentists>;
 
-const DEFAULT_TAB_FILTER = 'all';
-
 export function useDentists(params: UseDentistsParams) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
-  const { tab } = useSearch({ from: '/_app/dentists' });
-  const tabFilter = tab ?? DEFAULT_TAB_FILTER;
 
   const addDentistDialog = useAddDentistDialog();
   const editDentistDialog = useEditDentistDialog();
@@ -64,41 +54,12 @@ export function useDentists(params: UseDentistsParams) {
         name,
         phone: dentist.phone ?? '',
         email: dentist.user.email ?? '',
-        specialization:
-          dentist.specialization ?? t('dentists.defaults.specialization'),
-        rawSpecialization: dentist.specialization ?? null,
         commissionRate: (dentist as typeof dentist & { commissionRate?: number }).commissionRate ?? 100,
         avatar: dentist.user.image ?? undefined
       };
     }) ?? [];
-  const uniqueSpecializations = useMemo(() => {
-    return Array.from(new Set(data.map((d) => d.specialization))).filter(Boolean);
-  }, [data]);
-  const tabs: DataTableTabsConfig<Dentist> = useMemo(
-    () => ({
-      field: 'specialization',
-      tabs: uniqueSpecializations.map((spec) => ({
-        label: spec,
-        value: spec
-      })),
-      tabMinWidth: 80,
-      tabMaxWidth: 240
-    }),
-    [uniqueSpecializations]
-  );
-  useEffect(() => {
-    if (tab) {
-      return;
-    }
-    navigate({
-      to: '/dentists',
-      search: (prev) => ({ ...prev, tab: DEFAULT_TAB_FILTER }),
-      replace: true
-    });
-  }, [navigate, tab]);
-  const handleTabFilterChange = (value: string) => {
-    navigate({ to: '/dentists', search: (prev) => ({ ...prev, tab: value }) });
-  };
+
+  const canViewCommission = role === 'admin' || role === 'owner' || isOwner;
 
   const columns: ColumnDef<Dentist>[] = [
     {
@@ -114,7 +75,9 @@ export function useDentists(params: UseDentistsParams) {
               imageUrl={dentist.avatar}
               size="md"
             />
-            <span className="font-medium text-text-primary">{dentist.name}</span>
+            <span className="font-medium text-text-primary">
+              {dentist.name}
+            </span>
           </div>
         );
       }
@@ -149,35 +112,31 @@ export function useDentists(params: UseDentistsParams) {
         );
       }
     },
-    {
-      accessorKey: 'commissionRate',
-      header: t('dentists.columns.commissionRate'),
-      meta: { align: 'center', hideOnMobile: true },
-      cell: (info) => {
-        const rate = info.getValue<number>();
-        return (
-          <span className="text-text-primary font-medium">{rate}%</span>
-        );
-      }
-    },
-    {
-      accessorKey: 'specialization',
-      header: t('dentists.columns.specialization'),
-      meta: { align: 'center' },
-      cell: (info) => (
-        <span className="text-text-primary">{info.getValue<string>()}</span>
-      )
-    }
+    ...(canViewCommission
+      ? [
+          {
+            accessorKey: 'commissionRate',
+            header: t('dentists.columns.commissionRate'),
+            meta: { align: 'center', hideOnMobile: true },
+            cell: (info: { getValue: <T>() => T }) => {
+              const rate = info.getValue<number>();
+              return (
+                <span className="text-text-primary font-medium">{rate}%</span>
+              );
+            }
+          } as ColumnDef<Dentist>
+        ]
+      : [])
   ];
 
   const canAddDentist = role === 'admin' || role === 'owner' || isOwner;
   const action: DataTableAction | null = canAddDentist
     ? {
-      label: t('dentists.action.addDentist'),
-      onClick: addDentistDialog.openDialog,
-      disabled: !dentistLimit.allowed,
-      disabledReason: dentistLimit.message ?? undefined
-    }
+        label: t('dentists.action.addDentist'),
+        onClick: addDentistDialog.openDialog,
+        disabled: !dentistLimit.allowed,
+        disabledReason: dentistLimit.message ?? undefined
+      }
     : null;
 
   const labels = {
@@ -190,26 +149,16 @@ export function useDentists(params: UseDentistsParams) {
     emptyDescription: t('dentists.labels.emptyDescription'),
     emptyIcon: UserIcon
   };
+
   const filtersConfig: DataTableFiltersConfig = useMemo(
     () => ({
-      searchFields: ['name', 'email', 'phone', 'specialization'],
+      searchFields: ['name', 'email', 'phone'],
       searchPlaceholder: t('common.dataTable.searchPlaceholder'),
-      filters: [
-        {
-          type: 'dropdown',
-          field: 'specialization',
-          label: t('dentists.columns.specialization'),
-          options: Array.from(new Set(data.map((d) => d.specialization)))
-            .filter(Boolean)
-            .map((spec) => ({
-              label: spec,
-              value: spec
-            }))
-        }
-      ]
+      filters: []
     }),
-    [t, data]
+    [t]
   );
+
   const handleRowClick = useCallback(
     (dentist: Dentist) => {
       if (!editDentistDialog.isOwner) {
@@ -220,7 +169,6 @@ export function useDentists(params: UseDentistsParams) {
         userId: dentist.odataUserId,
         name: dentist.name,
         email: dentist.email,
-        specialization: dentist.rawSpecialization,
         commissionRate: dentist.commissionRate
       };
       editDentistDialog.openDialog(editData);
@@ -231,14 +179,12 @@ export function useDentists(params: UseDentistsParams) {
   return {
     columns,
     data,
-    tabs,
     action,
     labels,
     filtersConfig,
-    tabFilter,
-    handleTabFilterChange,
     addDentistDialog,
     editDentistDialog,
-    handleRowClick
+    handleRowClick,
+    onSearchChange: params.onSearchChange
   };
 }

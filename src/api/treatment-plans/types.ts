@@ -38,5 +38,3 @@ export type TreatmentPlansQueryOptions<TData> = Omit<
   UseQueryOptions<TData, unknown>,
   'queryFn' | 'queryKey'
 >;
-
-

@@ -24,7 +24,11 @@ export function LimitedActionButton(props: LimitedActionButtonProps) {
         <Tooltip>
           <TooltipTrigger
             className={cn(
-              buttonVariants({ variant: 'primary', size: isMobile ? 'equal' : 'lgp', disabled: true }),
+              buttonVariants({
+                variant: 'primary',
+                size: isMobile ? 'equal' : 'lgp',
+                disabled: true
+              }),
               'cursor-not-allowed pointer-events-auto',
               isMobile && 'size-9'
             )}

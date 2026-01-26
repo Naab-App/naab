@@ -35,7 +35,7 @@ import { test } from '@seontechnologies/playwright-utils/intercept-network-call/
 test('should spy on users API', async ({ page, interceptNetworkCall }) => {
   // Setup interception BEFORE navigation
   const usersCall = interceptNetworkCall({
-    url: '**/api/users', // Glob pattern
+    url: '**/api/users' // Glob pattern
   });
 
   await page.goto('/dashboard');
@@ -66,15 +66,15 @@ test('should spy on users API', async ({ page, interceptNetworkCall }) => {
 test('should stub users API', async ({ page, interceptNetworkCall }) => {
   const mockUsers = [
     { id: 1, name: 'Test User 1' },
-    { id: 2, name: 'Test User 2' },
+    { id: 2, name: 'Test User 2' }
   ];
 
   const usersCall = interceptNetworkCall({
     url: '**/api/users',
     fulfillResponse: {
       status: 200,
-      body: mockUsers,
-    },
+      body: mockUsers
+    }
   });
 
   await page.goto('/dashboard');
@@ -108,19 +108,19 @@ test('conditional mocking', async ({ page, interceptNetworkCall }) => {
         // Mock POST success
         await route.fulfill({
           status: 201,
-          body: JSON.stringify({ id: 'new-id', success: true }),
+          body: JSON.stringify({ id: 'new-id', success: true })
         });
       } else if (request.method() === 'GET') {
         // Mock GET with data
         await route.fulfill({
           status: 200,
-          body: JSON.stringify([{ id: 1, name: 'Item' }]),
+          body: JSON.stringify([{ id: 1, name: 'Item' }])
         });
       } else {
         // Let other methods through
         await route.continue();
       }
-    },
+    }
   });
 
   await page.goto('/data-page');
@@ -141,14 +141,17 @@ test('conditional mocking', async ({ page, interceptNetworkCall }) => {
 **Implementation**:
 
 ```typescript
-test('should handle API errors gracefully', async ({ page, interceptNetworkCall }) => {
+test('should handle API errors gracefully', async ({
+  page,
+  interceptNetworkCall
+}) => {
   // Simulate 500 error
   const errorCall = interceptNetworkCall({
     url: '**/api/users',
     fulfillResponse: {
       status: 500,
-      body: { error: 'Internal Server Error' },
-    },
+      body: { error: 'Internal Server Error' }
+    }
   });
 
   await page.goto('/dashboard');
@@ -166,13 +169,15 @@ test('should handle timeout', async ({ page, interceptNetworkCall }) => {
     handler: async (route) => {
       // Never respond - simulates timeout
       await new Promise(() => {});
-    },
+    }
   });
 
   await page.goto('/slow-page');
 
   // UI should show timeout error
-  await expect(page.getByText('Request timed out')).toBeVisible({ timeout: 10000 });
+  await expect(page.getByText('Request timed out')).toBeVisible({
+    timeout: 10000
+  });
 });
 ```
 
@@ -261,7 +266,7 @@ expect(secondResponse.status).toBe(200);
 const getDataRequestInterceptor = () =>
   interceptNetworkCall({
     url: '/api/data',
-    timeout: 1000, // Short timeout to detect when no more requests are coming
+    timeout: 1000 // Short timeout to detect when no more requests are coming
   });
 
 let currentInterceptor = getDataRequestInterceptor();
@@ -293,7 +298,7 @@ console.log(`Captured ${allResponses.length} requests to /api/data`);
 const dataCall = interceptNetworkCall({
   method: 'GET',
   url: '/api/data-that-might-be-slow',
-  timeout: 5000, // 5 seconds timeout
+  timeout: 5000 // 5 seconds timeout
 });
 
 await page.goto('/data-page');

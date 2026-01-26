@@ -4,10 +4,6 @@ import type {
   DataTableAction,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
-import type {
-  ActiveFilters,
-  DataTableFiltersConfig
-} from '@/@types/common/data-table-filters';
 import type { Icon } from '@phosphor-icons/react';
 import type { ColumnDef } from '@tanstack/react-table';
 
@@ -47,8 +43,8 @@ interface DataTablePageProps<TData, TValue, TTab extends string = string> {
   tabFilter?: TTab;
   onTabFilterChange?: (value: TTab) => void;
   customFilterFn?: (item: TData, filterValue: string) => boolean;
-  filtersConfig?: DataTableFiltersConfig;
-  onFiltersChange?: (filters: ActiveFilters) => void;
+  /** Fields to search in for local search (used when no backend search via onSearchChange) */
+  searchFields?: (keyof TData)[];
 }
 
 export function DataTablePage<
@@ -63,7 +59,8 @@ export function DataTablePage<
     pageSize: props.pageSize,
     initialTabFilter: props.tabFilter,
     onVisibleRowsChange: props.onVisibleRowsChange,
-    customFilterFn: props.customFilterFn
+    customFilterFn: props.customFilterFn,
+    searchFields: props.searchFields
   });
   const hasTabs = Boolean(props.tabs);
   const handleTabChange = (value: string) => {
@@ -82,7 +79,12 @@ export function DataTablePage<
       return;
     }
     dataTable.handleTabChange(nextTab);
-  }, [dataTable.handleTabChange, dataTable.tabFilter, hasTabs, props.tabFilter]);
+  }, [
+    dataTable.handleTabChange,
+    dataTable.tabFilter,
+    hasTabs,
+    props.tabFilter
+  ]);
   return (
     <div
       className={cn(
@@ -107,8 +109,6 @@ export function DataTablePage<
           entriesIcon={props.labels?.entriesIcon}
           searchPlaceholder={props.labels?.searchPlaceholder}
           onSearchChange={props.onSearchChange}
-          filtersConfig={props.filtersConfig}
-          onFiltersChange={props.onFiltersChange}
         />
       </div>
       <div className="mt-3 md:mt-6 flex-1 min-h-0">

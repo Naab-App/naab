@@ -12,7 +12,10 @@ interface TeethSchemaProps {
   /** 'vertical' (default) or 'horizontal' (rotated 90deg clockwise) */
   orientation?: 'vertical' | 'horizontal';
   /** Render function to wrap each tooth (e.g., with PopoverAnchor) */
-  renderToothWrapper?: (toothNumber: number, toothElement: ReactNode) => ReactNode;
+  renderToothWrapper?: (
+    toothNumber: number,
+    toothElement: ReactNode
+  ) => ReactNode;
 }
 
 const TEETH_CONFIG = [
@@ -74,7 +77,7 @@ export function TeethSchema(props: TeethSchemaProps) {
         className={cn(
           'relative h-114 w-67',
           isHorizontal &&
-          'rotate-90 origin-center scale-[0.90] relative left-19.5 top-0.5'
+            'rotate-90 origin-center scale-[0.90] relative left-19.5 top-0.5'
         )}
       >
         {TEETH_CONFIG.map((config) => {

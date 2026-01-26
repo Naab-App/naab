@@ -97,13 +97,14 @@ test('admin actions', async ({ authToken, authOptions }) => {
   // Override default user
   authOptions.userIdentifier = 'admin';
 
-  const { authToken: adminToken } = await test.step('Get admin token', async () => {
-    return { authToken }; // Re-fetches with new identifier
-  });
+  const { authToken: adminToken } =
+    await test.step('Get admin token', async () => {
+      return { authToken }; // Re-fetches with new identifier
+    });
 
   // Use admin token
   const response = await request.get('/api/admin/users', {
-    headers: { Authorization: `Bearer ${adminToken}` },
+    headers: { Authorization: `Bearer ${adminToken}` }
   });
 });
 
@@ -135,13 +136,14 @@ test.describe.parallel('multi-user tests', () => {
 
 ```typescript
 import { applyUserCookiesToBrowserContext } from '@seontechnologies/playwright-utils/auth-session';
+
 import { createTestUser } from '../utils/user-factory';
 
 test('ephemeral user test', async ({ context, page }) => {
   // Create temporary user (not persisted)
   const ephemeralUser = await createTestUser({
     role: 'admin',
-    permissions: ['delete-users'],
+    permissions: ['delete-users']
   });
 
   // Apply auth directly to browser context
@@ -173,13 +175,13 @@ test('ephemeral user test', async ({ context, page }) => {
 test('user interaction', async ({ browser }) => {
   // User 1 context
   const user1Context = await browser.newContext({
-    storageState: './auth-sessions/local/user1/storage-state.json',
+    storageState: './auth-sessions/local/user1/storage-state.json'
   });
   const user1Page = await user1Context.newPage();
 
   // User 2 context
   const user2Context = await browser.newContext({
-    storageState: './auth-sessions/local/user2/storage-state.json',
+    storageState: './auth-sessions/local/user2/storage-state.json'
   });
   const user2Page = await user2Context.newPage();
 
@@ -222,8 +224,8 @@ export default defineConfig({
       const userIdentifier = `worker-${workerIndex}`;
 
       await use(`./auth-sessions/local/${userIdentifier}/storage-state.json`);
-    },
-  },
+    }
+  }
 });
 
 // Tests run in parallel, each worker with its own user
@@ -370,8 +372,8 @@ test('should create resource with auth', async ({ authToken, apiRequest }) => {
 ```typescript
 // tests/api/service-auth.spec.ts
 import { test as base, expect } from '@playwright/test';
-import { test as apiFixture } from '@seontechnologies/playwright-utils/api-request/fixtures';
 import { mergeTests } from '@playwright/test';
+import { test as apiFixture } from '@seontechnologies/playwright-utils/api-request/fixtures';
 
 // Validate environment variables at module load
 const SERVICE_API_KEY = process.env.SERVICE_API_KEY;
@@ -392,7 +394,7 @@ test.describe('Service-to-Service Auth', () => {
       method: 'GET',
       path: '/internal/health',
       baseUrl: INTERNAL_SERVICE_URL,
-      headers: { 'X-API-Key': SERVICE_API_KEY },
+      headers: { 'X-API-Key': SERVICE_API_KEY }
     });
 
     expect(status).toBe(200);
@@ -404,23 +406,25 @@ test.describe('Service-to-Service Auth', () => {
       method: 'GET',
       path: '/internal/health',
       baseUrl: INTERNAL_SERVICE_URL,
-      headers: { 'X-API-Key': 'invalid-key' },
+      headers: { 'X-API-Key': 'invalid-key' }
     });
 
     expect(status).toBe(401);
     expect(body.code).toBe('INVALID_API_KEY');
   });
 
-  test('should call downstream service with propagated auth', async ({ apiRequest }) => {
+  test('should call downstream service with propagated auth', async ({
+    apiRequest
+  }) => {
     const { status, body } = await apiRequest({
       method: 'POST',
       path: '/internal/aggregate-data',
       baseUrl: INTERNAL_SERVICE_URL,
       headers: {
         'X-API-Key': SERVICE_API_KEY,
-        'X-Request-ID': `test-${Date.now()}`,
+        'X-Request-ID': `test-${Date.now()}`
       },
-      body: { sources: ['users', 'orders', 'inventory'] },
+      body: { sources: ['users', 'orders', 'inventory'] }
     });
 
     expect(status).toBe(200);
@@ -467,8 +471,8 @@ const myCustomProvider: AuthProvider = {
         domain: 'example.com',
         path: '/',
         httpOnly: true,
-        secure: true,
-      },
+        secure: true
+      }
     ];
   },
 
@@ -481,7 +485,7 @@ const myCustomProvider: AuthProvider = {
   manageAuthToken: async (request, options) => {
     // Main token acquisition logic
     // Return storage state with cookies/localStorage
-  },
+  }
 };
 
 export default myCustomProvider;
@@ -496,7 +500,7 @@ test('authenticated API call', async ({ apiRequest, authToken }) => {
   const { status, body } = await apiRequest({
     method: 'GET',
     path: '/api/protected',
-    headers: { Authorization: `Bearer ${authToken}` },
+    headers: { Authorization: `Bearer ${authToken}` }
   });
 
   expect(status).toBe(200);
@@ -547,6 +551,6 @@ import { getTokenFilePath } from '@seontechnologies/playwright-utils/auth-sessio
 const tokenPath = getTokenFilePath({
   environment: 'local',
   userIdentifier: 'user1',
-  tokenFileName: 'storage-state.json',
+  tokenFileName: 'storage-state.json'
 });
 ```

@@ -142,7 +142,11 @@ export function parseFlexibleDate(
     const day = parseInt(trimmed, 10);
     if (day >= 1 && day <= 31) {
       const result = new Date(currentYear, referenceDate.getMonth(), 1);
-      const daysInMonth = new Date(currentYear, result.getMonth() + 1, 0).getDate();
+      const daysInMonth = new Date(
+        currentYear,
+        result.getMonth() + 1,
+        0
+      ).getDate();
       result.setDate(Math.min(day, daysInMonth));
       return result;
     }

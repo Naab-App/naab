@@ -1,9 +1,10 @@
 import { useCallback, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 
 import { accountDeletion } from '@/api/account-deletion';
 import { authClient } from '@/lib/auth-client';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
+
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 export type DeleteAccountDialogHook = ReturnType<typeof useDeleteAccountDialog>;

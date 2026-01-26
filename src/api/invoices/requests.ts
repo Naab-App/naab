@@ -46,7 +46,10 @@ export async function createInvoiceFn(body: CreateInvoiceRequest) {
   return response.data as CreateInvoiceResponse;
 }
 
-export async function updateInvoiceFn(invoiceId: string, body: UpdateInvoiceRequest) {
+export async function updateInvoiceFn(
+  invoiceId: string,
+  body: UpdateInvoiceRequest
+) {
   const response = await apiClient.PATCH('/api/v1/invoices/{invoiceId}', {
     params: { path: { invoiceId } },
     body
@@ -87,10 +90,13 @@ export async function addInvoicePaymentFn(
   invoiceId: string,
   body: AddInvoicePaymentRequest
 ) {
-  const response = await apiClient.POST('/api/v1/invoices/{invoiceId}/payments', {
-    params: { path: { invoiceId } },
-    body
-  });
+  const response = await apiClient.POST(
+    '/api/v1/invoices/{invoiceId}/payments',
+    {
+      params: { path: { invoiceId } },
+      body
+    }
+  );
 
   if (response.data === undefined) {
     throw new Error('No data returned from add invoice payment');
@@ -99,7 +105,10 @@ export async function addInvoicePaymentFn(
   return response.data as AddInvoicePaymentResponse;
 }
 
-export async function deleteInvoicePaymentFn(invoiceId: string, paymentId: string) {
+export async function deleteInvoicePaymentFn(
+  invoiceId: string,
+  paymentId: string
+) {
   const response = await apiClient.DELETE(
     '/api/v1/invoices/{invoiceId}/payments/{paymentId}',
     {
@@ -117,5 +126,3 @@ export async function deleteInvoiceFn(invoiceId: string) {
 
   return response;
 }
-
-

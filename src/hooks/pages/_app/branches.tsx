@@ -33,6 +33,7 @@ const DEFAULT_TAB_FILTER = 'all';
 
 interface UseBranchesParams {
   branchesData: BranchListResponse;
+  onSearchChange?: (value: string) => void;
 }
 
 export type BranchesHook = ReturnType<typeof useBranches>;
@@ -201,6 +202,7 @@ export function useBranches(params: UseBranchesParams) {
     addBranchDialog,
     tabFilter,
     handleTabFilterChange,
-    handleRowClick
+    handleRowClick,
+    onSearchChange: params.onSearchChange
   };
 }

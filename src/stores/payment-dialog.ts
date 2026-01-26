@@ -1,6 +1,7 @@
 import type { InvoiceListItem } from '@/api/invoices/types';
-import type { AppointmentDetails } from '@/stores/appointment-details-dialog';
 import { create } from 'zustand';
+
+import type { AppointmentDetails } from '@/stores/appointment-details-dialog';
 
 interface PaymentDialogState {
   isOpen: boolean;

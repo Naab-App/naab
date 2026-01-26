@@ -8,6 +8,11 @@ import {
   View
 } from '@react-pdf/renderer';
 
+import TajawalBold from '@/assets/fonts/tajawal/Tajawal-Bold.ttf';
+import TajawalMedium from '@/assets/fonts/tajawal/Tajawal-Medium.ttf';
+// Import fonts as modules to get proper URLs
+import TajawalRegular from '@/assets/fonts/tajawal/Tajawal-Regular.ttf';
+
 export interface InvoiceData {
   invoice: InvoiceListItem;
   appointments: InvoiceAppointment[];
@@ -23,40 +28,41 @@ export interface InvoiceData {
   paidAmount?: number;
 }
 
-Font.register({
-  family: 'Tajawal',
-  fonts: [
-    {
-      src: '/fonts/Tajawal-Regular.ttf',
-      fontWeight: 400
-    },
-    {
-      src: '/fonts/Tajawal-Medium.ttf',
-      fontWeight: 500
-    },
-    {
-      src: '/fonts/Tajawal-Bold.ttf',
-      fontWeight: 700
-    }
-  ]
-});
+let fontsRegistered = false;
 
+export function registerInvoiceFonts(): void {
+  if (fontsRegistered) return;
+
+  const baseUrl =
+    typeof window !== 'undefined' ? window.location.origin : '';
+  Font.register({
+    family: 'Tajawal',
+    fonts: [
+      {
+        src: `${baseUrl}/fonts/Tajawal-Regular.ttf`,
+        fontWeight: 400
+      },
+      {
+        src: `${baseUrl}/fonts/Tajawal-Medium.ttf`,
+        fontWeight: 500
+      },
+      {
+        src: `${baseUrl}/fonts/Tajawal-Bold.ttf`,
+        fontWeight: 700
+      }
+    ]
+  });
+  fontsRegistered = true;
+}
+
+// Professional black and white color scheme
 const colors = {
-  primary: '#1e40af',
-  primaryLight: '#3b82f6',
-  primaryBg: '#eff6ff',
-  success: '#059669',
-  successBg: '#ecfdf5',
-  warning: '#d97706',
-  warningBg: '#fffbeb',
-  danger: '#dc2626',
-  dangerBg: '#fef2f2',
-  textPrimary: '#111827',
-  textSecondary: '#6b7280',
-  textMuted: '#9ca3af',
-  borderDefault: '#e5e7eb',
-  borderSubtle: '#f3f4f6',
-  backgroundSubtle: '#f9fafb',
+  black: '#000000',
+  darkGray: '#333333',
+  mediumGray: '#666666',
+  lightGray: '#999999',
+  borderColor: '#000000',
+  borderLight: '#cccccc',
   white: '#ffffff'
 };
 
@@ -64,14 +70,16 @@ const styles = StyleSheet.create({
   page: {
     fontFamily: 'Tajawal',
     fontSize: 10,
-    padding: 0,
+    padding: 40,
     backgroundColor: colors.white,
-    color: colors.textPrimary
+    color: colors.black
   },
-  headerBar: {
-    backgroundColor: colors.primary,
-    paddingHorizontal: 40,
-    paddingVertical: 24
+  // Header section with double border
+  header: {
+    borderBottomWidth: 2,
+    borderBottomColor: colors.black,
+    paddingBottom: 20,
+    marginBottom: 24
   },
   headerContent: {
     flexDirection: 'row',
@@ -85,170 +93,146 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end'
   },
   clinicName: {
-    fontSize: 22,
+    fontSize: 24,
     fontWeight: 700,
-    color: colors.white,
-    marginBottom: 2
-  },
-  invoiceLabel: {
-    fontSize: 10,
-    fontWeight: 500,
-    color: 'rgba(255, 255, 255, 0.8)',
+    color: colors.black,
+    marginBottom: 4,
     textTransform: 'uppercase',
-    letterSpacing: 1
+    letterSpacing: 2
+  },
+  invoiceTitle: {
+    fontSize: 12,
+    fontWeight: 400,
+    color: colors.mediumGray,
+    textTransform: 'uppercase',
+    letterSpacing: 1.5
   },
   invoiceNumber: {
-    fontSize: 28,
+    fontSize: 14,
     fontWeight: 700,
-    color: colors.white
+    color: colors.black,
+    textAlign: 'right'
   },
-  statusBadgePaid: {
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    borderRadius: 16,
-    marginTop: 8,
-    backgroundColor: colors.successBg,
+  invoiceNumberLabel: {
+    fontSize: 9,
+    fontWeight: 400,
+    color: colors.mediumGray,
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+    marginBottom: 4,
+    textAlign: 'right'
+  },
+  // Status badge with border instead of background
+  statusBadge: {
+    marginTop: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderWidth: 1,
+    borderColor: colors.black,
     alignSelf: 'flex-end'
   },
-  statusTextPaid: {
-    fontSize: 9,
+  statusText: {
+    fontSize: 8,
     fontWeight: 700,
-    color: colors.success,
-    letterSpacing: 0.8,
+    color: colors.black,
+    letterSpacing: 1,
     textTransform: 'uppercase'
   },
-  statusBadgePartial: {
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    borderRadius: 16,
-    marginTop: 8,
-    backgroundColor: colors.warningBg,
-    alignSelf: 'flex-end'
-  },
-  statusTextPartial: {
-    fontSize: 9,
-    fontWeight: 700,
-    color: colors.warning,
-    letterSpacing: 0.8,
-    textTransform: 'uppercase'
-  },
-  statusBadgePending: {
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    borderRadius: 16,
-    marginTop: 8,
-    backgroundColor: colors.dangerBg,
-    alignSelf: 'flex-end'
-  },
-  statusTextPending: {
-    fontSize: 9,
-    fontWeight: 700,
-    color: colors.danger,
-    letterSpacing: 0.8,
-    textTransform: 'uppercase'
-  },
+  // Content area
   content: {
-    padding: 40,
-    paddingTop: 28,
-    paddingBottom: 100
+    paddingBottom: 80
   },
+  // Info section with clean lines
   infoSection: {
     flexDirection: 'row',
     marginBottom: 28,
-    gap: 32
+    gap: 40
   },
-  infoCard: {
-    flex: 1,
-    backgroundColor: colors.backgroundSubtle,
-    borderRadius: 8,
-    padding: 16
+  infoBlock: {
+    flex: 1
   },
   infoLabel: {
     fontSize: 9,
     fontWeight: 700,
-    color: colors.primary,
+    color: colors.black,
     textTransform: 'uppercase',
-    letterSpacing: 1,
+    letterSpacing: 1.5,
     marginBottom: 12,
-    paddingBottom: 8,
+    paddingBottom: 6,
     borderBottomWidth: 1,
-    borderBottomColor: colors.borderDefault
+    borderBottomColor: colors.black
   },
   infoRow: {
     flexDirection: 'row',
-    marginBottom: 6,
+    marginBottom: 5,
     alignItems: 'flex-start'
   },
   infoKey: {
     fontSize: 9,
-    fontWeight: 500,
-    color: colors.textSecondary,
+    fontWeight: 400,
+    color: colors.mediumGray,
     width: 80
   },
   infoValue: {
     fontSize: 9,
-    fontWeight: 600,
-    color: colors.textPrimary,
+    fontWeight: 500,
+    color: colors.black,
     flex: 1
   },
   patientName: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: 700,
-    color: colors.textPrimary,
+    color: colors.black,
     marginBottom: 8
   },
+  // Section dividers
   sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
     marginBottom: 12,
-    gap: 8
+    marginTop: 8
   },
   sectionTitle: {
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: 700,
-    color: colors.textPrimary,
+    color: colors.black,
     textTransform: 'uppercase',
-    letterSpacing: 0.8
+    letterSpacing: 1.5,
+    paddingBottom: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.black
   },
-  sectionLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: colors.borderDefault
-  },
+  // Table with clean borders
   table: {
-    marginBottom: 28,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: colors.borderDefault,
-    overflow: 'hidden'
+    marginBottom: 28
   },
   tableHeader: {
     flexDirection: 'row',
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    backgroundColor: colors.primary
+    paddingVertical: 10,
+    paddingHorizontal: 0,
+    borderTopWidth: 2,
+    borderTopColor: colors.black,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.black
   },
   tableHeaderText: {
     fontSize: 9,
     fontWeight: 700,
-    color: colors.white,
+    color: colors.black,
     textTransform: 'uppercase',
-    letterSpacing: 0.6
+    letterSpacing: 0.5
   },
   tableRow: {
     flexDirection: 'row',
-    paddingVertical: 12,
-    paddingHorizontal: 14,
+    paddingVertical: 10,
+    paddingHorizontal: 0,
     borderBottomWidth: 1,
-    borderBottomColor: colors.borderSubtle
+    borderBottomColor: colors.borderLight
   },
-  tableRowEven: {
+  tableRowLast: {
     flexDirection: 'row',
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    backgroundColor: colors.backgroundSubtle,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.borderSubtle
+    paddingVertical: 10,
+    paddingHorizontal: 0,
+    borderBottomWidth: 2,
+    borderBottomColor: colors.black
   },
   tableCol1: {
     width: '35%',
@@ -264,120 +248,121 @@ const styles = StyleSheet.create({
   },
   itemName: {
     fontSize: 10,
-    fontWeight: 600,
-    color: colors.textPrimary
+    fontWeight: 500,
+    color: colors.black
   },
   tableText: {
     fontSize: 10,
     fontWeight: 400,
-    color: colors.textSecondary
+    color: colors.darkGray
   },
+  // Summary section
   summarySection: {
     flexDirection: 'row',
     justifyContent: 'flex-end'
   },
   summaryBox: {
-    width: 280,
-    backgroundColor: colors.backgroundSubtle,
-    borderRadius: 8,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: colors.borderDefault
+    width: 260
   },
   summaryRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 10
+    paddingVertical: 6
   },
   summaryLabel: {
     fontSize: 10,
-    fontWeight: 500,
-    color: colors.textSecondary
+    fontWeight: 400,
+    color: colors.mediumGray
   },
   summaryValue: {
     fontSize: 10,
-    fontWeight: 600,
-    color: colors.textPrimary
+    fontWeight: 500,
+    color: colors.black
   },
   totalDivider: {
-    height: 2,
-    backgroundColor: colors.primary,
-    marginVertical: 12
+    borderTopWidth: 1,
+    borderTopColor: colors.black,
+    marginTop: 8
   },
   totalRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center'
+    alignItems: 'center',
+    paddingTop: 10,
+    borderTopWidth: 2,
+    borderTopColor: colors.black,
+    marginTop: 2
   },
   totalLabel: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: 700,
-    color: colors.textPrimary,
+    color: colors.black,
     textTransform: 'uppercase',
-    letterSpacing: 0.5
+    letterSpacing: 1
   },
   totalValue: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: 700,
-    color: colors.primary
+    color: colors.black
   },
   paidSection: {
     marginTop: 12,
-    paddingTop: 12,
+    paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: colors.borderDefault,
+    borderTopColor: colors.borderLight,
     borderStyle: 'dashed'
   },
   paidRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 6
+    paddingVertical: 4
   },
   paidLabel: {
-    fontSize: 10,
-    fontWeight: 500,
-    color: colors.success
+    fontSize: 9,
+    fontWeight: 400,
+    color: colors.mediumGray
   },
   paidValue: {
-    fontSize: 10,
-    fontWeight: 600,
-    color: colors.success
+    fontSize: 9,
+    fontWeight: 500,
+    color: colors.black
   },
   balanceLabel: {
     fontSize: 10,
-    fontWeight: 600,
-    color: colors.danger
+    fontWeight: 700,
+    color: colors.black
   },
   balanceValue: {
     fontSize: 10,
     fontWeight: 700,
-    color: colors.danger
+    color: colors.black
   },
+  // Footer with top border
   footer: {
     position: 'absolute',
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: colors.backgroundSubtle,
     paddingHorizontal: 40,
     paddingVertical: 16,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     borderTopWidth: 1,
-    borderTopColor: colors.borderDefault
+    borderTopColor: colors.black
   },
   footerText: {
-    fontSize: 9,
-    fontWeight: 500,
-    color: colors.textMuted
+    fontSize: 8,
+    fontWeight: 400,
+    color: colors.mediumGray
   },
   footerThankYou: {
-    fontSize: 11,
-    fontWeight: 700,
-    color: colors.primary
+    fontSize: 10,
+    fontWeight: 500,
+    color: colors.black,
+    fontStyle: 'italic'
   }
 });
 
@@ -436,18 +421,6 @@ interface InvoicePDFProps {
   data: InvoiceData;
 }
 
-function getStatusBadgeStyle(props: InvoicePDFProps) {
-  if (props.data.isPaid) return styles.statusBadgePaid;
-  if (props.data.isPartiallyPaid) return styles.statusBadgePartial;
-  return styles.statusBadgePending;
-}
-
-function getStatusTextStyle(props: InvoicePDFProps) {
-  if (props.data.isPaid) return styles.statusTextPaid;
-  if (props.data.isPartiallyPaid) return styles.statusTextPartial;
-  return styles.statusTextPending;
-}
-
 function getStatusText(props: InvoicePDFProps): string {
   if (props.data.isPaid) return 'PAID';
   if (props.data.isPartiallyPaid) return 'PARTIAL';
@@ -456,30 +429,35 @@ function getStatusText(props: InvoicePDFProps): string {
 
 export function InvoicePDF(props: InvoicePDFProps) {
   const balance = props.data.total - (props.data.paidAmount ?? 0);
+  const appointmentCount = props.data.appointments.length;
+
   return (
     <Document>
       <Page size="A4" style={styles.page}>
-        <View style={styles.headerBar}>
+        {/* Header with double bottom border */}
+        <View style={styles.header}>
           <View style={styles.headerContent}>
             <View style={styles.headerLeft}>
               <Text style={styles.clinicName}>{props.data.clinicName}</Text>
-              <Text style={styles.invoiceLabel}>Invoice</Text>
+              <Text style={styles.invoiceTitle}>Invoice</Text>
             </View>
             <View style={styles.headerRight}>
+              <Text style={styles.invoiceNumberLabel}>Invoice No.</Text>
               <Text style={styles.invoiceNumber}>
                 {props.data.invoice.invoiceNumber}
               </Text>
-              <View style={getStatusBadgeStyle(props)}>
-                <Text style={getStatusTextStyle(props)}>
-                  {getStatusText(props)}
-                </Text>
+              <View style={styles.statusBadge}>
+                <Text style={styles.statusText}>{getStatusText(props)}</Text>
               </View>
             </View>
           </View>
         </View>
+
+        {/* Content */}
         <View style={styles.content}>
+          {/* Info Section */}
           <View style={styles.infoSection}>
-            <View style={styles.infoCard}>
+            <View style={styles.infoBlock}>
               <Text style={styles.infoLabel}>Invoice Details</Text>
               <View style={styles.infoRow}>
                 <Text style={styles.infoKey}>Invoice No.</Text>
@@ -506,7 +484,7 @@ export function InvoicePDF(props: InvoicePDFProps) {
                 </View>
               )}
             </View>
-            <View style={styles.infoCard}>
+            <View style={styles.infoBlock}>
               <Text style={styles.infoLabel}>Billed To</Text>
               <Text style={styles.patientName}>{props.data.patientName}</Text>
               <View style={styles.infoRow}>
@@ -515,9 +493,10 @@ export function InvoicePDF(props: InvoicePDFProps) {
               </View>
             </View>
           </View>
+
+          {/* Appointments Table */}
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Appointments</Text>
-            <View style={styles.sectionLine} />
           </View>
           <View style={styles.table}>
             <View style={styles.tableHeader}>
@@ -531,26 +510,31 @@ export function InvoicePDF(props: InvoicePDFProps) {
                 Duration
               </Text>
             </View>
-            {props.data.appointments.map((appointment, index) => (
-              <View
-                key={appointment.id}
-                style={index % 2 === 0 ? styles.tableRow : styles.tableRowEven}
-              >
-                <Text style={[styles.tableText, styles.tableCol1]}>
-                  {formatDateTime(appointment.startTime)}
-                </Text>
-                <Text style={[styles.itemName, styles.tableCol2]}>
-                  {appointment.title ?? 'Appointment'}
-                </Text>
-                <Text style={[styles.tableText, styles.tableCol3]}>
-                  {calculateDuration(
-                    appointment.startTime,
-                    appointment.endTime
-                  )}
-                </Text>
-              </View>
-            ))}
+            {props.data.appointments.map((appointment, index) => {
+              const isLast = index === appointmentCount - 1;
+              return (
+                <View
+                  key={appointment.id}
+                  style={isLast ? styles.tableRowLast : styles.tableRow}
+                >
+                  <Text style={[styles.tableText, styles.tableCol1]}>
+                    {formatDateTime(appointment.startTime)}
+                  </Text>
+                  <Text style={[styles.itemName, styles.tableCol2]}>
+                    {appointment.title ?? 'Appointment'}
+                  </Text>
+                  <Text style={[styles.tableText, styles.tableCol3]}>
+                    {calculateDuration(
+                      appointment.startTime,
+                      appointment.endTime
+                    )}
+                  </Text>
+                </View>
+              );
+            })}
           </View>
+
+          {/* Summary Section */}
           <View style={styles.summarySection}>
             <View style={styles.summaryBox}>
               <View style={styles.summaryRow}>
@@ -595,12 +579,14 @@ export function InvoicePDF(props: InvoicePDFProps) {
             </View>
           </View>
         </View>
+
+        {/* Footer */}
         <View style={styles.footer}>
           <Text style={styles.footerText}>
             Invoice {props.data.invoice.invoiceNumber} •{' '}
             {formatDate(props.data.invoiceDate)}
           </Text>
-          <Text style={styles.footerThankYou}>Thank you for your visit!</Text>
+          <Text style={styles.footerThankYou}>Thank you for your visit</Text>
         </View>
       </Page>
     </Document>

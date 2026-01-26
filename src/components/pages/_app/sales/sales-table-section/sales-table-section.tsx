@@ -29,7 +29,8 @@ export function SalesTableSection() {
     tabs: salesTable.tabs,
     pageSize: 10,
     initialTabFilter: salesTable.tabFilter,
-    autoResetPageIndex: false
+    autoResetPageIndex: false,
+    searchFields: salesTable.searchFields
   });
 
   useEffect(() => {
@@ -53,21 +54,20 @@ export function SalesTableSection() {
 
   return (
     <>
-      <div className="flex flex-col h-full w-full px-4 pb-4 md:pb-6">
+      <div className="flex flex-col h-full w-full overflow-hidden px-4 pb-4 md:pb-6">
         <DataTableTabs
           dataTable={{ ...dataTable, handleTabChange }}
           tabs={salesTable.tabs.tabs}
           allLabel={salesTable.labels.allTabLabel}
         />
-        <div className="mt-3 md:mt-4">
+        <div className="mt-3 md:mt-4 shrink-0">
           <DataTableActionBar
             dataTable={dataTable}
             entriesLabel={salesTable.labels.entriesLabel}
             entriesIcon={salesTable.labels.entriesIcon}
-            filtersConfig={salesTable.filtersConfig}
           />
         </div>
-        <div className="mt-4 md:mt-6">
+        <div className="mt-4 md:mt-6 flex-1 min-h-0">
           <SalesDataTable
             dataTable={dataTable}
             emptyTitle={salesTable.labels.emptyTitle}
@@ -78,11 +78,13 @@ export function SalesTableSection() {
             canExpand={salesTable.canExpand}
           />
         </div>
-        <DataTablePagination
-          dataTable={dataTable}
-          previousLabel={salesTable.labels.previousLabel}
-          nextLabel={salesTable.labels.nextLabel}
-        />
+        <div className="shrink-0 mt-auto">
+          <DataTablePagination
+            dataTable={dataTable}
+            previousLabel={salesTable.labels.previousLabel}
+            nextLabel={salesTable.labels.nextLabel}
+          />
+        </div>
       </div>
       <DeleteInvoiceDialog deleteInvoiceDialog={deleteInvoiceDialog} />
     </>

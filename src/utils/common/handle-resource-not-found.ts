@@ -1,7 +1,6 @@
+import { i18n } from '@/integrations/i18n';
 import { redirect } from '@tanstack/react-router';
 import { toast } from 'sonner';
-
-import { i18n } from '@/integrations/i18n';
 
 export async function handleResourceNotFound<T>(
   fetchFn: () => Promise<T>,
@@ -10,7 +9,9 @@ export async function handleResourceNotFound<T>(
   try {
     return await fetchFn();
   } catch {
-    toast.error(i18n.t(`errors.resourceNotFound.${resourceKey}` as 'errors.default'));
+    toast.error(
+      i18n.t(`errors.resourceNotFound.${resourceKey}` as 'errors.default')
+    );
     throw redirect({ to: '/dashboard', replace: true });
   }
 }

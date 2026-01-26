@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 
 import i18n, { resolveLocale } from '@/integrations/i18n/config';
+
 import { useGlobalStore } from '@/stores/global';
 
 export function useLanguageSync() {

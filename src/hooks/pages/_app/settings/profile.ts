@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+
+import { authKeys, getSessionFn } from '@/api/auth';
+import { clinics } from '@/api/clinics';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
-import { authKeys, getSessionFn } from '@/api/auth';
-import { clinics } from '@/api/clinics';
 import { useUserAvatarUpload } from './avatar-upload';
 
 export type ProfileHook = ReturnType<typeof useProfile>;
@@ -29,7 +30,8 @@ export function useProfile() {
     email: user?.email ?? '',
     image: user?.image ?? null,
     emailVerified: user?.emailVerified ?? false,
-    twoFactorEnabled: (user as { twoFactorEnabled?: boolean })?.twoFactorEnabled ?? false,
+    twoFactorEnabled:
+      (user as { twoFactorEnabled?: boolean })?.twoFactorEnabled ?? false,
     role: memberRole ?? 'member',
     createdAt: user?.createdAt ?? null
   };

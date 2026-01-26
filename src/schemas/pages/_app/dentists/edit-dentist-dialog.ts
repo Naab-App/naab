@@ -1,15 +1,8 @@
-import z from 'zod';
-
 import type { TFunction } from 'i18next';
+import z from 'zod';
 
 export function createEditDentistFormSchema(t: TFunction) {
   return z.object({
-    specialization: z
-      .string()
-      .max(255, {
-        message: t('dentists.editDentistDialog.validation.specializationMax')
-      })
-      .optional(),
     commissionRate: z
       .number()
       .int()

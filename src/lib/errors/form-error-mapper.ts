@@ -1,9 +1,9 @@
-import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
-
 import { i18n } from '@/integrations/i18n';
+import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
 
 import { ApiError } from './api-error';
 import { getErrorTranslation } from './error-mapper';
+import { sanitizeErrorMessage } from './message-sanitizer';
 
 export function mapErrorToForm<TFieldValues extends FieldValues>(
   error: unknown,
@@ -13,8 +13,12 @@ export function mapErrorToForm<TFieldValues extends FieldValues>(
   const apiError = error instanceof ApiError ? error : ApiError.from(error);
   const errorField = apiError.getField();
   if (!errorField) return false;
-  const mappedField = fieldMap?.[errorField] ?? (errorField as Path<TFieldValues>);
-  const translatedMessage = getErrorTranslation(i18n.t.bind(i18n), apiError.getCode());
+  const mappedField =
+    fieldMap?.[errorField] ?? (errorField as Path<TFieldValues>);
+  const translatedMessage = getErrorTranslation(
+    i18n.t.bind(i18n),
+    apiError.getCode()
+  );
   try {
     form.setError(mappedField, { type: 'server', message: translatedMessage });
     return true;
@@ -43,7 +47,8 @@ export function clearServerErrors<TFieldValues extends FieldValues>(
   fields?: Array<Path<TFieldValues>>
 ): void {
   const errors = form.formState.errors;
-  const fieldsToCheck = fields ?? (Object.keys(errors) as Array<Path<TFieldValues>>);
+  const fieldsToCheck =
+    fields ?? (Object.keys(errors) as Array<Path<TFieldValues>>);
   for (const field of fieldsToCheck) {
     const error = errors[field as keyof typeof errors];
     if (error && (error as { type?: string }).type === 'server') {
@@ -61,10 +66,25 @@ export interface FormErrorResult {
 
 export function extractFormError(error: unknown): FormErrorResult {
   const apiError = error instanceof ApiError ? error : ApiError.from(error);
+
+  // Get translated message based on error code
+  let translatedMessage = getErrorTranslation(
+    i18n.t.bind(i18n),
+    apiError.getCode()
+  );
+
+  // If translation is the default, try using the original message (if readable)
+  if (translatedMessage === i18n.t('errors.default') && apiError.message) {
+    const sanitized = sanitizeErrorMessage(apiError.message);
+    if (sanitized) {
+      translatedMessage = sanitized;
+    }
+  }
+
   return {
     hasFieldError: apiError.hasField(),
     field: apiError.getField(),
-    translatedMessage: getErrorTranslation(i18n.t.bind(i18n), apiError.getCode()),
+    translatedMessage,
     code: apiError.getCode()
   };
 }

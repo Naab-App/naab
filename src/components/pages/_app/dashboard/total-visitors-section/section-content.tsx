@@ -1,24 +1,24 @@
 import { useMemo } from 'react';
 
-import { ChartLineIcon } from '@phosphor-icons/react';
 import { dashboard } from '@/api/dashboard';
 import type { CashFlowPeriod } from '@/api/dashboard/types';
+import { ChartLineIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 
 import { CardContent } from '@/components/ui/card';
 import {
+  type ChartConfig,
   ChartContainer,
   ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig
+  ChartTooltipContent
 } from '@/components/ui/chart';
 import {
   Empty,
+  EmptyDescription,
   EmptyHeader,
   EmptyMedia,
-  EmptyTitle,
-  EmptyDescription
+  EmptyTitle
 } from '@/components/ui/empty';
 import { useDirection } from '@/hooks/common/use-direction';
 
@@ -133,7 +133,11 @@ export function SectionContent(props: SectionContentProps) {
 
   return (
     <CardContent className="mt-2 md:mt-4 flex w-full flex-col gap-4 p-0 px-0 md:px-2">
-      <ChartContainer config={CHART_CONFIG} className="aspect-auto h-[140px] md:h-[280px] w-full" dir="ltr">
+      <ChartContainer
+        config={CHART_CONFIG}
+        className="aspect-auto h-[140px] md:h-[280px] w-full"
+        dir="ltr"
+      >
         <AreaChart
           accessibilityLayer
           data={chartData}

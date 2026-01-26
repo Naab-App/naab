@@ -1,6 +1,5 @@
-import z from 'zod';
-
 import type { TFunction } from 'i18next';
+import z from 'zod';
 
 export function createSetNewPasswordFormSchema(t: TFunction) {
   return z
@@ -11,8 +10,12 @@ export function createSetNewPasswordFormSchema(t: TFunction) {
         .min(8, { message: t('setNewPassword.validation.passwordMin') })
         .max(128, { message: t('setNewPassword.validation.passwordMax') }),
       confirmPassword: z
-        .string({ message: t('setNewPassword.validation.confirmPasswordRequired') })
-        .min(1, { message: t('setNewPassword.validation.confirmPasswordRequired') })
+        .string({
+          message: t('setNewPassword.validation.confirmPasswordRequired')
+        })
+        .min(1, {
+          message: t('setNewPassword.validation.confirmPasswordRequired')
+        })
     })
     .refine((data) => data.password === data.confirmPassword, {
       message: t('setNewPassword.validation.passwordsMustMatch'),
@@ -20,4 +23,6 @@ export function createSetNewPasswordFormSchema(t: TFunction) {
     });
 }
 
-export type SetNewPasswordFormSchema = z.infer<ReturnType<typeof createSetNewPasswordFormSchema>>;
+export type SetNewPasswordFormSchema = z.infer<
+  ReturnType<typeof createSetNewPasswordFormSchema>
+>;

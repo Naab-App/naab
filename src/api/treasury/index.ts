@@ -13,4 +13,18 @@ export type {
   TreasuryQueryParams,
   TreasurySummaryResponse
 } from './types';
-export { invalidateTreasuryQueries } from './cache-utils';
+export {
+  invalidateTreasuryQueries,
+  saveTreasuryQueries,
+  restoreTreasuryQueries,
+  optimisticallyUpdateTreasury,
+  calculatePaymentDistribution,
+  createSimpleDistribution
+} from './cache-utils';
+export type {
+  PaymentDistributionItem,
+  OptimisticPaymentData,
+  TreasuryOptimisticContext,
+  ProcedureForDistribution,
+  DentistCommission
+} from './cache-utils';

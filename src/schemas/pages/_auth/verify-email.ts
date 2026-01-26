@@ -1,6 +1,5 @@
-import z from 'zod';
-
 import type { TFunction } from 'i18next';
+import z from 'zod';
 
 export const OTP_LENGTH = 5;
 
@@ -17,4 +16,6 @@ export function createVerifyEmailFormSchema(t: TFunction) {
   });
 }
 
-export type VerifyEmailFormSchema = z.infer<ReturnType<typeof createVerifyEmailFormSchema>>;
+export type VerifyEmailFormSchema = z.infer<
+  ReturnType<typeof createVerifyEmailFormSchema>
+>;

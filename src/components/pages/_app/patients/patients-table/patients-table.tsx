@@ -6,32 +6,25 @@ interface PatientsTableProps {
   patients: PatientsHook;
 }
 
-interface PatientsTableComponentProps {
-  props: PatientsTableProps;
-}
-
-export function PatientsTable(props: PatientsTableComponentProps) {
-  const tableProps = props.props;
-
+export function PatientsTable(props: PatientsTableProps) {
   const dataTableProps = {
-    columns: tableProps.patients.columns,
-    data: tableProps.patients.data,
-    tabs: tableProps.patients.tabs,
-    action: tableProps.patients.action ?? undefined,
-    labels: tableProps.patients.labels,
+    columns: props.patients.columns,
+    data: props.patients.data,
+    tabs: props.patients.tabs,
+    action: props.patients.action ?? undefined,
+    labels: props.patients.labels,
     pageSize: 10,
-    onRowClick: tableProps.patients.handleRowClick,
-    onRowHover: tableProps.patients.handleRowHover,
-    tabFilter: tableProps.patients.tabFilter,
-    onTabFilterChange: tableProps.patients.handleTabFilterChange
+    onRowClick: props.patients.handleRowClick,
+    onRowHover: props.patients.handleRowHover,
+    tabFilter: props.patients.tabFilter,
+    onTabFilterChange: props.patients.handleTabFilterChange,
+    onSearchChange: props.patients.onSearchChange
   };
 
   return (
     <>
       <DataTablePage {...dataTableProps} />
-      <AddPatientDialog
-        addPatientDialog={tableProps.patients.addPatientDialog}
-      />
+      <AddPatientDialog addPatientDialog={props.patients.addPatientDialog} />
     </>
   );
 }

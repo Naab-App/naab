@@ -55,7 +55,9 @@ export function ContentSection(props: ContentSectionProps) {
                   translation.t(key as never)
                 )}
                 onSelect={() => props.commandPalette.onSelectItem(item)}
-                onPointerMove={() => props.commandPalette.setSelectedId(item.id)}
+                onPointerMove={() =>
+                  props.commandPalette.setSelectedId(item.id)
+                }
               />
             ))}
           </Command.Group>

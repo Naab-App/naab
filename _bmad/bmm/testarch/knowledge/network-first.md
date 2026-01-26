@@ -31,7 +31,9 @@ Network-first patterns provide:
 // ✅ CORRECT: Intercept BEFORE navigate
 test('user can view dashboard data', async ({ page }) => {
   // Step 1: Register interception FIRST
-  const usersPromise = page.waitForResponse((resp) => resp.url().includes('/api/users') && resp.status() === 200);
+  const usersPromise = page.waitForResponse(
+    (resp) => resp.url().includes('/api/users') && resp.status() === 200
+  );
 
   // Step 2: THEN trigger the request
   await page.goto('/dashboard');
@@ -91,10 +93,10 @@ test('flaky test example', async ({ page }) => {
 export default defineConfig({
   use: {
     // Record HAR on first run
-    recordHar: { path: './hars/', mode: 'minimal' },
+    recordHar: { path: './hars/', mode: 'minimal' }
     // Or replay HAR in tests
     // serviceWorkers: 'block',
-  },
+  }
 });
 
 // Capture HAR for specific test
@@ -102,7 +104,7 @@ test('capture network for order flow', async ({ page, context }) => {
   // Start recording
   await context.routeFromHAR('./hars/order-flow.har', {
     url: '**/api/**',
-    update: true, // Update HAR with new requests
+    update: true // Update HAR with new requests
   });
 
   await page.goto('/checkout');
@@ -118,7 +120,7 @@ test('replay order flow from HAR', async ({ page, context }) => {
   // Replay captured HAR
   await context.routeFromHAR('./hars/order-flow.har', {
     url: '**/api/**',
-    update: false, // Read-only mode
+    update: false // Read-only mode
   });
 
   // Test runs with exact recorded responses - fully deterministic
@@ -138,9 +140,9 @@ test('mock order response based on HAR', async ({ page }) => {
       body: JSON.stringify({
         orderId: '12345',
         status: 'confirmed',
-        total: 99.99,
-      }),
-    }),
+        total: 99.99
+      })
+    })
   );
 
   await page.goto('/checkout');
@@ -169,8 +171,8 @@ test('order succeeds with valid data', async ({ page }) => {
     route.fulfill({
       status: 200,
       contentType: 'application/json',
-      body: JSON.stringify({ orderId: '123', status: 'confirmed' }),
-    }),
+      body: JSON.stringify({ orderId: '123', status: 'confirmed' })
+    })
   );
 
   await page.goto('/checkout');
@@ -191,8 +193,8 @@ test('order fails with server error', async ({ page }) => {
     route.fulfill({
       status: 500,
       contentType: 'application/json',
-      body: JSON.stringify({ error: 'Internal Server Error' }),
-    }),
+      body: JSON.stringify({ error: 'Internal Server Error' })
+    })
   );
 
   await page.goto('/checkout');
@@ -211,14 +213,16 @@ test('order times out after 10 seconds', async ({ page }) => {
   // Stub delayed response (never resolves within timeout)
   await page.route(
     '**/api/orders',
-    (route) => new Promise(() => {}), // Never resolves - simulates timeout
+    (route) => new Promise(() => {}) // Never resolves - simulates timeout
   );
 
   await page.goto('/checkout');
   await page.click('[data-testid="submit-order"]');
 
   // App should show timeout message after configured timeout
-  await expect(page.getByText('Request timed out')).toBeVisible({ timeout: 15000 });
+  await expect(page.getByText('Request timed out')).toBeVisible({
+    timeout: 15000
+  });
 });
 
 // Test partial data response
@@ -228,8 +232,8 @@ test('order handles missing optional fields', async ({ page }) => {
       status: 200,
       contentType: 'application/json',
       // Missing optional fields like 'trackingNumber', 'estimatedDelivery'
-      body: JSON.stringify({ orderId: '123', status: 'confirmed' }),
-    }),
+      body: JSON.stringify({ orderId: '123', status: 'confirmed' })
+    })
   );
 
   await page.goto('/checkout');
@@ -245,7 +249,7 @@ describe('Order Edge Cases', () => {
   it('should handle 500 error', () => {
     cy.intercept('POST', '**/api/orders', {
       statusCode: 500,
-      body: { error: 'Internal Server Error' },
+      body: { error: 'Internal Server Error' }
     }).as('orderFailed');
 
     cy.visit('/checkout');
@@ -282,7 +286,9 @@ describe('Order Edge Cases', () => {
 ```typescript
 // ✅ GOOD: Wait for response with predicate
 test('wait for specific response', async ({ page }) => {
-  const responsePromise = page.waitForResponse((resp) => resp.url().includes('/api/users') && resp.status() === 200);
+  const responsePromise = page.waitForResponse(
+    (resp) => resp.url().includes('/api/users') && resp.status() === 200
+  );
 
   await page.goto('/dashboard');
   const response = await responsePromise;
@@ -300,7 +306,11 @@ test('wait for all required data', async ({ page }) => {
   await page.goto('/dashboard');
 
   // Wait for all in parallel
-  const [users, products, orders] = await Promise.all([usersPromise, productsPromise, ordersPromise]);
+  const [users, products, orders] = await Promise.all([
+    usersPromise,
+    productsPromise,
+    ordersPromise
+  ]);
 
   expect(users.status()).toBe(200);
   expect(products.status()).toBe(200);
@@ -383,8 +393,8 @@ test('flaky test - navigate then mock', async ({ page }) => {
   await page.route('**/api/users', (route) =>
     route.fulfill({
       status: 200,
-      body: JSON.stringify([{ id: 1, name: 'Test User' }]),
-    }),
+      body: JSON.stringify([{ id: 1, name: 'Test User' }])
+    })
   );
 
   // Test randomly passes/fails depending on timing
@@ -393,7 +403,9 @@ test('flaky test - navigate then mock', async ({ page }) => {
 
 // ❌ BAD: No wait for response
 test('flaky test - no explicit wait', async ({ page }) => {
-  await page.route('**/api/users', (route) => route.fulfill({ status: 200, body: JSON.stringify([]) }));
+  await page.route('**/api/users', (route) =>
+    route.fulfill({ status: 200, body: JSON.stringify([]) })
+  );
 
   await page.goto('/dashboard');
 
@@ -427,8 +439,8 @@ test('deterministic test', async ({ page }) => {
     route.fulfill({
       status: 200,
       contentType: 'application/json',
-      body: JSON.stringify([{ id: 1, name: 'Test User' }]),
-    }),
+      body: JSON.stringify([{ id: 1, name: 'Test User' }])
+    })
   );
 
   // Step 2: Store response promise BEFORE trigger

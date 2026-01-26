@@ -1,4 +1,4 @@
-import { createCacheUtils, type OptimisticContext } from '../common';
+import { type OptimisticContext, createCacheUtils } from '../common';
 import { branchesKeys } from './keys';
 import type {
   BranchListResponse,
@@ -9,7 +9,10 @@ import type {
 
 type BranchListItem = BranchListResponse['data'][number];
 
-export type BranchOptimisticContext = OptimisticContext<BranchResponse, BranchListResponse>;
+export type BranchOptimisticContext = OptimisticContext<
+  BranchResponse,
+  BranchListResponse
+>;
 
 const cacheUtils = createCacheUtils<
   BranchResponse,

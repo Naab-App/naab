@@ -1,8 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 
-import type { UseAddTreatmentPlanDialogHook } from '@/hooks/pages/_app/patient-detail/add-treatment-plan-dialog';
-
 import type { TeethData, ToothStatus } from '@/components/common/teeth-schema';
+import type { UseAddTreatmentPlanDialogHook } from '@/hooks/pages/_app/patient-detail/add-treatment-plan-dialog';
 
 export type UseTreatmentPlanTeethDialogHook = ReturnType<
   typeof useTreatmentPlanTeethDialog
@@ -23,7 +22,7 @@ export function useTreatmentPlanTeethDialog(
       ? undefined
       : props.form.watch(`visits.${visitIndex}.teethData`);
   const activeTeethData = useMemo(
-    () => ((watchedTeethData ?? {}) as unknown as TeethData),
+    () => (watchedTeethData ?? {}) as unknown as TeethData,
     [watchedTeethData]
   );
   const selectedToothNumbers = useMemo(() => {
@@ -48,9 +47,8 @@ export function useTreatmentPlanTeethDialog(
 
   const getCurrentTeethData = useCallback(() => {
     if (visitIndex === null) return {};
-    return (props.form.getValues(
-      `visits.${visitIndex}.teethData`
-    ) ?? {}) as unknown as TeethData;
+    return (props.form.getValues(`visits.${visitIndex}.teethData`) ??
+      {}) as unknown as TeethData;
   }, [props.form, visitIndex]);
 
   const setTeethData = useCallback(
@@ -71,9 +69,9 @@ export function useTreatmentPlanTeethDialog(
   const toggleTooth = useCallback(
     (toothNumber: number) => {
       if (visitIndex === null) return;
-    const current = getCurrentTeethData();
-    const key = toothNumber;
-    if (current[key]) {
+      const current = getCurrentTeethData();
+      const key = toothNumber;
+      if (current[key]) {
         const next = { ...current };
         delete next[key];
         setTeethData(next);
@@ -85,10 +83,10 @@ export function useTreatmentPlanTeethDialog(
         }
         return;
       }
-    const next: TeethData = {
-      ...current,
-      [key]: { toothNumber, status: 'healthy' }
-    };
+      const next: TeethData = {
+        ...current,
+        [key]: { toothNumber, status: 'healthy' }
+      };
       setTeethData(next);
       setFocusedTooth(toothNumber);
     },
@@ -98,9 +96,9 @@ export function useTreatmentPlanTeethDialog(
   const focusTooth = useCallback(
     (toothNumber: number) => {
       if (visitIndex === null) return;
-    const current = getCurrentTeethData();
-    const key = toothNumber;
-    if (!current[key]) return;
+      const current = getCurrentTeethData();
+      const key = toothNumber;
+      if (!current[key]) return;
       setFocusedTooth(toothNumber);
     },
     [getCurrentTeethData, visitIndex]
@@ -109,9 +107,9 @@ export function useTreatmentPlanTeethDialog(
   const removeTooth = useCallback(
     (toothNumber: number) => {
       if (visitIndex === null) return;
-    const current = getCurrentTeethData();
-    const key = toothNumber;
-    if (!current[key]) return;
+      const current = getCurrentTeethData();
+      const key = toothNumber;
+      if (!current[key]) return;
       const next = { ...current };
       delete next[key];
       setTeethData(next);

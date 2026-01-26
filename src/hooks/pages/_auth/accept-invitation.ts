@@ -39,13 +39,16 @@ export function useAcceptInvitation() {
   const isError = status === 'error';
   const isValid = status === 'valid';
 
-  const fetchInvitation = useCallback(async () => {
+  const fetchInvitation = useCallback(async (skipLoadingState = false) => {
     if (!invitationId) {
       setStatus('not-found');
       return;
     }
 
-    setStatus('loading');
+    if (!skipLoadingState) {
+      setStatus('loading');
+    }
+    
     try {
       const data = await getClinicInvitationFn({ id: invitationId });
 
@@ -79,8 +82,22 @@ export function useAcceptInvitation() {
     }
   }, [invitationId]);
 
+  // Effect to fetch invitation on mount and when invitationId changes
+  // Uses a schedule pattern to avoid synchronous setState in effect
   useEffect(() => {
-    fetchInvitation();
+    let cancelled = false;
+    
+    const doFetch = async () => {
+      if (cancelled) return;
+      // Skip loading state on initial mount since status starts as 'loading'
+      await fetchInvitation(true);
+    };
+    
+    void doFetch();
+    
+    return () => {
+      cancelled = true;
+    };
   }, [fetchInvitation]);
 
   const handleAccept = useCallback(async () => {

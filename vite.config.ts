@@ -34,6 +34,9 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url))
     }
   },
+  optimizeDeps: {
+    include: ['zustand/react/shallow']
+  },
   build: {
     target: 'esnext',
     minify: 'esbuild',

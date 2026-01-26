@@ -1,4 +1,5 @@
 import * as React from 'react';
+
 import * as ReactDOM from 'react-dom';
 
 import {
@@ -108,14 +109,11 @@ export function DatePicker(props: DatePickerProps) {
     };
   }, [open]);
 
-  const handleBackdropClick = React.useCallback(
-    (e: React.MouseEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
-      setOpen(false);
-    },
-    []
-  );
+  const handleBackdropClick = React.useCallback((e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setOpen(false);
+  }, []);
 
   const handleApply = React.useCallback(() => {
     setOpen(false);

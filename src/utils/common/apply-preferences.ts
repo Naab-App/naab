@@ -1,4 +1,5 @@
-import { getDirection, type Locale } from '@/integrations/i18n/config';
+import { type Locale, getDirection } from '@/integrations/i18n/config';
+
 import type { FontSize, ThemeMode } from '@/stores/user-preferences';
 
 const NO_TRANSITIONS_CLASS = 'no-transitions';
@@ -52,7 +53,8 @@ export function applyThemeMode(theme: ThemeMode) {
     const root = document.documentElement;
     const isDark =
       theme === 'dark' ||
-      (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      (theme === 'system' &&
+        window.matchMedia('(prefers-color-scheme: dark)').matches);
 
     if (isDark) {
       root.classList.add('dark');
@@ -103,9 +105,9 @@ function adjustBrightness(hex: string, percent: number): string {
 }
 
 type AccentPalette = {
-  primaryLight: string;
-  primaryLightActive: string;
   light: {
+    primaryLight: string;
+    primaryLightActive: string;
     secondary: string;
     secondaryHover: string;
     secondaryActive: string;
@@ -113,6 +115,8 @@ type AccentPalette = {
     textStatePrimary: string;
   };
   dark: {
+    primaryLight: string;
+    primaryLightActive: string;
     secondary: string;
     secondaryHover: string;
     secondaryActive: string;
@@ -153,9 +157,15 @@ function buildAccentPalette(primary: string): AccentPalette | null {
 
   const white: Rgb = { r: 255, g: 255, b: 255 };
   const black: Rgb = { r: 0, g: 0, b: 0 };
+  const darkBase: Rgb = { r: 11, g: 13, b: 17 }; // #0b0d11
 
-  const primaryLight = rgbToHex(mixRgb(primaryRgb, white, 0.9));
-  const primaryLightActive = rgbToHex(mixRgb(primaryRgb, white, 0.8));
+  // Light mode: mix primary with white for light backgrounds
+  const lightPrimaryLight = rgbToHex(mixRgb(primaryRgb, white, 0.9));
+  const lightPrimaryLightActive = rgbToHex(mixRgb(primaryRgb, white, 0.8));
+
+  // Dark mode: mix primary with dark base for dark-appropriate backgrounds
+  const darkPrimaryLight = rgbToHex(mixRgb(primaryRgb, darkBase, 0.85));
+  const darkPrimaryLightActive = rgbToHex(mixRgb(primaryRgb, darkBase, 0.75));
 
   const lightSecondary = rgbToHex(mixRgb(primaryRgb, white, 0.93));
   const lightSecondaryHover = rgbToHex(mixRgb(primaryRgb, white, 0.91));
@@ -166,19 +176,27 @@ function buildAccentPalette(primary: string): AccentPalette | null {
   const darkSecondaryHoverBase = parseHexColor('#1c202a');
   const darkSecondaryActiveBase = parseHexColor('#222836');
 
-  if (!darkSecondaryBase || !darkSecondaryHoverBase || !darkSecondaryActiveBase) {
+  if (
+    !darkSecondaryBase ||
+    !darkSecondaryHoverBase ||
+    !darkSecondaryActiveBase
+  ) {
     return null;
   }
 
   const darkSecondary = rgbToHex(mixRgb(darkSecondaryBase, primaryRgb, 0.08));
-  const darkSecondaryHover = rgbToHex(mixRgb(darkSecondaryHoverBase, primaryRgb, 0.1));
-  const darkSecondaryActive = rgbToHex(mixRgb(darkSecondaryActiveBase, primaryRgb, 0.12));
+  const darkSecondaryHover = rgbToHex(
+    mixRgb(darkSecondaryHoverBase, primaryRgb, 0.1)
+  );
+  const darkSecondaryActive = rgbToHex(
+    mixRgb(darkSecondaryActiveBase, primaryRgb, 0.12)
+  );
   const darkSecondaryForeground = rgbToHex(mixRgb(primaryRgb, white, 0.75));
 
   return {
-    primaryLight,
-    primaryLightActive,
     light: {
+      primaryLight: lightPrimaryLight,
+      primaryLightActive: lightPrimaryLightActive,
       secondary: lightSecondary,
       secondaryHover: lightSecondaryHover,
       secondaryActive: lightSecondaryActive,
@@ -186,6 +204,8 @@ function buildAccentPalette(primary: string): AccentPalette | null {
       textStatePrimary: lightSecondaryForeground
     },
     dark: {
+      primaryLight: darkPrimaryLight,
+      primaryLightActive: darkPrimaryLightActive,
       secondary: darkSecondary,
       secondaryHover: darkSecondaryHover,
       secondaryActive: darkSecondaryActive,
@@ -198,8 +218,8 @@ function buildAccentPalette(primary: string): AccentPalette | null {
 function buildAccentOverridesCss(palette: AccentPalette) {
   return `
 :root {
-  --primary-light: ${palette.primaryLight};
-  --primary-light-active: ${palette.primaryLightActive};
+  --primary-light: ${palette.light.primaryLight};
+  --primary-light-active: ${palette.light.primaryLightActive};
   --secondary: ${palette.light.secondary};
   --secondary-hover: ${palette.light.secondaryHover};
   --secondary-active: ${palette.light.secondaryActive};
@@ -208,6 +228,8 @@ function buildAccentOverridesCss(palette: AccentPalette) {
 }
 
 .dark {
+  --primary-light: ${palette.dark.primaryLight};
+  --primary-light-active: ${palette.dark.primaryLightActive};
   --secondary: ${palette.dark.secondary};
   --secondary-hover: ${palette.dark.secondaryHover};
   --secondary-active: ${palette.dark.secondaryActive};
@@ -303,7 +325,8 @@ function mixRgb(a: Rgb, b: Rgb, amount: number): Rgb {
 }
 
 function rgbToHex(rgb: Rgb): string {
-  const clamp = (value: number) => Math.max(0, Math.min(255, Math.round(value)));
+  const clamp = (value: number) =>
+    Math.max(0, Math.min(255, Math.round(value)));
   const r = clamp(rgb.r).toString(16).padStart(2, '0');
   const g = clamp(rgb.g).toString(16).padStart(2, '0');
   const b = clamp(rgb.b).toString(16).padStart(2, '0');

@@ -2,8 +2,8 @@ import { format, isToday } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
 
-import { cn } from '@/utils/common';
 import { useCurrentTime } from '@/hooks/common/use-current-time';
+import { cn } from '@/utils/common';
 
 interface CalendarTimelineProps {
   firstVisibleHour: number;

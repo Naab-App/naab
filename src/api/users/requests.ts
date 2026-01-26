@@ -29,7 +29,10 @@ export async function getAccountInfoFn() {
 }
 
 export async function updateUserFn(body?: UpdateUserRequest) {
-  const response = await apiClient.POST('/api/auth/update-user', body ? { body } : {});
+  const response = await apiClient.POST(
+    '/api/auth/update-user',
+    body ? { body } : {}
+  );
 
   if (response.data === undefined) {
     throw new Error('No data returned from update user');
@@ -39,7 +42,10 @@ export async function updateUserFn(body?: UpdateUserRequest) {
 }
 
 export async function deleteUserFn(body?: DeleteUserRequest) {
-  const response = await apiClient.POST('/api/auth/delete-user', body ? { body } : {});
+  const response = await apiClient.POST(
+    '/api/auth/delete-user',
+    body ? { body } : {}
+  );
 
   if (response.data === undefined) {
     throw new Error('No data returned from delete user');
@@ -68,7 +74,9 @@ export async function changePasswordFn(body: ChangePasswordRequest) {
   return response.data as ChangePasswordResponse;
 }
 
-export async function sendVerificationEmailFn(body?: SendVerificationEmailRequest) {
+export async function sendVerificationEmailFn(
+  body?: SendVerificationEmailRequest
+) {
   const response = await apiClient.POST(
     '/api/auth/send-verification-email',
     body ? { body } : {}
@@ -81,8 +89,12 @@ export async function sendVerificationEmailFn(body?: SendVerificationEmailReques
   return response.data as SendVerificationEmailResponse;
 }
 
-export async function requestPasswordResetFn(body: RequestPasswordResetRequest) {
-  const response = await apiClient.POST('/api/auth/request-password-reset', { body });
+export async function requestPasswordResetFn(
+  body: RequestPasswordResetRequest
+) {
+  const response = await apiClient.POST('/api/auth/request-password-reset', {
+    body
+  });
 
   if (response.data === undefined) {
     throw new Error('No data returned from request password reset');
@@ -100,5 +112,3 @@ export async function resetPasswordFn(body: ResetPasswordRequest) {
 
   return response.data as ResetPasswordResponse;
 }
-
-

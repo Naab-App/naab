@@ -10,6 +10,7 @@ import {
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
+import { TeethSelectorSheet } from './teeth-selector-sheet';
 import { DateTimePicker } from '@/components/common/date-time-picker';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -33,8 +34,6 @@ import { Textarea } from '@/components/ui/textarea';
 import type { UseTreatmentPlanLayoutsDemoHook } from '@/hooks/pages/_app/treatment-plan-layouts-demo';
 import { cn, formatDurationHumanReadable } from '@/utils/common';
 
-import { TeethSelectorSheet } from './teeth-selector-sheet';
-
 interface VisitCardExpandedProps {
   index: number;
   treatmentPlan: UseTreatmentPlanLayoutsDemoHook;
@@ -50,7 +49,8 @@ const DURATION_TO_MINUTES_MAP: Record<string, number> = {
   '30m': 30,
   '45m': 45,
   '1h': 60,
-  '2h': 120
+  '2h': 120,
+  '3h': 180
 };
 
 const MINUTES_TO_DURATION_MAP: Record<number, string> = {
@@ -58,7 +58,8 @@ const MINUTES_TO_DURATION_MAP: Record<number, string> = {
   30: '30m',
   45: '45m',
   60: '1h',
-  120: '2h'
+  120: '2h',
+  180: '3h'
 };
 
 export function VisitCardExpanded(props: VisitCardExpandedProps) {
@@ -74,7 +75,8 @@ export function VisitCardExpanded(props: VisitCardExpandedProps) {
   const visitTitle = tp.form.watch(`visits.${index}.name`) ?? '';
   const duration = tp.form.watch(`visits.${index}.duration`);
   const scheduledDateTime = tp.form.watch(`visits.${index}.scheduledDateTime`);
-  const teethData = (tp.form.watch(`visits.${index}.teethData`) ?? {}) as Record<
+  const teethData = (tp.form.watch(`visits.${index}.teethData`) ??
+    {}) as Record<
     string,
     { toothNumber: number; status?: string; comment?: string }
   >;
@@ -169,7 +171,11 @@ export function VisitCardExpanded(props: VisitCardExpandedProps) {
             tp.moveVisit(index, index + 1);
           }}
         >
-          <CaretDownIcon size={16} weight="bold" className="text-text-tertiary" />
+          <CaretDownIcon
+            size={16}
+            weight="bold"
+            className="text-text-tertiary"
+          />
         </Button>
         <Button
           type="button"
@@ -295,7 +301,9 @@ export function VisitCardExpanded(props: VisitCardExpandedProps) {
                   value={field.value ?? ''}
                   onChange={(e) => {
                     const value = e.target.value;
-                    field.onChange(value === '' ? undefined : parseFloat(value));
+                    field.onChange(
+                      value === '' ? undefined : parseFloat(value)
+                    );
                   }}
                 />
               </FormControl>

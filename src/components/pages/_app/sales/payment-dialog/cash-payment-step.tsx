@@ -41,7 +41,7 @@ export function CashPaymentStep(props: CashPaymentStepProps) {
           currencySymbol="₪"
           placeholder="0.00"
           hasError={cashPaymentStep.hasError}
-          value="0"
+          value={props.paymentDialog.cashAmount}
           onChange={cashPaymentStep.handleAmountChange}
           maxDecimals={2}
           maxValue={cashPaymentStep.maxAmount}

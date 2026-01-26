@@ -36,10 +36,18 @@ export function DeleteInvoiceDialog(props: DeleteInvoiceDialogProps) {
       isLoading={props.deleteInvoiceDialog.isDeleting}
       showCloseButton={!props.deleteInvoiceDialog.isDeleting}
       cancelLabel={t('sales.deleteInvoiceDialog.cancelButton' as never)}
-      confirmLabel={hasPayments ? t('common.close') : t('sales.deleteInvoiceDialog.confirmButton' as never)}
+      confirmLabel={
+        hasPayments
+          ? t('common.close')
+          : t('sales.deleteInvoiceDialog.confirmButton' as never)
+      }
       confirmVariant={hasPayments ? 'outline' : 'destructive'}
       confirmDisabled={hasPayments}
-      onConfirm={hasPayments ? props.deleteInvoiceDialog.closeDialog : props.deleteInvoiceDialog.confirmDelete}
+      onConfirm={
+        hasPayments
+          ? props.deleteInvoiceDialog.closeDialog
+          : props.deleteInvoiceDialog.confirmDelete
+      }
     />
   );
 }

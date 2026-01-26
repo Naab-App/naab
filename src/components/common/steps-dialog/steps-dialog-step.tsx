@@ -74,10 +74,7 @@ export function StepsDialogStep(props: StepsDialogStepProps) {
   }, [unregisterStepConfig, stepIndex]);
 
   return (
-    <div
-      data-slot="steps-dialog-step"
-      className={cn('', props.className)}
-    >
+    <div data-slot="steps-dialog-step" className={cn('', props.className)}>
       {props.children}
     </div>
   );

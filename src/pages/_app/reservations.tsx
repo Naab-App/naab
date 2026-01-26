@@ -1,4 +1,5 @@
 import { BigCalendar } from '@/components/common/big-calendar';
+import { NavigateToAppointmentDialog } from '@/components/common/navigate-to-appointment-dialog';
 import { PageLayout } from '@/components/common/page-layout';
 import { TransferAppointmentDialog } from '@/components/common/transfer-appointment-dialog';
 import { useReservationsCalendar } from '@/hooks/pages/_app/reservations';
@@ -30,6 +31,7 @@ export function ReservationsPage() {
         />
       </div>
       <TransferAppointmentDialog onConfirm={reservations.confirmTransfer} />
+      <NavigateToAppointmentDialog />
     </PageLayout>
   );
 }

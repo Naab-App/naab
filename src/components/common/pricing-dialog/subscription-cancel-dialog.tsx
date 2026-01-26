@@ -1,13 +1,13 @@
 import { XCircleIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
+import { Button } from '@/components/ui/button';
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
 
 interface SubscriptionCancelDialogProps {
   open: boolean;
@@ -15,24 +15,20 @@ interface SubscriptionCancelDialogProps {
   onTryAgain: () => void;
 }
 
-export function SubscriptionCancelDialog({
-  open,
-  onOpenChange,
-  onTryAgain
-}: SubscriptionCancelDialogProps) {
+export function SubscriptionCancelDialog(props: SubscriptionCancelDialogProps) {
   const { t } = useTranslation();
 
   const handleTryAgain = () => {
-    onOpenChange(false);
-    onTryAgain();
+    props.onOpenChange(false);
+    props.onTryAgain();
   };
 
   const handleClose = () => {
-    onOpenChange(false);
+    props.onOpenChange(false);
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={props.open} onOpenChange={props.onOpenChange}>
       <DialogContent className="max-w-md p-0 gap-0 overflow-hidden">
         <DialogHeader className="sr-only">
           <DialogTitle>{t('subscription.cancel.title')}</DialogTitle>

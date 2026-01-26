@@ -38,6 +38,7 @@ export function DeletePatientDialog(props: DeletePatientDialogProps) {
       showCloseButton={!isDeleting}
       cancelLabel={t('patientDetail.deleteDialog.cancelButton')}
       confirmLabel={t('patientDetail.deleteDialog.confirmButton')}
+      confirmVariant="destructive"
       onConfirm={handleConfirm}
     >
       {null}

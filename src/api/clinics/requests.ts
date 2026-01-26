@@ -145,7 +145,6 @@ export async function cancelClinicInvitationFn(
     }
   );
 
-  // Spec is missing success response typing; keep best-effort.
   return response.data as CancelClinicInvitationResponse;
 }
 
@@ -205,7 +204,6 @@ export async function listClinicInvitationsFn() {
     '/api/auth/organization/list-invitations'
   );
 
-  // Spec is missing success response typing; keep best-effort.
   return response.data as ListClinicInvitationsResponse;
 }
 
@@ -226,7 +224,6 @@ export async function getActiveClinicMemberRoleFn() {
     '/api/auth/organization/get-active-member-role'
   );
 
-  // Spec is missing success response typing; keep best-effort.
   return (response.data ?? {}) as GetActiveClinicMemberRoleResponse;
 }
 
@@ -245,14 +242,12 @@ export async function listUserInvitationsFn() {
 export async function listClinicMembersFn() {
   const response = await apiClient.GET('/api/auth/organization/list-members');
 
-  // Spec is missing success response typing; keep best-effort.
   return response.data as ListClinicMembersResponse;
 }
 
 export async function listClinicStaffFn() {
   const response = await apiClient.GET('/api/auth/organization/list-members');
 
-  // Spec is missing success response typing; keep best-effort.
   return (response.data ?? {}) as ListClinicStaffResponse;
 }
 
@@ -293,7 +288,6 @@ export async function leaveClinicFn(body: LeaveClinicRequest) {
     body
   });
 
-  // Spec is missing success response typing; keep best-effort.
   return response.data as LeaveClinicResponse;
 }
 
@@ -302,7 +296,6 @@ export async function checkClinicSlugFn(body: CheckClinicSlugRequest) {
     body
   });
 
-  // Spec is missing success response typing; keep best-effort.
   return response.data as CheckClinicSlugResponse;
 }
 
@@ -321,7 +314,10 @@ export async function hasClinicPermissionFn(body?: HasClinicPermissionRequest) {
   return response.data as HasClinicPermissionResponse;
 }
 
-export async function deleteStaffMemberFn(organizationId: string, memberId: string) {
+export async function deleteStaffMemberFn(
+  organizationId: string,
+  memberId: string
+) {
   const response = await apiClient.DELETE(
     '/api/v1/organizations/{organizationId}/members/{memberId}',
     {

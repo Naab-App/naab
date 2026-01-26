@@ -6,13 +6,13 @@ import {
   type AddBranchDialogFormSchema,
   createAddBranchFormSchema
 } from '@/schemas/pages/_app/branches/add-branch-dialog';
-import { handleFormApiError } from '@/utils/common/handle-api-error';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
 import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
+import { handleFormApiError } from '@/utils/common/handle-api-error';
 
 export type BranchToEdit = BranchListResponse['data'][number];
 
@@ -62,26 +62,29 @@ export function useAddBranchDialog() {
     }
   });
 
-  const openDialog = useCallback((branch?: BranchToEdit) => {
-    if (branch) {
-      setEditingBranch(branch);
-      form.reset({
-        name: branch.name,
-        phone: branch.phone ?? '',
-        address: branch.address ?? '',
-        isActive: branch.isActive
-      });
-    } else {
-      setEditingBranch(null);
-      form.reset({
-        name: '',
-        phone: '',
-        address: '',
-        isActive: true
-      });
-    }
-    setIsOpen(true);
-  }, [form]);
+  const openDialog = useCallback(
+    (branch?: BranchToEdit) => {
+      if (branch) {
+        setEditingBranch(branch);
+        form.reset({
+          name: branch.name,
+          phone: branch.phone ?? '',
+          address: branch.address ?? '',
+          isActive: branch.isActive
+        });
+      } else {
+        setEditingBranch(null);
+        form.reset({
+          name: '',
+          phone: '',
+          address: '',
+          isActive: true
+        });
+      }
+      setIsOpen(true);
+    },
+    [form]
+  );
 
   const closeDialog = useCallback(() => {
     setIsOpen(false);
@@ -99,7 +102,9 @@ export function useAddBranchDialog() {
           body: {
             name: values.name,
             ...(values.phone?.trim() ? { phone: values.phone.trim() } : {}),
-            ...(values.address?.trim() ? { address: values.address.trim() } : {}),
+            ...(values.address?.trim()
+              ? { address: values.address.trim() }
+              : {}),
             isActive: values.isActive
           }
         });
@@ -125,7 +130,8 @@ export function useAddBranchDialog() {
     closeDialog,
     form,
     onSubmit,
-    isSubmitting: createBranchMutation.isPending || updateBranchMutation.isPending,
+    isSubmitting:
+      createBranchMutation.isPending || updateBranchMutation.isPending,
     branchLimit,
     isLimitReached
   };

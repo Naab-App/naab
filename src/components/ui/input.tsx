@@ -167,17 +167,31 @@ export const Input = ({
         className
       )}
     >
-      <InputIcon icon={prefixIcon} hasValue={hasValue} size={size} position="prefix" />
+      <InputIcon
+        icon={prefixIcon}
+        hasValue={hasValue}
+        size={size}
+        position="prefix"
+      />
       <input
         data-slot="input"
         data-preferred-direction={preferredDir}
-        className={cn(inputInnerVariants({ size }), `direction-${effectiveDir}`)}
+        className={cn(
+          inputInnerVariants({ size }),
+          `direction-${effectiveDir}`,
+          props.type === 'password' && 'password-input-hide-reveal'
+        )}
         {...props}
         value={value ?? ''}
         onChange={handleInputChange}
         onWheel={handleInputWheel}
       />
-      <InputIcon icon={suffixIcon} hasValue={hasValue} size={size} position="suffix" />
+      <InputIcon
+        icon={suffixIcon}
+        hasValue={hasValue}
+        size={size}
+        position="suffix"
+      />
     </div>
   );
 };

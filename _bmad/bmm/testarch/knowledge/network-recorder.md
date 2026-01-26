@@ -29,7 +29,11 @@ HAR-based recording/playback provides:
 // Set mode to 'record' to capture network traffic
 process.env.PW_NET_MODE = 'record';
 
-test('should add, edit and delete a movie', async ({ page, context, networkRecorder }) => {
+test('should add, edit and delete a movie', async ({
+  page,
+  context,
+  networkRecorder
+}) => {
   // Setup network recorder - it will record all network traffic
   await networkRecorder.setup(context);
 
@@ -48,7 +52,11 @@ test('should add, edit and delete a movie', async ({ page, context, networkRecor
 // Set mode to 'playback' to use recorded traffic
 process.env.PW_NET_MODE = 'playback';
 
-test('should add, edit and delete a movie', async ({ page, context, networkRecorder }) => {
+test('should add, edit and delete a movie', async ({
+  page,
+  context,
+  networkRecorder
+}) => {
   // Setup network recorder - it will replay from HAR file
   await networkRecorder.setup(context);
 
@@ -75,7 +83,11 @@ import { test } from '@seontechnologies/playwright-utils/network-recorder/fixtur
 // Set mode in test file (recommended)
 process.env.PW_NET_MODE = 'playback'; // or 'record'
 
-test('CRUD operations work offline', async ({ page, context, networkRecorder }) => {
+test('CRUD operations work offline', async ({
+  page,
+  context,
+  networkRecorder
+}) => {
   // Setup recorder (records or plays back based on PW_NET_MODE)
   await networkRecorder.setup(context);
 
@@ -114,7 +126,10 @@ test.describe('Movie CRUD - offline with network recorder', () => {
     await page.goto('/');
   });
 
-  test('should add, edit, delete movie browser-only', async ({ page, interceptNetworkCall }) => {
+  test('should add, edit, delete movie browser-only', async ({
+    page,
+    interceptNetworkCall
+  }) => {
     // Create
     await page.fill('#movie-name', 'Inception');
     await page.fill('#year', '2010');
@@ -129,7 +144,7 @@ test.describe('Movie CRUD - offline with network recorder', () => {
 
     const updateCall = interceptNetworkCall({
       method: 'PUT',
-      url: '/movies/*',
+      url: '/movies/*'
     });
 
     await page.click('#save');
@@ -241,12 +256,12 @@ await networkRecorder.setup(context, {
 
 **When to Use Each:**
 
-| Use `embed` (default) when | Use `attach` when |
-|---------------------------|-------------------|
-| Recording API responses (JSON, XML) | Recording large images, videos |
-| Small to medium HTML pages | HAR file size >50MB |
-| You want a single, portable file | Maximum disk efficiency needed |
-| Sharing HAR files with team | Working with ZIP archive output |
+| Use `embed` (default) when          | Use `attach` when               |
+| ----------------------------------- | ------------------------------- |
+| Recording API responses (JSON, XML) | Recording large images, videos  |
+| Small to medium HTML pages          | HAR file size >50MB             |
+| You want a single, portable file    | Maximum disk efficiency needed  |
+| Sharing HAR files with team         | Working with ZIP archive output |
 
 ### Example 5: Cross-Environment Compatibility (URL Mapping)
 
@@ -306,11 +321,14 @@ await networkRecorder.setup(context, {
       hostMapping: {
         'localhost:3000': 'admin.seondev.space',
         'admin-staging.seon.io': 'admin.seondev.space',
-        'admin.seon.io': 'admin.seondev.space',
+        'admin.seon.io': 'admin.seondev.space'
       },
       patterns: [
         { match: /admin-\d+\.seondev\.space/, replace: 'admin.seondev.space' },
-        { match: /admin-staging-pr-\w+-\d\.seon\.io/, replace: 'admin.seondev.space' }
+        {
+          match: /admin-staging-pr-\w+-\d\.seon\.io/,
+          replace: 'admin.seondev.space'
+        }
       ]
     }
   }
@@ -359,13 +377,13 @@ It automatically switches from static HAR playback to an intelligent stateful mo
 
 ### NetworkRecorder Methods
 
-| Method               | Return Type              | Description                                           |
-| -------------------- | ------------------------ | ----------------------------------------------------- |
-| `setup(context)`     | `Promise<void>`          | Sets up recording/playback on browser context         |
-| `cleanup()`          | `Promise<void>`          | Flushes data to disk and cleans up memory             |
-| `getContext()`       | `NetworkRecorderContext` | Gets current recorder context information             |
-| `getStatusMessage()` | `string`                 | Gets human-readable status message                    |
-| `getHarStats()`      | `Promise<HarFileStats>`  | Gets HAR file statistics and metadata                 |
+| Method               | Return Type              | Description                                   |
+| -------------------- | ------------------------ | --------------------------------------------- |
+| `setup(context)`     | `Promise<void>`          | Sets up recording/playback on browser context |
+| `cleanup()`          | `Promise<void>`          | Flushes data to disk and cleans up memory     |
+| `getContext()`       | `NetworkRecorderContext` | Gets current recorder context information     |
+| `getStatusMessage()` | `string`                 | Gets human-readable status message            |
+| `getHarStats()`      | `Promise<HarFileStats>`  | Gets HAR file statistics and metadata         |
 
 ### Understanding `cleanup()`
 
@@ -389,25 +407,25 @@ The `cleanup()` method performs memory and resource cleanup - **it does NOT dele
 ```typescript
 type NetworkRecorderConfig = {
   harFile?: {
-    harDir?: string // Directory for HAR files (default: 'har-files')
-    baseName?: string // Base name for HAR files (default: 'network-traffic')
-    organizeByTestFile?: boolean // Organize by test file (default: true)
-  }
+    harDir?: string; // Directory for HAR files (default: 'har-files')
+    baseName?: string; // Base name for HAR files (default: 'network-traffic')
+    organizeByTestFile?: boolean; // Organize by test file (default: true)
+  };
 
   recording?: {
-    content?: 'embed' | 'attach' // Response content handling (default: 'embed')
-    urlFilter?: string | RegExp // URL filter for recording
-    update?: boolean // Update existing HAR files (default: false)
-  }
+    content?: 'embed' | 'attach'; // Response content handling (default: 'embed')
+    urlFilter?: string | RegExp; // URL filter for recording
+    update?: boolean; // Update existing HAR files (default: false)
+  };
 
   playback?: {
-    fallback?: boolean // Fall back to live requests (default: false)
-    urlFilter?: string | RegExp // URL filter for playback
-    updateMode?: boolean // Update mode during playback (default: false)
-  }
+    fallback?: boolean; // Fall back to live requests (default: false)
+    urlFilter?: string | RegExp; // URL filter for playback
+    updateMode?: boolean; // Update mode during playback (default: false)
+  };
 
-  forceMode?: 'record' | 'playback' | 'disabled'
-}
+  forceMode?: 'record' | 'playback' | 'disabled';
+};
 ```
 
 ## Environment Configuration
@@ -445,7 +463,12 @@ If you see "HAR file not found" errors during playback:
 The network recorder works seamlessly with authentication:
 
 ```typescript
-test('Authenticated recording', async ({ page, context, authSession, networkRecorder }) => {
+test('Authenticated recording', async ({
+  page,
+  context,
+  authSession,
+  networkRecorder
+}) => {
   // First authenticate
   await authSession.login('testuser', 'password');
 
@@ -466,12 +489,17 @@ The recorder includes built-in file locking for safe parallel execution. Each te
 **With interceptNetworkCall (deterministic waits):**
 
 ```typescript
-test('use both utilities', async ({ page, context, networkRecorder, interceptNetworkCall }) => {
+test('use both utilities', async ({
+  page,
+  context,
+  networkRecorder,
+  interceptNetworkCall
+}) => {
   await networkRecorder.setup(context);
 
   const createCall = interceptNetworkCall({
     method: 'POST',
-    url: '/api/movies',
+    url: '/api/movies'
   });
 
   await page.click('#add-movie');

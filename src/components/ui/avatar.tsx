@@ -1,11 +1,10 @@
 import * as React from 'react';
 
 import * as AvatarPrimitive from '@radix-ui/react-avatar';
-import { cva, type VariantProps } from 'class-variance-authority';
+import { type VariantProps, cva } from 'class-variance-authority';
 
 import { cn } from '@/utils/common';
 
-// Unified primary color for all avatars - uses CSS variable for theme consistency
 const AVATAR_COLOR = 'bg-primary text-white';
 const AVATAR_COLOR_SOFT = 'bg-primary/10 text-primary ring-1 ring-primary/20';
 
@@ -128,18 +127,19 @@ interface UserAvatarProps extends VariantProps<typeof avatarVariants> {
 function UserAvatar(props: UserAvatarProps) {
   const initials = getInitialsFromName(props.name);
   const variant = props.variant ?? 'default';
-  const colorClassName = variant === 'soft' 
-    ? getAvatarColorSoftFromName(props.name) 
-    : getAvatarColorFromName(props.name);
+  const colorClassName =
+    variant === 'soft'
+      ? getAvatarColorSoftFromName(props.name)
+      : getAvatarColorFromName(props.name);
 
   return (
     <Avatar size={props.size} className={props.className} style={props.style}>
-      {props.imageUrl && (
-        <AvatarImage src={props.imageUrl} alt={props.name} />
-      )}
+      {props.imageUrl && <AvatarImage src={props.imageUrl} alt={props.name} />}
       <AvatarFallback
         size={props.size}
-        colorClassName={props.style?.backgroundColor ? 'text-white' : colorClassName}
+        colorClassName={
+          props.style?.backgroundColor ? 'text-white' : colorClassName
+        }
         className={props.fallbackClassName}
         style={props.style}
       >

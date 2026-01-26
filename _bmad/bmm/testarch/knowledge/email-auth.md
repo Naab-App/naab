@@ -18,7 +18,7 @@ Email authentication introduces unique challenges: asynchronous email delivery, 
 
 ```typescript
 // tests/e2e/magic-link-auth.spec.ts
-import { test, expect } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
 /**
  * Magic Link Authentication Flow
@@ -56,11 +56,11 @@ async function getMagicLinkFromEmail(email: string): Promise<string> {
   const message = await mailosaur.messages.get(
     MAILOSAUR_SERVER_ID,
     {
-      sentTo: email,
+      sentTo: email
     },
     {
-      timeout: 30000, // 30 seconds
-    },
+      timeout: 30000 // 30 seconds
+    }
   );
 
   // Mailosaur extracts links automatically - no parsing needed!
@@ -87,7 +87,9 @@ test.describe('Magic Link Authentication', () => {
 
     // Assert: Success message
     await expect(page.getByTestId('check-email-message')).toBeVisible();
-    await expect(page.getByTestId('check-email-message')).toContainText('Check your email');
+    await expect(page.getByTestId('check-email-message')).toContainText(
+      'Check your email'
+    );
 
     // Retrieve magic link from email
     const magicLink = await getMagicLinkFromEmail(testEmail);
@@ -100,19 +102,24 @@ test.describe('Magic Link Authentication', () => {
     await expect(page.getByTestId('user-email')).toContainText(testEmail);
 
     // Verify session storage preserved
-    const localStorage = await page.evaluate(() => JSON.stringify(window.localStorage));
+    const localStorage = await page.evaluate(() =>
+      JSON.stringify(window.localStorage)
+    );
     expect(localStorage).toContain('authToken');
   });
 
   test('should handle expired magic link', async ({ page }) => {
     // Use pre-expired link (older than 15 minutes)
-    const expiredLink = 'http://localhost:3000/auth/verify?token=expired-token-123';
+    const expiredLink =
+      'http://localhost:3000/auth/verify?token=expired-token-123';
 
     await page.goto(expiredLink);
 
     // Assert: Error message displayed
     await expect(page.getByTestId('error-message')).toBeVisible();
-    await expect(page.getByTestId('error-message')).toContainText('link has expired');
+    await expect(page.getByTestId('error-message')).toContainText(
+      'link has expired'
+    );
 
     // Assert: User NOT authenticated
     await expect(page.getByTestId('user-menu')).not.toBeVisible();
@@ -139,7 +146,9 @@ test.describe('Magic Link Authentication', () => {
     // Try to reuse same link (should fail)
     await page.goto(magicLink);
     await expect(page.getByTestId('error-message')).toBeVisible();
-    await expect(page.getByTestId('error-message')).toContainText('link has already been used');
+    await expect(page.getByTestId('error-message')).toContainText(
+      'link has already been used'
+    );
   });
 });
 ```
@@ -195,6 +204,7 @@ describe('Magic Link Authentication', () => {
 ```typescript
 // playwright/fixtures/email-auth-fixture.ts
 import { test as base } from '@playwright/test';
+
 import { getMagicLinkFromEmail } from '../support/mailosaur-helpers';
 
 type EmailAuthFixture = {
@@ -215,7 +225,9 @@ export const test = base.extend<EmailAuthFixture>({
       await page.goto('/dashboard');
 
       // Validate session is still valid
-      const isAuthenticated = await page.getByTestId('user-menu').isVisible({ timeout: 2000 });
+      const isAuthenticated = await page
+        .getByTestId('user-menu')
+        .isVisible({ timeout: 2000 });
 
       if (isAuthenticated) {
         console.log(`✅ Reusing cached session for ${testEmail}`);
@@ -223,7 +235,9 @@ export const test = base.extend<EmailAuthFixture>({
         return;
       }
     } catch (error) {
-      console.log(`📧 No cached session, requesting magic link for ${testEmail}`);
+      console.log(
+        `📧 No cached session, requesting magic link for ${testEmail}`
+      );
     }
 
     // Request new magic link
@@ -239,7 +253,9 @@ export const test = base.extend<EmailAuthFixture>({
     await expect(page.getByTestId('user-menu')).toBeVisible();
 
     // Extract auth token from localStorage
-    const authToken = await page.evaluate(() => localStorage.getItem('authToken'));
+    const authToken = await page.evaluate(() =>
+      localStorage.getItem('authToken')
+    );
 
     // Save session state for reuse
     await context.storageState({ path: storageStatePath });
@@ -247,7 +263,7 @@ export const test = base.extend<EmailAuthFixture>({
     console.log(`💾 Cached session for ${testEmail}`);
 
     await use({ email: testEmail, token: authToken || '' });
-  },
+  }
 });
 ```
 
@@ -274,7 +290,7 @@ Cypress.Commands.add('authViaMagicLink', (email) => {
 
       // Get magic link from Mailosaur
       cy.mailosaurGetMessage(Cypress.env('MAILOSAUR_SERVERID'), {
-        sentTo: email,
+        sentTo: email
       })
         .its('html.links.0.href')
         .should('exist')
@@ -304,7 +320,7 @@ Cypress.Commands.add('authViaMagicLink', (email) => {
       cy.get('[data-cy="user-menu"]', { timeout: 5000 }).should('be.visible');
     },
 
-    shareAcrossSpecs: true, // Share session across all tests
+    shareAcrossSpecs: true // Share session across all tests
   });
 });
 ```
@@ -353,7 +369,8 @@ describe('Dashboard', () => {
 
 ```typescript
 // tests/e2e/email-auth-negative.spec.ts
-import { test, expect } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+
 import { getMagicLinkFromEmail } from '../support/mailosaur-helpers';
 
 const MAILOSAUR_SERVER_ID = process.env.MAILOSAUR_SERVER_ID!;
@@ -364,8 +381,8 @@ test.describe('Email Auth Negative Flows', () => {
     const expiredToken = Buffer.from(
       JSON.stringify({
         email: 'test@example.com',
-        exp: Date.now() - 24 * 60 * 60 * 1000, // 24 hours ago
-      }),
+        exp: Date.now() - 24 * 60 * 60 * 1000 // 24 hours ago
+      })
     ).toString('base64');
 
     const expiredLink = `http://localhost:3000/auth/verify?token=${expiredToken}`;
@@ -375,7 +392,9 @@ test.describe('Email Auth Negative Flows', () => {
 
     // Assert: Error displayed
     await expect(page.getByTestId('error-message')).toBeVisible();
-    await expect(page.getByTestId('error-message')).toContainText(/link.*expired|expired.*link/i);
+    await expect(page.getByTestId('error-message')).toContainText(
+      /link.*expired|expired.*link/i
+    );
 
     // Assert: Link to request new one
     await expect(page.getByTestId('request-new-link')).toBeVisible();
@@ -385,13 +404,16 @@ test.describe('Email Auth Negative Flows', () => {
   });
 
   test('should reject invalid magic link token', async ({ page }) => {
-    const invalidLink = 'http://localhost:3000/auth/verify?token=invalid-garbage';
+    const invalidLink =
+      'http://localhost:3000/auth/verify?token=invalid-garbage';
 
     await page.goto(invalidLink);
 
     // Assert: Error displayed
     await expect(page.getByTestId('error-message')).toBeVisible();
-    await expect(page.getByTestId('error-message')).toContainText(/invalid.*link|link.*invalid/i);
+    await expect(page.getByTestId('error-message')).toContainText(
+      /invalid.*link|link.*invalid/i
+    );
 
     // Assert: User not authenticated
     await expect(page.getByTestId('user-menu')).not.toBeVisible();
@@ -422,7 +444,9 @@ test.describe('Email Auth Negative Flows', () => {
 
     // Assert: Link already used error
     await expect(page.getByTestId('error-message')).toBeVisible();
-    await expect(page.getByTestId('error-message')).toContainText(/already.*used|link.*used/i);
+    await expect(page.getByTestId('error-message')).toContainText(
+      /already.*used|link.*used/i
+    );
 
     // Assert: User not authenticated
     await expect(page.getByTestId('user-menu')).not.toBeVisible();
@@ -445,7 +469,7 @@ test.describe('Email Auth Negative Flows', () => {
     const mailosaur = new MailosaurClient(process.env.MAILOSAUR_API_KEY);
 
     const messages = await mailosaur.messages.list(MAILOSAUR_SERVER_ID, {
-      sentTo: testEmail,
+      sentTo: testEmail
     });
 
     // Should receive 3 emails
@@ -485,7 +509,9 @@ test.describe('Email Auth Negative Flows', () => {
 
       if (errorVisible) {
         console.log(`Rate limit hit after ${i + 1} requests`);
-        await expect(page.getByTestId('rate-limit-error')).toContainText(/too many.*requests|rate.*limit/i);
+        await expect(page.getByTestId('rate-limit-error')).toContainText(
+          /too many.*requests|rate.*limit/i
+        );
         return;
       }
     }
@@ -575,23 +601,26 @@ function signIn({ userName, password }) {
  * Register and sign in with email caching
  * ONE EMAIL PER MACHINE (cypress run or cypress open)
  */
-Cypress.Commands.add('registerAndSignIn', ({ fullName, userName, email, password }) => {
-  return dataSession({
-    name: email, // Unique session per email
+Cypress.Commands.add(
+  'registerAndSignIn',
+  ({ fullName, userName, email, password }) => {
+    return dataSession({
+      name: email, // Unique session per email
 
-    // First time: Full registration (form → email → code)
-    init: () => register({ fullName, userName, email, password }),
+      // First time: Full registration (form → email → code)
+      init: () => register({ fullName, userName, email, password }),
 
-    // Subsequent specs: Just check email exists (code already used)
-    setup: () => confirmRegistration(email),
+      // Subsequent specs: Just check email exists (code already used)
+      setup: () => confirmRegistration(email),
 
-    // Always runs after init/setup: Sign in
-    recreate: () => signIn({ userName, password }),
+      // Always runs after init/setup: Sign in
+      recreate: () => signIn({ userName, password }),
 
-    // Share across ALL specs (one email for entire test run)
-    shareAcrossSpecs: true,
-  });
-});
+      // Share across ALL specs (one email for entire test run)
+      shareAcrossSpecs: true
+    });
+  }
+);
 ```
 
 **Usage across multiple specs**:
@@ -605,7 +634,7 @@ describe('Place Order', () => {
       fullName: Cypress.env('fullName'), // From cypress.config
       userName: Cypress.env('userName'),
       email: Cypress.env('email'), // SAME email across all specs
-      password: Cypress.env('password'),
+      password: Cypress.env('password')
     });
   });
 
@@ -625,7 +654,7 @@ describe('User Profile', () => {
       fullName: Cypress.env('fullName'),
       userName: Cypress.env('userName'),
       email: Cypress.env('email'), // SAME email - no new email sent!
-      password: Cypress.env('password'),
+      password: Cypress.env('password')
     });
   });
 
@@ -645,23 +674,24 @@ export default defineConfig({
   projects: [
     {
       name: 'setup',
-      testMatch: /global-setup\.ts/,
+      testMatch: /global-setup\.ts/
     },
     {
       name: 'authenticated',
       testMatch: /.*\.spec\.ts/,
       dependencies: ['setup'],
       use: {
-        storageState: '.auth/user-session.json', // Reuse auth state
-      },
-    },
-  ],
+        storageState: '.auth/user-session.json' // Reuse auth state
+      }
+    }
+  ]
 });
 ```
 
 ```typescript
 // tests/global-setup.ts (runs once)
 import { test as setup } from '@playwright/test';
+
 import { getMagicLinkFromEmail } from './support/mailosaur-helpers';
 
 const authFile = '.auth/user-session.json';

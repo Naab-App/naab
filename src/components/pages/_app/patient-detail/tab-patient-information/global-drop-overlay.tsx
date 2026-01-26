@@ -44,13 +44,10 @@ export function GlobalDropOverlay(props: GlobalDropOverlayProps) {
     [isEnabled]
   );
 
-  const handleDragOver = useCallback(
-    (e: DragEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
-    },
-    []
-  );
+  const handleDragOver = useCallback((e: DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+  }, []);
 
   const handleDrop = useCallback(
     (e: DragEvent) => {

@@ -1,7 +1,7 @@
-import { createFileRoute, redirect } from '@tanstack/react-router';
-
 import { branchesListQueryOptions } from '@/api/branches';
 import { dentistsListQueryOptions } from '@/api/dentists';
+import { createFileRoute, redirect } from '@tanstack/react-router';
+
 import { TreatmentPlanLayoutsDemo } from '@/pages/_app/treatment-plan-layouts-demo';
 
 const VALID_LAYOUTS = [
@@ -22,7 +22,10 @@ export const Route = createFileRoute(
 )({
   beforeLoad: ({ params }) => {
     if (!VALID_LAYOUTS.includes(params.layout as LayoutType)) {
-      throw redirect({ to: '/demo/treatment-plan-layouts/$layout', params: { layout: 'layout-a' } });
+      throw redirect({
+        to: '/demo/treatment-plan-layouts/$layout',
+        params: { layout: 'layout-a' }
+      });
     }
   },
   loader: async ({ context }) => {

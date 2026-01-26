@@ -39,7 +39,9 @@ export function useBilling() {
   const navigate = useNavigate();
   const search = useSearch({ from: '/_app/settings' });
   const queryClient = useQueryClient();
-  const [upgradingPlanId, setUpgradingPlanId] = useState<BillingPlanId | null>(null);
+  const [upgradingPlanId, setUpgradingPlanId] = useState<BillingPlanId | null>(
+    null
+  );
   const [isOpeningPortal, setIsOpeningPortal] = useState(false);
 
   const { data: activeClinic } = clinics.useGetActiveClinic();
@@ -179,7 +181,7 @@ export function useBilling() {
   const normalizedPlanId: BillingPlanId = subscriptionData.plan ?? 'starter';
   const normalizedStatusKey =
     subscriptionData.status &&
-      subscriptionData.status in
+    subscriptionData.status in
       { active: true, trialing: true, past_due: true, canceled: true }
       ? subscriptionData.status
       : 'inactive';
@@ -187,11 +189,11 @@ export function useBilling() {
   const subscriptionInfo: SubscriptionInfo | null =
     subscriptionData.subscription
       ? {
-        id: subscriptionData.subscription.id ?? '',
-        plan: normalizedPlanId,
-        periodEnd: subscriptionData.subscription.periodEnd ?? '',
-        status: normalizedStatusKey
-      }
+          id: subscriptionData.subscription.id ?? '',
+          plan: normalizedPlanId,
+          periodEnd: subscriptionData.subscription.periodEnd ?? '',
+          status: normalizedStatusKey
+        }
       : null;
 
   const data: SubscriptionInfo[] = subscriptionInfo ? [subscriptionInfo] : [];

@@ -1,13 +1,12 @@
 import { useMemo } from 'react';
 
+import { BlockChartBlock } from './block-chart-block';
+import { type BlockChartColumnProps } from './types';
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger
 } from '@/components/ui/tooltip';
-
-import { BlockChartBlock } from './block-chart-block';
-import { type BlockChartColumnProps } from './types';
 
 export function BlockChartColumn(props: BlockChartColumnProps) {
   const radius = useMemo(

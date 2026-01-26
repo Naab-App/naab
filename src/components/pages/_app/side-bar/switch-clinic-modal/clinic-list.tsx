@@ -1,9 +1,4 @@
-import {
-  Buildings,
-  CheckIcon,
-  SpinnerIcon,
-  StethoscopeIcon
-} from '@phosphor-icons/react';
+import { Buildings, CheckIcon, StethoscopeIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -77,16 +72,7 @@ export function ClinicList(props: ClinicListProps) {
 
   return (
     <ScrollArea className="max-h-[50dvh] md:max-h-[300px] px-6 overflow-y-auto">
-      {props.switchClinicModal.isLoading ? (
-        <Empty className="border-0 p-0 py-8">
-          <EmptyHeader>
-            <EmptyMedia variant="icon" className="mx-auto">
-              <SpinnerIcon className="size-5 animate-spin" />
-            </EmptyMedia>
-            <EmptyTitle>{t('commandPalette.loading')}</EmptyTitle>
-          </EmptyHeader>
-        </Empty>
-      ) : props.switchClinicModal.clinics.length === 0 ? (
+      {props.switchClinicModal.clinics.length === 0 ? (
         <Empty className="border-0 p-0 py-8">
           <EmptyHeader>
             <EmptyMedia variant="icon" className="mx-auto">
@@ -103,7 +89,9 @@ export function ClinicList(props: ClinicListProps) {
               id={clinic.id!}
               name={clinic.name}
               ownerName={clinic.ownerName}
-              isSelected={props.switchClinicModal.selectedClinicId === clinic.id}
+              isSelected={
+                props.switchClinicModal.selectedClinicId === clinic.id
+              }
               isActive={props.switchClinicModal.activeClinicId === clinic.id}
               onSelect={props.switchClinicModal.handleSelect}
             />

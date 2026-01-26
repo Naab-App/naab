@@ -1,6 +1,9 @@
 import * as React from 'react';
 
-import { formatDateInput, parseFlexibleDate } from '@/schemas/common/date-time-picker';
+import {
+  formatDateInput,
+  parseFlexibleDate
+} from '@/schemas/common/date-time-picker';
 
 interface UseDatePickerOptions {
   value?: Date | null;
@@ -56,7 +59,9 @@ export function useDatePicker(options: UseDatePickerOptions) {
         day
       );
       setSelectedDate(targetMonth);
-      setCurrentMonth(new Date(targetMonth.getFullYear(), targetMonth.getMonth()));
+      setCurrentMonth(
+        new Date(targetMonth.getFullYear(), targetMonth.getMonth())
+      );
       options.onChange?.(targetMonth);
     },
     [currentMonth, options]

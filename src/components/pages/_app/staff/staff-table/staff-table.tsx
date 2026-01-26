@@ -22,6 +22,7 @@ export function StaffTable(props: StaffTableProps) {
         onTabFilterChange={props.staff.handleTabFilterChange}
         onRowClick={props.staff.handleRowClick}
         customFilterFn={props.staff.customFilterFn}
+        searchFields={props.staff.searchFields}
       />
       <EditStaffDialog editStaffDialog={props.staff.editStaffDialog} />
       <DeleteStaffDialog deleteStaffDialog={props.staff.deleteStaffDialog} />

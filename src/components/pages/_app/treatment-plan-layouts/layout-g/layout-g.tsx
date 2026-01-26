@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ArrowLeftIcon, PlusIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
+import { PlanDetailsCard, VisitCardExpanded } from '../shared';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -15,8 +16,6 @@ import {
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@/components/ui/tabs';
 import type { UseTreatmentPlanLayoutsDemoHook } from '@/hooks/pages/_app/treatment-plan-layouts-demo';
 
-import { PlanDetailsCard, VisitCardExpanded } from '../shared';
-
 interface LayoutGProps {
   treatmentPlan: UseTreatmentPlanLayoutsDemoHook;
 }
@@ -26,7 +25,8 @@ type TabValue = 'plan-info' | 'visits' | 'summary';
 export function LayoutG(props: LayoutGProps) {
   const { t } = useTranslation();
   const tp = props.treatmentPlan;
-  const patientName = `${tp.patientData.firstName} ${tp.patientData.lastName}`.trim();
+  const patientName =
+    `${tp.patientData.firstName} ${tp.patientData.lastName}`.trim();
   const pageTitle = tp.isEditMode
     ? t('treatmentPlanPage.editTitle')
     : t('treatmentPlanPage.createTitle');
@@ -102,7 +102,9 @@ export function LayoutG(props: LayoutGProps) {
   );
 }
 
-function TabPlanInfo(props: { treatmentPlan: UseTreatmentPlanLayoutsDemoHook }) {
+function TabPlanInfo(props: {
+  treatmentPlan: UseTreatmentPlanLayoutsDemoHook;
+}) {
   return (
     <div className="max-w-xl mx-auto">
       <PlanDetailsCard treatmentPlan={props.treatmentPlan} />
@@ -208,7 +210,8 @@ function TabSummary(props: { treatmentPlan: UseTreatmentPlanLayoutsDemoHook }) {
       <Card>
         <CardContent className="pt-6">
           <h3 className="text-sm font-semibold text-text-primary mb-4">
-            {t('treatmentPlanLayouts.review.visitsOverview')} ({tp.visits.length})
+            {t('treatmentPlanLayouts.review.visitsOverview')} (
+            {tp.visits.length})
           </h3>
           {tp.visits.length === 0 ? (
             <p className="text-sm text-text-secondary text-center py-4">

@@ -29,7 +29,13 @@
  * ```
  */
 
-export type ArabicPluralForm = 'zero' | 'one' | 'two' | 'few' | 'many' | 'other';
+export type ArabicPluralForm =
+  | 'zero'
+  | 'one'
+  | 'two'
+  | 'few'
+  | 'many'
+  | 'other';
 
 /**
  * Get the Arabic plural form for a given count.

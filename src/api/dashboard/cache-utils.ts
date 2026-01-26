@@ -7,7 +7,9 @@ export function invalidateDashboardStats(queryClient: QueryClient): void {
 }
 
 export function invalidatePopularTreatments(queryClient: QueryClient): void {
-  queryClient.invalidateQueries({ queryKey: dashboardKeys.popularTreatments() });
+  queryClient.invalidateQueries({
+    queryKey: dashboardKeys.popularTreatments()
+  });
 }
 
 export function invalidateVisitorStats(
@@ -15,7 +17,9 @@ export function invalidateVisitorStats(
   days?: number
 ): void {
   if (days !== undefined) {
-    queryClient.invalidateQueries({ queryKey: dashboardKeys.visitorStats(days) });
+    queryClient.invalidateQueries({
+      queryKey: dashboardKeys.visitorStats(days)
+    });
   } else {
     queryClient.invalidateQueries({
       queryKey: [...dashboardKeys.all, 'visitor-stats']
@@ -51,15 +55,23 @@ export function invalidateSalesStats(queryClient: QueryClient): void {
 export function invalidateSalesRelatedStats(queryClient: QueryClient): void {
   queryClient.invalidateQueries({ queryKey: dashboardKeys.stats() });
   queryClient.invalidateQueries({ queryKey: dashboardKeys.salesStats() });
-  queryClient.invalidateQueries({ queryKey: [...dashboardKeys.all, 'cash-flow'] });
+  queryClient.invalidateQueries({
+    queryKey: [...dashboardKeys.all, 'cash-flow']
+  });
 }
 
 /**
  * Invalidates all appointment-related dashboard stats.
  * Use this for mutations that affect appointment/visitor metrics.
  */
-export function invalidateAppointmentRelatedStats(queryClient: QueryClient): void {
+export function invalidateAppointmentRelatedStats(
+  queryClient: QueryClient
+): void {
   queryClient.invalidateQueries({ queryKey: dashboardKeys.stats() });
-  queryClient.invalidateQueries({ queryKey: dashboardKeys.popularTreatments() });
-  queryClient.invalidateQueries({ queryKey: [...dashboardKeys.all, 'visitor-stats'] });
+  queryClient.invalidateQueries({
+    queryKey: dashboardKeys.popularTreatments()
+  });
+  queryClient.invalidateQueries({
+    queryKey: [...dashboardKeys.all, 'visitor-stats']
+  });
 }

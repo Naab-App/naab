@@ -6,7 +6,9 @@ import { appointmentsKeys } from './keys';
 import { getAppointmentFn, getAppointmentsFn } from './requests';
 import type { GetAppointmentsQueryParams } from './types';
 
-export function appointmentsListQueryOptions(params?: GetAppointmentsQueryParams) {
+export function appointmentsListQueryOptions(
+  params?: GetAppointmentsQueryParams
+) {
   return queryOptions({
     queryKey: appointmentsKeys.list(params),
     queryFn: () => getAppointmentsFn(params),

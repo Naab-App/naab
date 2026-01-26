@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 
 import type { DataTableTabsConfig } from '@/@types/common/data-table';
-import type { DataTableFiltersConfig } from '@/@types/common/data-table-filters';
 import { api } from '@/api';
 import type {
   InvoiceListItem,
@@ -27,8 +26,8 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 
 import { UserAvatar } from '@/components/ui/avatar';
-import { usePermissions } from '@/hooks/common';
 import { Badge } from '@/components/ui/badge';
+import { usePermissions } from '@/hooks/common';
 import { cn, formatCurrency, formatDate } from '@/utils/common';
 import { downloadInvoice } from '@/utils/pages/sales';
 
@@ -134,15 +133,18 @@ export function useSalesTable(options?: UseSalesTableOptions) {
   const canExpand = (invoice: InvoiceListItem) =>
     invoice.status === 'paid' || invoice.status === 'partial';
 
-  const handleDownload = (invoice: InvoiceListItem) => {
-    downloadInvoice(invoice);
+  const handleDownload = async (invoice: InvoiceListItem) => {
+    try {
+      await downloadInvoice(invoice);
+    } catch (error) {
+      console.error('Failed to download invoice:', error);
+    }
   };
 
   const columns: ColumnDef<InvoiceListItem>[] = [
     {
       accessorKey: 'invoiceNumber',
       header: t('sales.table.columns.invoiceNumber' as never),
-      size: 320,
       cell: (info) => {
         const invoice = info.row.original;
         const isNew = isNewInvoice(invoice.createdAt);
@@ -163,7 +165,6 @@ export function useSalesTable(options?: UseSalesTableOptions) {
     {
       accessorKey: 'patient',
       header: t('sales.table.columns.patientName' as never),
-      size: 320,
       cell: (info) => {
         const invoice = info.row.original;
         const patientName = getPatientFullName(invoice.patient);
@@ -198,6 +199,7 @@ export function useSalesTable(options?: UseSalesTableOptions) {
     {
       accessorKey: 'totalAmount',
       header: t('sales.table.columns.totalAmount' as never),
+      meta: { hideOnMobile: true },
       cell: (info) => (
         <span className="text-text-primary font-medium">
           {formatCurrency(info.getValue<number>())}
@@ -265,17 +267,17 @@ export function useSalesTable(options?: UseSalesTableOptions) {
               invoice.status !== 'paid' &&
               invoice.paidAmount === 0 &&
               !isDentistRole && (
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  options.onDeleteInvoice?.(invoice);
-                }}
-                className="p-2 rounded-lg hover:bg-destructive/10 transition-colors text-text-secondary hover:text-destructive cursor-pointer"
-                title={t('sales.table.actions.delete' as never)}
-              >
-                <TrashIcon className="size-5" weight="bold" />
-              </button>
-            )}
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    options.onDeleteInvoice?.(invoice);
+                  }}
+                  className="p-2 rounded-lg hover:bg-destructive/10 transition-colors text-text-secondary hover:text-destructive cursor-pointer"
+                  title={t('sales.table.actions.delete' as never)}
+                >
+                  <TrashIcon className="size-5" weight="bold" />
+                </button>
+              )}
             <button
               onClick={(e) => {
                 e.stopPropagation();
@@ -339,13 +341,9 @@ export function useSalesTable(options?: UseSalesTableOptions) {
     emptyDescription: t('sales.table.labels.emptyDescription' as never),
     emptyIcon: ReceiptIcon
   };
-  const filtersConfig: DataTableFiltersConfig = useMemo(
-    () => ({
-      searchFields: ['invoiceNumber', 'title'],
-      searchPlaceholder: t('common.dataTable.searchPlaceholder')
-    }),
-    [t]
-  );
+  // Search fields for local search (invoices API doesn't support backend search)
+  const searchFields: (keyof InvoiceListItem)[] = ['invoiceNumber', 'title'];
+
   const handleTabFilterChange = (value: string) => {
     const nextTab = value as InvoiceTabFilter;
     if (nextTab === tabFilter) {
@@ -364,7 +362,7 @@ export function useSalesTable(options?: UseSalesTableOptions) {
     data: invoices,
     tabs,
     labels,
-    filtersConfig,
+    searchFields,
     tabFilter,
     handleTabFilterChange,
     expandedRows,

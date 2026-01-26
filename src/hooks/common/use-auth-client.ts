@@ -9,4 +9,3 @@ export function useAuthClient() {
     useSession: authClient.useSession
   };
 }
-

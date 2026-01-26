@@ -33,11 +33,15 @@ export function Tabs(props: TabsProps) {
               title={hasWidthConstraints ? tab.label : undefined}
               onClick={() => props.onTabChange(tab.value)}
               style={{
-                minWidth: props.tabMinWidth ? `${props.tabMinWidth}px` : undefined,
-                maxWidth: props.tabMaxWidth ? `${props.tabMaxWidth}px` : undefined
+                minWidth: props.tabMinWidth
+                  ? `${props.tabMinWidth}px`
+                  : undefined,
+                maxWidth: props.tabMaxWidth
+                  ? `${props.tabMaxWidth}px`
+                  : undefined
               }}
               className={cn(
-                'relative px-2 md:px-4 py-1.5 md:py-3.25 text-xs md:text-sm font-medium transition-colors border-b-2 -mb-px cursor-pointer',
+                'relative px-4 py-3.25 text-sm font-medium transition-colors border-b-2 -mb-px cursor-pointer',
                 hasWidthConstraints ? 'truncate' : 'whitespace-nowrap',
                 isSelected
                   ? 'text-primary border-primary'

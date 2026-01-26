@@ -1,8 +1,12 @@
-import { GenderFemaleIcon, GenderMaleIcon } from '@phosphor-icons/react';
 import { useMemo } from 'react';
+
+import { GenderFemaleIcon, GenderMaleIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
-import { CardSelect, type CardSelectOption } from '@/components/common/card-select';
+import {
+  CardSelect,
+  type CardSelectOption
+} from '@/components/common/card-select';
 
 type Gender = 'male' | 'female';
 

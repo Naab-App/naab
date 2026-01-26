@@ -30,7 +30,6 @@ export const useOpenDialogsStore = create<OpenDialogsState>()((set, get) => ({
   hasOpenDialogs: () => get().dialogs.size > 0,
   closeAll: () => {
     const { dialogs } = get();
-    // Call all close callbacks
     for (const entry of dialogs.values()) {
       entry.closeCallback();
     }

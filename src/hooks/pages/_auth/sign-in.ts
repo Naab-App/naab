@@ -15,6 +15,7 @@ import { toast } from 'sonner';
 
 import { useInvitationData } from './use-invitation-data';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/sign-in';
+import { useAuthStore } from '@/stores/auth';
 import {
   getOAuthErrorMessage,
   handleApiError,
@@ -27,6 +28,7 @@ export function useSignIn() {
   const { t } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
+  const setLoggingOut = useAuthStore((state) => state.setLoggingOut);
   const {
     invitationId,
     error: oauthError,
@@ -36,6 +38,13 @@ export function useSignIn() {
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const { invitation, isLoading: isInvitationLoading } =
     useInvitationData(invitationId);
+
+  // Reset logging out state when landing on sign-in page
+  // This ensures the state is cleared after a successful logout
+  useEffect(() => {
+    setLoggingOut(false);
+  }, [setLoggingOut]);
+
   useEffect(() => {
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
@@ -98,7 +107,11 @@ export function useSignIn() {
           }
           router.navigate({
             to: '/verify-otp',
-            search: { email: values.email, type: 'email-verification', invitationId },
+            search: {
+              email: values.email,
+              type: 'email-verification',
+              invitationId
+            },
             replace: true
           });
           return;

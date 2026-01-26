@@ -46,7 +46,10 @@ export async function createBranchFn(body: CreateBranchRequest) {
   return response.data as CreateBranchResponse;
 }
 
-export async function updateBranchFn(branchId: string, body: UpdateBranchRequest) {
+export async function updateBranchFn(
+  branchId: string,
+  body: UpdateBranchRequest
+) {
   const response = await apiClient.PATCH('/api/v1/branches/{branchId}', {
     params: {
       path: { branchId }
@@ -70,5 +73,3 @@ export async function deleteBranchFn(branchId: string) {
 
   return response;
 }
-
-

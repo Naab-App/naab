@@ -1,4 +1,4 @@
-import { createCacheUtils, type OptimisticContext } from '../common';
+import { type OptimisticContext, createCacheUtils } from '../common';
 import { dentistsKeys } from './keys';
 import type {
   CreateDentistRequest,
@@ -63,7 +63,9 @@ const cacheUtils = createCacheUtils<
     shouldUpdateSummary: (updates) => updates.specialization !== undefined,
     updateSummaryItem: (item, updates) => ({
       ...item,
-      ...(updates.specialization !== undefined && { specialization: updates.specialization })
+      ...(updates.specialization !== undefined && {
+        specialization: updates.specialization
+      })
     })
   }
 });
@@ -74,6 +76,5 @@ export const onMutateDeleteDentist = cacheUtils.onMutateDelete;
 export const onErrorDentist = cacheUtils.onError;
 export const onSettledDentist = cacheUtils.onSettled;
 
-// Convenience aliases for consistency with other cache-utils
 export const optimisticUpdateDentist = cacheUtils.onMutateUpdate;
 export const rollbackDentist = cacheUtils.onError;

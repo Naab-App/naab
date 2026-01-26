@@ -38,7 +38,10 @@ export function TodayAppointmentsSection() {
           <Empty className="py-6 md:py-8 border-0">
             <EmptyHeader>
               <EmptyMedia variant="icon">
-                <CalendarBlankIcon weight="duotone" className="size-4 md:size-5" />
+                <CalendarBlankIcon
+                  weight="duotone"
+                  className="size-4 md:size-5"
+                />
               </EmptyMedia>
               <EmptyTitle className="text-sm md:text-base">
                 {t('dashboard.todayAppointments.empty.title' as never)}

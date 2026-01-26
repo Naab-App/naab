@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { clinics } from '@/api/clinics';
 import { authClient } from '@/lib/auth-client';
@@ -35,6 +35,7 @@ export function useCreateClinic() {
   const session = authClient.useSession();
   const createClinicMutation = clinics.useCreateClinic();
   const [isNavigating, setIsNavigating] = useState(false);
+  const fallbackSlugId = useId();
 
   const formSchema = useMemo(() => createClinicFormSchema(t), [t]);
 
@@ -62,7 +63,8 @@ export function useCreateClinic() {
   const hasPendingInvitations =
     (userInvitations.data?.filter((inv) => inv.status === 'pending').length ??
       0) > 0;
-  const canGoToSelectClinic = hasExistingClinics || hasPendingInvitations;
+  const canGoToSelectClinic =
+    (hasExistingClinics || hasPendingInvitations) && !isNavigating;
 
   const handleGoToSelectClinic = () => {
     router.navigate({ to: '/select-clinic' });
@@ -73,7 +75,8 @@ export function useCreateClinic() {
   }, []);
 
   const onSubmit = form.handleSubmit((values) => {
-    const slug = generateSlug(values.clinicName) || `clinic-${Date.now()}`;
+    const generatedSlug = generateSlug(values.clinicName);
+    const slug = generatedSlug || `clinic-${fallbackSlugId.replace(/:/g, '')}`;
 
     createClinicMutation.mutate(
       { name: values.clinicName, slug },

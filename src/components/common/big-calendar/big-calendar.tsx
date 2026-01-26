@@ -10,6 +10,7 @@ import {
   DragOverlay,
   MouseSensor,
   TouchSensor,
+  useDndMonitor,
   useSensor,
   useSensors
 } from '@dnd-kit/core';
@@ -35,8 +36,40 @@ import {
   DEFAULT_WORKING_HOURS,
   MINUTES_PER_SNAP,
   PIXELS_PER_HOUR,
+  calculateSnappedMoveMinutes,
+  calculateSnappedResizeMinutes,
   filterEventsByView
 } from '@/utils/common/big-calendar';
+
+interface DragMoveMonitorProps {
+  onPreviewDeltaChange: (delta: number) => void;
+  calculateSnappedMinutes: (deltaY: number, originalStartDate: Date) => number;
+}
+
+function DragMoveMonitor(props: DragMoveMonitorProps) {
+  useDndMonitor({
+    onDragMove(event) {
+      const calendarEvent = event.active.data.current?.event as
+        | CalendarEvent
+        | undefined;
+      const type = event.active.data.current?.type as
+        | 'move'
+        | 'resize'
+        | undefined;
+
+      if (type === 'move' && calendarEvent) {
+        const originalStart = parseISO(calendarEvent.startDate);
+        const snapped = props.calculateSnappedMinutes(
+          event.delta.y,
+          originalStart
+        );
+        props.onPreviewDeltaChange(snapped);
+      }
+    }
+  });
+
+  return null;
+}
 
 export function BigCalendar(props: BigCalendarProps) {
   const { t } = useTranslation();
@@ -45,6 +78,7 @@ export function BigCalendar(props: BigCalendarProps) {
   const [hideEscapeHint, setHideEscapeHint] = useState(true);
   const [activeEvent, setActiveEvent] = useState<CalendarEvent | null>(null);
   const [draggedHeight, setDraggedHeight] = useState(0);
+  const [previewDeltaMinutes, setPreviewDeltaMinutes] = useState(0);
   const [pendingMoves, setPendingMoves] = useState<
     Map<CalendarEvent['id'], { startDate: string; endDate: string }>
   >(new Map());
@@ -81,27 +115,22 @@ export function BigCalendar(props: BigCalendarProps) {
   const workingHours = props.workingHours ?? DEFAULT_WORKING_HOURS;
 
   const calculateSnappedMinutes = useCallback(
-    (deltaY: number): number => {
-      const rawMinutes = (deltaY / PIXELS_PER_HOUR) * 60;
-      return Math.round(rawMinutes / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
+    (deltaY: number, originalStartDate: Date): number => {
+      return calculateSnappedMoveMinutes(deltaY, originalStartDate);
     },
     []
   );
 
   const calculateResizeMinutes = useCallback(
     (deltaY: number, calendarEvent: CalendarEvent | null): number => {
-      const rawMinutes = (deltaY / PIXELS_PER_HOUR) * 60;
-      let snapped =
-        Math.round(rawMinutes / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
-      if (calendarEvent) {
-        const startDate = parseISO(calendarEvent.startDate);
-        const endDate = parseISO(calendarEvent.endDate);
-        const currentDuration = differenceInMinutes(endDate, startDate);
-        const minDuration = MINUTES_PER_SNAP;
-        const minResize = minDuration - currentDuration;
-        snapped = Math.max(minResize, snapped);
+      if (!calendarEvent) {
+        // Fallback if no event provided (shouldn't happen in practice)
+        const rawMinutes = (deltaY / PIXELS_PER_HOUR) * 60;
+        return Math.round(rawMinutes / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
       }
-      return snapped;
+      const startDate = parseISO(calendarEvent.startDate);
+      const endDate = parseISO(calendarEvent.endDate);
+      return calculateSnappedResizeMinutes(deltaY, endDate, startDate);
     },
     []
   );
@@ -121,6 +150,7 @@ export function BigCalendar(props: BigCalendarProps) {
     if (calendarEvent && type === 'move') {
       setActiveEvent(calendarEvent);
       setDraggedHeight(getHeight?.() ?? 0);
+      setPreviewDeltaMinutes(0);
     }
   }, []);
 
@@ -151,7 +181,13 @@ export function BigCalendar(props: BigCalendarProps) {
           );
         }
 
-        const snappedMinutes = calculateSnappedMinutes(event.delta.y);
+        const originalStart = calendarEvent
+          ? parseISO(calendarEvent.startDate)
+          : new Date();
+        const snappedMinutes = calculateSnappedMinutes(
+          event.delta.y,
+          originalStart
+        );
 
         const originalDoctorId = calendarEvent?.dentistId;
         const doctorChanged =
@@ -161,7 +197,6 @@ export function BigCalendar(props: BigCalendarProps) {
         const hasTimeChange = snappedMinutes !== 0 || dayOffset !== 0;
 
         if (calendarEvent && (hasTimeChange || doctorChanged)) {
-          const originalStart = parseISO(calendarEvent.startDate);
           const originalEnd = parseISO(calendarEvent.endDate);
           const duration = differenceInMinutes(originalEnd, originalStart);
           const newStartDate = addMinutes(
@@ -192,6 +227,7 @@ export function BigCalendar(props: BigCalendarProps) {
 
         setActiveEvent(null);
         setTargetDoctorId(null);
+        setPreviewDeltaMinutes(0);
       } else if (type === 'resize') {
         const snappedMinutes = calculateResizeMinutes(
           event.delta.y,
@@ -225,6 +261,11 @@ export function BigCalendar(props: BigCalendarProps) {
   const handleDragCancel = useCallback(() => {
     setActiveEvent(null);
     setTargetDoctorId(null);
+    setPreviewDeltaMinutes(0);
+  }, []);
+
+  const handlePreviewDeltaChange = useCallback((delta: number) => {
+    setPreviewDeltaMinutes(delta);
   }, []);
 
   const calendarState = useBigCalendar({
@@ -552,7 +593,10 @@ export function BigCalendar(props: BigCalendarProps) {
         acceleration: 5,
         threshold: { x: 0.1, y: 0.2 },
         canScroll(element) {
-          if (element === document.documentElement || element === document.body) {
+          if (
+            element === document.documentElement ||
+            element === document.body
+          ) {
             return false;
           }
           return true;
@@ -563,6 +607,10 @@ export function BigCalendar(props: BigCalendarProps) {
       onDragCancel={handleDragCancel}
     >
       <CalendarContext.Provider value={contextValue}>
+        <DragMoveMonitor
+          onPreviewDeltaChange={handlePreviewDeltaChange}
+          calculateSnappedMinutes={calculateSnappedMinutes}
+        />
         <div
           className={cn(
             'flex h-full min-h-0 flex-col overflow-hidden',
@@ -605,7 +653,10 @@ export function BigCalendar(props: BigCalendarProps) {
         <DragOverlay dropAnimation={null}>
           {activeEvent && draggedHeight > 0 ? (
             <div style={{ height: draggedHeight }}>
-              <MonthEventBadge event={activeEvent} />
+              <MonthEventBadge
+                event={activeEvent}
+                previewDeltaMinutes={previewDeltaMinutes}
+              />
             </div>
           ) : null}
         </DragOverlay>

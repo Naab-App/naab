@@ -23,7 +23,15 @@ interface CompactDateRangePickerProps {
   onChange: (range: DateRange) => void;
 }
 
-const WEEK_DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
+const WEEK_DAY_KEYS = [
+  'sun',
+  'mon',
+  'tue',
+  'wed',
+  'thu',
+  'fri',
+  'sat'
+] as const;
 
 function getCalendarDays(month: Date) {
   const year = month.getFullYear();
@@ -102,19 +110,31 @@ function CalendarMonth(props: CalendarMonthProps) {
     const baseClasses =
       'size-8 flex items-center justify-center text-xs cursor-pointer transition-colors';
     if (isFrom && isTo) {
-      return cn(baseClasses, 'bg-primary text-primary-foreground font-medium rounded-md');
+      return cn(
+        baseClasses,
+        'bg-primary text-primary-foreground font-medium rounded-md'
+      );
     }
     if (isFrom) {
-      return cn(baseClasses, 'bg-primary text-primary-foreground font-medium rounded-s-md');
+      return cn(
+        baseClasses,
+        'bg-primary text-primary-foreground font-medium rounded-s-md'
+      );
     }
     if (isTo) {
-      return cn(baseClasses, 'bg-primary text-primary-foreground font-medium rounded-e-md');
+      return cn(
+        baseClasses,
+        'bg-primary text-primary-foreground font-medium rounded-e-md'
+      );
     }
     if (inRange) {
       return cn(baseClasses, 'bg-primary/10 text-primary rounded-none');
     }
     if (isOtherMonth) {
-      return cn(baseClasses, 'text-text-tertiary/50 hover:bg-background-elevated rounded-md');
+      return cn(
+        baseClasses,
+        'text-text-tertiary/50 hover:bg-background-elevated rounded-md'
+      );
     }
     if (today) {
       return cn(
@@ -122,7 +142,10 @@ function CalendarMonth(props: CalendarMonthProps) {
         'text-primary font-medium ring-1 ring-primary/50 hover:bg-background-elevated rounded-md'
       );
     }
-    return cn(baseClasses, 'text-text-primary hover:bg-background-elevated rounded-md');
+    return cn(
+      baseClasses,
+      'text-text-primary hover:bg-background-elevated rounded-md'
+    );
   };
   return (
     <div className="flex flex-col">
@@ -195,9 +218,17 @@ export function CompactDateRangePicker(props: CompactDateRangePickerProps) {
       setTempTo(props.value.to ?? null);
       setSelectingTo(Boolean(props.value.from && !props.value.to));
       if (props.value.from) {
-        setLeftMonth(new Date(props.value.from.getFullYear(), props.value.from.getMonth(), 1));
+        setLeftMonth(
+          new Date(
+            props.value.from.getFullYear(),
+            props.value.from.getMonth(),
+            1
+          )
+        );
       } else {
-        setLeftMonth(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+        setLeftMonth(
+          new Date(new Date().getFullYear(), new Date().getMonth(), 1)
+        );
       }
     }
   }, [isOpen, props.value.from, props.value.to]);
@@ -268,7 +299,11 @@ export function CompactDateRangePicker(props: CompactDateRangePickerProps) {
           )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[calc(100vw-2rem)] sm:w-auto p-0" align="start" sideOffset={4}>
+      <PopoverContent
+        className="w-[calc(100vw-2rem)] sm:w-auto p-0"
+        align="start"
+        sideOffset={4}
+      >
         <div className="p-3">
           <div className="flex items-center gap-2">
             <Button

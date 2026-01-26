@@ -22,7 +22,9 @@ export async function getPatientsFn(params?: GetPatientsQueryParams) {
   return ensureData(response.data, '/api/v1/patients');
 }
 
-export async function getPatientsSummaryFn(params?: GetPatientsSummaryQueryParams) {
+export async function getPatientsSummaryFn(
+  params?: GetPatientsSummaryQueryParams
+) {
   const response = await apiClient.GET('/api/v1/patients/summary', {
     params: { query: params }
   });
@@ -36,11 +38,11 @@ export async function getPatientFn(patientId: string) {
   return ensureData(response.data, `/api/v1/patients/${patientId}`);
 }
 
-export async function getPatientDoctorsFn(patientId: string) {
-  const response = await apiClient.GET('/api/v1/patients/{patientId}/doctors', {
+export async function getPatientDentistsFn(patientId: string) {
+  const response = await apiClient.GET('/api/v1/patients/{patientId}/dentists', {
     params: { path: { patientId } }
   });
-  return ensureData(response.data, `/api/v1/patients/${patientId}/doctors`);
+  return ensureData(response.data, `/api/v1/patients/${patientId}/dentists`);
 }
 
 export async function createPatientFn(body: CreatePatientRequest) {
@@ -48,12 +50,18 @@ export async function createPatientFn(body: CreatePatientRequest) {
   return ensureData(response.data, '/api/v1/patients') as CreatePatientResponse;
 }
 
-export async function updatePatientFn(patientId: string, body: UpdatePatientRequest) {
+export async function updatePatientFn(
+  patientId: string,
+  body: UpdatePatientRequest
+) {
   const response = await apiClient.PATCH('/api/v1/patients/{patientId}', {
     params: { path: { patientId } },
     body
   });
-  return ensureData(response.data, `/api/v1/patients/${patientId}`) as UpdatePatientResponse;
+  return ensureData(
+    response.data,
+    `/api/v1/patients/${patientId}`
+  ) as UpdatePatientResponse;
 }
 
 export async function deletePatientFn(patientId: string) {
@@ -72,20 +80,31 @@ export async function getPatientAppointmentsFn(
   return ensureData(response.data, '/api/v1/appointments');
 }
 
-export async function createPatientAppointmentFn(body: CreatePatientAppointmentRequest) {
+export async function createPatientAppointmentFn(
+  body: CreatePatientAppointmentRequest
+) {
   const response = await apiClient.POST('/api/v1/appointments', { body });
-  return ensureData(response.data, '/api/v1/appointments') as CreatePatientAppointmentResponse;
+  return ensureData(
+    response.data,
+    '/api/v1/appointments'
+  ) as CreatePatientAppointmentResponse;
 }
 
 export async function updatePatientAppointmentFn(
   appointmentId: string,
   body: UpdatePatientAppointmentRequest
 ) {
-  const response = await apiClient.PATCH('/api/v1/appointments/{appointmentId}', {
-    params: { path: { appointmentId } },
-    body
-  });
-  return ensureData(response.data, `/api/v1/appointments/${appointmentId}`) as UpdatePatientAppointmentResponse;
+  const response = await apiClient.PATCH(
+    '/api/v1/appointments/{appointmentId}',
+    {
+      params: { path: { appointmentId } },
+      body
+    }
+  );
+  return ensureData(
+    response.data,
+    `/api/v1/appointments/${appointmentId}`
+  ) as UpdatePatientAppointmentResponse;
 }
 
 export async function deletePatientAppointmentFn(appointmentId: string) {

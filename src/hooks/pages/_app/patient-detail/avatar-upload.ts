@@ -1,10 +1,20 @@
 import { useCallback, useMemo } from 'react';
+
+import { patientsKeys, updatePatientFn } from '@/api/patients';
+import {
+  type PatientOptimisticContext,
+  optimisticUpdatePatient,
+  rollbackPatient
+} from '@/api/patients/cache-utils';
+import {
+  deleteFileFn,
+  getPresignedUploadUrlFn,
+  getPublicUrlFromPresignedUrl,
+  uploadToPresignedUrlFn,
+  uploads
+} from '@/api/uploads';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-
-import { deleteFileFn, getPresignedUploadUrlFn, getPublicUrlFromPresignedUrl, uploadToPresignedUrlFn, uploads } from '@/api/uploads';
-import { optimisticUpdatePatient, rollbackPatient, type PatientOptimisticContext } from '@/api/patients/cache-utils';
-import { patientsKeys, updatePatientFn } from '@/api/patients';
 
 const FALLBACK_ALLOWED_TYPES = [
   'image/jpeg',
@@ -72,12 +82,13 @@ export function usePatientAvatarUpload(options: UsePatientAvatarUploadOptions) {
       );
     },
     onSuccess: (data) => {
-      queryClient.setQueryData(
-        patientsKeys.detail(options.patientId),
-        (old) => (old ? { ...old, photoUrl: data.photoUrl } : old)
+      queryClient.setQueryData(patientsKeys.detail(options.patientId), (old) =>
+        old ? { ...old, photoUrl: data.photoUrl } : old
       );
       queryClient.invalidateQueries({ queryKey: patientsKeys.all });
-      queryClient.invalidateQueries({ queryKey: patientsKeys.detail(options.patientId) });
+      queryClient.invalidateQueries({
+        queryKey: patientsKeys.detail(options.patientId)
+      });
       queryClient.invalidateQueries({ queryKey: patientsKeys.summaries() });
     }
   });
@@ -88,7 +99,9 @@ export function usePatientAvatarUpload(options: UsePatientAvatarUploadOptions) {
       await updatePatientFn(options.patientId, { photoUrl: null });
       if (currentPhotoUrl) {
         const url = new URL(currentPhotoUrl);
-        const key = url.pathname.startsWith('/') ? url.pathname.slice(1) : url.pathname;
+        const key = url.pathname.startsWith('/')
+          ? url.pathname.slice(1)
+          : url.pathname;
         await deleteFileFn({ key }).catch(() => undefined);
       }
     },
@@ -105,12 +118,13 @@ export function usePatientAvatarUpload(options: UsePatientAvatarUploadOptions) {
       );
     },
     onSuccess: () => {
-      queryClient.setQueryData(
-        patientsKeys.detail(options.patientId),
-        (old) => (old ? { ...old, photoUrl: null } : old)
+      queryClient.setQueryData(patientsKeys.detail(options.patientId), (old) =>
+        old ? { ...old, photoUrl: null } : old
       );
       queryClient.invalidateQueries({ queryKey: patientsKeys.all });
-      queryClient.invalidateQueries({ queryKey: patientsKeys.detail(options.patientId) });
+      queryClient.invalidateQueries({
+        queryKey: patientsKeys.detail(options.patientId)
+      });
       queryClient.invalidateQueries({ queryKey: patientsKeys.summaries() });
     }
   });

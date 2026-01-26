@@ -56,13 +56,11 @@ export async function onMutateMarkAsRead(
     queryKey: notificationsKeys.unreadCount()
   });
 
-  // Save ALL queries BEFORE mutation
   const previousLists = saveAllListQueries(queryClient);
   const previousUnreadCount = queryClient.getQueryData<UnreadCountResponse>(
     notificationsKeys.unreadCount()
   );
 
-  // Update all list caches optimistically
   queryClient.setQueriesData<NotificationListResponse>(
     { queryKey: notificationsKeys.lists() },
     (old) => {
@@ -76,7 +74,6 @@ export async function onMutateMarkAsRead(
     }
   );
 
-  // Update unread count optimistically
   queryClient.setQueryData<UnreadCountResponse>(
     notificationsKeys.unreadCount(),
     (old) => {
@@ -96,13 +93,11 @@ export async function onMutateMarkAllAsRead(
     queryKey: notificationsKeys.unreadCount()
   });
 
-  // Save ALL queries BEFORE mutation
   const previousLists = saveAllListQueries(queryClient);
   const previousUnreadCount = queryClient.getQueryData<UnreadCountResponse>(
     notificationsKeys.unreadCount()
   );
 
-  // Update all list caches optimistically
   queryClient.setQueriesData<NotificationListResponse>(
     { queryKey: notificationsKeys.lists() },
     (old) => {
@@ -114,7 +109,6 @@ export async function onMutateMarkAllAsRead(
     }
   );
 
-  // Set unread count to 0
   queryClient.setQueryData<UnreadCountResponse>(
     notificationsKeys.unreadCount(),
     { count: 0 }
@@ -127,11 +121,9 @@ export function onErrorNotification(
   queryClient: QueryClient,
   context: NotificationOptimisticContext | undefined
 ): void {
-  // Restore ALL list caches from the saved Map
   if (context?.previousLists) {
     restoreAllListQueries(queryClient, context.previousLists);
   }
-  // Restore unread count
   if (context?.previousUnreadCount !== undefined) {
     queryClient.setQueryData(
       notificationsKeys.unreadCount(),

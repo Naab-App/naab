@@ -16,9 +16,15 @@ interface PatientTabsProps {
 export function PatientTabs(props: PatientTabsProps) {
   const { t } = useTranslation();
   const tabs: Tab[] = [
-    { label: t('patientDetail.tabs.patientInformation'), value: 'patient-information' },
+    {
+      label: t('patientDetail.tabs.patientInformation'),
+      value: 'patient-information'
+    },
     { label: t('patientDetail.tabs.treatmentPlans'), value: 'treatment-plans' },
-    { label: t('patientDetail.tabs.appointmentHistory'), value: 'appointment-history' }
+    {
+      label: t('patientDetail.tabs.appointmentHistory'),
+      value: 'appointment-history'
+    }
   ];
   const handleTabChange = (value: string) => {
     props.patientDetail.setActiveTab(value as PatientDetailTab);

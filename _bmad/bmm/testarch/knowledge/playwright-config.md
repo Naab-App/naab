@@ -23,14 +23,14 @@ import path from 'path';
 
 // Load .env from project root
 dotenvConfig({
-  path: path.resolve(__dirname, '../../.env'),
+  path: path.resolve(__dirname, '../../.env')
 });
 
 // Central environment config map
 const envConfigMap = {
   local: require('./playwright/config/local.config').default,
   staging: require('./playwright/config/staging.config').default,
-  production: require('./playwright/config/production.config').default,
+  production: require('./playwright/config/production.config').default
 };
 
 const environment = process.env.TEST_ENV || 'local';
@@ -38,7 +38,9 @@ const environment = process.env.TEST_ENV || 'local';
 // Fail fast if environment not supported
 if (!Object.keys(envConfigMap).includes(environment)) {
   console.error(`❌ No configuration found for environment: ${environment}`);
-  console.error(`   Available environments: ${Object.keys(envConfigMap).join(', ')}`);
+  console.error(
+    `   Available environments: ${Object.keys(envConfigMap).join(', ')}`
+  );
   process.exit(1);
 }
 
@@ -62,24 +64,25 @@ export const baseConfig = defineConfig({
   reporter: [
     ['html', { outputFolder: 'playwright-report', open: 'never' }],
     ['junit', { outputFile: 'test-results/results.xml' }],
-    ['list'],
+    ['list']
   ],
   use: {
     actionTimeout: 15000,
     navigationTimeout: 30000,
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
-    video: 'retain-on-failure',
+    video: 'retain-on-failure'
   },
   globalSetup: path.resolve(__dirname, '../support/global-setup.ts'),
   timeout: 60000,
-  expect: { timeout: 10000 },
+  expect: { timeout: 10000 }
 });
 ```
 
 ```typescript
 // playwright/config/local.config.ts - Local environment
 import { defineConfig } from '@playwright/test';
+
 import { baseConfig } from './base.config';
 
 export default defineConfig({
@@ -87,20 +90,21 @@ export default defineConfig({
   use: {
     ...baseConfig.use,
     baseURL: 'http://localhost:3000',
-    video: 'off', // No video locally for speed
+    video: 'off' // No video locally for speed
   },
   webServer: {
     command: 'npm run dev',
     url: 'http://localhost:3000',
     reuseExistingServer: !process.env.CI,
-    timeout: 120000,
-  },
+    timeout: 120000
+  }
 });
 ```
 
 ```typescript
 // playwright/config/staging.config.ts - Staging environment
 import { defineConfig } from '@playwright/test';
+
 import { baseConfig } from './base.config';
 
 export default defineConfig({
@@ -108,14 +112,15 @@ export default defineConfig({
   use: {
     ...baseConfig.use,
     baseURL: 'https://staging.example.com',
-    ignoreHTTPSErrors: true, // Allow self-signed certs in staging
-  },
+    ignoreHTTPSErrors: true // Allow self-signed certs in staging
+  }
 });
 ```
 
 ```typescript
 // playwright/config/production.config.ts - Production environment
 import { defineConfig } from '@playwright/test';
+
 import { baseConfig } from './base.config';
 
 export default defineConfig({
@@ -124,8 +129,8 @@ export default defineConfig({
   use: {
     ...baseConfig.use,
     baseURL: 'https://example.com',
-    video: 'on', // Always record production failures
-  },
+    video: 'on' // Always record production failures
+  }
 });
 ```
 
@@ -164,13 +169,13 @@ export default defineConfig({
     actionTimeout: 15000,
 
     // Navigation timeout: 30 seconds (page.goto, page.reload)
-    navigationTimeout: 30000,
+    navigationTimeout: 30000
   },
 
   // Expect timeout: 10 seconds (all assertions)
   expect: {
-    timeout: 10000,
-  },
+    timeout: 10000
+  }
 });
 ```
 
@@ -192,7 +197,7 @@ export const test = base.extend<TimeoutOptions>({
 
     // Restore original timeout after test
     testInfo.setTimeout(originalTimeout);
-  },
+  }
 });
 
 export { expect } from '@playwright/test';
@@ -200,7 +205,7 @@ export { expect } from '@playwright/test';
 
 ```typescript
 // Usage in tests - Standard timeouts (implicit)
-import { test, expect } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
 test('user can log in', async ({ page }) => {
   await page.goto('/login'); // Uses 30s navigation timeout
@@ -213,7 +218,7 @@ test('user can log in', async ({ page }) => {
 
 ```typescript
 // Usage in tests - Per-test timeout override
-import { test, expect } from '../support/fixtures/timeout-fixture';
+import { expect, test } from '../support/fixtures/timeout-fixture';
 
 test('slow data processing operation', async ({ page, extendedTimeout }) => {
   // Override default 60s timeout for this slow test
@@ -224,7 +229,7 @@ test('slow data processing operation', async ({ page, extendedTimeout }) => {
 
   // Wait for long-running operation
   await expect(page.getByText('Processing complete')).toBeVisible({
-    timeout: 120000, // 2 minutes for assertion
+    timeout: 120000 // 2 minutes for assertion
   });
 });
 ```
@@ -238,7 +243,9 @@ test('API returns quickly', async ({ page }) => {
   await expect(page.getByTestId('user-name')).toBeVisible({ timeout: 5000 }); // 5s instead of 10s
 
   // Override expect timeout for slow external API
-  await expect(page.getByTestId('weather-widget')).toBeVisible({ timeout: 20000 }); // 20s instead of 10s
+  await expect(page.getByTestId('weather-widget')).toBeVisible({
+    timeout: 20000
+  }); // 20s instead of 10s
 });
 ```
 
@@ -273,7 +280,7 @@ export default defineConfig({
     video: 'retain-on-failure',
 
     // Trace recording on first retry (best debugging data)
-    trace: 'on-first-retry',
+    trace: 'on-first-retry'
   },
 
   reporter: [
@@ -282,21 +289,21 @@ export default defineConfig({
       'html',
       {
         outputFolder: 'playwright-report',
-        open: 'never', // Don't auto-open in CI
-      },
+        open: 'never' // Don't auto-open in CI
+      }
     ],
 
     // JUnit XML (CI integration)
     [
       'junit',
       {
-        outputFile: 'test-results/results.xml',
-      },
+        outputFile: 'test-results/results.xml'
+      }
     ],
 
     // List reporter (console output)
-    ['list'],
-  ],
+    ['list']
+  ]
 });
 ```
 
@@ -324,10 +331,10 @@ export const test = base.extend({
       testInfo.attachments.push({
         name: 'console-logs',
         contentType: 'text/plain',
-        path: logsPath,
+        path: logsPath
       });
     }
-  },
+  }
 });
 ```
 
@@ -386,7 +393,7 @@ test('capture screenshot on specific error', async ({ page }) => {
     // Capture custom screenshot with timestamp
     await page.screenshot({
       path: `test-results/payment-error-${Date.now()}.png`,
-      fullPage: true,
+      fullPage: true
     });
     throw error;
   }
@@ -434,9 +441,9 @@ export default defineConfig({
     process.env.SHARD_INDEX && process.env.SHARD_TOTAL
       ? {
           current: parseInt(process.env.SHARD_INDEX, 10),
-          total: parseInt(process.env.SHARD_TOTAL, 10),
+          total: parseInt(process.env.SHARD_TOTAL, 10)
         }
-      : undefined,
+      : undefined
 });
 ```
 
@@ -482,6 +489,7 @@ jobs:
 ```typescript
 // playwright/config/serial.config.ts - Serial execution for flaky tests
 import { defineConfig } from '@playwright/test';
+
 import { baseConfig } from './base.config';
 
 export default defineConfig({
@@ -489,7 +497,7 @@ export default defineConfig({
 
   // Disable parallel execution
   fullyParallel: false,
-  workers: 1,
+  workers: 1
 
   // Used for: authentication flows, database-dependent tests, feature flag tests
 });
@@ -552,33 +560,33 @@ export default defineConfig({
     // Desktop browsers
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
+      use: { ...devices['Desktop Chrome'] }
     },
     {
       name: 'firefox',
-      use: { ...devices['Desktop Firefox'] },
+      use: { ...devices['Desktop Firefox'] }
     },
     {
       name: 'webkit',
-      use: { ...devices['Desktop Safari'] },
+      use: { ...devices['Desktop Safari'] }
     },
 
     // Mobile browsers
     {
       name: 'mobile-chrome',
-      use: { ...devices['Pixel 5'] },
+      use: { ...devices['Pixel 5'] }
     },
     {
       name: 'mobile-safari',
-      use: { ...devices['iPhone 13'] },
+      use: { ...devices['iPhone 13'] }
     },
 
     // Tablet
     {
       name: 'tablet',
-      use: { ...devices['iPad Pro'] },
-    },
-  ],
+      use: { ...devices['iPad Pro'] }
+    }
+  ]
 });
 ```
 
@@ -592,7 +600,7 @@ export default defineConfig({
     // Setup project (runs first, creates auth state)
     {
       name: 'setup',
-      testMatch: /global-setup\.ts/,
+      testMatch: /global-setup\.ts/
     },
 
     // Authenticated tests (reuse auth state)
@@ -600,23 +608,23 @@ export default defineConfig({
       name: 'authenticated',
       dependencies: ['setup'],
       use: {
-        storageState: path.resolve(__dirname, './playwright/.auth/user.json'),
+        storageState: path.resolve(__dirname, './playwright/.auth/user.json')
       },
-      testMatch: /.*authenticated\.spec\.ts/,
+      testMatch: /.*authenticated\.spec\.ts/
     },
 
     // Unauthenticated tests (public pages)
     {
       name: 'unauthenticated',
-      testMatch: /.*unauthenticated\.spec\.ts/,
-    },
-  ],
+      testMatch: /.*unauthenticated\.spec\.ts/
+    }
+  ]
 });
 ```
 
 ```typescript
 // playwright/support/global-setup.ts - Setup project for auth
-import { chromium, FullConfig } from '@playwright/test';
+import { FullConfig, chromium } from '@playwright/test';
 import path from 'path';
 
 async function globalSetup(config: FullConfig) {
@@ -634,7 +642,7 @@ async function globalSetup(config: FullConfig) {
 
   // Save authentication state
   await page.context().storageState({
-    path: path.resolve(__dirname, '../.auth/user.json'),
+    path: path.resolve(__dirname, '../.auth/user.json')
   });
 
   await browser.close();
@@ -658,7 +666,7 @@ npx playwright test
 
 ```typescript
 // Usage: Project-specific test
-import { test, expect } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
 test('mobile navigation works', async ({ page, isMobile }) => {
   await page.goto('/');

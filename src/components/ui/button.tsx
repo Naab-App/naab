@@ -8,7 +8,6 @@ import {
   LoadingSpinner,
   type LoadingSpinnerProps
 } from '../common/loading-spinner';
-import { useDialogSubmitStore } from '@/stores/dialog-submit';
 import { cn } from '@/utils/common';
 
 const buttonVariants = cva(
@@ -19,7 +18,7 @@ const buttonVariants = cva(
         default:
           'bg-background-base hover:bg-background-surface active:bg-background-elevated focus-visible:ring-border-default/50',
         primary:
-          'text-text-inverted hover:bg-primary-hover active:bg-primary-active bg-primary focus-visible:bg-primary/70 border-primary',
+          'text-text-inverted dark:text-white hover:bg-primary-hover active:bg-primary-active bg-primary focus-visible:bg-primary/70 border-primary',
         secondary:
           'text-secondary-foreground active:bg-secondary-active hover:bg-secondary-hover bg-secondary focus-visible:bg-secondary/70 border-secondary',
         outline:
@@ -95,8 +94,6 @@ export type ButtonProps = React.ComponentProps<'button'> &
     suffixIconProps?: Partial<IconProps>;
     loading?: boolean;
     loadingProps?: Partial<LoadingSpinnerProps>;
-    /** Whether this button should respond to Enter key press with scale animation */
-    respondToEnter?: boolean;
   };
 
 function Button(props: ButtonProps) {
@@ -112,20 +109,9 @@ function Button(props: ButtonProps) {
     disabled,
     loading,
     loadingProps,
-    respondToEnter,
     children,
     ...buttonProps
   } = props;
-
-  const isEnterPressed = useDialogSubmitStore((state) => state.isEnterPressed);
-  const hasHandlers = useDialogSubmitStore((state) => state.handlers.size > 0);
-
-  // Determine if this button should show the enter animation
-  // By default, primary variant buttons respond to enter
-  const shouldRespondToEnter =
-    respondToEnter ?? (variant === 'primary' || variant === 'destructive');
-  const showEnterAnimation =
-    shouldRespondToEnter && isEnterPressed && hasHandlers && !disabled;
 
   const renderIcon = (
     icon: Icon | React.ReactNode,
@@ -163,7 +149,6 @@ function Button(props: ButtonProps) {
           roundness,
           disabled: disabled || loading
         }),
-        showEnterAnimation && 'scale-[0.99]',
         isLinkVariant && 'transition-opacity duration-150',
         isLinkVariant && loading && 'opacity-70',
         className

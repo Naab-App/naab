@@ -10,8 +10,8 @@ export type PatientSummaryListResponse =
 export type PatientResponse =
   paths['/api/v1/patients/{patientId}']['get']['responses']['200']['content']['application/json'];
 
-export type PatientDoctorsResponse =
-  paths['/api/v1/patients/{patientId}/doctors']['get']['responses']['200']['content']['application/json'];
+export type PatientDentistsResponse =
+  paths['/api/v1/patients/{patientId}/dentists']['get']['responses']['200']['content']['application/json'];
 
 export type CreatePatientRequest = NonNullable<
   paths['/api/v1/patients']['post']['requestBody']

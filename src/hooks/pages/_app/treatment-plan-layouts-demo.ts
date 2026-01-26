@@ -1,16 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useNavigate } from '@tanstack/react-router';
-import { useQueryClient } from '@tanstack/react-query';
-import { addMinutes } from 'date-fns';
-import { useFieldArray, useForm, type Resolver } from 'react-hook-form';
-import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
-
 import { api } from '@/api';
 import { branches as branchesApi } from '@/api/branches';
-import { usePermissions } from '@/hooks/common';
 import { authClient } from '@/lib/auth-client';
 import {
   type AddTreatmentPlanFormSchema,
@@ -19,6 +10,15 @@ import {
   createAddTreatmentPlanFormSchema,
   createEmptyVisit
 } from '@/schemas/pages/_app/patient-detail/add-treatment-plan-dialog';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
+import { addMinutes } from 'date-fns';
+import { type Resolver, useFieldArray, useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
+
+import { usePermissions } from '@/hooks/common';
 
 export type UseTreatmentPlanLayoutsDemoHook = ReturnType<
   typeof useTreatmentPlanLayoutsDemo
@@ -39,7 +39,8 @@ function durationToMinutes(duration: VisitDurationOption): number {
     '30m': 30,
     '45m': 45,
     '1h': 60,
-    '2h': 120
+    '2h': 120,
+    '3h': 180
   };
   return map[duration];
 }

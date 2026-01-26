@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { ArrowLeftIcon, PlusIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
+import { VisitCardCompact, VisitsSummaryFooter } from '../shared';
 import {
   TeethSchema,
   type ToothStatus
@@ -27,15 +28,25 @@ import {
 import type { UseTreatmentPlanLayoutsDemoHook } from '@/hooks/pages/_app/treatment-plan-layouts-demo';
 import { cn } from '@/utils/common';
 
-import { VisitCardCompact, VisitsSummaryFooter } from '../shared';
-
 interface LayoutBProps {
   treatmentPlan: UseTreatmentPlanLayoutsDemoHook;
 }
 
-const STATUS_OPTIONS: { value: ToothStatus; tone: 'warning' | 'error'; labelKey: string }[] = [
-  { value: 'warning', tone: 'warning', labelKey: 'treatmentPlanPage.teethStatus.warning' },
-  { value: 'danger', tone: 'error', labelKey: 'treatmentPlanPage.teethStatus.danger' }
+const STATUS_OPTIONS: {
+  value: ToothStatus;
+  tone: 'warning' | 'error';
+  labelKey: string;
+}[] = [
+  {
+    value: 'warning',
+    tone: 'warning',
+    labelKey: 'treatmentPlanPage.teethStatus.warning'
+  },
+  {
+    value: 'danger',
+    tone: 'error',
+    labelKey: 'treatmentPlanPage.teethStatus.danger'
+  }
 ];
 
 const STATUS_ACTIVE_CLASSES: Record<'warning' | 'error', string> = {
@@ -44,14 +55,17 @@ const STATUS_ACTIVE_CLASSES: Record<'warning' | 'error', string> = {
 };
 
 const STATUS_INACTIVE_CLASSES: Record<'warning' | 'error', string> = {
-  warning: 'bg-background-base text-text-secondary hover:text-warning hover:bg-warning/10',
-  error: 'bg-background-base text-text-secondary hover:text-error hover:bg-error/10'
+  warning:
+    'bg-background-base text-text-secondary hover:text-warning hover:bg-warning/10',
+  error:
+    'bg-background-base text-text-secondary hover:text-error hover:bg-error/10'
 };
 
 export function LayoutB(props: LayoutBProps) {
   const { t } = useTranslation();
   const tp = props.treatmentPlan;
-  const patientName = `${tp.patientData.firstName} ${tp.patientData.lastName}`.trim();
+  const patientName =
+    `${tp.patientData.firstName} ${tp.patientData.lastName}`.trim();
   const pageTitle = tp.isEditMode
     ? t('treatmentPlanPage.editTitle')
     : t('treatmentPlanPage.createTitle');
@@ -61,13 +75,15 @@ export function LayoutB(props: LayoutBProps) {
   const selectedVisitIndex = tp.selectedVisitIndex;
   const teethData = useMemo(() => {
     if (tp.visits.length === 0) return {};
-    return (tp.form.watch(`visits.${selectedVisitIndex}.teethData`) ?? {}) as Record<
+    return (tp.form.watch(`visits.${selectedVisitIndex}.teethData`) ??
+      {}) as Record<
       string,
       { toothNumber: number; status: ToothStatus; comment?: string }
     >;
   }, [tp.form, tp.visits.length, selectedVisitIndex]);
 
-  const focusedToothData = focusedTooth !== null ? teethData[focusedTooth] : undefined;
+  const focusedToothData =
+    focusedTooth !== null ? teethData[focusedTooth] : undefined;
   const hasFocus = focusedTooth !== null;
 
   const setTeethData = (next: typeof teethData) => {
@@ -169,7 +185,9 @@ export function LayoutB(props: LayoutBProps) {
                       <FormLabel>{t('treatmentPlanPage.planName')}</FormLabel>
                       <FormControl>
                         <Input
-                          placeholder={t('treatmentPlanPage.planNamePlaceholder')}
+                          placeholder={t(
+                            'treatmentPlanPage.planNamePlaceholder'
+                          )}
                           {...field}
                         />
                       </FormControl>
@@ -190,7 +208,9 @@ export function LayoutB(props: LayoutBProps) {
                         <FormControl>
                           <SelectTrigger className="w-full">
                             <SelectValue
-                              placeholder={t('treatmentPlanPage.branchPlaceholder')}
+                              placeholder={t(
+                                'treatmentPlanPage.branchPlaceholder'
+                              )}
                             />
                           </SelectTrigger>
                         </FormControl>
@@ -252,7 +272,11 @@ export function LayoutB(props: LayoutBProps) {
                 {t('treatmentPlanPage.selectTeethTitle')}
                 {tp.visits.length > 0 && (
                   <span className="text-text-secondary font-normal ms-2">
-                    ({t('treatmentPlanPage.visitNumber', { number: selectedVisitIndex + 1 })})
+                    (
+                    {t('treatmentPlanPage.visitNumber', {
+                      number: selectedVisitIndex + 1
+                    })}
+                    )
                   </span>
                 )}
               </CardTitle>

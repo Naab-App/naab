@@ -3,6 +3,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState
 } from 'react';
 
@@ -37,7 +38,8 @@ import type {
   CommandPaletteItem
 } from '@/constants/core/command-palette';
 import { COMMAND_PALETTE_GROUPS } from '@/constants/core/command-palette';
-import { useDebounce } from '@/hooks/common';
+import { getRoutePermission } from '@/constants/core/route-permissions';
+import { useDebounce, usePermissions } from '@/hooks/common';
 import type { PatientDetailTab } from '@/hooks/pages/_app/patient-detail';
 import { useCommandPaletteStore } from '@/stores/command-palette';
 
@@ -113,8 +115,7 @@ const STALE_TIME = 1000 * 60 * 5;
 
 // Routes that support deep search (search through sub-items at root level)
 // Add new routes here to enable deep search for them
-const DEEP_SEARCH_ROUTES = ['settings', 'sales'] as const;
-type DeepSearchRoute = (typeof DEEP_SEARCH_ROUTES)[number];
+type DeepSearchRoute = 'settings' | 'sales';
 
 function normalizeQuery(value: string) {
   return value.trim().toLowerCase();
@@ -215,6 +216,8 @@ function stripQuery(value: string) {
 export function useCommandPalette() {
   const { t } = useTranslation();
   const router = useRouter();
+  const { hasPermission, role } = usePermissions();
+  const isDentist = role === 'dentist';
 
   const close = useCommandPaletteStore((state) => state.close);
   const isOpen = useCommandPaletteStore((state) => state.isOpen);
@@ -222,15 +225,20 @@ export function useCommandPalette() {
   const [levelStack, setLevelStack] = useState<CommandPaletteLevelState[]>([
     ROOT_LEVEL
   ]);
+  const prevIsOpenRef = useRef(isOpen);
 
   const currentLevel = levelStack[levelStack.length - 1] ?? ROOT_LEVEL;
 
-  useEffect(() => {
-    if (!isOpen) {
-      return;
+  // Reset level stack when dialog opens (not closes)
+  // Using ref comparison to avoid cascading renders
+  if (isOpen && !prevIsOpenRef.current) {
+    // Dialog just opened - reset the stack synchronously during render
+    // This avoids the setState-in-effect issue
+    if (levelStack.length !== 1 || levelStack[0] !== ROOT_LEVEL) {
+      setLevelStack([ROOT_LEVEL]);
     }
-    setLevelStack([ROOT_LEVEL]);
-  }, [isOpen]);
+  }
+  prevIsOpenRef.current = isOpen;
 
   const updateCurrentLevel = useCallback(
     (
@@ -497,15 +505,7 @@ export function useCommandPalette() {
     };
 
     return [...baseItems, loadMoreItem];
-  }, [
-    currentLevel.type,
-    openPatientTabsLevel,
-    patientsSummaryQuery.data,
-    patientsSummaryQuery.fetchNextPage,
-    patientsSummaryQuery.hasNextPage,
-    patientsSummaryQuery.isFetchingNextPage,
-    router
-  ]);
+  }, [currentLevel.type, openPatientTabsLevel, patientsSummaryQuery, router]);
 
   const dentistsGroupItems = useMemo<CommandPaletteItem[]>(() => {
     if (currentLevel.type !== 'dentists') {
@@ -562,10 +562,7 @@ export function useCommandPalette() {
     return [...baseItems, loadMoreItem];
   }, [
     currentLevel.type,
-    dentistsSummaryQuery.data,
-    dentistsSummaryQuery.fetchNextPage,
-    dentistsSummaryQuery.hasNextPage,
-    dentistsSummaryQuery.isFetchingNextPage,
+    dentistsSummaryQuery,
     openDentistActionsLevel,
     router
   ]);
@@ -825,23 +822,31 @@ export function useCommandPalette() {
   const augmentedRootGroups = useMemo<CommandPaletteGroup[]>(() => {
     return COMMAND_PALETTE_GROUPS.map((group) => ({
       ...group,
-      items: group.items.map((item) => {
-        if (item.id === 'navigation.patients') {
-          return { ...item, onOpenSubLevel: openPatientsLevel };
-        }
-        if (item.id === 'navigation.dentists') {
-          return { ...item, onOpenSubLevel: openDentistsLevel };
-        }
-        if (item.id === 'navigation.settings') {
-          return { ...item, onOpenSubLevel: openSettingsLevel };
-        }
-        if (item.id === 'navigation.sales') {
-          return { ...item, onOpenSubLevel: openSalesLevel };
-        }
-        return item;
-      })
+      items: group.items
+        .filter((item) => {
+          if (!item.to) return true;
+          if (item.to === '/reservations' && isDentist) return false;
+          const requiredPermission = getRoutePermission(item.to);
+          if (!requiredPermission) return true;
+          return hasPermission(requiredPermission);
+        })
+        .map((item) => {
+          if (item.id === 'navigation.patients') {
+            return { ...item, onOpenSubLevel: openPatientsLevel };
+          }
+          if (item.id === 'navigation.dentists') {
+            return { ...item, onOpenSubLevel: openDentistsLevel };
+          }
+          if (item.id === 'navigation.settings') {
+            return { ...item, onOpenSubLevel: openSettingsLevel };
+          }
+          if (item.id === 'navigation.sales') {
+            return { ...item, onOpenSubLevel: openSalesLevel };
+          }
+          return item;
+        })
     }));
-  }, [openDentistsLevel, openPatientsLevel, openSalesLevel, openSettingsLevel]);
+  }, [hasPermission, isDentist, openDentistsLevel, openPatientsLevel, openSalesLevel, openSettingsLevel]);
 
   const groups = useMemo<CommandPaletteGroup[]>(() => {
     switch (currentLevel.type) {
@@ -1043,8 +1048,8 @@ export function useCommandPalette() {
     return Boolean(selected?.onOpenSubLevel);
   }, [currentLevel.selectedId, flatItems]);
 
-  const drillInKey: 'ArrowLeft' = 'ArrowLeft';
-  const backKey: 'ArrowRight' = 'ArrowRight';
+  const drillInKey = 'ArrowLeft' as const;
+  const backKey = 'ArrowRight' as const;
 
   const onKeyDown = useCallback(
     (event: ReactKeyboardEvent) => {

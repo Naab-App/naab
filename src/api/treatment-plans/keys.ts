@@ -19,5 +19,3 @@ export const treatmentPlansKeys = {
   updateProcedure: ['treatment-plans', 'procedures', 'update'] as const,
   deleteProcedure: ['treatment-plans', 'procedures', 'delete'] as const
 };
-
-

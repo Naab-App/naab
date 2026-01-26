@@ -163,6 +163,8 @@ export interface ClinicWithOwner {
   logo: string | null;
   ownerName: string | null;
   createdAt: string;
+  hasAccess: boolean;
+  isTrialExpired: boolean;
 }
 
 export type ClinicListWithOwnerResponse = ClinicWithOwner[];

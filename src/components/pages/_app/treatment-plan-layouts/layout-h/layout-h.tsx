@@ -9,6 +9,7 @@ import {
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
+import { TeethSelectorSheet, VisitsSummaryFooter } from '../shared';
 import { DateTimePicker } from '@/components/common/date-time-picker';
 import {
   Accordion,
@@ -36,8 +37,6 @@ import { Textarea } from '@/components/ui/textarea';
 import type { UseTreatmentPlanLayoutsDemoHook } from '@/hooks/pages/_app/treatment-plan-layouts-demo';
 import { formatDurationHumanReadable } from '@/utils/common';
 
-import { TeethSelectorSheet, VisitsSummaryFooter } from '../shared';
-
 interface LayoutHProps {
   treatmentPlan: UseTreatmentPlanLayoutsDemoHook;
 }
@@ -47,7 +46,8 @@ const DURATION_TO_MINUTES_MAP: Record<string, number> = {
   '30m': 30,
   '45m': 45,
   '1h': 60,
-  '2h': 120
+  '2h': 120,
+  '3h': 180
 };
 
 const MINUTES_TO_DURATION_MAP: Record<number, string> = {
@@ -55,13 +55,15 @@ const MINUTES_TO_DURATION_MAP: Record<number, string> = {
   30: '30m',
   45: '45m',
   60: '1h',
-  120: '2h'
+  120: '2h',
+  180: '3h'
 };
 
 export function LayoutH(props: LayoutHProps) {
   const { t } = useTranslation();
   const tp = props.treatmentPlan;
-  const patientName = `${tp.patientData.firstName} ${tp.patientData.lastName}`.trim();
+  const patientName =
+    `${tp.patientData.firstName} ${tp.patientData.lastName}`.trim();
   const pageTitle = tp.isEditMode
     ? t('treatmentPlanPage.editTitle')
     : t('treatmentPlanPage.createTitle');
@@ -116,7 +118,9 @@ export function LayoutH(props: LayoutHProps) {
                         <FormLabel>{t('treatmentPlanPage.planName')}</FormLabel>
                         <FormControl>
                           <Input
-                            placeholder={t('treatmentPlanPage.planNamePlaceholder')}
+                            placeholder={t(
+                              'treatmentPlanPage.planNamePlaceholder'
+                            )}
                             {...field}
                           />
                         </FormControl>
@@ -128,10 +132,14 @@ export function LayoutH(props: LayoutHProps) {
                     name="description"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>{t('treatmentPlanPage.description')}</FormLabel>
+                        <FormLabel>
+                          {t('treatmentPlanPage.description')}
+                        </FormLabel>
                         <FormControl>
                           <Textarea
-                            placeholder={t('treatmentPlanPage.descriptionPlaceholder')}
+                            placeholder={t(
+                              'treatmentPlanPage.descriptionPlaceholder'
+                            )}
                             className="min-h-20 resize-none"
                             maxLength={200}
                             {...field}
@@ -154,7 +162,9 @@ export function LayoutH(props: LayoutHProps) {
                           <FormControl>
                             <SelectTrigger className="w-full">
                               <SelectValue
-                                placeholder={t('treatmentPlanPage.branchPlaceholder')}
+                                placeholder={t(
+                                  'treatmentPlanPage.branchPlaceholder'
+                                )}
                               />
                             </SelectTrigger>
                           </FormControl>
@@ -225,10 +235,8 @@ function VisitAccordion(props: VisitAccordionProps) {
   const duration = tp.form.watch(`visits.${index}.duration`);
   const scheduledDateTime = tp.form.watch(`visits.${index}.scheduledDateTime`);
   const price = tp.form.watch(`visits.${index}.price`);
-  const teethData = (tp.form.watch(`visits.${index}.teethData`) ?? {}) as Record<
-    string,
-    { toothNumber: number }
-  >;
+  const teethData = (tp.form.watch(`visits.${index}.teethData`) ??
+    {}) as Record<string, { toothNumber: number }>;
 
   const selectedToothNumbers = useMemo(() => {
     return Object.values(teethData)
@@ -236,7 +244,9 @@ function VisitAccordion(props: VisitAccordionProps) {
       .sort((a, b) => a - b);
   }, [teethData]);
 
-  const durationInMinutes = duration ? DURATION_TO_MINUTES_MAP[duration] : undefined;
+  const durationInMinutes = duration
+    ? DURATION_TO_MINUTES_MAP[duration]
+    : undefined;
 
   const handleDateTimeChange = (date: Date | null) => {
     tp.form.setValue(`visits.${index}.scheduledDateTime`, date ?? undefined, {
@@ -269,12 +279,17 @@ function VisitAccordion(props: VisitAccordionProps) {
 
   const summaryText = [
     scheduledDateTime
-      ? scheduledDateTime.toLocaleDateString(i18n.language === 'ar' ? 'ar-SA' : 'en-US', {
-          month: 'short',
-          day: 'numeric'
-        })
+      ? scheduledDateTime.toLocaleDateString(
+          i18n.language === 'ar' ? 'ar-SA' : 'en-US',
+          {
+            month: 'short',
+            day: 'numeric'
+          }
+        )
       : null,
-    selectedToothNumbers.length > 0 ? `${selectedToothNumbers.length} ${t('treatmentPlanPage.teeth')}` : null,
+    selectedToothNumbers.length > 0
+      ? `${selectedToothNumbers.length} ${t('treatmentPlanPage.teeth')}`
+      : null,
     price !== undefined && price > 0 ? `₪${price.toLocaleString()}` : null
   ]
     .filter(Boolean)
@@ -317,7 +332,9 @@ function VisitAccordion(props: VisitAccordionProps) {
                 <FormLabel>{t('treatmentPlanPage.visitDescription')}</FormLabel>
                 <FormControl>
                   <Textarea
-                    placeholder={t('treatmentPlanPage.visitDescriptionPlaceholder')}
+                    placeholder={t(
+                      'treatmentPlanPage.visitDescriptionPlaceholder'
+                    )}
                     className="min-h-16 resize-none"
                     maxLength={200}
                     {...field}
@@ -401,7 +418,9 @@ function VisitAccordion(props: VisitAccordionProps) {
                       value={field.value ?? ''}
                       onChange={(e) => {
                         const value = e.target.value;
-                        field.onChange(value === '' ? undefined : parseFloat(value));
+                        field.onChange(
+                          value === '' ? undefined : parseFloat(value)
+                        );
                       }}
                     />
                   </FormControl>
@@ -459,7 +478,9 @@ function VisitAccordion(props: VisitAccordionProps) {
                             weight="regular"
                             className="text-text-tertiary"
                           />
-                          <SelectValue placeholder={t('treatmentPlanPage.selectDoctor')} />
+                          <SelectValue
+                            placeholder={t('treatmentPlanPage.selectDoctor')}
+                          />
                         </div>
                       </SelectTrigger>
                       <SelectContent>

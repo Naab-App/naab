@@ -1,5 +1,3 @@
-import { useEffect, useRef } from 'react';
-
 import { UserIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
@@ -24,24 +22,11 @@ interface EditNameDialogProps {
 
 export function EditNameDialog(props: EditNameDialogProps) {
   const { t } = useTranslation();
-  const nameRef = useRef<HTMLInputElement | null>(null);
   const editNameDialog = useEditNameDialog({
     currentName: props.currentName,
     isOpen: props.isOpen,
     onClose: props.onClose
   });
-  useEffect(() => {
-    if (!props.isOpen) {
-      return;
-    }
-    const input = nameRef.current;
-    if (!input) {
-      return;
-    }
-    const valueLength = input.value.length;
-    input.focus();
-    input.setSelectionRange(valueLength, valueLength);
-  }, [props.isOpen, props.currentName]);
 
   return (
     <DialogWrapper
@@ -74,7 +59,7 @@ export function EditNameDialog(props: EditNameDialogProps) {
                     {...field}
                     ref={(element) => {
                       field.ref(element);
-                      nameRef.current = element;
+                      editNameDialog.nameInputRef.current = element;
                     }}
                   />
                 </FormControl>

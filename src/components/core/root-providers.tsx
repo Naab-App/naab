@@ -11,14 +11,12 @@ import { SessionWatcher } from './session-watcher';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { GlobalInitializer } from '@/stores/global';
 
-// Re-export getContext with optimized QueryClient defaults
 export const getContext = getTanstackQueryContext;
 
 interface RootProvidersProps {
   children: ReactNode;
 }
 
-// Get the optimized QueryClient instance
 const { queryClient } = getContext();
 
 export function RootProviders(props: RootProvidersProps) {

@@ -17,39 +17,6 @@ export function BlockChartYAxis(props: BlockChartYAxisProps) {
   const isRtl = props.isRtl ?? false;
   const position = props.position ?? 'end';
 
-  // Determine if the axis is physically on the right
-  // LTR + end = right
-  // RTL + end = right (based on our new BlockChart logic)
-  // LTR + start = left
-  // RTL + start = right? No, RTL + start = right.
-  // Wait, let's re-check BlockChart logic for 'start':
-  // start -> isRtl ? 'row-reverse' : 'row'
-  // LTR + start: 'row' -> Y-axis (item 1) is on the LEFT.
-  // RTL + start: 'row-reverse' -> Y-axis (item 1) is on the LEFT?
-  // In RTL, row-reverse starts from the LEFT. So item 1 is on the LEFT.
-  // Wait, so start is always left? That's not right.
-
-  // Let's re-re-check:
-  // LTR: row (start->right), row-reverse (right->left)
-  // RTL: row (right->left), row-reverse (left->right)
-
-  // LTR + 'row': Item 1 is at 0px (LEFT).
-  // LTR + 'row-reverse': Item 1 is at width (RIGHT).
-  // RTL + 'row': Item 1 is at width (RIGHT).
-  // RTL + 'row-reverse': Item 1 is at 0px (LEFT).
-
-  // So:
-  // (yAxisPosition === 'end')
-  //   LTR: row-reverse -> Item 1 (Y-axis) is RIGHT.
-  //   RTL: row -> Item 1 (Y-axis) is RIGHT.
-  // (yAxisPosition === 'start')
-  //   LTR: row -> Item 1 (Y-axis) is LEFT.
-  //   RTL: row-reverse -> Item 1 (Y-axis) is LEFT.
-
-  // So in all cases currently, Y-axis is physically on the RIGHT for 'end' and LEFT for 'start'.
-  // If it's on the RIGHT, labels should be on its LEFT edge (next to columns).
-  // If it's on the LEFT, labels should be on its RIGHT edge (next to columns).
-
   const isPhysicallyRight = position === 'end';
 
   const labels = useMemo(() => {
@@ -97,8 +64,6 @@ export function BlockChartYAxis(props: BlockChartYAxisProps) {
           className="absolute text-[10px] font-semibold text-text-tertiary"
           style={{
             top: label.position,
-            // If on right, align to left edge. If on left, align to right edge.
-            // Using insetInlineStart/End to be RTL-friendly.
             insetInlineStart: isPhysicallyRight
               ? isRtl
                 ? 0

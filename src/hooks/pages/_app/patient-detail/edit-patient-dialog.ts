@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
-import { useTranslation } from 'react-i18next';
-
 import { patients as patientsApi } from '@/api/patients';
 import {
   type EditPatientDialogFormSchema,
   createEditPatientFormSchema
 } from '@/schemas/pages/_app/patient-detail/edit-patient-dialog';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
+
 import { handleFormApiError } from '@/utils/common/handle-api-error';
 
 export type UseEditPatientDialogHook = ReturnType<typeof useEditPatientDialog>;
@@ -98,7 +98,8 @@ export function useEditPatientDialog(options: EditPatientDialogOptions) {
       form.reset({
         name: options.patientName,
         phone: options.patientPhone ?? '',
-        gender: options.patientGender === 'other' ? null : options.patientGender,
+        gender:
+          options.patientGender === 'other' ? null : options.patientGender,
         dateOfBirth: parseISODate(options.patientDateOfBirth)
       });
     }, 300);

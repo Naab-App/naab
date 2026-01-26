@@ -25,7 +25,10 @@ export function onErrorUser(
   context: UserOptimisticContext | undefined
 ): void {
   if (context?.previousAccountInfo) {
-    queryClient.setQueryData(usersKeys.accountInfo, context.previousAccountInfo);
+    queryClient.setQueryData(
+      usersKeys.accountInfo,
+      context.previousAccountInfo
+    );
   }
 }
 

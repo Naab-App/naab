@@ -22,7 +22,10 @@ export interface FilterDateConfig {
   label: string;
 }
 
-export type FilterConfig = FilterDropdownConfig | FilterDateRangeConfig | FilterDateConfig;
+export type FilterConfig =
+  | FilterDropdownConfig
+  | FilterDateRangeConfig
+  | FilterDateConfig;
 
 export interface DataTableFiltersConfig {
   searchFields: string[];

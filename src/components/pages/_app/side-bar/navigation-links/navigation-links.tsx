@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
 
 import {
-  BankIcon,
   BuildingsIcon,
   CalendarCheckIcon,
   ChartLineUpIcon,
+  StethoscopeIcon,
   GearIcon,
   HouseIcon,
   IdentificationBadgeIcon,
@@ -54,15 +54,15 @@ const NAVIGATION_LINKS_1 = [
     icon: ChartLineUpIcon,
     labelKey: 'commandPalette.items.sales',
     href: '/sales'
-  },
-  {
-    icon: BankIcon,
-    labelKey: 'commandPalette.items.treasury',
-    href: '/treasury'
   }
 ];
 
 const NAVIGATION_LINKS_2 = [
+  {
+    icon: StethoscopeIcon,
+    labelKey: 'commandPalette.items.clinic',
+    href: '/clinic'
+  },
   {
     icon: GearIcon,
     labelKey: 'commandPalette.items.settings',

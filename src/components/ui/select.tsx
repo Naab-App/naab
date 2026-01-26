@@ -1,17 +1,25 @@
 import * as React from 'react';
-import { createContext, useCallback, useContext, useRef, useState } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useRef,
+  useState
+} from 'react';
+
 import { createPortal } from 'react-dom';
 
-import { CaretDownIcon, CaretUpIcon, CheckIcon, XIcon } from '@phosphor-icons/react';
+import {
+  CaretDownIcon,
+  CaretUpIcon,
+  CheckIcon,
+  XIcon
+} from '@phosphor-icons/react';
 import * as SelectPrimitive from '@radix-ui/react-select';
 import { AnimatePresence, motion } from 'motion/react';
 
 import { useBreakpoint } from '@/hooks/common';
 import { cn } from '@/utils/common';
-
-// ============================================================================
-// Mobile Select Context
-// ============================================================================
 
 interface MobileSelectContextValue {
   open: boolean;
@@ -24,15 +32,13 @@ interface MobileSelectContextValue {
   registerItem: (value: string, label: string) => void;
 }
 
-const MobileSelectContext = createContext<MobileSelectContextValue | null>(null);
+const MobileSelectContext = createContext<MobileSelectContextValue | null>(
+  null
+);
 
 function useMobileSelect() {
   return useContext(MobileSelectContext);
 }
-
-// ============================================================================
-// Sliding Highlight Context (Desktop)
-// ============================================================================
 
 interface HighlightRect {
   top: number;
@@ -78,10 +84,6 @@ function useSelectItemHighlight() {
   return { itemRef, onMouseEnter };
 }
 
-// ============================================================================
-// Mobile Bottom Sheet Animation
-// ============================================================================
-
 const OVERLAY_ANIMATION = {
   initial: { opacity: 0 },
   animate: { opacity: 1 },
@@ -95,10 +97,6 @@ const CONTENT_ANIMATION_MOBILE = {
   exit: { opacity: 0, y: '100%' },
   transition: { duration: 0.2, ease: 'easeOut' as const }
 };
-
-// ============================================================================
-// Mobile Sheet Component (rendered by Select)
-// ============================================================================
 
 interface MobileSelectSheetProps {
   open: boolean;
@@ -114,7 +112,6 @@ function MobileSelectSheet(props: MobileSelectSheetProps) {
     <AnimatePresence mode="wait">
       {props.open ? (
         <div key="mobile-select-sheet" className="fixed inset-0 z-50" style={{ direction: 'rtl' }}>
-          {/* Overlay */}
           <motion.div
             className="fixed inset-0 bg-black/40 backdrop-blur-[2px]"
             initial={OVERLAY_ANIMATION.initial}
@@ -123,7 +120,6 @@ function MobileSelectSheet(props: MobileSelectSheetProps) {
             transition={OVERLAY_ANIMATION.transition}
             onClick={props.onClose}
           />
-          {/* Content */}
           <motion.div
             data-slot="select-content-mobile"
             className="fixed inset-x-0 bottom-0 bg-background rounded-t-2xl border shadow-lg max-h-[70dvh] overflow-hidden flex flex-col"
@@ -132,7 +128,6 @@ function MobileSelectSheet(props: MobileSelectSheetProps) {
             exit={CONTENT_ANIMATION_MOBILE.exit}
             transition={CONTENT_ANIMATION_MOBILE.transition}
           >
-            {/* Header */}
             <div className="flex items-center justify-between px-4 py-3 border-b border-border shrink-0">
               <h3 className="text-base font-semibold text-text-primary">
                 {props.title || 'اختر'}
@@ -145,7 +140,6 @@ function MobileSelectSheet(props: MobileSelectSheetProps) {
                 <XIcon className="size-5 text-text-secondary" weight="bold" />
               </button>
             </div>
-            {/* Options */}
             <div className="flex-1 overflow-y-auto p-2">
               {props.children}
             </div>
@@ -156,10 +150,6 @@ function MobileSelectSheet(props: MobileSelectSheetProps) {
     document.body
   );
 }
-
-// ============================================================================
-// Select Components
-// ============================================================================
 
 function Select({
   children,
@@ -177,20 +167,20 @@ function Select({
   const [selectedLabel, setSelectedLabel] = useState<string | undefined>();
   const itemLabelsRef = useRef<Map<string, string>>(new Map());
 
-  const handleSetOpen = useCallback((open: boolean) => {
-    setMobileOpen(open);
-    onOpenChange?.(open);
-  }, [onOpenChange]);
+  const handleSetOpen = useCallback(
+    (open: boolean) => {
+      setMobileOpen(open);
+      onOpenChange?.(open);
+    },
+    [onOpenChange]
+  );
 
   const handleValueChange = useCallback((newValue: string, label?: string) => {
-    // Update the selected label
     const newLabel = label || itemLabelsRef.current.get(newValue);
     if (newLabel) {
       setSelectedLabel(newLabel);
     }
-    // Close first, then change value to ensure proper state update
     handleSetOpen(false);
-    // Use requestAnimationFrame to ensure close happens first
     requestAnimationFrame(() => {
       onValueChange?.(newValue);
     });
@@ -202,13 +192,11 @@ function Select({
 
   const registerItem = useCallback((itemValue: string, label: string) => {
     itemLabelsRef.current.set(itemValue, label);
-    // If this is the current value and we don't have a label, set it
     if (itemValue === value && !selectedLabel) {
       setSelectedLabel(label);
     }
   }, [value, selectedLabel]);
 
-  // Update selected label when value changes externally
   React.useEffect(() => {
     if (value && itemLabelsRef.current.has(value)) {
       setSelectedLabel(itemLabelsRef.current.get(value));
@@ -273,7 +261,6 @@ function SelectValue({
   const mobileContext = useMobileSelect();
 
   if (mobileContext) {
-    // On mobile, show the selected label, children, or placeholder
     const displayValue = mobileContext.selectedLabel || children || placeholder;
     return (
       <span data-slot="select-value" {...props}>
@@ -361,7 +348,6 @@ function SelectContent({
     [highlightRect]
   );
 
-  // Register content with parent Select on mobile
   React.useEffect(() => {
     if (mobileContext) {
       mobileContext.registerContent(children);
@@ -369,7 +355,6 @@ function SelectContent({
   }, [mobileContext, children]);
 
   if (mobileContext) {
-    // Content is rendered by the parent Select via MobileSelectSheet
     return null;
   }
 
@@ -381,7 +366,7 @@ function SelectContent({
           className={cn(
             'bg-background-base text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 relative z-50 max-h-(--radix-select-content-available-height) min-w-32 origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-lg border shadow-md',
             position === 'popper' &&
-            'data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1',
+              'data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1',
             className
           )}
           position={position}
@@ -394,7 +379,7 @@ function SelectContent({
             className={cn(
               'relative p-1',
               position === 'popper' &&
-              'h-(--radix-select-trigger-height) w-full min-w-(--radix-select-trigger-width) scroll-my-1'
+                'h-(--radix-select-trigger-height) w-full min-w-(--radix-select-trigger-width) scroll-my-1'
             )}
             onMouseLeave={() => setHighlightRect(null)}
           >
@@ -475,7 +460,6 @@ function SelectItem({
 
   if (mobileContext) {
     const isSelected = mobileContext.value === value;
-    // Exclude onMouseEnter for mobile since button types differ from Radix Item
     const { onMouseEnter: _onMouseEnter, ...mobileProps } = props;
     return (
       <button
@@ -483,16 +467,16 @@ function SelectItem({
         data-slot="select-item"
         className={cn(
           'relative w-full direction-rtl cursor-pointer flex items-center gap-3 rounded-lg px-3 py-3 text-base outline-hidden select-none transition-colors',
-          isSelected ? 'bg-secondary text-secondary-foreground' : 'hover:bg-background-subtle',
+          isSelected
+            ? 'bg-secondary text-secondary-foreground'
+            : 'hover:bg-background-subtle',
           className
         )}
         onClick={() => mobileContext.onValueChange?.(value, labelText)}
         {...mobileProps}
       >
         <span className="flex-1 text-start">{children}</span>
-        {isSelected && (
-          <CheckIcon className="size-5 shrink-0" weight="bold" />
-        )}
+        {isSelected && <CheckIcon className="size-5 shrink-0" weight="bold" />}
       </button>
     );
   }
@@ -528,7 +512,10 @@ function SelectSeparator({
     return (
       <div
         data-slot="select-separator"
-        className={cn('bg-border pointer-events-none -mx-1 my-1 h-px', className)}
+        className={cn(
+          'bg-border pointer-events-none -mx-1 my-1 h-px',
+          className
+        )}
         {...props}
       />
     );

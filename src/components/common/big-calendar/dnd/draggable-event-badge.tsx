@@ -85,7 +85,12 @@ export function DraggableEventBadge(props: DraggableEventBadgeProps) {
         {...moveListeners}
         {...moveAttributes}
       >
-        <MonthEventBadge event={props.event} />
+        <MonthEventBadge
+          event={props.event}
+          previewResizeDeltaMinutes={
+            isBeingResized ? props.resizeDeltaMinutes : undefined
+          }
+        />
       </div>
       {!disableDragDrop && (
         <div

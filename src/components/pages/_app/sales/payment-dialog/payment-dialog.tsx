@@ -101,9 +101,7 @@ function InvoiceSummaryStep(props: InvoiceSummaryStepProps) {
             </p>
           </div>
         </div>
-        {props.paymentDialog.visits.length > 0 && (
-          <VisitsTable visits={props.paymentDialog.visits} />
-        )}
+        <VisitsTable visits={props.paymentDialog.visits} />
         <div className="flex flex-col gap-2 pt-3 border-t border-border-subtle">
           <div className="flex justify-between items-center">
             <span className="text-sm text-text-secondary">

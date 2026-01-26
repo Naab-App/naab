@@ -36,7 +36,9 @@ export function FormContent(props: FormContentProps) {
               <FormControl>
                 <PasswordInput
                   id="password"
-                  placeholder={t('setNewPassword.formContent.passwordPlaceholder')}
+                  placeholder={t(
+                    'setNewPassword.formContent.passwordPlaceholder'
+                  )}
                   autoComplete="new-password"
                   autoFocus
                   size="lg"
@@ -59,7 +61,9 @@ export function FormContent(props: FormContentProps) {
               <FormControl>
                 <PasswordInput
                   id="confirmPassword"
-                  placeholder={t('setNewPassword.formContent.confirmPasswordPlaceholder')}
+                  placeholder={t(
+                    'setNewPassword.formContent.confirmPasswordPlaceholder'
+                  )}
                   autoComplete="new-password"
                   size="lg"
                   disabled={props.setNewPassword.isLoading}

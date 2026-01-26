@@ -120,7 +120,10 @@ export function StepTeethDiagram(props: StepTeethDiagramProps) {
           value={focusedToothData?.comment ?? ''}
           onChange={(e) => {
             if (focusedToothNumber === null) return;
-            props.teethDialog.setToothComment(focusedToothNumber, e.target.value);
+            props.teethDialog.setToothComment(
+              focusedToothNumber,
+              e.target.value
+            );
           }}
           placeholder={t('patientDetail.teethSchema.commentPlaceholder')}
           maxLength={200}

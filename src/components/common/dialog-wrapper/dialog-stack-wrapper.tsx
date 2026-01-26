@@ -8,7 +8,7 @@ import {
 
 import { LimitedButton } from '../limited-button';
 import { LoadingSpinner } from '../loading-spinner';
-import { useDialogSubmit } from '@/hooks/common/use-dialog-submit';
+import { Button } from '@/components/ui/button';
 import {
   DialogStackContent,
   DialogStackContext,
@@ -18,7 +18,7 @@ import {
   DialogStackPrevious,
   DialogStackTitle
 } from '@/components/vendor/kibo-ui/dialog-stack';
-import { Button } from '@/components/ui/button';
+import { useDialogSubmit } from '@/hooks/common/use-dialog-submit';
 
 interface DialogStackWrapperProps {
   title: string;
@@ -67,7 +67,10 @@ export function DialogStackWrapper(props: DialogStackWrapperProps) {
   });
 
   return (
-    <DialogStackContent index={props.index} className="p-0 overflow-hidden gap-0">
+    <DialogStackContent
+      index={props.index}
+      className="p-0 overflow-hidden gap-0"
+    >
       <DialogStackHeader className="flex flex-row items-center gap-2 px-6 pt-4 pb-3 bg-background-surface border-b border-border-subtle">
         {isFirstDialog ? (
           <div className="rounded-xl bg-background-base p-2 border">

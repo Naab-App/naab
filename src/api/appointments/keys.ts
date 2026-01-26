@@ -12,5 +12,3 @@ export const appointmentsKeys = {
   update: ['appointments', 'update'] as const,
   delete: ['appointments', 'delete'] as const
 };
-
-

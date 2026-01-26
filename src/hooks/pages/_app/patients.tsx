@@ -41,6 +41,7 @@ const DEFAULT_TAB_FILTER = 'all';
 
 interface UsePatientsParams {
   patientsData: PatientListResponse;
+  onSearchChange?: (value: string) => void;
 }
 
 export type PatientsHook = ReturnType<typeof usePatients>;
@@ -227,6 +228,7 @@ export function usePatients(params: UsePatientsParams) {
     tabFilter,
     handleTabFilterChange,
     handleRowClick,
-    handleRowHover
+    handleRowHover,
+    onSearchChange: params.onSearchChange
   };
 }

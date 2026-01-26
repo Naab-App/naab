@@ -14,14 +14,15 @@ import {
   LayoutPicker
 } from '@/components/pages/_app/treatment-plan-layouts';
 import { useTreatmentPlanLayoutsDemo } from '@/hooks/pages/_app/treatment-plan-layouts-demo';
-
 import type { LayoutType } from '@/routes/_app/demo.treatment-plan-layouts.$layout';
 
 const routeApi = getRouteApi('/_app/demo/treatment-plan-layouts/$layout');
 
 const LAYOUT_COMPONENTS: Record<
   LayoutType,
-  React.ComponentType<{ treatmentPlan: ReturnType<typeof useTreatmentPlanLayoutsDemo> }>
+  React.ComponentType<{
+    treatmentPlan: ReturnType<typeof useTreatmentPlanLayoutsDemo>;
+  }>
 > = {
   'layout-a': LayoutA,
   'layout-b': LayoutB,

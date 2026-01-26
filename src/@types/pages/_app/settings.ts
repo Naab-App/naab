@@ -1,7 +1,13 @@
-import type { FontSize, ThemeMode } from '@/stores/user-preferences';
 import type { Locale } from '@/integrations/i18n/config';
 
-export type SettingsTab = 'profile' | 'appearance' | 'notifications' | 'security' | 'billing';
+import type { FontSize, ThemeMode } from '@/stores/user-preferences';
+
+export type SettingsTab =
+  | 'profile'
+  | 'appearance'
+  | 'notifications'
+  | 'security'
+  | 'billing';
 
 export interface AppearanceSettings {
   primaryColor: string;

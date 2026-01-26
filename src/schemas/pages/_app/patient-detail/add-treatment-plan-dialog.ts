@@ -1,6 +1,5 @@
-import z from 'zod';
-
 import type { TFunction } from 'i18next';
+import z from 'zod';
 
 export const DURATION_OPTIONS = ['15m', '30m', '45m'] as const;
 export const VISIT_DURATION_OPTIONS = [
@@ -8,7 +7,8 @@ export const VISIT_DURATION_OPTIONS = [
   '30m',
   '45m',
   '1h',
-  '2h'
+  '2h',
+  '3h'
 ] as const;
 export const INTERVAL_UNIT_OPTIONS = ['day', 'week', 'month'] as const;
 
@@ -19,12 +19,17 @@ export type IntervalUnitOption = (typeof INTERVAL_UNIT_OPTIONS)[number];
 export function createVisitSchema(t: TFunction) {
   return z.object({
     id: z.string(),
-    name: z.string().min(1, t('patientDetail.addTreatmentPlanDialog.validation.visitNameRequired')),
+    name: z
+      .string()
+      .min(
+        1,
+        t('patientDetail.addTreatmentPlanDialog.validation.visitNameRequired')
+      ),
     description: z.string().max(200).optional(),
     duration: z.enum(VISIT_DURATION_OPTIONS),
-    scheduledDateTime: z.date({
-      message: t('patientDetail.addTreatmentPlanDialog.validation.visitDateRequired')
-    }),
+    // scheduledDateTime is optional - visits can be unscheduled
+    // When present, the backend automatically creates an appointment linked to the procedure
+    scheduledDateTime: z.date().optional(),
     price: z.number().min(0).optional(),
     dentistId: z.string().optional(),
     intervalValue: z.number().min(1),
@@ -39,7 +44,9 @@ export function createVisitSchema(t: TFunction) {
         })
       )
       .refine((data) => Object.keys(data).length > 0, {
-        message: t('patientDetail.addTreatmentPlanDialog.validation.visitTeethRequired')
+        message: t(
+          'patientDetail.addTreatmentPlanDialog.validation.visitTeethRequired'
+        )
       })
   });
 }
@@ -47,36 +54,33 @@ export function createVisitSchema(t: TFunction) {
 export type Visit = z.infer<ReturnType<typeof createVisitSchema>>;
 
 export function createAddTreatmentPlanFormSchema(t: TFunction) {
-  return z
-    .object({
-      patientId: z.string().optional(),
-      name: z
-        .string()
-        .min(
-          1,
-          t('patientDetail.addTreatmentPlanDialog.validation.treatmentNameRequired')
-        ),
-      description: z.string().max(200).optional(),
-      branchId: z
-        .string()
-        .min(
-          1,
-          t('patientDetail.addTreatmentPlanDialog.validation.branchRequired')
-        ),
-      hasMultipleVisits: z.boolean(),
-      visits: z.array(createVisitSchema(t)),
-      duration: z.enum(DURATION_OPTIONS).optional(),
-      createInvoice: z.boolean().default(true)
-    })
-    .refine((data) => data.visits.length >= 1, {
-      message: t(
-        'patientDetail.addTreatmentPlanDialog.validation.visitsRequired'
+  return z.object({
+    patientId: z.string().optional(),
+    name: z
+      .string()
+      .min(
+        1,
+        t(
+          'patientDetail.addTreatmentPlanDialog.validation.treatmentNameRequired'
+        )
       ),
-      path: ['visits']
-    });
+    description: z.string().max(200).optional(),
+    branchId: z
+      .string()
+      .min(
+        1,
+        t('patientDetail.addTreatmentPlanDialog.validation.branchRequired')
+      ),
+    hasMultipleVisits: z.boolean(),
+    visits: z.array(createVisitSchema(t)),
+    duration: z.enum(DURATION_OPTIONS).optional(),
+    createInvoice: z.boolean().default(true)
+  });
 }
 
-export type AddTreatmentPlanFormSchema = z.infer<ReturnType<typeof createAddTreatmentPlanFormSchema>>;
+export type AddTreatmentPlanFormSchema = z.infer<
+  ReturnType<typeof createAddTreatmentPlanFormSchema>
+>;
 
 export function createEmptyVisit(): Visit {
   return {
@@ -84,11 +88,11 @@ export function createEmptyVisit(): Visit {
     name: '',
     description: undefined,
     duration: '30m',
-    scheduledDateTime: undefined as unknown as Date,
+    scheduledDateTime: undefined,
     price: undefined,
     dentistId: undefined,
     intervalValue: 1,
     intervalUnit: 'day',
     teethData: {}
-  } as Visit;
+  };
 }

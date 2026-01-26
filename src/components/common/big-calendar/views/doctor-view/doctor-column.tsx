@@ -1,15 +1,21 @@
+import { useMemo } from 'react';
+
 import type {
   CalendarDoctor,
   CalendarEvent,
   WorkingHours
 } from '@/@types/common/big-calendar';
 import { Plus } from '@phosphor-icons/react';
-import { differenceInMinutes, parseISO } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 
 import { DraggableEventBadge, EventDropIndicator } from '../../dnd';
 import { cn } from '@/utils/common';
-import { PIXELS_PER_HOUR, isWorkingHour } from '@/utils/common/big-calendar';
+import {
+  PIXELS_PER_HOUR,
+  calculateOverlapPositions,
+  getOverlappingEventStyle,
+  isWorkingHour
+} from '@/utils/common/big-calendar';
 
 interface DoctorColumnProps {
   doctor: CalendarDoctor;
@@ -28,30 +34,6 @@ interface DoctorColumnProps {
   dragOverDoctorId: string | null;
 }
 
-function getEventStyle(
-  event: CalendarEvent,
-  firstHour: number
-): React.CSSProperties {
-  const start = parseISO(event.startDate);
-  const end = parseISO(event.endDate);
-  const duration = differenceInMinutes(end, start);
-
-  const startMinutes = start.getHours() * 60 + start.getMinutes();
-  const firstHourMinutes = firstHour * 60;
-  const topMinutes = startMinutes - firstHourMinutes;
-
-  const top = (topMinutes / 60) * PIXELS_PER_HOUR;
-  const height = (duration / 60) * PIXELS_PER_HOUR;
-
-  return {
-    position: 'absolute',
-    top: `${top}px`,
-    height: `${height}px`,
-    left: '4px',
-    right: '4px'
-  };
-}
-
 const PIXELS_PER_MINUTE = PIXELS_PER_HOUR / 60;
 
 export function DoctorColumn(props: DoctorColumnProps) {
@@ -64,6 +46,12 @@ export function DoctorColumn(props: DoctorColumnProps) {
     props.dragType === 'move' &&
     isDragOverThisColumn &&
     !isEventOwner;
+
+  // Calculate overlap positions for all events in this column
+  const overlapPositions = useMemo(
+    () => calculateOverlapPositions(props.events),
+    [props.events]
+  );
 
   const handleTimeSlotClick = (hour: number, minute: number) => {
     props.onTimeSlotClick?.(props.doctor.id, hour, minute);
@@ -150,23 +138,33 @@ export function DoctorColumn(props: DoctorColumnProps) {
             );
           })}
           {props.events.map((event) => {
-            const isBeingMoved = props.activeEvent?.id === event.id && props.dragType === 'move';
-            const isBeingResized = props.resizingEventId === event.id && props.dragType === 'resize';
-            const style = getEventStyle(event, firstHour);
+            const isBeingMoved =
+              props.activeEvent?.id === event.id && props.dragType === 'move';
+            const isBeingResized =
+              props.resizingEventId === event.id && props.dragType === 'resize';
+            const position = overlapPositions.get(event.id) ?? {
+              column: 0,
+              totalColumns: 1
+            };
+            const style = getOverlappingEventStyle(event, firstHour, position);
             return (
               <div
                 key={event.id}
-                className="absolute z-10 p-1"
+                className="absolute z-10 px-0.5 py-1"
                 style={style}
               >
                 <DraggableEventBadge
                   event={event}
                   isResizing={isBeingResized}
-                  resizeDeltaMinutes={isBeingResized ? props.resizeDeltaMinutes : 0}
+                  resizeDeltaMinutes={
+                    isBeingResized ? props.resizeDeltaMinutes : 0
+                  }
                 />
                 {isBeingMoved && isEventOwner && isDragOverThisColumn && (
                   <EventDropIndicator
-                    snappedOffsetY={props.snappedDeltaMinutes * PIXELS_PER_MINUTE}
+                    snappedOffsetY={
+                      props.snappedDeltaMinutes * PIXELS_PER_MINUTE
+                    }
                     dayOffset={0}
                   />
                 )}
@@ -175,8 +173,11 @@ export function DoctorColumn(props: DoctorColumnProps) {
           })}
           {isCrossDoctorDrag && props.activeEvent && (
             <div
-              className="absolute z-10 p-1"
-              style={getEventStyle(props.activeEvent, firstHour)}
+              className="absolute z-10 px-0.5 py-1"
+              style={getOverlappingEventStyle(props.activeEvent, firstHour, {
+                column: 0,
+                totalColumns: 1
+              })}
             >
               <EventDropIndicator
                 snappedOffsetY={props.snappedDeltaMinutes * PIXELS_PER_MINUTE}

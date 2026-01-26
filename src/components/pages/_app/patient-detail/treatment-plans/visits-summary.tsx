@@ -1,9 +1,9 @@
+import type { Visit } from '@/schemas/pages/_app/patient-detail/add-treatment-plan-dialog';
 import { ArrowLeftIcon, ArrowRightIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
-import { DialogStackNext } from '@/components/vendor/kibo-ui/dialog-stack';
 import { Button } from '@/components/ui/button';
-import type { Visit } from '@/schemas/pages/_app/patient-detail/add-treatment-plan-dialog';
+import { DialogStackNext } from '@/components/vendor/kibo-ui/dialog-stack';
 import { cn } from '@/utils/common';
 
 interface VisitsSummaryProps {
@@ -32,17 +32,26 @@ export function VisitsSummary(props: VisitsSummaryProps) {
     >
       <div className="flex flex-col gap-0.5">
         <span className="text-sm font-medium text-text-primary">
-          {t('patientDetail.treatmentPlanDialog.visits', { count: props.visits.length })}
+          {t('patientDetail.treatmentPlanDialog.visits', {
+            count: props.visits.length
+          })}
         </span>
         <div className="flex items-center gap-1 text-xs text-text-secondary">
           {props.visits.slice(0, 4).map((visit, index) => (
             <span key={visit.id} className="flex items-center gap-1">
-              {index > 0 && <ArrowIcon size={10} className="text-text-tertiary" />}
-              <span className={cn(
-                "truncate",
-                index === 3 && props.visits.length > 4 && "max-w-16"
-              )}>
-                {visit.name || t('patientDetail.treatmentPlanDialog.visitNumber', { number: index + 1 })}
+              {index > 0 && (
+                <ArrowIcon size={10} className="text-text-tertiary" />
+              )}
+              <span
+                className={cn(
+                  'truncate',
+                  index === 3 && props.visits.length > 4 && 'max-w-16'
+                )}
+              >
+                {visit.name ||
+                  t('patientDetail.treatmentPlanDialog.visitNumber', {
+                    number: index + 1
+                  })}
               </span>
             </span>
           ))}

@@ -3,7 +3,7 @@ import { queryOptions } from '@tanstack/react-query';
 import { patientsKeys } from './keys';
 import {
   getPatientAppointmentsFn,
-  getPatientDoctorsFn,
+  getPatientDentistsFn,
   getPatientFn,
   getPatientsFn,
   getPatientsSummaryFn
@@ -21,7 +21,9 @@ export function patientsListQueryOptions(params?: GetPatientsQueryParams) {
   });
 }
 
-export function patientsSummaryQueryOptions(params?: GetPatientsSummaryQueryParams) {
+export function patientsSummaryQueryOptions(
+  params?: GetPatientsSummaryQueryParams
+) {
   return queryOptions({
     queryKey: patientsKeys.summary(params),
     queryFn: () => getPatientsSummaryFn(params)
@@ -35,10 +37,10 @@ export function patientDetailQueryOptions(patientId: string) {
   });
 }
 
-export function patientDoctorsQueryOptions(patientId: string) {
+export function patientDentistsQueryOptions(patientId: string) {
   return queryOptions({
-    queryKey: patientsKeys.patientDoctors(patientId),
-    queryFn: () => getPatientDoctorsFn(patientId)
+    queryKey: patientsKeys.patientDentists(patientId),
+    queryFn: () => getPatientDentistsFn(patientId)
   });
 }
 

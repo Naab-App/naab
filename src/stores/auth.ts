@@ -74,7 +74,6 @@ export const useAuthStore = create<AuthState>()(
               }, ms + 1000);
             }
           } catch {
-            // ignore
           }
         }
       },
@@ -152,9 +151,7 @@ export const useAuthStore = create<AuthState>()(
               return;
             }
           } catch {
-            // ignore malformed tokens
           }
-          // If we reach here, remove cookie
           const attrs = [
             'Path=/',
             'SameSite=Strict',

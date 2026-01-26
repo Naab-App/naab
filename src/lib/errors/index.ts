@@ -13,6 +13,10 @@ export {
   setFormError,
   setRootFormError
 } from './form-error-mapper';
+export {
+  isReadableErrorMessage,
+  sanitizeErrorMessage
+} from './message-sanitizer';
 export type {
   ApiErrorDetails,
   ApiErrorResponse,

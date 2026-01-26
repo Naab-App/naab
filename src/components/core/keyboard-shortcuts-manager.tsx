@@ -46,7 +46,6 @@ export function KeyboardShortcutsManager() {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing) return;
 
-      // Disable all shortcuts when backend is down (health check modal is open)
       const isBackendDown = useHealthCheckStore.getState().isBackendDown;
       if (isBackendDown) {
         return;
@@ -68,7 +67,6 @@ export function KeyboardShortcutsManager() {
           const store = useDialogSubmitStore.getState();
           const topHandler = store.getTopHandler();
 
-          // Set enter pressed state for visual feedback
           if (topHandler && !topHandler.isDisabled?.()) {
             store.setEnterPressed(true);
           }
@@ -82,7 +80,6 @@ export function KeyboardShortcutsManager() {
         }
       }
 
-      // Skip shortcut handling if command palette is open (it handles its own shortcuts)
       const isCommandPaletteOpen = useCommandPaletteStore.getState().isOpen;
       if (isCommandPaletteOpen) {
         return;
@@ -101,7 +98,6 @@ export function KeyboardShortcutsManager() {
         if (isEditable && !shortcut.allowInInput) continue;
         if (!matchesShortcut(shortcut, event)) continue;
 
-        // If dialogs are open and this is not a global shortcut, close them first
         if (hasOpenDialogs && !shortcut.global) {
           openDialogsStore.closeAll();
         }

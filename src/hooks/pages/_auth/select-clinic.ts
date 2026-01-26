@@ -31,11 +31,37 @@ export function useSelectClinic() {
 
   const activeClinicId = getActiveClinic.data?.id ?? null;
 
+  // Auto-select the active clinic if available
   useEffect(() => {
-    if (activeClinicId && selectedClinicId === null) {
-      setSelectedClinicId(activeClinicId);
+    if (selectedClinicId !== null) {
+      return;
     }
-  }, [activeClinicId, selectedClinicId]);
+    if (activeClinicId) {
+      const activeClinicHasAccess = getClinics.data?.find(
+        (c) => c.id === activeClinicId
+      )?.hasAccess;
+      if (activeClinicHasAccess) {
+        setSelectedClinicId(activeClinicId);
+        return;
+      }
+    }
+    const activeClinicsData = getClinics.data?.filter((c) => c.hasAccess) ?? [];
+    if (activeClinicsData.length === 1) {
+      setSelectedClinicId(activeClinicsData[0].id);
+    }
+  }, [activeClinicId, selectedClinicId, getClinics.data]);
+
+  // Auto-select if there's only one clinic and nothing is selected yet
+  useEffect(() => {
+    const clinicsList = getClinics.data ?? [];
+    if (
+      clinicsList.length === 1 &&
+      selectedClinicId === null &&
+      !getClinics.isLoading
+    ) {
+      setSelectedClinicId(clinicsList[0].id);
+    }
+  }, [getClinics.data, getClinics.isLoading, selectedClinicId]);
 
   // Check for pending invitation from session storage (redirected from accept-invitation page)
   useEffect(() => {
@@ -47,6 +73,10 @@ export function useSelectClinic() {
   }, [router]);
 
   const handleSelect = (clinicId: string) => {
+    // const clinic = clinicsList.find((c) => c.id === clinicId);
+    // if (clinic?.hasAccess === false) {
+    //   return;
+    // }
     setSelectedClinicId(clinicId);
   };
 
@@ -143,13 +173,21 @@ export function useSelectClinic() {
           userInvitations.refetch()
         ]);
         const updatedClinics = clinicsResult.data ?? [];
+        const updatedActiveClinics = updatedClinics.filter(
+          (c) => c.hasAccess === true
+        );
         const remainingInvitations =
           invitationsResult.data?.filter((inv) => inv.status === 'pending') ??
           [];
-        if (updatedClinics.length === 1 && remainingInvitations.length === 0) {
-          const onlyClinic = updatedClinics[0];
+        if (
+          updatedActiveClinics.length === 1 &&
+          remainingInvitations.length === 0
+        ) {
+          const onlyActiveClinic = updatedActiveClinics[0];
           setIsNavigating(true);
-          await switchClinic.mutateAsync({ organizationId: onlyClinic.id });
+          await switchClinic.mutateAsync({
+            organizationId: onlyActiveClinic.id
+          });
           queryClient.removeQueries({ queryKey: clinicsKeys.active });
           queryClient.removeQueries({ queryKey: authKeys.getSession });
           const [session, activeClinic] = await Promise.all([
@@ -185,7 +223,6 @@ export function useSelectClinic() {
             })
           );
           router.navigate({ to: '/dashboard', replace: true });
-          return;
         }
       } catch (error) {
         setIsNavigating(false);
@@ -225,14 +262,18 @@ export function useSelectClinic() {
     getClinics.data?.map((clinic) => ({
       id: clinic.id,
       name: clinic.name,
-      ownerName: clinic.ownerName
+      ownerName: clinic.ownerName,
+      hasAccess: clinic.hasAccess
     })) ?? [];
+
+  // const activeClinics = clinicsList.filter((clinic) => clinic.hasAccess);
+  const activeClinics = clinicsList;
 
   const pendingInvitations =
     userInvitations.data?.filter((inv) => inv.status === 'pending') ?? [];
 
-  // Combined loading state: show loading during mutation OR during navigation
   const isSwitching = switchClinic.isPending || isNavigating;
+  // const selectedClinic = clinicsList.find((c) => c.id === selectedClinicId);
   const canContinue = selectedClinicId !== null && !isSwitching;
 
   return {
@@ -242,6 +283,7 @@ export function useSelectClinic() {
     handleContinue,
     handleCreateClinic,
     clinics: clinicsList,
+    activeClinics,
     isLoading: getClinics.isLoading,
     isSwitching,
     canContinue,

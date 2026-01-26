@@ -1,5 +1,3 @@
-import { createFileRoute } from '@tanstack/react-router';
-
 import { appointmentsListQueryOptions } from '@/api/appointments';
 import { branchesListQueryOptions } from '@/api/branches';
 import { dentistsListQueryOptions } from '@/api/dentists';
@@ -8,6 +6,8 @@ import {
   treatmentPlanDetailQueryOptions,
   treatmentPlansListQueryOptions
 } from '@/api/treatment-plans';
+import { createFileRoute } from '@tanstack/react-router';
+
 import { TreatmentPlanPage } from '@/pages/_app/treatment-plan';
 import { handleResourceNotFound } from '@/utils/common';
 
@@ -16,7 +16,8 @@ export const Route = createFileRoute(
   '/_app/treatment-plan/$patientId/$treatmentPlanId'
 )({
   validateSearch: (search: Record<string, unknown>) => ({
-    addVisit: search.addVisit === true || search.addVisit === 'true'
+    addVisit: search.addVisit === true || search.addVisit === 'true',
+    scrollToAppointment: typeof search.scrollToAppointment === 'string' ? search.scrollToAppointment : undefined
   }),
   loader: async ({ context, params }) => {
     const { patientId, treatmentPlanId } = params;

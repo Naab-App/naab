@@ -2,11 +2,7 @@ import { z } from 'zod';
 
 export const patientDetailSearchSchema = z.object({
   tab: z
-    .enum([
-      'patient-information',
-      'treatment-plans',
-      'appointment-history'
-    ])
+    .enum(['patient-information', 'treatment-plans', 'appointment-history'])
     .optional()
 });
 

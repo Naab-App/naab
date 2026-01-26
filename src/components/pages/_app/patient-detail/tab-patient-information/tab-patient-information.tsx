@@ -104,13 +104,13 @@ export function TabPatientInformation(props: TabPatientInformationProps) {
                       href={item.href}
                       target={
                         item.href.startsWith('http://') ||
-                          item.href.startsWith('https://')
+                        item.href.startsWith('https://')
                           ? '_blank'
                           : undefined
                       }
                       rel={
                         item.href.startsWith('http://') ||
-                          item.href.startsWith('https://')
+                        item.href.startsWith('https://')
                           ? 'noreferrer'
                           : undefined
                       }
@@ -150,7 +150,9 @@ export function TabPatientInformation(props: TabPatientInformationProps) {
           </AccordionItem>
         </Accordion>
       </div>
-      <UploadAttachmentsDialog uploadAttachmentsDialog={uploadAttachmentsDialog} />
+      <UploadAttachmentsDialog
+        uploadAttachmentsDialog={uploadAttachmentsDialog}
+      />
     </>
   );
 }

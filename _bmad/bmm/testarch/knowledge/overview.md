@@ -38,17 +38,17 @@ npm install -D @seontechnologies/playwright-utils
 
 ### Core Testing Utilities
 
-| Utility                    | Purpose                                              | Test Context       |
-| -------------------------- | ---------------------------------------------------- | ------------------ |
-| **api-request**            | Typed HTTP client with schema validation and retry   | **API/Backend**    |
-| **recurse**                | Polling for async operations, background jobs        | **API/Backend**    |
-| **auth-session**           | Token persistence, multi-user, service-to-service    | **API/Backend/UI** |
-| **log**                    | Playwright report-integrated logging                 | **API/Backend/UI** |
-| **file-utils**             | CSV/XLSX/PDF/ZIP reading & validation                | **API/Backend/UI** |
-| **burn-in**                | Smart test selection with git diff                   | **CI/CD**          |
-| **network-recorder**       | HAR record/playback for offline testing              | UI only            |
-| **intercept-network-call** | Network spy/stub with auto JSON parsing              | UI only            |
-| **network-error-monitor**  | Automatic HTTP 4xx/5xx detection                     | UI only            |
+| Utility                    | Purpose                                            | Test Context       |
+| -------------------------- | -------------------------------------------------- | ------------------ |
+| **api-request**            | Typed HTTP client with schema validation and retry | **API/Backend**    |
+| **recurse**                | Polling for async operations, background jobs      | **API/Backend**    |
+| **auth-session**           | Token persistence, multi-user, service-to-service  | **API/Backend/UI** |
+| **log**                    | Playwright report-integrated logging               | **API/Backend/UI** |
+| **file-utils**             | CSV/XLSX/PDF/ZIP reading & validation              | **API/Backend/UI** |
+| **burn-in**                | Smart test selection with git diff                 | **CI/CD**          |
+| **network-recorder**       | HAR record/playback for offline testing            | UI only            |
+| **intercept-network-call** | Network spy/stub with auto JSON parsing            | UI only            |
+| **network-error-monitor**  | Automatic HTTP 4xx/5xx detection                   | UI only            |
 
 **Note**: 6 of 9 utilities work without a browser. Only 3 are UI-specific (network-recorder, intercept-network-call, network-error-monitor).
 
@@ -63,23 +63,22 @@ npm install -D @seontechnologies/playwright-utils
 ```typescript
 // Direct import (pass Playwright context explicitly)
 import { apiRequest } from '@seontechnologies/playwright-utils';
+// Fixture import (context injected automatically)
+import { test } from '@seontechnologies/playwright-utils/fixtures';
 
 test('direct usage', async ({ request }) => {
   const { status, body } = await apiRequest({
     request, // Must pass request context
     method: 'GET',
-    path: '/api/users',
+    path: '/api/users'
   });
 });
-
-// Fixture import (context injected automatically)
-import { test } from '@seontechnologies/playwright-utils/fixtures';
 
 test('fixture usage', async ({ apiRequest }) => {
   const { status, body } = await apiRequest({
     // No need to pass request context
     method: 'GET',
-    path: '/api/users',
+    path: '/api/users'
   });
 });
 ```
@@ -124,31 +123,41 @@ import { apiRequest, recurse, log } from '@seontechnologies/playwright-utils';
 import { mergeTests } from '@playwright/test';
 import { test as apiRequestFixture } from '@seontechnologies/playwright-utils/api-request/fixtures';
 import { test as authFixture } from '@seontechnologies/playwright-utils/auth-session/fixtures';
-import { test as recurseFixture } from '@seontechnologies/playwright-utils/recurse/fixtures';
 import { test as logFixture } from '@seontechnologies/playwright-utils/log/fixtures';
+import { test as recurseFixture } from '@seontechnologies/playwright-utils/recurse/fixtures';
 
 // Merge all fixtures into one test object
-export const test = mergeTests(apiRequestFixture, authFixture, recurseFixture, logFixture);
+export const test = mergeTests(
+  apiRequestFixture,
+  authFixture,
+  recurseFixture,
+  logFixture
+);
 
 export { expect } from '@playwright/test';
 ```
 
 ```typescript
 // In your tests
-import { test, expect } from '../support/merged-fixtures';
+import { expect, test } from '../support/merged-fixtures';
 
-test('all utilities available', async ({ apiRequest, authToken, recurse, log }) => {
+test('all utilities available', async ({
+  apiRequest,
+  authToken,
+  recurse,
+  log
+}) => {
   await log.step('Making authenticated API request');
 
   const { body } = await apiRequest({
     method: 'GET',
     path: '/api/protected',
-    headers: { Authorization: `Bearer ${authToken}` },
+    headers: { Authorization: `Bearer ${authToken}` }
   });
 
   await recurse(
     () => apiRequest({ method: 'GET', path: `/status/${body.id}` }),
-    (res) => res.body.ready === true,
+    (res) => res.body.ready === true
   );
 });
 ```
@@ -184,7 +193,7 @@ import { test } from '@seontechnologies/playwright-utils/api-request/fixtures';
 test('API test', async ({ apiRequest }) => {
   const { status, body } = await apiRequest({
     method: 'GET',
-    path: '/api/users',
+    path: '/api/users'
   });
 
   expect(status).toBe(200);
@@ -198,7 +207,7 @@ import { test } from '@seontechnologies/playwright-utils/fixtures';
 
 test('UI with network control', async ({ page, interceptNetworkCall }) => {
   const usersCall = interceptNetworkCall({
-    url: '**/api/users',
+    url: '**/api/users'
   });
 
   await page.goto('/dashboard');
@@ -251,13 +260,17 @@ test('good', async ({ apiRequest, authToken }) => {
 **❌ Don't import everything when you need one utility:**
 
 ```typescript
-import * as utils from '@seontechnologies/playwright-utils'; // Large bundle
+import * as utils from '@seontechnologies/playwright-utils';
+
+// Large bundle
 ```
 
 **✅ Use subpath imports:**
 
 ```typescript
-import { apiRequest } from '@seontechnologies/playwright-utils/api-request'; // Small bundle
+import { apiRequest } from '@seontechnologies/playwright-utils/api-request';
+
+// Small bundle
 ```
 
 ## Reference Implementation

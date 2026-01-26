@@ -9,7 +9,9 @@ interface TransferAppointmentDialogProps {
   onConfirm: () => void;
 }
 
-export function TransferAppointmentDialog(props: TransferAppointmentDialogProps) {
+export function TransferAppointmentDialog(
+  props: TransferAppointmentDialogProps
+) {
   const { t } = useTranslation();
   const store = useTransferAppointmentDialogStore();
   const transferData = store.transferData;
@@ -48,7 +50,10 @@ export function TransferAppointmentDialog(props: TransferAppointmentDialogProps)
               className="size-11 border-2 ring-2 ring-background relative z-10"
               style={{ borderColor: toDoctor.color }}
             >
-              <AvatarImage src={toDoctor.avatar ?? undefined} alt={toDoctor.name} />
+              <AvatarImage
+                src={toDoctor.avatar ?? undefined}
+                alt={toDoctor.name}
+              />
               <AvatarFallback className="text-sm font-medium">
                 {toDoctor.name.charAt(0)}
               </AvatarFallback>
@@ -57,7 +62,10 @@ export function TransferAppointmentDialog(props: TransferAppointmentDialogProps)
               className="size-11 border-2 ring-2 ring-background -me-3"
               style={{ borderColor: fromDoctor.color }}
             >
-              <AvatarImage src={fromDoctor.avatar ?? undefined} alt={fromDoctor.name} />
+              <AvatarImage
+                src={fromDoctor.avatar ?? undefined}
+                alt={fromDoctor.name}
+              />
               <AvatarFallback className="text-sm font-medium">
                 {fromDoctor.name.charAt(0)}
               </AvatarFallback>
@@ -71,7 +79,9 @@ export function TransferAppointmentDialog(props: TransferAppointmentDialogProps)
               style={{ backgroundColor: fromDoctor.color }}
             />
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-text-primary truncate">{fromDoctor.name}</p>
+              <p className="text-sm font-medium text-text-primary truncate">
+                {fromDoctor.name}
+              </p>
             </div>
             <span className="text-xs text-text-tertiary shrink-0">
               {t('reservations.transferDialog.from')}
@@ -83,7 +93,9 @@ export function TransferAppointmentDialog(props: TransferAppointmentDialogProps)
               style={{ backgroundColor: toDoctor.color }}
             />
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-text-primary truncate">{toDoctor.name}</p>
+              <p className="text-sm font-medium text-text-primary truncate">
+                {toDoctor.name}
+              </p>
             </div>
             <span className="text-xs text-text-tertiary shrink-0">
               {t('reservations.transferDialog.to')}

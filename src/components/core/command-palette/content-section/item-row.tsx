@@ -1,7 +1,8 @@
+import { useCallback } from 'react';
+
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
 import { useRouter } from '@tanstack/react-router';
 import { Command } from 'cmdk';
-import { useCallback } from 'react';
 
 import type { CommandPaletteItem } from '@/constants/core/command-palette';
 import { useDirection } from '@/hooks/common/use-direction';

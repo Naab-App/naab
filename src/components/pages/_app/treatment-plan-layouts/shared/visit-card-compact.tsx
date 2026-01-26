@@ -31,7 +31,8 @@ export function VisitCardCompact(props: VisitCardCompactProps) {
   const visitTitle = tp.form.watch(`visits.${index}.name`) ?? '';
   const scheduledDateTime = tp.form.watch(`visits.${index}.scheduledDateTime`);
   const price = tp.form.watch(`visits.${index}.price`);
-  const teethData = (tp.form.watch(`visits.${index}.teethData`) ?? {}) as Record<
+  const teethData = (tp.form.watch(`visits.${index}.teethData`) ??
+    {}) as Record<
     string,
     { toothNumber: number; status?: string; comment?: string }
   >;
@@ -90,7 +91,11 @@ export function VisitCardCompact(props: VisitCardCompactProps) {
               tp.moveVisit(index, index - 1);
             }}
           >
-            <CaretUpIcon size={14} weight="bold" className="text-text-tertiary" />
+            <CaretUpIcon
+              size={14}
+              weight="bold"
+              className="text-text-tertiary"
+            />
           </Button>
           <Button
             type="button"
@@ -103,7 +108,11 @@ export function VisitCardCompact(props: VisitCardCompactProps) {
               tp.moveVisit(index, index + 1);
             }}
           >
-            <CaretDownIcon size={14} weight="bold" className="text-text-tertiary" />
+            <CaretDownIcon
+              size={14}
+              weight="bold"
+              className="text-text-tertiary"
+            />
           </Button>
           <Button
             type="button"

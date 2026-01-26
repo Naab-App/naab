@@ -14,9 +14,10 @@ import type {
 } from './types';
 
 export async function listSubscriptionsFn(referenceId?: string) {
-  // The referenceId query param is supported by better-auth but not documented in OpenAPI spec
   const response = await apiClient.GET('/api/auth/subscription/list', {
-    params: referenceId ? { query: { referenceId } as Record<string, string> } : undefined
+    params: referenceId
+      ? { query: { referenceId } as Record<string, string> }
+      : undefined
   });
 
   if (response.data === undefined) {
@@ -27,24 +28,33 @@ export async function listSubscriptionsFn(referenceId?: string) {
 }
 
 export async function upgradeSubscriptionFn(body: UpgradeSubscriptionRequest) {
-  const response = await apiClient.POST('/api/auth/subscription/upgrade', { body });
+  const response = await apiClient.POST('/api/auth/subscription/upgrade', {
+    body
+  });
   return response.data as UpgradeSubscriptionResponse;
 }
 
 export async function cancelSubscriptionFn(body: CancelSubscriptionRequest) {
-  const response = await apiClient.POST('/api/auth/subscription/cancel', { body });
+  const response = await apiClient.POST('/api/auth/subscription/cancel', {
+    body
+  });
   return response.data as CancelSubscriptionResponse;
 }
 
 export async function restoreSubscriptionFn(body: RestoreSubscriptionRequest) {
-  const response = await apiClient.POST('/api/auth/subscription/restore', { body });
+  const response = await apiClient.POST('/api/auth/subscription/restore', {
+    body
+  });
   return response.data as RestoreSubscriptionResponse;
 }
 
 export async function createBillingPortalFn(body: CreateBillingPortalRequest) {
-  const response = await apiClient.POST('/api/auth/subscription/billing-portal', {
-    body
-  });
+  const response = await apiClient.POST(
+    '/api/auth/subscription/billing-portal',
+    {
+      body
+    }
+  );
   return response.data as CreateBillingPortalResponse;
 }
 
@@ -53,7 +63,6 @@ export async function getSubscriptionUsageFn() {
   return response.data as SubscriptionUsageResponse;
 }
 
-// Callback-style endpoints (typically redirects). Exposed as request helpers for completeness.
 export async function handleSubscriptionSuccessFn() {
   return apiClient.GET('/api/auth/subscription/success');
 }
@@ -61,5 +70,3 @@ export async function handleSubscriptionSuccessFn() {
 export async function cancelSubscriptionCallbackFn() {
   return apiClient.GET('/api/auth/subscription/cancel/callback');
 }
-
-

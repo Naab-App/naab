@@ -1,13 +1,30 @@
-import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 
-import { branchesListQueryOptions } from '@/api/branches';
+import { api } from '@/api';
+
 import { PageLayout } from '@/components/common/page-layout';
 import { BranchesTable } from '@/components/pages/_app/branches';
 import { useBranches } from '@/hooks/pages/_app/branches';
 
 export function BranchesPage() {
-  const { data: branchesData } = useQuery(branchesListQueryOptions());
-  const branches = useBranches({ branchesData: branchesData ?? [] });
+  const [search, setSearch] = useState('');
+  const { data: branchesData } = api.branches.useGetBranches(
+    search ? { search } : undefined
+  );
+  const branches = useBranches({
+    branchesData: branchesData ?? {
+      data: [],
+      meta: {
+        total: 0,
+        page: 1,
+        limit: 100,
+        totalPages: 1,
+        hasNextPage: false,
+        hasPrevPage: false
+      }
+    },
+    onSearchChange: setSearch
+  });
   return (
     <PageLayout>
       <BranchesTable branches={branches} />

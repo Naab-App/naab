@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { DialogWrapper, Form } from '@/components/common';
 import { LimitedButton } from '@/components/common/limited-button';
 import { UserAvatar } from '@/components/ui/avatar';
-import { Button } from '@/components/ui/button';
 import { DialogCancelButton, DialogFooter } from '@/components/ui/dialog';
 import {
   FormControl,

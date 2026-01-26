@@ -1,4 +1,7 @@
-import type { CalendarDoctor, CalendarEvent } from '@/@types/common/big-calendar';
+import type {
+  CalendarDoctor,
+  CalendarEvent
+} from '@/@types/common/big-calendar';
 import { create } from 'zustand';
 
 export interface TransferAppointmentData {

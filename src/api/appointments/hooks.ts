@@ -4,7 +4,7 @@ import type {
   DentistSummaryListResponse
 } from '@/api/dentists/types';
 import { patientsKeys } from '@/api/patients/keys';
-import type { PatientDoctorsResponse } from '@/api/patients/types';
+import type { PatientDentistsResponse } from '@/api/patients/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
@@ -193,15 +193,15 @@ function findDentistFromCache(
   return null;
 }
 
-function addPatientDoctorToCache(
+function addPatientDentistToCache(
   queryClient: ReturnType<typeof useQueryClient>,
   patientId: string,
   dentistId: string
 ): void {
   const dentist = findDentistFromCache(queryClient, dentistId);
   if (!dentist) return;
-  queryClient.setQueryData<PatientDoctorsResponse>(
-    patientsKeys.patientDoctors(patientId),
+  queryClient.setQueryData<PatientDentistsResponse>(
+    patientsKeys.patientDentists(patientId),
     (old) => {
       const existing = old ?? [];
       if (existing.some((item) => item.id === dentist.id)) {
@@ -301,7 +301,7 @@ export const appointments = {
             }
           })
         );
-        addPatientDoctorToCache(
+        addPatientDentistToCache(
           queryClient,
           variables.patientId,
           variables.dentistId
@@ -314,7 +314,7 @@ export const appointments = {
       },
       onSettled: (data, error, variables, context) => {
         onSettledAppointment(queryClient);
-        queryClient.invalidateQueries({ queryKey: patientsKeys.doctors() });
+        queryClient.invalidateQueries({ queryKey: patientsKeys.dentists() });
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
@@ -407,7 +407,7 @@ export const appointments = {
           };
         });
         if (patientId && body.dentistId) {
-          addPatientDoctorToCache(queryClient, patientId, body.dentistId);
+          addPatientDentistToCache(queryClient, patientId, body.dentistId);
         }
         return { previousDetail, previousLists };
       },
@@ -417,7 +417,7 @@ export const appointments = {
       },
       onSettled: (data, error, variables, context) => {
         onSettledAppointment(queryClient, variables.appointmentId);
-        queryClient.invalidateQueries({ queryKey: patientsKeys.doctors() });
+        queryClient.invalidateQueries({ queryKey: patientsKeys.dentists() });
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
@@ -477,7 +477,7 @@ export const appointments = {
       },
       onSettled: (data, error, variables, context) => {
         onSettledAppointment(queryClient, variables);
-        queryClient.invalidateQueries({ queryKey: patientsKeys.doctors() });
+        queryClient.invalidateQueries({ queryKey: patientsKeys.dentists() });
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {

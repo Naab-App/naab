@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { clinics, clinicsKeys } from '@/api/clinics';
 import { permissionsKeys } from '@/api/permissions';
@@ -36,6 +36,14 @@ export function useSwitchClinicModal() {
   const acceptInvitationMutation = clinics.useAcceptClinicInvitation();
   const rejectInvitationMutation = clinics.useRejectClinicInvitation();
   const activeClinicId = getActiveClinic.data?.id ?? null;
+
+  // Auto-select if there's only one clinic when modal opens
+  useEffect(() => {
+    if (isOpen && getClinics.data?.length === 1 && !getClinics.isLoading) {
+      setSelectedClinicId(getClinics.data[0].id);
+    }
+  }, [isOpen, getClinics.data, getClinics.isLoading]);
+
   const openModal = () => {
     setSelectedClinicId(activeClinicId);
     storeOpen();
@@ -144,6 +152,9 @@ export function useSwitchClinicModal() {
     }
   };
   const canSwitch = selectedClinicId !== null && !switchClinic.isPending;
+  // Unified loading state for the entire modal
+  const isInitialLoading =
+    getClinics.isLoading || userInvitationsQuery.isLoading;
   return {
     isOpen,
     openModal,
@@ -160,8 +171,7 @@ export function useSwitchClinicModal() {
     pendingInvitations,
     acceptingInvitationId,
     rejectingInvitationId,
-    isLoading: getClinics.isLoading,
-    isLoadingInvitations: userInvitationsQuery.isLoading,
+    isInitialLoading,
     isSwitching: switchClinic.isPending,
     canSwitch
   };

@@ -8,12 +8,6 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
-import {
-  Empty,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle
-} from '@/components/ui/empty';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import {
   Tooltip,
@@ -109,18 +103,6 @@ function InvitationCard(props: InvitationCardProps) {
 
 export function PendingInvitationsList(props: PendingInvitationsListProps) {
   const { t } = useTranslation();
-  if (props.switchClinicModal.isLoadingInvitations) {
-    return (
-      <Empty className="border-0 p-0 py-4">
-        <EmptyHeader>
-          <EmptyMedia variant="icon" className="mx-auto">
-            <SpinnerIcon className="size-5 animate-spin" />
-          </EmptyMedia>
-          <EmptyTitle>{t('commandPalette.loading')}</EmptyTitle>
-        </EmptyHeader>
-      </Empty>
-    );
-  }
   if (props.switchClinicModal.pendingInvitations.length === 0) {
     return null;
   }
@@ -141,8 +123,12 @@ export function PendingInvitationsList(props: PendingInvitationsListProps) {
               organizationName={invitation.organizationName}
               inviterEmail={invitation.inviterEmail}
               role={invitation.role}
-              isAccepting={props.switchClinicModal.acceptingInvitationId === invitation.id}
-              isRejecting={props.switchClinicModal.rejectingInvitationId === invitation.id}
+              isAccepting={
+                props.switchClinicModal.acceptingInvitationId === invitation.id
+              }
+              isRejecting={
+                props.switchClinicModal.rejectingInvitationId === invitation.id
+              }
               onAccept={props.switchClinicModal.handleAcceptInvitation}
               onReject={props.switchClinicModal.handleRejectInvitation}
             />

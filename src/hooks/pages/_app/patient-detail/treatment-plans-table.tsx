@@ -5,8 +5,8 @@ import { appointmentsListQueryOptions } from '@/api/appointments';
 import type { InvoiceStatus } from '@/api/invoices/types';
 import type { TreatmentPlanListResponse } from '@/api/treatment-plans/types';
 import { PlusIcon, ReceiptIcon, StethoscopeIcon } from '@phosphor-icons/react';
-import { Link, useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
+import { Link, useNavigate } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -79,7 +79,9 @@ export function useTreatmentPlansTable(props: UseTreatmentPlansTableProps) {
 
   const createInvoiceMutation = api.invoices.useCreateInvoice({
     onSuccess: () => {
-      toast.success(t('patientDetail.treatmentPlansTable.invoice.createSuccess'));
+      toast.success(
+        t('patientDetail.treatmentPlansTable.invoice.createSuccess')
+      );
       setCreatingInvoiceForPlanId(null);
     },
     onError: () => {
@@ -103,12 +105,9 @@ export function useTreatmentPlansTable(props: UseTreatmentPlansTableProps) {
     [createInvoiceMutation, creatingInvoiceForPlanId]
   );
 
-  const handleInvoiceLinkClick = useCallback(
-    (e: React.MouseEvent) => {
-      e.stopPropagation();
-    },
-    []
-  );
+  const handleInvoiceLinkClick = useCallback((e: React.MouseEvent) => {
+    e.stopPropagation();
+  }, []);
 
   const treatmentPlansData = treatmentPlansQuery.data?.data;
   const unknownDentistLabel = t(

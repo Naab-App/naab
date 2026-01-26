@@ -1,17 +1,14 @@
 import { useCallback, useMemo } from 'react';
 
-import { useQuery } from '@tanstack/react-query';
-import { parseISO } from 'date-fns';
-
 import type { CalendarEvent, EventColor } from '@/@types/common/big-calendar';
 import { appointmentsByDateQueryOptions } from '@/api/appointments';
 import type { AppointmentListResponse } from '@/api/appointments';
 import { dentistsListQueryOptions } from '@/api/dentists';
 import { authClient } from '@/lib/auth-client';
-import {
-  useAppointmentDetailsDialogStore,
-  type AppointmentStatus
-} from '@/stores/appointment-details-dialog';
+import { useQuery } from '@tanstack/react-query';
+import { parseISO } from 'date-fns';
+
+import { useNavigateToAppointmentDialogStore } from '@/stores/navigate-to-appointment-dialog';
 
 type ApiAppointmentStatus =
   | 'scheduled'
@@ -33,7 +30,9 @@ function mapStatusToColor(status: ApiAppointmentStatus): EventColor {
   return statusColorMap[status] ?? 'blue';
 }
 
-function mapApiStatusToDialogStatus(status: ApiAppointmentStatus): AppointmentStatus {
+function mapApiStatusToDialogStatus(
+  status: ApiAppointmentStatus
+): AppointmentStatus {
   const statusMap: Record<ApiAppointmentStatus, AppointmentStatus> = {
     scheduled: 'registered',
     confirmed: 'confirmed',
@@ -60,10 +59,11 @@ export interface TodayAppointment {
 function transformApiAppointmentToTodayAppointment(
   appointment: ApiAppointment
 ): TodayAppointment {
-  const patientName = [appointment.patient?.firstName, appointment.patient?.lastName]
-    .filter(Boolean)
-    .join(' ')
-    .trim() || 'Unknown Patient';
+  const patientName =
+    [appointment.patient?.firstName, appointment.patient?.lastName]
+      .filter(Boolean)
+      .join(' ')
+      .trim() || 'Unknown Patient';
 
   return {
     id: appointment.id,
@@ -77,10 +77,11 @@ function transformApiAppointmentToTodayAppointment(
 }
 
 function transformToCalendarEvent(appointment: ApiAppointment): CalendarEvent {
-  const patientName = [appointment.patient?.firstName, appointment.patient?.lastName]
-    .filter(Boolean)
-    .join(' ')
-    .trim() || 'Unknown Patient';
+  const patientName =
+    [appointment.patient?.firstName, appointment.patient?.lastName]
+      .filter(Boolean)
+      .join(' ')
+      .trim() || 'Unknown Patient';
 
   return {
     id: appointment.id,
@@ -99,7 +100,9 @@ function transformToCalendarEvent(appointment: ApiAppointment): CalendarEvent {
   };
 }
 
-export type TodayAppointmentsSectionHook = ReturnType<typeof useTodayAppointmentsSection>;
+export type TodayAppointmentsSectionHook = ReturnType<
+  typeof useTodayAppointmentsSection
+>;
 
 export function useTodayAppointmentsSection() {
   const appointmentDetailsStore = useAppointmentDetailsDialogStore();
@@ -159,7 +162,8 @@ export function useTodayAppointmentsSection() {
     [appointmentDetailsStore, appointmentsQuery.data]
   );
 
-  const isLoading = dentistsQuery.isLoading || (!!myDentistId && appointmentsQuery.isLoading);
+  const isLoading =
+    dentistsQuery.isLoading || (!!myDentistId && appointmentsQuery.isLoading);
   return {
     appointments,
     isLoading,

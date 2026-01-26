@@ -30,7 +30,7 @@ test('wait for job completion', async ({ recurse, apiRequest }) => {
   const { body } = await apiRequest({
     method: 'POST',
     path: '/api/jobs',
-    body: { type: 'export' },
+    body: { type: 'export' }
   });
 
   // Poll until job completes
@@ -60,7 +60,7 @@ test('should wait for job completion', async ({ recurse, apiRequest }) => {
   const { body } = await apiRequest({
     method: 'POST',
     path: '/api/jobs',
-    body: { type: 'export' },
+    body: { type: 'export' }
   });
 
   // Poll until ready
@@ -70,7 +70,7 @@ test('should wait for job completion', async ({ recurse, apiRequest }) => {
     {
       timeout: 60000, // 60 seconds max
       interval: 2000, // Check every 2 seconds
-      log: 'Waiting for export job to complete',
+      log: 'Waiting for export job to complete'
     }
   );
 
@@ -96,13 +96,16 @@ test('should poll with assertions', async ({ recurse, apiRequest }) => {
   await apiRequest({
     method: 'POST',
     path: '/api/events',
-    body: { type: 'user-created', userId: '123' },
+    body: { type: 'user-created', userId: '123' }
   });
 
   // Poll with assertions in predicate - no return true needed!
   await recurse(
     async () => {
-      const { body } = await apiRequest({ method: 'GET', path: '/api/events/123' });
+      const { body } = await apiRequest({
+        method: 'GET',
+        path: '/api/events/123'
+      });
       return body;
     },
     (event) => {
@@ -178,7 +181,8 @@ test('custom error on timeout', async ({ recurse, apiRequest }) => {
       (res) => res.body.ready === true,
       {
         timeout: 10000,
-        error: 'System failed to become ready within 10 seconds - check background workers',
+        error:
+          'System failed to become ready within 10 seconds - check background workers'
       }
     );
   } catch (error) {
@@ -207,7 +211,7 @@ test('post-poll processing', async ({ recurse, apiRequest }) => {
         console.log(`Job completed in ${result.body.duration}ms`);
         console.log(`Processed ${result.body.itemsProcessed} items`);
         return result.body;
-      },
+      }
     }
   );
 
@@ -239,7 +243,7 @@ test('table data loads', async ({ page, recurse }) => {
     {
       timeout: 15000,
       interval: 500,
-      log: 'Waiting for table data to load',
+      log: 'Waiting for table data to load'
     }
   );
 
@@ -260,7 +264,7 @@ test('kafka event processed', async ({ recurse, apiRequest }) => {
   await apiRequest({
     method: 'POST',
     path: '/api/orders',
-    body: { productId: 'ABC123', quantity: 2 },
+    body: { productId: 'ABC123', quantity: 2 }
   });
 
   // Poll for downstream effect of Kafka consumer processing
@@ -274,7 +278,7 @@ test('kafka event processed', async ({ recurse, apiRequest }) => {
     {
       timeout: 30000, // Kafka processing may take time
       interval: 1000,
-      log: 'Waiting for Kafka event to be processed',
+      log: 'Waiting for Kafka event to be processed'
     }
   );
 
@@ -296,12 +300,16 @@ test('end-to-end polling', async ({ apiRequest, recurse }) => {
   const { body: createResp } = await apiRequest({
     method: 'POST',
     path: '/api/data-import',
-    body: { source: 's3://bucket/data.csv' },
+    body: { source: 's3://bucket/data.csv' }
   });
 
   // Poll until import completes
   const importResult = await recurse(
-    () => apiRequest({ method: 'GET', path: `/api/data-import/${createResp.importId}` }),
+    () =>
+      apiRequest({
+        method: 'GET',
+        path: `/api/data-import/${createResp.importId}`
+      }),
     (response) => {
       const { status, rowsImported } = response.body;
       return status === 'completed' && rowsImported > 0;
@@ -309,7 +317,7 @@ test('end-to-end polling', async ({ apiRequest, recurse }) => {
     {
       timeout: 120000, // 2 minutes for large imports
       interval: 5000, // Check every 5 seconds
-      log: `Polling import ${createResp.importId}`,
+      log: `Polling import ${createResp.importId}`
     }
   );
 

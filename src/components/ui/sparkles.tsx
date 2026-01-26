@@ -7,7 +7,7 @@ import { motion, useAnimation } from 'framer-motion';
 
 import { cn } from '@/utils/common';
 
-type ParticlesProps = {
+interface SparklesCoreProps {
   id?: string;
   className?: string;
   background?: string;
@@ -17,19 +17,9 @@ type ParticlesProps = {
   speed?: number;
   particleColor?: string;
   particleDensity?: number;
-};
+}
 
-export function SparklesCore(props: ParticlesProps) {
-  const {
-    id,
-    className,
-    background,
-    minSize,
-    maxSize,
-    speed,
-    particleColor,
-    particleDensity
-  } = props;
+export function SparklesCore(props: SparklesCoreProps) {
   const [init, setInit] = useState(false);
   useEffect(() => {
     initParticlesEngine(async (engine) => {
@@ -51,16 +41,16 @@ export function SparklesCore(props: ParticlesProps) {
   };
   const generatedId = useId();
   return (
-    <motion.div animate={controls} className={cn('opacity-0', className)}>
+    <motion.div animate={controls} className={cn('opacity-0', props.className)}>
       {init && (
         <Particles
-          id={id || generatedId}
+          id={props.id ?? generatedId}
           className={cn('h-full w-full')}
           particlesLoaded={particlesLoaded}
           options={{
             background: {
               color: {
-                value: background || '#0d47a1'
+                value: props.background ?? '#0d47a1'
               }
             },
             fullScreen: {
@@ -78,7 +68,7 @@ export function SparklesCore(props: ParticlesProps) {
                   enable: false,
                   mode: 'repulse'
                 },
-                resize: true as any
+                resize: { enable: true, delay: 0.5 }
               },
               modes: {
                 push: {
@@ -120,7 +110,7 @@ export function SparklesCore(props: ParticlesProps) {
                 }
               },
               color: {
-                value: particleColor || '#ffffff',
+                value: props.particleColor ?? '#ffffff',
                 animation: {
                   h: {
                     count: 0,
@@ -226,9 +216,9 @@ export function SparklesCore(props: ParticlesProps) {
                 },
                 limit: {
                   mode: 'delete',
-                  value: particleDensity || 120
+                  value: props.particleDensity ?? 120
                 },
-                value: particleDensity || 120
+                value: props.particleDensity ?? 120
               },
               opacity: {
                 value: {
@@ -238,7 +228,7 @@ export function SparklesCore(props: ParticlesProps) {
                 animation: {
                   count: 0,
                   enable: true,
-                  speed: speed || 4,
+                  speed: props.speed ?? 4,
                   decay: 0,
                   delay: 0,
                   sync: false,
@@ -267,8 +257,8 @@ export function SparklesCore(props: ParticlesProps) {
               },
               size: {
                 value: {
-                  min: minSize || 1,
-                  max: maxSize || 3
+                  min: props.minSize ?? 1,
+                  max: props.maxSize ?? 3
                 },
                 animation: {
                   count: 0,

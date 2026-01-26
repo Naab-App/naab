@@ -112,6 +112,10 @@
   --secondary-active: #222836;
   --secondary-foreground: #e2e8f0;
 
+  /* Primary light */
+  --primary-light: #1a2545;
+  --primary-light-active: #243158;
+
   /* Purple (for invitations) */
   --purple: #a855f7;
   --purple-hover: #9333ea;

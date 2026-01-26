@@ -30,9 +30,6 @@ export function usePermissions() {
   });
 
   const canUsePermissions = isReady || !!permissionsData;
-  const permissions = canUsePermissions
-    ? (permissionsData?.permissions ?? [])
-    : [];
   const isOwner = canUsePermissions
     ? (permissionsData?.isOwner ?? false)
     : false;
@@ -41,7 +38,12 @@ export function usePermissions() {
     ? ((permissionsData as { dentistId?: string | null })?.dentistId ?? null)
     : null;
   const isDentist = dentistId !== null;
-  const permissionsSet = useMemo(() => new Set(permissions), [permissions]);
+  const permissionsSet = useMemo(() => {
+    const permissions = canUsePermissions
+      ? (permissionsData?.permissions ?? [])
+      : [];
+    return new Set(permissions);
+  }, [canUsePermissions, permissionsData?.permissions]);
 
   const hasPermission = (permission: string): boolean => {
     if (!canUsePermissions) return false;

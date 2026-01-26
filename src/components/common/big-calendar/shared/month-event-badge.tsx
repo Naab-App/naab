@@ -7,8 +7,8 @@ import {
 } from 'react';
 
 import type { CalendarEvent } from '@/@types/common/big-calendar';
-import { Tag, ToothIcon } from '@phosphor-icons/react';
-import { format, parseISO } from 'date-fns';
+import { ToothIcon, UserCircle } from '@phosphor-icons/react';
+import { addMinutes, format, parseISO } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
 
@@ -20,6 +20,10 @@ interface MonthEventBadgeProps {
   event: CalendarEvent;
   className?: string;
   style?: CSSProperties;
+  /** Minutes offset for move preview (affects both start and end time) */
+  previewDeltaMinutes?: number;
+  /** Minutes offset for resize preview (affects only end time) */
+  previewResizeDeltaMinutes?: number;
 }
 
 type BadgeLayout = 'full' | 'compact' | 'minimal';
@@ -29,8 +33,26 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
   const calendar = useCalendarContext();
 
   const locale = i18n.language === 'ar' ? ar : enUS;
-  const start = parseISO(props.event.startDate);
-  const end = parseISO(props.event.endDate);
+  const originalStart = parseISO(props.event.startDate);
+  const originalEnd = parseISO(props.event.endDate);
+
+  // Apply preview deltas for real-time time display during drag/resize
+  const previewDelta = props.previewDeltaMinutes ?? 0;
+  const previewResizeDelta = props.previewResizeDeltaMinutes ?? 0;
+
+  // For move: both start and end shift by the same delta
+  // For resize: only end shifts
+  const start =
+    previewDelta !== 0
+      ? addMinutes(originalStart, previewDelta)
+      : originalStart;
+  const end =
+    previewDelta !== 0
+      ? addMinutes(originalEnd, previewDelta)
+      : previewResizeDelta !== 0
+        ? addMinutes(originalEnd, previewResizeDelta)
+        : originalEnd;
+
   const isSelected = calendar.isEventSelected(props.event.id);
   const contentRef = useRef<HTMLDivElement>(null);
   const rafIdRef = useRef<number | null>(null);
@@ -138,15 +160,16 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
     </span>
   );
 
-  const tagBadge = (
+  const showDentistBadge = calendar.view !== 'doctor';
+  const dentistBadge = (
     <Badge
       variant="outline"
-      icon={<Tag weight="bold" />}
+      icon={<UserCircle weight="bold" />}
       className={cn(
         (isCompact || isMinimal) && 'max-w-full min-w-0 truncate shrink'
       )}
     >
-      خلع سن
+      {props.event.user.name}
     </Badge>
   );
 
@@ -185,12 +208,12 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
           (isCompact ? (
             <div className="flex min-w-0 items-center gap-1">
               {timeText}
-              {tagBadge}
+              {showDentistBadge && dentistBadge}
             </div>
           ) : (
             <>
               {timeText}
-              <div className="mt-2">{tagBadge}</div>
+              {showDentistBadge && <div className="mt-2">{dentistBadge}</div>}
             </>
           ))}
       </div>

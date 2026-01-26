@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+
 import { branches as branchesApi } from '@/api/branches';
 import { dentists as dentistsApi } from '@/api/dentists';
 import { patients as patientsApi, patientsKeys } from '@/api/patients';
-import { treatmentPlans as treatmentPlansApi } from '@/api/treatment-plans';
 import type {
   PatientAppointmentsResponse,
   PatientSummaryListResponse
 } from '@/api/patients/types';
+import { treatmentPlans as treatmentPlansApi } from '@/api/treatment-plans';
 import { authClient } from '@/lib/auth-client';
 import {
   type CreateAppointmentDialogFormSchema,
@@ -139,7 +140,6 @@ export function useCreateAppointmentDialog(
 
   const currentUserId = sessionQuery.data?.user?.id;
 
-  // Date time picker state
   const [isDateTimePickerOpen, setIsDateTimePickerOpen] = useState(false);
   const dateTimePickerTriggerRef = useRef<HTMLButtonElement>(null);
 
@@ -247,7 +247,10 @@ export function useCreateAppointmentDialog(
 
   const previousPatientIdRef = useRef<string | undefined>(undefined);
   useEffect(() => {
-    if (previousPatientIdRef.current && previousPatientIdRef.current !== selectedPatientId) {
+    if (
+      previousPatientIdRef.current &&
+      previousPatientIdRef.current !== selectedPatientId
+    ) {
       form.setValue('treatmentPlanId', null);
     }
     previousPatientIdRef.current = selectedPatientId;
@@ -511,11 +514,27 @@ export function useCreateAppointmentDialog(
 
   const isLimitReached = !isEditMode && !appointmentLimit.allowed;
 
+  const hasNoTreatmentPlans =
+    !!selectedPatientId &&
+    !treatmentPlansQuery.isFetching &&
+    treatmentPlanOptions.length === 0;
+
   const handleContinueToTreatmentPlan = useCallback(() => {
     const patientId = form.getValues('patientId');
     const treatmentPlanId = form.getValues('treatmentPlanId');
-    if (!patientId || !treatmentPlanId) return;
+    if (!patientId) return;
     closeDialogState();
+
+    // If no treatment plans exist, navigate to create a new one
+    if (!treatmentPlanId) {
+      navigate({
+        to: '/treatment-plan/$patientId/$treatmentPlanId',
+        params: { patientId, treatmentPlanId: 'new' },
+        search: { addVisit: true }
+      });
+      return;
+    }
+
     navigate({
       to: '/treatment-plan/$patientId/$treatmentPlanId',
       params: { patientId, treatmentPlanId },
@@ -553,6 +572,7 @@ export function useCreateAppointmentDialog(
     dateTimePickerTriggerRef,
     appointmentLimit,
     isLimitReached,
+    hasNoTreatmentPlans,
     handleContinueToTreatmentPlan
   };
 }

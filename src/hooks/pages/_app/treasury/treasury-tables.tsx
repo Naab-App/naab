@@ -3,14 +3,10 @@ import { useEffect, useMemo, useState } from 'react';
 import type { DataTableTabsConfig } from '@/@types/common/data-table';
 import { treasurySummaryQueryOptions } from '@/api/treasury';
 import type { DentistEarning, RecentTransaction } from '@/api/treasury/types';
-import {
-  BankIcon,
-  ReceiptIcon,
-  UsersIcon
-} from '@phosphor-icons/react';
+import { BankIcon, ReceiptIcon, UsersIcon } from '@phosphor-icons/react';
+import { useSuspenseQuery } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
-import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
 import { formatCurrency, formatDate } from '@/utils/common';
@@ -55,7 +51,9 @@ export function useTreasuryTables() {
         size: 100,
         meta: { align: 'center' },
         cell: (info) => (
-          <span className="text-text-secondary">{info.getValue<number>()}%</span>
+          <span className="text-text-secondary">
+            {info.getValue<number>()}%
+          </span>
         )
       },
       {

@@ -182,14 +182,12 @@ export const API_ERROR_CONFIG: ApiErrorConfig = {
     },
     '/api/v1/appointments': {
       400: 'apiErrors.appointments.create.badRequest',
-      403: 'apiErrors.appointments.create.limitReached',
-      409: 'apiErrors.appointments.create.timeConflict'
+      403: 'apiErrors.appointments.create.limitReached'
     },
     '/api/v1/appointments/{appointmentId}': {
       400: 'apiErrors.appointments.update.badRequest',
       403: 'apiErrors.appointments.update.noPermission',
-      404: 'apiErrors.appointments.notFound',
-      409: 'apiErrors.appointments.update.timeConflict'
+      404: 'apiErrors.appointments.notFound'
     },
     '/api/v1/treatment-plans': {
       400: 'apiErrors.treatmentPlans.create.badRequest',

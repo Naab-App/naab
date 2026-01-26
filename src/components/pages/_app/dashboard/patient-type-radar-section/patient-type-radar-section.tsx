@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { Suspense, lazy } from 'react';
 
 import { ChartPolarIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
@@ -48,7 +48,10 @@ export function PatientTypeRadarSection() {
             <Empty className="h-full border-none">
               <EmptyHeader>
                 <EmptyMedia variant="icon">
-                  <ChartPolarIcon weight="duotone" className="size-4 md:size-5" />
+                  <ChartPolarIcon
+                    weight="duotone"
+                    className="size-4 md:size-5"
+                  />
                 </EmptyMedia>
                 <EmptyTitle className="text-sm md:text-base">
                   {t('dashboard.popularTreatments.emptyTitle')}
@@ -62,7 +65,9 @@ export function PatientTypeRadarSection() {
             <Suspense fallback={<ChartLoading />}>
               <RadarChartContent
                 data={popularTreatments.data}
-                appointmentsLabel={t('dashboard.popularTreatments.appointments')}
+                appointmentsLabel={t(
+                  'dashboard.popularTreatments.appointments'
+                )}
               />
             </Suspense>
           ) : (

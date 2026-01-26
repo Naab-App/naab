@@ -1,5 +1,10 @@
 import { authKeys, getSessionFn } from '@/api/auth';
-import { clinicsKeys, getActiveClinicFn, getClinicsFn } from '@/api/clinics';
+import {
+  clinicsKeys,
+  getActiveClinicFn,
+  getClinicsFn,
+  getClinicsWithOwnerFn
+} from '@/api/clinics';
 import type { QueryClient } from '@tanstack/react-query';
 import {
   Outlet,
@@ -173,6 +178,28 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
       }
 
       if (!activeClinic) {
+        throw redirect({ to: '/select-clinic', replace: true });
+      }
+
+      let clinicsWithOwner;
+      try {
+        clinicsWithOwner = await queryClient.fetchQuery({
+          queryKey: clinicsKeys.listWithOwner(),
+          queryFn: getClinicsWithOwnerFn,
+          staleTime: Infinity,
+          gcTime: 1000 * 60 * 30,
+          retry: false
+        });
+      } catch {
+        clinicsWithOwner = null;
+      }
+
+      const activeClinicInfo = clinicsWithOwner?.find(
+        (c) => c.id === activeOrganizationId
+      );
+      if (activeClinicInfo && activeClinicInfo.hasAccess === false) {
+        queryClient.removeQueries({ queryKey: clinicsKeys.active });
+        queryClient.removeQueries({ queryKey: authKeys.getSession });
         throw redirect({ to: '/select-clinic', replace: true });
       }
     }

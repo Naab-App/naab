@@ -27,11 +27,7 @@ interface SubscriptionSuccessDialogProps {
   onGoToSettings: () => void;
 }
 
-export function SubscriptionSuccessDialog({
-  open,
-  onOpenChange,
-  onGoToSettings
-}: SubscriptionSuccessDialogProps) {
+export function SubscriptionSuccessDialog(props: SubscriptionSuccessDialogProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [verificationState, setVerificationState] =
@@ -40,10 +36,9 @@ export function SubscriptionSuccessDialog({
   const { data: activeClinic } = clinics.useGetActiveClinic();
   const organizationId = activeClinic?.id;
   const subscriptionQuery = subscriptions.useListSubscriptions(organizationId, {
-    enabled: open && !!organizationId,
+    enabled: props.open && !!organizationId,
     refetchInterval:
-      open && verificationState === 'verifying' ? POLLING_INTERVAL_MS : false,
-    // Force fresh data on each poll - don't use stale cache
+      props.open && verificationState === 'verifying' ? POLLING_INTERVAL_MS : false,
     staleTime: 0,
     gcTime: 0
   });
@@ -68,17 +63,17 @@ export function SubscriptionSuccessDialog({
     !!currentSubscription?.stripeSubscriptionId;
 
   useEffect(() => {
-    if (!open) {
+    if (!props.open) {
       setVerificationState('verifying');
       setPollCount(0);
       return;
     }
     queryClient.invalidateQueries({ queryKey: subscriptionsKeys.all });
     queryClient.invalidateQueries({ queryKey: authKeys.getSession });
-  }, [open, queryClient]);
+  }, [props.open, queryClient]);
 
   useEffect(() => {
-    if (!open || verificationState !== 'verifying') return;
+    if (!props.open || verificationState !== 'verifying') return;
     if (isSubscriptionActive) {
       setVerificationState('success');
       queryClient.invalidateQueries({ queryKey: subscriptionsKeys.all });
@@ -89,7 +84,7 @@ export function SubscriptionSuccessDialog({
       setPollCount((prev) => prev + 1);
     }
   }, [
-    open,
+    props.open,
     isSubscriptionActive,
     subscriptionQuery.dataUpdatedAt,
     verificationState,
@@ -112,12 +107,12 @@ export function SubscriptionSuccessDialog({
   }, [queryClient]);
 
   const handleGoToSettings = () => {
-    onOpenChange(false);
-    onGoToSettings();
+    props.onOpenChange(false);
+    props.onGoToSettings();
   };
 
   const handleClose = () => {
-    onOpenChange(false);
+    props.onOpenChange(false);
   };
 
   const renderContent = () => {
@@ -186,7 +181,7 @@ export function SubscriptionSuccessDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={props.open} onOpenChange={props.onOpenChange}>
       <DialogContent className="max-w-md p-0 gap-0 overflow-hidden">
         <DialogHeader className="sr-only">
           <DialogTitle>{t('subscription.success.title')}</DialogTitle>

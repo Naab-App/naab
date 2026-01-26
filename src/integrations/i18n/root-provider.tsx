@@ -37,13 +37,15 @@ function DirectionSynchronizer() {
   return null;
 }
 
-export function Provider({ children }: { children: ReactNode }) {
+interface ProviderProps {
+  children: ReactNode;
+}
+
+export function Provider(props: ProviderProps) {
   return (
     <I18nextProvider i18n={i18n} defaultNS={defaultNS}>
       <DirectionSynchronizer />
-      {children}
+      {props.children}
     </I18nextProvider>
   );
 }
-
-export default { Provider };

@@ -5,9 +5,11 @@ interface UseAvatarUploadOptions {
   imageUrl?: string | null;
   disabled?: boolean;
   isUploading?: boolean;
+  isDeleting?: boolean;
   onValidate?: (file: File) => string | null;
   onUpload: (file: File, previewUrl: string) => Promise<void>;
   onError?: (error: unknown) => void;
+  onDelete?: () => Promise<void> | void;
 }
 
 export type AvatarUploadHook = ReturnType<typeof useAvatarUpload>;
@@ -15,10 +17,12 @@ export type AvatarUploadHook = ReturnType<typeof useAvatarUpload>;
 export function useAvatarUpload(options: UseAvatarUploadOptions) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const previousImageUrlRef = useRef(options.imageUrl);
 
   const disabled = options.disabled ?? false;
   const isUploading = options.isUploading ?? false;
+  const isDeleting = options.isDeleting ?? false;
   const isDisabled = disabled || isUploading;
   const currentImage = previewUrl ?? options.imageUrl ?? null;
 
@@ -95,13 +99,37 @@ export function useAvatarUpload(options: UseAvatarUploadOptions) {
     [options.onValidate, options.onError, options.onUpload]
   );
 
+  const openDeleteDialog = useCallback(() => {
+    setIsDeleteDialogOpen(true);
+  }, []);
+
+  const closeDeleteDialog = useCallback(() => {
+    if (!isDeleting) {
+      setIsDeleteDialogOpen(false);
+    }
+  }, [isDeleting]);
+
+  const handleConfirmDelete = useCallback(async () => {
+    try {
+      await options.onDelete?.();
+      setIsDeleteDialogOpen(false);
+    } catch {
+      // Error handling is done by the parent via onError
+    }
+  }, [options.onDelete]);
+
   return {
     inputRef,
     isDisabled,
+    isDeleting,
     currentImage,
     initials,
+    isDeleteDialogOpen,
     handlePickFile,
     handleKeyDown,
-    handleFileChange
+    handleFileChange,
+    openDeleteDialog,
+    closeDeleteDialog,
+    handleConfirmDelete
   };
 }

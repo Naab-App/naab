@@ -1,6 +1,5 @@
-import z from 'zod';
-
 import type { TFunction } from 'i18next';
+import z from 'zod';
 
 export function createAppointmentFormSchema(t: TFunction) {
   return z
@@ -97,4 +96,6 @@ export function createAppointmentFormSchema(t: TFunction) {
     );
 }
 
-export type CreateAppointmentDialogFormSchema = z.infer<ReturnType<typeof createAppointmentFormSchema>>;
+export type CreateAppointmentDialogFormSchema = z.infer<
+  ReturnType<typeof createAppointmentFormSchema>
+>;

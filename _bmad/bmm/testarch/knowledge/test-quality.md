@@ -48,7 +48,9 @@ test('user can view dashboard', async ({ page, apiRequest }) => {
   await apiRequest.post('/api/users', { data: user });
 
   // Network-first: Intercept BEFORE navigate
-  const dashboardPromise = page.waitForResponse((resp) => resp.url().includes('/api/dashboard') && resp.status() === 200);
+  const dashboardPromise = page.waitForResponse(
+    (resp) => resp.url().includes('/api/dashboard') && resp.status() === 200
+  );
 
   await page.goto('/dashboard');
 
@@ -58,7 +60,9 @@ test('user can view dashboard', async ({ page, apiRequest }) => {
 
   // Explicit assertions with controlled data
   await expect(page.getByText(`Welcome, ${user.name}`)).toBeVisible();
-  await expect(page.getByTestId('dashboard-items')).toHaveCount(dashboard.items.length);
+  await expect(page.getByTestId('dashboard-items')).toHaveCount(
+    dashboard.items.length
+  );
 
   // No conditionals - test always executes same path
   // No try-catch - failures bubble up clearly
@@ -67,7 +71,10 @@ test('user can view dashboard', async ({ page, apiRequest }) => {
 // Cypress equivalent
 describe('Dashboard', () => {
   it('should display user dashboard', () => {
-    const user = createUser({ email: 'test@example.com', hasSeenWelcome: true });
+    const user = createUser({
+      email: 'test@example.com',
+      hasSeenWelcome: true
+    });
 
     // Setup via task (fast, controlled)
     cy.task('db:seed', { users: [user] });
@@ -83,7 +90,10 @@ describe('Dashboard', () => {
 
       // Explicit assertions
       cy.contains(`Welcome, ${user.name}`).should('be.visible');
-      cy.get('[data-cy="dashboard-items"]').should('have.length', dashboard.items.length);
+      cy.get('[data-cy="dashboard-items"]').should(
+        'have.length',
+        dashboard.items.length
+      );
     });
   });
 });
@@ -104,6 +114,12 @@ describe('Dashboard', () => {
 **Implementation**:
 
 ```typescript
+// ✅ GOOD: Test cleans up with fixture auto-cleanup
+// playwright/support/fixtures/database-fixture.ts
+import { test as base } from '@playwright/test';
+
+import { deleteRecord, seedDatabase } from '../helpers/db-helpers';
+
 // ❌ BAD: Test leaves data behind, pollutes other tests
 test('admin can create user - POLLUTES STATE', async ({ page, apiRequest }) => {
   await page.goto('/admin/users');
@@ -118,11 +134,6 @@ test('admin can create user - POLLUTES STATE', async ({ page, apiRequest }) => {
   // NO CLEANUP - user remains in database
   // Next test run fails: "Email already exists"
 });
-
-// ✅ GOOD: Test cleans up with fixture auto-cleanup
-// playwright/support/fixtures/database-fixture.ts
-import { test as base } from '@playwright/test';
-import { deleteRecord, seedDatabase } from '../helpers/db-helpers';
 
 type DatabaseFixture = {
   seedUser: (userData: Partial<User>) => Promise<User>;
@@ -145,7 +156,7 @@ export const test = base.extend<DatabaseFixture>({
       await deleteRecord('users', userId);
     }
     createdUsers.length = 0;
-  },
+  }
 });
 
 // Use the fixture
@@ -153,7 +164,7 @@ test('admin can create user', async ({ page, seedUser }) => {
   // Create admin with unique data
   const admin = await seedUser({
     email: faker.internet.email(), // Unique each run
-    role: 'admin',
+    role: 'admin'
   });
 
   await page.goto('/admin/users');
@@ -224,7 +235,10 @@ describe('Admin User Management', () => {
 ```typescript
 // ❌ BAD: Assertions hidden in helper functions
 // helpers/api-validators.ts
-export async function validateUserCreation(response: Response, expectedEmail: string) {
+export async function validateUserCreation(
+  response: Response,
+  expectedEmail: string
+) {
   const user = await response.json();
   expect(response.status()).toBe(201);
   expect(user.email).toBe(expectedEmail);
@@ -265,7 +279,9 @@ test('create user via API', async ({ request }) => {
 
 // ✅ ACCEPTABLE: Helper for data extraction, NOT assertions
 // helpers/api-extractors.ts
-export async function extractUserFromResponse(response: Response): Promise<User> {
+export async function extractUserFromResponse(
+  response: Response
+): Promise<User> {
   const user = await response.json();
   return user; // Just extracts, no assertions
 }
@@ -308,7 +324,7 @@ test.describe('User creation validation', () => {
     { field: 'email', value: 'test@example.com', expected: 'test@example.com' },
     { field: 'name', value: 'Test User', expected: 'Test User' },
     { field: 'role', value: 'admin', expected: 'admin' },
-    { field: 'isActive', value: true, expected: true },
+    { field: 'isActive', value: true, expected: true }
   ];
 
   for (const { field, value, expected } of testCases) {
@@ -389,7 +405,7 @@ export const test = base.extend({
     await use(page); // Provide logged-in page
 
     // Cleanup handled by fixture
-  },
+  }
 });
 
 // Test 1: User creation (50 lines)
@@ -431,7 +447,10 @@ test('admin can assign permissions', async ({ adminPage, seedUser }) => {
 });
 
 // Test 3: Notification preferences (70 lines)
-test('admin can update notification preferences', async ({ adminPage, seedUser }) => {
+test('admin can update notification preferences', async ({
+  adminPage,
+  seedUser
+}) => {
   const user = await seedUser({ email: faker.internet.email() });
 
   await adminPage.goto(`/admin/users/${user.id}/notifications`);
@@ -443,7 +462,9 @@ test('admin can update notification preferences', async ({ adminPage, seedUser }
   await expect(adminPage.getByText('Preferences saved')).toBeVisible();
 
   // Verify preferences
-  const response = await adminPage.request.get(`/api/users/${user.id}/preferences`);
+  const response = await adminPage.request.get(
+    `/api/users/${user.id}/preferences`
+  );
   const prefs = await response.json();
   expect(prefs.emailEnabled).toBe(true);
   expect(prefs.smsEnabled).toBe(false);
@@ -517,8 +538,8 @@ test('user completes order', async ({ page, apiRequest }) => {
       .post('/api/users', {
         data: createUser({
           email: 'buyer@example.com',
-          emailVerified: true, // Skip verification
-        }),
+          emailVerified: true // Skip verification
+        })
       })
       .then((r) => r.json()),
 
@@ -528,10 +549,10 @@ test('user completes order', async ({ page, apiRequest }) => {
         data: createProduct({
           name: 'Widget',
           price: 29.99,
-          stock: 10,
-        }),
+          stock: 10
+        })
       })
-      .then((r) => r.json()),
+      .then((r) => r.json())
   ]);
 
   // Step 2: Auth setup via storage state (instant, 0 seconds)
@@ -540,8 +561,8 @@ test('user completes order', async ({ page, apiRequest }) => {
       name: 'auth_token',
       value: user.token,
       domain: 'localhost',
-      path: '/',
-    },
+      path: '/'
+    }
   ]);
 
   // Step 3: Network-first interception BEFORE navigation (10 seconds)

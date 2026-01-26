@@ -100,10 +100,7 @@ export function useToast() {
     });
   }, []);
 
-  const dismiss = useCallback((_id: string) => {
-    // Note: Base UI toast manager doesn't expose a remove method
-    // Toasts auto-dismiss based on timeout
-  }, []);
+  const dismiss = useCallback((_id: string) => {}, []);
 
   return {
     success,

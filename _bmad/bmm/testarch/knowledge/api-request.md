@@ -38,7 +38,7 @@ test('should fetch user data', async ({ apiRequest }) => {
   const { status, body } = await apiRequest<User>({
     method: 'GET',
     path: '/api/users/123',
-    headers: { Authorization: 'Bearer token' },
+    headers: { Authorization: 'Bearer token' }
   });
 
   expect(status).toBe(200);
@@ -64,7 +64,9 @@ import { test } from '@seontechnologies/playwright-utils/api-request/fixtures';
 import { z } from 'zod';
 
 // JSON Schema validation
-test('should validate response schema (JSON Schema)', async ({ apiRequest }) => {
+test('should validate response schema (JSON Schema)', async ({
+  apiRequest
+}) => {
   const { status, body } = await apiRequest({
     method: 'GET',
     path: '/api/users/123',
@@ -74,9 +76,9 @@ test('should validate response schema (JSON Schema)', async ({ apiRequest }) => 
       properties: {
         id: { type: 'string' },
         name: { type: 'string' },
-        email: { type: 'string', format: 'email' },
-      },
-    },
+        email: { type: 'string', format: 'email' }
+      }
+    }
   });
   // Throws if schema validation fails
   expect(status).toBe(200);
@@ -86,14 +88,14 @@ test('should validate response schema (JSON Schema)', async ({ apiRequest }) => 
 const UserSchema = z.object({
   id: z.string(),
   name: z.string(),
-  email: z.string().email(),
+  email: z.string().email()
 });
 
 test('should validate response schema (Zod)', async ({ apiRequest }) => {
   const { status, body } = await apiRequest({
     method: 'GET',
     path: '/api/users/123',
-    validateSchema: UserSchema,
+    validateSchema: UserSchema
   });
   // Response body is type-safe AND validated
   expect(status).toBe(200);
@@ -118,14 +120,14 @@ test('should validate response schema (Zod)', async ({ apiRequest }) => {
 test('should create user', async ({ apiRequest }) => {
   const newUser = {
     name: 'Jane Doe',
-    email: 'jane@example.com',
+    email: 'jane@example.com'
   };
 
   const { status, body } = await apiRequest({
     method: 'POST',
     path: '/api/users',
     body: newUser, // Automatically sent as JSON
-    headers: { Authorization: 'Bearer token' },
+    headers: { Authorization: 'Bearer token' }
   });
 
   expect(status).toBe(201);
@@ -138,8 +140,8 @@ test('should handle 500 errors', async ({ apiRequest }) => {
     apiRequest({
       method: 'GET',
       path: '/api/error',
-      retryConfig: { maxRetries: 0 }, // Disable retry
-    }),
+      retryConfig: { maxRetries: 0 } // Disable retry
+    })
   ).rejects.toThrow('Request failed with status 500');
 });
 ```
@@ -158,22 +160,22 @@ test('should handle 500 errors', async ({ apiRequest }) => {
 **Implementation**:
 
 ```typescript
+// Strategy 2: Config baseURL (from fixture)
+import { test } from '@seontechnologies/playwright-utils/api-request/fixtures';
+
 // Strategy 1: Explicit baseUrl (highest priority)
 await apiRequest({
   method: 'GET',
   path: '/users',
-  baseUrl: 'https://api.example.com', // Uses https://api.example.com/users
+  baseUrl: 'https://api.example.com' // Uses https://api.example.com/users
 });
-
-// Strategy 2: Config baseURL (from fixture)
-import { test } from '@seontechnologies/playwright-utils/api-request/fixtures';
 
 test.use({ configBaseUrl: 'https://staging-api.example.com' });
 
 test('uses config baseURL', async ({ apiRequest }) => {
   await apiRequest({
     method: 'GET',
-    path: '/users', // Uses https://staging-api.example.com/users
+    path: '/users' // Uses https://staging-api.example.com/users
   });
 });
 
@@ -181,21 +183,21 @@ test('uses config baseURL', async ({ apiRequest }) => {
 // playwright.config.ts
 export default defineConfig({
   use: {
-    baseURL: 'https://api.example.com',
-  },
+    baseURL: 'https://api.example.com'
+  }
 });
 
 test('uses Playwright baseURL', async ({ apiRequest }) => {
   await apiRequest({
     method: 'GET',
-    path: '/users', // Uses https://api.example.com/users
+    path: '/users' // Uses https://api.example.com/users
   });
 });
 
 // Strategy 4: Direct path (full URL)
 await apiRequest({
   method: 'GET',
-  path: 'https://api.example.com/users', // Full URL works too
+  path: 'https://api.example.com/users' // Full URL works too
 });
 ```
 
@@ -219,7 +221,7 @@ test('should poll until job completes', async ({ apiRequest, recurse }) => {
   const { body } = await apiRequest({
     method: 'POST',
     path: '/api/jobs',
-    body: { type: 'export' },
+    body: { type: 'export' }
   });
 
   const jobId = body.id;
@@ -228,7 +230,7 @@ test('should poll until job completes', async ({ apiRequest, recurse }) => {
   const completedJob = await recurse(
     () => apiRequest({ method: 'GET', path: `/api/jobs/${jobId}` }),
     (response) => response.body.status === 'completed',
-    { timeout: 60000, interval: 2000 },
+    { timeout: 60000, interval: 2000 }
   );
 
   expect(completedJob.body.result).toBeDefined();
@@ -248,7 +250,7 @@ test('should poll until job completes', async ({ apiRequest, recurse }) => {
 **Implementation**:
 
 ```typescript
-import { test, expect } from '@seontechnologies/playwright-utils/fixtures';
+import { expect, test } from '@seontechnologies/playwright-utils/fixtures';
 
 const USER_SERVICE = process.env.USER_SERVICE_URL || 'http://localhost:3001';
 const ORDER_SERVICE = process.env.ORDER_SERVICE_URL || 'http://localhost:3002';
@@ -260,7 +262,7 @@ test.describe('Microservice Integration', () => {
       method: 'POST',
       path: '/api/users',
       baseUrl: USER_SERVICE,
-      body: { name: 'Test User', email: 'test@example.com' },
+      body: { name: 'Test User', email: 'test@example.com' }
     });
 
     // Create order in order-service (validates user via user-service)
@@ -270,8 +272,8 @@ test.describe('Microservice Integration', () => {
       baseUrl: ORDER_SERVICE,
       body: {
         userId: user.id,
-        items: [{ productId: 'prod-1', quantity: 2 }],
-      },
+        items: [{ productId: 'prod-1', quantity: 2 }]
+      }
     });
 
     expect(status).toBe(201);
@@ -285,8 +287,8 @@ test.describe('Microservice Integration', () => {
       baseUrl: ORDER_SERVICE,
       body: {
         userId: 'non-existent-user',
-        items: [{ productId: 'prod-1', quantity: 1 }],
-      },
+        items: [{ productId: 'prod-1', quantity: 1 }]
+      }
     });
 
     expect(status).toBe(400);
@@ -328,8 +330,8 @@ test.describe('GraphQL API', () => {
       path: GRAPHQL_ENDPOINT,
       body: {
         query,
-        variables: { limit: 10 },
-      },
+        variables: { limit: 10 }
+      }
     });
 
     expect(status).toBe(200);
@@ -353,9 +355,9 @@ test.describe('GraphQL API', () => {
       body: {
         query: mutation,
         variables: {
-          input: { name: 'GraphQL User', email: 'gql@example.com' },
-        },
-      },
+          input: { name: 'GraphQL User', email: 'gql@example.com' }
+        }
+      }
     });
 
     expect(status).toBe(200);
@@ -425,7 +427,9 @@ try {
 **✅ Let retries happen, handle final failure:**
 
 ```typescript
-await expect(apiRequest({ method: 'GET', path: '/api/unstable' })).rejects.toThrow(); // Retries happen automatically, then final error caught
+await expect(
+  apiRequest({ method: 'GET', path: '/api/unstable' })
+).rejects.toThrow(); // Retries happen automatically, then final error caught
 ```
 
 **❌ Disabling TypeScript benefits:**

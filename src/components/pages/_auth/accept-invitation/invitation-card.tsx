@@ -1,4 +1,8 @@
-import { BuildingsIcon, EnvelopeSimpleIcon, UserIcon } from '@phosphor-icons/react';
+import {
+  BuildingsIcon,
+  EnvelopeSimpleIcon,
+  UserIcon
+} from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import type { AcceptInvitationHook } from '@/hooks/pages/_auth/accept-invitation';
@@ -32,7 +36,10 @@ export function InvitationCard(props: InvitationCardProps) {
         <div className="flex flex-col gap-y-4">
           <div className="flex items-center gap-x-3">
             <div className="flex size-10 items-center justify-center rounded-full bg-background-elevated">
-              <BuildingsIcon className="size-5 text-text-secondary" weight="regular" />
+              <BuildingsIcon
+                className="size-5 text-text-secondary"
+                weight="regular"
+              />
             </div>
             <div className="flex flex-col items-start">
               <span className="text-xs text-text-tertiary">
@@ -45,7 +52,10 @@ export function InvitationCard(props: InvitationCardProps) {
           </div>
           <div className="flex items-center gap-x-3">
             <div className="flex size-10 items-center justify-center rounded-full bg-background-elevated">
-              <UserIcon className="size-5 text-text-secondary" weight="regular" />
+              <UserIcon
+                className="size-5 text-text-secondary"
+                weight="regular"
+              />
             </div>
             <div className="flex flex-col items-start">
               <span className="text-xs text-text-tertiary">

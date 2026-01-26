@@ -4,7 +4,11 @@ import * as React from 'react';
 
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 
-import { CONTENT_ANIMATION, type StepConfig, StepsDialogContext } from './context';
+import {
+  CONTENT_ANIMATION,
+  type StepConfig,
+  StepsDialogContext
+} from './context';
 import { useOpenDialogsStore } from '@/stores/open-dialogs';
 
 interface StepsDialogProps
@@ -12,7 +16,8 @@ interface StepsDialogProps
   defaultStep?: number;
 }
 
-const EXIT_ANIMATION_DURATION = (CONTENT_ANIMATION.transition.duration ?? 0.2) * 1000;
+const EXIT_ANIMATION_DURATION =
+  (CONTENT_ANIMATION.transition.duration ?? 0.2) * 1000;
 
 export function StepsDialog(props: StepsDialogProps) {
   const defaultStep = props.defaultStep ?? 0;
@@ -25,7 +30,8 @@ export function StepsDialog(props: StepsDialogProps) {
   const [direction, setDirection] = React.useState(1);
   const stepConfigsRef = React.useRef<Map<number, StepConfig>>(new Map());
   const [updateCount, forceUpdate] = React.useReducer((x) => x + 1, 0);
-  const dialogIdRef = React.useRef(`steps-dialog-${Math.random().toString(36).slice(2)}`);
+  const dialogId = React.useId();
+  const dialogIdRef = React.useRef(`steps-dialog-${dialogId}`);
 
   const open = isControlled ? props.open : uncontrolledOpen;
 

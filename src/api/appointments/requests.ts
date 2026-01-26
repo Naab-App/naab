@@ -46,10 +46,13 @@ export async function updateAppointmentFn(
   appointmentId: string,
   body: UpdateAppointmentRequest
 ) {
-  const response = await apiClient.PATCH('/api/v1/appointments/{appointmentId}', {
-    params: { path: { appointmentId } },
-    body
-  });
+  const response = await apiClient.PATCH(
+    '/api/v1/appointments/{appointmentId}',
+    {
+      params: { path: { appointmentId } },
+      body
+    }
+  );
 
   if (response.data === undefined) {
     throw new Error('No data returned from update appointment');
@@ -59,11 +62,12 @@ export async function updateAppointmentFn(
 }
 
 export async function deleteAppointmentFn(appointmentId: string) {
-  const response = await apiClient.DELETE('/api/v1/appointments/{appointmentId}', {
-    params: { path: { appointmentId } }
-  });
+  const response = await apiClient.DELETE(
+    '/api/v1/appointments/{appointmentId}',
+    {
+      params: { path: { appointmentId } }
+    }
+  );
 
   return response;
 }
-
-

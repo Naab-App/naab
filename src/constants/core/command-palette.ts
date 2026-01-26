@@ -2,8 +2,10 @@ import {
   BuildingsIcon,
   CalendarCheckIcon,
   ChartLineUpIcon,
+  StethoscopeIcon,
   GearIcon,
   HouseIcon,
+  IdentificationBadgeIcon,
   UserIcon,
   UsersIcon
 } from '@phosphor-icons/react';
@@ -56,6 +58,13 @@ export const COMMAND_PALETTE_GROUPS: CommandPaletteGroup[] = [
         to: '/dentists'
       },
       {
+        id: 'navigation.staff',
+        labelKey: 'commandPalette.items.staff',
+        icon: IdentificationBadgeIcon,
+        keywordsKey: 'commandPalette.keywords.staff',
+        to: '/staff'
+      },
+      {
         id: 'navigation.branches',
         labelKey: 'commandPalette.items.branches',
         icon: BuildingsIcon,
@@ -75,6 +84,13 @@ export const COMMAND_PALETTE_GROUPS: CommandPaletteGroup[] = [
         icon: ChartLineUpIcon,
         keywordsKey: 'commandPalette.keywords.sales',
         to: '/sales'
+      },
+      {
+        id: 'navigation.clinic',
+        labelKey: 'commandPalette.items.clinic',
+        icon: StethoscopeIcon,
+        keywordsKey: 'commandPalette.keywords.clinic',
+        to: '/clinic'
       },
       {
         id: 'navigation.settings',

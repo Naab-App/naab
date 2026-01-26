@@ -1,3 +1,5 @@
+import { forwardRef } from 'react';
+
 import type { ToothStatus } from './types';
 import { cn } from '@/utils/common';
 
@@ -976,8 +978,6 @@ function Tooth(props: ToothSchemaProps) {
       return null;
   }
 }
-
-import { forwardRef } from 'react';
 
 export const ToothSchema = forwardRef<HTMLDivElement, ToothSchemaProps>(
   function ToothSchema(props, ref) {

@@ -7,7 +7,6 @@ export type PatientAttachmentListResponse =
 export type PatientAttachmentResponse =
   paths['/api/v1/patient-attachments/{attachmentId}']['get']['responses']['200']['content']['application/json'];
 
-// Convenience type for a single attachment item (same shape as items in list)
 export type PatientAttachment = PatientAttachmentListResponse['data'][number];
 
 export type CreatePatientAttachmentRequest = NonNullable<

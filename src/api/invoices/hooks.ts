@@ -1,9 +1,23 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { dentistsKeys } from '@/api/dentists/keys';
+import type { DentistListResponse } from '@/api/dentists/types';
 import { patientsKeys } from '@/api/patients/keys';
 import type { PatientListResponse } from '@/api/patients/types';
+import { treasuryKeys } from '@/api/treasury/keys';
 import { treatmentPlansKeys } from '@/api/treatment-plans/keys';
 import type { TreatmentPlanListResponse } from '@/api/treatment-plans/types';
+import {
+  calculatePaymentDistribution,
+  createSimpleDistribution,
+  optimisticallyUpdateTreasury,
+  restoreTreasuryQueries,
+  saveTreasuryQueries,
+  type DentistCommission,
+  type OptimisticPaymentData,
+  type ProcedureForDistribution,
+  type TreasuryOptimisticContext
+} from '@/api/treasury/cache-utils';
 
 import {
   type InvoiceOptimisticContext,
@@ -111,10 +125,87 @@ function saveAllTreatmentPlanListQueries(
 type ExtendedInvoiceOptimisticContext = InvoiceOptimisticContext & {
   previousPatientLists?: Map<string, PatientListResponse>;
   previousTreatmentPlanLists?: Map<string, TreatmentPlanListResponse>;
+  treasuryContext?: TreasuryOptimisticContext;
   patientId?: string;
   treatmentPlanId?: string | null;
   paymentAmount?: number;
 };
+
+function getDentistsFromCache(
+  queryClient: ReturnType<typeof useQueryClient>
+): DentistCommission[] {
+  const dentistQueries = queryClient.getQueriesData<DentistListResponse>({
+    queryKey: dentistsKeys.lists()
+  });
+
+  const dentists: DentistCommission[] = [];
+  const seenIds = new Set<string>();
+
+  for (const [, data] of dentistQueries) {
+    if (!data?.data) continue;
+    for (const dentist of data.data) {
+      if (seenIds.has(dentist.id)) continue;
+      seenIds.add(dentist.id);
+      dentists.push({
+        id: dentist.id,
+        name: dentist.name,
+        commissionRate: (dentist as typeof dentist & { commissionRate?: number }).commissionRate ?? 0
+      });
+    }
+  }
+
+  return dentists;
+}
+
+function getProceduresFromInvoice(
+  invoice: InvoiceResponse | undefined,
+  treatmentPlanLists: Map<string, TreatmentPlanListResponse>,
+  existingPaidAmount: number
+): ProcedureForDistribution[] {
+  if (!invoice?.treatmentPlanId) return [];
+
+  for (const [, listData] of treatmentPlanLists) {
+    const plan = listData.data.find((p) => p.id === invoice.treatmentPlanId);
+    if (plan?.procedures && Array.isArray(plan.procedures)) {
+      const procedures = plan.procedures as Array<{
+        id: string;
+        dentistId?: string | null;
+        cost: number;
+        scheduledAt?: string | null;
+        stepOrder?: number;
+      }>;
+
+      const sortedProcedures = [...procedures].sort((a, b) => {
+        if (a.scheduledAt && b.scheduledAt) {
+          const dateA = new Date(a.scheduledAt).getTime();
+          const dateB = new Date(b.scheduledAt).getTime();
+          if (dateA !== dateB) return dateA - dateB;
+        } else if (a.scheduledAt) {
+          return -1;
+        } else if (b.scheduledAt) {
+          return 1;
+        }
+        return (a.stepOrder ?? 0) - (b.stepOrder ?? 0);
+      });
+
+      let remainingPaid = existingPaidAmount;
+      return sortedProcedures.map((proc) => {
+        const paidForThis = Math.min(remainingPaid, proc.cost);
+        remainingPaid = Math.max(0, remainingPaid - proc.cost);
+        return {
+          id: proc.id,
+          dentistId: proc.dentistId ?? null,
+          cost: proc.cost,
+          scheduledAt: proc.scheduledAt ?? null,
+          stepOrder: proc.stepOrder,
+          paidAmount: paidForThis
+        };
+      });
+    }
+  }
+
+  return [];
+}
 
 export const invoices = {
   useGetInvoices: (
@@ -156,7 +247,7 @@ export const invoices = {
     >({
       mutationKey: invoicesKeys.create,
       mutationFn: async (variables) => {
-        const { procedures, totalDurationMinutes, ...body } = variables;
+        const { procedures: _procedures, totalDurationMinutes: _totalDurationMinutes, ...body } = variables;
         const created = await createInvoiceFn(body);
         if (created.status === 'draft') {
           return issueInvoiceFn(created.id);
@@ -424,7 +515,8 @@ export const invoices = {
             break;
           }
         }
-        const patientId = previousDetail?.patientId ?? invoiceFromList?.patientId;
+        const patientId =
+          previousDetail?.patientId ?? invoiceFromList?.patientId;
         const treatmentPlanId =
           previousDetail?.treatmentPlanId ?? invoiceFromList?.treatmentPlanId;
         const paidAmount =
@@ -485,7 +577,8 @@ export const invoices = {
                     ),
                     totalUnpaid: Math.max(
                       0,
-                      (patientWithFinancials.totalUnpaid ?? 0) - (totalAmount - paidAmount)
+                      (patientWithFinancials.totalUnpaid ?? 0) -
+                        (totalAmount - paidAmount)
                     )
                   };
                 })
@@ -576,6 +669,8 @@ export const invoices = {
         await queryClient.cancelQueries({
           queryKey: treatmentPlansKeys.lists()
         });
+        await queryClient.cancelQueries({ queryKey: treasuryKeys.all });
+
         const previousDetail = queryClient.getQueryData<InvoiceResponse>(
           invoicesKeys.detail(invoiceId)
         );
@@ -583,10 +678,12 @@ export const invoices = {
         const previousPatientLists = saveAllPatientListQueries(queryClient);
         const previousTreatmentPlanLists =
           saveAllTreatmentPlanListQueries(queryClient);
+        const treasuryContext = saveTreasuryQueries(queryClient);
         const patientId = previousDetail?.patientId;
         const treatmentPlanId = previousDetail?.treatmentPlanId;
+        const optimisticPaymentId = crypto.randomUUID();
         const optimisticPayment = {
-          id: crypto.randomUUID(),
+          id: optimisticPaymentId,
           invoiceId,
           organizationId: previousDetail?.organizationId ?? '',
           paymentNumber: (previousDetail?.payments?.length ?? 0) + 1,
@@ -619,6 +716,7 @@ export const invoices = {
             }
           );
         }
+
         queryClient.setQueriesData<InvoiceListResponse>(
           { queryKey: invoicesKeys.lists() },
           (old) => {
@@ -661,7 +759,8 @@ export const invoices = {
                   };
                   return {
                     ...patient,
-                    totalPaid: (patientWithFinancials.totalPaid ?? 0) + body.amount,
+                    totalPaid:
+                      (patientWithFinancials.totalPaid ?? 0) + body.amount,
                     totalUnpaid: Math.max(
                       0,
                       (patientWithFinancials.totalUnpaid ?? 0) - body.amount
@@ -703,11 +802,55 @@ export const invoices = {
             }
           );
         }
+        const dentists = getDentistsFromCache(queryClient);
+        const procedures = getProceduresFromInvoice(
+          previousDetail,
+          previousTreatmentPlanLists,
+          previousDetail?.paidAmount ?? 0
+        );
+        let distributions = calculatePaymentDistribution(
+          body.amount,
+          procedures,
+          dentists
+        );
+        if (distributions.length === 0 && dentists.length > 0) {
+          const primaryDentist = dentists[0];
+          distributions = createSimpleDistribution(body.amount, primaryDentist);
+        }
+        if (distributions.length > 0) {
+          let invoiceNumber = previousDetail?.invoiceNumber ?? '';
+          let patientName = '';
+          if (!invoiceNumber) {
+            for (const [, listData] of previousLists) {
+              const foundInvoice = listData.data.find((inv) => inv.id === invoiceId);
+              if (foundInvoice) {
+                invoiceNumber = foundInvoice.invoiceNumber;
+                if (foundInvoice.patient) {
+                  patientName = `${foundInvoice.patient.firstName} ${foundInvoice.patient.lastName}`.trim();
+                }
+                break;
+              }
+            }
+          }
+          if (!patientName && previousDetail?.patient) {
+            patientName = `${previousDetail.patient.firstName} ${previousDetail.patient.lastName}`.trim();
+          }
+          const paymentData: OptimisticPaymentData = {
+            paymentId: optimisticPaymentId,
+            invoiceId,
+            invoiceNumber,
+            patientName,
+            totalAmount: body.amount,
+            distributions
+          };
+          optimisticallyUpdateTreasury(queryClient, paymentData);
+        }
         return {
           previousDetail,
           previousLists,
           previousPatientLists,
           previousTreatmentPlanLists,
+          treasuryContext,
           patientId,
           treatmentPlanId,
           paymentAmount: body.amount
@@ -725,6 +868,7 @@ export const invoices = {
             queryClient.setQueryData(JSON.parse(keyStr), data);
           }
         }
+        restoreTreasuryQueries(queryClient, context?.treasuryContext);
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
@@ -764,6 +908,8 @@ export const invoices = {
         await queryClient.cancelQueries({
           queryKey: treatmentPlansKeys.lists()
         });
+        await queryClient.cancelQueries({ queryKey: treasuryKeys.all });
+
         const previousDetail = queryClient.getQueryData<InvoiceResponse>(
           invoicesKeys.detail(invoiceId)
         );
@@ -771,9 +917,11 @@ export const invoices = {
         const previousPatientLists = saveAllPatientListQueries(queryClient);
         const previousTreatmentPlanLists =
           saveAllTreatmentPlanListQueries(queryClient);
+        const treasuryContext = saveTreasuryQueries(queryClient);
         const patientId = previousDetail?.patientId;
         const treatmentPlanId = previousDetail?.treatmentPlanId;
         let paymentAmount = 0;
+
         if (previousDetail?.payments) {
           const paymentToDelete = previousDetail.payments.find(
             (p) => p.id === paymentId
@@ -830,10 +978,11 @@ export const invoices = {
                     ...old,
                     data: old.data.map((patient) => {
                       if (patient.id !== patientId) return patient;
-                      const patientWithFinancials = patient as typeof patient & {
-                        totalPaid?: number;
-                        totalUnpaid?: number;
-                      };
+                      const patientWithFinancials =
+                        patient as typeof patient & {
+                          totalPaid?: number;
+                          totalUnpaid?: number;
+                        };
                       return {
                         ...patient,
                         totalPaid: Math.max(
@@ -841,7 +990,8 @@ export const invoices = {
                           (patientWithFinancials.totalPaid ?? 0) - paymentAmount
                         ),
                         totalUnpaid:
-                          (patientWithFinancials.totalUnpaid ?? 0) + paymentAmount
+                          (patientWithFinancials.totalUnpaid ?? 0) +
+                          paymentAmount
                       };
                     })
                   };
@@ -859,11 +1009,17 @@ export const invoices = {
                       if (plan.id !== treatmentPlanId) return plan;
                       return {
                         ...plan,
-                        totalPaid: Math.max(0, (plan.totalPaid ?? 0) - paymentAmount),
+                        totalPaid: Math.max(
+                          0,
+                          (plan.totalPaid ?? 0) - paymentAmount
+                        ),
                         invoice: plan.invoice
                           ? {
                               ...plan.invoice,
-                              status: newStatus as 'pending' | 'partial' | 'paid'
+                              status: newStatus as
+                                | 'pending'
+                                | 'partial'
+                                | 'paid'
                             }
                           : plan.invoice
                       };
@@ -879,6 +1035,7 @@ export const invoices = {
           previousLists,
           previousPatientLists,
           previousTreatmentPlanLists,
+          treasuryContext,
           patientId,
           treatmentPlanId,
           paymentAmount
@@ -896,6 +1053,7 @@ export const invoices = {
             queryClient.setQueryData(JSON.parse(keyStr), data);
           }
         }
+        restoreTreasuryQueries(queryClient, context?.treasuryContext);
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {

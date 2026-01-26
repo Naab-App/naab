@@ -71,7 +71,9 @@ export interface ZodErrorDetails {
 
 export type ErrorDisplayMode = 'toast' | 'form' | 'silent';
 
-export interface HandleErrorOptions<TFieldValues extends FieldValues = FieldValues> {
+export interface HandleErrorOptions<
+  TFieldValues extends FieldValues = FieldValues
+> {
   mode?: ErrorDisplayMode;
   form?: UseFormReturn<TFieldValues>;
   fieldMap?: Record<string, Path<TFieldValues>>;

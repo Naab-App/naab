@@ -47,6 +47,7 @@ export interface CalendarEvent {
   user: CalendarUser;
   patientId?: string;
   dentistId?: string;
+  treatmentPlanId?: string | null;
   invoiceId?: string | null;
   invoiceStatus?: InvoiceStatus | null;
 }

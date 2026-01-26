@@ -15,10 +15,10 @@ export function BranchesTable(props: BranchesTableProps) {
         tabs={props.branches.tabs}
         action={props.branches.action}
         labels={props.branches.labels}
-        filtersConfig={props.branches.filtersConfig}
         tabFilter={props.branches.tabFilter}
         onTabFilterChange={props.branches.handleTabFilterChange}
         onRowClick={props.branches.handleRowClick}
+        onSearchChange={props.branches.onSearchChange}
       />
       <AddBranchDialog addBranchDialog={props.branches.addBranchDialog} />
     </>

@@ -12,7 +12,10 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/set-new-password';
-import { handleApiError, handleFormApiError } from '@/utils/common/handle-api-error';
+import {
+  handleApiError,
+  handleFormApiError
+} from '@/utils/common/handle-api-error';
 
 export type SetNewPasswordHook = ReturnType<typeof useSetNewPassword>;
 

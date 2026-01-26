@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 
 import { DialogWrapper, Form } from '@/components/common';
 import { LimitedButton } from '@/components/common/limited-button';
-import { Button } from '@/components/ui/button';
 import { DialogCancelButton, DialogFooter } from '@/components/ui/dialog';
 import {
   FormControl,
@@ -27,10 +26,10 @@ interface RoleDescriptionNoteProps {
   role: StaffRole | undefined;
 }
 
-function RoleDescriptionNote({ role }: RoleDescriptionNoteProps) {
+function RoleDescriptionNote(props: RoleDescriptionNoteProps) {
   const { t } = useTranslation();
-  if (!role) return null;
-  const description = t(`staff.inviteMemberDialog.roleDescriptions.${role}`);
+  if (!props.role) return null;
+  const description = t(`staff.inviteMemberDialog.roleDescriptions.${props.role}`);
   return (
     <div className="flex items-start gap-2.5 rounded-lg bg-primary/10 px-3.5 py-3 text-start">
       <InfoIcon

@@ -98,7 +98,7 @@ export function useTabAppointmentHistory(
     patientId,
     appointmentParams
   );
-  const patientDoctorsQuery = patientsApi.useGetPatientDoctors(patientId, {
+  const patientDentistsQuery = patientsApi.useGetPatientDentists(patientId, {
     placeholderData: (previousData) => previousData
   });
 
@@ -145,7 +145,7 @@ export function useTabAppointmentHistory(
       'patientDetail.appointmentHistory.unknownDentist'
     );
     const appointments = appointmentsQuery.data?.data ?? [];
-    const doctorsData = patientDoctorsQuery.data ?? [];
+    const doctorsData = patientDentistsQuery.data ?? [];
     const doctorsMap = new Map<string, CalendarDoctor>();
     const userMap = new Map<string, CalendarUser>();
 
@@ -189,7 +189,8 @@ export function useTabAppointmentHistory(
         color: STATUS_COLORS[appointment.status] ?? 'blue',
         user,
         patientId: appointment.patientId,
-        dentistId: appointment.dentistId
+        dentistId: appointment.dentistId,
+        treatmentPlanId: appointment.treatmentPlanId ?? null
       };
     });
 
@@ -201,7 +202,7 @@ export function useTabAppointmentHistory(
   }, [
     appointmentsQuery.data,
     fallbackPatientName,
-    patientDoctorsQuery.data,
+    patientDentistsQuery.data,
     t
   ]);
 

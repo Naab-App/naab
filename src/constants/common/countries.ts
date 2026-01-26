@@ -203,7 +203,7 @@ export const COUNTRIES: Country[] = [
   { code: 'VE', dialCode: '+58', flag: '🇻🇪' },
   { code: 'VN', dialCode: '+84', flag: '🇻🇳' },
   { code: 'ZM', dialCode: '+260', flag: '🇿🇲' },
-  { code: 'ZW', dialCode: '+263', flag: '🇿🇼' },
+  { code: 'ZW', dialCode: '+263', flag: '🇿🇼' }
 ];
 
 export const DEFAULT_COUNTRY_CODE = 'PS';

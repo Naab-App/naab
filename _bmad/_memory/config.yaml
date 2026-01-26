@@ -3,9 +3,8 @@
 # Version: 6.0.0-alpha.23
 # Date: 2026-01-21T16:57:33.026Z
 
-
 # Core Configuration Values
 user_name: Omar
 communication_language: English
 document_output_language: English
-output_folder: "{project-root}/_bmad-output"
+output_folder: '{project-root}/_bmad-output'

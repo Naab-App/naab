@@ -5,4 +5,3 @@ export const reservationsSearchSchema = z.object({
 });
 
 export type ReservationsSearch = z.infer<typeof reservationsSearchSchema>;
-

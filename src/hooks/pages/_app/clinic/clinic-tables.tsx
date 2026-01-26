@@ -1,0 +1,208 @@
+import { useEffect, useMemo } from 'react';
+
+import type { DataTableTabsConfig } from '@/@types/common/data-table';
+import { treasurySummaryQueryOptions } from '@/api/treasury';
+import type { DentistEarning, RecentTransaction } from '@/api/treasury/types';
+import {
+  ReceiptIcon,
+  UsersIcon
+} from '@phosphor-icons/react';
+import { useNavigate, useSearch } from '@tanstack/react-router';
+import type { ColumnDef } from '@tanstack/react-table';
+import { useSuspenseQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+
+import { formatCurrency, formatDate } from '@/utils/common';
+
+export type ClinicTabFilter = 'top-doctors' | 'transactions';
+const DEFAULT_TAB_FILTER: ClinicTabFilter = 'top-doctors';
+
+export function useClinicTables() {
+  const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
+  const { tab } = useSearch({ from: '/_app/clinic' });
+  const tabFilter = (tab as ClinicTabFilter) ?? DEFAULT_TAB_FILTER;
+
+  useEffect(() => {
+    if (tab) {
+      return;
+    }
+    navigate({
+      to: '/clinic',
+      search: (prev) => ({ ...prev, tab: DEFAULT_TAB_FILTER }),
+      replace: true
+    });
+  }, [navigate, tab]);
+
+  const { data: summary } = useSuspenseQuery(treasurySummaryQueryOptions());
+
+  const dentistColumns: ColumnDef<DentistEarning>[] = useMemo(
+    () => [
+      {
+        accessorKey: 'dentistName',
+        header: t('clinic.tables.topDoctors.columns.name'),
+        size: 200,
+        cell: (info) => (
+          <span className="font-medium text-text-primary">
+            {info.getValue<string>()}
+          </span>
+        )
+      },
+      {
+        accessorKey: 'commissionRate',
+        header: t('clinic.tables.topDoctors.columns.rate'),
+        size: 100,
+        meta: { align: 'center' },
+        cell: (info) => (
+          <span className="text-text-secondary">{info.getValue<number>()}%</span>
+        )
+      },
+      {
+        accessorKey: 'procedureCount',
+        header: t('clinic.tables.topDoctors.columns.procedures'),
+        size: 120,
+        meta: { align: 'center' },
+        cell: (info) => (
+          <span className="text-text-secondary">{info.getValue<number>()}</span>
+        )
+      },
+      {
+        accessorKey: 'totalEarnings',
+        header: t('clinic.tables.topDoctors.columns.earnings'),
+        size: 150,
+        meta: { align: 'end' },
+        cell: (info) => (
+          <span className="font-medium text-success">
+            {formatCurrency(info.getValue<number>())}
+          </span>
+        )
+      }
+    ],
+    [t]
+  );
+
+  const transactionColumns: ColumnDef<RecentTransaction>[] = useMemo(
+    () => [
+      {
+        accessorKey: 'invoiceNumber',
+        header: t('clinic.tables.transactions.columns.invoice'),
+        size: 150,
+        cell: (info) => {
+          const transaction = info.row.original;
+          return (
+            <div className="flex flex-col">
+              <span className="font-medium text-text-primary">
+                {transaction.invoiceNumber}
+              </span>
+              <span className="text-xs text-text-secondary">
+                {transaction.patientName}
+              </span>
+            </div>
+          );
+        }
+      },
+      {
+        accessorKey: 'totalAmount',
+        header: t('clinic.tables.transactions.columns.total'),
+        size: 120,
+        meta: { align: 'center' },
+        cell: (info) => (
+          <span className="font-medium text-text-primary">
+            {formatCurrency(info.getValue<number>())}
+          </span>
+        )
+      },
+      {
+        accessorKey: 'clinicShare',
+        header: t('clinic.tables.transactions.columns.clinic'),
+        size: 120,
+        meta: { align: 'center' },
+        cell: (info) => (
+          <span className="font-medium text-success">
+            {formatCurrency(info.getValue<number>())}
+          </span>
+        )
+      },
+      {
+        accessorKey: 'dentistShare',
+        header: t('clinic.tables.transactions.columns.dentist'),
+        size: 120,
+        meta: { align: 'center' },
+        cell: (info) => (
+          <span className="text-text-secondary">
+            {formatCurrency(info.getValue<number>())}
+          </span>
+        )
+      },
+      {
+        accessorKey: 'receivedAt',
+        header: t('clinic.tables.transactions.columns.date'),
+        size: 150,
+        meta: { align: 'end' },
+        cell: (info) => (
+          <span className="text-text-secondary text-sm">
+            {formatDate(i18n.language, info.getValue<string>())}
+          </span>
+        )
+      }
+    ],
+    [t, i18n.language]
+  );
+
+  const tabs: DataTableTabsConfig<DentistEarning | RecentTransaction> = {
+    field: '_tabType' as never,
+    tabs: [
+      {
+        label: t('clinic.tables.tabs.topDoctors'),
+        value: 'top-doctors'
+      },
+      {
+        label: t('clinic.tables.tabs.transactions'),
+        value: 'transactions'
+      }
+    ]
+  };
+
+  const labels = {
+    topDoctors: {
+      entriesLabel: t('clinic.tables.topDoctors.entriesLabel'),
+      entriesIcon: UsersIcon,
+      previousLabel: t('common.dataTable.previous'),
+      nextLabel: t('common.dataTable.next'),
+      emptyTitle: t('clinic.tables.topDoctors.empty'),
+      emptyDescription: t('clinic.tables.topDoctors.emptyDescription'),
+      emptyIcon: UsersIcon
+    },
+    transactions: {
+      entriesLabel: t('clinic.tables.transactions.entriesLabel'),
+      entriesIcon: ReceiptIcon,
+      previousLabel: t('common.dataTable.previous'),
+      nextLabel: t('common.dataTable.next'),
+      emptyTitle: t('clinic.tables.transactions.empty'),
+      emptyDescription: t('clinic.tables.transactions.emptyDescription'),
+      emptyIcon: ReceiptIcon
+    }
+  };
+
+  const handleTabFilterChange = (value: string) => {
+    const nextTab = value as ClinicTabFilter;
+    if (nextTab === tabFilter) {
+      return;
+    }
+    navigate({
+      to: '/clinic',
+      search: (prev) => ({ ...prev, tab: nextTab })
+    });
+  };
+
+  return {
+    tabFilter,
+    tabs,
+    labels,
+    handleTabFilterChange,
+    dentistColumns,
+    transactionColumns,
+    dentistsData: summary.byDentist,
+    transactionsData: summary.recentTransactions
+  };
+}

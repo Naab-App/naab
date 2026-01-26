@@ -7,3 +7,9 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+// Font file type declarations
+declare module '*.ttf' {
+  const src: string;
+  export default src;
+}

@@ -47,10 +47,22 @@ function isNetworkError(error: unknown): boolean {
   return false;
 }
 
-const AUTH_ROUTES = ['/sign-in', '/sign-up', '/verify-email', '/verify-otp', '/forgot-password', '/set-new-password', '/accept-invitation', '/create-clinic', '/select-clinic'];
+const AUTH_ROUTES = [
+  '/sign-in',
+  '/sign-up',
+  '/verify-email',
+  '/verify-otp',
+  '/forgot-password',
+  '/set-new-password',
+  '/accept-invitation',
+  '/create-clinic',
+  '/select-clinic'
+];
 function isOnAuthRoute(): boolean {
   if (typeof window === 'undefined') return false;
-  return AUTH_ROUTES.some((route) => window.location.pathname.startsWith(route));
+  return AUTH_ROUTES.some((route) =>
+    window.location.pathname.startsWith(route)
+  );
 }
 
 let isRedirectingToSignIn = false;
@@ -72,7 +84,9 @@ const customFetch = async (input: RequestInfo, init?: RequestInit) => {
   } catch (fetchError) {
     if (isNetworkError(fetchError)) {
       useHealthCheckStore.getState().setBackendDown(true);
-      const error = new Error('Network error: Unable to connect to server') as HttpError;
+      const error = new Error(
+        'Network error: Unable to connect to server'
+      ) as HttpError;
       error.isNetworkError = true;
       error.endpoint = extractEndpoint(input);
       throw error;
@@ -80,12 +94,9 @@ const customFetch = async (input: RequestInfo, init?: RequestInit) => {
     throw fetchError;
   }
 
-  // If we got a response, backend is up
   useHealthCheckStore.getState().setBackendDown(false);
 
   if (!res.ok) {
-    // Only redirect to sign-in on 401 if we're sure the token is invalid
-    // (i.e., the backend responded with 401, not a network error)
     if (res.status === 401) {
       handleUnauthorized();
     }

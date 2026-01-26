@@ -29,7 +29,6 @@ export function CalendarHeader() {
         calendar.classNames?.header
       )}
     >
-      {/* Left: Count */}
       {showCountSection && (
         <div className="hidden md:flex items-center gap-2 md:gap-3 shrink-0">
           <div className="bg-background-elevated size-9 md:size-10 flex items-center justify-center rounded-lg shrink-0">
@@ -48,11 +47,9 @@ export function CalendarHeader() {
           </div>
         </div>
       )}
-      {/* Center: Date Navigator */}
       <div className="flex items-center gap-2 md:gap-3 flex-1 justify-center">
         {calendar.showDateNavigator && <DateNavigator />}
       </div>
-      {/* Right: Actions and buttons */}
       <div className="flex items-center gap-1.5 md:gap-2 shrink-0">
         {hasSelection && (
           <TooltipProvider>
@@ -71,9 +68,7 @@ export function CalendarHeader() {
               >
                 <Trash weight="regular" className="size-4 md:size-5" />
               </TooltipTrigger>
-              <TooltipContent>
-                {t('bigCalendar.deleteSelected')}
-              </TooltipContent>
+              <TooltipContent>{t('bigCalendar.deleteSelected')}</TooltipContent>
             </Tooltip>
           </TooltipProvider>
         )}

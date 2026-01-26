@@ -1,6 +1,5 @@
-import z from 'zod';
-
 import type { TFunction } from 'i18next';
+import z from 'zod';
 
 export function createEditNotesFormSchema(t: TFunction) {
   return z.object({
@@ -15,4 +14,6 @@ export function createEditNotesFormSchema(t: TFunction) {
   });
 }
 
-export type EditNotesDialogFormSchema = z.infer<ReturnType<typeof createEditNotesFormSchema>>;
+export type EditNotesDialogFormSchema = z.infer<
+  ReturnType<typeof createEditNotesFormSchema>
+>;

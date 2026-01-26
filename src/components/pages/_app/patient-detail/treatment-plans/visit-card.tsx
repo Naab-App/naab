@@ -71,7 +71,8 @@ const DURATION_TO_MINUTES_MAP: Record<string, number> = {
   '30m': 30,
   '45m': 45,
   '1h': 60,
-  '2h': 120
+  '2h': 120,
+  '3h': 180
 };
 
 const MINUTES_TO_DURATION_MAP: Record<number, string> = {
@@ -79,7 +80,8 @@ const MINUTES_TO_DURATION_MAP: Record<number, string> = {
   30: '30m',
   45: '45m',
   60: '1h',
-  120: '2h'
+  120: '2h',
+  180: '3h'
 };
 
 export function VisitCard(props: VisitCardProps) {
@@ -393,12 +395,17 @@ export function VisitCard(props: VisitCardProps) {
                       <ToothIcon size={18} weight="regular" />
                       <span>
                         {selectedToothNumbers.length > 0
-                          ? t('patientDetail.treatmentPlanDialog.teethSelected', {
-                              numbers: selectedToothNumbers
-                                .map((number) => `#${number}`)
-                                .join(', ')
-                            })
-                          : t('patientDetail.treatmentPlanDialog.noTeethMarked')}
+                          ? t(
+                              'patientDetail.treatmentPlanDialog.teethSelected',
+                              {
+                                numbers: selectedToothNumbers
+                                  .map((number) => `#${number}`)
+                                  .join(', ')
+                              }
+                            )
+                          : t(
+                              'patientDetail.treatmentPlanDialog.noTeethMarked'
+                            )}
                       </span>
                     </Button>
                   </DialogStackNext>

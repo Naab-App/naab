@@ -22,21 +22,19 @@ const DEBOUNCE_MS = 300;
 
 export function DataTableSearch<TData>(props: DataTableSearchProps<TData>) {
   const { t } = useTranslation();
-  const [isExpanded, setIsExpanded] = useState(false);
   const [inputValue, setInputValue] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const placeholder =
     props.placeholder || t('common.dataTable.searchPlaceholder');
-  const handleExpand = () => {
-    setIsExpanded(true);
-  };
-  const handleClose = () => {
+
+  const handleClear = () => {
     setInputValue('');
     props.dataTable.setSearchQuery('');
     props.onSearchChange?.('');
-    setIsExpanded(false);
+    inputRef.current?.focus();
   };
+
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const value = event.target.value;
     setInputValue(value);
@@ -50,16 +48,10 @@ export function DataTableSearch<TData>(props: DataTableSearchProps<TData>) {
   };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Escape') {
-      handleClose();
+    if (event.key === 'Escape' && inputValue) {
+      handleClear();
     }
   };
-
-  useEffect(() => {
-    if (isExpanded && inputRef.current) {
-      inputRef.current.focus();
-    }
-  }, [isExpanded]);
 
   useEffect(() => {
     return () => {
@@ -68,29 +60,6 @@ export function DataTableSearch<TData>(props: DataTableSearchProps<TData>) {
       }
     };
   }, []);
-
-  if (!isExpanded) {
-    return (
-      <TooltipProvider>
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                variant="outline"
-                size="equal"
-                className="size-9 md:size-10"
-                onClick={handleExpand}
-                aria-label={t('common.tooltips.search')}
-              />
-            }
-          >
-            <MagnifyingGlassIcon className="size-4.5 md:size-5" weight="regular" />
-          </TooltipTrigger>
-          <TooltipContent>{t('common.tooltips.search')}</TooltipContent>
-        </Tooltip>
-      </TooltipProvider>
-    );
-  }
 
   return (
     <div className="flex items-center h-9 md:h-10 w-56 md:w-70 bg-background-base border border-border-default rounded-lg overflow-hidden focus-within:border-border-dark">
@@ -109,24 +78,29 @@ export function DataTableSearch<TData>(props: DataTableSearchProps<TData>) {
         placeholder={placeholder}
         className="flex-1 h-full bg-transparent text-sm md:text-sm text-text-primary placeholder:text-text-tertiary outline-none"
       />
-      <TooltipProvider>
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                variant="ghost"
-                size="equal"
-                className="size-9 md:size-10 rounded-none"
-                onClick={handleClose}
-                aria-label={t('common.tooltips.close')}
+      {inputValue && (
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="equal"
+                  className="size-9 md:size-10 rounded-none"
+                  onClick={handleClear}
+                  aria-label={t('common.tooltips.clear')}
+                />
+              }
+            >
+              <XIcon
+                className="size-4 md:size-4 text-text-tertiary"
+                weight="bold"
               />
-            }
-          >
-            <XIcon className="size-4 md:size-4 text-text-tertiary" weight="bold" />
-          </TooltipTrigger>
-          <TooltipContent>{t('common.tooltips.close')}</TooltipContent>
-        </Tooltip>
-      </TooltipProvider>
+            </TooltipTrigger>
+            <TooltipContent>{t('common.tooltips.clear')}</TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      )}
     </div>
   );
 }

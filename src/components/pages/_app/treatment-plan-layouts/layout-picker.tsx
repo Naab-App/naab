@@ -1,9 +1,8 @@
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
-import { cn } from '@/utils/common';
-
 import type { LayoutType } from '@/routes/_app/demo.treatment-plan-layouts.$layout';
+import { cn } from '@/utils/common';
 
 interface LayoutPickerProps {
   currentLayout: LayoutType;
@@ -75,7 +74,11 @@ export function LayoutPicker(props: LayoutPickerProps) {
               )}
               title={layout.description}
             >
-              {t(layout.labelKey, { defaultValue: layout.id.replace('layout-', 'Layout ').toUpperCase() })}
+              {t(layout.labelKey, {
+                defaultValue: layout.id
+                  .replace('layout-', 'Layout ')
+                  .toUpperCase()
+              })}
             </Link>
           ))}
         </div>

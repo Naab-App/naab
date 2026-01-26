@@ -1,7 +1,11 @@
 import { useMemo } from 'react';
 
 import type { CalendarView } from '@/@types/common/big-calendar';
-import { ListIcon, SquaresFourIcon, UsersThreeIcon } from '@phosphor-icons/react';
+import {
+  ListIcon,
+  SquaresFourIcon,
+  UsersThreeIcon
+} from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { useCalendarContext } from '../calendar-context';

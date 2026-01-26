@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 
 import { users } from '@/api/users';
 import {
@@ -21,6 +21,7 @@ interface EditNameDialogOptions {
 
 export function useEditNameDialog(options: EditNameDialogOptions) {
   const { t } = useTranslation();
+  const nameInputRef = useRef<HTMLInputElement | null>(null);
 
   const formSchema = useMemo(() => createEditNameFormSchema(t), [t]);
 
@@ -38,6 +39,19 @@ export function useEditNameDialog(options: EditNameDialogOptions) {
       form.reset({ name: options.currentName });
     }
   }, [options.isOpen, options.currentName, form]);
+
+  useEffect(() => {
+    if (!options.isOpen) {
+      return;
+    }
+    const input = nameInputRef.current;
+    if (!input) {
+      return;
+    }
+    const valueLength = input.value.length;
+    input.focus();
+    input.setSelectionRange(valueLength, valueLength);
+  }, [options.isOpen, options.currentName]);
 
   const updateUserMutation = users.useUpdateUser({
     onSuccess: () => {
@@ -62,6 +76,7 @@ export function useEditNameDialog(options: EditNameDialogOptions) {
 
   return {
     form,
+    nameInputRef,
     onSubmit,
     handleClose,
     isSubmitting: updateUserMutation.isPending

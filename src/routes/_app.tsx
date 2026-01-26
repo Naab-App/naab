@@ -5,11 +5,16 @@ import { activeClinicMemberRoleQueryOptions } from '@/api/clinics';
 import { salesStatsQueryOptions } from '@/api/dashboard';
 import { dentistsListQueryOptions } from '@/api/dentists';
 import { invoicesListQueryOptions } from '@/api/invoices';
+import {
+  notificationsListQueryOptions,
+  notificationsUnreadCountQueryOptions
+} from '@/api/notifications';
 import { patientsListQueryOptions } from '@/api/patients';
 import { myPermissionsQueryOptions } from '@/api/permissions';
 import { subscriptionsListQueryOptions } from '@/api/subscriptions';
 import { Outlet, createFileRoute, redirect } from '@tanstack/react-router';
 
+import { NotificationsStreamProvider } from '@/components/core';
 import { MobileSidebarDrawer, Sidebar } from '@/components/pages/_app';
 import { useSubscriptionUsageSync } from '@/hooks/common/use-subscription-usage-sync';
 import { useDocumentTitle } from '@/hooks/core/document-title';
@@ -47,6 +52,25 @@ export const Route = createFileRoute('/_app')({
     if (!organizationId) {
       throw redirect({ to: '/select-clinic', replace: true });
     }
+    // let clinicsWithOwner;
+    // try {
+    //   clinicsWithOwner = await context.queryClient.fetchQuery({
+    //     queryKey: clinicsKeys.listWithOwner(),
+    //     queryFn: getClinicsWithOwnerFn,
+    //     staleTime: 0
+    //   });
+    // } catch {
+    //   clinicsWithOwner = null;
+    // }
+    // const activeClinicInfo = clinicsWithOwner?.find(
+    //   (c) => c.id === organizationId
+    // );
+    // if (activeClinicInfo && !activeClinicInfo.hasAccess) {
+    //   context.queryClient.removeQueries({ queryKey: clinicsKeys.active });
+    //   context.queryClient.removeQueries({ queryKey: authKeys.getSession });
+    //   throw redirect({ to: '/select-clinic', replace: true });
+    // }
+
     await context.queryClient.ensureQueryData(
       myPermissionsQueryOptions({
         organizationId,
@@ -65,7 +89,9 @@ export const Route = createFileRoute('/_app')({
       ),
       context.queryClient.prefetchQuery(
         subscriptionsListQueryOptions(organizationId)
-      )
+      ),
+      context.queryClient.prefetchQuery(notificationsListQueryOptions()),
+      context.queryClient.prefetchQuery(notificationsUnreadCountQueryOptions())
     ]);
   },
   component: RouteComponent
@@ -75,14 +101,16 @@ function RouteComponent() {
   useSubscriptionUsageSync();
   useDocumentTitle();
   return (
-    <main className="flex-1 flex overflow-y-hidden h-dvh">
-      <Sidebar className="hidden md:flex" />
-      <MobileSidebarDrawer className="md:hidden" />
-      <div className="flex-1 min-w-0 flex flex-col overflow-y-hidden">
-        <div className="flex-1 min-h-0 overflow-y-hidden">
-          <Outlet />
+    <NotificationsStreamProvider>
+      <main className="flex-1 flex overflow-y-hidden h-dvh">
+        <Sidebar className="hidden md:flex" />
+        <MobileSidebarDrawer className="md:hidden" />
+        <div className="flex-1 min-w-0 flex flex-col overflow-y-hidden">
+          <div className="flex-1 min-h-0 overflow-y-hidden">
+            <Outlet />
+          </div>
         </div>
-      </div>
-    </main>
+      </main>
+    </NotificationsStreamProvider>
   );
 }

@@ -15,4 +15,3 @@ export async function clearQueryCacheExceptAuth(
     predicate: (query) => !isAuthQueryKey(query.queryKey)
   });
 }
-

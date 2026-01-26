@@ -41,4 +41,26 @@
       transparent 0.5px 8px
     );
   }
+
+  .animate-highlight-pulse {
+    animation: highlight-pulse 2s ease-out;
+  }
+}
+
+@keyframes highlight-pulse {
+  0% {
+    box-shadow:
+      0 0 0 0 hsl(var(--primary) / 0.4),
+      0 0 20px 0 hsl(var(--primary) / 0.3);
+  }
+  50% {
+    box-shadow:
+      0 0 0 8px hsl(var(--primary) / 0.2),
+      0 0 30px 0 hsl(var(--primary) / 0.2);
+  }
+  100% {
+    box-shadow:
+      0 0 0 0 hsl(var(--primary) / 0),
+      0 0 0 0 hsl(var(--primary) / 0);
+  }
 }

@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 
 import { clinics } from '@/api/clinics';
 import type { StaffRole } from '@/schemas/pages/_app/staff/edit-staff-dialog';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
+
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 export type UseDeleteStaffDialogHook = ReturnType<typeof useDeleteStaffDialog>;

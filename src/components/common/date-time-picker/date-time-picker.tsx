@@ -75,7 +75,6 @@ export function DateTimePicker(props: DateTimePickerProps) {
     mode
   });
 
-  // Determine picker height based on mode
   const getPickerHeight = () => {
     if (mode === 'date') return PICKER_HEIGHT_DATE;
     if (mode === 'time') return PICKER_HEIGHT_TIME;
@@ -98,7 +97,10 @@ export function DateTimePicker(props: DateTimePickerProps) {
             window.innerHeight - triggerRect.top + PICKER_GAP - CENTER_OFFSET;
           const maxBottom = window.innerHeight - pickerHeight - EDGE_PADDING;
           setPosition({
-            bottom: Math.max(EDGE_PADDING, Math.min(calculatedBottom, maxBottom)),
+            bottom: Math.max(
+              EDGE_PADDING,
+              Math.min(calculatedBottom, maxBottom)
+            ),
             right
           });
         } else {
@@ -174,7 +176,6 @@ export function DateTimePicker(props: DateTimePickerProps) {
     dateTimeInputRef.current?.focusTime();
   }, []);
 
-  // Build available tabs for mobile
   const mobileTabs = React.useMemo(() => {
     const tabs: { id: MobileTab; label: string }[] = [];
     if (includesDate) {
@@ -184,16 +185,22 @@ export function DateTimePicker(props: DateTimePickerProps) {
       tabs.push({ id: 'time', label: t('common.dateTimePicker.tabs.time') });
     }
     if (showDuration) {
-      tabs.push({ id: 'duration', label: t('common.dateTimePicker.tabs.duration') });
+      tabs.push({
+        id: 'duration',
+        label: t('common.dateTimePicker.tabs.duration')
+      });
     }
     return tabs;
   }, [includesDate, includesTime, showDuration, t]);
 
-  // Mobile rendering with Sheet
   if (isMobile) {
     return (
       <Sheet open={props.open} onOpenChange={props.onOpenChange}>
-        <SheetContent side="bottom" className="p-0 rounded-t-2xl max-h-[85dvh]" showCloseButton={false}>
+        <SheetContent
+          side="bottom"
+          className="p-0 rounded-t-2xl max-h-[85dvh]"
+          showCloseButton={false}
+        >
           <SheetHeader className="px-4 py-3 border-b border-border-default">
             <SheetTitle className="text-base">
               {t('common.dateTimePicker.title')}
@@ -279,7 +286,6 @@ export function DateTimePicker(props: DateTimePickerProps) {
               </div>
             )}
           </div>
-          {/* Footer */}
           <div className="flex items-center gap-2 px-4 py-3 border-t border-border-default">
             <Button
               type="button"

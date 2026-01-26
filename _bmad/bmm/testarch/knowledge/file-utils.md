@@ -41,7 +41,10 @@ The `file-utils` module provides:
 **Implementation**:
 
 ```typescript
-import { handleDownload, readCSV } from '@seontechnologies/playwright-utils/file-utils';
+import {
+  handleDownload,
+  readCSV
+} from '@seontechnologies/playwright-utils/file-utils';
 import path from 'node:path';
 
 const DOWNLOAD_DIR = path.join(__dirname, '../downloads');
@@ -50,7 +53,7 @@ test('should download and validate CSV', async ({ page }) => {
   const downloadPath = await handleDownload({
     page,
     downloadDir: DOWNLOAD_DIR,
-    trigger: () => page.getByTestId('download-button-text/csv').click(),
+    trigger: () => page.getByTestId('download-button-text/csv').click()
   });
 
   const csvResult = await readCSV({ filePath: downloadPath });
@@ -61,7 +64,7 @@ test('should download and validate CSV', async ({ page }) => {
   expect(data[0]).toMatchObject({
     ID: expect.any(String),
     Name: expect.any(String),
-    Email: expect.any(String),
+    Email: expect.any(String)
   });
 });
 ```
@@ -86,7 +89,7 @@ test('should read multi-sheet XLSX', async () => {
   const downloadPath = await handleDownload({
     page,
     downloadDir: DOWNLOAD_DIR,
-    trigger: () => page.click('[data-testid="export-xlsx"]'),
+    trigger: () => page.click('[data-testid="export-xlsx"]')
   });
 
   const xlsxResult = await readXLSX({ filePath: downloadPath });
@@ -127,7 +130,8 @@ test('should validate PDF report', async () => {
   const downloadPath = await handleDownload({
     page,
     downloadDir: DOWNLOAD_DIR,
-    trigger: () => page.getByTestId('download-button-Text-based PDF Document').click(),
+    trigger: () =>
+      page.getByTestId('download-button-Text-based PDF Document').click()
   });
 
   const pdfResult = await readPDF({ filePath: downloadPath });
@@ -135,7 +139,9 @@ test('should validate PDF report', async () => {
   // content is extracted text from all pages
   expect(pdfResult.pagesCount).toBe(1);
   expect(pdfResult.fileName).toContain('.pdf');
-  expect(pdfResult.content).toContain('All you need is the free Adobe Acrobat Reader');
+  expect(pdfResult.content).toContain(
+    'All you need is the free Adobe Acrobat Reader'
+  );
 });
 ```
 
@@ -146,7 +152,7 @@ const result = await readPDF({
   filePath: '/path/to/document.pdf',
   mergePages: false, // Keep pages separate (default: true)
   debug: true, // Enable debug logging
-  maxPages: 10, // Limit processing to first 10 pages
+  maxPages: 10 // Limit processing to first 10 pages
 });
 ```
 
@@ -183,7 +189,7 @@ test('should validate ZIP archive', async () => {
   const downloadPath = await handleDownload({
     page,
     downloadDir: DOWNLOAD_DIR,
-    trigger: () => page.click('[data-testid="download-backup"]'),
+    trigger: () => page.click('[data-testid="download-backup"]')
   });
 
   const zipResult = await readZIP({ filePath: downloadPath });
@@ -195,10 +201,11 @@ test('should validate ZIP archive', async () => {
   );
 
   // Extract specific file
-  const targetFile = 'Case_53125_10-19-22_AM/Case_53125_10-19-22_AM_case_data.csv';
+  const targetFile =
+    'Case_53125_10-19-22_AM/Case_53125_10-19-22_AM_case_data.csv';
   const zipWithExtraction = await readZIP({
     filePath: downloadPath,
-    fileToExtract: targetFile,
+    fileToExtract: targetFile
   });
 
   // Access extracted file buffer
@@ -229,13 +236,13 @@ test('should download via API', async ({ page, request }) => {
     downloadDir: DOWNLOAD_DIR,
     trigger: async () => {
       const response = await request.get('/api/export/csv', {
-        headers: { Authorization: 'Bearer token' },
+        headers: { Authorization: 'Bearer token' }
       });
 
       if (!response.ok()) {
         throw new Error(`Export failed: ${response.status()}`);
       }
-    },
+    }
   });
 
   const { content } = await readCSV({ filePath: downloadPath });
@@ -261,7 +268,7 @@ test('should download via API', async ({ page, request }) => {
 // Read from a Buffer (e.g., extracted from a ZIP)
 const zipResult = await readZIP({
   filePath: 'archive.zip',
-  fileToExtract: 'data.csv',
+  fileToExtract: 'data.csv'
 });
 const fileBuffer = zipResult.content.extractedFiles?.['data.csv'];
 const csvFromBuffer = await readCSV({ content: fileBuffer });
@@ -330,10 +337,10 @@ expect(headers).toContain('age');
 {
   content: {
     worksheets: Array<{
-      name: string,                       // Sheet name
-      rows: Array<Array<any>>,            // All rows including headers
-      headers?: string[]                  // First row as headers (if present)
-    }>
+      name: string; // Sheet name
+      rows: Array<Array<any>>; // All rows including headers
+      headers?: string[]; // First row as headers (if present)
+    }>;
   }
 }
 ```
@@ -385,7 +392,7 @@ Vanilla Playwright (real test) snippet:
 // ~80 lines of boilerplate!
 const [download] = await Promise.all([
   page.waitForEvent('download'),
-  page.getByTestId('download-button-CSV Export').click(),
+  page.getByTestId('download-button-CSV Export').click()
 ]);
 
 const failure = await download.failure();
@@ -414,7 +421,7 @@ const parseResult = parse(csvContent, {
   header: true,
   skipEmptyLines: true,
   dynamicTyping: true,
-  transformHeader: (header: string) => header.trim(),
+  transformHeader: (header: string) => header.trim()
 });
 
 if (parseResult.errors.length > 0) {
@@ -431,7 +438,7 @@ With File Utils, the same flow becomes:
 const downloadPath = await handleDownload({
   page,
   downloadDir: DOWNLOAD_DIR,
-  trigger: () => page.getByTestId('download-button-text/csv').click(),
+  trigger: () => page.getByTestId('download-button-text/csv').click()
 });
 
 const { data, headers } = (await readCSV({ filePath: downloadPath })).content;

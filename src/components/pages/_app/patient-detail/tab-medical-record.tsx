@@ -1,4 +1,4 @@
-import { CheckSquare, Tooth, Check, Clock } from '@phosphor-icons/react';
+import { Check, CheckSquare, Clock, Tooth } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { TeethSchema } from '@/components/common/teeth-schema/teeth-schema';
@@ -10,12 +10,12 @@ import {
   EmptyTitle
 } from '@/components/ui/empty';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
-import { formatMonthShort } from '@/utils/common';
 import {
-  useTabMedicalRecord,
+  type TabMedicalRecordHook,
   type ToothTreatment,
-  type TabMedicalRecordHook
+  useTabMedicalRecord
 } from '@/hooks/pages/_app/patient-detail/tab-medical-record';
+import { formatMonthShort } from '@/utils/common';
 
 interface TabMedicalRecordProps {
   patientDetail: PatientDetailHook;

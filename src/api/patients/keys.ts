@@ -19,9 +19,9 @@ export const patientsKeys = {
   detail: (patientId: string) =>
     [...patientsKeys.details(), patientId] as const,
 
-  doctors: () => [...patientsKeys.all, 'doctors'] as const,
-  patientDoctors: (patientId: string) =>
-    [...patientsKeys.doctors(), patientId] as const,
+  dentists: () => [...patientsKeys.all, 'dentists'] as const,
+  patientDentists: (patientId: string) =>
+    [...patientsKeys.dentists(), patientId] as const,
 
   appointments: () => [...patientsKeys.all, 'appointments'] as const,
   appointmentLists: () => [...patientsKeys.appointments(), 'list'] as const,

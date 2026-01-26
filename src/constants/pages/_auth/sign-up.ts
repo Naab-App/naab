@@ -6,4 +6,3 @@ export const FORM_DEFAULT_VALUES: SignUpFormSchema = {
   email: '',
   password: ''
 };
-

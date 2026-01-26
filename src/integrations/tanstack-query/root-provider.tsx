@@ -36,14 +36,15 @@ function getQueryClient() {
   return queryClient;
 }
 
-export function Provider({
-  children,
-  queryClient
-}: {
+interface ProviderProps {
   children: React.ReactNode;
   queryClient: QueryClient;
-}) {
+}
+
+export function Provider(props: ProviderProps) {
   return (
-    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    <QueryClientProvider client={props.queryClient}>
+      {props.children}
+    </QueryClientProvider>
   );
 }

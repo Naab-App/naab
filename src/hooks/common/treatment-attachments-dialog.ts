@@ -57,7 +57,6 @@ export function useTreatmentAttachmentsDialog() {
   };
 
   const handleAddNotes = (_attachmentId: string) => {
-    // TODO: Implement add notes dialog
   };
 
   const handleCopy = (attachment: TreatmentAttachment) => {

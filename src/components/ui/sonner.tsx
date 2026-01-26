@@ -16,12 +16,17 @@ const Toaster = ({ ...props }: ToasterProps) => {
       theme={theme as ToasterProps['theme']}
       className="toaster group"
       icons={{
-        success: <CheckCircleIcon className="size-5 text-success" weight="fill" />,
+        success: (
+          <CheckCircleIcon className="size-5 text-success" weight="fill" />
+        ),
         info: <InfoIcon className="size-5 text-primary" weight="fill" />,
         warning: <WarningIcon className="size-5 text-warning" weight="fill" />,
         error: <XCircleIcon className="size-5 text-error" weight="fill" />,
         loading: (
-          <CircleNotchIcon className="size-5 animate-spin text-primary" weight="bold" />
+          <CircleNotchIcon
+            className="size-5 animate-spin text-primary"
+            weight="bold"
+          />
         )
       }}
       style={
