@@ -26,6 +26,10 @@ interface UseDataTableOptions<TData, TValue> {
   customFilterFn?: (item: TData, filterValue: string) => boolean;
   /** Fields to search in for local search (used when no backend search) */
   searchFields?: (keyof TData)[];
+  /** Initial sorting state */
+  initialSorting?: SortingState;
+  /** Callback when sorting changes - use for server-side sorting */
+  onSortingChange?: (sorting: SortingState) => void;
 }
 
 export type DataTableHook<TData> = ReturnType<typeof useDataTable<TData>>;
@@ -42,10 +46,12 @@ export function useDataTable<TData, TValue = unknown>(
     onVisibleRowsChange,
     autoResetPageIndex = true,
     customFilterFn,
-    searchFields
+    searchFields,
+    initialSorting = [],
+    onSortingChange: onSortingChangeProp
   } = options;
 
-  const [sorting, setSorting] = useState<SortingState>([]);
+  const [sorting, setSorting] = useState<SortingState>(initialSorting);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
@@ -83,6 +89,16 @@ export function useDataTable<TData, TValue = unknown>(
     return result;
   }, [data, tabs, tabFilter, customFilterFn, searchQuery, searchFields]);
 
+  const handleSortingChange = useCallback(
+    (updater: SortingState | ((old: SortingState) => SortingState)) => {
+      const newSorting =
+        typeof updater === 'function' ? updater(sorting) : updater;
+      setSorting(newSorting);
+      onSortingChangeProp?.(newSorting);
+    },
+    [sorting, onSortingChangeProp]
+  );
+
   const table = useReactTable({
     data: filteredData,
     columns,
@@ -91,7 +107,7 @@ export function useDataTable<TData, TValue = unknown>(
       columnFilters,
       pagination
     },
-    onSortingChange: setSorting,
+    onSortingChange: handleSortingChange,
     onColumnFiltersChange: setColumnFilters,
     onPaginationChange: setPagination,
     autoResetPageIndex,
@@ -192,6 +208,7 @@ export function useDataTable<TData, TValue = unknown>(
     goToPage,
     setPageSize,
     canGoNext,
-    canGoPrevious
+    canGoPrevious,
+    sorting
   };
 }

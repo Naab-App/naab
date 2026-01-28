@@ -1,30 +1,57 @@
 import { useState } from 'react';
 
 import { api } from '@/api';
+import { createEmptyPaginatedResponse } from '@/api/common';
+import type { GetPatientsQueryParams } from '@/api/patients';
+import type { SortingState } from '@tanstack/react-table';
 
 import { PageLayout } from '@/components/common/page-layout';
 import { PatientsTable } from '@/components/pages/_app/patients';
+import { buildQueryParams, getSortingParams } from '@/hooks/common';
 import { usePatients } from '@/hooks/pages/_app/patients';
+
+const patientSortFieldMap = {
+  name: 'firstName',
+  phone: 'phone',
+  totalPaid: 'totalPaid',
+  totalUnpaid: 'totalUnpaid'
+} as const;
+
+type PatientSortField =
+  | 'createdAt'
+  | 'firstName'
+  | 'lastName'
+  | 'phone'
+  | 'totalPaid'
+  | 'totalUnpaid';
 
 export function PatientsPage() {
   const [search, setSearch] = useState('');
-  const { data: patientsData } = api.patients.useGetPatients(
-    search ? { search } : undefined
+  const [sorting, setSorting] = useState<SortingState>([]);
+
+  const sortingParams = getSortingParams<PatientSortField>(
+    sorting,
+    patientSortFieldMap
   );
+
+  const queryParams: GetPatientsQueryParams = {
+    ...(search ? { search } : {}),
+    ...(sortingParams.sortBy
+      ? { sortBy: sortingParams.sortBy, sortOrder: sortingParams.sortOrder }
+      : {})
+  };
+
+  const { data: patientsData } = api.patients.useGetPatients(
+    buildQueryParams(queryParams)
+  );
+
   const patients = usePatients({
-    patientsData: patientsData ?? {
-      data: [],
-      meta: {
-        total: 0,
-        page: 1,
-        limit: 100,
-        totalPages: 1,
-        hasNextPage: false,
-        hasPrevPage: false
-      }
-    },
-    onSearchChange: setSearch
+    patientsData: patientsData ?? createEmptyPaginatedResponse({ limit: 100 }),
+    onSearchChange: setSearch,
+    onSortingChange: setSorting,
+    initialSorting: sorting
   });
+
   return (
     <PageLayout>
       <PatientsTable patients={patients} />

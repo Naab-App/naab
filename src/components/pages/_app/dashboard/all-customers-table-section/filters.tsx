@@ -1,9 +1,4 @@
-import {
-  CaretDownIcon,
-  FunnelSimpleIcon,
-  MagnifyingGlassIcon
-} from '@phosphor-icons/react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { FunnelSimpleIcon, MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
@@ -18,7 +13,6 @@ import {
 import { useBreakpoint } from '@/hooks/common';
 import type { AllCustomersTableHook } from '@/hooks/pages/_app/dashboard/all-customers-table';
 import { useAllCustomersTableFilters } from '@/hooks/pages/_app/dashboard/all-customers-table-filters';
-import { cn } from '@/utils/common';
 
 interface AllCustomersTableFiltersProps {
   allCustomersTable: AllCustomersTableHook;
@@ -34,82 +28,37 @@ export function AllCustomersTableFilters(props: AllCustomersTableFiltersProps) {
 
   if (isMobile) {
     return (
-      <div className="flex flex-col gap-2">
-        <div className="flex items-center gap-2">
-          <Input
-            value={table.searchTerm}
-            onChange={filters.handleSearchChange}
-            prefixIcon={
-              <MagnifyingGlassIcon
-                className="size-4 text-text-secondary"
-                weight="regular"
-              />
-            }
-            placeholder={t('dashboard.allCustomers.filters.searchPlaceholder')}
-            className="flex-1 h-9 text-sm"
-          />
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-9 px-3 shrink-0"
-            onClick={filters.toggleFilters}
-          >
-            <FunnelSimpleIcon className="size-4" weight="bold" />
-            <CaretDownIcon
-              className={cn(
-                'size-3 transition-transform duration-200',
-                filters.isFiltersOpen && 'rotate-180'
-              )}
+      <div className="flex items-center gap-2">
+        <Input
+          value={table.searchTerm}
+          onChange={filters.handleSearchChange}
+          prefixIcon={
+            <MagnifyingGlassIcon
+              className="size-4 text-text-secondary"
+              weight="regular"
             />
-          </Button>
-        </div>
-        <AnimatePresence>
-          {filters.isFiltersOpen && (
-            <motion.div
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="overflow-hidden"
-            >
-              <div className="flex flex-col gap-2 pt-0.5">
-                <Select
-                  value={table.statusFilter}
-                  onValueChange={filters.handleStatusChange}
-                >
-                  <SelectTrigger className="h-9 text-sm">
-                    <SelectValue
-                      placeholder={t(
-                        'dashboard.allCustomers.filters.statusPlaceholder'
-                      )}
-                    />
-                  </SelectTrigger>
-                  <SelectContent align="end" className="w-full">
-                    <SelectItem value="all">
-                      {t('dashboard.allCustomers.filters.allStatuses')}
-                    </SelectItem>
-                    {Object.entries(table.statusMeta).map(([value, meta]) => (
-                      <SelectItem key={value} value={value} className="w-full">
-                        <p>{meta.label}</p>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-9 text-sm"
-                  prefixIcon={FunnelSimpleIcon}
-                  prefixIconProps={{ className: 'size-4', weight: 'bold' }}
-                  disabled={!table.filtersAreActive}
-                  onClick={table.handleResetFilters}
-                >
-                  {t('dashboard.allCustomers.filters.reset')}
-                </Button>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+          }
+          placeholder={t('dashboard.allCustomers.filters.searchPlaceholder')}
+          className="flex-1 h-9 text-sm"
+        />
+        <Select
+          value={table.statusFilter}
+          onValueChange={filters.handleStatusChange}
+        >
+          <SelectTrigger className="h-9 w-9 px-0 justify-center shrink-0 [&>svg:last-child]:hidden">
+            <FunnelSimpleIcon className="size-4" weight="bold" />
+          </SelectTrigger>
+          <SelectContent align="end">
+            <SelectItem value="all">
+              {t('dashboard.allCustomers.filters.allStatuses')}
+            </SelectItem>
+            {Object.entries(table.statusMeta).map(([value, meta]) => (
+              <SelectItem key={value} value={value}>
+                <p>{meta.label}</p>
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
     );
   }

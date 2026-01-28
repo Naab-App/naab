@@ -150,10 +150,10 @@ export function DatePicker(props: DatePickerProps) {
 
   const positionStyle: React.CSSProperties | undefined = position
     ? {
-        left: position.left,
-        ...(position.top !== undefined && { top: position.top }),
-        ...(position.bottom !== undefined && { bottom: position.bottom })
-      }
+      left: position.left,
+      ...(position.top !== undefined && { top: position.top }),
+      ...(position.bottom !== undefined && { bottom: position.bottom })
+    }
     : undefined;
 
   return (
@@ -197,7 +197,7 @@ export function DatePicker(props: DatePickerProps) {
           <>
             <div
               className={cn(
-                'fixed inset-0 z-9998 transition-opacity duration-100',
+                'fixed inset-0 z-9998 transition-opacity duration-150 ease-out',
                 isVisible ? 'opacity-100' : 'opacity-0'
               )}
               onClick={handleBackdropClick}
@@ -208,12 +208,13 @@ export function DatePicker(props: DatePickerProps) {
                 ref={pickerRef}
                 style={positionStyle}
                 className={cn(
-                  'fixed z-9999 bg-background-base rounded-xl shadow-xl border-2 border-border-dark w-fit transition-all duration-100 pointer-events-auto',
+                  'fixed z-9999 bg-background-base rounded-xl shadow-xl border-2 border-border-dark w-fit transition-all duration-150 ease-out pointer-events-auto',
+                  opensUpward ? 'origin-bottom' : 'origin-top',
                   isVisible
-                    ? 'opacity-100 translate-y-0'
+                    ? 'opacity-100 translate-y-0 scale-100'
                     : opensUpward
-                      ? 'opacity-0 translate-y-2'
-                      : 'opacity-0 -translate-y-2'
+                      ? 'opacity-0 translate-y-2 scale-95'
+                      : 'opacity-0 -translate-y-2 scale-95'
                 )}
                 onMouseDown={(e) => e.stopPropagation()}
               >

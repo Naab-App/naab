@@ -1,8 +1,11 @@
-import type { paths } from '@/@types/generated/api';
 import type { UseQueryOptions } from '@tanstack/react-query';
 
-export type MyPermissionsResponse =
-  paths['/api/v1/roles/me/permissions']['get']['responses']['200']['content']['application/json'];
+export interface MyPermissionsResponse {
+  isOwner: boolean;
+  role: string;
+  permissions: string[];
+  dentistId: string | null;
+}
 
 export type PermissionsQueryOptions<TData> = Omit<
   UseQueryOptions<TData, unknown>,

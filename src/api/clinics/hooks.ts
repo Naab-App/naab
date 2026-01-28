@@ -3,9 +3,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { authKeys } from '../auth';
 import {
   type ClinicOptimisticContext,
+  type StaffOptimisticContext,
   onErrorClinic,
+  onErrorInviteStaff,
   onMutateClinicAction,
   onMutateInvitationAction,
+  onMutateInviteStaffAction,
   onMutateMemberAction,
   onSettledClinic,
   onSettledInvitation,
@@ -26,6 +29,7 @@ import {
   getClinicsFn,
   getClinicsWithOwnerFn,
   hasClinicPermissionFn,
+  inviteByCodeFn,
   inviteClinicMemberFn,
   leaveClinicFn,
   listClinicInvitationsFn,
@@ -56,6 +60,8 @@ import {
   type GetClinicInvitationResponse,
   type HasClinicPermissionRequest,
   type HasClinicPermissionResponse,
+  type InviteByCodeRequest,
+  type InviteByCodeResponse,
   type InviteClinicMemberRequest,
   type InviteClinicMemberResponse,
   type LeaveClinicRequest,
@@ -246,7 +252,7 @@ export const clinics = {
     options?: MutationCallbacks<
       InviteClinicMemberResponse,
       InviteClinicMemberRequest,
-      void
+      StaffOptimisticContext
     >
   ) => {
     const queryClient = useQueryClient();
@@ -255,7 +261,23 @@ export const clinics = {
       mutationFn: inviteClinicMemberFn,
       onMutate: async (request) => {
         await onMutateInvitationAction(queryClient);
+
+        const optimisticInvitation = {
+          id: `temp-${Date.now()}`,
+          email: request.email,
+          role: request.role,
+          status: 'pending',
+          expiresAt: new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString(),
+          organizationId: request.organizationId,
+          inviterId: ''
+        };
+
+        const context = await onMutateInviteStaffAction(
+          queryClient,
+          optimisticInvitation
+        );
         await options?.onMutate?.(request);
+        return context;
       },
       onSettled: (data, error, variables, context) => {
         onSettledInvitation(queryClient);
@@ -265,6 +287,7 @@ export const clinics = {
         options?.onSuccess?.(data, variables, context);
       },
       onError: (error, variables, context) => {
+        onErrorInviteStaff(queryClient, context);
         options?.onError?.(error, variables, context);
       }
     });
@@ -586,6 +609,29 @@ export const clinics = {
       onSuccess: options?.onSuccess,
       onError: options?.onError,
       onSettled: options?.onSettled
+    });
+  },
+  useInviteByCode: (
+    options?: MutationCallbacks<InviteByCodeResponse, InviteByCodeRequest, void>
+  ) => {
+    const queryClient = useQueryClient();
+    return useMutation({
+      mutationKey: clinicsKeys.inviteByCode,
+      mutationFn: inviteByCodeFn,
+      onMutate: async (request) => {
+        await onMutateInvitationAction(queryClient);
+        await options?.onMutate?.(request);
+      },
+      onSettled: (data, error, variables, context) => {
+        onSettledInvitation(queryClient);
+        options?.onSettled?.(data, error, variables, context);
+      },
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
+      },
+      onError: (error, variables, context) => {
+        options?.onError?.(error, variables, context);
+      }
     });
   }
 };

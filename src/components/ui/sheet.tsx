@@ -4,19 +4,19 @@ import { XIcon } from '@phosphor-icons/react';
 import * as SheetPrimitive from '@radix-ui/react-dialog';
 import { type VariantProps, cva } from 'class-variance-authority';
 
-import { useMobileSidebarStore } from '@/stores/mobile-sidebar';
+import { useDialogsStore } from '@/stores/dialogs';
 import { cn } from '@/utils/common';
 
 function Sheet(props: React.ComponentProps<typeof SheetPrimitive.Root>) {
-  const closeSidebar = useMobileSidebarStore((state) => state.close);
+  const closeFn = useDialogsStore((state) => state.close);
   const handleOpenChange = React.useCallback(
     (open: boolean) => {
       if (open) {
-        closeSidebar();
+        closeFn('mobileSidebar');
       }
       props.onOpenChange?.(open);
     },
-    [closeSidebar, props]
+    [closeFn, props]
   );
   return <SheetPrimitive.Root {...props} onOpenChange={handleOpenChange} />;
 }

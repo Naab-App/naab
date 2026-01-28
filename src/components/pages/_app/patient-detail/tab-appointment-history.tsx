@@ -8,7 +8,7 @@ import { PERMISSIONS } from '@/constants/core/route-permissions';
 import { useBreakpoint, usePermissions } from '@/hooks/common';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { useTabAppointmentHistory } from '@/hooks/pages/_app/patient-detail/tab-appointment-history';
-import { useNavigateToAppointmentDialogStore } from '@/stores/navigate-to-appointment-dialog';
+import { useDialogsStore } from '@/stores/dialogs';
 
 interface TabAppointmentHistoryProps {
   patientDetail: PatientDetailHook;
@@ -26,9 +26,9 @@ export function TabAppointmentHistory(props: TabAppointmentHistoryProps) {
     patientDetail.patientId,
     patientName
   );
-  const openNavigateToAppointmentDialog = useNavigateToAppointmentDialogStore(
-    (state) => state.open
-  );
+  const openFn = useDialogsStore((state) => state.open);
+  const openNavigateToAppointmentDialog = (event: CalendarEvent) =>
+    openFn('navigateToAppointment', event);
   const { hasPermission } = usePermissions();
   const canEditAppointment = hasPermission(PERMISSIONS.APPOINTMENTS_UPDATE);
 
@@ -47,6 +47,7 @@ export function TabAppointmentHistory(props: TabAppointmentHistoryProps) {
         onEventDrop={tabAppointmentHistory.handleEventDrop}
         onEventResize={tabAppointmentHistory.handleEventResize}
         onEventDoctorChange={tabAppointmentHistory.handleEventDoctorChange}
+        onTimeSlotPress={tabAppointmentHistory.handleTimeSlotPress}
         renderers={{
           doctorViewEmptyState: {
             title: t('patientDetail.appointmentHistory.noTreatmentPlans'),
@@ -58,9 +59,9 @@ export function TabAppointmentHistory(props: TabAppointmentHistoryProps) {
         onEventPress={
           canEditAppointment
             ? (event: CalendarEvent) => {
-                if (!event.patientId || !event.treatmentPlanId) return;
-                openNavigateToAppointmentDialog(event);
-              }
+              if (!event.patientId || !event.treatmentPlanId) return;
+              openNavigateToAppointmentDialog(event);
+            }
             : undefined
         }
         classNames={{

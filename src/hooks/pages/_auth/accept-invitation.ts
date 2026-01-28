@@ -3,12 +3,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { authKeys } from '@/api/auth';
 import { clinics, getClinicInvitationFn } from '@/api/clinics';
 import type { GetClinicInvitationResponse } from '@/api/clinics/types';
-import { authClient } from '@/lib/auth-client';
 import { useQueryClient } from '@tanstack/react-query';
 import { useParams, useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
+import { useSession } from '@/hooks/common/use-session';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 export type AcceptInvitationHook = ReturnType<typeof useAcceptInvitation>;
@@ -20,7 +20,7 @@ export function useAcceptInvitation() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const params = useParams({ from: '/_auth/accept-invitation/$invitationId' });
-  const session = authClient.useSession();
+  const session = useSession();
 
   const [invitation, setInvitation] =
     useState<GetClinicInvitationResponse | null>(null);

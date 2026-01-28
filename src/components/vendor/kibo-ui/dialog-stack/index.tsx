@@ -27,7 +27,7 @@ import { AnimatePresence, type HTMLMotionProps, motion } from 'framer-motion';
 import { Portal } from 'radix-ui';
 
 import { useBreakpoint, useDirection } from '@/hooks/common';
-import { useOpenDialogsStore } from '@/stores/open-dialogs';
+import { useDialogsStore } from '@/stores/dialogs';
 import { cn } from '@/utils/common';
 
 const OVERLAY_ANIMATION = {
@@ -59,13 +59,13 @@ type DialogStackContextType = {
 
 export const DialogStackContext = createContext<DialogStackContextType>({
   activeIndex: 0,
-  setActiveIndex: () => {},
+  setActiveIndex: () => { },
   totalDialogs: 0,
-  setTotalDialogs: () => {},
+  setTotalDialogs: () => { },
   heights: [],
-  setHeight: () => {},
+  setHeight: () => { },
   isOpen: false,
-  setIsOpen: () => {},
+  setIsOpen: () => { },
   clickable: false,
   onOverlayBack: undefined
 });
@@ -106,16 +106,15 @@ export const DialogStack = ({
     setIsOpen(false);
   }, [setIsOpen]);
 
-  // Track open state in the global store
   useEffect(() => {
-    const { register, unregister } = useOpenDialogsStore.getState();
+    const { registerDialog, unregisterDialog } = useDialogsStore.getState();
     if (isOpen) {
-      register(dialogIdRef.current, closeDialog);
+      registerDialog(dialogIdRef.current, closeDialog);
     } else {
-      unregister(dialogIdRef.current);
+      unregisterDialog(dialogIdRef.current);
     }
     return () => {
-      unregister(dialogIdRef.current);
+      unregisterDialog(dialogIdRef.current);
     };
   }, [isOpen, closeDialog]);
 
@@ -160,9 +159,9 @@ export const DialogStack = ({
         activeIndex,
         setActiveIndex,
         totalDialogs: 0,
-        setTotalDialogs: () => {},
+        setTotalDialogs: () => { },
         heights: [],
-        setHeight: () => {},
+        setHeight: () => { },
         isOpen: isOpen ?? false,
         setIsOpen: (value) => setIsOpen(Boolean(value)),
         clickable,
@@ -282,8 +281,8 @@ export type DialogStackBodyProps = Omit<
   'children' | 'ref'
 > & {
   children:
-    | ReactElement<DialogStackChildProps>[]
-    | ReactElement<DialogStackChildProps>;
+  | ReactElement<DialogStackChildProps>[]
+  | ReactElement<DialogStackChildProps>;
 };
 
 export const DialogStackBody = ({
@@ -313,9 +312,9 @@ export const DialogStackBody = ({
         prev.length > index
           ? [...prev]
           : [
-              ...prev,
-              ...Array.from({ length: index + 1 - prev.length }, () => 0)
-            ];
+            ...prev,
+            ...Array.from({ length: index + 1 - prev.length }, () => 0)
+          ];
       next[index] = nextHeight;
       return next;
     });
@@ -329,11 +328,11 @@ export const DialogStackBody = ({
 
   const animation = isMobile
     ? {
-        initial: { opacity: 0, y: '100%' },
-        animate: { opacity: 1, y: 0 },
-        exit: { opacity: 0, y: '100%' },
-        transition: { duration: 0.2, ease: 'easeOut' as const }
-      }
+      initial: { opacity: 0, y: '100%' },
+      animate: { opacity: 1, y: 0 },
+      exit: { opacity: 0, y: '100%' },
+      transition: { duration: 0.2, ease: 'easeOut' as const }
+    }
     : CONTENT_ANIMATION;
   return (
     <DialogStackContext.Provider
@@ -461,7 +460,7 @@ export const DialogStackContent = ({
       className={cn(
         'bg-background grid h-auto w-full gap-6 border p-6 shadow-lg transition-all duration-300',
         isMobile
-          ? 'rounded-t-2xl rounded-b-none max-h-[90dvh] overflow-y-auto'
+          ? 'rounded-t-2xl rounded-b-none max-h-[95dvh] overflow-y-auto'
           : 'rounded-3xl',
         className
       )}
@@ -486,7 +485,7 @@ export const DialogStackContent = ({
         className={cn(
           'h-full w-full transition-all duration-300',
           context.activeIndex !== index &&
-            'pointer-events-none select-none opacity-0'
+          'pointer-events-none select-none opacity-0'
         )}
       >
         {children}

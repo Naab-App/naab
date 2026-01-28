@@ -1,8 +1,10 @@
 import { useMemo } from 'react';
 
-import type { CalendarCell, CalendarEvent } from '@/@types/common/big-calendar';
+import { Plus } from '@phosphor-icons/react';
 import { isToday } from 'date-fns';
 import { useTranslation } from 'react-i18next';
+
+import type { CalendarCell, CalendarEvent } from '@/@types/common/big-calendar';
 
 import { useCalendarContext } from '../../calendar-context';
 import { EventBullet } from '../../shared/event-bullet';
@@ -29,6 +31,13 @@ export function DayCell(props: DayCellProps) {
     [date, props.events]
   );
 
+  const canAddAppointment = Boolean(calendar.onTimeSlotPress);
+
+  const handleAddAppointment = () => {
+    if (!calendar.onTimeSlotPress) return;
+    calendar.onTimeSlotPress(date, 0, 0);
+  };
+
   const handleClick = () => {
     calendar.setSelectedDate(date);
     calendar.setRangeDays(1);
@@ -40,7 +49,7 @@ export function DayCell(props: DayCellProps) {
   return (
     <div
       className={cn(
-        'flex h-[139px] flex-col gap-1 border-s border-t py-1.5 lg:pb-2 lg:pt-1',
+        'group relative flex h-[139px] flex-col gap-1 border-s border-t py-1.5 lg:pb-2 lg:pt-1',
         props.isFirstColumn && 'border-s-0'
       )}
     >
@@ -50,11 +59,29 @@ export function DayCell(props: DayCellProps) {
           'flex size-6 translate-x-1 items-center justify-center rounded-full text-xs font-semibold hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring lg:px-2 rtl:-translate-x-1',
           !currentMonth && 'opacity-20',
           isToday(date) &&
-            'bg-primary font-bold text-primary-foreground hover:bg-primary'
+          'bg-primary font-bold text-primary-foreground hover:bg-primary'
         )}
       >
         {day}
       </button>
+      {canAddAppointment && (
+        <button
+          type="button"
+          onClick={handleAddAppointment}
+          aria-label={t('bigCalendar.addAppointment')}
+          className={cn(
+            'absolute top-1 end-1 z-10 flex items-center gap-1 rounded-md px-1.5 py-1 text-xs font-medium text-muted-foreground opacity-0 pointer-events-none transition-opacity',
+            'group-hover:opacity-100 group-hover:pointer-events-auto',
+            'focus-visible:opacity-100 focus-visible:pointer-events-auto focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
+            !currentMonth && 'group-hover:opacity-60'
+          )}
+        >
+          <Plus className="size-3.5" weight="bold" />
+          <span className="hidden sm:inline">
+            {t('bigCalendar.addAppointment')}
+          </span>
+        </button>
+      )}
       <div
         className={cn(
           'flex h-6 gap-1 px-2 lg:flex-1 lg:flex-col lg:gap-2 lg:px-0',

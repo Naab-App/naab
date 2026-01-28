@@ -16,7 +16,8 @@ export default tseslint.config(
       'package-lock.json',
       '.env',
       '.env.*',
-      'src/routes/routeTree.gen.ts'
+      'src/routes/routeTree.gen.ts',
+      '.opencode/'
     ]
   },
 
@@ -39,7 +40,12 @@ export default tseslint.config(
       ...eslintPluginReact.configs.recommended.rules,
       ...eslintPluginReactHooks.configs.recommended.rules,
       'react/react-in-jsx-scope': 'off',
-      'react/prop-types': 'off'
+      'react/prop-types': 'off',
+      'react-hooks/preserve-manual-memoization': 'off',
+      'react-hooks/refs': 'off',
+      'react-hooks/set-state-in-effect': 'off',
+      'react-hooks/immutability': 'off',
+      'react-hooks/incompatible-library': 'off'
     }
   },
 

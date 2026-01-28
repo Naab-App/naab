@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import {
   PaperclipIcon,
@@ -16,6 +16,7 @@ import {
   AccordionPanel,
   AccordionTrigger
 } from '@/components/ui/accordion';
+import { useSubscriptionLimit } from '@/hooks/common';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { usePatientAttachments } from '@/hooks/pages/_app/patient-detail/patient-attachments';
 import { useTabPatientInformation } from '@/hooks/pages/_app/patient-detail/tab-patient-information';
@@ -39,12 +40,24 @@ export function TabPatientInformation(props: TabPatientInformationProps) {
     isOpen: isUploadDialogOpen,
     setOpen: setIsUploadDialogOpen
   });
+  const storageLimit = useSubscriptionLimit('storage');
   const sections = tabPatientInformation.sections;
+  const isStorageFull = !storageLimit.allowed;
+
+  const handleGlobalFileDrop = useCallback(
+    (file: File) => {
+      setIsUploadDialogOpen(true);
+      uploadAttachmentsDialog.handleFilesSelect([file]);
+    },
+    [uploadAttachmentsDialog]
+  );
 
   return (
     <>
       <GlobalDropOverlay
-        onFileDrop={uploadAttachmentsDialog.handleUploadSuccess}
+        onFileDrop={handleGlobalFileDrop}
+        isEnabled={!isUploadDialogOpen}
+        isStorageFull={isStorageFull}
       />
       <div className="overflow-y-auto h-full px-0.5">
         <Accordion
@@ -145,6 +158,7 @@ export function TabPatientInformation(props: TabPatientInformationProps) {
               <AttachmentsSection
                 patientAttachments={patientAttachments}
                 onUploadClick={() => setIsUploadDialogOpen(true)}
+                storageLimit={storageLimit}
               />
             </AccordionPanel>
           </AccordionItem>

@@ -1,8 +1,164 @@
+import { type DragEvent, useCallback, useRef, useState } from 'react';
+
+import {
+  CheckCircleIcon,
+  FileIcon,
+  FilePdfIcon,
+  ImageIcon,
+  TrashIcon,
+  UploadSimpleIcon,
+  WarningCircleIcon,
+  XIcon
+} from '@phosphor-icons/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 
-import { FileUpload } from '@/components/kokonutui/file-upload';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
-import type { UploadAttachmentsDialogHook } from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog';
+import { UploadIllustration } from '@/components/kokonutui/file-upload';
+import { DialogWrapper } from '@/components/common/dialog-wrapper/dialog-wrapper';
+import { Button } from '@/components/ui/button';
+import { Progress } from '@/components/ui/progress';
+import { useSubscriptionLimit } from '@/hooks/common';
+import type {
+  PendingUpload,
+  UploadAttachmentsDialogHook
+} from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog';
+import { cn } from '@/utils/common';
+
+const FILE_SIZES = [
+  'Bytes',
+  'KB',
+  'MB',
+  'GB',
+  'TB',
+  'PB',
+  'EB',
+  'ZB',
+  'YB'
+] as const;
+
+function formatBytes(bytes: number, decimals = 2): string {
+  if (!+bytes) return '0 Bytes';
+  const k = 1024;
+  const dm = decimals < 0 ? 0 : decimals;
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  const unit = FILE_SIZES[i] || FILE_SIZES[FILE_SIZES.length - 1];
+  return `${Number.parseFloat((bytes / k ** i).toFixed(dm))} ${unit}`;
+}
+
+function getFileIcon(file: File) {
+  const type = file.type.toLowerCase();
+  if (type.startsWith('image/')) {
+    return <ImageIcon className="size-5" weight="duotone" />;
+  }
+  if (type === 'application/pdf') {
+    return <FilePdfIcon className="size-5" weight="duotone" />;
+  }
+  return <FileIcon className="size-5" weight="duotone" />;
+}
+
+function getFileIconColor(file: File): string {
+  const type = file.type.toLowerCase();
+  if (type.startsWith('image/')) {
+    return 'bg-green-500/10 text-green-600 ring-green-500/20';
+  }
+  if (type === 'application/pdf') {
+    return 'bg-red-500/10 text-red-600 ring-red-500/20';
+  }
+  return 'bg-primary/10 text-primary ring-primary/20';
+}
+
+interface PendingUploadRowProps {
+  upload: PendingUpload;
+  onRemove: () => void;
+}
+
+function PendingUploadRow(props: PendingUploadRowProps) {
+  const { t } = useTranslation();
+  const isUploading = props.upload.status === 'uploading';
+  const isUploaded = props.upload.status === 'uploaded';
+  const isError = props.upload.status === 'error';
+  const iconColor = getFileIconColor(props.upload.file);
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -10 }}
+      transition={{ duration: 0.2 }}
+      className="flex flex-col gap-2 px-4 py-3 border-b border-border-subtle last:border-b-0"
+    >
+      <div className="flex items-center gap-3">
+        <div
+          className={cn(
+            'size-10 rounded-lg flex items-center justify-center ring-1 shrink-0',
+            iconColor
+          )}
+        >
+          {getFileIcon(props.upload.file)}
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-medium text-text-primary truncate">
+            {props.upload.file.name}
+          </p>
+          <div className="flex items-center gap-2 text-xs text-text-secondary">
+            <span>{formatBytes(props.upload.file.size)}</span>
+            {isUploading && (
+              <>
+                <span>•</span>
+                <span>{t('fileUpload.uploading')}</span>
+              </>
+            )}
+            {isUploaded && (
+              <>
+                <span>•</span>
+                <span className="text-success flex items-center gap-1">
+                  <CheckCircleIcon className="size-3" weight="fill" />
+                  {t('fileUpload.ready')}
+                </span>
+              </>
+            )}
+            {isError && (
+              <>
+                <span>•</span>
+                <span className="text-destructive">{props.upload.error}</span>
+              </>
+            )}
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          {isUploading && (
+            <span className="text-sm font-medium text-primary tabular-nums">
+              {Math.round(props.upload.progress)}%
+            </span>
+          )}
+          <Button
+            variant="ghost"
+            size="sm"
+            className={cn(
+              'size-8 p-0',
+              isUploaded
+                ? 'text-text-secondary hover:text-destructive hover:bg-destructive/10'
+                : 'text-text-secondary hover:text-text-primary'
+            )}
+            onClick={props.onRemove}
+            disabled={isUploading}
+          >
+            {isUploaded ? (
+              <TrashIcon className="size-4" weight="duotone" />
+            ) : (
+              <XIcon className="size-4" weight="bold" />
+            )}
+          </Button>
+        </div>
+      </div>
+      {isUploading && (
+        <div className="ms-[52px]">
+          <Progress value={props.upload.progress} className="h-1.5" />
+        </div>
+      )}
+    </motion.div>
+  );
+}
 
 interface UploadAttachmentsDialogProps {
   uploadAttachmentsDialog: UploadAttachmentsDialogHook;
@@ -10,30 +166,203 @@ interface UploadAttachmentsDialogProps {
 
 export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
   const { t } = useTranslation();
+  const [isDragging, setIsDragging] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const storageLimit = useSubscriptionLimit('storage');
+  const isStorageFull = !storageLimit.allowed;
+
+  const {
+    isOpen,
+    handleOpenChange,
+    handleSubmit,
+    handleFilesSelect,
+    removePendingFile,
+    pendingUploads,
+    isUploading,
+    isSubmitting,
+    isStorageEnabled,
+    acceptedFileTypes,
+    maxFileSize,
+    canSubmit,
+    uploadedCount
+  } = props.uploadAttachmentsDialog;
+
+  const hasFiles = pendingUploads.length > 0;
+  const canUpload = isStorageEnabled && !isStorageFull;
+
+  const handleDragOver = useCallback((e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(true);
+  }, []);
+
+  const handleDragLeave = useCallback((e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+  }, []);
+
+  const handleDrop = useCallback(
+    (e: DragEvent<HTMLDivElement>) => {
+      e.preventDefault();
+      e.stopPropagation();
+      setIsDragging(false);
+      if (!canUpload) return;
+      const droppedFiles = e.dataTransfer.files;
+      if (droppedFiles.length > 0) {
+        handleFilesSelect(droppedFiles);
+      }
+    },
+    [handleFilesSelect, canUpload]
+  );
+
+  const handleFileInputChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const selectedFiles = e.target.files;
+      if (selectedFiles && selectedFiles.length > 0) {
+        handleFilesSelect(selectedFiles);
+      }
+      if (e.target) e.target.value = '';
+    },
+    [handleFilesSelect]
+  );
+
+  const triggerFileInput = useCallback(() => {
+    if (!canUpload) return;
+    fileInputRef.current?.click();
+  }, [canUpload]);
 
   return (
-    <Dialog
-      open={props.uploadAttachmentsDialog.isOpen}
-      onOpenChange={props.uploadAttachmentsDialog.handleOpenChange}
+    <DialogWrapper
+      open={isOpen}
+      onOpenChange={handleOpenChange}
+      title={t('patientDetail.uploadAttachmentsDialog.title')}
+      description={t('patientDetail.uploadAttachmentsDialog.description')}
+      icon={UploadSimpleIcon}
+      maxWidth="md:max-w-[520px]"
+      isLoading={isSubmitting}
+      cancelLabel={t('common.cancel')}
+      confirmLabel={
+        uploadedCount > 0
+          ? t('patientDetail.uploadAttachmentsDialog.attachFiles', {
+            count: uploadedCount
+          })
+          : t('patientDetail.uploadAttachmentsDialog.attach')
+      }
+      onConfirm={handleSubmit}
+      confirmDisabled={!canSubmit}
     >
-      <DialogContent
-        className="sm:max-w-[480px] p-0 overflow-hidden"
-        showCloseButton
-      >
-        <FileUpload
-          onUploadSuccess={props.uploadAttachmentsDialog.handleUploadSuccess}
-          acceptedFileTypes={props.uploadAttachmentsDialog.acceptedFileTypes}
-          maxFileSize={props.uploadAttachmentsDialog.maxFileSize}
-          validateFile={props.uploadAttachmentsDialog.validateFile}
-          uploadDelay={0}
-          className="max-w-none"
+      <div className="flex flex-col">
+        <div
+          className={cn(
+            'mx-6 mb-4 rounded-xl border-2 border-dashed transition-all duration-200',
+            isStorageFull
+              ? 'border-destructive/50 bg-destructive/5'
+              : isDragging
+                ? 'border-primary bg-primary/5'
+                : 'border-border-default bg-background-surface/30',
+            !isStorageFull && 'hover:border-primary/50 hover:bg-primary/5'
+          )}
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+        >
+          <div className="flex flex-col items-center justify-center py-8 px-4">
+            {isStorageFull ? (
+              <>
+                <div className="mb-4 flex items-center justify-center size-16 rounded-full bg-destructive/10">
+                  <WarningCircleIcon
+                    weight="duotone"
+                    className="size-10 text-destructive"
+                  />
+                </div>
+                <div className="text-center space-y-1">
+                  <p className="text-sm font-medium text-destructive">
+                    {t('patientDetail.attachments.storageFullTitle')}
+                  </p>
+                  <p className="text-xs text-text-secondary">
+                    {t('patientDetail.attachments.storageFullDescription')}
+                  </p>
+                </div>
+              </>
+            ) : (
+              <>
+                <div>
+                  <UploadIllustration />
+                </div>
+                <div className="text-center space-y-1">
+                  <p className="text-sm text-text-secondary">
+                    <button
+                      type="button"
+                      onClick={triggerFileInput}
+                      className="text-primary font-medium hover:underline cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/50 rounded"
+                    >
+                      {t('fileUpload.clickToUpload')}
+                    </button>{' '}
+                    {t('fileUpload.orDragDrop')}
+                  </p>
+                  <p className="text-xs text-text-tertiary">
+                    ({t('fileUpload.maxFileSize')}: {formatBytes(maxFileSize)})
+                  </p>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+
+        <input
+          ref={fileInputRef}
+          type="file"
+          multiple
+          accept={acceptedFileTypes.join(',')}
+          onChange={handleFileInputChange}
+          className="sr-only"
+          aria-label={t('fileUpload.selectFiles')}
         />
-        {!props.uploadAttachmentsDialog.isStorageEnabled && (
-          <p className="mt-3 text-sm text-text-tertiary text-center">
-            {t('patientDetail.uploadAttachmentsDialog.storageDisabled')}
-          </p>
+
+        <AnimatePresence>
+          {hasFiles && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.2 }}
+            >
+              <div className="border-t border-border-subtle">
+                <div className="px-6 py-3">
+                  <p className="text-sm font-medium text-text-primary">
+                    {isUploading
+                      ? t('patientDetail.uploadAttachmentsDialog.uploadingFiles')
+                      : t(
+                        'patientDetail.uploadAttachmentsDialog.filesReadyToAttach',
+                        { count: uploadedCount }
+                      )}
+                  </p>
+                </div>
+                <div className="max-h-[240px] overflow-y-auto">
+                  <AnimatePresence mode="popLayout">
+                    {pendingUploads.map((upload) => (
+                      <PendingUploadRow
+                        key={upload.id}
+                        upload={upload}
+                        onRemove={() => removePendingFile(upload.id)}
+                      />
+                    ))}
+                  </AnimatePresence>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {!isStorageEnabled && !isStorageFull && (
+          <div className="px-6 pb-4">
+            <p className="text-sm text-text-tertiary text-center">
+              {t('patientDetail.uploadAttachmentsDialog.storageDisabled')}
+            </p>
+          </div>
         )}
-      </DialogContent>
-    </Dialog>
+      </div>
+    </DialogWrapper>
   );
 }

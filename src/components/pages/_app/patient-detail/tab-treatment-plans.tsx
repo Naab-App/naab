@@ -1,11 +1,13 @@
 import { useNavigate } from '@tanstack/react-router';
 
+import type { InvoiceListItem } from '@/api/invoices/types';
 import { DataTablePage } from '@/components/common/data-table';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import {
   type TreatmentPlanRow,
   useTreatmentPlansTable
 } from '@/hooks/pages/_app/patient-detail/treatment-plans-table';
+import { usePaymentDialog } from '@/hooks/pages/_app/sales';
 
 interface TabTreatmentPlansProps {
   patientDetail: PatientDetailHook;
@@ -14,6 +16,7 @@ interface TabTreatmentPlansProps {
 export function TabTreatmentPlans(props: TabTreatmentPlansProps) {
   const patientDetail = props.patientDetail;
   const navigate = useNavigate();
+  const paymentDialog = usePaymentDialog();
 
   const handleNavigateToTreatmentPlan = (treatmentPlan?: TreatmentPlanRow) => {
     navigate({
@@ -25,18 +28,51 @@ export function TabTreatmentPlans(props: TabTreatmentPlansProps) {
     });
   };
 
+  const handleInvoiceClick = (row: TreatmentPlanRow) => {
+    if (!row.invoiceId || !row.invoiceNumber || !row.invoiceStatus) return;
+
+    const optimisticInvoice: InvoiceListItem = {
+      id: row.invoiceId,
+      invoiceNumber: row.invoiceNumber,
+      patientId: row.patientId,
+      treatmentPlanId: row.id,
+      organizationId: patientDetail.patient.organizationId,
+      title: row.title,
+      status: row.invoiceStatus,
+      totalAmount: row.estimatedCost,
+      paidAmount: row.totalPaid,
+      balance: row.balance,
+      dueDate: null,
+      notes: null,
+      createdAt: row.createdAt,
+      updatedAt: row.createdAt,
+      patient: {
+        id: patientDetail.patient.id,
+        firstName: patientDetail.patient.firstName,
+        lastName: patientDetail.patient.lastName
+      },
+      appointments: [],
+      totalDurationMinutes: 0
+    };
+
+    paymentDialog.openDialog(optimisticInvoice);
+  };
+
   const treatmentPlansTable = useTreatmentPlansTable({
     patientDetail,
-    onOpenDialog: handleNavigateToTreatmentPlan
+    onOpenDialog: handleNavigateToTreatmentPlan,
+    onInvoiceClick: handleInvoiceClick
   });
 
   const dataTableProps = {
     columns: treatmentPlansTable.columns,
     data: treatmentPlansTable.data,
     labels: treatmentPlansTable.labels,
-    pageSize: 8,
+    pageSize: 10,
     onRowClick: treatmentPlansTable.handleRowClick,
-    containerClassName: 'px-0'
+    containerClassName: 'px-0',
+    onSortingChange: treatmentPlansTable.onSortingChange,
+    initialSorting: treatmentPlansTable.initialSorting
   };
 
   return <DataTablePage {...dataTableProps} />;

@@ -198,3 +198,19 @@ export interface ListClinicStaffResponse {
   members: StaffMember[];
   invitations: StaffInvitation[];
 }
+
+export interface InviteByCodeRequest {
+  invitationCode: string;
+  role: string;
+  organizationId: string;
+  teamId?: string;
+}
+
+export interface InviteByCodeResponse {
+  id: string;
+  email: string;
+  organizationId: string;
+  role: string;
+  status: string;
+  expiresAt: string;
+}

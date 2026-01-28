@@ -70,8 +70,8 @@ export function InvitationCard(props: InvitationCardProps) {
             <span className="text-sm text-text-secondary">
               {t('acceptInvitation.role')}
             </span>
-            <span className="text-sm font-medium capitalize text-text-primary">
-              {invitation.role}
+            <span className="text-sm font-medium text-text-primary">
+              {t(`staff.roles.${invitation.role}`)}
             </span>
           </div>
         </div>

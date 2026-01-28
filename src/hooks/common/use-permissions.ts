@@ -7,10 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 const OWNER_WILDCARD = '*';
 
 export function usePermissions() {
-  const sessionQuery = useQuery({
-    ...sessionQueryOptions(),
-    staleTime: 0
-  });
+  const sessionQuery = useQuery(sessionQueryOptions());
   const sessionPayload = sessionQuery.data as
     | Awaited<ReturnType<typeof getSessionFn>>
     | undefined;
@@ -29,7 +26,7 @@ export function usePermissions() {
     })
   });
 
-  const canUsePermissions = isReady || !!permissionsData;
+  const canUsePermissions = isReady && !!permissionsData;
   const isOwner = canUsePermissions
     ? (permissionsData?.isOwner ?? false)
     : false;
@@ -39,8 +36,11 @@ export function usePermissions() {
     : null;
   const isDentist = dentistId !== null;
   const permissionsSet = useMemo(() => {
-    const permissions = canUsePermissions
-      ? (permissionsData?.permissions ?? [])
+    if (!canUsePermissions) {
+      return new Set<string>();
+    }
+    const permissions = Array.isArray(permissionsData?.permissions)
+      ? permissionsData.permissions
       : [];
     return new Set(permissions);
   }, [canUsePermissions, permissionsData?.permissions]);
@@ -60,6 +60,7 @@ export function usePermissions() {
     if (isOwner || permissionsSet.has(OWNER_WILDCARD)) return true;
     return permissions.every((p) => permissionsSet.has(p));
   };
+  const isPermissionsReady = canUsePermissions;
   return {
     permissions: permissionsSet,
     role,
@@ -68,6 +69,7 @@ export function usePermissions() {
     isDentist,
     hasPermission,
     hasAnyPermission,
-    hasAllPermissions
+    hasAllPermissions,
+    isPermissionsReady
   };
 }

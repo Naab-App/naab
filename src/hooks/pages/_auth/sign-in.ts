@@ -129,13 +129,6 @@ export function useSignIn() {
         return;
       }
       queryClient.removeQueries({ queryKey: authKeys.getSession });
-      if (invitationId) {
-        router.navigate({
-          to: `/accept-invitation/${invitationId}`,
-          replace: true
-        });
-        return;
-      }
       router.navigate({
         to: '/select-clinic',
         replace: true
@@ -153,9 +146,7 @@ export function useSignIn() {
       const errorCallbackUrl = invitationId
         ? `${baseUrl}/sign-in?invitationId=${invitationId}`
         : `${baseUrl}/sign-in`;
-      const callbackUrl = invitationId
-        ? `${baseUrl}/accept-invitation/${invitationId}`
-        : `${baseUrl}/select-clinic`;
+      const callbackUrl = `${baseUrl}/select-clinic`;
       const response = await authClient.signIn.social({
         provider: 'google',
         callbackURL: callbackUrl,

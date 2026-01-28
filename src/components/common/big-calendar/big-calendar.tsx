@@ -28,8 +28,7 @@ import { CalendarRangeView } from './views/range-view/calendar-range-view';
 import { useBreakpoint } from '@/hooks/common';
 import { useBigCalendar } from '@/hooks/common/big-calendar';
 import { useDirection } from '@/hooks/common/use-direction';
-import type { AppointmentDetails } from '@/stores/appointment-details-dialog';
-import { useAppointmentDetailsDialogStore } from '@/stores/appointment-details-dialog';
+import { type AppointmentDetails, useDialogsStore } from '@/stores/dialogs';
 import { cn } from '@/utils/common';
 import {
   DEFAULT_VISIBLE_HOURS,
@@ -74,7 +73,7 @@ function DragMoveMonitor(props: DragMoveMonitorProps) {
 export function BigCalendar(props: BigCalendarProps) {
   const { t } = useTranslation();
   const direction = useDirection();
-  const { isMobile } = useBreakpoint();
+  const { isMobile, isBelow } = useBreakpoint();
   const [hideEscapeHint, setHideEscapeHint] = useState(true);
   const [activeEvent, setActiveEvent] = useState<CalendarEvent | null>(null);
   const [draggedHeight, setDraggedHeight] = useState(0);
@@ -89,9 +88,9 @@ export function BigCalendar(props: BigCalendarProps) {
     Set<CalendarEvent['id']>
   >(() => new Set());
   const [targetDoctorId, setTargetDoctorId] = useState<string | null>(null);
-  const openAppointmentDetailsDialog = useAppointmentDetailsDialogStore(
-    (state) => state.open
-  );
+  const openFn = useDialogsStore((state) => state.open);
+  const openAppointmentDetailsDialog = (data: AppointmentDetails) =>
+    openFn('appointmentDetails', data);
 
   const {
     isFullScreen,
@@ -286,7 +285,7 @@ export function BigCalendar(props: BigCalendarProps) {
     onSelectedUserIdChange: props.onSelectedUserIdChange,
     weekStartsOn: props.weekStartsOn ?? 0,
     visibleHours: props.visibleHours ?? DEFAULT_VISIBLE_HOURS,
-    workingHours: props.workingHours ?? DEFAULT_WORKING_HOURS,
+    workingHours,
     badgeVariant: props.badgeVariant ?? 'colored'
   });
 
@@ -631,7 +630,7 @@ export function BigCalendar(props: BigCalendarProps) {
             {calendarState.view === 'range' && <CalendarRangeView />}
             {calendarState.view === 'doctor' && <CalendarDoctorView />}
           </div>
-          {props.isFullScreen && (
+          {props.isFullScreen && !isBelow('xl') && (
             <AnimatePresence>
               {!hideEscapeHint && (
                 <motion.div

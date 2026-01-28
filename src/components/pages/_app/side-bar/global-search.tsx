@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui/input';
 import { Kbd, KbdGroup } from '@/components/ui/kbd';
 import type { SidebarHook } from '@/hooks/pages/_app';
-import { useCommandPaletteStore } from '@/stores/command-palette';
+import { useDialogsStore } from '@/stores/dialogs';
 import { cn } from '@/utils/common';
 
 interface GlobalSearchProps {
@@ -13,10 +13,11 @@ interface GlobalSearchProps {
 
 export function GlobalSearch(props: GlobalSearchProps) {
   const { t } = useTranslation();
-  const openCommandPalette = useCommandPaletteStore((state) => state.open);
+  const openFn = useDialogsStore((state) => state.open);
+  const openCommandPalette = () => openFn('commandPalette');
 
   return (
-    <div onClick={openCommandPalette} className="cursor-pointer">
+    <div onClick={openCommandPalette} className="hidden xl:block cursor-pointer">
       <Input
         size="lg"
         className={cn(

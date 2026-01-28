@@ -22,15 +22,17 @@ export function createVisitSchema(t: TFunction) {
     name: z
       .string()
       .min(
-        1,
-        t('patientDetail.addTreatmentPlanDialog.validation.visitNameRequired')
+        2,
+        t('patientDetail.addTreatmentPlanDialog.validation.visitNameMinLength')
+      )
+      .max(
+        255,
+        t('patientDetail.addTreatmentPlanDialog.validation.visitNameMaxLength')
       ),
-    description: z.string().max(200).optional(),
+    description: z.string().max(1000).optional(),
     duration: z.enum(VISIT_DURATION_OPTIONS),
-    // scheduledDateTime is optional - visits can be unscheduled
-    // When present, the backend automatically creates an appointment linked to the procedure
     scheduledDateTime: z.date().optional(),
-    price: z.number().min(0).optional(),
+    price: z.number().int().min(0).optional(),
     dentistId: z.string().optional(),
     intervalValue: z.number().min(1),
     intervalUnit: z.enum(INTERVAL_UNIT_OPTIONS),
@@ -40,7 +42,7 @@ export function createVisitSchema(t: TFunction) {
         z.object({
           toothNumber: z.number(),
           status: z.enum(['healthy', 'warning', 'danger']),
-          comment: z.string().optional()
+          comment: z.string().max(1000).optional()
         })
       )
       .refine((data) => Object.keys(data).length > 0, {
@@ -63,8 +65,14 @@ export function createAddTreatmentPlanFormSchema(t: TFunction) {
         t(
           'patientDetail.addTreatmentPlanDialog.validation.treatmentNameRequired'
         )
+      )
+      .max(
+        255,
+        t(
+          'patientDetail.addTreatmentPlanDialog.validation.treatmentNameMaxLength'
+        )
       ),
-    description: z.string().max(200).optional(),
+    description: z.string().max(2000).optional(),
     branchId: z
       .string()
       .min(

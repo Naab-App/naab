@@ -1,5 +1,6 @@
 import type { DataTableAction } from '@/@types/common/data-table';
 import type { Icon } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
 
 import { DataTableSearch } from './data-table-search';
 import { LimitedActionButton } from '@/components/common/limited-action-button';
@@ -8,7 +9,7 @@ import type { DataTableHook } from '@/hooks/common/data-table';
 interface DataTableActionBarProps<TData> {
   dataTable: DataTableHook<TData>;
   action?: DataTableAction;
-  entriesLabel?: string;
+  entriesKey?: string;
   entriesIcon?: Icon;
   searchPlaceholder?: string;
   onSearchChange?: (value: string) => void;
@@ -17,7 +18,8 @@ interface DataTableActionBarProps<TData> {
 export function DataTableActionBar<TData>(
   props: DataTableActionBarProps<TData>
 ) {
-  const entriesLabel = props.entriesLabel || 'entries';
+  const { t } = useTranslation();
+  const entriesKey = props.entriesKey || 'common.dataTable.entries';
   const EntriesIcon = props.entriesIcon;
   return (
     <div className="flex flex-col gap-2 md:gap-3">
@@ -35,7 +37,9 @@ export function DataTableActionBar<TData>(
             <p className="text-lg md:text-2xl font-semibold text-text-primary">
               {props.dataTable.totalRows}
             </p>
-            <p className="mt-0.5">{entriesLabel}</p>
+            <p className="mt-0.5">
+              {t(entriesKey, { count: props.dataTable.totalRows })}
+            </p>
           </div>
         </div>
         <div className="flex items-center gap-2 md:gap-3">

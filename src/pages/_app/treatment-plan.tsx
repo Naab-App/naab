@@ -19,8 +19,7 @@ export function TreatmentPlanPage() {
     patientData: loaderData.patientData,
     treatmentPlanData: loaderData.treatmentPlanData,
     isNewPlan: loaderData.isNewPlan,
-    addVisit: search.addVisit,
-    scrollToAppointmentId: search.scrollToAppointment
+    addVisit: search.addVisit
   });
 
   return (

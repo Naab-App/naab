@@ -41,7 +41,8 @@ const LIMIT_TYPE_TO_USAGE_KEY: Record<
   dentists: 'dentists',
   patients: 'patients',
   appointments: 'appointmentsThisMonth',
-  teamMembers: 'teamMembers'
+  teamMembers: 'teamMembers',
+  storage: 'storageMb'
 };
 
 const LIMIT_TYPE_TO_TRANSLATION_KEY: Record<LimitType, string> = {
@@ -49,7 +50,8 @@ const LIMIT_TYPE_TO_TRANSLATION_KEY: Record<LimitType, string> = {
   dentists: 'subscriptionLimits.dentists',
   patients: 'subscriptionLimits.patients',
   appointments: 'subscriptionLimits.appointments',
-  teamMembers: 'subscriptionLimits.teamMembers'
+  teamMembers: 'subscriptionLimits.teamMembers',
+  storage: 'subscriptionLimits.storage'
 };
 
 const DEFAULT_PLAN: SubscriptionPlan = 'starter';

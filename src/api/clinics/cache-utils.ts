@@ -3,7 +3,12 @@ import type { QueryClient } from '@tanstack/react-query';
 import { authKeys } from '../auth';
 import { dentistsKeys } from '../dentists/keys';
 import { clinicsKeys } from './keys';
-import type { ClinicListResponse, ClinicResponse } from './types';
+import type {
+  ClinicListResponse,
+  ClinicResponse,
+  ListClinicStaffResponse,
+  StaffInvitation
+} from './types';
 
 export interface ClinicOptimisticContext {
   previousClinic: ClinicResponse | undefined;
@@ -83,4 +88,37 @@ export async function onMutateStaffAction(
 
 export function onSettledStaff(queryClient: QueryClient): void {
   queryClient.invalidateQueries({ queryKey: clinicsKeys.staffList() });
+}
+
+export interface StaffOptimisticContext {
+  previousStaff: ListClinicStaffResponse | undefined;
+}
+
+export async function onMutateInviteStaffAction(
+  queryClient: QueryClient,
+  newInvitation: StaffInvitation
+): Promise<StaffOptimisticContext> {
+  await queryClient.cancelQueries({ queryKey: clinicsKeys.staffList() });
+
+  const previousStaff = queryClient.getQueryData<ListClinicStaffResponse>(
+    clinicsKeys.staffList()
+  );
+
+  if (previousStaff) {
+    queryClient.setQueryData<ListClinicStaffResponse>(clinicsKeys.staffList(), {
+      ...previousStaff,
+      invitations: [...previousStaff.invitations, newInvitation]
+    });
+  }
+
+  return { previousStaff };
+}
+
+export function onErrorInviteStaff(
+  queryClient: QueryClient,
+  context: StaffOptimisticContext | undefined
+): void {
+  if (context?.previousStaff) {
+    queryClient.setQueryData(clinicsKeys.staffList(), context.previousStaff);
+  }
 }

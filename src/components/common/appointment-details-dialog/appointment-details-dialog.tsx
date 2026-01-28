@@ -20,15 +20,14 @@ import {
   EmptyTitle
 } from '@/components/ui/empty';
 import { useAppointmentDetailsDialog } from '@/hooks/common/appointment-details-dialog';
-import { useAppointmentDetailsDialogStore } from '@/stores/appointment-details-dialog';
-import { usePaymentDialogStore } from '@/stores/payment-dialog';
+import { type PaymentDialogPayload, useDialogsStore } from '@/stores/dialogs';
 
 function AppointmentDetailsStepContainer() {
   const { t } = useTranslation();
   const { goNext } = useStepsDialog();
   const appointmentDetails = useAppointmentDetailsDialog();
   const appointment = appointmentDetails.appointment;
-  const paymentDialogStore = usePaymentDialogStore();
+  const openFn = useDialogsStore((state) => state.open);
   const invoicesQuery = api.invoices.useGetInvoices(undefined, {
     enabled: false
   });
@@ -42,7 +41,12 @@ function AppointmentDetailsStepContainer() {
     );
     if (cachedInvoice) {
       appointmentDetails.close();
-      paymentDialogStore.openFromAppointmentDetails(appointment, cachedInvoice);
+      openFn('payment', {
+        invoice: cachedInvoice,
+        source: 'appointments',
+        appointmentDetails: appointment,
+        defaultStep: 0
+      } as PaymentDialogPayload);
       return;
     }
     const refreshed = await invoicesQuery.refetch();
@@ -51,12 +55,14 @@ function AppointmentDetailsStepContainer() {
     );
     if (fetchedInvoice) {
       appointmentDetails.close();
-      paymentDialogStore.openFromAppointmentDetails(
-        appointment,
-        fetchedInvoice
-      );
+      openFn('payment', {
+        invoice: fetchedInvoice,
+        source: 'appointments',
+        appointmentDetails: appointment,
+        defaultStep: 0
+      } as PaymentDialogPayload);
     }
-  }, [appointmentDetails, invoicesQuery, paymentDialogStore, appointment]);
+  }, [appointmentDetails, invoicesQuery, openFn, appointment]);
 
   if (!appointment) return null;
 
@@ -81,7 +87,7 @@ function AppointmentDetailsStepContainer() {
 function AttachmentsStep() {
   const { t } = useTranslation();
   const { goPrevious } = useStepsDialog();
-  const appointment = useAppointmentDetailsDialogStore((s) => s.appointment);
+  const appointment = useDialogsStore((s) => s.getData('appointmentDetails'));
   const patientId = appointment?.patientId;
 
   const attachmentsQuery = api.patientAttachments.useGetPatientAttachments(

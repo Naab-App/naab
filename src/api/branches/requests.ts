@@ -1,3 +1,4 @@
+import { ensureData } from '@/api/common';
 import { apiClient } from '@/api/openapi-instance';
 
 import type {
@@ -15,11 +16,7 @@ export async function getBranchesFn(params?: GetBranchesQueryParams) {
     }
   });
 
-  if (response.data === undefined) {
-    throw new Error('No data returned from get branches');
-  }
-
-  return response.data;
+  return ensureData(response.data, '/api/v1/branches');
 }
 
 export async function getBranchFn(branchId: string) {
@@ -29,21 +26,13 @@ export async function getBranchFn(branchId: string) {
     }
   });
 
-  if (response.data === undefined) {
-    throw new Error('No data returned from get branch');
-  }
-
-  return response.data;
+  return ensureData(response.data, `/api/v1/branches/${branchId}`);
 }
 
 export async function createBranchFn(body: CreateBranchRequest) {
   const response = await apiClient.POST('/api/v1/branches', { body });
 
-  if (response.data === undefined) {
-    throw new Error('No data returned from create branch');
-  }
-
-  return response.data as CreateBranchResponse;
+  return ensureData(response.data, '/api/v1/branches') as CreateBranchResponse;
 }
 
 export async function updateBranchFn(
@@ -57,11 +46,10 @@ export async function updateBranchFn(
     body
   });
 
-  if (response.data === undefined) {
-    throw new Error('No data returned from update branch');
-  }
-
-  return response.data as UpdateBranchResponse;
+  return ensureData(
+    response.data,
+    `/api/v1/branches/${branchId}`
+  ) as UpdateBranchResponse;
 }
 
 export async function deleteBranchFn(branchId: string) {

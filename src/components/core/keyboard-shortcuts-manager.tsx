@@ -1,13 +1,11 @@
 import { useEffect } from 'react';
 
-import { useCommandPaletteStore } from '@/stores/command-palette';
-import { useDialogSubmitStore } from '@/stores/dialog-submit';
+import { useDialogsStore } from '@/stores/dialogs';
 import { useHealthCheckStore } from '@/stores/health-check';
 import {
   type KeyboardShortcut,
   useKeyboardShortcutsStore
 } from '@/stores/keyboard-shortcuts';
-import { useOpenDialogsStore } from '@/stores/open-dialogs';
 
 const EDITABLE_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
 
@@ -64,14 +62,14 @@ export function KeyboardShortcutsManager() {
         !event.shiftKey
       ) {
         if (!isEditable) {
-          const store = useDialogSubmitStore.getState();
-          const topHandler = store.getTopHandler();
+          const dialogsStore = useDialogsStore.getState();
+          const topHandler = dialogsStore.getTopSubmitHandler();
 
           if (topHandler && !topHandler.isDisabled?.()) {
-            store.setEnterPressed(true);
+            dialogsStore.setEnterPressed(true);
           }
 
-          const triggered = store.triggerTopSubmit();
+          const triggered = dialogsStore.triggerTopSubmit();
           if (triggered) {
             event.preventDefault();
             event.stopPropagation();
@@ -80,7 +78,8 @@ export function KeyboardShortcutsManager() {
         }
       }
 
-      const isCommandPaletteOpen = useCommandPaletteStore.getState().isOpen;
+      const dialogsStore = useDialogsStore.getState();
+      const isCommandPaletteOpen = dialogsStore.isOpen('commandPalette');
       if (isCommandPaletteOpen) {
         return;
       }
@@ -89,8 +88,7 @@ export function KeyboardShortcutsManager() {
       const shortcutList = Object.values(shortcuts);
       if (!shortcutList.length) return;
 
-      const openDialogsStore = useOpenDialogsStore.getState();
-      const hasOpenDialogs = openDialogsStore.hasOpenDialogs();
+      const hasOpenDialogs = dialogsStore.hasOpenDialogs();
 
       for (const shortcut of shortcutList) {
         if (shortcut.enabled === false) continue;
@@ -99,7 +97,7 @@ export function KeyboardShortcutsManager() {
         if (!matchesShortcut(shortcut, event)) continue;
 
         if (hasOpenDialogs && !shortcut.global) {
-          openDialogsStore.closeAll();
+          dialogsStore.closeAll();
         }
 
         if (shortcut.preventDefault) {
@@ -116,7 +114,7 @@ export function KeyboardShortcutsManager() {
 
     const handleKeyUp = (event: KeyboardEvent) => {
       if (normalizeKey(event.key) === 'enter') {
-        useDialogSubmitStore.getState().setEnterPressed(false);
+        useDialogsStore.getState().setEnterPressed(false);
       }
     };
 

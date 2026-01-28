@@ -38,8 +38,8 @@ export function RootProviders(props: RootProvidersProps) {
         disableTransitionOnChange
       >
         <I18nProvider>
-          <GlobalInitializer />
           <TanstackQueryProvider queryClient={queryClient}>
+            <GlobalInitializer />
             <SessionWatcher />
             {props.children}
           </TanstackQueryProvider>

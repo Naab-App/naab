@@ -2,9 +2,11 @@ import { useCallback, useState } from 'react';
 
 import { accountDeletion } from '@/api/account-deletion';
 import { authClient } from '@/lib/auth-client';
+import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
+import { useSession } from '@/hooks/common/use-session';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 export type DeleteAccountDialogHook = ReturnType<typeof useDeleteAccountDialog>;
@@ -16,11 +18,12 @@ interface DeleteAccountDialogOptions {
 
 export function useDeleteAccountDialog(options: DeleteAccountDialogOptions) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const [confirmationEmail, setConfirmationEmail] = useState('');
   const [selectedOwnerId, setSelectedOwnerId] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [showDeleteWarning, setShowDeleteWarning] = useState(false);
-  const session = authClient.useSession();
+  const session = useSession();
   const userEmail = session.data?.user?.email ?? '';
   const ownedClinicsQuery = accountDeletion.useGetOwnedClinics({
     enabled: options.isOpen
@@ -66,7 +69,7 @@ export function useDeleteAccountDialog(options: DeleteAccountDialogOptions) {
         toast.success(t('settings.deleteAccount.success'));
       }
       await authClient.signOut();
-      window.location.href = '/sign-in';
+      navigate({ to: '/sign-in', replace: true });
     } catch (error) {
       handleApiError(error, { endpoint: '/api/v1/account-deletion/initiate' });
     } finally {
@@ -78,7 +81,8 @@ export function useDeleteAccountDialog(options: DeleteAccountDialogOptions) {
     showDeleteWarning,
     initiateDeletionMutation,
     confirmationEmail,
-    t
+    t,
+    navigate
   ]);
   const handleCancelWarning = useCallback(() => {
     setShowDeleteWarning(false);

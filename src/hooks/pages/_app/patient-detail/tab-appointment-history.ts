@@ -13,7 +13,11 @@ import { endOfMonth, startOfMonth } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 
 import { usePermissions } from '@/hooks/common';
-import { useTransferAppointmentDialogStore } from '@/stores/transfer-appointment-dialog';
+import {
+  type CreateAppointmentDialogOpenOptions,
+  type TransferAppointmentData,
+  useDialogsStore
+} from '@/stores/dialogs';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import {
   getRangeEndDate,
@@ -54,10 +58,14 @@ export function useTabAppointmentHistory(
   fallbackPatientName?: string
 ) {
   const { t } = useTranslation();
-  const transferDialogStore = useTransferAppointmentDialogStore();
+  const openDialog = useDialogsStore((state) => state.open);
+  const closeDialog = useDialogsStore((state) => state.close);
+  const transferData = useDialogsStore((state) =>
+    state.getData('transferAppointment')
+  );
+  const setExtras = useDialogsStore((state) => state.setExtras);
   const storedPreferences = useUserPreferencesStore((state) => state.calendar);
-  const { role, dentistId } = usePermissions();
-  const isDentistRole = role === 'dentist';
+  const { isDentist, dentistId } = usePermissions();
 
   const [view, setView] = useState<CalendarView>(storedPreferences.view);
   const [rangeDays, setRangeDays] = useState<RangeDays>(
@@ -88,11 +96,11 @@ export function useTabAppointmentHistory(
       limit: 100,
       page: 1
     };
-    if (isDentistRole && dentistId) {
+    if (isDentist && dentistId) {
       params.dentistId = dentistId;
     }
     return params;
-  }, [rangeStart, rangeEnd, isDentistRole, dentistId]);
+  }, [rangeStart, rangeEnd, isDentist, dentistId]);
 
   const appointmentsQuery = patientsApi.useGetPatientAppointments(
     patientId,
@@ -216,21 +224,32 @@ export function useTabAppointmentHistory(
       const fromDoctor = doctors.find((d) => d.id === event.dentistId);
       const toDoctor = doctors.find((d) => d.id === newDoctorId);
       if (!fromDoctor || !toDoctor) return;
-      transferDialogStore.open({
+      openDialog('transferAppointment', {
         event,
         fromDoctor,
         toDoctor,
         newStartDate,
         newEndDate
-      });
+      } as TransferAppointmentData);
     },
-    [doctors, transferDialogStore]
+    [doctors, openDialog]
+  );
+
+  const handleTimeSlotPress = useCallback(
+    (date: Date, hour: number, minute: number) => {
+      openDialog('createAppointment', {
+        date,
+        hour,
+        minute
+      } as CreateAppointmentDialogOpenOptions);
+    },
+    [openDialog]
   );
 
   const confirmTransfer = useCallback(() => {
-    const data = transferDialogStore.transferData;
+    const data = transferData;
     if (!data) return;
-    transferDialogStore.setIsTransferring(true);
+    setExtras('transferAppointment', { isTransferring: true });
     const appointmentId = String(data.event.id);
     updateAppointmentMutation.mutate(
       {
@@ -242,11 +261,12 @@ export function useTabAppointmentHistory(
         }
       },
       {
-        onSuccess: () => transferDialogStore.close(),
-        onError: () => transferDialogStore.setIsTransferring(false)
+        onSuccess: () => closeDialog('transferAppointment'),
+        onError: () =>
+          setExtras('transferAppointment', { isTransferring: false })
       }
     );
-  }, [transferDialogStore, updateAppointmentMutation]);
+  }, [transferData, setExtras, closeDialog, updateAppointmentMutation]);
 
   return {
     events,
@@ -261,6 +281,7 @@ export function useTabAppointmentHistory(
     handleEventDrop,
     handleEventResize,
     handleEventDoctorChange,
+    handleTimeSlotPress,
     confirmTransfer,
     isLoading: appointmentsQuery.isLoading
   };

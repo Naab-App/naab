@@ -1,6 +1,7 @@
 import createClient from 'openapi-fetch';
 
 import type { paths } from '../@types/generated/api';
+import { navigateTo } from '@/lib/router';
 import { useHealthCheckStore } from '@/stores/health-check';
 
 interface HttpError extends Error {
@@ -58,6 +59,7 @@ const AUTH_ROUTES = [
   '/create-clinic',
   '/select-clinic'
 ];
+
 function isOnAuthRoute(): boolean {
   if (typeof window === 'undefined') return false;
   return AUTH_ROUTES.some((route) =>
@@ -66,13 +68,102 @@ function isOnAuthRoute(): boolean {
 }
 
 let isRedirectingToSignIn = false;
+let isRefreshingSession = false;
+let refreshPromise: Promise<boolean> | null = null;
+
 function handleUnauthorized(): void {
   if (isRedirectingToSignIn || isOnAuthRoute()) return;
   isRedirectingToSignIn = true;
-  window.location.href = '/sign-in';
+  navigateTo('/sign-in', { replace: true });
 }
 
-const customFetch = async (input: RequestInfo, init?: RequestInit) => {
+async function verifySession(): Promise<boolean> {
+  if (isRefreshingSession && refreshPromise) {
+    return refreshPromise;
+  }
+
+  isRefreshingSession = true;
+  refreshPromise = (async () => {
+    try {
+      const response = await fetch(
+        `${import.meta.env.VITE_API_BASE_URL}/api/auth/get-session`,
+        { credentials: 'include' }
+      );
+      if (response.ok) {
+        const data = await response.json();
+        return !!data?.user;
+      }
+      return false;
+    } catch {
+      return false;
+    } finally {
+      isRefreshingSession = false;
+      refreshPromise = null;
+    }
+  })();
+
+  return refreshPromise;
+}
+
+function createHttpError(
+  res: Response,
+  errorMessage: string,
+  errorCode: string | undefined,
+  errorResponseData: unknown,
+  input: RequestInfo
+): HttpError {
+  const error = new Error(errorMessage) as HttpError;
+  error.response = {
+    status: res.status,
+    statusText: res.statusText,
+    data: errorResponseData ?? errorMessage
+  };
+  error.status = res.status;
+  error.endpoint = extractEndpoint(input);
+  if (errorCode) {
+    error.code = errorCode;
+  }
+  return error;
+}
+
+function parseErrorResponse(text: string): {
+  message: string;
+  code: string | undefined;
+  data: unknown;
+} {
+  let errorMessage = 'Unknown error';
+  let errorCode: string | undefined;
+  let errorResponseData: unknown = text;
+
+  try {
+    const errorData = JSON.parse(text);
+    errorResponseData = errorData;
+    if (errorData?.error?.message) {
+      errorMessage = errorData.error.message;
+    } else if (errorData?.message) {
+      errorMessage = errorData.message;
+    }
+    if (errorData?.error?.details?.code) {
+      errorCode = errorData.error.details.code;
+    } else if (errorData?.error?.code) {
+      errorCode = errorData.error.code;
+    } else if (errorData?.code) {
+      errorCode = errorData.code;
+    }
+  } catch {
+    if (text) {
+      errorMessage = text;
+    }
+  }
+
+  return { message: errorMessage, code: errorCode, data: errorResponseData };
+}
+
+const customFetch = async (
+  input: RequestInfo,
+  init?: RequestInit,
+  isRetry = false
+): Promise<Response> => {
   const requestInit: RequestInit = {
     ...init,
     credentials: 'include'
@@ -97,48 +188,19 @@ const customFetch = async (input: RequestInfo, init?: RequestInit) => {
   useHealthCheckStore.getState().setBackendDown(false);
 
   if (!res.ok) {
-    if (res.status === 401) {
+    if (res.status === 401 && !isRetry && !isOnAuthRoute()) {
+      const sessionValid = await verifySession();
+      if (sessionValid) {
+        return customFetch(input, init, true);
+      }
       handleUnauthorized();
     }
-    let errorMessage = `HTTP error! status: ${res.status}`;
-    let errorCode: string | undefined;
-    let errorResponseData: unknown = undefined;
+
     const text = await res.text();
-
-    try {
-      const errorData = JSON.parse(text);
-      errorResponseData = errorData;
-      if (errorData?.error?.message) {
-        errorMessage = errorData.error.message;
-      } else if (errorData?.message) {
-        errorMessage = errorData.message;
-      }
-      if (errorData?.error?.details?.code) {
-        errorCode = errorData.error.details.code;
-      } else if (errorData?.error?.code) {
-        errorCode = errorData.error.code;
-      } else if (errorData?.code) {
-        errorCode = errorData.code;
-      }
-    } catch {
-      errorResponseData = text;
-      if (text) {
-        errorMessage = text;
-      }
-    }
-
-    const error = new Error(errorMessage) as HttpError;
-    error.response = {
-      status: res.status,
-      statusText: res.statusText,
-      data: errorResponseData ?? errorMessage
-    };
-    error.status = res.status;
-    error.endpoint = extractEndpoint(input);
-    if (errorCode) {
-      error.code = errorCode;
-    }
-    throw error;
+    const { message, code, data } = parseErrorResponse(text);
+    const errorMessage =
+      message || `HTTP error! status: ${res.status}`;
+    throw createHttpError(res, errorMessage, code, data, input);
   }
 
   return res;

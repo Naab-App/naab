@@ -1,21 +1,19 @@
 import { useCallback, useMemo } from 'react';
 
-import type { DataTableAction } from '@/@types/common/data-table';
 import type { DataTableFiltersConfig } from '@/@types/common/data-table-filters';
 import type { DentistListResponse } from '@/api/dentists';
 import { UserIcon } from '@phosphor-icons/react';
-import type { ColumnDef } from '@tanstack/react-table';
+import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 
-import { useAddDentistDialog } from './dentists/add-dentist-dialog';
 import {
   type EditDentistData,
   useEditDentistDialog
 } from './dentists/edit-dentist-dialog';
 import { CopyableText } from '@/components/common';
 import { UserAvatar } from '@/components/ui/avatar';
+import { PERMISSIONS } from '@/constants/core/route-permissions';
 import { usePermissions } from '@/hooks/common';
-import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
 import { cn } from '@/utils/common';
 
 export interface Dentist {
@@ -32,6 +30,8 @@ export interface Dentist {
 interface UseDentistsParams {
   dentistsData: DentistListResponse;
   onSearchChange?: (value: string) => void;
+  onSortingChange?: (sorting: SortingState) => void;
+  initialSorting?: SortingState;
 }
 
 export type DentistsHook = ReturnType<typeof useDentists>;
@@ -39,10 +39,10 @@ export type DentistsHook = ReturnType<typeof useDentists>;
 export function useDentists(params: UseDentistsParams) {
   const { t } = useTranslation();
 
-  const addDentistDialog = useAddDentistDialog();
   const editDentistDialog = useEditDentistDialog();
-  const dentistLimit = useSubscriptionLimit('dentists');
-  const { role, isOwner } = usePermissions();
+  const { hasPermission } = usePermissions();
+
+  const canUpdateDentist = hasPermission(PERMISSIONS.DENTISTS_UPDATE);
 
   const data: Dentist[] =
     params.dentistsData.data?.map((dentist) => {
@@ -59,7 +59,7 @@ export function useDentists(params: UseDentistsParams) {
       };
     }) ?? [];
 
-  const canViewCommission = role === 'admin' || role === 'owner' || isOwner;
+  const canViewCommission = canUpdateDentist;
 
   const columns: ColumnDef<Dentist>[] = [
     {
@@ -90,58 +90,49 @@ export function useDentists(params: UseDentistsParams) {
         const dentist = info.row.original;
         const phoneValue = dentist.phone.trim();
         const emailValue = dentist.email.trim();
+        const hasPhone = Boolean(phoneValue);
+        const hasEmail = Boolean(emailValue);
         return (
           <div className="flex flex-col items-center gap-1 text-center">
-            {phoneValue ? (
+            {hasPhone ? (
               <CopyableText
                 value={phoneValue}
                 textClassName={cn('text-text-primary font-medium')}
               />
-            ) : (
-              <span className="text-text-tertiary font-normal">-</span>
-            )}
-            {emailValue ? (
+            ) : null}
+            {hasEmail ? (
               <CopyableText
                 value={emailValue}
                 textClassName={cn('text-xs text-text-state-primary')}
               />
-            ) : (
-              <span className="text-xs text-text-tertiary">-</span>
-            )}
+            ) : null}
+            {!hasPhone && !hasEmail ? (
+              <span className="text-text-tertiary font-normal">-</span>
+            ) : null}
           </div>
         );
       }
     },
     ...(canViewCommission
       ? [
-          {
-            accessorKey: 'commissionRate',
-            header: t('dentists.columns.commissionRate'),
-            meta: { align: 'center', hideOnMobile: true },
-            cell: (info: { getValue: <T>() => T }) => {
-              const rate = info.getValue<number>();
-              return (
-                <span className="text-text-primary font-medium">{rate}%</span>
-              );
-            }
-          } as ColumnDef<Dentist>
-        ]
+        {
+          accessorKey: 'commissionRate',
+          header: t('dentists.columns.commissionRate'),
+          meta: { align: 'center', hideOnMobile: true },
+          cell: (info: { getValue: <T>() => T }) => {
+            const rate = info.getValue<number>();
+            return (
+              <span className="text-text-primary font-medium">{rate}%</span>
+            );
+          }
+        } as ColumnDef<Dentist>
+      ]
       : [])
   ];
 
-  const canAddDentist = role === 'admin' || role === 'owner' || isOwner;
-  const action: DataTableAction | null = canAddDentist
-    ? {
-        label: t('dentists.action.addDentist'),
-        onClick: addDentistDialog.openDialog,
-        disabled: !dentistLimit.allowed,
-        disabledReason: dentistLimit.message ?? undefined
-      }
-    : null;
-
   const labels = {
     allTabLabel: t('dentists.tabs.all'),
-    entriesLabel: t('dentists.labels.entries'),
+    entriesKey: 'dentists.labels.entries',
     entriesIcon: UserIcon,
     previousLabel: t('dentists.labels.previous'),
     nextLabel: t('dentists.labels.next'),
@@ -161,7 +152,7 @@ export function useDentists(params: UseDentistsParams) {
 
   const handleRowClick = useCallback(
     (dentist: Dentist) => {
-      if (!editDentistDialog.isOwner) {
+      if (!canUpdateDentist) {
         return;
       }
       const editData: EditDentistData = {
@@ -173,18 +164,18 @@ export function useDentists(params: UseDentistsParams) {
       };
       editDentistDialog.openDialog(editData);
     },
-    [editDentistDialog]
+    [editDentistDialog, canUpdateDentist]
   );
 
   return {
     columns,
     data,
-    action,
     labels,
     filtersConfig,
-    addDentistDialog,
     editDentistDialog,
     handleRowClick,
-    onSearchChange: params.onSearchChange
+    onSearchChange: params.onSearchChange,
+    onSortingChange: params.onSortingChange,
+    initialSorting: params.initialSorting
   };
 }

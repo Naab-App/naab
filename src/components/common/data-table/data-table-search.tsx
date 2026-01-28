@@ -62,7 +62,7 @@ export function DataTableSearch<TData>(props: DataTableSearchProps<TData>) {
   }, []);
 
   return (
-    <div className="flex items-center h-9 md:h-10 w-56 md:w-70 bg-background-base border border-border-default rounded-lg overflow-hidden focus-within:border-border-dark">
+    <div className="flex items-center h-9 md:h-10 w-44 md:w-70 bg-background-base border border-border-default rounded-lg overflow-hidden focus-within:border-border-dark">
       <div className="flex items-center justify-center w-9 md:w-10 shrink-0">
         <MagnifyingGlassIcon
           className="size-4 md:size-4.5 text-text-tertiary"

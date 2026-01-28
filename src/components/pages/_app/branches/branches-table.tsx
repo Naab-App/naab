@@ -19,6 +19,8 @@ export function BranchesTable(props: BranchesTableProps) {
         onTabFilterChange={props.branches.handleTabFilterChange}
         onRowClick={props.branches.handleRowClick}
         onSearchChange={props.branches.onSearchChange}
+        onSortingChange={props.branches.onSortingChange}
+        initialSorting={props.branches.initialSorting}
       />
       <AddBranchDialog addBranchDialog={props.branches.addBranchDialog} />
     </>

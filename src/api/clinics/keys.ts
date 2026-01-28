@@ -25,6 +25,7 @@ export const clinicsKeys = {
   switch: ['clinics', 'switch'] as const,
 
   inviteMember: ['clinics', 'invite-member'] as const,
+  inviteByCode: ['clinics', 'invite-by-code'] as const,
   cancelInvitation: ['clinics', 'cancel-invitation'] as const,
   acceptInvitation: ['clinics', 'accept-invitation'] as const,
   rejectInvitation: ['clinics', 'reject-invitation'] as const,

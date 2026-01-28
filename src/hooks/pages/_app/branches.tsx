@@ -5,14 +5,15 @@ import type {
   DataTableTabsConfig
 } from '@/@types/common/data-table';
 import type { BranchListResponse } from '@/api/branches';
-import { BuildingsIcon, CheckCircle, MinusCircle } from '@phosphor-icons/react';
+import { BuildingsIcon, CheckCircle, MinusCircle, PlusIcon } from '@phosphor-icons/react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import type { ColumnDef } from '@tanstack/react-table';
+import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 
 import { useAddBranchDialog } from './branches/add-branch-dialog';
 import { CopyableText } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
+import { PERMISSIONS } from '@/constants/core/route-permissions';
 import { usePermissions } from '@/hooks/common';
 import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
 import { formatDate } from '@/utils/common';
@@ -34,6 +35,8 @@ const DEFAULT_TAB_FILTER = 'all';
 interface UseBranchesParams {
   branchesData: BranchListResponse;
   onSearchChange?: (value: string) => void;
+  onSortingChange?: (sorting: SortingState) => void;
+  initialSorting?: SortingState;
 }
 
 export type BranchesHook = ReturnType<typeof useBranches>;
@@ -46,8 +49,9 @@ export function useBranches(params: UseBranchesParams) {
 
   const addBranchDialog = useAddBranchDialog();
   const branchLimit = useSubscriptionLimit('branches');
-  const { role } = usePermissions();
-  const isDentist = role === 'dentist';
+  const { hasPermission } = usePermissions();
+  const canCreateBranch = hasPermission(PERMISSIONS.BRANCHES_CREATE);
+  const canUpdateBranch = hasPermission(PERMISSIONS.BRANCHES_UPDATE);
 
   const data: Branch[] =
     params.branchesData.data?.map((branch) => {
@@ -147,18 +151,20 @@ export function useBranches(params: UseBranchesParams) {
     ]
   };
 
-  const action: DataTableAction | null = isDentist
-    ? null
-    : {
-        label: t('branches.action.addBranch'),
-        onClick: () => addBranchDialog.openDialog(),
-        disabled: !branchLimit.allowed,
-        disabledReason: branchLimit.message ?? undefined
-      };
+  const action: DataTableAction | null = canCreateBranch
+    ? {
+      label: t('branches.action.addBranch'),
+      icon: PlusIcon,
+      onClick: () => addBranchDialog.openDialog(),
+      disabled: !branchLimit.allowed,
+      disabledReason: branchLimit.message ?? undefined,
+      permission: PERMISSIONS.BRANCHES_CREATE
+    }
+    : null;
 
   const labels = {
     allTabLabel: t('branches.tabs.all'),
-    entriesLabel: t('branches.labels.entries'),
+    entriesKey: 'branches.labels.entries',
     entriesIcon: BuildingsIcon,
     previousLabel: t('branches.labels.previous'),
     nextLabel: t('branches.labels.next'),
@@ -184,13 +190,13 @@ export function useBranches(params: UseBranchesParams) {
 
   const handleRowClick = useCallback(
     (branch: Branch) => {
-      if (isDentist) return;
+      if (!canUpdateBranch) return;
       const originalBranch = originalBranchesMap.get(branch.id);
       if (originalBranch) {
         addBranchDialog.openDialog(originalBranch);
       }
     },
-    [addBranchDialog, originalBranchesMap, isDentist]
+    [addBranchDialog, originalBranchesMap, canUpdateBranch]
   );
 
   return {
@@ -203,6 +209,8 @@ export function useBranches(params: UseBranchesParams) {
     tabFilter,
     handleTabFilterChange,
     handleRowClick,
-    onSearchChange: params.onSearchChange
+    onSearchChange: params.onSearchChange,
+    onSortingChange: params.onSortingChange,
+    initialSorting: params.initialSorting
   };
 }

@@ -14,10 +14,8 @@ interface TabAppearanceProps {
 
 export function TabAppearance(props: TabAppearanceProps) {
   const { t } = useTranslation();
-  const isDirty = props.settings.isDirty;
-  const isSaving = props.settings.isSaving;
   return (
-    <div className="flex flex-col pe-1.5">
+    <div className="flex flex-col max-xl:ps-1.5 xl:pe-1.5">
       <ColorPickerSection
         value={props.settings.formState.primaryColor}
         onChange={props.settings.handlePrimaryColorChange}
@@ -38,24 +36,25 @@ export function TabAppearance(props: TabAppearanceProps) {
         onChange={props.settings.handleThemeChange}
       />
       <Separator />
-      <div className="flex flex-col-reverse sm:flex-row items-center justify-end gap-2 md:gap-3 py-3 md:py-6">
-        {isDirty && (
+      <div className="flex flex-col-reverse xl:flex-row items-center justify-end gap-3 py-6">
+        {props.settings.isDirty && (
           <Button
             variant="ghost"
-            size="lg"
-            className="w-full sm:w-auto h-8 md:h-10 text-xs md:text-sm"
+            size="xl"
+            className="w-full xl:w-auto"
             onClick={props.settings.handleCancel}
-            disabled={isSaving}
+            disabled={props.settings.isSaving}
           >
             {t('settings.cancel')}
           </Button>
         )}
         <Button
           variant="primary"
-          size="lg"
-          className="w-full sm:w-auto h-8 md:h-10 text-xs md:text-sm"
+          size="xl"
+          className="w-full xl:w-auto"
           onClick={props.settings.handleSave}
-          disabled={!isDirty || isSaving}
+          disabled={!props.settings.isDirty}
+          loading={props.settings.isSaving}
         >
           {t('settings.saveChanges')}
         </Button>

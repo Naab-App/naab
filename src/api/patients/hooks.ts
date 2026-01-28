@@ -2,7 +2,12 @@ import { appointmentsKeys } from '@/api/appointments/keys';
 import type { AppointmentListResponse } from '@/api/appointments/types';
 import { invoicesKeys } from '@/api/invoices/keys';
 import { treatmentPlansKeys } from '@/api/treatment-plans/keys';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient
+} from '@tanstack/react-query';
 
 import {
   type PatientOptimisticContext,
@@ -25,6 +30,7 @@ import {
   createPatientFn,
   deletePatientAppointmentFn,
   deletePatientFn,
+  getPatientsSummaryFn,
   updatePatientAppointmentFn,
   updatePatientFn
 } from './requests';
@@ -107,6 +113,18 @@ export const patients = {
     return useQuery({
       ...patientsSummaryQueryOptions(params),
       ...options
+    });
+  },
+
+  useInfinitePatientsSummary: (search: string) => {
+    return useInfiniteQuery({
+      queryKey: patientsKeys.infiniteSummary(search),
+      queryFn: ({ pageParam }) =>
+        getPatientsSummaryFn({ search, page: pageParam, limit: 10 }),
+      initialPageParam: 1,
+      getNextPageParam: (lastPage) =>
+        lastPage.meta.hasNextPage ? lastPage.meta.page + 1 : undefined,
+      enabled: search.length >= 3
     });
   },
   useGetPatient: (

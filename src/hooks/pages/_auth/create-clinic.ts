@@ -1,7 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { clinics } from '@/api/clinics';
-import { authClient } from '@/lib/auth-client';
 import {
   type CreateClinicFormSchema,
   createClinicFormSchema
@@ -13,6 +12,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/create-clinic';
+import { useSession } from '@/hooks/common/use-session';
 import { clearQueryCacheExceptAuth } from '@/utils/common';
 import { handleFormApiError } from '@/utils/common/handle-api-error';
 
@@ -32,7 +32,7 @@ export function useCreateClinic() {
   const { t } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const session = authClient.useSession();
+  const session = useSession();
   const createClinicMutation = clinics.useCreateClinic();
   const [isNavigating, setIsNavigating] = useState(false);
   const fallbackSlugId = useId();

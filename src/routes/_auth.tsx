@@ -49,8 +49,8 @@ function RouteComponent() {
     setLoggingOut(true);
     try {
       await authClient.signOut();
-    } catch {
-      // Ignore sign-out errors - proceed with local cleanup
+    } catch (error) {
+      console.error('Sign-out error:', error);
     }
     queryClient.clear();
     navigate({ to: '/sign-in', replace: true });

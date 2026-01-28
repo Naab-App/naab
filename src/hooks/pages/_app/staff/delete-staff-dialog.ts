@@ -5,6 +5,8 @@ import type { StaffRole } from '@/schemas/pages/_app/staff/edit-staff-dialog';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
+import { PERMISSIONS } from '@/constants/core/route-permissions';
+import { usePermissions } from '@/hooks/common';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 export type UseDeleteStaffDialogHook = ReturnType<typeof useDeleteStaffDialog>;
@@ -25,13 +27,13 @@ export function useDeleteStaffDialog() {
   );
   const memberRoleQuery = clinics.useGetActiveClinicMemberRole();
   const activeClinicQuery = clinics.useGetActiveClinic();
-  const currentUserRole = memberRoleQuery.data?.role;
+  const { hasPermission, role: currentUserRole } = usePermissions();
   const currentUserId = memberRoleQuery.data?.userId;
-  const canManageStaff = ['owner', 'admin'].includes(currentUserRole ?? '');
+  const canManageStaff = hasPermission(PERMISSIONS.ROLES_DELETE);
   const deleteStaffMemberMutation = clinics.useDeleteStaffMember({
     onSuccess: () => {
       toast.success(t('staff.editStaffDialog.removeSuccess'));
-      closeDialog();
+      closeDialog(true);
     }
   });
   const openDialog = (staff: DeleteStaffData) => {
@@ -52,8 +54,8 @@ export function useDeleteStaffDialog() {
     setSelectedStaff(staff);
     setIsOpen(true);
   };
-  const closeDialog = () => {
-    if (deleteStaffMemberMutation.isPending) {
+  const closeDialog = (force = false) => {
+    if (!force && deleteStaffMemberMutation.isPending) {
       return;
     }
     setIsOpen(false);

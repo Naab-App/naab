@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import {
+  CloudArrowUpIcon,
   DownloadSimpleIcon,
   FileIcon,
   FilePdfIcon,
@@ -18,16 +19,16 @@ import { useTranslation } from 'react-i18next';
 
 import { DeleteAttachmentDialog } from './delete-attachment-dialog';
 import { UploadIllustration } from '@/components/kokonutui/file-upload';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogContent } from '@/components/ui/dialog';
 import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle
-} from '@/components/ui/empty';
-import { usePermissions } from '@/hooks/common';
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger
+} from '@/components/ui/tooltip';
+import { PERMISSIONS } from '@/constants/core/route-permissions';
+import { usePermissions, type LimitCheckResult } from '@/hooks/common';
 import type {
   AttachmentType,
   PatientAttachment,
@@ -38,6 +39,7 @@ import { cn } from '@/utils/common';
 interface AttachmentsSectionProps {
   patientAttachments: PatientAttachmentsHook;
   onUploadClick: () => void;
+  storageLimit: LimitCheckResult;
 }
 
 function getFileIcon(type: AttachmentType, extension: string) {
@@ -58,18 +60,43 @@ function getFileIcon(type: AttachmentType, extension: string) {
   }
 }
 
-function getTypeColor(type: AttachmentType): string {
+function getTypeStyles(type: AttachmentType) {
   switch (type) {
     case 'xray':
-      return 'bg-blue-500/10 text-blue-600 ring-blue-500/20';
+      return {
+        iconBg: 'bg-blue-500/10',
+        iconColor: 'text-blue-600',
+        ring: 'ring-blue-500/20',
+        badge: 'bg-blue-50 text-blue-700 border-blue-200'
+      };
     case 'image':
-      return 'bg-green-500/10 text-green-600 ring-green-500/20';
+      return {
+        iconBg: 'bg-emerald-500/10',
+        iconColor: 'text-emerald-600',
+        ring: 'ring-emerald-500/20',
+        badge: 'bg-emerald-50 text-emerald-700 border-emerald-200'
+      };
     case 'lab_result':
-      return 'bg-purple-500/10 text-purple-600 ring-purple-500/20';
+      return {
+        iconBg: 'bg-violet-500/10',
+        iconColor: 'text-violet-600',
+        ring: 'ring-violet-500/20',
+        badge: 'bg-violet-50 text-violet-700 border-violet-200'
+      };
     case 'document':
-      return 'bg-orange-500/10 text-orange-600 ring-orange-500/20';
+      return {
+        iconBg: 'bg-amber-500/10',
+        iconColor: 'text-amber-600',
+        ring: 'ring-amber-500/20',
+        badge: 'bg-amber-50 text-amber-700 border-amber-200'
+      };
     default:
-      return 'bg-gray-500/10 text-gray-600 ring-gray-500/20';
+      return {
+        iconBg: 'bg-gray-500/10',
+        iconColor: 'text-gray-600',
+        ring: 'ring-gray-500/20',
+        badge: 'bg-gray-50 text-gray-700 border-gray-200'
+      };
   }
 }
 
@@ -144,10 +171,11 @@ function AttachmentCard(cardProps: {
   onImageClick: (attachment: PatientAttachment) => void;
   canDelete: boolean;
 }) {
+  const { t } = useTranslation();
   const extension = cardProps.patientAttachments.getFileExtension(
     cardProps.attachment.name
   );
-  const typeColor = getTypeColor(cardProps.attachment.type);
+  const typeStyles = getTypeStyles(cardProps.attachment.type);
   const isImage = isImageType(cardProps.attachment.type);
   const thumbnailUrl =
     cardProps.attachment.thumbnailUrl ?? cardProps.attachment.url;
@@ -159,8 +187,8 @@ function AttachmentCard(cardProps: {
   return (
     <div
       className={cn(
-        'flex items-center gap-3 p-3 rounded-lg border border-border-default bg-background-surface/30 hover:bg-background-surface/50 transition-colors group',
-        isImage && 'cursor-pointer'
+        'group relative flex items-center gap-3 p-3 rounded-xl border border-border-default bg-background-card hover:bg-background-surface/60 transition-all duration-200',
+        isImage && 'cursor-pointer hover:shadow-sm'
       )}
       onClick={handleClick}
       role={isImage ? 'button' : undefined}
@@ -173,40 +201,43 @@ function AttachmentCard(cardProps: {
       }}
     >
       {isImage ? (
-        <div className="size-12 rounded-lg overflow-hidden shrink-0 bg-background-muted">
+        <div className="size-14 rounded-lg overflow-hidden shrink-0 bg-background-muted ring-1 ring-border-default">
           <img
             src={thumbnailUrl}
             alt={cardProps.attachment.name}
-            className="size-full object-cover"
+            className="size-full object-cover transition-transform duration-200 group-hover:scale-105"
             loading="lazy"
           />
         </div>
       ) : (
         <div
           className={cn(
-            'size-10 rounded-lg flex items-center justify-center ring-1 shrink-0',
-            typeColor
+            'size-14 rounded-lg flex items-center justify-center ring-1 shrink-0',
+            typeStyles.iconBg,
+            typeStyles.iconColor,
+            typeStyles.ring
           )}
         >
           {getFileIcon(cardProps.attachment.type, extension)}
         </div>
       )}
-      <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium text-text-primary truncate max-w-[200px]">
+      <div className="flex-1 min-w-0 space-y-1">
+        <p className="text-sm font-medium text-text-primary truncate">
           {cardProps.attachment.name}
         </p>
-        <div className="flex items-center gap-2 text-xs text-text-secondary">
-          <span>
+        <div className="flex items-center gap-2 flex-wrap">
+          <Badge
+            variant="outline"
+            className={cn('text-[10px] py-0 h-5', typeStyles.badge)}
+          >
             {cardProps.patientAttachments.typeLabels[cardProps.attachment.type]}
-          </span>
-          <span>•</span>
-          <span>
+          </Badge>
+          <span className="text-xs text-text-tertiary">
             {cardProps.patientAttachments.formatFileSize(
               cardProps.attachment.size
             )}
           </span>
-          <span>•</span>
-          <span>
+          <span className="text-xs text-text-tertiary hidden sm:inline">
             {format(parseISO(cardProps.attachment.uploadedAt), 'd MMM yyyy', {
               locale: cardProps.locale
             })}
@@ -214,40 +245,172 @@ function AttachmentCard(cardProps: {
         </div>
       </div>
       <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-        <Button
-          variant="ghost"
-          size="sm"
-          className="size-8 p-0"
-          onClick={(e) => {
-            e.stopPropagation();
-            cardProps.patientAttachments.handleDownload(cardProps.attachment);
-          }}
-        >
-          <DownloadSimpleIcon className="size-4" />
-        </Button>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="size-8 p-0"
+              onClick={(e) => {
+                e.stopPropagation();
+                cardProps.patientAttachments.handleDownload(
+                  cardProps.attachment
+                );
+              }}
+            >
+              <DownloadSimpleIcon className="size-4" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="top">
+            {t('common.download' as never)}
+          </TooltipContent>
+        </Tooltip>
         {cardProps.canDelete && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="size-8 p-0 text-error hover:text-error hover:bg-error/10"
-            onClick={(e) => {
-              e.stopPropagation();
-              cardProps.patientAttachments.requestDelete(cardProps.attachment);
-            }}
-          >
-            <TrashIcon className="size-4" />
-          </Button>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="size-8 p-0 text-error hover:text-error hover:bg-error/10"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  cardProps.patientAttachments.requestDelete(
+                    cardProps.attachment
+                  );
+                }}
+              >
+                <TrashIcon className="size-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="top">
+              {t('common.delete' as never)}
+            </TooltipContent>
+          </Tooltip>
         )}
       </div>
     </div>
   );
 }
 
+function EmptyState(emptyProps: {
+  onUploadClick: () => void;
+  isStorageFull: boolean;
+  storageMessage?: string;
+}) {
+  const { t } = useTranslation();
+  return (
+    <div className="flex flex-col items-center justify-center py-12 px-4">
+      <div className="relative mb-6">
+        <div className="absolute -inset-4 bg-primary/5 rounded-full blur-xl" />
+        <UploadIllustration className="relative size-24" />
+      </div>
+      <h3 className="text-lg font-semibold text-text-primary mb-1">
+        {t('patientDetail.attachments.emptyTitle' as never)}
+      </h3>
+      <p className="text-sm text-text-secondary text-center max-w-sm mb-6">
+        {t('patientDetail.attachments.dragDropHint' as never)}
+      </p>
+      {emptyProps.isStorageFull ? (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span>
+              <Button variant="default" size="sm" disabled className="gap-2">
+                <CloudArrowUpIcon className="size-4" weight="bold" />
+                {t('patientDetail.attachments.uploadButton' as never)}
+              </Button>
+            </span>
+          </TooltipTrigger>
+          <TooltipContent variant="error" className="max-w-xs">
+            {emptyProps.storageMessage}
+          </TooltipContent>
+        </Tooltip>
+      ) : (
+        <Button
+          variant="default"
+          size="sm"
+          onClick={emptyProps.onUploadClick}
+          className="gap-2"
+        >
+          <CloudArrowUpIcon className="size-4" weight="bold" />
+          {t('patientDetail.attachments.uploadButton' as never)}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+function AttachmentsList(listProps: {
+  attachments: PatientAttachment[];
+  patientAttachments: PatientAttachmentsHook;
+  locale: Locale;
+  onImageClick: (attachment: PatientAttachment) => void;
+  canDelete: boolean;
+  onUploadClick: () => void;
+  isStorageFull: boolean;
+  storageMessage?: string;
+}) {
+  const { t } = useTranslation();
+  const attachmentCount = listProps.attachments.length;
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <Badge variant="secondary" className="font-medium">
+            {t('patientDetail.attachments.count', { count: attachmentCount })}
+          </Badge>
+        </div>
+        {listProps.isStorageFull ? (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled
+                  className="gap-1.5"
+                >
+                  <PlusIcon className="size-4" weight="bold" />
+                  {t('patientDetail.attachments.uploadButton' as never)}
+                </Button>
+              </span>
+            </TooltipTrigger>
+            <TooltipContent variant="error" className="max-w-xs">
+              {listProps.storageMessage}
+            </TooltipContent>
+          </Tooltip>
+        ) : (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={listProps.onUploadClick}
+            className="gap-1.5"
+          >
+            <PlusIcon className="size-4" weight="bold" />
+            {t('patientDetail.attachments.uploadButton' as never)}
+          </Button>
+        )}
+      </div>
+      <div className="grid gap-2">
+        {listProps.attachments.map((attachment) => (
+          <AttachmentCard
+            key={attachment.id}
+            attachment={attachment}
+            patientAttachments={listProps.patientAttachments}
+            locale={listProps.locale}
+            onImageClick={listProps.onImageClick}
+            canDelete={listProps.canDelete}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function AttachmentsSection(props: AttachmentsSectionProps) {
-  const { t, i18n } = useTranslation();
+  const { i18n } = useTranslation();
   const locale = i18n.language === 'ar' ? ar : enUS;
-  const { role } = usePermissions();
-  const canDelete = role !== 'dentist';
+  const { hasPermission } = usePermissions();
+  const canDelete = hasPermission(PERMISSIONS.UPLOADS_DELETE);
   const [selectedImage, setSelectedImage] = useState<PatientAttachment | null>(
     null
   );
@@ -262,46 +425,27 @@ export function AttachmentsSection(props: AttachmentsSectionProps) {
       setTimeout(() => setSelectedImage(null), 200);
     }
   };
+  const isStorageFull = !props.storageLimit.allowed;
+  const hasAttachments = props.patientAttachments.attachments.length > 0;
   return (
-    <div className="space-y-4">
-      <div className="flex justify-end">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={props.onUploadClick}
-          className="gap-1.5"
-        >
-          <PlusIcon className="size-4" weight="bold" />
-          {t('patientDetail.attachments.uploadButton' as never)}
-        </Button>
-      </div>
-      {props.patientAttachments.attachments.length > 0 ? (
-        <div className="grid gap-2">
-          {props.patientAttachments.attachments.map((attachment) => (
-            <AttachmentCard
-              key={attachment.id}
-              attachment={attachment}
-              patientAttachments={props.patientAttachments}
-              locale={locale}
-              onImageClick={handleImageClick}
-              canDelete={canDelete}
-            />
-          ))}
-        </div>
+    <div>
+      {hasAttachments ? (
+        <AttachmentsList
+          attachments={props.patientAttachments.attachments}
+          patientAttachments={props.patientAttachments}
+          locale={locale}
+          onImageClick={handleImageClick}
+          canDelete={canDelete}
+          onUploadClick={props.onUploadClick}
+          isStorageFull={isStorageFull}
+          storageMessage={props.storageLimit.message ?? undefined}
+        />
       ) : (
-        <Empty className="py-8">
-          <EmptyMedia>
-            <UploadIllustration />
-          </EmptyMedia>
-          <EmptyHeader>
-            <EmptyTitle>
-              {t('patientDetail.attachments.emptyTitle' as never)}
-            </EmptyTitle>
-            <EmptyDescription>
-              {t('patientDetail.attachments.dragDropHint' as never)}
-            </EmptyDescription>
-          </EmptyHeader>
-        </Empty>
+        <EmptyState
+          onUploadClick={props.onUploadClick}
+          isStorageFull={isStorageFull}
+          storageMessage={props.storageLimit.message ?? undefined}
+        />
       )}
       <ImagePreviewDialog
         attachment={selectedImage}

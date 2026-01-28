@@ -6,6 +6,8 @@ import type {
   Table
 } from '@tanstack/react-table';
 
+import type { Permission } from '@/constants/core/route-permissions';
+
 export interface DataTableTab {
   label: string;
   value: string;
@@ -26,6 +28,7 @@ export interface DataTableAction {
   loading?: boolean;
   disabled?: boolean;
   disabledReason?: string;
+  permission?: Permission;
 }
 
 export interface DataTablePageProps<TData, TValue> {

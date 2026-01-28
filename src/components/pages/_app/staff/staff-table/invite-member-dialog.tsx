@@ -68,17 +68,19 @@ export function InviteMemberDialog(props: InviteMemberDialogProps) {
         <div className="grid gap-5 px-6 text-center">
           <FormField
             control={props.inviteMemberDialog.form.control}
-            name="email"
+            name="emailOrCode"
             render={({ field }) => (
               <FormItem>
                 <FormLabel>
-                  {t('staff.inviteMemberDialog.emailLabel')}
+                  {t('staff.inviteMemberDialog.emailOrCodeLabel')}
                 </FormLabel>
                 <FormControl>
                   <Input
-                    type="email"
+                    type="text"
                     autoFocus
-                    placeholder={t('staff.inviteMemberDialog.emailPlaceholder')}
+                    placeholder={t(
+                      'staff.inviteMemberDialog.emailOrCodePlaceholder'
+                    )}
                     disabled={props.inviteMemberDialog.isSubmitting}
                     {...field}
                   />

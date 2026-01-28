@@ -21,12 +21,12 @@ import { useSearch } from '@tanstack/react-router';
 import { addDays } from 'date-fns';
 
 import {
+  type AppointmentDetails,
   type AppointmentStatus,
-  useAppointmentDetailsDialogStore
-} from '@/stores/appointment-details-dialog';
-import { useCreateAppointmentDialogStore } from '@/stores/create-appointment-dialog';
-import { useNavigateToAppointmentDialogStore } from '@/stores/navigate-to-appointment-dialog';
-import { useTransferAppointmentDialogStore } from '@/stores/transfer-appointment-dialog';
+  type CreateAppointmentDialogOpenOptions,
+  type TransferAppointmentData,
+  useDialogsStore
+} from '@/stores/dialogs';
 
 const DOCTOR_COLORS = [
   '#4f46e5', // indigo
@@ -143,8 +143,10 @@ export type ReservationsCalendarHook = ReturnType<
 export function useReservationsCalendar() {
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [isFullScreen, setIsFullScreen] = useState(false);
-  const appointmentDetailsStore = useAppointmentDetailsDialogStore();
-  const transferDialogStore = useTransferAppointmentDialogStore();
+  const openDialog = useDialogsStore((state) => state.open);
+  const closeDialog = useDialogsStore((state) => state.close);
+  const transferData = useDialogsStore((state) => state.getData('transferAppointment'));
+  const setExtras = useDialogsStore((state) => state.setExtras);
   const { dentistId } = useSearch({ from: '/_app/reservations' });
   const updateAppointment = appointments.useUpdateAppointment();
   const dentistsQuery = useQuery(dentistsListQueryOptions());
@@ -199,12 +201,12 @@ export function useReservationsCalendar() {
 
   const handleTimeSlotWithDoctorPress = useCallback(
     (date: Date, hour: number, minute: number, doctorId: string) => {
-      useCreateAppointmentDialogStore.getState().open({
+      useDialogsStore.getState().open('createAppointment', {
         date,
         hour,
         minute,
         dentistId: doctorId
-      });
+      } as CreateAppointmentDialogOpenOptions);
     },
     []
   );
@@ -212,23 +214,23 @@ export function useReservationsCalendar() {
   const handleEventPress = useCallback(
     (event: CalendarEvent) => {
       if (event.treatmentPlanId && event.patientId) {
-        useNavigateToAppointmentDialogStore.getState().open(event);
+        useDialogsStore.getState().open('navigateToAppointment', event);
         return;
       }
       const apiAppointment = appointmentsQuery.data?.data.find(
         (a) => a.id === event.id
       );
       const status = apiAppointment?.status ?? 'scheduled';
-      appointmentDetailsStore.open({
+      openDialog('appointmentDetails', {
         ...event,
         reservationId: String(event.id),
         status: mapApiStatusToDialogStatus(status),
         notes: apiAppointment?.notes ?? undefined,
         invoiceId: apiAppointment?.invoiceId ?? undefined,
         invoiceStatus: apiAppointment?.invoiceStatus ?? undefined
-      });
+      } as AppointmentDetails);
     },
-    [appointmentDetailsStore, appointmentsQuery.data]
+    [openDialog, appointmentsQuery.data]
   );
   const handleEventDrop = useCallback(
     (event: CalendarEvent, newStartDate: Date, newEndDate: Date) => {
@@ -263,15 +265,15 @@ export function useReservationsCalendar() {
       const fromDoctor = doctors.find((d) => d.id === event.dentistId);
       const toDoctor = doctors.find((d) => d.id === newDoctorId);
       if (!fromDoctor || !toDoctor) return;
-      transferDialogStore.open({
+      openDialog('transferAppointment', {
         event,
         fromDoctor,
         toDoctor,
         newStartDate,
         newEndDate
-      });
+      } as TransferAppointmentData);
     },
-    [doctors, transferDialogStore]
+    [doctors, openDialog]
   );
   const queryClient = useQueryClient();
   useEffect(() => {
@@ -282,9 +284,9 @@ export function useReservationsCalendar() {
     });
   }, [selectedDate, queryClient]);
   const confirmTransfer = useCallback(() => {
-    const data = transferDialogStore.transferData;
+    const data = transferData;
     if (!data) return;
-    transferDialogStore.setIsTransferring(true);
+    setExtras('transferAppointment', { isTransferring: true });
     const appointmentId = String(data.event.id);
     const updates = {
       dentistId: data.toDoctor.id,
@@ -309,15 +311,15 @@ export function useReservationsCalendar() {
       { appointmentId, body: updates },
       {
         onSuccess: () => {
-          transferDialogStore.close();
+          closeDialog('transferAppointment');
         },
         onError: () => {
-          transferDialogStore.setIsTransferring(false);
+          setExtras('transferAppointment', { isTransferring: false });
           queryClient.invalidateQueries({ queryKey: appointmentsKeys.lists() });
         }
       }
     );
-  }, [transferDialogStore, updateAppointment, queryClient]);
+  }, [transferData, setExtras, closeDialog, updateAppointment, queryClient]);
   return {
     events,
     users,

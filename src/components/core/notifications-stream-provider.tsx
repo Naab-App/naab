@@ -1,10 +1,10 @@
+/* eslint-disable no-console */
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useRef } from 'react';
 
 import {
   addNotificationToCache,
-  type NotificationResponse,
-  notificationsKeys
+  type NotificationResponse
 } from '@/api/notifications';
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -22,9 +22,6 @@ export function NotificationsStreamProvider(
   props: NotificationsStreamProviderProps
 ) {
   const queryClient = useQueryClient();
-  const addNotification = useNotificationsStore(
-    (state) => state.addNotification
-  );
   const setConnectionStatus = useNotificationsStore(
     (state) => state.setConnectionStatus
   );
@@ -32,7 +29,6 @@ export function NotificationsStreamProvider(
   const reconnectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
     null
   );
-  const isInitialConnectionRef = useRef(true);
 
   const connect = useCallback(() => {
     if (eventSourceRef.current?.readyState === EventSource.OPEN) {
@@ -59,7 +55,6 @@ export function NotificationsStreamProvider(
         try {
           const notification = JSON.parse(event.data) as NotificationResponse;
           console.debug('[SSE] Notification received:', notification.type);
-          addNotification(notification);
           addNotificationToCache(queryClient, notification);
         } catch (error) {
           console.error('[SSE] Failed to parse notification data:', error);
@@ -68,12 +63,6 @@ export function NotificationsStreamProvider(
 
       eventSource.addEventListener('connected', () => {
         console.debug('[SSE] Server confirmed connection');
-        if (!isInitialConnectionRef.current) {
-          queryClient.invalidateQueries({
-            queryKey: notificationsKeys.unreadCount()
-          });
-        }
-        isInitialConnectionRef.current = false;
       });
 
       eventSource.addEventListener('keepalive', () => {
@@ -100,7 +89,7 @@ export function NotificationsStreamProvider(
       console.error('[SSE] Failed to create EventSource:', error);
       setConnectionStatus('error');
     }
-  }, [queryClient, addNotification, setConnectionStatus]);
+  }, [queryClient, setConnectionStatus]);
 
   const disconnect = useCallback(() => {
     if (reconnectTimeoutRef.current) {

@@ -4,11 +4,11 @@ import type { CalendarEvent, EventColor } from '@/@types/common/big-calendar';
 import { appointmentsByDateQueryOptions } from '@/api/appointments';
 import type { AppointmentListResponse } from '@/api/appointments';
 import { dentistsListQueryOptions } from '@/api/dentists';
-import { authClient } from '@/lib/auth-client';
 import { useQuery } from '@tanstack/react-query';
 import { parseISO } from 'date-fns';
 
-import { useNavigateToAppointmentDialogStore } from '@/stores/navigate-to-appointment-dialog';
+import { useSession } from '@/hooks/common/use-session';
+import { useDialogsStore } from '@/stores/dialogs';
 
 type ApiAppointmentStatus =
   | 'scheduled'
@@ -29,8 +29,6 @@ function mapStatusToColor(status: ApiAppointmentStatus): EventColor {
   };
   return statusColorMap[status] ?? 'blue';
 }
-
-
 
 type ApiAppointment = AppointmentListResponse['data'][number];
 
@@ -94,8 +92,8 @@ export type TodayAppointmentsSectionHook = ReturnType<
 >;
 
 export function useTodayAppointmentsSection() {
-  const navigateToAppointmentDialogStore = useNavigateToAppointmentDialogStore();
-  const sessionQuery = authClient.useSession();
+  const openDialog = useDialogsStore((state) => state.open);
+  const sessionQuery = useSession();
   const currentUserId = sessionQuery.data?.user?.id;
   const dentistsQuery = useQuery({
     ...dentistsListQueryOptions(),
@@ -140,9 +138,9 @@ export function useTodayAppointmentsSection() {
       if (!apiAppointment) return;
 
       const calendarEvent = transformToCalendarEvent(apiAppointment);
-      navigateToAppointmentDialogStore.open(calendarEvent);
+      openDialog('navigateToAppointment', calendarEvent);
     },
-    [navigateToAppointmentDialogStore, appointmentsQuery.data]
+    [openDialog, appointmentsQuery.data]
   );
 
   const isLoading =

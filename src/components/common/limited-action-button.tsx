@@ -7,7 +7,7 @@ import {
   TooltipProvider,
   TooltipTrigger
 } from '@/components/ui/tooltip';
-import { useBreakpoint } from '@/hooks/common';
+import { useBreakpoint, usePermissions } from '@/hooks/common';
 import { cn } from '@/utils/common';
 
 interface LimitedActionButtonProps {
@@ -17,6 +17,11 @@ interface LimitedActionButtonProps {
 export function LimitedActionButton(props: LimitedActionButtonProps) {
   const Icon = props.action.icon;
   const { isMobile } = useBreakpoint();
+  const { hasPermission } = usePermissions();
+
+  if (props.action.permission && !hasPermission(props.action.permission)) {
+    return null;
+  }
 
   if (props.action.disabled && props.action.disabledReason) {
     return (
@@ -49,19 +54,17 @@ export function LimitedActionButton(props: LimitedActionButtonProps) {
     return (
       <TooltipProvider>
         <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                variant="primary"
-                size="equal"
-                className="size-9"
-                onClick={props.action.onClick}
-                loading={props.action.loading}
-                aria-label={props.action.label}
-              />
-            }
-          >
-            {Icon && <Icon weight="regular" className="size-4.5" />}
+          <TooltipTrigger>
+            <Button
+              variant="primary"
+              size="equal"
+              className="size-9"
+              onClick={props.action.onClick}
+              loading={props.action.loading}
+              aria-label={props.action.label}
+            >
+              {Icon && <Icon weight="regular" className="size-4.5" />}
+            </Button>
           </TooltipTrigger>
           <TooltipContent>{props.action.label}</TooltipContent>
         </Tooltip>

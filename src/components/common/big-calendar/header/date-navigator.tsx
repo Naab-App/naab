@@ -26,9 +26,9 @@ export function DateNavigator() {
             <TooltipTrigger
               render={
                 <Button
-                  variant="ghost"
+                  variant="outline"
                   size="equal"
-                  className="size-9 md:size-10"
+                  className="size-10"
                   onClick={calendar.goToPrevious}
                   aria-label={t('common.tooltips.previous')}
                 />
@@ -39,7 +39,7 @@ export function DateNavigator() {
             <TooltipContent>{t('common.tooltips.previous')}</TooltipContent>
           </Tooltip>
         </TooltipProvider>
-        <p className="text-sm md:text-lg text-text-primary">
+        <p className="text-base md:text-lg font-medium text-text-primary">
           {rangeText(
             calendar.view,
             calendar.selectedDate,
@@ -53,9 +53,9 @@ export function DateNavigator() {
             <TooltipTrigger
               render={
                 <Button
-                  variant="ghost"
+                  variant="outline"
                   size="equal"
-                  className="size-9 md:size-10"
+                  className="size-10"
                   onClick={calendar.goToNext}
                   aria-label={t('common.tooltips.next')}
                 />

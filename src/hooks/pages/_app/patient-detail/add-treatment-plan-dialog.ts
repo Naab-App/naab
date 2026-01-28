@@ -11,7 +11,6 @@ import type {
   TreatmentPlanListResponse,
   TreatmentPlanResponse
 } from '@/api/treatment-plans/types';
-import { authClient } from '@/lib/auth-client';
 import {
   type AddTreatmentPlanFormSchema,
   type Visit,
@@ -20,20 +19,15 @@ import {
 } from '@/schemas/pages/_app/patient-detail/add-treatment-plan-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  type Resolver,
-  useFieldArray,
-  useForm,
-  useWatch
-} from 'react-hook-form';
+import { type Resolver, useFieldArray, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
-import { usePermissions } from '@/hooks/common';
+import { usePermissions, useSession } from '@/hooks/common';
 import {
   type AddTreatmentPlanDialogPatient,
-  useAddTreatmentPlanDialogStore
-} from '@/stores/add-treatment-plan-dialog';
+  useDialogsStore
+} from '@/stores/dialogs';
 
 export type UseAddTreatmentPlanDialogHook = ReturnType<
   typeof useAddTreatmentPlanDialog
@@ -281,22 +275,19 @@ export function useAddTreatmentPlanDialog(
   const queryClient = useQueryClient();
   const { useStore = false } = props;
 
-  // Store integration (only used when useStore is true)
-  const storeIsOpen = useAddTreatmentPlanDialogStore((state) => state.isOpen);
-  const storeOpenOptions = useAddTreatmentPlanDialogStore(
-    (state) => state.openOptions
+  const storeIsOpen = useDialogsStore((state) =>
+    state.isOpen('addTreatmentPlan')
   );
-  const isFromKeyboardShortcut = useAddTreatmentPlanDialogStore(
-    (state) => state.isFromKeyboardShortcut
+  const storeOpenOptions = useDialogsStore((state) =>
+    state.getData('addTreatmentPlan')
   );
-  const storeClose = useAddTreatmentPlanDialogStore((state) => state.close);
+  const closeFn = useDialogsStore((state) => state.close);
+  const storeClose = () => closeFn('addTreatmentPlan');
 
-  // Local state for when not using store (backwards compatibility)
   const [localIsOpen, setLocalIsOpen] = useState(false);
 
-  // Determine if using store or local state based on useStore prop
   const isOpen = useStore ? storeIsOpen : localIsOpen;
-  const showPatientSelect = useStore && isFromKeyboardShortcut;
+  const showPatientSelect = false;
 
   // Resolve patient ID from props, store options, or form
   const propsPatientId = props.patientId ?? storeOpenOptions?.patientId ?? '';
@@ -306,7 +297,7 @@ export function useAddTreatmentPlanDialog(
   const [editingTreatmentPlan, setEditingTreatmentPlan] =
     useState<TreatmentPlanToEdit | null>(null);
   const closeDialogTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const sessionQuery = authClient.useSession();
+  const sessionQuery = useSession();
   const currentUserId = sessionQuery.data?.user?.id;
   const isEditMode = !!editingTreatmentPlan;
 
@@ -330,16 +321,7 @@ export function useAddTreatmentPlanDialog(
     reValidateMode: 'onChange'
   });
 
-  // Watch the selected patient ID from form
-  const selectedPatientId = useWatch({
-    control: form.control,
-    name: 'patientId'
-  });
-
-  // Resolve the effective patient ID (form value takes precedence when showPatientSelect is true)
-  const effectivePatientId = showPatientSelect
-    ? (selectedPatientId ?? propsPatientId)
-    : propsPatientId;
+  const effectivePatientId = propsPatientId;
 
   // Reset form when store opens (only when useStore is true)
   useEffect(() => {
@@ -364,13 +346,11 @@ export function useAddTreatmentPlanDialog(
     form
   ]);
 
-  // Fetch patients list when opened from keyboard shortcut
   const patientsSummaryQuery = patientsApi.useGetPatientsSummary(
     { page: 1, limit: 100 },
-    { enabled: isOpen && showPatientSelect }
+    { enabled: false }
   );
 
-  // Build patient options
   const patientOptions = useMemo<PatientOption[]>(() => {
     const summary = patientsSummaryQuery.data?.data ?? [];
     const seeded: PatientOption[] = [];
@@ -397,26 +377,11 @@ export function useAddTreatmentPlanDialog(
       }
     });
 
-    if (
-      selectedPatientId &&
-      !combined.some((item) => item.id === selectedPatientId)
-    ) {
-      combined.unshift({
-        id: selectedPatientId,
-        firstName: t('patientDetail.treatmentPlanDialog.loadingPatient'),
-        lastName: '',
-        customId: null,
-        photoUrl: null
-      });
-    }
-
     return combined;
   }, [
     storeOpenOptions?.patient,
     props.defaultPatient,
-    patientsSummaryQuery.data,
-    selectedPatientId,
-    t
+    patientsSummaryQuery.data
   ]);
 
   // Always prefetch appointments (treatment procedures) for the patient
@@ -429,13 +394,8 @@ export function useAddTreatmentPlanDialog(
     enabled: !!effectivePatientId
   });
 
-  // When not showing patient select, require appointments to be ready
-  // When showing patient select, don't block on appointments until patient is selected
-  const isAppointmentsReady = showPatientSelect
-    ? !effectivePatientId ||
-      appointmentsPrefetchQuery.isSuccess ||
-      appointmentsPrefetchQuery.isError
-    : appointmentsPrefetchQuery.isSuccess || appointmentsPrefetchQuery.isError;
+  const isAppointmentsReady =
+    appointmentsPrefetchQuery.isSuccess || appointmentsPrefetchQuery.isError;
 
   // Use mutations - they now handle optimistic updates automatically
   // Note: The backend automatically creates/updates/deletes appointments when
@@ -580,15 +540,13 @@ export function useAddTreatmentPlanDialog(
 
   const openDialog = useCallback(
     (treatmentPlan?: TreatmentPlanToEdit) => {
-      // Block dialog opening until appointments are prefetched (only when not showing patient select)
-      if (!showPatientSelect && !isAppointmentsReady) {
+      if (!isAppointmentsReady) {
         toast.info(t('patientDetail.treatmentPlanDialog.loadingProcedures'), {
           duration: 2000
         });
         return;
       }
 
-      // Cancel any pending close dialog timeout to prevent state reset race condition
       if (closeDialogTimeoutRef.current) {
         clearTimeout(closeDialogTimeoutRef.current);
         closeDialogTimeoutRef.current = null;
@@ -607,14 +565,7 @@ export function useAddTreatmentPlanDialog(
       }
       setLocalIsOpen(true);
     },
-    [
-      form,
-      isAppointmentsReady,
-      showPatientSelect,
-      t,
-      defaultBranchId,
-      propsPatientId
-    ]
+    [form, isAppointmentsReady, t, defaultBranchId, propsPatientId]
   );
 
   const closeDialog = useCallback(() => {
@@ -695,10 +646,7 @@ export function useAddTreatmentPlanDialog(
   }, [form]);
 
   const onSubmit = form.handleSubmit(async (values) => {
-    // Get the patient ID to use (from form or props)
-    const patientIdToUse = showPatientSelect
-      ? values.patientId
-      : effectivePatientId;
+    const patientIdToUse = effectivePatientId;
 
     if (!patientIdToUse) {
       toast.error(
@@ -834,8 +782,7 @@ export function useAddTreatmentPlanDialog(
     createInvoiceMutation.isPending;
 
   const isLoadingAppointments = appointmentsQuery.isLoading;
-  const { role } = usePermissions();
-  const isDentistRole = role === 'dentist';
+  const { isDentist } = usePermissions();
 
   return {
     isOpen,
@@ -871,6 +818,6 @@ export function useAddTreatmentPlanDialog(
     dentists: dentistOptions,
     isDentistsLoading: dentistsSummaryQuery.isFetching,
     defaultDentistId: resolvedDentistId,
-    isDentistRole
+    isDentistRole: isDentist
   };
 }

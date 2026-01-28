@@ -1,23 +1,22 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-
 import { dentistsKeys } from '@/api/dentists/keys';
 import type { DentistListResponse } from '@/api/dentists/types';
 import { patientsKeys } from '@/api/patients/keys';
 import type { PatientListResponse } from '@/api/patients/types';
-import { treasuryKeys } from '@/api/treasury/keys';
-import { treatmentPlansKeys } from '@/api/treatment-plans/keys';
-import type { TreatmentPlanListResponse } from '@/api/treatment-plans/types';
 import {
-  calculatePaymentDistribution,
-  createSimpleDistribution,
-  optimisticallyUpdateTreasury,
-  restoreTreasuryQueries,
-  saveTreasuryQueries,
   type DentistCommission,
   type OptimisticPaymentData,
   type ProcedureForDistribution,
-  type TreasuryOptimisticContext
+  type TreasuryOptimisticContext,
+  calculatePaymentDistribution,
+  invalidateTreasuryQueries,
+  optimisticallyUpdateTreasury,
+  restoreTreasuryQueries,
+  saveTreasuryQueries
 } from '@/api/treasury/cache-utils';
+import { treasuryKeys } from '@/api/treasury/keys';
+import { treatmentPlansKeys } from '@/api/treatment-plans/keys';
+import type { TreatmentPlanListResponse } from '@/api/treatment-plans/types';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
   type InvoiceOptimisticContext,
@@ -149,7 +148,9 @@ function getDentistsFromCache(
       dentists.push({
         id: dentist.id,
         name: dentist.name,
-        commissionRate: (dentist as typeof dentist & { commissionRate?: number }).commissionRate ?? 0
+        commissionRate:
+          (dentist as typeof dentist & { commissionRate?: number })
+            .commissionRate ?? 100
       });
     }
   }
@@ -247,7 +248,11 @@ export const invoices = {
     >({
       mutationKey: invoicesKeys.create,
       mutationFn: async (variables) => {
-        const { procedures: _procedures, totalDurationMinutes: _totalDurationMinutes, ...body } = variables;
+        const {
+          procedures: _procedures,
+          totalDurationMinutes: _totalDurationMinutes,
+          ...body
+        } = variables;
         const created = await createInvoiceFn(body);
         if (created.status === 'draft') {
           return issueInvoiceFn(created.id);
@@ -808,32 +813,32 @@ export const invoices = {
           previousTreatmentPlanLists,
           previousDetail?.paidAmount ?? 0
         );
-        let distributions = calculatePaymentDistribution(
+        const distributions = calculatePaymentDistribution(
           body.amount,
           procedures,
           dentists
         );
-        if (distributions.length === 0 && dentists.length > 0) {
-          const primaryDentist = dentists[0];
-          distributions = createSimpleDistribution(body.amount, primaryDentist);
-        }
         if (distributions.length > 0) {
           let invoiceNumber = previousDetail?.invoiceNumber ?? '';
           let patientName = '';
           if (!invoiceNumber) {
             for (const [, listData] of previousLists) {
-              const foundInvoice = listData.data.find((inv) => inv.id === invoiceId);
+              const foundInvoice = listData.data.find(
+                (inv) => inv.id === invoiceId
+              );
               if (foundInvoice) {
                 invoiceNumber = foundInvoice.invoiceNumber;
                 if (foundInvoice.patient) {
-                  patientName = `${foundInvoice.patient.firstName} ${foundInvoice.patient.lastName}`.trim();
+                  patientName =
+                    `${foundInvoice.patient.firstName} ${foundInvoice.patient.lastName}`.trim();
                 }
                 break;
               }
             }
           }
           if (!patientName && previousDetail?.patient) {
-            patientName = `${previousDetail.patient.firstName} ${previousDetail.patient.lastName}`.trim();
+            patientName =
+              `${previousDetail.patient.firstName} ${previousDetail.patient.lastName}`.trim();
           }
           const paymentData: OptimisticPaymentData = {
             paymentId: optimisticPaymentId,
@@ -876,6 +881,7 @@ export const invoices = {
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
+        invalidateTreasuryQueries(queryClient);
         options?.onSuccess?.(data, variables, context);
       }
     });
@@ -1061,6 +1067,7 @@ export const invoices = {
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
+        invalidateTreasuryQueries(queryClient);
         options?.onSuccess?.(data, variables, context);
       }
     });

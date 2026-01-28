@@ -5,6 +5,7 @@
     "save": "حفظ",
     "cancel": "إلغاء",
     "delete": "حذف",
+    "download": "تنزيل",
     "edit": "تعديل",
     "view": "عرض",
     "search": "بحث",
@@ -54,8 +55,18 @@
       }
     },
     "dataTable": {
-      "documents": "مستندات",
-      "documentsSingular": "مستند",
+      "documents_zero": "لا توجد مستندات",
+      "documents_one": "مستند واحد",
+      "documents_two": "مستندان",
+      "documents_few": "{{count}} مستندات",
+      "documents_many": "{{count}} مستنداً",
+      "documents_other": "{{count}} مستند",
+      "entries_zero": "لا توجد إدخالات",
+      "entries_one": "إدخال واحد",
+      "entries_two": "إدخالان",
+      "entries_few": "{{count}} إدخالات",
+      "entries_many": "{{count}} إدخالاً",
+      "entries_other": "{{count}} إدخال",
       "searchPlaceholder": "بحث..."
     },
     "backendDown": {
@@ -110,6 +121,7 @@
       "navigation": "انتقل إلى",
       "patients": "المرضى",
       "dentists": "الأطباء",
+      "staff": "الفريق",
       "branches": "الفروع",
       "patientTabs": "تبويبات المريض",
       "doctorActions": "إجراءات الطبيب",
@@ -328,7 +340,7 @@
     }
   },
   "acceptInvitation": {
-    "title": "لديك دعوة!",
+    "title": "أنت مدعو",
     "description": "تمت دعوتك للانضمام إلى عيادة.",
     "clinic": "العيادة",
     "invitedBy": "الدعوة من",
@@ -357,7 +369,7 @@
     }
   },
   "invitationBanner": {
-    "title": "لديك دعوة",
+    "title": "أنت مدعو",
     "invitedTo": "تمت دعوتك للانضمام إلى {{organizationName}}",
     "description": "سجّل الدخول أو أنشئ حسابًا لقبول الدعوة."
   },
@@ -544,6 +556,7 @@
       "subtitle": "اختر العيادة التي تريد العمل بها"
     },
     "continueButton": "متابعة",
+    "pendingTag": "معلق",
     "invitations": {
       "title": "الدعوات المعلقة",
       "roleLabel": "الدور: {{role}}",
@@ -557,6 +570,7 @@
     "clinicOwner": "مسؤول العيادة: {{name}}",
     "noOwner": "لا يوجد مسؤول",
     "subscriptionExpired": "انتهى الاشتراك",
+    "pendingTag": "معلق",
     "modal": {
       "title": "اختر عيادة",
       "subtitle": "اختر العيادة التي تريد العمل بها",
@@ -596,11 +610,20 @@
       "addDentist": "إضافة طبيب"
     },
     "labels": {
-      "entries": "أطباء",
+      "entries_zero": "لا يوجد أطباء",
+      "entries_one": "طبيب واحد",
+      "entries_two": "طبيبان",
+      "entries_few": "{{count}} أطباء",
+      "entries_many": "{{count}} طبيباً",
+      "entries_other": "{{count}} طبيب",
       "previous": "السابق",
       "next": "التالي",
-      "documents": "المستندات",
-      "documentsSingular": "مستند",
+      "documents_zero": "لا توجد مستندات",
+      "documents_one": "مستند واحد",
+      "documents_two": "مستندان",
+      "documents_few": "{{count}} مستندات",
+      "documents_many": "{{count}} مستنداً",
+      "documents_other": "{{count}} مستند",
       "emptyMessage": "لا يوجد أطباء.",
       "emptyDescription": "حاول تعديل البحث أو الفلاتر للعثور على ما تبحث عنه."
     },
@@ -657,7 +680,12 @@
     },
     "pendingInvitations": {
       "title": "الدعوات المعلقة",
-      "count": "{{count}} معلقة",
+      "count_zero": "لا توجد دعوات معلقة",
+      "count_one": "دعوة واحدة معلقة",
+      "count_two": "دعوتان معلقتان",
+      "count_few": "{{count}} دعوات معلقة",
+      "count_many": "{{count}} دعوة معلقة",
+      "count_other": "{{count}} دعوة معلقة",
       "expired": "منتهية",
       "resend": "إعادة إرسال",
       "resending": "جارٍ الإرسال...",
@@ -697,7 +725,12 @@
       "inviteMember": "دعوة عضو"
     },
     "labels": {
-      "entries": "موظفين",
+      "entries_zero": "لا يوجد موظفون",
+      "entries_one": "موظف واحد",
+      "entries_two": "موظفان",
+      "entries_few": "{{count}} موظفين",
+      "entries_many": "{{count}} موظفاً",
+      "entries_other": "{{count}} موظف",
       "previous": "السابق",
       "next": "التالي",
       "emptyMessage": "لا يوجد موظفون.",
@@ -731,7 +764,16 @@
       },
       "validation": {
         "roleRequired": "يرجى اختيار دور"
-      }
+      },
+      "addAsDentist": "إضافة كطبيب",
+      "removeFromDentists": "إزالة من الأطباء",
+      "removeDentistConfirmTitle": "إزالة من الأطباء",
+      "removeDentistConfirmDescription": "هل أنت متأكد من إزالة {{name}} من قائمة الأطباء؟",
+      "removeDentistWarning": "سيؤدي هذا الإجراء إلى حذف ملفه الشخصي كطبيب وقد يؤثر على خطط العلاج المرتبطة به.",
+      "removeDentistButton": "إزالة من الأطباء",
+      "addDentistSuccess": "تمت إضافته كطبيب بنجاح",
+      "removeDentistSuccess": "تمت إزالته من الأطباء بنجاح",
+      "dentistRoleNote": "الموظفون بدور طبيب هم دائماً أطباء"
     },
     "deleteStaffDialog": {
       "adminOrOwnerOnly": "فقط مالكي العيادة والمشرفين يمكنهم إزالة الموظفين"
@@ -741,6 +783,8 @@
       "description": "قم بدعوة عضو للانضمام إلى عيادتك.",
       "emailLabel": "البريد الإلكتروني",
       "emailPlaceholder": "أدخل البريد الإلكتروني",
+      "emailOrCodeLabel": "البريد الإلكتروني أو رمز الدعوة",
+      "emailOrCodePlaceholder": "أدخل البريد الإلكتروني أو الرمز",
       "roleLabel": "الدور",
       "rolePlaceholder": "اختر دوراً",
       "cancelButton": "إلغاء",
@@ -750,6 +794,8 @@
         "emailRequired": "يرجى إدخال البريد الإلكتروني",
         "emailInvalid": "يرجى إدخال بريد إلكتروني صالح",
         "emailMax": "يجب ألا يتجاوز البريد الإلكتروني 255 حرفاً",
+        "emailOrCodeRequired": "يرجى إدخال البريد الإلكتروني أو رمز الدعوة",
+        "emailOrCodeInvalid": "يرجى إدخال بريد إلكتروني صالح أو كود دعوة",
         "roleRequired": "يرجى اختيار دور"
       },
       "roleDescriptions": {
@@ -776,7 +822,12 @@
       "addBranch": "إضافة فرع"
     },
     "labels": {
-      "entries": "فرع",
+      "entries_zero": "لا توجد فروع",
+      "entries_one": "فرع واحد",
+      "entries_two": "فرعان",
+      "entries_few": "{{count}} فروع",
+      "entries_many": "{{count}} فرعاً",
+      "entries_other": "{{count}} فرع",
       "previous": "السابق",
       "next": "التالي",
       "emptyMessage": "لا توجد فروع.",
@@ -827,11 +878,20 @@
       "addPatient": "إضافة مريض"
     },
     "labels": {
-      "entries": "مريض",
+      "entries_zero": "لا يوجد مرضى",
+      "entries_one": "مريض واحد",
+      "entries_two": "مريضان",
+      "entries_few": "{{count}} مرضى",
+      "entries_many": "{{count}} مريضاً",
+      "entries_other": "{{count}} مريض",
       "previous": "السابق",
       "next": "التالي",
-      "documents": "مستندات",
-      "documentsSingular": "مستند",
+      "documents_zero": "لا توجد مستندات",
+      "documents_one": "مستند واحد",
+      "documents_two": "مستندان",
+      "documents_few": "{{count}} مستندات",
+      "documents_many": "{{count}} مستنداً",
+      "documents_other": "{{count}} مستند",
       "emptyMessage": "لم يتم العثور على مرضى.",
       "emptyDescription": "جرب تعديل فلاتر البحث للعثور على ما تبحث عنه."
     },
@@ -1049,7 +1109,8 @@
       "CREDENTIAL_ACCOUNT_NOT_FOUND": "بيانات الاعتماد غير موجودة. يرجى إنشاء حساب أولاً.",
       "FAILED_TO_UNLINK_LAST_ACCOUNT": "لا يمكن إلغاء ربط طريقة تسجيل الدخول الأخيرة. يرجى إضافة طريقة أخرى قبل إزالة هذه.",
       "ACCOUNT_NOT_FOUND": "الحساب غير موجود. يرجى التحقق من بياناتك.",
-      "USER_ALREADY_HAS_PASSWORD": "لديك كلمة مرور محددة بالفعل. يرجى استخدامها لتسجيل الدخول."
+      "USER_ALREADY_HAS_PASSWORD": "لديك كلمة مرور محددة بالفعل. يرجى استخدامها لتسجيل الدخول.",
+      "INVITATION_CODE_NOT_FOUND": "لم يتم العثور على مستخدم بهذا الرمز. يرجى التحقق والمحاولة مرة أخرى."
     },
     "default": "حدث خطأ. يرجى المحاولة مرة أخرى."
   },
@@ -1058,7 +1119,8 @@
     "dentists": "لقد وصلت للحد الأقصى من الأطباء",
     "patients": "لقد وصلت للحد الأقصى من المرضى",
     "appointments": "لقد وصلت للحد الأقصى من المواعيد الشهرية",
-    "teamMembers": "لقد وصلت للحد الأقصى من أعضاء الفريق"
+    "teamMembers": "لقد وصلت للحد الأقصى من أعضاء الفريق",
+    "storage": "لقد وصلت للحد الأقصى من مساحة التخزين ({{used}} MB/{{limit}} MB). قم بترقية خطتك للحصول على مساحة أكبر."
   },
   "branches": {
     "columns": {
@@ -1077,7 +1139,12 @@
       "addBranch": "إضافة فرع"
     },
     "labels": {
-      "entries": "فرع",
+      "entries_zero": "لا توجد فروع",
+      "entries_one": "فرع واحد",
+      "entries_two": "فرعان",
+      "entries_few": "{{count}} فروع",
+      "entries_many": "{{count}} فرعاً",
+      "entries_other": "{{count}} فرع",
       "previous": "السابق",
       "next": "التالي",
       "emptyMessage": "لا توجد فروع.",
@@ -1225,7 +1292,12 @@
     "noCurrentEvents": "لا توجد مواعيد أو استشارات في الوقت الحالي",
     "noEventsScheduled": "لا توجد أحداث مجدولة للشهر المحدد",
     "monthView": {
-      "more": "{{count}} أخرى"
+      "more_zero": "لا توجد مواعيد إضافية",
+      "more_one": "موعد آخر",
+      "more_two": "موعدان آخران",
+      "more_few": "{{count}} مواعيد أخرى",
+      "more_many": "{{count}} موعداً آخر",
+      "more_other": "{{count}} موعد آخر"
     },
     "fullScreen": {
       "escapeHint": "للخروج من ملء الشاشة"
@@ -1244,7 +1316,8 @@
     "tabs": {
       "patientInformation": "معلومات المريض",
       "treatmentPlans": "خطط العلاج",
-      "appointmentHistory": "سجل المواعيد"
+      "appointmentHistory": "سجل المواعيد",
+      "invoices": "الفواتير"
     },
     "createAppointment": "إنشاء موعد",
     "createTreatmentPlan": "إنشاء خطة علاجية",
@@ -1294,12 +1367,13 @@
       "patientLabel": "المريض",
       "patientPlaceholder": "اختر مريض",
       "loadingPatient": "جارٍ تحميل المريض...",
+      "noPatientsToast": "لا يوجد لديك أي مرضى حاليًا.",
       "dentistLabel": "الطبيب",
       "dentistPlaceholder": "اختر طبيب",
       "branchLabel": "الفرع",
       "branchPlaceholder": "اختر فرعاً",
       "treatmentPlanLabel": "خطة العلاج",
-      "treatmentPlanPlaceholder": "اختر خطة علاج (اختياري)",
+      "treatmentPlanPlaceholder": "اختر خطة علاج",
       "noTreatmentPlans": "لا توجد خطط علاج لهذا المريض",
       "noTreatmentPlansPlaceholder": "لا توجد خطط علاج لهذا المريض",
       "titleLabel": "العنوان",
@@ -1327,6 +1401,9 @@
     "addTreatmentPlanDialog": {
       "validation": {
         "treatmentNameRequired": "اسم الخطة مطلوب",
+        "treatmentNameMaxLength": "لا يمكن أن يتجاوز اسم الخطة 255 حرفًا",
+        "visitNameMinLength": "يجب أن يتكون اسم الزيارة من حرفين على الأقل",
+        "visitNameMaxLength": "لا يمكن أن يتجاوز اسم الزيارة 255 حرفًا",
         "visitNameRequired": "اسم الزيارة مطلوب",
         "visitDateRequired": "التاريخ والوقت مطلوب",
         "visitTeethRequired": "يجب اختيار سن واحد على الأقل",
@@ -1375,12 +1452,19 @@
     },
     "attachments": {
       "title": "المرفقات",
-      "count": "{{count}} ملفات",
+      "count_zero": "لا توجد ملفات",
+      "count_one": "ملف واحد",
+      "count_two": "ملفان",
+      "count_few": "{{count}} ملفات",
+      "count_many": "{{count}} ملفاً",
+      "count_other": "{{count}} ملف",
       "emptyTitle": "لا توجد مرفقات",
       "uploadButton": "رفع",
       "dragDropHint": "اسحب وأفلت الملفات في أي مكان على هذه الصفحة للرفع",
       "dropToUpload": "أفلت الملفات للرفع",
       "releaseToUpload": "أفلت لرفع ملفاتك",
+      "storageFullTitle": "لقد وصلت للحد الأقصى من مساحة التخزين",
+      "storageFullDescription": "لا يمكنك رفع الملفات. قم بترقية خطتك للحصول على مساحة أكبر.",
       "types": {
         "image": "صورة",
         "document": "مستند",
@@ -1403,11 +1487,21 @@
       "uploadDisabled": "رفع الملفات معطل حالياً",
       "fileTooLarge": "حجم الملف كبير جداً. الحد الأقصى: {{size}} ميجابايت",
       "uploadFailed": "فشل رفع الملف. يرجى المحاولة مرة أخرى.",
-      "uploadSuccess": "تم رفع الملف بنجاح",
-      "storageDisabled": "خدمة تخزين الملفات غير متاحة حالياً"
+      "uploadSuccess": "تم إرفاق الملفات بنجاح",
+      "attachFailed": "فشل إرفاق بعض الملفات. يرجى المحاولة مرة أخرى.",
+      "storageDisabled": "خدمة تخزين الملفات غير متاحة حالياً",
+      "attachFiles": "إرفاق {{count}} ملف",
+      "attach": "إرفاق",
+      "uploadingFiles": "جارٍ رفع الملفات...",
+      "filesReadyToAttach": "{{count}} ملف جاهز للإرفاق"
     },
     "appointmentHistory": {
-      "entriesLabel": "مواعيد معروضة",
+      "entriesLabel_zero": "لا توجد مواعيد",
+      "entriesLabel_one": "موعد واحد معروض",
+      "entriesLabel_two": "موعدان معروضان",
+      "entriesLabel_few": "{{count}} مواعيد معروضة",
+      "entriesLabel_many": "{{count}} موعداً معروضاً",
+      "entriesLabel_other": "{{count}} موعد معروض",
       "noTreatmentPlans": "لا توجد خطط علاجية لهذا المريض",
       "noTreatmentPlansDescription": "أنشئ خطة علاجية لعرض جداول الأطباء.",
       "unknownPatient": "مريض",
@@ -1496,7 +1590,12 @@
       "emptyVisitsTitle": "لا توجد زيارات بعد",
       "emptyVisitsDescription": "أضف زيارتك الأولى باستخدام الزر أعلاه.",
       "teethDiagram": "مخطط الأسنان",
-      "teethMarked": "تم تحديد {{count}} أسنان",
+      "teethMarked_zero": "لم يتم تحديد أي سن",
+      "teethMarked_one": "تم تحديد سن واحد",
+      "teethMarked_two": "تم تحديد سنان",
+      "teethMarked_few": "تم تحديد {{count}} أسنان",
+      "teethMarked_many": "تم تحديد {{count}} سناً",
+      "teethMarked_other": "تم تحديد {{count}} سن",
       "noTeethMarked": "لم يتم تحديد أي أسنان",
       "toothSelected": "السن #{{number}}",
       "teethSelected": "الأسنان: {{numbers}}"
@@ -1512,6 +1611,7 @@
       "selectedTeeth": "الأسنان المحددة",
       "teethSelected": "{{numbers}}",
       "status": {
+        "good": "جيد",
         "healthy": "سليم",
         "warning": "يحتاج عمل",
         "danger": "عاجل"
@@ -1587,11 +1687,20 @@
         "add": "إضافة خطة علاج"
       },
       "labels": {
-        "entries": "خطط علاج",
+        "entries_zero": "لا توجد خطط علاج",
+        "entries_one": "خطة علاج واحدة",
+        "entries_two": "خطتا علاج",
+        "entries_few": "{{count}} خطط علاج",
+        "entries_many": "{{count}} خطة علاج",
+        "entries_other": "{{count}} خطة علاج",
         "previous": "السابق",
         "next": "التالي",
-        "documents": "مستندات",
-        "documentsSingular": "مستند",
+        "documents_zero": "لا توجد مستندات",
+        "documents_one": "مستند واحد",
+        "documents_two": "مستندان",
+        "documents_few": "{{count}} مستندات",
+        "documents_many": "{{count}} مستنداً",
+        "documents_other": "{{count}} مستند",
         "emptyMessage": "لا توجد خطط علاج.",
         "emptyDescription": "أنشئ خطة علاج للبدء."
       },
@@ -1756,6 +1865,7 @@
     "profile": {
       "fullName": "الاسم الكامل",
       "userId": "معرف المستخدم",
+      "invitationCode": "رمز الدعوة",
       "email": "البريد الإلكتروني",
       "phone": "الهاتف",
       "role": "الدور",
@@ -1764,6 +1874,7 @@
       "copied": "تم النسخ",
       "viewDetails": "عرض التفاصيل",
       "idCopied": "تم نسخ معرف المستخدم",
+      "codeCopied": "تم نسخ رمز الدعوة",
       "changePhoto": "تغيير الصورة",
       "noName": "لم يتم تعيين اسم",
       "roles": {
@@ -1813,7 +1924,12 @@
       "clinicWarning": {
         "title": "حذف العيادات",
         "alertTitle": "سيتم حذف جميع عياداتك",
-        "alertDescription": "أنت تملك {{count}} عيادة سيتم حذفها نهائياً مع جميع بياناتها.",
+        "alertDescription_zero": "لا تملك أي عيادات.",
+        "alertDescription_one": "أنت تملك عيادة واحدة سيتم حذفها نهائياً مع جميع بياناتها.",
+        "alertDescription_two": "أنت تملك عيادتين سيتم حذفهما نهائياً مع جميع بياناتهما.",
+        "alertDescription_few": "أنت تملك {{count}} عيادات سيتم حذفها نهائياً مع جميع بياناتها.",
+        "alertDescription_many": "أنت تملك {{count}} عيادة سيتم حذفها نهائياً مع جميع بياناتها.",
+        "alertDescription_other": "أنت تملك {{count}} عيادة سيتم حذفها نهائياً مع جميع بياناتها.",
         "clinicsToDelete": "العيادات التي سيتم حذفها:",
         "backButton": "رجوع",
         "confirmButton": "حذف الكل"
@@ -1873,9 +1989,24 @@
       "availablePlans": "الخطط المتاحة",
       "subscriptionHistory": "سجل الاشتراكات",
       "limits": {
-        "branches": "{{count}} فروع",
-        "dentists": "{{count}} أطباء",
-        "patients": "{{count}} مرضى"
+        "branches_zero": "لا توجد فروع",
+        "branches_one": "فرع واحد",
+        "branches_two": "فرعان",
+        "branches_few": "{{count}} فروع",
+        "branches_many": "{{count}} فرعاً",
+        "branches_other": "{{count}} فرع",
+        "dentists_zero": "لا يوجد أطباء",
+        "dentists_one": "طبيب واحد",
+        "dentists_two": "طبيبان",
+        "dentists_few": "{{count}} أطباء",
+        "dentists_many": "{{count}} طبيباً",
+        "dentists_other": "{{count}} طبيب",
+        "patients_zero": "لا يوجد مرضى",
+        "patients_one": "مريض واحد",
+        "patients_two": "مريضان",
+        "patients_few": "{{count}} مرضى",
+        "patients_many": "{{count}} مريضاً",
+        "patients_other": "{{count}} مريض"
       },
       "status": {
         "active": "فعال",
@@ -1911,8 +2042,12 @@
         "title": "سجل الفواتير",
         "invoices": "فواتير",
         "invoice": "فاتورة",
-        "subscriptions": "اشتراكات",
-        "subscription": "اشتراك",
+        "subscriptions_zero": "لا توجد اشتراكات",
+        "subscriptions_one": "اشتراك واحد",
+        "subscriptions_two": "اشتراكان",
+        "subscriptions_few": "{{count}} اشتراكات",
+        "subscriptions_many": "{{count}} اشتراكاً",
+        "subscriptions_other": "{{count}} اشتراك",
         "searchPlaceholder": "بحث",
         "filters": "الفلاتر",
         "downloadAll": "تحميل الكل",
@@ -2234,7 +2369,12 @@
         "cancelled": "ملغي"
       },
       "labels": {
-        "entries": "معاملة",
+        "entries_zero": "لا توجد معاملات",
+        "entries_one": "معاملة واحدة",
+        "entries_two": "معاملتان",
+        "entries_few": "{{count}} معاملات",
+        "entries_many": "{{count}} معاملة",
+        "entries_other": "{{count}} معاملة",
         "previous": "السابق",
         "next": "التالي",
         "emptyMessage": "لا توجد معاملات.",
@@ -2350,7 +2490,12 @@
           "procedures": "الإجراءات",
           "earnings": "الأرباح"
         },
-        "entriesLabel": "أطباء",
+        "entriesLabel_zero": "لا يوجد أطباء",
+        "entriesLabel_one": "طبيب واحد",
+        "entriesLabel_two": "طبيبان",
+        "entriesLabel_few": "{{count}} أطباء",
+        "entriesLabel_many": "{{count}} طبيباً",
+        "entriesLabel_other": "{{count}} طبيب",
         "empty": "لا توجد بيانات أرباح",
         "emptyDescription": "ستظهر أرباح الأطباء هنا بمجرد تسجيل المدفوعات."
       },
@@ -2362,7 +2507,12 @@
           "dentist": "حصة الطبيب",
           "date": "التاريخ"
         },
-        "entriesLabel": "معاملات",
+        "entriesLabel_zero": "لا توجد معاملات",
+        "entriesLabel_one": "معاملة واحدة",
+        "entriesLabel_two": "معاملتان",
+        "entriesLabel_few": "{{count}} معاملات",
+        "entriesLabel_many": "{{count}} معاملة",
+        "entriesLabel_other": "{{count}} معاملة",
         "empty": "لا توجد معاملات",
         "emptyDescription": "ستظهر المعاملات هنا بمجرد تسجيل المدفوعات."
       }
@@ -2464,6 +2614,7 @@
     "secLeft": "ثانية متبقية",
     "minLeft": "دقيقة متبقية",
     "completed": "مكتمل",
+    "ready": "جاهز",
     "fileTooLarge": "حجم الملف يتجاوز الحد المسموح",
     "invalidFileType": "نوع الملف غير صالح"
   },
@@ -2780,7 +2931,12 @@
     "price": "السعر",
     "teeth": "الأسنان",
     "selectTeeth": "اختر الأسنان المصابة",
-    "teethSelected": "{{count}} أسنان محددة ({{numbers}})",
+    "teethSelected_zero": "لم يتم اختيار أي سن",
+    "teethSelected_one": "سن واحد محدد ({{numbers}})",
+    "teethSelected_two": "سنان محددان ({{numbers}})",
+    "teethSelected_few": "{{count}} أسنان محددة ({{numbers}})",
+    "teethSelected_many": "{{count}} سناً محدداً ({{numbers}})",
+    "teethSelected_other": "{{count}} سن محدد ({{numbers}})",
     "selectTeethTitle": "اختر الأسنان",
     "doctor": "الطبيب",
     "selectDoctor": "اختر الطبيب",
@@ -2808,7 +2964,12 @@
     },
     "notScheduled": "غير مجدول",
     "noTeethSelected": "لم يتم اختيار أسنان",
-    "visitCount": "{{count}} زيارات",
+    "visitCount_zero": "لا توجد زيارات",
+    "visitCount_one": "زيارة واحدة",
+    "visitCount_two": "زيارتان",
+    "visitCount_few": "{{count}} زيارات",
+    "visitCount_many": "{{count}} زيارة",
+    "visitCount_other": "{{count}} زيارة",
     "unscheduled": "غير مجدولة",
     "addAnotherVisit": "إضافة زيارة أخرى",
     "resetVisit": "إعادة تعيين الزيارة",

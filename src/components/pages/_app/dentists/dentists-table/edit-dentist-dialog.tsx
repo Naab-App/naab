@@ -89,7 +89,7 @@ export function EditDentistDialog(props: EditDentistDialogProps) {
                       type="number"
                       min={0}
                       max={100}
-                      placeholder="100"
+                      placeholder="0"
                       disabled={editDentistDialog.isSubmitting}
                       className="pe-8"
                       {...field}

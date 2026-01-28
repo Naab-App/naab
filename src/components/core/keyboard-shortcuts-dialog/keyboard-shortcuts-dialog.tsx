@@ -6,8 +6,7 @@ import { DialogWrapper } from '@/components/common/dialog-wrapper';
 import { Kbd, KbdGroup } from '@/components/ui/kbd';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useKeyboardShortcut } from '@/hooks/core/keyboard-shortcuts';
-import { useKeyboardShortcutsDialogStore } from '@/stores/keyboard-shortcuts-dialog';
-import { useSwitchClinicModalStore } from '@/stores/switch-clinic-modal';
+import { useDialogsStore } from '@/stores/dialogs';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 
 interface ShortcutGroup {
@@ -40,10 +39,6 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
     titleKey: 'keyboardShortcuts.groups.actions',
     shortcuts: [
       {
-        labelKey: 'keyboardShortcuts.shortcuts.createTreatmentPlan',
-        keys: ['ctrl', 'I']
-      },
-      {
         labelKey: 'keyboardShortcuts.shortcuts.switchClinic',
         keys: ['ctrl', 'O']
       }
@@ -53,8 +48,9 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
 
 export function KeyboardShortcutsDialog() {
   const { t } = useTranslation();
-  const isOpen = useKeyboardShortcutsDialogStore((state) => state.isOpen);
-  const close = useKeyboardShortcutsDialogStore((state) => state.close);
+  const isOpen = useDialogsStore((state) => state.isOpen('keyboardShortcuts'));
+  const closeFn = useDialogsStore((state) => state.close);
+  const close = () => closeFn('keyboardShortcuts');
   const setTheme = useUserPreferencesStore((store) => store.setTheme);
 
   useKeyboardShortcut({
@@ -63,7 +59,7 @@ export function KeyboardShortcutsDialog() {
     ctrl: true,
     preventDefault: true,
     global: true,
-    handler: () => useKeyboardShortcutsDialogStore.getState().toggle()
+    handler: () => useDialogsStore.getState().toggle('keyboardShortcuts')
   });
 
   useKeyboardShortcut({
@@ -72,7 +68,7 @@ export function KeyboardShortcutsDialog() {
     ctrl: true,
     preventDefault: true,
     global: true,
-    handler: () => useSwitchClinicModalStore.getState().toggle()
+    handler: () => useDialogsStore.getState().toggle('switchClinic')
   });
 
   useKeyboardShortcut({

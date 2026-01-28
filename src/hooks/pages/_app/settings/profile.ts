@@ -16,7 +16,9 @@ export function useProfile() {
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const [isTwoFactorDialogOpen, setIsTwoFactorDialogOpen] = useState(false);
   const [isIdCopied, setIsIdCopied] = useState(false);
-  const copyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [isCodeCopied, setIsCodeCopied] = useState(false);
+  const copyIdTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const copyCodeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const sessionQuery = useQuery({
     queryKey: authKeys.getSession,
     queryFn: getSessionFn
@@ -32,6 +34,8 @@ export function useProfile() {
     emailVerified: user?.emailVerified ?? false,
     twoFactorEnabled:
       (user as { twoFactorEnabled?: boolean })?.twoFactorEnabled ?? false,
+    invitationCode:
+      (user as { invitationCode?: string })?.invitationCode ?? '',
     role: memberRole ?? 'member',
     createdAt: user?.createdAt ?? null
   };
@@ -41,8 +45,11 @@ export function useProfile() {
 
   useEffect(() => {
     return () => {
-      if (copyTimeoutRef.current) {
-        clearTimeout(copyTimeoutRef.current);
+      if (copyIdTimeoutRef.current) {
+        clearTimeout(copyIdTimeoutRef.current);
+      }
+      if (copyCodeTimeoutRef.current) {
+        clearTimeout(copyCodeTimeoutRef.current);
       }
     };
   }, []);
@@ -52,14 +59,28 @@ export function useProfile() {
       navigator.clipboard.writeText(profileData.id);
       toast.success(t('settings.profile.idCopied'));
       setIsIdCopied(true);
-      if (copyTimeoutRef.current) {
-        clearTimeout(copyTimeoutRef.current);
+      if (copyIdTimeoutRef.current) {
+        clearTimeout(copyIdTimeoutRef.current);
       }
-      copyTimeoutRef.current = setTimeout(() => {
+      copyIdTimeoutRef.current = setTimeout(() => {
         setIsIdCopied(false);
       }, 2000);
     }
   }, [profileData.id, t]);
+
+  const handleCopyCode = useCallback(() => {
+    if (profileData.invitationCode) {
+      navigator.clipboard.writeText(profileData.invitationCode);
+      toast.success(t('settings.profile.codeCopied'));
+      setIsCodeCopied(true);
+      if (copyCodeTimeoutRef.current) {
+        clearTimeout(copyCodeTimeoutRef.current);
+      }
+      copyCodeTimeoutRef.current = setTimeout(() => {
+        setIsCodeCopied(false);
+      }, 2000);
+    }
+  }, [profileData.invitationCode, t]);
   const handleEditName = useCallback(() => {
     setIsEditingName(true);
   }, []);
@@ -85,7 +106,9 @@ export function useProfile() {
     isDeletingAccount,
     isTwoFactorDialogOpen,
     isIdCopied,
+    isCodeCopied,
     handleCopyId,
+    handleCopyCode,
     handleEditName,
     handleCloseEditName,
     handleDeleteAccount,

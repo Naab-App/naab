@@ -30,7 +30,9 @@ export function SalesTableSection() {
     pageSize: 10,
     initialTabFilter: salesTable.tabFilter,
     autoResetPageIndex: false,
-    searchFields: salesTable.searchFields
+    searchFields: salesTable.searchFields,
+    initialSorting: salesTable.initialSorting,
+    onSortingChange: salesTable.onSortingChange
   });
 
   useEffect(() => {

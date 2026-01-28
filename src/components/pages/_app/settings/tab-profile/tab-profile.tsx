@@ -1,5 +1,6 @@
 import {
   CheckCircleIcon,
+  IdentificationBadgeIcon,
   LockKeyIcon,
   ShieldCheckIcon
 } from '@phosphor-icons/react';
@@ -47,6 +48,30 @@ export function TabProfile() {
             : t('settings.profile.copy'),
           onClick: profile.handleCopyId
         }}
+      />
+      <ProfileRow
+        label={t('settings.profile.invitationCode')}
+        value={
+          <div className="flex items-center gap-x-2">
+            <IdentificationBadgeIcon
+              className="size-4 text-primary"
+              weight="duotone"
+            />
+            <span className="font-mono text-xs bg-background-surface px-2 py-1 rounded tracking-wider">
+              {profile.profileData.invitationCode || '-'}
+            </span>
+          </div>
+        }
+        action={
+          profile.profileData.invitationCode
+            ? {
+              label: profile.isCodeCopied
+                ? t('settings.profile.copied')
+                : t('settings.profile.copy'),
+              onClick: profile.handleCopyCode
+            }
+            : undefined
+        }
       />
       <ProfileRow
         label={t('settings.profile.email')}

@@ -25,7 +25,7 @@ export function CalendarHeader() {
   return (
     <div
       className={cn(
-        'flex flex-row items-center justify-between gap-2 md:gap-4 border-b py-2 px-4 md:py-4 flex-wrap',
+        'flex flex-row items-center justify-between gap-2 md:gap-4 border-b py-3 px-4 md:py-4 flex-wrap',
         calendar.classNames?.header
       )}
     >

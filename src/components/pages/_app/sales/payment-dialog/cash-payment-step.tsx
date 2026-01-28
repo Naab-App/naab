@@ -3,19 +3,24 @@ import { useTranslation } from 'react-i18next';
 
 import { StepsDialogStep } from '@/components/common/steps-dialog';
 import { VirtualNumberInput } from '@/components/common/virtual-number-input';
+import { useBreakpoint } from '@/hooks/common';
 import {
   type UsePaymentDialogHook,
   useCashPaymentStep
 } from '@/hooks/pages/_app/sales';
 import { formatCurrency } from '@/utils/common';
 
+import { Numpad } from './numpad';
+
 interface CashPaymentStepProps {
   paymentDialog: UsePaymentDialogHook;
   title: string;
+  mobileTitle: string;
 }
 
 export function CashPaymentStep(props: CashPaymentStepProps) {
   const { t } = useTranslation();
+  const { isMobile } = useBreakpoint();
 
   const cashPaymentStep = useCashPaymentStep({
     paymentDialog: props.paymentDialog
@@ -27,7 +32,7 @@ export function CashPaymentStep(props: CashPaymentStepProps) {
 
   return (
     <StepsDialogStep
-      title={props.title}
+      title={isMobile ? props.mobileTitle : props.title}
       icon={ReceiptIcon}
       onBack={props.paymentDialog.clearPaymentMethod}
       nextLabel={t('sales.paymentDialog.cashStep.pay' as never)}
@@ -45,6 +50,10 @@ export function CashPaymentStep(props: CashPaymentStepProps) {
           onChange={cashPaymentStep.handleAmountChange}
           maxDecimals={2}
           maxValue={cashPaymentStep.maxAmount}
+        />
+        <Numpad
+          className="xl:hidden mt-6"
+          disabled={cashPaymentStep.isLoading}
         />
         <div className="flex flex-col gap-2 mt-6 pt-4 border-t border-border-subtle">
           <div className="flex justify-between items-center">

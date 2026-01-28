@@ -18,7 +18,9 @@ export function PatientsTable(props: PatientsTableProps) {
     onRowHover: props.patients.handleRowHover,
     tabFilter: props.patients.tabFilter,
     onTabFilterChange: props.patients.handleTabFilterChange,
-    onSearchChange: props.patients.onSearchChange
+    onSearchChange: props.patients.onSearchChange,
+    onSortingChange: props.patients.onSortingChange,
+    initialSorting: props.patients.initialSorting
   };
 
   return (

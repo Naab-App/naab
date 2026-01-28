@@ -1,5 +1,10 @@
 import { treatmentPlansKeys } from '@/api/treatment-plans/keys';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient
+} from '@tanstack/react-query';
 
 import {
   type DentistOptimisticContext,
@@ -78,6 +83,18 @@ export const dentists = {
       queryKey: dentistsKeys.summary(params),
       queryFn: () => getDentistsSummaryFn(params),
       ...options
+    });
+  },
+
+  useInfiniteDentistsSummary: (search: string) => {
+    return useInfiniteQuery({
+      queryKey: dentistsKeys.infiniteSummary(search),
+      queryFn: ({ pageParam }) =>
+        getDentistsSummaryFn({ search, page: pageParam, limit: 10 }),
+      initialPageParam: 1,
+      getNextPageParam: (lastPage) =>
+        lastPage.meta.hasNextPage ? lastPage.meta.page + 1 : undefined,
+      enabled: search.length >= 3
     });
   },
 

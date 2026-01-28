@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { WarningCircleIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 
 import { UploadIllustration } from '@/components/kokonutui/file-upload';
+import { cn } from '@/utils/common';
 
 interface GlobalDropOverlayProps {
   onFileDrop: (file: File) => void;
   isEnabled?: boolean;
+  isStorageFull?: boolean;
 }
 
 export function GlobalDropOverlay(props: GlobalDropOverlayProps) {
@@ -15,6 +18,7 @@ export function GlobalDropOverlay(props: GlobalDropOverlayProps) {
   const [isDragging, setIsDragging] = useState(false);
   const dragCounter = useRef(0);
   const isEnabled = props.isEnabled ?? true;
+  const isStorageFull = props.isStorageFull ?? false;
 
   const handleDragEnter = useCallback(
     (e: DragEvent) => {
@@ -53,7 +57,7 @@ export function GlobalDropOverlay(props: GlobalDropOverlayProps) {
     (e: DragEvent) => {
       e.preventDefault();
       e.stopPropagation();
-      if (!isEnabled) return;
+      if (!isEnabled || isStorageFull) return;
       dragCounter.current = 0;
       setIsDragging(false);
       const files = e.dataTransfer?.files;
@@ -61,7 +65,7 @@ export function GlobalDropOverlay(props: GlobalDropOverlayProps) {
         props.onFileDrop(files[0]);
       }
     },
-    [isEnabled, props.onFileDrop]
+    [isEnabled, isStorageFull, props.onFileDrop]
   );
 
   useEffect(() => {
@@ -92,31 +96,94 @@ export function GlobalDropOverlay(props: GlobalDropOverlayProps) {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-50 flex items-center justify-center"
+          className="fixed inset-0 z-50 flex flex-col items-center justify-center"
         >
-          <div className="absolute inset-0 bg-background-base/80 backdrop-blur-md" />
-          <div className="absolute inset-0 pointer-events-none">
-            <div className="absolute inset-0 border-4 border-dashed border-primary rounded-lg m-2" />
-          </div>
-          <motion.div
-            initial={{ scale: 0.9, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0.9, opacity: 0 }}
-            transition={{ duration: 0.2, delay: 0.05 }}
-            className="relative z-10 flex flex-col items-center gap-6 p-8 rounded-xl bg-background-surface/90 border border-border-default shadow-lg"
-          >
-            <div className="scale-150">
-              <UploadIllustration />
-            </div>
-            <div className="text-center space-y-2">
-              <h3 className="text-xl font-semibold text-text-primary">
-                {t('patientDetail.attachments.dropToUpload')}
-              </h3>
-              <p className="text-sm text-text-secondary">
-                {t('patientDetail.attachments.releaseToUpload')}
-              </p>
-            </div>
-          </motion.div>
+          <div
+            className={cn(
+              'absolute inset-0 backdrop-blur-md',
+              isStorageFull ? 'bg-destructive/5' : 'bg-background-base/80'
+            )}
+          />
+
+          {isStorageFull ? (
+            <>
+              <motion.div
+                initial={{ scale: 0.8, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.8, opacity: 0 }}
+                transition={{ type: 'spring', stiffness: 200, damping: 20 }}
+                className="relative z-10"
+              >
+                <motion.div
+                  animate={{
+                    scale: [1, 1.3, 1],
+                    opacity: [0.2, 0.4, 0.2]
+                  }}
+                  transition={{ duration: 2, repeat: Infinity }}
+                  className="absolute inset-0 -m-8 rounded-full bg-destructive/20 blur-3xl"
+                />
+                <div className="relative flex items-center justify-center size-28 rounded-full bg-destructive/10">
+                  <WarningCircleIcon
+                    weight="duotone"
+                    className="size-16 text-destructive"
+                  />
+                </div>
+              </motion.div>
+              <motion.div
+                initial={{ y: 20, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                exit={{ y: 10, opacity: 0 }}
+                transition={{ delay: 0.1 }}
+                className="relative z-10 mt-8 text-center"
+              >
+                <h3 className="text-2xl font-semibold text-destructive">
+                  {t('patientDetail.attachments.storageFullTitle')}
+                </h3>
+                <p className="mt-2 text-sm text-text-secondary">
+                  {t('patientDetail.attachments.storageFullDescription')}
+                </p>
+              </motion.div>
+            </>
+          ) : (
+            <>
+              <motion.div
+                initial={{ scale: 0.8, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.8, opacity: 0 }}
+                transition={{ type: 'spring', stiffness: 200, damping: 20 }}
+                className="relative z-10"
+              >
+                <motion.div
+                  animate={{
+                    scale: [1, 1.3, 1],
+                    opacity: [0.3, 0.5, 0.3]
+                  }}
+                  transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+                  className="absolute inset-0 -m-10 rounded-full bg-primary/20 blur-3xl"
+                />
+                <UploadIllustration className="h-32 w-32" />
+              </motion.div>
+              <motion.div
+                initial={{ y: 20, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                exit={{ y: 10, opacity: 0 }}
+                transition={{ delay: 0.1 }}
+                className="relative z-10 mt-8 text-center"
+              >
+                <h3 className="text-2xl font-semibold text-text-primary">
+                  {t('patientDetail.attachments.dropToUpload')}
+                </h3>
+                <motion.p
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ delay: 0.2 }}
+                  className="mt-2 text-sm text-text-secondary"
+                >
+                  {t('patientDetail.attachments.releaseToUpload')}
+                </motion.p>
+              </motion.div>
+            </>
+          )}
         </motion.div>
       )}
     </AnimatePresence>

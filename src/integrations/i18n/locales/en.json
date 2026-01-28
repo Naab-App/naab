@@ -5,6 +5,7 @@
     "save": "Save",
     "cancel": "Cancel",
     "delete": "Delete",
+    "download": "Download",
     "edit": "Edit",
     "view": "View",
     "search": "Search",
@@ -54,8 +55,10 @@
       }
     },
     "dataTable": {
-      "documents": "documents",
-      "documentsSingular": "document",
+      "documents_one": "{{count}} document",
+      "documents_other": "{{count}} documents",
+      "entries_one": "{{count}} entry",
+      "entries_other": "{{count}} entries",
       "searchPlaceholder": "Search..."
     },
     "backendDown": {
@@ -110,6 +113,7 @@
       "navigation": "Navigate to",
       "patients": "Patients",
       "dentists": "Dentists",
+      "staff": "Staff",
       "branches": "Branches",
       "patientTabs": "Patient Tabs",
       "doctorActions": "Doctor Actions",
@@ -148,7 +152,14 @@
       "branches": ["branches", "locations", "offices", "clinic"],
       "reservations": ["reservations", "appointments", "calendar", "schedule"],
       "sales": ["sales", "revenue", "profit", "invoices"],
-      "clinic": ["clinic", "finance", "revenue", "earnings", "practice", "center"],
+      "clinic": [
+        "clinic",
+        "finance",
+        "revenue",
+        "earnings",
+        "practice",
+        "center"
+      ],
       "profile": ["profile", "account", "me"],
       "settings": ["settings", "preferences", "config", "clinic"]
     }
@@ -543,6 +554,7 @@
       "subtitle": "Choose the clinic you want to work with"
     },
     "continueButton": "Continue",
+    "pendingTag": "Pending",
     "invitations": {
       "title": "Pending Invitations",
       "roleLabel": "Role: {{role}}",
@@ -556,6 +568,7 @@
     "clinicOwner": "Clinic owner: {{name}}",
     "noOwner": "No owner",
     "subscriptionExpired": "Subscription Expired",
+    "pendingTag": "Pending",
     "modal": {
       "title": "Select Clinic",
       "subtitle": "Choose the clinic you want to work with",
@@ -595,11 +608,12 @@
       "addDentist": "Invite Dentist"
     },
     "labels": {
-      "entries": "dentists",
+      "entries_one": "{{count}} dentist",
+      "entries_other": "{{count}} dentists",
       "previous": "Previous",
       "next": "Next",
-      "documents": "documents",
-      "documentsSingular": "document",
+      "documents_one": "{{count}} document",
+      "documents_other": "{{count}} documents",
       "emptyMessage": "No dentists found.",
       "emptyDescription": "Try adjusting your search or filters to find what you're looking for."
     },
@@ -656,7 +670,8 @@
     },
     "pendingInvitations": {
       "title": "Pending Invitations",
-      "count": "{{count}} pending",
+      "count_one": "{{count}} pending",
+      "count_other": "{{count}} pending",
       "expired": "expired",
       "resend": "Resend",
       "resending": "Resending...",
@@ -696,7 +711,8 @@
       "inviteMember": "Invite Member"
     },
     "labels": {
-      "entries": "staff members",
+      "entries_one": "{{count}} staff member",
+      "entries_other": "{{count}} staff members",
       "previous": "Previous",
       "next": "Next",
       "emptyMessage": "No staff members found.",
@@ -730,7 +746,16 @@
       },
       "validation": {
         "roleRequired": "Please select a role"
-      }
+      },
+      "addAsDentist": "Add as dentist",
+      "removeFromDentists": "Remove from dentists",
+      "removeDentistConfirmTitle": "Remove from dentists",
+      "removeDentistConfirmDescription": "Are you sure you want to remove {{name}} from the dentists list?",
+      "removeDentistWarning": "This will delete their dentist profile and may affect associated treatment plans.",
+      "removeDentistButton": "Remove from dentists",
+      "addDentistSuccess": "Successfully added as dentist",
+      "removeDentistSuccess": "Successfully removed from dentists",
+      "dentistRoleNote": "Staff with dentist role are always dentists"
     },
     "deleteStaffDialog": {
       "adminOrOwnerOnly": "Only clinic owners and admins can remove staff members"
@@ -740,6 +765,8 @@
       "description": "Invite a team member to join your clinic.",
       "emailLabel": "Email Address",
       "emailPlaceholder": "Enter email address",
+      "emailOrCodeLabel": "Email or Invitation Code",
+      "emailOrCodePlaceholder": "Enter email or code (ABC-123)",
       "roleLabel": "Role",
       "rolePlaceholder": "Select a role",
       "cancelButton": "Cancel",
@@ -749,6 +776,8 @@
         "emailRequired": "Please enter an email address",
         "emailInvalid": "Please enter a valid email address",
         "emailMax": "Email must be at most 255 characters",
+        "emailOrCodeRequired": "Please enter an email address or invitation code",
+        "emailOrCodeInvalid": "Please enter a valid email address or invitation code (format: ABC-123)",
         "roleRequired": "Please select a role"
       },
       "roleDescriptions": {
@@ -779,11 +808,12 @@
       "addPatient": "Add Patient"
     },
     "labels": {
-      "entries": "patients",
+      "entries_one": "{{count}} patient",
+      "entries_other": "{{count}} patients",
       "previous": "Previous",
       "next": "Next",
-      "documents": "documents",
-      "documentsSingular": "document",
+      "documents_one": "{{count}} document",
+      "documents_other": "{{count}} documents",
       "emptyMessage": "No patients found.",
       "emptyDescription": "Try adjusting your search or filters to find what you're looking for."
     },
@@ -1001,7 +1031,8 @@
       "CREDENTIAL_ACCOUNT_NOT_FOUND": "Account credentials not found. Please sign up first.",
       "FAILED_TO_UNLINK_LAST_ACCOUNT": "Cannot unlink your last sign-in method. Please add another before removing this one.",
       "ACCOUNT_NOT_FOUND": "Account not found. Please check your credentials.",
-      "USER_ALREADY_HAS_PASSWORD": "You already have a password set. Please use it to sign in."
+      "USER_ALREADY_HAS_PASSWORD": "You already have a password set. Please use it to sign in.",
+      "INVITATION_CODE_NOT_FOUND": "No user found with this invitation code. Please check and try again."
     },
     "default": "An error occurred. Please try again."
   },
@@ -1010,7 +1041,8 @@
     "dentists": "Dentist limit reached ({{used}}/{{limit}}). Upgrade your plan to add more.",
     "patients": "Patient limit reached ({{used}}/{{limit}}). Upgrade your plan to add more.",
     "appointments": "Monthly appointment limit reached ({{used}}/{{limit}}). Upgrade or wait until next month.",
-    "teamMembers": "Team member limit reached ({{used}}/{{limit}}). Upgrade your plan to add more."
+    "teamMembers": "Team member limit reached ({{used}}/{{limit}}). Upgrade your plan to add more.",
+    "storage": "Storage limit reached ({{used}} MB/{{limit}} MB). Upgrade your plan for more storage."
   },
   "branches": {
     "columns": {
@@ -1029,7 +1061,8 @@
       "addBranch": "Add Branch"
     },
     "labels": {
-      "entries": "branches",
+      "entries_one": "{{count}} branch",
+      "entries_other": "{{count}} branches",
       "previous": "Previous",
       "next": "Next",
       "emptyMessage": "No branches found.",
@@ -1157,7 +1190,8 @@
     "noCurrentEvents": "No appointments or consultations at the moment",
     "noEventsScheduled": "No events scheduled for the selected month",
     "monthView": {
-      "more": "{{count}} more"
+      "more_one": "{{count}} more",
+      "more_other": "{{count}} more"
     },
     "fullScreen": {
       "escapeHint": "to exit full screen"
@@ -1176,7 +1210,8 @@
     "tabs": {
       "patientInformation": "Patient Information",
       "treatmentPlans": "Treatment Plans",
-      "appointmentHistory": "Appointment History"
+      "appointmentHistory": "Appointment History",
+      "invoices": "Invoices"
     },
     "createAppointment": "Create Appointment",
     "createTreatmentPlan": "Create Treatment Plan",
@@ -1226,6 +1261,7 @@
       "patientLabel": "Patient",
       "patientPlaceholder": "Select a patient",
       "loadingPatient": "Loading patient...",
+      "noPatientsToast": "You currently do not have any patients.",
       "dentistLabel": "Doctor",
       "dentistPlaceholder": "Select a doctor",
       "branchLabel": "Branch",
@@ -1259,6 +1295,9 @@
     "addTreatmentPlanDialog": {
       "validation": {
         "treatmentNameRequired": "Treatment name is required",
+        "treatmentNameMaxLength": "Treatment name cannot exceed 255 characters",
+        "visitNameMinLength": "Visit name must be at least 2 characters",
+        "visitNameMaxLength": "Visit name cannot exceed 255 characters",
         "visitNameRequired": "Visit name is required",
         "visitDateRequired": "Date and time is required",
         "visitTeethRequired": "At least one tooth must be selected",
@@ -1307,12 +1346,15 @@
     },
     "attachments": {
       "title": "Attachments",
-      "count": "{{count}} files",
+      "count_one": "{{count}} file",
+      "count_other": "{{count}} files",
       "emptyTitle": "No attachments",
       "uploadButton": "Upload",
       "dragDropHint": "Drag and drop files anywhere on this page to upload",
       "dropToUpload": "Drop files to upload",
       "releaseToUpload": "Release to upload your files",
+      "storageFullTitle": "Storage limit reached",
+      "storageFullDescription": "You cannot upload files. Upgrade your plan for more storage.",
       "types": {
         "image": "Image",
         "document": "Document",
@@ -1335,11 +1377,17 @@
       "uploadDisabled": "File uploads are currently disabled",
       "fileTooLarge": "File is too large. Maximum size: {{size}} MB",
       "uploadFailed": "Failed to upload file. Please try again.",
-      "uploadSuccess": "File uploaded successfully",
-      "storageDisabled": "File storage is currently unavailable"
+      "uploadSuccess": "Files attached successfully",
+      "attachFailed": "Failed to attach some files. Please try again.",
+      "storageDisabled": "File storage is currently unavailable",
+      "attachFiles": "Attach {{count}} file(s)",
+      "attach": "Attach",
+      "uploadingFiles": "Uploading files...",
+      "filesReadyToAttach": "{{count}} file(s) ready to attach"
     },
     "appointmentHistory": {
-      "entriesLabel": "Displayed appointments",
+      "entriesLabel_one": "{{count}} appointment displayed",
+      "entriesLabel_other": "{{count}} appointments displayed",
       "noTreatmentPlans": "No treatment plans for this patient",
       "noTreatmentPlansDescription": "Create a treatment plan to see doctors' schedules.",
       "unknownPatient": "Patient",
@@ -1424,7 +1472,8 @@
       "emptyVisitsTitle": "No visits yet",
       "emptyVisitsDescription": "Add your first visit using the button above.",
       "teethDiagram": "Teeth Diagram",
-      "teethMarked": "{{count}} teeth marked",
+      "teethMarked_one": "{{count}} tooth marked",
+      "teethMarked_other": "{{count}} teeth marked",
       "noTeethMarked": "No teeth marked",
       "toothSelected": "Tooth #{{number}}",
       "teethSelected": "Teeth: {{numbers}}"
@@ -1440,6 +1489,7 @@
       "selectedTeeth": "Selected teeth",
       "teethSelected": "{{numbers}}",
       "status": {
+        "good": "Good",
         "healthy": "Healthy",
         "warning": "Needs Work",
         "danger": "Urgent"
@@ -1515,11 +1565,12 @@
         "add": "Add Treatment Plan"
       },
       "labels": {
-        "entries": "treatment plans",
+        "entries_one": "{{count}} treatment plan",
+        "entries_other": "{{count}} treatment plans",
         "previous": "Previous",
         "next": "Next",
-        "documents": "documents",
-        "documentsSingular": "document",
+        "documents_one": "{{count}} document",
+        "documents_other": "{{count}} documents",
         "emptyMessage": "No treatment plans found.",
         "emptyDescription": "Create a treatment plan to get started."
       },
@@ -1680,6 +1731,7 @@
     "profile": {
       "fullName": "Full name",
       "userId": "User ID",
+      "invitationCode": "Invitation Code",
       "email": "Email",
       "phone": "Phone",
       "role": "Role",
@@ -1688,6 +1740,7 @@
       "copied": "Copied",
       "viewDetails": "View details",
       "idCopied": "User ID copied to clipboard",
+      "codeCopied": "Invitation code copied to clipboard",
       "changePhoto": "Change photo",
       "noName": "No name set",
       "roles": {
@@ -1737,7 +1790,8 @@
       "clinicWarning": {
         "title": "Delete Clinics",
         "alertTitle": "All your clinics will be deleted",
-        "alertDescription": "You own {{count}} clinic(s) that will be permanently deleted along with all their data.",
+        "alertDescription_one": "You own {{count}} clinic that will be permanently deleted along with all its data.",
+        "alertDescription_other": "You own {{count}} clinics that will be permanently deleted along with all their data.",
         "clinicsToDelete": "Clinics to be deleted:",
         "backButton": "Go Back",
         "confirmButton": "Delete Everything"
@@ -1796,9 +1850,12 @@
       "availablePlans": "Available Plans",
       "subscriptionHistory": "Subscription History",
       "limits": {
-        "branches": "{{count}} branches",
-        "dentists": "{{count}} dentists",
-        "patients": "{{count}} patients"
+        "branches_one": "{{count}} branch",
+        "branches_other": "{{count}} branches",
+        "dentists_one": "{{count}} dentist",
+        "dentists_other": "{{count}} dentists",
+        "patients_one": "{{count}} patient",
+        "patients_other": "{{count}} patients"
       },
       "status": {
         "active": "Active",
@@ -1834,8 +1891,8 @@
         "title": "Billing history",
         "invoices": "invoices",
         "invoice": "invoice",
-        "subscriptions": "subscriptions",
-        "subscription": "subscription",
+        "subscriptions_one": "{{count}} subscription",
+        "subscriptions_other": "{{count}} subscriptions",
         "searchPlaceholder": "Search",
         "filters": "Filters",
         "downloadAll": "Download all",
@@ -2146,7 +2203,8 @@
         "cancelled": "Cancelled"
       },
       "labels": {
-        "entries": "transactions",
+        "entries_one": "{{count}} transaction",
+        "entries_other": "{{count}} transactions",
         "previous": "Previous",
         "next": "Next",
         "emptyMessage": "No transactions found.",
@@ -2262,7 +2320,8 @@
           "procedures": "Procedures",
           "earnings": "Earnings"
         },
-        "entriesLabel": "doctors",
+        "entriesLabel_one": "{{count}} doctor",
+        "entriesLabel_other": "{{count}} doctors",
         "empty": "No earnings data available",
         "emptyDescription": "Dentist earnings will appear here once payments are recorded."
       },
@@ -2274,7 +2333,8 @@
           "dentist": "Dentist Share",
           "date": "Date"
         },
-        "entriesLabel": "transactions",
+        "entriesLabel_one": "{{count}} transaction",
+        "entriesLabel_other": "{{count}} transactions",
         "empty": "No transactions available",
         "emptyDescription": "Transactions will appear here once payments are recorded."
       }
@@ -2295,7 +2355,6 @@
       "openSearch": "Open search",
       "openKeyboardShortcuts": "Open keyboard shortcuts",
       "toggleTheme": "Toggle theme",
-      "createTreatmentPlan": "Create treatment plan",
       "switchClinic": "Switch clinic"
     }
   },
@@ -2350,6 +2409,7 @@
     "secLeft": "sec left",
     "minLeft": "min left",
     "completed": "Completed",
+    "ready": "Ready",
     "fileTooLarge": "File size exceeds limit",
     "invalidFileType": "Invalid file type"
   },
@@ -2697,7 +2757,8 @@
     "price": "Price",
     "teeth": "Teeth",
     "selectTeeth": "Select affected teeth",
-    "teethSelected": "{{count}} teeth selected ({{numbers}})",
+    "teethSelected_one": "{{count}} tooth selected ({{numbers}})",
+    "teethSelected_other": "{{count}} teeth selected ({{numbers}})",
     "selectTeethTitle": "Select Teeth",
     "doctor": "Doctor",
     "selectDoctor": "Select doctor",
@@ -2725,7 +2786,8 @@
     },
     "notScheduled": "Not scheduled",
     "noTeethSelected": "No teeth selected",
-    "visitCount": "{{count}} visits",
+    "visitCount_one": "{{count}} visit",
+    "visitCount_other": "{{count}} visits",
     "unscheduled": "Unscheduled",
     "addAnotherVisit": "Add another visit",
     "resetVisit": "Reset visit",

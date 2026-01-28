@@ -92,6 +92,7 @@ export interface SubscriptionUsageResponse {
   patients: UsageDetail;
   appointmentsThisMonth: UsageDetail;
   teamMembers: UsageDetail;
+  storageMb: UsageDetail;
 }
 
 export type LimitType =
@@ -99,4 +100,5 @@ export type LimitType =
   | 'dentists'
   | 'patients'
   | 'appointments'
-  | 'teamMembers';
+  | 'teamMembers'
+  | 'storage';

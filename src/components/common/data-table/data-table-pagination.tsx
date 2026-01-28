@@ -23,8 +23,7 @@ interface DataTablePaginationProps<TData> {
   previousLabel?: string;
   nextLabel?: string;
   pageSizeOptions?: number[];
-  documentsLabel?: string;
-  documentsSingularLabel?: string;
+  documentsKey?: string;
 }
 
 function getPageNumbers(
@@ -61,17 +60,7 @@ export function DataTablePagination<TData>(
   const direction = useDirection();
   const isRtl = direction === 'rtl';
   const pageSizeOptions = props.pageSizeOptions || [10, 20, 30, 50, 100];
-  const documentsLabel =
-    props.documentsLabel || t('common.dataTable.documents');
-  const documentsSingularLabel =
-    props.documentsSingularLabel || t('common.dataTable.documentsSingular');
-
-  const getDocumentsLabel = (count: number) => {
-    if (count === 1) {
-      return documentsSingularLabel;
-    }
-    return documentsLabel;
-  };
+  const documentsKey = props.documentsKey || 'common.dataTable.documents';
 
   const PreviousIcon = isRtl ? CaretRightIcon : CaretLeftIcon;
   const NextIcon = isRtl ? CaretLeftIcon : CaretRightIcon;
@@ -156,16 +145,16 @@ export function DataTablePagination<TData>(
       >
         <SelectTrigger className="w-auto h-9 md:h-10 text-sm md:text-sm px-2.5 md:px-3">
           <SelectValue>
-            {props.dataTable.pageSize}{' '}
+            <span className="sm:hidden">{props.dataTable.pageSize}</span>
             <span className="hidden sm:inline">
-              {getDocumentsLabel(props.dataTable.pageSize)}
+              {t(documentsKey, { count: props.dataTable.pageSize })}
             </span>
           </SelectValue>
         </SelectTrigger>
         <SelectContent>
           {pageSizeOptions.map((size) => (
             <SelectItem key={size} value={String(size)}>
-              {size} {getDocumentsLabel(size)}
+              {t(documentsKey, { count: size })}
             </SelectItem>
           ))}
         </SelectContent>

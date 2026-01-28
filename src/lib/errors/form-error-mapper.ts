@@ -11,6 +11,24 @@ export function mapErrorToForm<TFieldValues extends FieldValues>(
   fieldMap?: Record<string, Path<TFieldValues>>
 ): boolean {
   const apiError = error instanceof ApiError ? error : ApiError.from(error);
+  const issues = apiError.details?.issues;
+  if (issues && issues.length > 0) {
+    let anyFieldSet = false;
+    for (const issue of issues) {
+      if (!issue.field) continue;
+      const mappedField =
+        fieldMap?.[issue.field] ?? (issue.field as Path<TFieldValues>);
+      const message =
+        issue.message || getErrorTranslation(i18n.t.bind(i18n), apiError.getCode());
+      try {
+        form.setError(mappedField, { type: 'server', message });
+        anyFieldSet = true;
+      } catch {
+        void 0;
+      }
+    }
+    if (anyFieldSet) return true;
+  }
   const errorField = apiError.getField();
   if (!errorField) return false;
   const mappedField =

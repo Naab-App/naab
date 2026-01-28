@@ -15,6 +15,10 @@ export const patientsKeys = {
   summary: (params?: GetPatientsSummaryQueryParams) =>
     [...patientsKeys.summaries(), params] as const,
 
+  infiniteSummaries: () => [...patientsKeys.all, 'infinite-summary'] as const,
+  infiniteSummary: (search?: string) =>
+    [...patientsKeys.infiniteSummaries(), { search }] as const,
+
   details: () => [...patientsKeys.all, 'detail'] as const,
   detail: (patientId: string) =>
     [...patientsKeys.details(), patientId] as const,

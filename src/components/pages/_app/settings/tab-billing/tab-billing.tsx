@@ -6,12 +6,12 @@ import { useBilling } from '@/hooks/pages/_app/settings/billing';
 export function TabBilling() {
   const billing = useBilling();
   return (
-    <div className="flex flex-col pt-4 gap-4 md:gap-6">
-      <div>
+    <div className="flex flex-col h-full min-h-0 pt-4 gap-4 md:gap-6">
+      <div className="shrink-0">
         <SubscriptionPlans billing={billing} />
       </div>
       <Separator />
-      <div>
+      <div className="flex-1 min-h-0">
         <BillingHistory billing={billing} />
       </div>
     </div>

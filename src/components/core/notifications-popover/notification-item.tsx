@@ -1,3 +1,7 @@
+import type {
+  NotificationResponse,
+  NotificationType
+} from '@/api/notifications';
 import {
   CalendarPlusIcon,
   CurrencyCircleDollarIcon,
@@ -8,11 +12,10 @@ import { formatDistanceToNow } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
 
-import type { Notification, NotificationType } from '@/stores/notifications';
 import { cn } from '@/utils/common';
 
 interface NotificationItemProps {
-  notification: Notification;
+  notification: NotificationResponse;
   onMarkAsRead: (id: string) => void;
 }
 

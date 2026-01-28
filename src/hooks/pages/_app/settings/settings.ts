@@ -4,6 +4,7 @@ import type {
   AppearanceSettings,
   SettingsTab
 } from '@/@types/pages/_app/settings';
+import { userPreferences } from '@/api/user-preferences';
 import { type Locale, getDirection } from '@/integrations/i18n/config';
 import { useBlocker, useNavigate, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -30,6 +31,8 @@ export function useSettings() {
   const navigate = useNavigate();
   const { tab } = useSearch({ from: '/_app/settings' });
   const activeTab = tab ?? DEFAULT_SETTINGS_TAB;
+
+  const updatePreferencesMutation = userPreferences.useUpdateUserPreferences();
 
   const [isDirty, setIsDirty] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -120,6 +123,13 @@ export function useSettings() {
   const handleSave = useCallback(async () => {
     setIsSaving(true);
     try {
+      await updatePreferencesMutation.mutateAsync({
+        primaryColor: formState.primaryColor,
+        fontSize: formState.fontSize,
+        theme: formState.theme,
+        language: formState.language
+      });
+
       store.setAppearance(formState);
 
       if (formState.language !== i18n.language) {
@@ -139,7 +149,7 @@ export function useSettings() {
     } finally {
       setIsSaving(false);
     }
-  }, [formState, store, i18n, t]);
+  }, [formState, store, i18n, t, updatePreferencesMutation]);
 
   const handleCancel = useCallback(async () => {
     setFormState({

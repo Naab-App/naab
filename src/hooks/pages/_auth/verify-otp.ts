@@ -27,7 +27,7 @@ export function useVerifyOtp() {
   const { t } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { email, type, invitationId } = useSearch({
+  const { email, type } = useSearch({
     from: '/_auth/verify-otp'
   });
   const formSchema = useMemo(() => createVerifyOtpFormSchema(t), [t]);
@@ -98,13 +98,6 @@ export function useVerifyOtp() {
           await queryClient.invalidateQueries({
             queryKey: authKeys.getSession
           });
-          if (invitationId) {
-            router.navigate({
-              to: `/accept-invitation/${invitationId}`,
-              replace: true
-            });
-            return;
-          }
           router.navigate({
             to: '/select-clinic',
             replace: true
@@ -144,13 +137,6 @@ export function useVerifyOtp() {
           await queryClient.invalidateQueries({
             queryKey: authKeys.getSession
           });
-          if (invitationId) {
-            router.navigate({
-              to: `/accept-invitation/${invitationId}`,
-              replace: true
-            });
-            return;
-          }
           router.navigate({
             to: '/select-clinic',
             replace: true
@@ -161,14 +147,7 @@ export function useVerifyOtp() {
         setIsVerifying(false);
       }
     },
-    [
-      email,
-      invitationId,
-      isResetPasswordFlow,
-      isTwoFactorFlow,
-      queryClient,
-      router
-    ]
+    [email, isResetPasswordFlow, isTwoFactorFlow, queryClient, router]
   );
   const onSubmit = form.handleSubmit(async (values) => {
     await verifyOtp(values.code);

@@ -2,8 +2,8 @@ import { useEffect, useId, useRef } from 'react';
 
 import {
   type DialogSubmitHandler,
-  useDialogSubmitStore
-} from '@/stores/dialog-submit';
+  useDialogsStore
+} from '@/stores/dialogs';
 
 type UseDialogSubmitOptions = {
   open: boolean;
@@ -17,12 +17,12 @@ let globalPriorityCounter = 0;
 export function useDialogSubmit(options: UseDialogSubmitOptions) {
   const id = useId();
   const priorityRef = useRef<number | null>(null);
-  const register = useDialogSubmitStore((state) => state.register);
-  const unregister = useDialogSubmitStore((state) => state.unregister);
+  const registerSubmit = useDialogsStore((state) => state.registerSubmit);
+  const unregisterSubmit = useDialogsStore((state) => state.unregisterSubmit);
 
   useEffect(() => {
     if (!options.open || !options.onSubmit) {
-      unregister(id);
+      unregisterSubmit(id);
       priorityRef.current = null;
       return;
     }
@@ -38,10 +38,10 @@ export function useDialogSubmit(options: UseDialogSubmitOptions) {
       isDisabled: options.isDisabled
     };
 
-    register(handler);
+    registerSubmit(handler);
 
     return () => {
-      unregister(id);
+      unregisterSubmit(id);
     };
   }, [
     id,
@@ -49,7 +49,7 @@ export function useDialogSubmit(options: UseDialogSubmitOptions) {
     options.onSubmit,
     options.isDisabled,
     options.priority,
-    register,
-    unregister
+    registerSubmit,
+    unregisterSubmit
   ]);
 }

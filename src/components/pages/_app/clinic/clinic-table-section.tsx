@@ -10,13 +10,17 @@ export function ClinicTableSection() {
   const dentistsDataTable = useDataTable({
     columns: clinicTables.dentistColumns,
     data: clinicTables.dentistsData,
-    pageSize: 10
+    pageSize: 10,
+    initialSorting: clinicTables.dentistSorting,
+    onSortingChange: clinicTables.onDentistSortingChange
   });
 
   const transactionsDataTable = useDataTable({
     columns: clinicTables.transactionColumns,
     data: clinicTables.transactionsData,
-    pageSize: 10
+    pageSize: 10,
+    initialSorting: clinicTables.transactionSorting,
+    onSortingChange: clinicTables.onTransactionSortingChange
   });
 
   const currentLabels = isTopDoctorsTab

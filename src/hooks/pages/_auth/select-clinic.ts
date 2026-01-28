@@ -168,78 +168,14 @@ export function useSelectClinic() {
       try {
         await acceptInvitation.mutateAsync({ invitationId });
         toast.success(t('toasts.invitationAccepted'));
-        const [clinicsResult, invitationsResult] = await Promise.all([
-          getClinics.refetch(),
-          userInvitations.refetch()
-        ]);
-        const updatedClinics = clinicsResult.data ?? [];
-        const updatedActiveClinics = updatedClinics.filter(
-          (c) => c.hasAccess === true
-        );
-        const remainingInvitations =
-          invitationsResult.data?.filter((inv) => inv.status === 'pending') ??
-          [];
-        if (
-          updatedActiveClinics.length === 1 &&
-          remainingInvitations.length === 0
-        ) {
-          const onlyActiveClinic = updatedActiveClinics[0];
-          setIsNavigating(true);
-          await switchClinic.mutateAsync({
-            organizationId: onlyActiveClinic.id
-          });
-          queryClient.removeQueries({ queryKey: clinicsKeys.active });
-          queryClient.removeQueries({ queryKey: authKeys.getSession });
-          const [session, activeClinic] = await Promise.all([
-            queryClient.fetchQuery({
-              queryKey: authKeys.getSession,
-              queryFn: getSessionFn,
-              staleTime: 0
-            }),
-            queryClient.fetchQuery({
-              queryKey: clinicsKeys.active,
-              queryFn: getActiveClinicFn,
-              staleTime: 0
-            })
-          ]);
-          const sessionData = session?.data?.session as
-            | { activeOrganizationId?: string | null }
-            | undefined;
-          const activeOrganizationId =
-            sessionData?.activeOrganizationId ?? null;
-          const sessionUser = session?.data?.user ?? null;
-          if (!activeOrganizationId || !activeClinic || !sessionUser) {
-            setIsNavigating(false);
-            throw new Error('Failed to activate clinic');
-          }
-          await queryClient.invalidateQueries({
-            queryKey: permissionsKeys.all
-          });
-          await queryClient.prefetchQuery(
-            myPermissionsQueryOptions({
-              organizationId: activeOrganizationId,
-              userId: sessionUser.id,
-              enabled: true
-            })
-          );
-          router.navigate({ to: '/dashboard', replace: true });
-        }
+        await Promise.all([getClinics.refetch(), userInvitations.refetch()]);
       } catch (error) {
-        setIsNavigating(false);
         handleApiError(error);
       } finally {
         setAcceptingId(null);
       }
     },
-    [
-      acceptInvitation,
-      t,
-      getClinics,
-      userInvitations,
-      switchClinic,
-      queryClient,
-      router
-    ]
+    [acceptInvitation, t, getClinics, userInvitations]
   );
 
   const handleRejectInvitation = useCallback(

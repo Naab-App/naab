@@ -24,7 +24,7 @@ export function useVerifyEmail() {
   const { t } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { email, invitationId } = useSearch({ from: '/_auth/verify-email' });
+  const { email } = useSearch({ from: '/_auth/verify-email' });
 
   const formSchema = useMemo(() => createVerifyEmailFormSchema(t), [t]);
 
@@ -88,13 +88,6 @@ export function useVerifyEmail() {
           return;
         }
         await queryClient.invalidateQueries({ queryKey: authKeys.getSession });
-        if (invitationId) {
-          router.navigate({
-            to: `/accept-invitation/${invitationId}`,
-            replace: true
-          });
-          return;
-        }
         router.navigate({
           to: '/select-clinic',
           replace: true
@@ -104,7 +97,7 @@ export function useVerifyEmail() {
         setIsVerifying(false);
       }
     },
-    [email, invitationId, queryClient, router]
+    [email, queryClient, router]
   );
 
   const onSubmit = form.handleSubmit(async (values) => {

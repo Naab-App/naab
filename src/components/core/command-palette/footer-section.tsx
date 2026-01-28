@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { Kbd, KbdGroup } from '@/components/ui/kbd';
+import { useBreakpoint } from '@/hooks/common';
 
 interface FooterSectionProps {
   isFetching?: boolean;
@@ -20,10 +21,19 @@ interface FooterSectionProps {
 
 export function FooterSection(props: FooterSectionProps) {
   const translation = useTranslation();
+  const { isMobile } = useBreakpoint();
   const DrillInIcon =
     props.drillInKey === 'ArrowLeft' ? ArrowLeftIcon : ArrowRightIcon;
   const BackIcon =
     props.backKey === 'ArrowLeft' ? ArrowLeftIcon : ArrowRightIcon;
+
+  if (isMobile) {
+    return props.isFetching ? (
+      <div className="flex items-center justify-center border-t border-border-subtle px-5 py-3 bg-background-surface">
+        <LoadingSpinner size="xxs" removePadding />
+      </div>
+    ) : null;
+  }
 
   return (
     <div className="flex items-center justify-between border-t border-border-subtle px-5 py-3 text-xs bg-background-surface">

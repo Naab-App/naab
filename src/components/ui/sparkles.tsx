@@ -7,6 +7,17 @@ import { motion, useAnimation } from 'framer-motion';
 
 import { cn } from '@/utils/common';
 
+let engineInitPromise: Promise<void> | null = null;
+
+function getEngineInitPromise() {
+  if (!engineInitPromise) {
+    engineInitPromise = initParticlesEngine(async (engine) => {
+      await loadSlim(engine);
+    });
+  }
+  return engineInitPromise;
+}
+
 interface SparklesCoreProps {
   id?: string;
   className?: string;
@@ -21,22 +32,36 @@ interface SparklesCoreProps {
 
 export function SparklesCore(props: SparklesCoreProps) {
   const [init, setInit] = useState(false);
+  const [particlesReady, setParticlesReady] = useState(false);
+
   useEffect(() => {
-    initParticlesEngine(async (engine) => {
-      await loadSlim(engine);
-    }).then(() => {
-      setInit(true);
+    let mounted = true;
+    getEngineInitPromise().then(() => {
+      if (mounted) {
+        setInit(true);
+      }
     });
+    return () => {
+      mounted = false;
+    };
   }, []);
+
   const controls = useAnimation();
-  const particlesLoaded = async (container?: Container) => {
-    if (container) {
+
+  useEffect(() => {
+    if (particlesReady) {
       controls.start({
         opacity: 1,
         transition: {
-          duration: 1
-        }
+          duration: 1,
+        },
       });
+    }
+  }, [particlesReady, controls]);
+
+  const particlesLoaded = async (container?: Container) => {
+    if (container) {
+      setParticlesReady(true);
     }
   };
   const generatedId = useId();

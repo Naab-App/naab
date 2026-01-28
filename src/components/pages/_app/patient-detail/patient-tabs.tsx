@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import { TabAppointmentHistory } from './tab-appointment-history';
+import { TabInvoices } from './tab-invoices';
 import { TabPatientInformation } from './tab-patient-information';
 import { TabTreatmentPlans } from './tab-treatment-plans';
 import { type Tab, Tabs } from '@/components/common/custom-tabs';
@@ -21,6 +22,7 @@ export function PatientTabs(props: PatientTabsProps) {
       value: 'patient-information'
     },
     { label: t('patientDetail.tabs.treatmentPlans'), value: 'treatment-plans' },
+    { label: t('patientDetail.tabs.invoices'), value: 'invoices' },
     {
       label: t('patientDetail.tabs.appointmentHistory'),
       value: 'appointment-history'
@@ -37,6 +39,8 @@ export function PatientTabs(props: PatientTabsProps) {
         return <TabTreatmentPlans patientDetail={props.patientDetail} />;
       case 'appointment-history':
         return <TabAppointmentHistory patientDetail={props.patientDetail} />;
+      case 'invoices':
+        return <TabInvoices patientDetail={props.patientDetail} />;
       default:
         return <TabPatientInformation patientDetail={props.patientDetail} />;
     }

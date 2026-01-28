@@ -14,11 +14,10 @@ import {
 } from './cache-utils';
 import { notificationsKeys } from './keys';
 import {
-  getNotificationsFn,
-  getUnreadCountFn,
-  markAllAsReadFn,
-  markAsReadFn
-} from './requests';
+  notificationsListQueryOptions,
+  notificationsUnreadCountQueryOptions
+} from './query-options';
+import { getNotificationsFn, getUnreadCountFn, markAllAsReadFn, markAsReadFn } from './requests';
 import type {
   GetNotificationsQueryParams,
   MarkAsReadResponse,
@@ -33,8 +32,7 @@ export const notifications = {
     >
   ) => {
     return useQuery({
-      queryKey: notificationsKeys.list(params),
-      queryFn: () => getNotificationsFn(params),
+      ...notificationsListQueryOptions(params),
       ...options
     });
   },
@@ -45,8 +43,7 @@ export const notifications = {
     >
   ) => {
     return useQuery({
-      queryKey: notificationsKeys.unreadCount(),
-      queryFn: () => getUnreadCountFn(),
+      ...notificationsUnreadCountQueryOptions(),
       ...options
     });
   },

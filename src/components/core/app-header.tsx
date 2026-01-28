@@ -25,8 +25,7 @@ import { useBreakpoint } from '@/hooks/common';
 import { useBreadcrumbs } from '@/hooks/core/breadcrumbs';
 import { useProfile } from '@/hooks/pages/_app/settings/profile';
 import { useAuthStore } from '@/stores/auth';
-import { useMobileSidebarStore } from '@/stores/mobile-sidebar';
-import { useSwitchClinicModalStore } from '@/stores/switch-clinic-modal';
+import { useDialogsStore } from '@/stores/dialogs';
 import { cn } from '@/utils/common';
 
 export function AppHeader() {
@@ -53,17 +52,16 @@ export function AppHeader() {
     setLoggingOut(true);
     try {
       await authClient.signOut();
-    } catch {
-      // Ignore sign-out errors - proceed with local cleanup
+    } catch (error) {
+      console.error('Sign-out error:', error);
     }
     queryClient.clear();
     navigate({ to: '/sign-in', replace: true });
   };
 
-  const openSwitchClinicModal = useSwitchClinicModalStore(
-    (state) => state.open
-  );
-  const openMobileSidebar = useMobileSidebarStore((state) => state.open);
+  const openFn = useDialogsStore((state) => state.open);
+  const openSwitchClinicModal = () => openFn('switchClinic');
+  const openMobileSidebar = () => openFn('mobileSidebar');
   const closeProfileMenu = () => setIsProfileMenuOpen(false);
 
   const userName = profile.profileData.name || profile.profileData.email || '?';
@@ -229,7 +227,7 @@ export function AppHeader() {
               />
             </Button>
             <DialogContent
-              className="min-h-[75dvh] max-h-[90dvh] rounded-t-2xl border-0 shadow-xl p-0 top-auto bottom-0 translate-y-0 data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom"
+              className="max-h-[90dvh] rounded-t-2xl border-0 shadow-xl p-0 top-auto bottom-0 translate-y-0 data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom max-md:gap-0"
               showCloseButton={false}
             >
               {mobileMenuContent}

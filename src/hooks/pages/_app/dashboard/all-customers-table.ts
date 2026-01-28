@@ -60,7 +60,7 @@ export function useAllCustomersTable() {
   const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<FilterStatus>('all');
-  const [rowsPerPage, setRowsPerPage] = useState(8);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
   const [page, setPage] = useState(1);
 
   const patientsQuery = patientsApi.useGetPatients();
@@ -121,10 +121,12 @@ export function useAllCustomersTable() {
     }))
   });
 
+  const lastVisitData = lastVisitQueries.map((query) => query.data);
+
   const patientsWithLastVisit = useMemo<PatientRow[]>(() => {
     return paginatedPatients.map((patient, index) => {
       const lastAppointmentStartTime =
-        lastVisitQueries[index]?.data?.data?.[0]?.startTime ?? null;
+        lastVisitData[index]?.data?.[0]?.startTime ?? null;
       const formattedLastVisit =
         lastAppointmentStartTime != null
           ? formatDate(i18n.language, lastAppointmentStartTime)
@@ -134,7 +136,7 @@ export function useAllCustomersTable() {
         : '-';
       return { ...patient, lastVisit };
     });
-  }, [i18n.language, lastVisitQueries, paginatedPatients]);
+  }, [i18n.language, lastVisitData, paginatedPatients]);
 
   const hasResults = filteredPatients.length > 0;
   const totalPages = hasResults

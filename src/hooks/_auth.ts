@@ -6,6 +6,7 @@ import { useUserPreferencesStore } from '@/stores/user-preferences';
 export function useAuth() {
   const theme = useUserPreferencesStore((store) => store.appearance.theme);
   const setTheme = useUserPreferencesStore((store) => store.setTheme);
+  const setDirtyField = useUserPreferencesStore((store) => store.setDirtyField);
   const language = useGlobalStore((store) => store.language);
   const setLanguage = useGlobalStore((store) => store.setLanguage);
 
@@ -14,10 +15,12 @@ export function useAuth() {
     const nextIndex = (currentIndex + 1) % SUPPORTED_LANGUAGES.length;
     const nextLanguage = SUPPORTED_LANGUAGES[nextIndex];
     setLanguage(nextLanguage);
+    setDirtyField('language', true);
   };
 
   const toggleTheme = () => {
     setTheme(theme === 'dark' ? 'light' : 'dark');
+    setDirtyField('theme', true);
   };
 
   return {

@@ -399,6 +399,89 @@ When adding ANY user-facing text:
 <Button>Save</Button>
 ```
 
+### 11.1 Arabic Plural Forms
+
+Arabic has 6 plural forms based on CLDR rules. i18next supports this via key suffixes:
+
+| Form    | Rule               | Example Numbers         |
+| ------- | ------------------ | ----------------------- |
+| `_zero` | n = 0              | 0                       |
+| `_one`  | n = 1              | 1                       |
+| `_two`  | n = 2              | 2                       |
+| `_few`  | n % 100 = 3..10    | 3, 4, 5, 6, 7, 8, 9, 10 |
+| `_many` | n % 100 = 11..99   | 11, 12, 50, 99          |
+| `_other`| Everything else    | 100, 200, 1000          |
+
+**English only needs `_one` and `_other` forms.**
+
+### 11.2 Using Plurals with t()
+
+Always use the `count` parameter when the translation depends on a number:
+
+```tsx
+// ✅ Correct - uses i18next plural resolution
+t('patientDetail.attachments.count', { count: fileCount })
+
+// ❌ Wrong - manual plural logic
+count === 1 ? t('file') : t('files')
+```
+
+### 11.3 Key Naming Convention
+
+Use the base key name without suffix when calling `t()`. i18next automatically selects the correct form:
+
+```json
+// ar.json
+{
+  "visitCount_zero": "لا توجد زيارات",
+  "visitCount_one": "زيارة واحدة",
+  "visitCount_two": "زيارتان",
+  "visitCount_few": "{{count}} زيارات",
+  "visitCount_many": "{{count}} زيارة",
+  "visitCount_other": "{{count}} زيارة"
+}
+
+// en.json
+{
+  "visitCount_one": "{{count}} visit",
+  "visitCount_other": "{{count}} visits"
+}
+```
+
+```tsx
+// Usage - same for both languages
+t('treatmentPlanPage.visitCount', { count: visits })
+```
+
+### 11.4 Common Arabic Plural Patterns
+
+| Singular | Plural   | English     |
+| -------- | -------- | ----------- |
+| طبيب     | أطباء    | doctor(s)   |
+| مريض     | مرضى     | patient(s)  |
+| فرع      | فروع     | branch(es)  |
+| زيارة    | زيارات   | visit(s)    |
+| ملف      | ملفات    | file(s)     |
+| سن       | أسنان    | tooth/teeth |
+| عيادة    | عيادات   | clinic(s)   |
+| دعوة     | دعوات    | invitation(s)|
+| مستند    | مستندات  | document(s) |
+| معاملة   | معاملات  | transaction(s)|
+
+### 11.5 Plural Form Templates
+
+For Arabic, use these templates based on the word form:
+
+```json
+// Pattern: Word with _zero shows "no X", _one and _two are special forms
+"key_zero": "لا توجد [plural]",
+"key_one": "[singular] واحد/واحدة",
+"key_two": "[dual form]",
+"key_few": "{{count}} [plural]",
+"key_many": "{{count}} [accusative singular]",
+"key_other": "{{count}} [singular]"
+```
+
 ---
 
 ## 12. Performance Guidelines
@@ -452,9 +535,136 @@ import { Button } from '@/components/ui/button';
 - [ ] No destructured props in function signature
 - [ ] Named exports only
 - [ ] Uses existing utilities from `@/lib/utils`
+- [ ] Permission checks use `PERMISSIONS` constants, not hardcoded strings
+- [ ] UI elements gated by permissions use `usePermissions` hook
 
-Notes:
+---
 
-- There are some terms that differenciate between frontend and backend, for example:
+## 15. Permissions & Authorization
+
+### 15.1 Permission Format
+
+Permissions follow the `resource:action` format. Use constants from `@/constants/core/route-permissions.ts`:
+
+```ts
+import { PERMISSIONS } from '@/constants/core/route-permissions';
+
+// ✅ Correct - use constants
+hasPermission(PERMISSIONS.PATIENTS_CREATE);
+
+// ❌ Wrong - hardcoded strings
+hasPermission('patients:create');
+```
+
+### 15.2 Available Resources & Actions
+
+| Resource         | Actions                                    |
+| ---------------- | ------------------------------------------ |
+| `patients`       | `create`, `read`, `update`, `delete`       |
+| `dentists`       | `create`, `read`, `update`, `delete`       |
+| `branches`       | `create`, `read`, `update`, `delete`       |
+| `appointments`   | `create`, `read`, `update`, `delete`       |
+| `treatment_plans`| `create`, `read`, `update`, `delete`       |
+| `invoices`       | `create`, `read`, `update`, `delete`, `issue`, `cancel` |
+| `payments`       | `create`, `read`, `delete`                 |
+| `uploads`        | `create`, `read`, `delete`                 |
+| `subscription`   | `read`, `manage`                           |
+| `notifications`  | `read`, `update`                           |
+| `staff`          | `read`                                     |
+| `treasury`       | `read`                                     |
+| `roles`          | `create`, `read`, `update`, `delete`       |
+
+### 15.3 usePermissions Hook
+
+Use the `usePermissions` hook from `@/hooks/common` for all permission checks:
+
+```ts
+import { usePermissions } from '@/hooks/common';
+import { PERMISSIONS } from '@/constants/core/route-permissions';
+
+function PatientActions() {
+  const { hasPermission, hasAnyPermission, isOwner } = usePermissions();
+
+  // Single permission check
+  const canCreate = hasPermission(PERMISSIONS.PATIENTS_CREATE);
+
+  // Multiple permissions (OR logic)
+  const canModify = hasAnyPermission([
+    PERMISSIONS.PATIENTS_UPDATE,
+    PERMISSIONS.PATIENTS_DELETE
+  ]);
+
+  return (
+    <>
+      {canCreate && <CreateButton />}
+      {canModify && <EditMenu />}
+    </>
+  );
+}
+```
+
+### 15.4 Hook Return Values
+
+| Property           | Type                              | Description                          |
+| ------------------ | --------------------------------- | ------------------------------------ |
+| `hasPermission`    | `(permission: string) => boolean` | Check single permission              |
+| `hasAnyPermission` | `(permissions: string[]) => boolean` | True if ANY permission matches    |
+| `hasAllPermissions`| `(permissions: string[]) => boolean` | True if ALL permissions match     |
+| `isOwner`          | `boolean`                         | Organization owner (has all perms)   |
+| `role`             | `string`                          | Current role name                    |
+| `isDentist`        | `boolean`                         | User is linked to a dentist profile  |
+| `dentistId`        | `string \| null`                  | Linked dentist ID if applicable      |
+
+### 15.5 Route-Level Permissions
+
+Routes are protected via `ROUTE_PERMISSIONS` mapping in `@/constants/core/route-permissions.ts`:
+
+```ts
+export const ROUTE_PERMISSIONS: Record<string, Permission | null> = {
+  '/dashboard': null,           // No permission required
+  '/patients': PERMISSIONS.PATIENTS_READ,
+  '/dentists': PERMISSIONS.DENTISTS_READ,
+  // ...
+};
+```
+
+### 15.6 Permission Check Patterns
+
+```tsx
+// ✅ Conditional rendering
+{hasPermission(PERMISSIONS.INVOICES_ISSUE) && <IssueInvoiceButton />}
+
+// ✅ Disable instead of hide (better UX sometimes)
+<Button disabled={!hasPermission(PERMISSIONS.PAYMENTS_CREATE)}>
+  Add Payment
+</Button>
+
+// ✅ Early return in hooks
+function useInvoiceActions() {
+  const { hasPermission } = usePermissions();
+  
+  const canIssue = hasPermission(PERMISSIONS.INVOICES_ISSUE);
+  const canCancel = hasPermission(PERMISSIONS.INVOICES_CANCEL);
+  
+  return { canIssue, canCancel };
+}
+
+// ❌ Wrong - checking permissions in useEffect
+useEffect(() => {
+  if (!hasPermission(PERMISSIONS.PATIENTS_READ)) {
+    navigate('/dashboard');
+  }
+}, []);
+```
+
+### 15.7 Owner Bypass
+
+Organization owners automatically have all permissions. The `usePermissions` hook handles this internally—you don't need to check `isOwner` separately when using `hasPermission`.
+
+---
+
+## Notes
+
+- There are some terms that differentiate between frontend and backend, for example:
 
 * FE: appointments / BE: treatment procedures.

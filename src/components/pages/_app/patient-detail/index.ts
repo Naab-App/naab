@@ -5,4 +5,5 @@ export * from './patient-tabs';
 export * from './tab-patient-information';
 export * from './tab-appointment-history';
 export * from './tab-treatment-plans';
+export * from './tab-invoices';
 export * from './treatment-plans';

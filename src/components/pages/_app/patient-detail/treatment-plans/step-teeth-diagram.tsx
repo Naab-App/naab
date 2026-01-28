@@ -12,17 +12,23 @@ interface StepTeethDiagramProps {
   teethDialog: UseTreatmentPlanTeethDialogHook;
 }
 
-type StatusTone = 'warning' | 'error';
+type StatusTone = 'success' | 'warning' | 'error';
 
 interface StatusOption {
   value: ToothStatus;
   tone: StatusTone;
   labelKey:
-    | 'patientDetail.teethSchema.status.warning'
-    | 'patientDetail.teethSchema.status.danger';
+  | 'patientDetail.teethSchema.status.good'
+  | 'patientDetail.teethSchema.status.warning'
+  | 'patientDetail.teethSchema.status.danger';
 }
 
 const STATUS_OPTIONS: StatusOption[] = [
+  {
+    value: 'healthy',
+    tone: 'success',
+    labelKey: 'patientDetail.teethSchema.status.good'
+  },
   {
     value: 'warning',
     tone: 'warning',
@@ -36,10 +42,13 @@ const STATUS_OPTIONS: StatusOption[] = [
 ];
 
 const STATUS_ACTIVE_CLASSES: Record<StatusTone, string> = {
+  success: 'bg-success text-success-foreground',
   warning: 'bg-warning text-warning-foreground',
   error: 'bg-error text-error-foreground'
 };
 const STATUS_INACTIVE_CLASSES: Record<StatusTone, string> = {
+  success:
+    'bg-background-base text-text-secondary hover:text-success hover:bg-success/10',
   warning:
     'bg-background-base text-text-secondary hover:text-warning hover:bg-warning/10',
   error:
@@ -67,11 +76,7 @@ export function StepTeethDiagram(props: StepTeethDiagramProps) {
 
   const handleStatusClick = (status: ToothStatus) => {
     if (focusedToothNumber === null) return;
-    if (focusedToothData?.status === status) {
-      props.teethDialog.setToothStatus(focusedToothNumber, 'healthy');
-    } else {
-      props.teethDialog.setToothStatus(focusedToothNumber, status);
-    }
+    props.teethDialog.setToothStatus(focusedToothNumber, status);
   };
 
   return (
@@ -104,8 +109,8 @@ export function StepTeethDiagram(props: StepTeethDiagramProps) {
                 type="button"
                 onClick={() => handleStatusClick(option.value)}
                 className={cn(
-                  'h-9 px-3 text-xs font-medium cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-inset',
-                  index === 0 && 'border-e border-border-default',
+                  'h-9 px-3 text-xs font-medium cursor-pointer transition-colors focus-visible:outline-none',
+                  index < STATUS_OPTIONS.length - 1 && 'border-e border-border-default',
                   isActive
                     ? STATUS_ACTIVE_CLASSES[option.tone]
                     : STATUS_INACTIVE_CLASSES[option.tone]

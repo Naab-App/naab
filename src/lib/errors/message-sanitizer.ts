@@ -78,7 +78,6 @@ function isTooLong(message: string): boolean {
  * Checks if a message contains mostly non-word characters (likely JSON/code)
  */
 function looksLikeCode(message: string): boolean {
-  const wordCharCount = (message.match(/\w/g) || []).length;
   const specialCharCount = (message.match(/[{}[\]:,;()]/g) || []).length;
 
   // If special characters make up more than 20% of the message, it's likely code

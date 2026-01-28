@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import { useDndMonitor } from '@dnd-kit/core';
 import { UsersIcon } from '@phosphor-icons/react';
-import { differenceInMinutes, format, isToday, parseISO } from 'date-fns';
+import { format, isToday, parseISO } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
 
@@ -19,6 +19,7 @@ import {
   EmptyTitle
 } from '@/components/ui/empty';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
+import { useBreakpoint } from '@/hooks/common';
 import { cn } from '@/utils/common';
 import {
   MINUTES_PER_SNAP,
@@ -33,6 +34,7 @@ const MIN_COLUMN_WIDTH = 180;
 
 export function CalendarDoctorView() {
   const { t, i18n } = useTranslation();
+  useBreakpoint();
   const calendar = useCalendarContext();
   const containerRef = useRef<HTMLDivElement>(null);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
@@ -305,7 +307,7 @@ export function CalendarDoctorView() {
             </div>
             <div className="relative flex">
               <div
-                className="shrink-0 sticky start-0 z-10 bg-background-surface/30 border-e"
+                className="shrink-0 sticky start-0 z-10 bg-background border-e"
                 style={{ width: `${TIME_COLUMN_WIDTH}px` }}
               >
                 {hours.map((hour, index) => (
@@ -314,7 +316,7 @@ export function CalendarDoctorView() {
                     className="relative"
                     style={{ height: `${PIXELS_PER_HOUR}px` }}
                   >
-                    <div className="absolute -top-2.5 end-2 flex h-5 items-center">
+                    <div className="absolute -top-2.5 end-2 flex h-5 items-center z-0">
                       {index !== 0 && (
                         <span className="text-xs text-text-secondary">
                           {format(new Date().setHours(hour, 0, 0, 0), 'h a', {

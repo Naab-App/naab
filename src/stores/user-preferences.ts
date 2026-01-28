@@ -1,4 +1,5 @@
 import type { CalendarView, RangeDays } from '@/@types/common/big-calendar';
+import { updateUserPreferencesFn } from '@/api/user-preferences';
 import type { Locale } from '@/integrations/i18n/config';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
@@ -19,9 +20,23 @@ interface AppearancePreferences {
   starredColors: string[];
 }
 
+export interface DirtyAppearanceFields {
+  theme: boolean;
+  language: boolean;
+}
+
+export interface ServerAppearancePreferences {
+  primaryColor: string;
+  fontSize: FontSize;
+  theme: ThemeMode;
+  language: Locale;
+  starredColors: string[];
+}
+
 interface UserPreferencesState {
   calendar: CalendarPreferences;
   appearance: AppearancePreferences;
+  dirtyFields: DirtyAppearanceFields;
   setCalendarView: (view: CalendarView) => void;
   setCalendarRangeDays: (rangeDays: RangeDays) => void;
   setPrimaryColor: (color: string) => void;
@@ -32,6 +47,9 @@ interface UserPreferencesState {
   toggleStarredColor: (color: string) => void;
   updateStarredColor: (oldColor: string, newColor: string) => void;
   isColorStarred: (color: string) => boolean;
+  setDirtyField: (field: keyof DirtyAppearanceFields, isDirty: boolean) => void;
+  clearDirtyFields: () => void;
+  syncFromServer: (serverPreferences: ServerAppearancePreferences) => void;
 }
 
 const STORAGE_KEY = 'user-preferences';
@@ -44,14 +62,20 @@ const DEFAULT_APPEARANCE: AppearancePreferences = {
   starredColors: []
 };
 
+const DEFAULT_DIRTY_FIELDS: DirtyAppearanceFields = {
+  theme: false,
+  language: false
+};
+
 export const useUserPreferencesStore = create<UserPreferencesState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       calendar: {
         view: 'month',
         rangeDays: 1
       },
       appearance: DEFAULT_APPEARANCE,
+      dirtyFields: DEFAULT_DIRTY_FIELDS,
       setCalendarView: (view) =>
         set((state) => ({
           calendar: { ...state.calendar, view }
@@ -80,36 +104,64 @@ export const useUserPreferencesStore = create<UserPreferencesState>()(
         set((state) => ({
           appearance: { ...state.appearance, ...appearance }
         })),
-      toggleStarredColor: (color) =>
-        set((state) => {
-          const normalizedColor = color.toLowerCase();
-          const currentStarred = state.appearance.starredColors;
-          const isStarred = currentStarred.some(
-            (c) => c.toLowerCase() === normalizedColor
-          );
-          const starredColors = isStarred
-            ? currentStarred.filter((c) => c.toLowerCase() !== normalizedColor)
-            : [...currentStarred, color];
-          return {
-            appearance: { ...state.appearance, starredColors }
-          };
-        }),
-      updateStarredColor: (oldColor, newColor) =>
-        set((state) => {
-          const normalizedOldColor = oldColor.toLowerCase();
-          const starredColors = state.appearance.starredColors.map((c) =>
-            c.toLowerCase() === normalizedOldColor ? newColor : c
-          );
-          return {
-            appearance: { ...state.appearance, starredColors }
-          };
-        }),
+      toggleStarredColor: (color) => {
+        const normalizedColor = color.toLowerCase();
+        const currentStarred = get().appearance.starredColors;
+        const isStarred = currentStarred.some(
+          (c) => c.toLowerCase() === normalizedColor
+        );
+        const starredColors = isStarred
+          ? currentStarred.filter((c) => c.toLowerCase() !== normalizedColor)
+          : [...currentStarred, color];
+        set((state) => ({
+          appearance: { ...state.appearance, starredColors }
+        }));
+        updateUserPreferencesFn({ starredColors }).catch(() => {
+          void 0;
+        });
+      },
+      updateStarredColor: (oldColor, newColor) => {
+        const normalizedOldColor = oldColor.toLowerCase();
+        const starredColors = get().appearance.starredColors.map((c) =>
+          c.toLowerCase() === normalizedOldColor ? newColor : c
+        );
+        set((state) => ({
+          appearance: { ...state.appearance, starredColors }
+        }));
+        updateUserPreferencesFn({ starredColors }).catch(() => {
+          void 0;
+        });
+      },
       isColorStarred: (color): boolean => {
         const state = useUserPreferencesStore.getState();
         const normalizedColor = color.toLowerCase();
         return state.appearance.starredColors.some(
           (c: string) => c.toLowerCase() === normalizedColor
         );
+      },
+      setDirtyField: (field, isDirty) =>
+        set((state) => ({
+          dirtyFields: { ...state.dirtyFields, [field]: isDirty }
+        })),
+      clearDirtyFields: () =>
+        set(() => ({
+          dirtyFields: DEFAULT_DIRTY_FIELDS
+        })),
+      syncFromServer: (serverPreferences) => {
+        const { dirtyFields, appearance } = get();
+        const merged: Partial<AppearancePreferences> = {
+          primaryColor: serverPreferences.primaryColor,
+          fontSize: serverPreferences.fontSize,
+          theme: dirtyFields.theme ? appearance.theme : serverPreferences.theme,
+          language: dirtyFields.language
+            ? appearance.language
+            : serverPreferences.language,
+          starredColors: serverPreferences.starredColors
+        };
+        set((state) => ({
+          appearance: { ...state.appearance, ...merged },
+          dirtyFields: DEFAULT_DIRTY_FIELDS
+        }));
       }
     }),
     {
@@ -117,10 +169,13 @@ export const useUserPreferencesStore = create<UserPreferencesState>()(
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
         calendar: state.calendar,
-        appearance: state.appearance
+        appearance: state.appearance,
+        dirtyFields: state.dirtyFields
       }),
       merge: (persistedState, currentState) => {
-        const persisted = persistedState as Partial<UserPreferencesState> | undefined;
+        const persisted = persistedState as
+          | Partial<UserPreferencesState>
+          | undefined;
         return {
           ...currentState,
           calendar: {
@@ -130,6 +185,10 @@ export const useUserPreferencesStore = create<UserPreferencesState>()(
           appearance: {
             ...DEFAULT_APPEARANCE,
             ...persisted?.appearance
+          },
+          dirtyFields: {
+            ...DEFAULT_DIRTY_FIELDS,
+            ...persisted?.dirtyFields
           }
         };
       }

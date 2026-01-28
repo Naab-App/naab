@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 
 import { getDirection, i18n, resolveLocale } from '@/integrations/i18n';
+import { setRouterInstance } from '@/lib/router';
 import { RouterProvider, createRouter } from '@tanstack/react-router';
 import ReactDOM from 'react-dom/client';
 
@@ -35,6 +36,8 @@ const router = createRouter({
   defaultPendingMs: Infinity,
   defaultErrorComponent: RouteErrorFallback
 });
+
+setRouterInstance(router);
 
 declare module '@tanstack/react-router' {
   interface Register {

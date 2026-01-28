@@ -4,7 +4,9 @@ import { clinics } from '@/api/clinics';
 import {
   INVITABLE_STAFF_ROLES,
   type InviteMemberDialogFormSchema,
-  createInviteMemberFormSchema
+  createInviteMemberFormSchema,
+  isValidEmail,
+  isValidInvitationCode
 } from '@/schemas/pages/_app/staff/invite-member-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
@@ -27,12 +29,13 @@ export function useInviteMemberDialog() {
 
   const { data: activeClinic } = clinics.useGetActiveClinic();
   const inviteMutation = clinics.useInviteClinicMember();
+  const inviteByCodeMutation = clinics.useInviteByCode();
 
   const formSchema = useMemo(() => createInviteMemberFormSchema(t), [t]);
 
   const form = useForm<InviteMemberDialogFormSchema>({
     defaultValues: {
-      email: '',
+      emailOrCode: '',
       role: 'dentist'
     },
     resolver: zodResolver(formSchema),
@@ -55,12 +58,26 @@ export function useInviteMemberDialog() {
     }
 
     try {
-      await inviteMutation.mutateAsync({
-        email: values.email,
-        role: values.role,
-        organizationId: activeClinic.id,
-        teamId: activeClinic.id
-      });
+      const inputValue = values.emailOrCode.trim();
+      const isEmail = isValidEmail(inputValue);
+      const isCode = isValidInvitationCode(inputValue);
+
+      if (isEmail) {
+        await inviteMutation.mutateAsync({
+          email: inputValue,
+          role: values.role,
+          organizationId: activeClinic.id,
+          teamId: activeClinic.id
+        });
+      } else if (isCode) {
+        await inviteByCodeMutation.mutateAsync({
+          invitationCode: inputValue.toUpperCase(),
+          role: values.role,
+          organizationId: activeClinic.id,
+          teamId: activeClinic.id
+        });
+      }
+
       toast.success(t('staff.inviteMemberDialog.invitationSent'));
       setIsSuccessClosing(true);
       setIsOpen(false);
@@ -73,7 +90,10 @@ export function useInviteMemberDialog() {
     }
   });
 
-  const isSubmitting = inviteMutation.isPending || isSuccessClosing;
+  const isSubmitting =
+    inviteMutation.isPending ||
+    inviteByCodeMutation.isPending ||
+    isSuccessClosing;
 
   return {
     isOpen,

@@ -13,7 +13,6 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { formatDistanceToNow } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 
 import {
   type DeleteStaffData,
@@ -27,6 +26,7 @@ import { useInviteMemberDialog } from './staff/invite-member-dialog';
 import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { PERMISSIONS } from '@/constants/core/route-permissions';
 
 const DEFAULT_TAB_FILTER = 'all';
 
@@ -83,7 +83,9 @@ export function useStaff(params: UseStaffParams) {
   const locale = i18n.language as 'ar' | 'en';
   const dateLocale = locale === 'ar' ? ar : enUS;
 
-  const editStaffDialog = useEditStaffDialog();
+  const editStaffDialog = useEditStaffDialog({
+    dentistsData: params.dentistsData ?? null
+  });
   const deleteStaffDialog = useDeleteStaffDialog();
   const inviteMemberDialog = useInviteMemberDialog();
 
@@ -140,6 +142,13 @@ export function useStaff(params: UseStaffParams) {
       ? params.dentistsData.data
       : [];
     return new Set(dentistsArray.map((dentist) => dentist.userId));
+  }, [params.dentistsData]);
+
+  const dentistIdByUserId = useMemo(() => {
+    const dentistsArray = Array.isArray(params.dentistsData?.data)
+      ? params.dentistsData.data
+      : [];
+    return new Map(dentistsArray.map((dentist) => [dentist.userId, dentist.id]));
   }, [params.dentistsData]);
 
   const membersData: StaffMember[] = membersArray.map(
@@ -317,12 +326,13 @@ export function useStaff(params: UseStaffParams) {
   const action = {
     label: t('staff.action.inviteMember'),
     icon: UserPlusIcon,
-    onClick: inviteMemberDialog.openDialog
+    onClick: inviteMemberDialog.openDialog,
+    permission: PERMISSIONS.ROLES_CREATE
   };
 
   const labels = {
     allTabLabel: t('staff.tabs.all'),
-    entriesLabel: t('staff.labels.entries'),
+    entriesKey: 'staff.labels.entries',
     entriesIcon: IdentificationBadgeIcon,
     previousLabel: t('staff.labels.previous'),
     nextLabel: t('staff.labels.next'),
@@ -332,7 +342,6 @@ export function useStaff(params: UseStaffParams) {
     searchPlaceholder: t('common.dataTable.searchPlaceholder')
   };
 
-  // Search fields for local search (staff API doesn't support backend search)
   const searchFields: (keyof StaffMember)[] = ['name', 'email'];
 
   useEffect(() => {
@@ -364,28 +373,24 @@ export function useStaff(params: UseStaffParams) {
       if (staff.status === 'pending') {
         return;
       }
-      if (!editStaffDialog.isOwner) {
+      if (!editStaffDialog.canUpdateRoles) {
         return;
       }
-      if (staff.role === 'owner') {
-        toast.error(t('staff.editStaffDialog.cannotEditOwnerRole'));
-        return;
-      }
-      if (staff.role === 'dentist') {
-        toast.error(t('staff.editStaffDialog.cannotEditDentistRole'));
-        return;
-      }
+      const isDentist = dentistUserIdSet.has(staff.odataUserId);
+      const dentistId = dentistIdByUserId.get(staff.odataUserId);
       const editData: EditStaffData = {
         memberId: staff.memberId,
         userId: staff.odataUserId,
         name: staff.name,
         email: staff.email,
         image: staff.image,
-        currentRole: staff.role
+        currentRole: staff.role,
+        isDentist,
+        dentistId
       };
       editStaffDialog.openDialog(editData);
     },
-    [editStaffDialog, t]
+    [editStaffDialog, dentistUserIdSet, dentistIdByUserId]
   );
 
   return {

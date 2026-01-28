@@ -1,30 +1,52 @@
 import { useState } from 'react';
 
 import { api } from '@/api';
+import type { GetBranchesQueryParams } from '@/api/branches';
+import { createEmptyPaginatedResponse } from '@/api/common';
+import type { SortingState } from '@tanstack/react-table';
 
 import { PageLayout } from '@/components/common/page-layout';
 import { BranchesTable } from '@/components/pages/_app/branches';
+import { buildQueryParams, getSortingParams } from '@/hooks/common';
 import { useBranches } from '@/hooks/pages/_app/branches';
+
+const branchSortFieldMap = {
+  name: 'name',
+  phone: 'phone',
+  address: 'address',
+  createdAt: 'createdAt',
+  status: 'isActive'
+} as const;
+
+type BranchSortField = 'createdAt' | 'name' | 'phone' | 'address' | 'isActive';
 
 export function BranchesPage() {
   const [search, setSearch] = useState('');
-  const { data: branchesData } = api.branches.useGetBranches(
-    search ? { search } : undefined
+  const [sorting, setSorting] = useState<SortingState>([]);
+
+  const sortingParams = getSortingParams<BranchSortField>(
+    sorting,
+    branchSortFieldMap
   );
+
+  const queryParams: GetBranchesQueryParams = {
+    ...(search ? { search } : {}),
+    ...(sortingParams.sortBy
+      ? { sortBy: sortingParams.sortBy, sortOrder: sortingParams.sortOrder }
+      : {})
+  };
+
+  const { data: branchesData } = api.branches.useGetBranches(
+    buildQueryParams(queryParams)
+  );
+
   const branches = useBranches({
-    branchesData: branchesData ?? {
-      data: [],
-      meta: {
-        total: 0,
-        page: 1,
-        limit: 100,
-        totalPages: 1,
-        hasNextPage: false,
-        hasPrevPage: false
-      }
-    },
-    onSearchChange: setSearch
+    branchesData: branchesData ?? createEmptyPaginatedResponse({ limit: 100 }),
+    onSearchChange: setSearch,
+    onSortingChange: setSorting,
+    initialSorting: sorting
   });
+
   return (
     <PageLayout>
       <BranchesTable branches={branches} />

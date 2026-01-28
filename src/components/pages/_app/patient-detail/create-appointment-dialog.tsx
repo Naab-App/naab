@@ -70,7 +70,10 @@ function SelectTreatmentPlanDialog(props: SelectTreatmentPlanDialogProps) {
       onSubmit={(e) => e.preventDefault()}
     >
       <DialogStack
-        open={createAppointmentDialog.isOpen}
+        open={
+          createAppointmentDialog.isOpen &&
+          !createAppointmentDialog.hasNoPatients
+        }
         onOpenChange={(open) => {
           if (!open && createAppointmentDialog.isOpen) {
             onClose();
@@ -99,11 +102,6 @@ function SelectTreatmentPlanDialog(props: SelectTreatmentPlanDialogProps) {
             }
           >
             <div className="space-y-4 p-4">
-              <p className="text-sm text-text-secondary">
-                {t(
-                  'patientDetail.createAppointmentDialog.selectTreatmentPlanDescription'
-                )}
-              </p>
               <FormField
                 control={createAppointmentDialog.form.control}
                 name="patientId"
@@ -149,7 +147,7 @@ function SelectTreatmentPlanDialog(props: SelectTreatmentPlanDialogProps) {
                           </SelectItem>
                         )}
                         {createAppointmentDialog.isPatientsLoading &&
-                        createAppointmentDialog.patients.length ? (
+                          createAppointmentDialog.patients.length ? (
                           <SelectItem value="loading" disabled>
                             {t('commandPalette.loading')}
                           </SelectItem>
@@ -195,11 +193,11 @@ function SelectTreatmentPlanDialog(props: SelectTreatmentPlanDialogProps) {
                                   placeholder={
                                     hasNoTreatmentPlans
                                       ? t(
-                                          'patientDetail.createAppointmentDialog.noTreatmentPlansPlaceholder'
-                                        )
+                                        'patientDetail.createAppointmentDialog.noTreatmentPlansPlaceholder'
+                                      )
                                       : t(
-                                          'patientDetail.createAppointmentDialog.treatmentPlanPlaceholder'
-                                        )
+                                        'patientDetail.createAppointmentDialog.treatmentPlanPlaceholder'
+                                      )
                                   }
                                 />
                               ) : hasNoTreatmentPlans ? (
@@ -240,7 +238,7 @@ function SelectTreatmentPlanDialog(props: SelectTreatmentPlanDialogProps) {
                           </SelectItem>
                         )}
                         {createAppointmentDialog.isTreatmentPlansLoading &&
-                        createAppointmentDialog.treatmentPlans.length ? (
+                          createAppointmentDialog.treatmentPlans.length ? (
                           <SelectItem value="loading" disabled>
                             {t('commandPalette.loading')}
                           </SelectItem>

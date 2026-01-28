@@ -1,10 +1,9 @@
-import { type PropsWithChildren, useEffect, useRef } from 'react';
+import { type PropsWithChildren, useCallback, useEffect, useRef } from 'react';
 
 import { AnimatePresence, motion } from 'framer-motion';
 
 import { useBreakpoint } from '@/hooks/common';
-import { useCommandPaletteStore } from '@/stores/command-palette';
-import { useOpenDialogsStore } from '@/stores/open-dialogs';
+import { useDialogsStore } from '@/stores/dialogs';
 
 const OVERLAY_ANIMATION = {
   initial: { opacity: 0 },
@@ -31,22 +30,25 @@ const COMMAND_PALETTE_DIALOG_ID = 'command-palette';
 
 export function CommandPaletteLayout(props: PropsWithChildren) {
   const { isMobile } = useBreakpoint();
-  const isOpen = useCommandPaletteStore((state) => state.isOpen);
-  const toggle = useCommandPaletteStore((state) => state.toggle);
-  const open = useCommandPaletteStore((state) => state.open);
-  const close = useCommandPaletteStore((state) => state.close);
+  const isOpen = useDialogsStore((state) => state.isOpen('commandPalette'));
+  const openFn = useDialogsStore((state) => state.open);
+  const closeFn = useDialogsStore((state) => state.close);
+  const toggleFn = useDialogsStore((state) => state.toggle);
   const contentRef = useRef<HTMLDivElement | null>(null);
 
-  // Register command palette with open dialogs store
+  const open = useCallback(() => openFn('commandPalette'), [openFn]);
+  const close = useCallback(() => closeFn('commandPalette'), [closeFn]);
+  const toggle = useCallback(() => toggleFn('commandPalette'), [toggleFn]);
+
   useEffect(() => {
-    const { register, unregister } = useOpenDialogsStore.getState();
+    const { registerDialog, unregisterDialog } = useDialogsStore.getState();
     if (isOpen) {
-      register(COMMAND_PALETTE_DIALOG_ID, close);
+      registerDialog(COMMAND_PALETTE_DIALOG_ID, close);
     } else {
-      unregister(COMMAND_PALETTE_DIALOG_ID);
+      unregisterDialog(COMMAND_PALETTE_DIALOG_ID);
     }
     return () => {
-      unregister(COMMAND_PALETTE_DIALOG_ID);
+      unregisterDialog(COMMAND_PALETTE_DIALOG_ID);
     };
   }, [isOpen, close]);
 
@@ -58,19 +60,18 @@ export function CommandPaletteLayout(props: PropsWithChildren) {
         event.preventDefault();
         event.stopPropagation();
 
-        // If command palette is already open, close it
-        if (isOpen) {
-          close();
+        const dialogsStore = useDialogsStore.getState();
+
+        if (dialogsStore.isOpen('commandPalette')) {
+          dialogsStore.close('commandPalette');
           return;
         }
 
-        // Close any other open dialogs first, then open command palette
-        const openDialogsStore = useOpenDialogsStore.getState();
-        if (openDialogsStore.hasOpenDialogs()) {
-          openDialogsStore.closeAll();
+        if (dialogsStore.hasOpenDialogs()) {
+          dialogsStore.closeAll();
         }
 
-        open();
+        dialogsStore.open('commandPalette');
         return;
       }
 

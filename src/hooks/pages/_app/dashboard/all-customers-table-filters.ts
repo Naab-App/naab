@@ -1,16 +1,21 @@
 import * as React from 'react';
 
-import type { AllCustomersTableHook, FilterStatus } from './all-customers-table';
+import type {
+  AllCustomersTableHook,
+  FilterStatus
+} from './all-customers-table';
 
 interface UseAllCustomersTableFiltersProps {
   allCustomersTable: AllCustomersTableHook;
 }
 
-export type UseAllCustomersTableFiltersHook = ReturnType<typeof useAllCustomersTableFilters>;
+export type UseAllCustomersTableFiltersHook = ReturnType<
+  typeof useAllCustomersTableFilters
+>;
 
-export function useAllCustomersTableFilters(props: UseAllCustomersTableFiltersProps) {
-  const [isFiltersOpen, setIsFiltersOpen] = React.useState(false);
-
+export function useAllCustomersTableFilters(
+  props: UseAllCustomersTableFiltersProps
+) {
   const handleSearchChange = React.useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {
       props.allCustomersTable.handleSearchChange(event.target.value);
@@ -25,14 +30,8 @@ export function useAllCustomersTableFilters(props: UseAllCustomersTableFiltersPr
     [props.allCustomersTable]
   );
 
-  const toggleFilters = React.useCallback(() => {
-    setIsFiltersOpen((prev) => !prev);
-  }, []);
-
   return {
-    isFiltersOpen,
     handleSearchChange,
-    handleStatusChange,
-    toggleFilters
+    handleStatusChange
   };
 }

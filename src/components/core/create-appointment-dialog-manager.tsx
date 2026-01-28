@@ -5,7 +5,7 @@ import { useRouterState } from '@tanstack/react-router';
 
 import { CreateAppointmentDialog } from '@/components/pages/_app/patient-detail/create-appointment-dialog';
 import { useCreateAppointmentDialog } from '@/hooks/pages/_app/patient-detail/create-appointment-dialog';
-import type { CreateAppointmentDialogPatient } from '@/stores/create-appointment-dialog';
+import type { CreateAppointmentDialogPatient } from '@/stores/dialogs';
 
 export function CreateAppointmentDialogManager() {
   const pathname = useRouterState({

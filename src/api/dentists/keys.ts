@@ -15,6 +15,10 @@ export const dentistsKeys = {
   summary: (params?: GetDentistsSummaryQueryParams) =>
     [...dentistsKeys.summaries(), params] as const,
 
+  infiniteSummaries: () => [...dentistsKeys.all, 'infinite-summary'] as const,
+  infiniteSummary: (search?: string) =>
+    [...dentistsKeys.infiniteSummaries(), { search }] as const,
+
   details: () => [...dentistsKeys.all, 'detail'] as const,
   detail: (dentistId: string) =>
     [...dentistsKeys.details(), dentistId] as const,

@@ -6,10 +6,10 @@ import type {
 } from '@/@types/common/data-table';
 import type { PatientListResponse } from '@/api/patients';
 import { patientDetailQueryOptions } from '@/api/patients';
-import { StethoscopeIcon } from '@phosphor-icons/react';
+import { PlusIcon, StethoscopeIcon } from '@phosphor-icons/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useRouter, useSearch } from '@tanstack/react-router';
-import type { ColumnDef } from '@tanstack/react-table';
+import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 
 import { useAddPatientDialog } from './patients/add-patient-dialog';
@@ -18,7 +18,7 @@ import { UserAvatar } from '@/components/ui/avatar';
 import { PERMISSIONS } from '@/constants/core/route-permissions';
 import { usePermissions } from '@/hooks/common';
 import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
-import { formatCurrency, formatDate } from '@/utils/common';
+import { formatCurrency } from '@/utils/common';
 
 export type PatientStatus = 'active' | 'inactive';
 
@@ -29,8 +29,6 @@ export interface Patient {
   email: string;
   address: string;
   registered: string;
-  lastVisit: string;
-  lastTreatment: string;
   totalPaid: number;
   totalUnpaid: number;
   status: PatientStatus;
@@ -42,12 +40,14 @@ const DEFAULT_TAB_FILTER = 'all';
 interface UsePatientsParams {
   patientsData: PatientListResponse;
   onSearchChange?: (value: string) => void;
+  onSortingChange?: (sorting: SortingState) => void;
+  initialSorting?: SortingState;
 }
 
 export type PatientsHook = ReturnType<typeof usePatients>;
 
 export function usePatients(params: UsePatientsParams) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -56,16 +56,14 @@ export function usePatients(params: UsePatientsParams) {
 
   const addPatientDialog = useAddPatientDialog();
   const patientLimit = useSubscriptionLimit('patients');
-  const { hasPermission, role } = usePermissions();
+  const { hasPermission } = usePermissions();
   const canCreatePatient = hasPermission(PERMISSIONS.PATIENTS_CREATE);
-  const isDentist = role === 'dentist';
 
   const data: Patient[] =
     params.patientsData.data?.map((p) => {
       const name = `${p.firstName} ${p.lastName}`.trim();
       const address = p.address ?? '';
       const createdAt = p.createdAt;
-      const updatedAt = p.updatedAt;
 
       return {
         id: p.customId ?? p.id,
@@ -74,8 +72,6 @@ export function usePatients(params: UsePatientsParams) {
         email: p.email ?? '',
         address,
         registered: createdAt,
-        lastVisit: updatedAt ?? createdAt,
-        lastTreatment: p.lastTreatmentTitle ?? '',
         totalPaid: p.totalPaid ?? 0,
         totalUnpaid: p.totalUnpaid ?? 0,
         status: 'active',
@@ -115,24 +111,6 @@ export function usePatients(params: UsePatientsParams) {
       }
     },
     {
-      accessorKey: 'lastVisit',
-      header: t('patients.columns.lastVisit'),
-      cell: (info) => (
-        <span className="text-text-primary">
-          {formatDate(i18n.language, info.getValue<string>())}
-        </span>
-      )
-    },
-    {
-      accessorKey: 'lastTreatment',
-      header: t('patients.columns.lastTreatment'),
-      cell: (info) => (
-        <span className="text-text-primary">
-          {info.getValue<string>() || '-'}
-        </span>
-      )
-    },
-    {
       accessorKey: 'totalPaid',
       header: t('patients.columns.totalPaid'),
       meta: { align: 'center' },
@@ -170,19 +148,20 @@ export function usePatients(params: UsePatientsParams) {
     ]
   };
 
-  const action: DataTableAction | null =
-    canCreatePatient && !isDentist
-      ? {
-          label: t('patients.action.addPatient'),
-          onClick: addPatientDialog.openDialog,
-          disabled: !patientLimit.allowed,
-          disabledReason: patientLimit.message ?? undefined
-        }
-      : null;
+  const action: DataTableAction | null = canCreatePatient
+    ? {
+      label: t('patients.action.addPatient'),
+      icon: PlusIcon,
+      onClick: addPatientDialog.openDialog,
+      disabled: !patientLimit.allowed,
+      disabledReason: patientLimit.message ?? undefined,
+      permission: PERMISSIONS.PATIENTS_CREATE
+    }
+    : null;
 
   const labels = {
     allTabLabel: t('patients.tabs.all'),
-    entriesLabel: t('patients.labels.entries'),
+    entriesKey: 'patients.labels.entries',
     entriesIcon: StethoscopeIcon,
     previousLabel: t('patients.labels.previous'),
     nextLabel: t('patients.labels.next'),
@@ -229,6 +208,8 @@ export function usePatients(params: UsePatientsParams) {
     handleTabFilterChange,
     handleRowClick,
     handleRowHover,
-    onSearchChange: params.onSearchChange
+    onSearchChange: params.onSearchChange,
+    onSortingChange: params.onSortingChange,
+    initialSorting: params.initialSorting
   };
 }

@@ -9,11 +9,12 @@ import {
   TooltipProvider,
   TooltipTrigger
 } from '@/components/ui/tooltip';
-import { useKeyboardShortcutsDialogStore } from '@/stores/keyboard-shortcuts-dialog';
+import { useDialogsStore } from '@/stores/dialogs';
 
 export function KeyboardShortcutsButton() {
   const { t } = useTranslation();
-  const open = useKeyboardShortcutsDialogStore((state) => state.open);
+  const openFn = useDialogsStore((state) => state.open);
+  const open = () => openFn('keyboardShortcuts');
 
   return (
     <TooltipProvider>
@@ -24,7 +25,7 @@ export function KeyboardShortcutsButton() {
               {...props}
               variant="outline"
               size="equal"
-              className="hidden md:fixed bottom-4 end-4 z-40 size-10 rounded-full shadow-lg hover:shadow-xl transition-shadow"
+              className="hidden md:inline-flex md:fixed bottom-4 end-4 z-40 size-10 rounded-full shadow-lg hover:shadow-xl transition-shadow"
               onClick={open}
             >
               <KeyboardIcon className="size-5" weight="duotone" />

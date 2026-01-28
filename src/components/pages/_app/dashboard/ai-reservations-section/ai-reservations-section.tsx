@@ -14,7 +14,7 @@ export function AIReservationsSection() {
   const { t } = useTranslation();
 
   return (
-    <Card className="gap-y-1.5 md:gap-y-4 flex-1">
+    <Card className="gap-y-1.5 md:gap-y-4 flex-1 w-full">
       <CardHeader className="p-0 md:p-0">
         <CardTitle className="flex justify-between items-center">
           <div className="flex flex-col gap-y-0">

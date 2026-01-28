@@ -32,7 +32,7 @@ export function VisitsTable(props: VisitsTableProps) {
     <div className="border rounded-xl overflow-hidden">
       <div className="flex items-center justify-between px-4 py-3 bg-background-surface border-b text-sm text-text-secondary">
         <span>{t('sales.paymentDialog.visits.title' as never)}</span>
-        <span className="w-15 text-start">
+        <span className="w-25 text-start">
           {t('sales.paymentDialog.visits.date' as never)}
         </span>
       </div>
@@ -51,7 +51,7 @@ export function VisitsTable(props: VisitsTableProps) {
                 {visit.title ?? '-'}
               </span>
             </div>
-            <span className="text-text-secondary text-sm w-15 text-start">
+            <span className="text-text-secondary text-sm w-25 text-start">
               {formatDate(visit.startTime, i18n.language)}
             </span>
           </div>

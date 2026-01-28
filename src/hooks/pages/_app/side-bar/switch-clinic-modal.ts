@@ -7,8 +7,7 @@ import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
-import { useNotificationsStore } from '@/stores/notifications';
-import { useSwitchClinicModalStore } from '@/stores/switch-clinic-modal';
+import { useDialogsStore } from '@/stores/dialogs';
 import { clearQueryCacheExceptAuth } from '@/utils/common';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
@@ -18,10 +17,11 @@ export function useSwitchClinicModal() {
   const { t } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const isOpen = useSwitchClinicModalStore((state) => state.isOpen);
-  const storeOpen = useSwitchClinicModalStore((state) => state.open);
-  const storeClose = useSwitchClinicModalStore((state) => state.close);
-  const resetNotifications = useNotificationsStore((state) => state.reset);
+  const isOpen = useDialogsStore((state) => state.isOpen('switchClinic'));
+  const openFn = useDialogsStore((state) => state.open);
+  const closeFn = useDialogsStore((state) => state.close);
+  const storeOpen = () => openFn('switchClinic');
+  const storeClose = () => closeFn('switchClinic');
   const [selectedClinicId, setSelectedClinicId] = useState<string | null>(null);
   const [acceptingInvitationId, setAcceptingInvitationId] = useState<
     string | null
@@ -68,7 +68,6 @@ export function useSwitchClinicModal() {
       {
         onSuccess: () => {
           toast.dismiss();
-          resetNotifications();
           closeModal();
           void (async () => {
             await clearQueryCacheExceptAuth(queryClient);

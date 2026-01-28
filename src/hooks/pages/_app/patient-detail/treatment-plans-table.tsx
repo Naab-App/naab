@@ -3,18 +3,27 @@ import { useCallback, useMemo, useState } from 'react';
 import { api } from '@/api';
 import { appointmentsListQueryOptions } from '@/api/appointments';
 import type { InvoiceStatus } from '@/api/invoices/types';
-import type { TreatmentPlanListResponse } from '@/api/treatment-plans/types';
+import type { GetTreatmentPlansQueryParams, TreatmentPlanListResponse } from '@/api/treatment-plans/types';
 import { PlusIcon, ReceiptIcon, StethoscopeIcon } from '@phosphor-icons/react';
 import { useQuery } from '@tanstack/react-query';
-import { Link, useNavigate } from '@tanstack/react-router';
-import type { ColumnDef } from '@tanstack/react-table';
+import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
-import { usePermissions } from '@/hooks/common';
+import { getSortingParams, usePermissions } from '@/hooks/common';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { formatCurrency, formatDate } from '@/utils/common';
+
+const treatmentPlanSortFieldMap = {
+  title: 'title',
+  status: 'status',
+  estimatedCost: 'estimatedCost',
+  balance: 'balance',
+  createdAt: 'createdAt'
+} as const;
+
+type TreatmentPlanSortField = 'createdAt' | 'title' | 'status' | 'estimatedCost' | 'balance';
 
 type TreatmentPlanItem = TreatmentPlanListResponse['data'][number];
 
@@ -40,28 +49,34 @@ export type TreatmentPlansTableHook = ReturnType<typeof useTreatmentPlansTable>;
 interface UseTreatmentPlansTableProps {
   patientDetail: PatientDetailHook;
   onOpenDialog: (treatmentPlan?: TreatmentPlanRow) => void;
+  onInvoiceClick?: (row: TreatmentPlanRow) => void;
 }
 
 export function useTreatmentPlansTable(props: UseTreatmentPlansTableProps) {
   const { t, i18n } = useTranslation();
   const patientId = props.patientDetail.patientId;
-  const navigate = useNavigate();
   const [creatingInvoiceForPlanId, setCreatingInvoiceForPlanId] = useState<
     string | null
   >(null);
-  const { role, dentistId } = usePermissions();
-  const isDentistRole = role === 'dentist';
+  const [sorting, setSorting] = useState<SortingState>([]);
+  const { isDentist, dentistId } = usePermissions();
+
+  const sortingParams = getSortingParams<TreatmentPlanSortField>(sorting, treatmentPlanSortFieldMap);
 
   const queryParams = useMemo(() => {
-    const params: Record<string, string | undefined> = {
+    const params: GetTreatmentPlansQueryParams = {
       patientId,
       include: 'procedures'
     };
-    if (isDentistRole && dentistId) {
+    if (isDentist && dentistId) {
       params.dentistId = dentistId;
     }
+    if (sortingParams.sortBy) {
+      params.sortBy = sortingParams.sortBy;
+      params.sortOrder = sortingParams.sortOrder;
+    }
     return params;
-  }, [patientId, isDentistRole, dentistId]);
+  }, [patientId, isDentist, dentistId, sortingParams.sortBy, sortingParams.sortOrder]);
 
   const treatmentPlansQuery = api.treatmentPlans.useGetTreatmentPlans(
     queryParams,
@@ -105,9 +120,13 @@ export function useTreatmentPlansTable(props: UseTreatmentPlansTableProps) {
     [createInvoiceMutation, creatingInvoiceForPlanId]
   );
 
-  const handleInvoiceLinkClick = useCallback((e: React.MouseEvent) => {
-    e.stopPropagation();
-  }, []);
+  const handleInvoiceClick = useCallback(
+    (row: TreatmentPlanRow, e: React.MouseEvent) => {
+      e.stopPropagation();
+      props.onInvoiceClick?.(row);
+    },
+    [props]
+  );
 
   const treatmentPlansData = treatmentPlansQuery.data?.data;
   const unknownDentistLabel = t(
@@ -237,14 +256,14 @@ export function useTreatmentPlansTable(props: UseTreatmentPlansTableProps) {
           const isCreating = creatingInvoiceForPlanId === row.id;
           if (row.invoiceId && row.invoiceNumber) {
             return (
-              <Link
-                to="/sales"
-                onClick={handleInvoiceLinkClick}
-                className="inline-flex items-center gap-1 text-primary hover:text-primary-hover transition-colors text-sm font-medium"
+              <button
+                type="button"
+                onClick={(e) => handleInvoiceClick(row, e)}
+                className="inline-flex items-center gap-1 text-primary hover:text-primary-hover transition-colors text-sm font-medium cursor-pointer"
               >
                 <ReceiptIcon className="size-4" weight="duotone" />
                 {row.invoiceNumber}
-              </Link>
+              </button>
             );
           }
           return (
@@ -269,7 +288,7 @@ export function useTreatmentPlansTable(props: UseTreatmentPlansTableProps) {
       i18n.language,
       getStatusLabel,
       creatingInvoiceForPlanId,
-      handleInvoiceLinkClick,
+      handleInvoiceClick,
       handleCreateInvoice
     ]
   );
@@ -288,14 +307,11 @@ export function useTreatmentPlansTable(props: UseTreatmentPlansTableProps) {
   );
 
   const labels = {
-    entriesLabel: t('patientDetail.treatmentPlansTable.labels.entries'),
+    entriesKey: 'patientDetail.treatmentPlansTable.labels.entries',
     entriesIcon: StethoscopeIcon,
     previousLabel: t('patientDetail.treatmentPlansTable.labels.previous'),
     nextLabel: t('patientDetail.treatmentPlansTable.labels.next'),
-    documentsLabel: t('patientDetail.treatmentPlansTable.labels.documents'),
-    documentsSingularLabel: t(
-      'patientDetail.treatmentPlansTable.labels.documentsSingular'
-    ),
+    documentsKey: 'patientDetail.treatmentPlansTable.labels.documents',
     emptyTitle: t('patientDetail.treatmentPlansTable.labels.emptyMessage'),
     emptyDescription: t(
       'patientDetail.treatmentPlansTable.labels.emptyDescription'
@@ -317,6 +333,8 @@ export function useTreatmentPlansTable(props: UseTreatmentPlansTableProps) {
     handleRowClick,
     isLoading: treatmentPlansQuery.isLoading,
     isError: treatmentPlansQuery.isError,
-    isAppointmentsReady
+    isAppointmentsReady,
+    onSortingChange: setSorting,
+    initialSorting: sorting
   };
 }

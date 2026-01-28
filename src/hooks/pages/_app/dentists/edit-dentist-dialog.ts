@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 
-import { clinics } from '@/api/clinics';
 import { dentists as dentistsApi } from '@/api/dentists';
 import {
   type EditDentistDialogFormSchema,
@@ -11,6 +10,8 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
+import { PERMISSIONS } from '@/constants/core/route-permissions';
+import { usePermissions } from '@/hooks/common';
 import { handleFormApiError } from '@/utils/common/handle-api-error';
 
 export type UseEditDentistDialogHook = ReturnType<typeof useEditDentistDialog>;
@@ -29,8 +30,9 @@ export function useEditDentistDialog() {
   const [selectedDentist, setSelectedDentist] =
     useState<EditDentistData | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const memberRoleQuery = clinics.useGetActiveClinicMemberRole();
-  const isOwner = memberRoleQuery.data?.role === 'owner';
+  const { hasPermission } = usePermissions();
+  const canUpdateDentist = hasPermission(PERMISSIONS.DENTISTS_UPDATE);
+  const canDeleteDentist = hasPermission(PERMISSIONS.DENTISTS_DELETE);
   const formSchema = useMemo(() => createEditDentistFormSchema(t), [t]);
   const form = useForm<EditDentistDialogFormSchema>({
     defaultValues: {
@@ -59,7 +61,7 @@ export function useEditDentistDialog() {
     }
   }, [selectedDentist, form]);
   const openDialog = (dentist: EditDentistData) => {
-    if (!isOwner) {
+    if (!canUpdateDentist) {
       toast.error(t('dentists.editDentistDialog.ownerOnly'));
       return;
     }
@@ -77,7 +79,8 @@ export function useEditDentistDialog() {
   const onSubmit = form.handleSubmit(async (values) => {
     if (!selectedDentist) return;
     try {
-      const hasChanges = values.commissionRate !== selectedDentist.commissionRate;
+      const hasChanges =
+        values.commissionRate !== selectedDentist.commissionRate;
       if (hasChanges) {
         await updateDentistMutation.mutateAsync({
           dentistId: selectedDentist.dentistId,
@@ -105,7 +108,8 @@ export function useEditDentistDialog() {
     updateDentistMutation.isPending || deleteDentistMutation.isPending;
   return {
     isOpen,
-    isOwner,
+    canUpdateDentist,
+    canDeleteDentist,
     openDialog,
     closeDialog,
     form,

@@ -1,5 +1,3 @@
-import { useMemo } from 'react';
-
 import { api } from '@/api';
 import { BellIcon, ChecksIcon, XIcon } from '@phosphor-icons/react';
 import { motion } from 'framer-motion';
@@ -33,37 +31,21 @@ import { useNotificationsStore } from '@/stores/notifications';
 export function NotificationsPopover() {
   const { t } = useTranslation();
   const { isMobile } = useBreakpoint();
-  const storeNotifications = useNotificationsStore(
-    (state) => state.notifications
-  );
   const isOpen = useNotificationsStore((state) => state.isOpen);
   const toggle = useNotificationsStore((state) => state.toggle);
   const close = useNotificationsStore((state) => state.close);
-  const storeMarkAsRead = useNotificationsStore((state) => state.markAsRead);
-  const storeMarkAllAsRead = useNotificationsStore(
-    (state) => state.markAllAsRead
-  );
   const { data: notificationsData } = api.notifications.useGetNotifications({
     limit: 20
   });
   const { data: unreadCountData } = api.notifications.useGetUnreadCount();
   const markAsReadMutation = api.notifications.useMarkAsRead();
   const markAllAsReadMutation = api.notifications.useMarkAllAsRead();
-  const notifications = useMemo(() => {
-    const rqNotifications = notificationsData?.data ?? [];
-    const rqIds = new Set(rqNotifications.map((n) => n.id));
-    const sseOnlyNotifications = storeNotifications.filter(
-      (n) => !rqIds.has(n.id)
-    );
-    return [...sseOnlyNotifications, ...rqNotifications];
-  }, [notificationsData?.data, storeNotifications]);
+  const notifications = notificationsData?.data ?? [];
   const unreadCount = unreadCountData?.count ?? 0;
   const handleMarkAsRead = (id: string) => {
-    storeMarkAsRead(id);
     markAsReadMutation.mutate(id);
   };
   const handleMarkAllAsRead = () => {
-    storeMarkAllAsRead();
     markAllAsReadMutation.mutate();
   };
   const handleOpenChange = (open: boolean) => {
@@ -77,9 +59,21 @@ export function NotificationsPopover() {
     <>
       <div className="flex flex-col gap-2 px-4 py-3 border-b border-border-subtle bg-background-surface">
         <div className="flex items-center justify-between">
-          <h3 className="text-base font-semibold text-text-primary">
-            {t('notifications.title')}
-          </h3>
+          <div className="flex items-center gap-3">
+            <h3 className="text-base font-semibold text-text-primary">
+              {t('notifications.title')}
+            </h3>
+            {isMobile && unreadCount > 0 && (
+              <button
+                type="button"
+                onClick={handleMarkAllAsRead}
+                className="flex items-center cursor-pointer gap-1.5 text-xs font-medium text-primary hover:text-primary/80 transition-colors"
+              >
+                <ChecksIcon className="size-4" weight="bold" />
+                {t('notifications.markAllAsRead')}
+              </button>
+            )}
+          </div>
           {isMobile && (
             <DialogClose asChild>
               <button
@@ -92,7 +86,7 @@ export function NotificationsPopover() {
             </DialogClose>
           )}
         </div>
-        {unreadCount > 0 && (
+        {!isMobile && unreadCount > 0 && (
           <button
             type="button"
             onClick={handleMarkAllAsRead}
@@ -175,7 +169,7 @@ export function NotificationsPopover() {
           </Tooltip>
         </TooltipProvider>
         <DialogContent
-          className="min-h-[75dvh] max-h-[90dvh] rounded-t-2xl border-0 shadow-xl p-0 top-auto bottom-0 translate-y-0 data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom"
+          className="max-h-[90dvh] rounded-t-2xl border-0 shadow-xl p-0 top-auto bottom-0 translate-y-0 data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom max-md:gap-0"
           showCloseButton={false}
         >
           {content}

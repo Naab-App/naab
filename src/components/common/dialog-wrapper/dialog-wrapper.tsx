@@ -22,7 +22,7 @@ interface DialogWrapperProps {
   isLoading?: boolean;
   showCloseButton?: boolean;
   maxWidth?: string;
-  children: ReactNode;
+  children?: ReactNode;
   footer?: ReactNode;
   footerHint?: ReactNode;
   cancelLabel?: string;
@@ -73,7 +73,7 @@ export function DialogWrapper(props: DialogWrapperProps) {
             </DialogDescription>
           </div>
         )}
-        {props.children}
+        {props?.children}
         {props.footer ? (
           props.footer
         ) : props.footerHint ? (

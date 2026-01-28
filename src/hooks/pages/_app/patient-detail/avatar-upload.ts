@@ -166,6 +166,9 @@ export function usePatientAvatarUpload(options: UsePatientAvatarUploadOptions) {
     [uploadConfigQuery.data, allowedTypes, maxImageSize, formatMaxSize, t]
   );
 
+  const { mutateAsync: uploadMutateAsync } = uploadMutation;
+  const { mutateAsync: deleteMutateAsync } = deleteMutation;
+
   const uploadAvatar = useCallback(
     async (file: File, previewUrl: string) => {
       const validationMessage = validateFile(file);
@@ -173,16 +176,16 @@ export function usePatientAvatarUpload(options: UsePatientAvatarUploadOptions) {
         throw new Error(validationMessage);
       }
 
-      await uploadMutation.mutateAsync({ file, previewUrl });
+      await uploadMutateAsync({ file, previewUrl });
     },
-    [validateFile, uploadMutation]
+    [validateFile, uploadMutateAsync]
   );
 
   const deleteAvatar = useCallback(async () => {
-    await deleteMutation.mutateAsync({
+    await deleteMutateAsync({
       currentPhotoUrl: options.currentPhotoUrl ?? null
     });
-  }, [deleteMutation, options.currentPhotoUrl]);
+  }, [deleteMutateAsync, options.currentPhotoUrl]);
 
   const isStorageEnabled = uploadConfigQuery.data?.enabled ?? true;
   const disabledReason = useMemo(

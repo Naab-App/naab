@@ -7,8 +7,8 @@ import {
   type AppointmentStatus,
   type InvoiceStatus,
   type PaymentStatus,
-  useAppointmentDetailsDialogStore
-} from '@/stores/appointment-details-dialog';
+  useDialogsStore
+} from '@/stores/dialogs';
 
 export type AppointmentDetailsDialogHook = ReturnType<
   typeof useAppointmentDetailsDialog
@@ -17,7 +17,12 @@ export type AppointmentDetailsDialogHook = ReturnType<
 export function useAppointmentDetailsDialog() {
   const { t, i18n } = useTranslation();
   const locale = i18n.language === 'ar' ? ar : enUS;
-  const store = useAppointmentDetailsDialogStore();
+  const isOpen = useDialogsStore((state) => state.isOpen('appointmentDetails'));
+  const appointment = useDialogsStore((state) => state.getData('appointmentDetails'));
+  const openFn = useDialogsStore((state) => state.open);
+  const closeFn = useDialogsStore((state) => state.close);
+  const open = (data: AppointmentDetails) => openFn('appointmentDetails', data);
+  const close = () => closeFn('appointmentDetails');
 
   const statusLabels: Record<AppointmentStatus, string> = {
     registered: t('appointmentDetails.status.registered' as never),
@@ -93,18 +98,18 @@ export function useAppointmentDetailsDialog() {
   const handleOpenInvoice = (_invoiceId: string) => {};
 
   const handleCancel = () => {
-    store.close();
+    close();
   };
 
   const handleReschedule = () => {
-    store.close();
+    close();
   };
 
   return {
-    isOpen: store.isOpen,
-    appointment: store.appointment,
-    open: store.open,
-    close: store.close,
+    isOpen,
+    appointment,
+    open,
+    close,
     statusLabels,
     statusColors,
     paymentStatusLabels,

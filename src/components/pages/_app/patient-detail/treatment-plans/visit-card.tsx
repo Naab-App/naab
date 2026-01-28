@@ -205,17 +205,6 @@ export function VisitCard(props: VisitCardProps) {
               {cardTitle}
             </span>
           )}
-          {/* {durationLabel && (
-            <span
-              className={cn(
-                'flex items-center gap-[3px] shrink-0 text-sm text-text-tertiary bg-background-base px-1.5 py-0.5 rounded-md border transition-opacity duration-300 ease-in-out',
-                isCollapsed ? 'opacity-100' : 'opacity-0 pointer-events-none'
-              )}
-            >
-              <ClockIcon size={14} weight="regular" />
-              <span className="relative">{durationLabel}</span>
-            </span>
-          )} */}
         </div>
         <div className="flex items-center gap-x-2 shrink-0">
           <div className="flex gap-x-1">

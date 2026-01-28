@@ -1,19 +1,14 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { api } from '@/api';
 import { branches as branchesApi } from '@/api/branches';
-import { authClient } from '@/lib/auth-client';
 import {
   type AddTreatmentPlanFormSchema,
-  type Visit,
-  type VisitDurationOption,
   createAddTreatmentPlanFormSchema,
   createEmptyVisit
 } from '@/schemas/pages/_app/patient-detail/add-treatment-plan-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { addMinutes } from 'date-fns';
 import { type Resolver, useFieldArray, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -33,23 +28,10 @@ const DEMO_PATIENT = {
   photoUrl: null
 };
 
-function durationToMinutes(duration: VisitDurationOption): number {
-  const map: Record<VisitDurationOption, number> = {
-    '15m': 15,
-    '30m': 30,
-    '45m': 45,
-    '1h': 60,
-    '2h': 120,
-    '3h': 180
-  };
-  return map[duration];
-}
-
 export function useTreatmentPlanLayoutsDemo() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const sessionQuery = authClient.useSession();
+  const sessionQuery = useSession();
   const currentUserId = sessionQuery.data?.user?.id;
   const isEditMode = false; // Demo is always new plan mode
   const [expandedVisitIndex, setExpandedVisitIndex] = useState<number | null>(
@@ -192,7 +174,7 @@ export function useTreatmentPlanLayoutsDemo() {
   // Demo submit - just shows a toast
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const onSubmit = form.handleSubmit(async (values) => {
+  const onSubmit = form.handleSubmit(async (_values) => {
     setIsSubmitting(true);
     try {
       // Simulate API call
@@ -207,8 +189,7 @@ export function useTreatmentPlanLayoutsDemo() {
     }
   });
 
-  const { role } = usePermissions();
-  const isDentistRole = role === 'dentist';
+  const { isDentist } = usePermissions();
 
   // Calculate total cost
   const totalCost = useMemo(() => {
@@ -237,7 +218,7 @@ export function useTreatmentPlanLayoutsDemo() {
     dentists: dentistOptions,
     isDentistsLoading: dentistsSummaryQuery.isFetching,
     defaultDentistId: resolvedDentistId,
-    isDentistRole,
+    isDentistRole: isDentist,
     showCreateInvoice: true,
     totalCost,
     goBack

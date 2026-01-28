@@ -177,6 +177,7 @@ export function PaymentDialog(props: PaymentDialogProps) {
           <CashPaymentStep
             paymentDialog={props.paymentDialog}
             title={dialogTitle}
+            mobileTitle={t('sales.paymentDialog.cashPayment' as never)}
           />
           <PaymentSuccessStep
             paymentDialog={props.paymentDialog}

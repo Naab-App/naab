@@ -8,7 +8,8 @@ import { toast } from 'sonner';
 export type PatientDetailTab =
   | 'patient-information'
   | 'treatment-plans'
-  | 'appointment-history';
+  | 'appointment-history'
+  | 'invoices';
 
 const DEFAULT_PATIENT_TAB: PatientDetailTab = 'patient-information';
 
@@ -41,6 +42,8 @@ interface UsePatientDetailParams {
 }
 
 export type PatientDetailHook = ReturnType<typeof usePatientDetail>;
+
+export * from './patient-detail/index';
 
 export function usePatientDetail(params: UsePatientDetailParams) {
   const { t } = useTranslation();

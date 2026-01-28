@@ -1,3 +1,5 @@
+import { useCallback, useRef } from 'react';
+
 import { MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { Command } from 'cmdk';
 import { useTranslation } from 'react-i18next';
@@ -15,6 +17,8 @@ interface ContentSectionProps {
   commandPalette: CommandPaletteHook;
 }
 
+const SCROLL_THRESHOLD = 50;
+
 function getItemLabel(
   itemId: string,
   labelKey: string,
@@ -23,6 +27,7 @@ function getItemLabel(
   if (
     itemId.startsWith('patient.') ||
     itemId.startsWith('dentist.') ||
+    itemId.startsWith('staff.') ||
     itemId.startsWith('globalSearch.') ||
     itemId.startsWith('deepSearch.')
   ) {
@@ -33,9 +38,31 @@ function getItemLabel(
 
 export function ContentSection(props: ContentSectionProps) {
   const translation = useTranslation();
+  const listRef = useRef<HTMLDivElement>(null);
+
+  const handleScroll = useCallback(() => {
+    const element = listRef.current;
+    if (!element) return;
+
+    const { scrollTop, scrollHeight, clientHeight } = element;
+    const distanceToBottom = scrollHeight - scrollTop - clientHeight;
+
+    if (
+      distanceToBottom < SCROLL_THRESHOLD &&
+      props.commandPalette.hasNextPage &&
+      !props.commandPalette.isFetchingNextPage
+    ) {
+      props.commandPalette.fetchNextPage();
+    }
+  }, [props.commandPalette]);
 
   return (
-    <Command.List className="h-full overflow-y-auto hide-scrollbar py-2 px-3">
+    <Command.List
+      ref={listRef}
+      onScroll={handleScroll}
+      className="overflow-y-auto py-2 px-3"
+      style={{ maxHeight: '507px' }}
+    >
       {props.commandPalette.hasResults &&
         props.commandPalette.groups.map((group) => (
           <Command.Group

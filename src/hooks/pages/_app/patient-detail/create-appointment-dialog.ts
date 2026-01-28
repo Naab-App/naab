@@ -8,7 +8,6 @@ import type {
   PatientSummaryListResponse
 } from '@/api/patients/types';
 import { treatmentPlans as treatmentPlansApi } from '@/api/treatment-plans';
-import { authClient } from '@/lib/auth-client';
 import {
   type CreateAppointmentDialogFormSchema,
   createAppointmentFormSchema
@@ -21,12 +20,13 @@ import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
+import { useSession } from '@/hooks/common/use-session';
 import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
 import {
   type CreateAppointmentDialogOpenOptions,
   type CreateAppointmentDialogPatient,
-  useCreateAppointmentDialogStore
-} from '@/stores/create-appointment-dialog';
+  useDialogsStore
+} from '@/stores/dialogs';
 import { handleFormApiError } from '@/utils/common/handle-api-error';
 
 const DEFAULT_DURATION_MINUTES = 30;
@@ -121,19 +121,21 @@ export function useCreateAppointmentDialog(
   const navigate = useNavigate();
   const formSchema = useMemo(() => createAppointmentFormSchema(t), [t]);
   const queryClient = useQueryClient();
-  const sessionQuery = authClient.useSession();
+  const sessionQuery = useSession();
   const appointmentLimit = useSubscriptionLimit('appointments');
-  const isOpen = useCreateAppointmentDialogStore((state) => state.isOpen);
-  const openDialog = useCreateAppointmentDialogStore((state) => state.open);
-  const closeDialogState = useCreateAppointmentDialogStore(
-    (state) => state.close
+  const isOpen = useDialogsStore((state) => state.isOpen('createAppointment'));
+  const openFn = useDialogsStore((state) => state.open);
+  const closeFn = useDialogsStore((state) => state.close);
+  const openOptions = useDialogsStore((state) =>
+    state.getData('createAppointment')
   );
-  const openOptions = useCreateAppointmentDialogStore(
-    (state) => state.openOptions
+  const extras = useDialogsStore((state) =>
+    state.getExtras('createAppointment')
   );
-  const isEditMode = useCreateAppointmentDialogStore(
-    (state) => state.isEditMode
-  );
+  const isEditMode = extras?.isEditMode ?? false;
+  const openDialog = (options?: CreateAppointmentDialogOpenOptions) =>
+    openFn('createAppointment', options);
+  const closeDialogState = () => closeFn('createAppointment');
   const editData = openOptions?.editData ?? null;
   const defaultPatientId =
     options.defaultPatientId ?? options.defaultPatient?.id;
@@ -345,6 +347,15 @@ export function useCreateAppointmentDialog(
     t
   ]);
 
+  const hasNoPatients =
+    patientsSummaryQuery.isSuccess && patientOptions.length === 0;
+
+  useEffect(() => {
+    if (!isOpen || !hasNoPatients) return;
+    toast.info(t('patientDetail.createAppointmentDialog.noPatientsToast'));
+    closeDialogState();
+  }, [closeDialogState, hasNoPatients, isOpen, t]);
+
   const createAppointmentMutation = patientsApi.useCreatePatientAppointment({
     onMutate: async (variables) => {
       const tempId = `temp-${Date.now()}`;
@@ -555,6 +566,7 @@ export function useCreateAppointmentDialog(
     branches: branchOptions,
     treatmentPlans: treatmentPlanOptions,
     isPatientsLoading: patientsSummaryQuery.isFetching,
+    hasNoPatients,
     isDentistsLoading: dentistsSummaryQuery.isFetching,
     isBranchesLoading: branchesQuery.isFetching,
     isTreatmentPlansLoading: treatmentPlansQuery.isFetching,

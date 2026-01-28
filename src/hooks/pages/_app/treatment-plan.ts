@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { api } from '@/api';
-import { appointments as appointmentsApi } from '@/api/appointments';
 import { branches as branchesApi } from '@/api/branches';
 import type { InvoiceProcedure } from '@/api/invoices/types';
 import { refetchNotifications } from '@/api/notifications';
 import type { PatientResponse } from '@/api/patients/types';
 import type { TreatmentPlanResponse } from '@/api/treatment-plans/types';
-import { authClient } from '@/lib/auth-client';
 import {
   type AddTreatmentPlanFormSchema,
   type Visit,
@@ -22,6 +20,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
 import { usePermissions } from '@/hooks/common';
+import { useSession } from '@/hooks/common/use-session';
 
 export type UseTreatmentPlanHook = ReturnType<typeof useTreatmentPlan>;
 
@@ -32,7 +31,6 @@ interface UseTreatmentPlanProps {
   treatmentPlanData: TreatmentPlanResponse | null;
   isNewPlan: boolean;
   addVisit?: boolean;
-  scrollToAppointmentId?: string;
 }
 
 type ProcedureItem = NonNullable<TreatmentPlanResponse['procedures']>[number];
@@ -262,7 +260,7 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const sessionQuery = authClient.useSession();
+  const sessionQuery = useSession();
   const currentUserId = sessionQuery.data?.user?.id;
   const isEditMode = !props.isNewPlan;
   const [expandedVisitIndex, setExpandedVisitIndex] = useState<number | null>(
@@ -272,9 +270,7 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
     number | null
   >(null);
   const [shouldScrollToNewVisit, setShouldScrollToNewVisit] = useState(false);
-  const [scrollToVisitIndex, setScrollToVisitIndex] = useState<number | null>(null);
   const hasAutoAddedVisitRef = useRef(false);
-  const hasScrolledToAppointmentRef = useRef(false);
   const hasInitializedNewPlanRef = useRef(false);
 
   const formSchema = useMemo(() => createAddTreatmentPlanFormSchema(t), [t]);
@@ -284,7 +280,9 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
       patientId: props.patientId,
       name: props.treatmentPlanData?.title ?? '',
       description: props.treatmentPlanData?.description ?? '',
-      branchId: '',
+      branchId:
+        (props.treatmentPlanData as { branchId?: string | null })?.branchId ??
+        '',
       hasMultipleVisits: true,
       visits: [],
       duration: undefined,
@@ -336,14 +334,10 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
     const currentBranchId = form.getValues('branchId');
     if (currentBranchId) return;
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const treatmentPlanBranchId = (props.treatmentPlanData as any)?.branchId;
-    if (isEditMode && treatmentPlanBranchId) {
-      form.setValue('branchId', treatmentPlanBranchId);
-    } else if (defaultBranchId) {
+    if (!isEditMode && defaultBranchId) {
       form.setValue('branchId', defaultBranchId);
     }
-  }, [defaultBranchId, form, isEditMode, props.treatmentPlanData]);
+  }, [defaultBranchId, form, isEditMode]);
 
   const {
     fields: visits,
@@ -408,19 +402,6 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
     }
   }, [props.addVisit, isEditMode, visits.length, append]);
 
-  useEffect(() => {
-    if (
-      props.scrollToAppointmentId &&
-      isEditMode &&
-      visits.length > 0 &&
-      !hasScrolledToAppointmentRef.current
-    ) {
-      hasScrolledToAppointmentRef.current = true;
-      setExpandedVisitIndex(0);
-      setScrollToVisitIndex(0);
-    }
-  }, [props.scrollToAppointmentId, isEditMode, visits.length]);
-
   const createTreatmentPlanMutation =
     api.treatmentPlans.useCreateTreatmentPlan();
   const updateTreatmentPlanMutation =
@@ -439,7 +420,7 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
     return invoices.some((inv) => inv.status !== 'cancelled');
   }, [invoiceForTreatmentPlanQuery.data]);
   // In edit mode, only create invoice if there isn't one already
-  const shouldCreateInvoice = !isEditMode || !hasExistingInvoice;
+  const _shouldCreateInvoice = !isEditMode || !hasExistingInvoice;
 
   const addVisit = useCallback(() => {
     const newIndex = visits.length;
@@ -587,37 +568,6 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
         procedures
       });
 
-      if (values.visits.length > 0) {
-        const visitsWithDates = values.visits.filter(
-          (visit: Visit) => visit.scheduledDateTime
-        );
-        if (visitsWithDates.length > 0) {
-          const appointmentPromises = visitsWithDates.map((visit: Visit) => {
-            const startTime = visit.scheduledDateTime as Date;
-            const endTime = addMinutes(
-              startTime,
-              durationToMinutes(visit.duration)
-            );
-            const visitDentistId = visit.dentistId || dentistIdToUse;
-            return createAppointmentMutation.mutateAsync({
-              patientId: props.patientId,
-              dentistId: visitDentistId,
-              branchId: values.branchId || null,
-              treatmentPlanId: treatmentPlan.id,
-              title: visit.name || null,
-              startTime: startTime.toISOString(),
-              endTime: endTime.toISOString(),
-              notes: visit.description || null,
-              status: 'scheduled'
-            });
-          });
-          try {
-            await Promise.all(appointmentPromises);
-          } catch {
-          }
-        }
-      }
-
       if (values.createInvoice) {
         const optimisticProcedures: InvoiceProcedure[] = procedures.map(
           (proc) => ({
@@ -643,6 +593,7 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
           });
           refetchNotifications(queryClient);
         } catch {
+          void 0;
         }
       }
 
@@ -661,8 +612,7 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
     deleteProcedureMutation.isPending ||
     createInvoiceMutation.isPending;
 
-  const { role } = usePermissions();
-  const isDentistRole = role === 'dentist';
+  const { isDentist } = usePermissions();
 
   const totalCost = useMemo(() => {
     return visits.reduce((sum, visit, index) => {
@@ -695,12 +645,10 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
     dentists: dentistOptions,
     isDentistsLoading: dentistsSummaryQuery.isFetching,
     defaultDentistId: resolvedDentistId,
-    isDentistRole,
+    isDentistRole: isDentist,
     totalCost,
     goBack,
     shouldScrollToNewVisit,
-    setShouldScrollToNewVisit,
-    scrollToVisitIndex,
-    setScrollToVisitIndex
+    setShouldScrollToNewVisit
   };
 }

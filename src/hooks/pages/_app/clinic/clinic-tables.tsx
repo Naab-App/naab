@@ -1,27 +1,48 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import type { DataTableTabsConfig } from '@/@types/common/data-table';
 import { treasurySummaryQueryOptions } from '@/api/treasury';
-import type { DentistEarning, RecentTransaction } from '@/api/treasury/types';
+import type { DentistEarning, RecentTransaction, TreasuryQueryParams } from '@/api/treasury/types';
 import {
   ReceiptIcon,
   UsersIcon
 } from '@phosphor-icons/react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import type { ColumnDef } from '@tanstack/react-table';
+import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
+import { getSortingParams } from '@/hooks/common';
 import { formatCurrency, formatDate } from '@/utils/common';
 
 export type ClinicTabFilter = 'top-doctors' | 'transactions';
 const DEFAULT_TAB_FILTER: ClinicTabFilter = 'top-doctors';
+
+const dentistSortFieldMap = {
+  dentistName: 'dentistName',
+  commissionRate: 'commissionRate',
+  procedureCount: 'procedureCount',
+  totalEarnings: 'totalEarnings'
+} as const;
+
+const transactionSortFieldMap = {
+  invoiceNumber: 'invoiceNumber',
+  totalAmount: 'totalAmount',
+  clinicShare: 'clinicShare',
+  dentistShare: 'dentistShare',
+  receivedAt: 'receivedAt'
+} as const;
+
+type DentistSortField = 'dentistName' | 'totalEarnings' | 'procedureCount' | 'commissionRate';
+type TransactionSortField = 'receivedAt' | 'totalAmount' | 'clinicShare' | 'dentistShare' | 'invoiceNumber';
 
 export function useClinicTables() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { tab } = useSearch({ from: '/_app/clinic' });
   const tabFilter = (tab as ClinicTabFilter) ?? DEFAULT_TAB_FILTER;
+  const [dentistSorting, setDentistSorting] = useState<SortingState>([]);
+  const [transactionSorting, setTransactionSorting] = useState<SortingState>([]);
 
   useEffect(() => {
     if (tab) {
@@ -34,7 +55,30 @@ export function useClinicTables() {
     });
   }, [navigate, tab]);
 
-  const { data: summary } = useSuspenseQuery(treasurySummaryQueryOptions());
+  const dentistSortingParams = getSortingParams<DentistSortField>(dentistSorting, dentistSortFieldMap);
+  const transactionSortingParams = getSortingParams<TransactionSortField>(transactionSorting, transactionSortFieldMap);
+
+  const queryParams: TreasuryQueryParams | undefined = useMemo(() => {
+    const hasDentistSort = !!dentistSortingParams.sortBy;
+    const hasTransactionSort = !!transactionSortingParams.sortBy;
+
+    if (!hasDentistSort && !hasTransactionSort) {
+      return undefined;
+    }
+
+    const params: TreasuryQueryParams = {};
+    if (hasDentistSort) {
+      params.dentistSortBy = dentistSortingParams.sortBy;
+      params.dentistSortOrder = dentistSortingParams.sortOrder;
+    }
+    if (hasTransactionSort) {
+      params.transactionSortBy = transactionSortingParams.sortBy;
+      params.transactionSortOrder = transactionSortingParams.sortOrder;
+    }
+    return params;
+  }, [dentistSortingParams, transactionSortingParams]);
+
+  const { data: summary } = useSuspenseQuery(treasurySummaryQueryOptions(queryParams));
 
   const dentistColumns: ColumnDef<DentistEarning>[] = useMemo(
     () => [
@@ -165,7 +209,7 @@ export function useClinicTables() {
 
   const labels = {
     topDoctors: {
-      entriesLabel: t('clinic.tables.topDoctors.entriesLabel'),
+      entriesKey: 'clinic.tables.topDoctors.entriesLabel',
       entriesIcon: UsersIcon,
       previousLabel: t('common.dataTable.previous'),
       nextLabel: t('common.dataTable.next'),
@@ -174,7 +218,7 @@ export function useClinicTables() {
       emptyIcon: UsersIcon
     },
     transactions: {
-      entriesLabel: t('clinic.tables.transactions.entriesLabel'),
+      entriesKey: 'clinic.tables.transactions.entriesLabel',
       entriesIcon: ReceiptIcon,
       previousLabel: t('common.dataTable.previous'),
       nextLabel: t('common.dataTable.next'),
@@ -203,6 +247,10 @@ export function useClinicTables() {
     dentistColumns,
     transactionColumns,
     dentistsData: summary.byDentist,
-    transactionsData: summary.recentTransactions
+    transactionsData: summary.recentTransactions,
+    dentistSorting,
+    onDentistSortingChange: setDentistSorting,
+    transactionSorting,
+    onTransactionSortingChange: setTransactionSorting
   };
 }

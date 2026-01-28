@@ -22,7 +22,8 @@ export function myPermissionsQueryOptions(
     staleTime: STALE_TIME.DEFAULT,
     gcTime: GC_TIME.DEFAULT,
     enabled: params?.enabled ?? true,
-    refetchOnMount: 'always',
-    refetchOnReconnect: 'always'
+    refetchOnWindowFocus: false,
+    refetchOnMount: false,
+    refetchOnReconnect: false
   });
 }

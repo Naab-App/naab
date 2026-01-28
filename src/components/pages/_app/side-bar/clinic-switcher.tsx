@@ -37,10 +37,10 @@ export function ClinicSwitcher(props: ClinicSwitcherProps) {
               props.sidebar.isOpen ? 'opacity-100' : 'opacity-0'
             )}
           >
-            <p className="text-sm">
+            <p className="text-sm max-w-40 truncate">
               {switchClinicModal.activeClinic?.name ?? '...'}
             </p>
-            <p className="text-xs text-text-tertiary">
+            <p className="text-xs text-text-tertiary max-w-40 truncate">
               {t('switchClinic.modal.noAddress')}
             </p>
           </div>

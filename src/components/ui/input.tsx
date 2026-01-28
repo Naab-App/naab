@@ -155,6 +155,7 @@ export const Input = ({
   return (
     <div
       onClick={(e) => {
+        if (props.readOnly) return;
         const inputElement = e.currentTarget.querySelector('input');
         inputElement?.focus();
       }}
@@ -164,6 +165,7 @@ export const Input = ({
           roundness,
           hasIcon: !!(prefixIcon || suffixIcon)
         }),
+        props.readOnly && 'pointer-events-none',
         className
       )}
     >
@@ -182,6 +184,7 @@ export const Input = ({
           props.type === 'password' && 'password-input-hide-reveal'
         )}
         {...props}
+        tabIndex={props.readOnly ? -1 : props.tabIndex}
         value={value ?? ''}
         onChange={handleInputChange}
         onWheel={handleInputWheel}

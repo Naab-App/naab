@@ -20,6 +20,7 @@ import {
   EmptyMedia,
   EmptyTitle
 } from '@/components/ui/empty';
+import { useBreakpoint } from '@/hooks/common';
 import { useDirection } from '@/hooks/common/use-direction';
 
 interface SectionContentProps {
@@ -38,6 +39,7 @@ const GRADIENT_ID = 'cashFlowGradient';
 export function SectionContent(props: SectionContentProps) {
   const { t, i18n } = useTranslation();
   const direction = useDirection();
+  const { isMobile } = useBreakpoint();
   const isRTL = direction === 'rtl';
   const period = props.period;
 
@@ -99,7 +101,7 @@ export function SectionContent(props: SectionContentProps) {
   if (isLoading) {
     return (
       <CardContent className="mt-2 md:mt-4 flex w-full flex-col items-center justify-center gap-4 p-0">
-        <div className="flex h-[140px] md:h-[280px] items-center justify-center text-sm md:text-sm text-text-tertiary">
+        <div className="flex h-[200px] md:h-[280px] items-center justify-center text-sm md:text-sm text-text-tertiary">
           {t('common.loading' as never)}
         </div>
       </CardContent>
@@ -114,7 +116,7 @@ export function SectionContent(props: SectionContentProps) {
 
     return (
       <CardContent className="mt-2 md:mt-4 flex w-full flex-col items-center justify-center gap-4 p-0">
-        <Empty className="h-[140px] md:h-[280px] border-0">
+        <Empty className="h-[200px] md:h-[280px] border-0">
           <EmptyHeader className="text-center">
             <EmptyMedia variant="icon" className="mx-auto mb-2">
               <ChartLineIcon className="size-5 md:size-5" weight="duotone" />
@@ -135,7 +137,7 @@ export function SectionContent(props: SectionContentProps) {
     <CardContent className="mt-2 md:mt-4 flex w-full flex-col gap-4 p-0 px-0 md:px-2">
       <ChartContainer
         config={CHART_CONFIG}
-        className="aspect-auto h-[140px] md:h-[280px] w-full"
+        className="aspect-auto h-[200px] md:h-[280px] w-full"
         dir="ltr"
       >
         <AreaChart
@@ -170,10 +172,10 @@ export function SectionContent(props: SectionContentProps) {
           <YAxis
             tickLine={false}
             axisLine={false}
-            tickMargin={8}
-            tick={{ fontSize: 11, fill: 'var(--text-tertiary)' }}
+            tickMargin={isMobile ? 4 : 8}
+            tick={{ fontSize: isMobile ? 9 : 11, fill: 'var(--text-tertiary)' }}
             tickFormatter={(value) => compactCurrencyFormatter.format(value)}
-            width={60}
+            width={isMobile ? 45 : 60}
             orientation={isRTL ? 'right' : 'left'}
           />
           <ChartTooltip

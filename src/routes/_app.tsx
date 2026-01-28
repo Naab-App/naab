@@ -1,8 +1,15 @@
 import { appointmentsByDateQueryOptions } from '@/api/appointments';
 import { authKeys, getSessionFn } from '@/api/auth';
 import { branchesListQueryOptions } from '@/api/branches';
-import { activeClinicMemberRoleQueryOptions } from '@/api/clinics';
-import { salesStatsQueryOptions } from '@/api/dashboard';
+import {
+  activeClinicMemberRoleQueryOptions,
+  clinicMembersListQueryOptions
+} from '@/api/clinics';
+import {
+  cashFlowQueryOptions,
+  popularTreatmentsQueryOptions,
+  salesStatsQueryOptions
+} from '@/api/dashboard';
 import { dentistsListQueryOptions } from '@/api/dentists';
 import { invoicesListQueryOptions } from '@/api/invoices';
 import {
@@ -10,8 +17,10 @@ import {
   notificationsUnreadCountQueryOptions
 } from '@/api/notifications';
 import { patientsListQueryOptions } from '@/api/patients';
-import { myPermissionsQueryOptions } from '@/api/permissions';
+import { myPermissionsQueryOptions, permissionsKeys } from '@/api/permissions';
+import type { MyPermissionsResponse } from '@/api/permissions';
 import { subscriptionsListQueryOptions } from '@/api/subscriptions';
+import { treasurySummaryQueryOptions } from '@/api/treasury';
 import { Outlet, createFileRoute, redirect } from '@tanstack/react-router';
 
 import { NotificationsStreamProvider } from '@/components/core';
@@ -52,46 +61,43 @@ export const Route = createFileRoute('/_app')({
     if (!organizationId) {
       throw redirect({ to: '/select-clinic', replace: true });
     }
-    // let clinicsWithOwner;
-    // try {
-    //   clinicsWithOwner = await context.queryClient.fetchQuery({
-    //     queryKey: clinicsKeys.listWithOwner(),
-    //     queryFn: getClinicsWithOwnerFn,
-    //     staleTime: 0
-    //   });
-    // } catch {
-    //   clinicsWithOwner = null;
-    // }
-    // const activeClinicInfo = clinicsWithOwner?.find(
-    //   (c) => c.id === organizationId
-    // );
-    // if (activeClinicInfo && !activeClinicInfo.hasAccess) {
-    //   context.queryClient.removeQueries({ queryKey: clinicsKeys.active });
-    //   context.queryClient.removeQueries({ queryKey: authKeys.getSession });
-    //   throw redirect({ to: '/select-clinic', replace: true });
-    // }
-
     await context.queryClient.ensureQueryData(
       myPermissionsQueryOptions({
         organizationId,
         userId: refreshedUserId
       })
     );
+    const permissions = context.queryClient.getQueryData<MyPermissionsResponse>(
+      permissionsKeys.my({ organizationId, userId: refreshedUserId })
+    );
+    const myDentistId = permissions?.dentistId ?? undefined;
     await Promise.all([
       context.queryClient.prefetchQuery(patientsListQueryOptions()),
       context.queryClient.prefetchQuery(dentistsListQueryOptions()),
-      context.queryClient.prefetchQuery(invoicesListQueryOptions()),
+      context.queryClient.prefetchQuery(
+        invoicesListQueryOptions({
+          include: ['payments', 'appointments'],
+          dentistId: myDentistId
+        })
+      ),
       context.queryClient.prefetchQuery(activeClinicMemberRoleQueryOptions()),
       context.queryClient.prefetchQuery(salesStatsQueryOptions()),
       context.queryClient.prefetchQuery(branchesListQueryOptions()),
       context.queryClient.prefetchQuery(
-        appointmentsByDateQueryOptions(new Date())
+        appointmentsByDateQueryOptions(new Date(), {
+          excludeFinished: true,
+          dentistId: myDentistId
+        })
       ),
       context.queryClient.prefetchQuery(
         subscriptionsListQueryOptions(organizationId)
       ),
       context.queryClient.prefetchQuery(notificationsListQueryOptions()),
-      context.queryClient.prefetchQuery(notificationsUnreadCountQueryOptions())
+      context.queryClient.prefetchQuery(notificationsUnreadCountQueryOptions()),
+      context.queryClient.prefetchQuery(cashFlowQueryOptions('weekly')),
+      context.queryClient.prefetchQuery(popularTreatmentsQueryOptions()),
+      context.queryClient.prefetchQuery(clinicMembersListQueryOptions()),
+      context.queryClient.prefetchQuery(treasurySummaryQueryOptions())
     ]);
   },
   component: RouteComponent

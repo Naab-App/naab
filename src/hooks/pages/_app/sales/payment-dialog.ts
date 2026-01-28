@@ -5,8 +5,11 @@ import type { InvoiceListItem } from '@/api/invoices/types';
 import { refetchNotifications } from '@/api/notifications';
 import { useQueryClient } from '@tanstack/react-query';
 
-import { useAppointmentDetailsDialogStore } from '@/stores/appointment-details-dialog';
-import { usePaymentDialogStore } from '@/stores/payment-dialog';
+import {
+  type AppointmentDetails,
+  type PaymentDialogPayload,
+  useDialogsStore
+} from '@/stores/dialogs';
 
 export interface Visit {
   id: string;
@@ -50,13 +53,16 @@ export type UsePaymentDialogHook = ReturnType<typeof usePaymentDialog>;
 
 export function usePaymentDialog() {
   const queryClient = useQueryClient();
-  const appointmentDetailsStore = useAppointmentDetailsDialogStore();
-  const paymentDialogStore = usePaymentDialogStore();
-  const isOpen = paymentDialogStore.isOpen;
-  const invoice = paymentDialogStore.invoice;
-  const defaultStep = paymentDialogStore.defaultStep;
-  const source = paymentDialogStore.source;
-  const appointmentDetails = paymentDialogStore.appointmentDetails;
+  const openFn = useDialogsStore((state) => state.open);
+  const closeFn = useDialogsStore((state) => state.close);
+  const setExtrasFn = useDialogsStore((state) => state.setExtras);
+  const isOpen = useDialogsStore((state) => state.isOpen('payment'));
+  const paymentData = useDialogsStore((state) => state.getData('payment'));
+  const extras = useDialogsStore((state) => state.getExtras('payment'));
+  const invoice = paymentData?.invoice ?? null;
+  const defaultStep = extras?.defaultStep ?? 0;
+  const source = extras?.source ?? 'sales';
+  const appointmentDetails = extras?.appointmentDetails ?? null;
   const [selectedPatientId, setSelectedPatientId] = useState<string>('');
   const [notes, setNotes] = useState<string>('');
   const [showDetails, setShowDetails] = useState(false);
@@ -79,7 +85,13 @@ export function usePaymentDialog() {
 
   const openDialog = (invoiceData: InvoiceListItem) => {
     const shouldOpenOnSuccessStep = invoiceData.status === 'paid';
-    paymentDialogStore.open(invoiceData);
+    const payload: PaymentDialogPayload = {
+      invoice: invoiceData,
+      defaultStep: shouldOpenOnSuccessStep ? 2 : 0,
+      source: 'sales',
+      appointmentDetails: null
+    };
+    openFn('payment', payload);
     setSelectedPatientId(invoiceData.patientId);
     setNotes('');
     setShowDetails(false);
@@ -91,7 +103,7 @@ export function usePaymentDialog() {
   };
 
   const closeDialog = () => {
-    paymentDialogStore.close();
+    closeFn('payment');
     setSelectedPatientId('');
     setNotes('');
     setShowDetails(false);
@@ -104,9 +116,11 @@ export function usePaymentDialog() {
 
   const updateAppointmentDetails = (notes: string) => {
     if (!appointmentDetails) return;
-    paymentDialogStore.setAppointmentDetails({
-      ...appointmentDetails,
-      notes
+    setExtrasFn('payment', {
+      appointmentDetails: {
+        ...appointmentDetails,
+        notes
+      }
     });
   };
 
@@ -116,7 +130,7 @@ export function usePaymentDialog() {
       return;
     }
     closeDialog();
-    appointmentDetailsStore.open(appointmentDetails);
+    openFn('appointmentDetails', appointmentDetails as AppointmentDetails);
   };
 
   useEffect(() => {
@@ -140,7 +154,7 @@ export function usePaymentDialog() {
   }, [invoice, isOpen]);
 
   const selectCashPayment = () => {
-    const amount = total.toFixed(2);
+    const amount = '0';
     cashAmountRef.current = amount;
     setCashAmount(amount);
     setPaymentMethod('cash');

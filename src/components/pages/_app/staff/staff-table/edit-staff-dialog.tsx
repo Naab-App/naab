@@ -1,5 +1,6 @@
 import { EDITABLE_STAFF_ROLES } from '@/schemas/pages/_app/staff/edit-staff-dialog';
 import {
+  FirstAidKitIcon,
   PencilSimpleIcon,
   TrashIcon,
   WarningIcon
@@ -24,6 +25,11 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger
+} from '@/components/ui/tooltip';
 import type { UseEditStaffDialogHook } from '@/hooks/pages/_app/staff/edit-staff-dialog';
 
 interface EditStaffDialogProps {
@@ -33,6 +39,33 @@ interface EditStaffDialogProps {
 export function EditStaffDialog(props: EditStaffDialogProps) {
   const { t } = useTranslation();
   const editStaffDialog = props.editStaffDialog;
+
+  if (editStaffDialog.showRemoveDentistConfirm) {
+    return (
+      <DialogWrapper
+        open={editStaffDialog.isOpen}
+        onOpenChange={editStaffDialog.closeDialog}
+        title={t('staff.editStaffDialog.removeDentistConfirmTitle')}
+        description={t('staff.editStaffDialog.removeDentistConfirmDescription', {
+          name: editStaffDialog.selectedStaff?.name
+        })}
+        icon={WarningIcon}
+        isLoading={editStaffDialog.isSubmitting}
+        cancelLabel={t('common.cancel')}
+        confirmLabel={t('staff.editStaffDialog.removeDentistButton')}
+        confirmVariant="destructive"
+        onConfirm={editStaffDialog.handleRemoveFromDentists}
+        onCancel={editStaffDialog.closeRemoveDentistConfirm}
+        confirmDisabled={editStaffDialog.isSubmitting}
+      >
+        <div className="px-6">
+          <p className="text-sm text-text-secondary">
+            {t('staff.editStaffDialog.removeDentistWarning')}
+          </p>
+        </div>
+      </DialogWrapper>
+    );
+  }
 
   if (editStaffDialog.showRemoveConfirm) {
     return (
@@ -59,6 +92,9 @@ export function EditStaffDialog(props: EditStaffDialogProps) {
       </DialogWrapper>
     );
   }
+
+  const isOwner = editStaffDialog.selectedStaff?.currentRole === 'owner';
+  const showDentistToggle = editStaffDialog.selectedStaff?.currentRole !== 'dentist';
 
   return (
     <DialogWrapper
@@ -91,7 +127,7 @@ export function EditStaffDialog(props: EditStaffDialogProps) {
                 {editStaffDialog.selectedStaff?.email}
               </p>
             </div>
-            {!editStaffDialog.isCurrentUserSelected && (
+            {!editStaffDialog.isCurrentUserSelected && !isOwner && (
               <Button
                 type="button"
                 variant="ghost"
@@ -111,29 +147,35 @@ export function EditStaffDialog(props: EditStaffDialogProps) {
             render={({ field }) => (
               <FormItem>
                 <FormLabel>{t('staff.editStaffDialog.roleLabel')}</FormLabel>
-                <FormControl>
-                  <Select
-                    value={field.value}
-                    onValueChange={field.onChange}
-                    disabled={
-                      editStaffDialog.isSubmitting ||
-                      editStaffDialog.isCurrentUserSelected
-                    }
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue
-                        placeholder={t('staff.editStaffDialog.rolePlaceholder')}
-                      />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {EDITABLE_STAFF_ROLES.map((role) => (
-                        <SelectItem key={role} value={role}>
-                          {t(`staff.editStaffDialog.roles.${role}`)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </FormControl>
+                <div className="flex items-center gap-2">
+                  <FormControl>
+                    <Select
+                      value={field.value}
+                      onValueChange={field.onChange}
+                      disabled={
+                        editStaffDialog.isSubmitting ||
+                        editStaffDialog.isCurrentUserSelected ||
+                        isOwner
+                      }
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue
+                          placeholder={t('staff.editStaffDialog.rolePlaceholder')}
+                        />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {EDITABLE_STAFF_ROLES.map((role) => (
+                          <SelectItem key={role} value={role}>
+                            {t(`staff.editStaffDialog.roles.${role}`)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </FormControl>
+                  {showDentistToggle && (
+                    <DentistToggleButton editStaffDialog={editStaffDialog} />
+                  )}
+                </div>
                 <FormMessage />
               </FormItem>
             )}
@@ -141,6 +183,11 @@ export function EditStaffDialog(props: EditStaffDialogProps) {
           {editStaffDialog.isCurrentUserSelected && (
             <p className="text-sm text-text-tertiary">
               {t('staff.editStaffDialog.cannotEditOwnRole')}
+            </p>
+          )}
+          {isOwner && !editStaffDialog.isCurrentUserSelected && (
+            <p className="text-sm text-text-tertiary">
+              {t('staff.editStaffDialog.cannotEditOwnerRole')}
             </p>
           )}
         </div>
@@ -165,5 +212,55 @@ export function EditStaffDialog(props: EditStaffDialogProps) {
         </DialogFooter>
       </Form>
     </DialogWrapper>
+  );
+}
+
+interface DentistToggleButtonProps {
+  editStaffDialog: UseEditStaffDialogHook;
+}
+
+function DentistToggleButton(props: DentistToggleButtonProps) {
+  const { t } = useTranslation();
+  const isDentist = props.editStaffDialog.isDentist;
+  const isDisabled =
+    !props.editStaffDialog.canToggleDentist || props.editStaffDialog.isSubmitting;
+
+  const tooltipContent = props.editStaffDialog.dentistToggleDisabledReason
+    ? props.editStaffDialog.dentistToggleDisabledReason
+    : isDentist
+      ? t('staff.editStaffDialog.removeFromDentists')
+      : t('staff.editStaffDialog.addAsDentist');
+
+  const handleClick = () => {
+    if (isDentist) {
+      props.editStaffDialog.openRemoveDentistConfirm();
+    } else {
+      props.editStaffDialog.handleAddAsDentist();
+    }
+  };
+
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          type="button"
+          variant={isDentist ? 'secondary' : 'outline'}
+          size="icon"
+          className={
+            isDentist
+              ? 'shrink-0 bg-background-state-success/10 text-text-state-success hover:bg-background-state-success/20 border-border-state-success/30'
+              : 'shrink-0'
+          }
+          onClick={handleClick}
+          disabled={isDisabled}
+        >
+          <FirstAidKitIcon
+            className="size-4"
+            weight={isDentist ? 'fill' : 'regular'}
+          />
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent side="top">{tooltipContent}</TooltipContent>
+    </Tooltip>
   );
 }

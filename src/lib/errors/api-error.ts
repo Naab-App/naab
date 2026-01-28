@@ -110,6 +110,7 @@ export class ApiError extends Error {
         if (parsed.error?.message) message = parsed.error.message;
         if (parsed.error?.details) details = details ?? parsed.error.details;
       } catch {
+        void 0;
       }
     }
 

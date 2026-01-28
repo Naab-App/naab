@@ -67,10 +67,10 @@ function getColumnAlign(meta?: unknown): ColumnAlign {
 
 function getAlignClasses(align: ColumnAlign) {
   if (align === 'center') {
-    return { text: 'text-center', justify: 'justify-center' };
+    return { text: 'text-start xl:text-center', justify: 'justify-start xl:justify-center' };
   }
   if (align === 'right') {
-    return { text: 'text-end', justify: 'justify-end' };
+    return { text: 'text-start xl:text-end', justify: 'justify-start xl:justify-end' };
   }
   return { text: 'text-start', justify: 'justify-start' };
 }
@@ -108,8 +108,8 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
   // Calculate visible columns count for colspan
   const visibleColumnsCount = isMobile
     ? table
-        .getAllColumns()
-        .filter((col) => !isHiddenOnMobile(col.columnDef.meta)).length
+      .getAllColumns()
+      .filter((col) => !isHiddenOnMobile(col.columnDef.meta)).length
     : table.getAllColumns().length;
 
   return (
@@ -143,9 +143,9 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
                     {header.isPlaceholder
                       ? null
                       : flexRender(
-                          header.column.columnDef.header,
-                          header.getContext()
-                        )}
+                        header.column.columnDef.header,
+                        header.getContext()
+                      )}
                     <SortIcon header={header} />
                   </div>
                 </TableHead>

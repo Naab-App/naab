@@ -163,7 +163,6 @@ function Select({
   const { isMobile } = useBreakpoint();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileContent, setMobileContent] = useState<React.ReactNode>(null);
-  const [mobileTitle, setMobileTitle] = useState<string | undefined>();
   const [selectedLabel, setSelectedLabel] = useState<string | undefined>();
   const itemLabelsRef = useRef<Map<string, string>>(new Map());
 
@@ -191,11 +190,12 @@ function Select({
   }, []);
 
   const registerItem = useCallback((itemValue: string, label: string) => {
+    const prevLabel = itemLabelsRef.current.get(itemValue);
     itemLabelsRef.current.set(itemValue, label);
-    if (itemValue === value && !selectedLabel) {
+    if (itemValue === value && prevLabel !== label) {
       setSelectedLabel(label);
     }
-  }, [value, selectedLabel]);
+  }, [value]);
 
   React.useEffect(() => {
     if (value && itemLabelsRef.current.has(value)) {
@@ -332,7 +332,7 @@ function SelectContent({
   children,
   position = 'popper',
   align = 'center',
-  title,
+  title: _title,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Content> & {
   title?: string;
@@ -355,7 +355,11 @@ function SelectContent({
   }, [mobileContext, children]);
 
   if (mobileContext) {
-    return null;
+    return (
+      <div className="hidden" aria-hidden="true">
+        {children}
+      </div>
+    );
   }
 
   return (
@@ -366,7 +370,7 @@ function SelectContent({
           className={cn(
             'bg-background-base text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 relative z-50 max-h-(--radix-select-content-available-height) min-w-32 origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-lg border shadow-md',
             position === 'popper' &&
-              'data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1',
+            'data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1',
             className
           )}
           position={position}
@@ -379,7 +383,7 @@ function SelectContent({
             className={cn(
               'relative p-1',
               position === 'popper' &&
-                'h-(--radix-select-trigger-height) w-full min-w-(--radix-select-trigger-width) scroll-my-1'
+              'h-(--radix-select-trigger-height) w-full min-w-(--radix-select-trigger-width) scroll-my-1'
             )}
             onMouseLeave={() => setHighlightRect(null)}
           >
@@ -457,6 +461,14 @@ function SelectItem({
     onMouseEnter();
     onMouseEnterProp?.(e);
   };
+
+  const labelText = typeof children === 'string' ? children : undefined;
+
+  React.useLayoutEffect(() => {
+    if (mobileContext && labelText) {
+      mobileContext.registerItem(value, labelText);
+    }
+  }, [mobileContext, value, labelText]);
 
   if (mobileContext) {
     const isSelected = mobileContext.value === value;

@@ -19,6 +19,8 @@ import {
   type GetClinicInvitationResponse,
   type HasClinicPermissionRequest,
   type HasClinicPermissionResponse,
+  type InviteByCodeRequest,
+  type InviteByCodeResponse,
   type InviteClinicMemberRequest,
   type InviteClinicMemberResponse,
   type LeaveClinicRequest,
@@ -246,7 +248,7 @@ export async function listClinicMembersFn() {
 }
 
 export async function listClinicStaffFn() {
-  const response = await apiClient.GET('/api/auth/organization/list-members');
+  const response = await apiClient.GET('/api/v1/organizations/staff');
 
   return (response.data ?? {}) as ListClinicStaffResponse;
 }
@@ -325,4 +327,21 @@ export async function deleteStaffMemberFn(
     }
   );
   return response;
+}
+
+export async function inviteByCodeFn(
+  body: InviteByCodeRequest
+): Promise<InviteByCodeResponse> {
+  const response = await apiClient.POST(
+    '/api/v1/organizations/invite-by-code',
+    {
+      body
+    }
+  );
+
+  if (response.data === undefined) {
+    throw new Error('No data returned from invite by code');
+  }
+
+  return response.data as InviteByCodeResponse;
 }

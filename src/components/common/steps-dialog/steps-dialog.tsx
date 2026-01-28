@@ -9,7 +9,7 @@ import {
   type StepConfig,
   StepsDialogContext
 } from './context';
-import { useOpenDialogsStore } from '@/stores/open-dialogs';
+import { useDialogsStore } from '@/stores/dialogs';
 
 interface StepsDialogProps
   extends React.ComponentProps<typeof DialogPrimitive.Root> {
@@ -35,42 +35,45 @@ export function StepsDialog(props: StepsDialogProps) {
 
   const open = isControlled ? props.open : uncontrolledOpen;
 
-  // Track open state in the global store
+  const handleOpenChange = React.useCallback(
+    (nextOpen: boolean) => {
+      if (!isControlled) setUncontrolledOpen(nextOpen);
+      props.onOpenChange?.(nextOpen);
+      if (!nextOpen) {
+        setTimeout(() => setActiveStep(defaultStep), EXIT_ANIMATION_DURATION);
+      }
+    },
+    [isControlled, props.onOpenChange, defaultStep]
+  );
+
+  const closeDialog = React.useCallback(() => {
+    handleOpenChange(false);
+  }, [handleOpenChange]);
+
   React.useEffect(() => {
-    const { register, unregister } = useOpenDialogsStore.getState();
+    const { registerDialog, unregisterDialog } = useDialogsStore.getState();
     if (open) {
-      register(dialogIdRef.current);
+      registerDialog(dialogIdRef.current, closeDialog);
     } else {
-      unregister(dialogIdRef.current);
+      unregisterDialog(dialogIdRef.current);
     }
     return () => {
-      unregister(dialogIdRef.current);
+      unregisterDialog(dialogIdRef.current);
     };
-  }, [open]);
+  }, [open, closeDialog]);
 
-  // Delayed open state for Radix Root to allow exit animation to complete
   const [delayedRootOpen, setDelayedRootOpen] = React.useState(open ?? false);
 
   React.useEffect(() => {
     if (open) {
-      // When opening, immediately sync the Root
       setDelayedRootOpen(true);
     } else {
-      // When closing, delay the Root close to allow exit animation
       const timer = setTimeout(() => {
         setDelayedRootOpen(false);
       }, EXIT_ANIMATION_DURATION);
       return () => clearTimeout(timer);
     }
   }, [open]);
-
-  const handleOpenChange = (nextOpen: boolean) => {
-    if (!isControlled) setUncontrolledOpen(nextOpen);
-    props.onOpenChange?.(nextOpen);
-    if (!nextOpen) {
-      setTimeout(() => setActiveStep(defaultStep), EXIT_ANIMATION_DURATION);
-    }
-  };
 
   const goNext = React.useCallback(() => {
     setDirection(1);

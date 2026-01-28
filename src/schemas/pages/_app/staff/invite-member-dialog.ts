@@ -9,17 +9,30 @@ export const INVITABLE_STAFF_ROLES: StaffRole[] = [
   'receptionist'
 ];
 
+const INVITATION_CODE_REGEX = /^[A-Z0-9]{3}-[A-Z0-9]{3}$/i;
+
+export function isValidEmail(value: string): boolean {
+  return z.string().email().safeParse(value).success;
+}
+
+export function isValidInvitationCode(value: string): boolean {
+  return INVITATION_CODE_REGEX.test(value);
+}
+
 export function createInviteMemberFormSchema(t: TFunction) {
   return z.object({
-    email: z
+    emailOrCode: z
       .string({
-        message: t('staff.inviteMemberDialog.validation.emailRequired')
+        message: t('staff.inviteMemberDialog.validation.emailOrCodeRequired')
       })
       .min(1, {
-        message: t('staff.inviteMemberDialog.validation.emailRequired')
+        message: t('staff.inviteMemberDialog.validation.emailOrCodeRequired')
       })
-      .email({ message: t('staff.inviteMemberDialog.validation.emailInvalid') })
-      .max(255, { message: t('staff.inviteMemberDialog.validation.emailMax') }),
+      .max(255, { message: t('staff.inviteMemberDialog.validation.emailMax') })
+      .refine(
+        (val) => isValidEmail(val) || isValidInvitationCode(val),
+        { message: t('staff.inviteMemberDialog.validation.emailOrCodeInvalid') }
+      ),
     role: z.enum(STAFF_ROLES, {
       message: t('staff.inviteMemberDialog.validation.roleRequired')
     })

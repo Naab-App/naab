@@ -4,10 +4,10 @@ import {
   BuildingsIcon,
   CalendarCheckIcon,
   ChartLineUpIcon,
-  StethoscopeIcon,
   GearIcon,
   HouseIcon,
   IdentificationBadgeIcon,
+  StethoscopeIcon,
   UserIcon,
   UsersIcon
 } from '@phosphor-icons/react';
@@ -77,25 +77,29 @@ interface NavigationLinksProps {
 
 export function NavigationLinks(props: NavigationLinksProps) {
   const { t } = useTranslation();
-  const { hasPermission, role } = usePermissions();
-  const isDentist = role === 'dentist';
+  const { hasPermission, isPermissionsReady } = usePermissions();
   const filteredLinks1 = useMemo(() => {
+    if (!isPermissionsReady) {
+      return [];
+    }
     return NAVIGATION_LINKS_1.filter((link) => {
-      if (link.href === '/reservations' && isDentist) return false;
       const requiredPermission = getRoutePermission(link.href);
       if (!requiredPermission) return true;
       return hasPermission(requiredPermission);
     });
-  }, [hasPermission, isDentist]);
+  }, [hasPermission, isPermissionsReady]);
   const filteredLinks2 = useMemo(() => {
+    if (!isPermissionsReady) {
+      return [];
+    }
     return NAVIGATION_LINKS_2.filter((link) => {
       const requiredPermission = getRoutePermission(link.href);
       if (!requiredPermission) return true;
       return hasPermission(requiredPermission);
     });
-  }, [hasPermission]);
+  }, [hasPermission, isPermissionsReady]);
   return (
-    <div className="flex flex-col gap-y-2 mt-4">
+    <div className="flex flex-col gap-y-2 mt-1.5 xl:mt-4">
       {filteredLinks1.map((navigationLink) => (
         <NavigationLink
           key={navigationLink.href}

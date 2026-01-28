@@ -1,5 +1,6 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
 
+import { NavigateToAppointmentDialog } from '@/components/common/navigate-to-appointment-dialog';
 import { PageLayout } from '@/components/common/page-layout';
 import {
   PricingDialog,
@@ -43,15 +44,21 @@ export function DashboardPage() {
     <PageLayout>
       <div className="flex flex-col gap-y-2.5 md:gap-y-4 p-2.5 md:p-6 w-full">
         <div className="flex flex-col xl:flex-row gap-2.5 md:gap-4 xl:gap-x-4">
-          <div className="w-full xl:w-3/4 flex flex-col gap-y-2.5 md:gap-y-6">
+          <div className="w-full xl:w-3/4 flex flex-col gap-y-3.5 md:gap-y-6">
             <KpiCardsSection />
             <TotalVisitorsSection />
             <AllCustomersTableSection />
           </div>
-          <div className="w-full xl:w-1/4 flex flex-col md:flex-row xl:flex-col gap-2.5 md:gap-4">
-            <TodayAppointmentsSection />
+          <div className="w-full xl:w-1/4 flex flex-col gap-2.5 md:gap-4">
+            <div className="flex flex-col sm:flex-row xl:flex-col gap-2.5 md:gap-4 sm:items-stretch">
+              <div className="w-full sm:w-1/2 xl:w-full sm:flex">
+                <TodayAppointmentsSection />
+              </div>
+              <div className="w-full sm:w-1/2 xl:w-full sm:flex">
+                <AIReservationsSection />
+              </div>
+            </div>
             <PatientTypeRadarSection />
-            <AIReservationsSection />
           </div>
         </div>
       </div>
@@ -67,6 +74,7 @@ export function DashboardPage() {
         onGoToSettings={handleGoToSettings}
       />
       <PricingDialog pricingDialog={pricingDialog} />
+      <NavigateToAppointmentDialog />
     </PageLayout>
   );
 }

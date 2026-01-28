@@ -15,6 +15,7 @@ import { subscriptions } from './subscriptions';
 import { treasury } from './treasury';
 import { treatmentPlans } from './treatment-plans';
 import { uploads } from './uploads';
+import { userPreferences } from './user-preferences';
 import { users } from './users';
 
 export const api = {
@@ -35,6 +36,7 @@ export const api = {
   treatmentPlans,
   treasury,
   uploads,
+  userPreferences,
   users
 };
 
@@ -55,5 +57,6 @@ export * from './subscriptions';
 export * from './treatment-plans';
 export * from './treasury';
 export * from './uploads';
+export * from './user-preferences';
 export * from './users';
 export { apiClient } from './openapi-instance';

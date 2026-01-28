@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { DialogWrapper } from '@/components/common/dialog-wrapper';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { useTransferAppointmentDialogStore } from '@/stores/transfer-appointment-dialog';
+import { useDialogsStore } from '@/stores/dialogs';
 
 interface TransferAppointmentDialogProps {
   onConfirm: () => void;
@@ -13,11 +13,14 @@ export function TransferAppointmentDialog(
   props: TransferAppointmentDialogProps
 ) {
   const { t } = useTranslation();
-  const store = useTransferAppointmentDialogStore();
-  const transferData = store.transferData;
+  const isOpen = useDialogsStore((state) => state.isOpen('transferAppointment'));
+  const transferData = useDialogsStore((state) => state.getData('transferAppointment'));
+  const extras = useDialogsStore((state) => state.getExtras('transferAppointment'));
+  const closeFn = useDialogsStore((state) => state.close);
+  const isTransferring = extras?.isTransferring ?? false;
   const handleOpenChange = (nextOpen: boolean) => {
     if (!nextOpen) {
-      store.close();
+      closeFn('transferAppointment');
     }
   };
   const handleConfirm = () => {
@@ -29,15 +32,15 @@ export function TransferAppointmentDialog(
   const { fromDoctor, toDoctor, event } = transferData;
   return (
     <DialogWrapper
-      open={store.isOpen}
+      open={isOpen}
       onOpenChange={handleOpenChange}
       title={t('reservations.transferDialog.title')}
       description={t('reservations.transferDialog.description', {
         patientName: event.patientName
       })}
       icon={UserSwitchIcon}
-      isLoading={store.isTransferring}
-      showCloseButton={!store.isTransferring}
+      isLoading={isTransferring}
+      showCloseButton={!isTransferring}
       cancelLabel={t('reservations.transferDialog.cancelButton')}
       confirmLabel={t('reservations.transferDialog.confirmButton')}
       confirmVariant="primary"

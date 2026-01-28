@@ -1,15 +1,17 @@
 import { useEffect, useRef } from 'react';
 
 import { useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
 
-import { authClient } from '@/lib/auth-client';
+import { useSession } from '@/hooks/common/use-session';
 import { useAuthStore } from '@/stores/auth';
 
 export type UseSessionWatcherHook = ReturnType<typeof useSessionWatcher>;
 
 export function useSessionWatcher() {
   const queryClient = useQueryClient();
-  const { data: session, isPending, error } = authClient.useSession();
+  const navigate = useNavigate();
+  const { data: session, isPending, error } = useSession();
   const wasAuthenticatedRef = useRef<boolean | null>(null);
   const isLoggingOut = useAuthStore((state) => state.isLoggingOut);
 
@@ -31,7 +33,7 @@ export function useSessionWatcher() {
         return;
       }
       queryClient.clear();
-      window.location.href = '/sign-in';
+      navigate({ to: '/sign-in', replace: true });
       return;
     }
 
@@ -48,13 +50,13 @@ export function useSessionWatcher() {
           return;
         }
         queryClient.clear();
-        window.location.href = '/sign-in';
+        navigate({ to: '/sign-in', replace: true });
         return;
       }
     }
 
     wasAuthenticatedRef.current = isAuthenticated;
-  }, [session, isPending, error, queryClient, isLoggingOut]);
+  }, [session, isPending, error, queryClient, isLoggingOut, navigate]);
 
   return {};
 }

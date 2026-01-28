@@ -4,7 +4,6 @@ export { CommandPalette } from './command-palette/command-palette';
 export { SessionWatcher } from './session-watcher';
 export * from './app-header';
 export * from './top-loading-bar';
-export * from './auth-guard';
 export * from './health-check-modal';
 export * from './health-check-provider';
 export * from './session-watcher';

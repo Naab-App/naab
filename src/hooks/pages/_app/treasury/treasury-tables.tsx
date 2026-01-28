@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 
 import type { DataTableTabsConfig } from '@/@types/common/data-table';
 import { treasurySummaryQueryOptions } from '@/api/treasury';
 import type { DentistEarning, RecentTransaction } from '@/api/treasury/types';
-import { BankIcon, ReceiptIcon, UsersIcon } from '@phosphor-icons/react';
+import { ReceiptIcon, UsersIcon } from '@phosphor-icons/react';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -164,7 +164,7 @@ export function useTreasuryTables() {
 
   const labels = {
     topDoctors: {
-      entriesLabel: t('treasury.tables.topDoctors.entriesLabel'),
+      entriesKey: 'treasury.tables.topDoctors.entriesLabel',
       entriesIcon: UsersIcon,
       previousLabel: t('common.dataTable.previous'),
       nextLabel: t('common.dataTable.next'),
@@ -173,7 +173,7 @@ export function useTreasuryTables() {
       emptyIcon: UsersIcon
     },
     transactions: {
-      entriesLabel: t('treasury.tables.transactions.entriesLabel'),
+      entriesKey: 'treasury.tables.transactions.entriesLabel',
       entriesIcon: ReceiptIcon,
       previousLabel: t('common.dataTable.previous'),
       nextLabel: t('common.dataTable.next'),

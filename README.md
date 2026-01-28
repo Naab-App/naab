@@ -1,306 +1,218 @@
-Welcome to your new TanStack app!
+# Naab Frontend
 
-# Getting Started
+Web application for dental clinic management. Provides patient records, appointment scheduling, treatment planning, and billing for dental practices.
 
-To run this application:
+## Overview
+
+This is the frontend for Naab, a SaaS platform for dental clinics. Built with React 19 and TanStack Router, it supports both English and Arabic (RTL) interfaces.
+
+### Tech Stack
+
+| Layer | Technology |
+|-------|------------|
+| Runtime | Bun + Vite |
+| Framework | React 19 |
+| Routing | TanStack Router (file-based) |
+| Data Fetching | TanStack Query |
+| Forms | TanStack Form + React Hook Form |
+| State | Zustand |
+| Styling | Tailwind CSS 4 |
+| Components | Shadcn UI, Radix UI |
+| i18n | i18next (English, Arabic) |
+
+## Local Development Setup
+
+### Prerequisites
+
+- [Bun](https://bun.sh/)
+- Backend API running at `http://localhost:3000`
+
+### Running Locally
 
 ```bash
+# Install dependencies
 bun install
-bun --bun run start
+
+# Start dev server on port 3000
+bun run dev
 ```
 
-# Building For Production
+The app runs at `http://localhost:3000`.
 
-To build this application for production:
+### Environment Variables
 
-```bash
-bun --bun run build
+Create a `.env` file:
+
+```env
+VITE_API_BASE_URL=http://localhost:3000
 ```
 
-## Testing
+## Project Structure
 
-This project uses [Vitest](https://vitest.dev/) for testing. You can run the tests with:
-
-```bash
-bun --bun run test
+```
+src/
+├── api/              # API client, query hooks, cache utilities
+├── components/
+│   ├── ui/           # Shadcn UI primitives
+│   ├── common/       # Shared components (calendar, data tables)
+│   └── pages/        # Page-specific components
+├── hooks/
+│   ├── common/       # Shared hooks
+│   └── pages/        # Page-specific hooks
+├── routes/           # TanStack Router file-based routes
+├── pages/            # Page components
+├── stores/           # Zustand stores
+├── schemas/          # Zod validation schemas
+├── integrations/     # i18n, TanStack Query providers
+└── lib/              # Auth client, utilities
 ```
 
-## Styling
+### Key Directories
 
-This project uses [Tailwind CSS](https://tailwindcss.com/) for styling.
+| Path | Purpose |
+|------|---------|
+| `src/routes/` | File-based routing - add files here to create routes |
+| `src/api/` | API layer with typed OpenAPI client |
+| `src/components/ui/` | Shadcn components |
+| `src/stores/` | Global state (dialogs, user preferences) |
 
-## Linting & Formatting
+## Features
 
-This project uses [eslint](https://eslint.org/) and [prettier](https://prettier.io/) for linting and formatting. Eslint is configured using [tanstack/eslint-config](https://tanstack.com/config/latest/docs/eslint). The following scripts are available:
+### Clinic Management
+- Multi-branch support
+- Staff and dentist management
+- Role-based access control
 
-```bash
-bun --bun run lint
-bun --bun run format
-bun --bun run check
-```
+### Patient Records
+- Patient profiles with medical history
+- Document attachments (images, X-rays)
+- Search and filtering
 
-## Shadcn
+### Appointments
+- Calendar view with drag-and-drop
+- Appointment scheduling and rescheduling
+- Status tracking (scheduled, completed, cancelled)
 
-Add components using the latest version of [Shadcn](https://ui.shadcn.com/).
+### Treatment Plans
+- Dental charting with tooth selection
+- Procedure management
+- Cost estimation
 
-```bash
-pnpx shadcn@latest add button
-```
+### Billing
+- Invoice generation
+- Payment tracking
+- Financial reports and treasury
+
+### Settings
+- Clinic profile
+- Subscription management
+- User preferences (theme, language)
 
 ## Routing
 
-This project uses [TanStack Router](https://tanstack.com/router). The initial setup is a file based router. Which means that the routes are managed as files in `src/routes`.
+Routes are defined as files in `src/routes/`. TanStack Router auto-generates the route tree.
 
-### Adding A Route
+### Adding a Route
 
-To add a new route to your application just add another a new file in the `./src/routes` directory.
-
-TanStack will automatically generate the content of the route file for you.
-
-Now that you have two routes you can use a `Link` component to navigate between them.
-
-### Adding Links
-
-To use SPA (Single Page Application) navigation you will need to import the `Link` component from `@tanstack/react-router`.
+Create a file in `src/routes/`:
 
 ```tsx
-import { Link } from '@tanstack/react-router';
+// src/routes/_app/new-page.tsx
+import { createFileRoute } from '@tanstack/react-router'
+
+export const Route = createFileRoute('/_app/new-page')({
+  component: NewPage,
+})
+
+function NewPage() {
+  return <div>New Page</div>
+}
 ```
 
-Then anywhere in your JSX you can use it like so:
+### Route Groups
+
+- `_app/` - Authenticated routes (dashboard, patients, etc.)
+- `_auth/` - Authentication routes (sign-in, sign-up, etc.)
+
+## Internationalization
+
+The app supports English and Arabic with full RTL support.
+
+Translations are in `src/integrations/i18n/locales/`:
+- `en.json` - English
+- `ar.json` - Arabic
 
 ```tsx
-<Link to="/about">About</Link>
+import { useTranslation } from 'react-i18next'
+
+function Component() {
+  const { t } = useTranslation()
+  return <span>{t('common.save')}</span>
+}
 ```
 
-This will create a link that will navigate to the `/about` route.
+## API Layer
 
-More information on the `Link` component can be found in the [Link documentation](https://tanstack.com/router/v1/docs/framework/react/api/router/linkComponent).
-
-### Using A Layout
-
-In the File Based Routing setup the layout is located in `src/routes/__root.tsx`. Anything you add to the root route will appear in all the routes. The route content will appear in the JSX where you use the `<Outlet />` component.
-
-Here is an example layout that includes a header:
-
-```tsx
-import { Outlet, createRootRoute } from '@tanstack/react-router';
-import { Link } from '@tanstack/react-router';
-import { TanStackRouterDevtools } from '@tanstack/react-router-devtools';
-
-export const Route = createRootRoute({
-  component: () => (
-    <>
-      <header>
-        <nav>
-          <Link to="/">Home</Link>
-          <Link to="/about">About</Link>
-        </nav>
-      </header>
-      <Outlet />
-      <TanStackRouterDevtools />
-    </>
-  )
-});
-```
-
-The `<TanStackRouterDevtools />` component is not required so you can remove it if you don't want it in your layout.
-
-More information on layouts can be found in the [Layouts documentation](https://tanstack.com/router/latest/docs/framework/react/guide/routing-concepts#layouts).
-
-## Data Fetching
-
-There are multiple ways to fetch data in your application. You can use TanStack Query to fetch data from a server. But you can also use the `loader` functionality built into TanStack Router to load the data for a route before it's rendered.
-
-For example:
-
-```tsx
-const peopleRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: '/people',
-  loader: async () => {
-    const response = await fetch('https://swapi.dev/api/people');
-    return response.json() as Promise<{
-      results: {
-        name: string;
-      }[];
-    }>;
-  },
-  component: () => {
-    const data = peopleRoute.useLoaderData();
-    return (
-      <ul>
-        {data.results.map((person) => (
-          <li key={person.name}>{person.name}</li>
-        ))}
-      </ul>
-    );
-  }
-});
-```
-
-Loaders simplify your data fetching logic dramatically. Check out more information in the [Loader documentation](https://tanstack.com/router/latest/docs/framework/react/guide/data-loading#loader-parameters).
-
-### React-Query
-
-React-Query is an excellent addition or alternative to route loading and integrating it into you application is a breeze.
-
-First add your dependencies:
+The API client is generated from the backend's OpenAPI spec.
 
 ```bash
-bun install @tanstack/react-query @tanstack/react-query-devtools
+# Regenerate types from backend
+bun run typegen
 ```
 
-Next we'll need to create a query client and provider. We recommend putting those in `main.tsx`.
+### Using Queries
 
 ```tsx
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { usePatients } from '@/api/patients'
 
-// ...
-
-const queryClient = new QueryClient();
-
-// ...
-
-if (!rootElement.innerHTML) {
-  const root = ReactDOM.createRoot(rootElement);
-
-  root.render(
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>
-  );
+function PatientList() {
+  const { data, isLoading } = usePatients({ limit: 20 })
+  // ...
 }
 ```
 
-You can also add TanStack Query Devtools to the root route (optional).
-
-```tsx
-import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
-
-const rootRoute = createRootRoute({
-  component: () => (
-    <>
-      <Outlet />
-      <ReactQueryDevtools buttonPosition="top-right" />
-      <TanStackRouterDevtools />
-    </>
-  )
-});
-```
-
-Now you can use `useQuery` to fetch your data.
-
-```tsx
-import { useQuery } from '@tanstack/react-query';
-
-import './App.css';
-
-function App() {
-  const { data } = useQuery({
-    queryKey: ['people'],
-    queryFn: () =>
-      fetch('https://swapi.dev/api/people')
-        .then((res) => res.json())
-        .then((data) => data.results as { name: string }[]),
-    initialData: []
-  });
-
-  return (
-    <div>
-      <ul>
-        {data.map((person) => (
-          <li key={person.name}>{person.name}</li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-export default App;
-```
-
-You can find out everything you need to know on how to use React-Query in the [React-Query documentation](https://tanstack.com/query/latest/docs/framework/react/overview).
-
-## State Management
-
-Another common requirement for React applications is state management. There are many options for state management in React. TanStack Store provides a great starting point for your project.
-
-First you need to add TanStack Store as a dependency:
+## Building for Production
 
 ```bash
-bun install @tanstack/store
+# Build
+bun run build
+
+# Preview production build
+bun run preview
 ```
 
-Now let's create a simple counter in the `src/App.tsx` file as a demonstration.
+## Code Quality
 
-```tsx
-import { useStore } from '@tanstack/react-store';
-import { Store } from '@tanstack/store';
+```bash
+# Type check
+bun run tsc
 
-import './App.css';
+# Lint
+bun run lint
 
-const countStore = new Store(0);
+# Format
+bun run prettier:fix
 
-function App() {
-  const count = useStore(countStore);
-  return (
-    <div>
-      <button onClick={() => countStore.setState((n) => n + 1)}>
-        Increment - {count}
-      </button>
-    </div>
-  );
-}
-
-export default App;
+# Run all checks
+bun run check
 ```
 
-One of the many nice features of TanStack Store is the ability to derive state from other state. That derived state will update when the base state updates.
+## Deployment
 
-Let's check this out by doubling the count using derived state.
+The app is containerized and deployed to Azure Web Apps.
 
-```tsx
-import { useStore } from '@tanstack/react-store';
-import { Derived, Store } from '@tanstack/store';
-
-import './App.css';
-
-const countStore = new Store(0);
-
-const doubledStore = new Derived({
-  fn: () => countStore.state * 2,
-  deps: [countStore]
-});
-doubledStore.mount();
-
-function App() {
-  const count = useStore(countStore);
-  const doubledCount = useStore(doubledStore);
-
-  return (
-    <div>
-      <button onClick={() => countStore.setState((n) => n + 1)}>
-        Increment - {count}
-      </button>
-      <div>Doubled - {doubledCount}</div>
-    </div>
-  );
-}
-
-export default App;
+```bash
+# Build Docker image
+docker build -t naab-frontend --build-arg VITE_API_BASE_URL=https://api.example.com .
 ```
 
-We use the `Derived` class to create a new store that is derived from another store. The `Derived` class has a `mount` method that will start the derived store updating.
+See `AZURE_DEPLOYMENT.md` for the full deployment guide.
 
-Once we've created the derived store we can use it in the `App` component just like we would any other store using the `useStore` hook.
+## Adding Components
 
-You can find out everything you need to know on how to use TanStack Store in the [TanStack Store documentation](https://tanstack.com/store/latest).
+Use Shadcn CLI to add new UI components:
 
-# Demo files
-
-Files prefixed with `demo` can be safely deleted. They are there to provide a starting point for you to play around with the features you've installed.
-
-# Learn More
-
-You can learn more about all of the offerings from TanStack in the [TanStack documentation](https://tanstack.com).
+```bash
+pnpx shadcn@latest add button
+pnpx shadcn@latest add dialog
+```

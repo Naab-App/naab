@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { DataTableTabsConfig } from '@/@types/common/data-table';
 import { api } from '@/api';
 import type {
+  GetInvoicesQueryParams,
   InvoiceListItem,
   InvoicePayment,
   InvoiceStatus
@@ -22,12 +23,15 @@ import {
   WarningCircleIcon
 } from '@phosphor-icons/react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import type { ColumnDef } from '@tanstack/react-table';
+import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
+
+import { getSortingParams, usePermissions } from '@/hooks/common';
 
 import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { usePermissions } from '@/hooks/common';
+import { PERMISSIONS } from '@/constants/core/route-permissions';
+
 import { cn, formatCurrency, formatDate } from '@/utils/common';
 import { downloadInvoice } from '@/utils/pages/sales';
 
@@ -75,46 +79,69 @@ function isNewInvoice(createdAt: string): boolean {
 
 const DEFAULT_TAB_FILTER: InvoiceTabFilter = 'all';
 
+const invoiceSortFieldMap = {
+  invoiceNumber: 'invoiceNumber',
+  createdAt: 'createdAt',
+  totalAmount: 'totalAmount',
+  balance: 'balance',
+  status: 'status'
+} as const;
+
+type InvoiceSortField = 'createdAt' | 'invoiceNumber' | 'totalAmount' | 'balance' | 'status';
+
 export type SalesTableHook = ReturnType<typeof useSalesTable>;
+
+export type InvoicesTableHook = ReturnType<typeof useInvoicesTable>;
+
+interface UseInvoicesTableOptions {
+  onDeleteInvoice?: (invoice: InvoiceListItem) => void;
+  patientId?: string;
+  statusFilter?: InvoiceStatus;
+}
 
 interface UseSalesTableOptions {
   onDeleteInvoice?: (invoice: InvoiceListItem) => void;
 }
 
-export function useSalesTable(options?: UseSalesTableOptions) {
+export function useInvoicesTable(options?: UseInvoicesTableOptions) {
   const { t, i18n } = useTranslation();
-  const navigate = useNavigate();
-  const { tab } = useSearch({ from: '/_app/sales' });
-  const tabFilter = tab ?? DEFAULT_TAB_FILTER;
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
-  const { role, dentistId } = usePermissions();
-  const isDentistRole = role === 'dentist';
+  const [sorting, setSorting] = useState<SortingState>([]);
+  const { dentistId, isDentist, hasPermission } = usePermissions();
+  const canCancelInvoice = hasPermission(PERMISSIONS.INVOICES_CANCEL);
 
-  useEffect(() => {
-    if (tab) {
-      return;
-    }
-    navigate({
-      to: '/sales',
-      search: (prev) => ({ ...prev, tab: DEFAULT_TAB_FILTER }),
-      replace: true
-    });
-  }, [navigate, tab]);
-
-  const statusFilter = tabFilter === 'all' ? undefined : tabFilter;
+  const sortingParams = getSortingParams<InvoiceSortField>(sorting, invoiceSortFieldMap);
+  const statusFilter = options?.statusFilter;
   const queryParams = useMemo(() => {
-    const params: Record<string, string | undefined> = {
+    const params: GetInvoicesQueryParams = {
       include: 'payments,appointments'
     };
     if (statusFilter) {
       params.status = statusFilter;
     }
-    if (isDentistRole && dentistId) {
+    if (options?.patientId) {
+      params.patientId = options.patientId;
+    }
+    if (isDentist && dentistId) {
       params.dentistId = dentistId;
     }
+    if (sortingParams.sortBy) {
+      params.sortBy = sortingParams.sortBy;
+      params.sortOrder = sortingParams.sortOrder;
+    }
     return params;
-  }, [statusFilter, isDentistRole, dentistId]);
-  const invoicesQuery = api.invoices.useGetInvoices(queryParams);
+  }, [
+    statusFilter,
+    options?.patientId,
+    isDentist,
+    dentistId,
+    sortingParams.sortBy,
+    sortingParams.sortOrder
+  ]);
+  const shouldFetch = options?.patientId ? Boolean(options.patientId) : true;
+  const invoicesQuery = api.invoices.useGetInvoices(queryParams, {
+    enabled: shouldFetch
+  });
 
   const toggleRowExpansion = (rowId: string) => {
     setExpandedRows((prev) => {
@@ -266,7 +293,7 @@ export function useSalesTable(options?: UseSalesTableOptions) {
               invoice.status !== 'cancelled' &&
               invoice.status !== 'paid' &&
               invoice.paidAmount === 0 &&
-              !isDentistRole && (
+              canCancelInvoice && (
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
@@ -333,7 +360,7 @@ export function useSalesTable(options?: UseSalesTableOptions) {
 
   const labels = {
     allTabLabel: t('sales.table.tabs.all' as never),
-    entriesLabel: t('sales.table.labels.entries' as never),
+    entriesKey: 'sales.table.labels.entries',
     entriesIcon: ReceiptIcon,
     previousLabel: t('sales.table.labels.previous' as never),
     nextLabel: t('sales.table.labels.next' as never),
@@ -343,6 +370,49 @@ export function useSalesTable(options?: UseSalesTableOptions) {
   };
   // Search fields for local search (invoices API doesn't support backend search)
   const searchFields: (keyof InvoiceListItem)[] = ['invoiceNumber', 'title'];
+
+  const invoices = invoicesQuery.data?.data ?? [];
+
+  return {
+    columns,
+    data: invoices,
+    tabs,
+    labels,
+    searchFields,
+    expandedRows,
+    toggleRowExpansion,
+    isRowExpanded,
+    canExpand,
+    isLoading: invoicesQuery.isLoading,
+    isError: invoicesQuery.isError,
+    error: invoicesQuery.error,
+    refetch: invoicesQuery.refetch,
+    onSortingChange: setSorting,
+    initialSorting: sorting
+  };
+}
+
+export function useSalesTable(options?: UseSalesTableOptions) {
+  const navigate = useNavigate();
+  const { tab } = useSearch({ from: '/_app/sales' });
+  const tabFilter = tab ?? DEFAULT_TAB_FILTER;
+
+  useEffect(() => {
+    if (tab) {
+      return;
+    }
+    navigate({
+      to: '/sales',
+      search: (prev) => ({ ...prev, tab: DEFAULT_TAB_FILTER }),
+      replace: true
+    });
+  }, [navigate, tab]);
+
+  const statusFilter = tabFilter === 'all' ? undefined : tabFilter;
+  const invoicesTable = useInvoicesTable({
+    onDeleteInvoice: options?.onDeleteInvoice,
+    statusFilter
+  });
 
   const handleTabFilterChange = (value: string) => {
     const nextTab = value as InvoiceTabFilter;
@@ -355,23 +425,9 @@ export function useSalesTable(options?: UseSalesTableOptions) {
     });
   };
 
-  const invoices = invoicesQuery.data?.data ?? [];
-
   return {
-    columns,
-    data: invoices,
-    tabs,
-    labels,
-    searchFields,
+    ...invoicesTable,
     tabFilter,
-    handleTabFilterChange,
-    expandedRows,
-    toggleRowExpansion,
-    isRowExpanded,
-    canExpand,
-    isLoading: invoicesQuery.isLoading,
-    isError: invoicesQuery.isError,
-    error: invoicesQuery.error,
-    refetch: invoicesQuery.refetch
+    handleTabFilterChange
   };
 }

@@ -1,7 +1,6 @@
 import { useRouterState } from '@tanstack/react-router';
 
 import { AddTreatmentPlanDialogManager } from './add-treatment-plan-dialog-manager';
-import { AuthGuard } from './auth-guard';
 import { CommandPalette } from './command-palette/command-palette';
 import { CreateAppointmentDialogManager } from './create-appointment-dialog-manager';
 import { HealthCheckModal } from './health-check-modal';
@@ -32,7 +31,6 @@ export function Layout() {
   return (
     <>
       <Toaster />
-      <AuthGuard />
       {!isAuthRoute && (
         <>
           <HealthCheckModal />

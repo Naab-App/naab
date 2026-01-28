@@ -22,7 +22,7 @@ export function Tabs(props: TabsProps) {
     : props.tabs;
   const hasWidthConstraints = props.tabMinWidth || props.tabMaxWidth;
   return (
-    <div className="border-b border-border-default overflow-x-auto hide-scrollbar -ms-4 mb-px">
+    <div className="border-b border-border-default overflow-x-auto hide-scrollbar -ms-4 w-[110%] mb-px max-md:mb-2">
       <div className={cn('flex', !hasWidthConstraints && 'min-w-max')}>
         {allTabs.map((tab) => {
           const isSelected = props.activeTab === tab.value;

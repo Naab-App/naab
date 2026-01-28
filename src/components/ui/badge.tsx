@@ -16,7 +16,8 @@ const badgeVariants = cva(
         destructive: 'border-error/30 bg-error text-text-inverted',
         outline: 'border-border-default bg-background-base text-text-secondary',
         success: 'border-success/30 bg-success-bg text-success',
-        warning: 'border-warning/30 bg-warning-bg text-warning'
+        warning: 'border-warning/30 bg-warning-bg text-warning',
+        purple: 'border-purple/30 bg-purple-bg text-purple'
       }
     },
     defaultVariants: {
@@ -27,7 +28,7 @@ const badgeVariants = cva(
 
 interface BadgeProps
   extends React.ComponentProps<'span'>,
-    VariantProps<typeof badgeVariants> {
+  VariantProps<typeof badgeVariants> {
   asChild?: boolean;
   icon?: React.ReactNode;
 }

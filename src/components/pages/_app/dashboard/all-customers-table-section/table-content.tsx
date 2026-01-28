@@ -23,7 +23,7 @@ import {
   TableHeader,
   TableRow
 } from '@/components/ui/table';
-import type { AllCustomersTableHook , PatientStatus } from '@/hooks/pages/_app/dashboard/all-customers-table';
+import type { AllCustomersTableHook, PatientStatus } from '@/hooks/pages/_app/dashboard/all-customers-table';
 
 
 interface AllCustomersTableDataTableProps {
@@ -48,16 +48,16 @@ export function AllCustomersTableDataTable(
       <Table containerClassName="hide-scrollbar">
         <TableHeader>
           <TableRow className="h-11 md:h-13 hover:bg-background-base">
-            <TableHead className="text-center text-sm md:text-sm font-semibold px-3 md:px-4">
+            <TableHead className="text-start xl:text-center text-sm md:text-sm font-semibold px-3 md:px-4 max-w-[120px] xl:max-w-none">
               {t('dashboard.allCustomers.table.headers.name')}
             </TableHead>
-            <TableHead className="text-center text-sm md:text-sm font-semibold px-3 md:px-4 hidden sm:table-cell">
+            <TableHead className="text-start xl:text-center text-sm md:text-sm font-semibold px-3 md:px-4 hidden sm:table-cell">
               {t('dashboard.allCustomers.table.headers.phone')}
             </TableHead>
-            <TableHead className="text-center text-sm md:text-sm font-semibold px-3 md:px-4 hidden sm:table-cell">
+            <TableHead className="text-start xl:text-center text-sm md:text-sm font-semibold px-3 md:px-4 hidden sm:table-cell">
               {t('dashboard.allCustomers.table.headers.lastVisit')}
             </TableHead>
-            <TableHead className="text-center text-sm md:text-sm font-semibold px-3 md:px-4">
+            <TableHead className="text-start xl:text-center text-sm md:text-sm font-semibold px-3 md:px-4">
               {t('dashboard.allCustomers.table.headers.status')}
             </TableHead>
           </TableRow>
@@ -70,18 +70,18 @@ export function AllCustomersTableDataTable(
               onClick={() => table.handleRowClick(patient.id)}
               onMouseEnter={() => table.handleRowHover(patient.id)}
             >
-              <TableCell className="text-center text-sm md:text-sm text-text-primary px-3 md:px-4">
-                {patient.name}
+              <TableCell className="text-start xl:text-center text-sm md:text-sm text-text-primary px-3 md:px-4 max-w-[120px] xl:max-w-none">
+                <span className="block truncate xl:overflow-visible xl:whitespace-normal">{patient.name}</span>
               </TableCell>
-              <TableCell className="text-center text-sm md:text-sm text-text-secondary px-3 md:px-4 hidden sm:table-cell">
+              <TableCell className="text-start xl:text-center text-sm md:text-sm text-text-secondary px-3 md:px-4 hidden sm:table-cell">
                 <span dir="ltr">{patient.phone || '-'}</span>
               </TableCell>
-              <TableCell className="text-center text-sm md:text-sm text-text-secondary px-3 md:px-4 hidden sm:table-cell">
+              <TableCell className="text-start xl:text-center text-sm md:text-sm text-text-secondary px-3 md:px-4 hidden sm:table-cell">
                 <span dir="ltr" className="font-mono text-sm md:text-sm">
                   {patient.lastVisit}
                 </span>
               </TableCell>
-              <TableCell className="text-center px-3 md:px-4">
+              <TableCell className="text-start xl:text-center px-3 md:px-4">
                 <Badge
                   variant={table.statusMeta[patient.status].variant}
                   icon={STATUS_ICONS[patient.status]}

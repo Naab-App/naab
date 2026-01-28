@@ -5,7 +5,7 @@ import type {
   DataTableTabsConfig
 } from '@/@types/common/data-table';
 import type { Icon } from '@phosphor-icons/react';
-import type { ColumnDef } from '@tanstack/react-table';
+import type { ColumnDef, SortingState } from '@tanstack/react-table';
 
 import { DataTableActionBar } from './data-table-action-bar';
 import { DataTableCore } from './data-table-core';
@@ -16,12 +16,11 @@ import { cn } from '@/utils/common';
 
 interface DataTablePageLabels {
   allTabLabel?: string;
-  entriesLabel?: string;
+  entriesKey?: string;
   entriesIcon?: Icon;
   previousLabel?: string;
   nextLabel?: string;
-  documentsLabel?: string;
-  documentsSingularLabel?: string;
+  documentsKey?: string;
   emptyTitle?: string;
   emptyDescription?: string;
   emptyIcon?: React.ElementType;
@@ -45,6 +44,10 @@ interface DataTablePageProps<TData, TValue, TTab extends string = string> {
   customFilterFn?: (item: TData, filterValue: string) => boolean;
   /** Fields to search in for local search (used when no backend search via onSearchChange) */
   searchFields?: (keyof TData)[];
+  /** Initial sorting state for server-side sorting */
+  initialSorting?: SortingState;
+  /** Callback when sorting changes - use for server-side sorting */
+  onSortingChange?: (sorting: SortingState) => void;
 }
 
 export function DataTablePage<
@@ -60,7 +63,9 @@ export function DataTablePage<
     initialTabFilter: props.tabFilter,
     onVisibleRowsChange: props.onVisibleRowsChange,
     customFilterFn: props.customFilterFn,
-    searchFields: props.searchFields
+    searchFields: props.searchFields,
+    initialSorting: props.initialSorting,
+    onSortingChange: props.onSortingChange
   });
   const hasTabs = Boolean(props.tabs);
   const handleTabChange = (value: string) => {
@@ -101,11 +106,11 @@ export function DataTablePage<
           tabMaxWidth={props.tabs.tabMaxWidth}
         />
       )}
-      <div className="mt-2 md:mt-4 shrink-0">
+      <div className="mt-2 md:mt-4 max-md:mb-1 shrink-0">
         <DataTableActionBar
           dataTable={dataTable}
           action={props.action}
-          entriesLabel={props.labels?.entriesLabel}
+          entriesKey={props.labels?.entriesKey}
           entriesIcon={props.labels?.entriesIcon}
           searchPlaceholder={props.labels?.searchPlaceholder}
           onSearchChange={props.onSearchChange}
@@ -126,8 +131,7 @@ export function DataTablePage<
           dataTable={dataTable}
           previousLabel={props.labels?.previousLabel}
           nextLabel={props.labels?.nextLabel}
-          documentsLabel={props.labels?.documentsLabel}
-          documentsSingularLabel={props.labels?.documentsSingularLabel}
+          documentsKey={props.labels?.documentsKey}
         />
       </div>
     </div>
