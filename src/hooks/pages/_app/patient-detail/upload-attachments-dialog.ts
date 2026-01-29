@@ -156,7 +156,12 @@ export function useUploadAttachmentsDialog(
         setPendingUploads((prev) =>
           prev.map((f) =>
             f.id === fileId
-              ? { ...f, progress: 100, status: 'uploaded', s3Key: presigned.key }
+              ? {
+                  ...f,
+                  progress: 100,
+                  status: 'uploaded',
+                  s3Key: presigned.key
+                }
               : f
           )
         );
@@ -168,9 +173,7 @@ export function useUploadAttachmentsDialog(
 
         setPendingUploads((prev) =>
           prev.map((f) =>
-            f.id === fileId
-              ? { ...f, status: 'error', error: errorMessage }
-              : f
+            f.id === fileId ? { ...f, status: 'error', error: errorMessage } : f
           )
         );
       }

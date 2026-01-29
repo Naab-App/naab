@@ -1281,7 +1281,7 @@
     "viewByDays": "عرض الأيام",
     "viewByMonth": "عرض الشهر",
     "viewByDoctor": "عرض الأطباء",
-    "doctorNoAppointmentsToday": "لا توجد مواعيد اليوم",
+    "doctorNoAppointmentsToday": "لا توجد مواعيد لهذا الطبيب",
     "noDoctors": "لا يوجد أطباء",
     "noDoctorsDescription": "أضف أطباء لعرض جداولهم",
     "upcomingAppointments": "المواعيد القادمة",
@@ -1753,6 +1753,8 @@
     "billedMonthly": "فاتورة شهرية",
     "enterprisePrompt": "هل تحتاج إلى خطة للمؤسسات؟",
     "bookDemo": "احجز عرضًا توضيحيًا",
+    "showFeatures": "عرض المميزات",
+    "hideFeatures": "إخفاء المميزات",
     "plans": {
       "starter": {
         "name": "الأساسية",
@@ -1878,9 +1880,9 @@
       "changePhoto": "تغيير الصورة",
       "noName": "لم يتم تعيين اسم",
       "roles": {
-        "owner": "المالك",
-        "admin": "مدير",
-        "dentist": "طبيب",
+        "owner": "مالك العيادة",
+        "admin": "مدير العيادة",
+        "dentist": "طبيب الأسنان",
         "receptionist": "موظف استقبال",
         "member": "عضو"
       },

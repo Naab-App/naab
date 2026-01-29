@@ -19,7 +19,8 @@ export function mapErrorToForm<TFieldValues extends FieldValues>(
       const mappedField =
         fieldMap?.[issue.field] ?? (issue.field as Path<TFieldValues>);
       const message =
-        issue.message || getErrorTranslation(i18n.t.bind(i18n), apiError.getCode());
+        issue.message ||
+        getErrorTranslation(i18n.t.bind(i18n), apiError.getCode());
       try {
         form.setError(mappedField, { type: 'server', message });
         anyFieldSet = true;

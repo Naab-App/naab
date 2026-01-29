@@ -1,4 +1,6 @@
-import { StarIcon } from '@phosphor-icons/react';
+import { CaretDownIcon, CaretUpIcon, StarIcon } from '@phosphor-icons/react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { PricingFeature } from './pricing-feature';
@@ -12,10 +14,12 @@ interface PricingCardProps {
   isLoading?: boolean;
   isCurrentPlan?: boolean;
   isTrialing?: boolean;
+  compact?: boolean;
 }
 
 export function PricingCard(props: PricingCardProps) {
   const { t } = useTranslation();
+  const [showFeatures, setShowFeatures] = useState(false);
   const handleClick = () => {
     if (!props.isCurrentPlan && !props.isLoading) {
       props.onAction(props.plan.id);
@@ -24,6 +28,112 @@ export function PricingCard(props: PricingCardProps) {
 
   const isCurrentPlan = props.isCurrentPlan ?? false;
   const isTrialing = props.isTrialing ?? false;
+  const compact = props.compact ?? false;
+
+  if (compact) {
+    return (
+      <div
+        className={cn(
+          'border rounded-xl p-4 relative transition-shadow duration-300',
+          isCurrentPlan
+            ? 'border-primary/50 bg-primary/5 ring-1 ring-primary/20'
+            : props.plan.isPopular
+              ? 'border-2 border-primary shadow-sm'
+              : 'border-border-default'
+        )}
+      >
+        {props.plan.isPopular && !isCurrentPlan && (
+          <div className="absolute top-0 end-0 bg-background border-s border-b border-primary text-primary px-2 py-1 text-xs font-medium rounded-es-lg rounded-se-xl">
+            {t('pricingDialog.mostPopular' as never)}
+          </div>
+        )}
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-1.5 mb-1">
+              {props.plan.isPopular && !isCurrentPlan && (
+                <StarIcon weight="duotone" className="size-5 text-primary shrink-0" />
+              )}
+              <h2 className="text-base font-medium text-text-primary truncate">
+                {t(props.plan.nameKey as never)}
+              </h2>
+            </div>
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-2xl font-medium tracking-tight text-text-primary">
+                ₪{props.plan.price}
+              </span>
+              {props.plan.price > 0 && (
+                <span className="text-xs text-text-secondary">
+                  {t('pricingDialog.monthly' as never)}
+                </span>
+              )}
+            </div>
+          </div>
+          <Button
+            variant={isCurrentPlan ? 'outline' : props.plan.buttonVariant}
+            size="sm"
+            className="shrink-0"
+            onClick={handleClick}
+            disabled={isCurrentPlan || props.isLoading}
+            loading={props.isLoading}
+          >
+            {isCurrentPlan
+              ? isTrialing
+                ? t('pricingDialog.trialPlan' as never)
+                : t('pricingDialog.currentPlan' as never)
+              : t(props.plan.buttonKey as never)}
+          </Button>
+        </div>
+        <p className="text-sm text-text-secondary mt-2 line-clamp-2">
+          {t(props.plan.descriptionKey as never)}
+        </p>
+        <button
+          type="button"
+          onClick={() => setShowFeatures(!showFeatures)}
+          className="flex items-center gap-1 text-xs text-text-tertiary mt-3 hover:text-text-secondary transition-colors"
+        >
+          <motion.span
+            animate={{ rotate: showFeatures ? 180 : 0 }}
+            transition={{ duration: 0.2 }}
+            className="flex items-center"
+          >
+            <CaretDownIcon className="size-3.5" />
+          </motion.span>
+          {showFeatures
+            ? t('pricingDialog.hideFeatures' as never)
+            : t('pricingDialog.showFeatures' as never)}
+        </button>
+        <AnimatePresence initial={false}>
+          {showFeatures && (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.2, ease: 'easeInOut' }}
+              className="overflow-hidden"
+            >
+              <div className="mt-3 pt-3 border-t border-border-default">
+                {props.plan.featuresHeaderKey && (
+                  <h3 className="font-medium text-sm text-text-primary mb-2">
+                    {t(props.plan.featuresHeaderKey as never)}
+                  </h3>
+                )}
+                <ul className="space-y-2">
+                  {props.plan.features.map((feature) => (
+                    <PricingFeature
+                      key={feature.textKey}
+                      textKey={feature.textKey}
+                      hasTooltip={feature.hasTooltip}
+                      compact
+                    />
+                  ))}
+                </ul>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    );
+  }
 
   return (
     <div

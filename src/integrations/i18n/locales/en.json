@@ -1619,6 +1619,8 @@
     "billedMonthly": "billed monthly",
     "enterprisePrompt": "Need an enterprise plan?",
     "bookDemo": "Book a demo",
+    "showFeatures": "Show features",
+    "hideFeatures": "Hide features",
     "plans": {
       "starter": {
         "name": "Starter",

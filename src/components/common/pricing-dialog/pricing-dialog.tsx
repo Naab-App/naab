@@ -7,7 +7,14 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog';
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle
+} from '@/components/ui/sheet';
 import type { PricingDialogHook } from '@/hooks/common/pricing-dialog';
+import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 
 interface PricingDialogProps {
   pricingDialog: PricingDialogHook;
@@ -15,6 +22,7 @@ interface PricingDialogProps {
 
 export function PricingDialog(props: PricingDialogProps) {
   const { t } = useTranslation();
+  const { isDesktop } = useBreakpoint();
   const {
     open,
     setOpen,
@@ -32,6 +40,44 @@ export function PricingDialog(props: PricingDialogProps) {
     }
   };
 
+  const renderPlanCards = (compact: boolean) => (
+    <div className={compact ? 'space-y-3' : 'grid grid-cols-3 gap-6'}>
+      {plans.map((plan) => (
+        <PricingCard
+          key={plan.id}
+          plan={plan}
+          onAction={handlePlanAction}
+          isLoading={isUpgrading && selectedPlanId === plan.id}
+          isCurrentPlan={currentPlanId === plan.id}
+          isTrialing={isTrialing && currentPlanId === plan.id}
+          compact={compact}
+        />
+      ))}
+    </div>
+  );
+
+  if (!isDesktop) {
+    return (
+      <Sheet open={open} onOpenChange={handleOpenChange}>
+        <SheetContent
+          side="bottom"
+          className="h-[85vh] flex flex-col p-0 rounded-t-2xl"
+        >
+          <SheetHeader className="border-b border-border-default py-4 px-5 shrink-0">
+            <SheetTitle className="flex items-center justify-center text-text-primary">
+              <span className="text-base font-medium tracking-tight">
+                {t('pricingDialog.title')}
+              </span>
+            </SheetTitle>
+          </SheetHeader>
+          <div className="flex-1 overflow-y-auto p-4 pb-8">
+            {renderPlanCards(true)}
+          </div>
+        </SheetContent>
+      </Sheet>
+    );
+  }
+
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
@@ -45,20 +91,7 @@ export function PricingDialog(props: PricingDialogProps) {
             </span>
           </DialogTitle>
         </DialogHeader>
-        <div className="p-8 pb-12">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {plans.map((plan) => (
-              <PricingCard
-                key={plan.id}
-                plan={plan}
-                onAction={handlePlanAction}
-                isLoading={isUpgrading && selectedPlanId === plan.id}
-                isCurrentPlan={currentPlanId === plan.id}
-                isTrialing={isTrialing && currentPlanId === plan.id}
-              />
-            ))}
-          </div>
-        </div>
+        <div className="p-8 pb-12">{renderPlanCards(false)}</div>
       </DialogContent>
     </Dialog>
   );

@@ -28,6 +28,7 @@ interface MobileSelectContextValue {
   onValueChange?: (value: string, label?: string) => void;
   title?: string;
   registerContent: (content: React.ReactNode) => void;
+  registerTitle: (title: string | undefined) => void;
   selectedLabel?: string;
   registerItem: (value: string, label: string) => void;
 }
@@ -163,6 +164,7 @@ function Select({
   const { isMobile } = useBreakpoint();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileContent, setMobileContent] = useState<React.ReactNode>(null);
+  const [mobileTitle, setMobileTitle] = useState<string | undefined>();
   const [selectedLabel, setSelectedLabel] = useState<string | undefined>();
   const itemLabelsRef = useRef<Map<string, string>>(new Map());
 
@@ -189,6 +191,10 @@ function Select({
     setMobileContent(content);
   }, []);
 
+  const registerTitle = useCallback((title: string | undefined) => {
+    setMobileTitle(title);
+  }, []);
+
   const registerItem = useCallback((itemValue: string, label: string) => {
     const prevLabel = itemLabelsRef.current.get(itemValue);
     itemLabelsRef.current.set(itemValue, label);
@@ -212,6 +218,7 @@ function Select({
           value,
           onValueChange: handleValueChange,
           registerContent,
+          registerTitle,
           selectedLabel,
           registerItem
         }}
@@ -332,7 +339,7 @@ function SelectContent({
   children,
   position = 'popper',
   align = 'center',
-  title: _title,
+  title,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Content> & {
   title?: string;
@@ -351,8 +358,9 @@ function SelectContent({
   React.useEffect(() => {
     if (mobileContext) {
       mobileContext.registerContent(children);
+      mobileContext.registerTitle(title);
     }
-  }, [mobileContext, children]);
+  }, [mobileContext, children, title]);
 
   if (mobileContext) {
     return (

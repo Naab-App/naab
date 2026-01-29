@@ -6,22 +6,36 @@ import { cn } from '@/utils/common';
 interface PricingFeatureProps {
   textKey: string;
   hasTooltip?: boolean;
+  compact?: boolean;
 }
 
 export function PricingFeature(props: PricingFeatureProps) {
   const { t } = useTranslation();
+  const compact = props.compact ?? false;
+
   return (
-    <li className="flex items-start gap-3 text-base text-text-secondary">
+    <li
+      className={cn(
+        'flex items-start gap-2 text-text-secondary',
+        compact ? 'text-sm gap-2' : 'text-base gap-3'
+      )}
+    >
       <CheckIcon
         weight="bold"
-        className={cn('size-4 mt-1 text-text-primary shrink-0')}
+        className={cn(
+          'text-text-primary shrink-0',
+          compact ? 'size-3.5 mt-0.5' : 'size-4 mt-1'
+        )}
       />
       <div className="flex items-center gap-1.5">
         <span>{t(props.textKey as never)}</span>
         {props.hasTooltip && (
           <QuestionIcon
             weight="duotone"
-            className="size-3.5 text-text-tertiary"
+            className={cn(
+              'text-text-tertiary',
+              compact ? 'size-3' : 'size-3.5'
+            )}
           />
         )}
       </div>

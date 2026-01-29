@@ -3,22 +3,81 @@ import * as React from 'react';
 import { XIcon } from '@phosphor-icons/react';
 import * as SheetPrimitive from '@radix-ui/react-dialog';
 import { type VariantProps, cva } from 'class-variance-authority';
+import { AnimatePresence, motion } from 'framer-motion';
 
 import { useDialogsStore } from '@/stores/dialogs';
 import { cn } from '@/utils/common';
 
+const OVERLAY_ANIMATION = {
+  initial: { opacity: 0 },
+  animate: { opacity: 1 },
+  exit: { opacity: 0 },
+  transition: { duration: 0.15, ease: 'easeInOut' as const }
+};
+
+const CONTENT_ANIMATIONS = {
+  top: {
+    initial: { y: '-100%' },
+    animate: { y: 0 },
+    exit: { y: '-100%' },
+    transition: { duration: 0.2, ease: 'easeOut' as const }
+  },
+  bottom: {
+    initial: { y: '100%' },
+    animate: { y: 0 },
+    exit: { y: '100%' },
+    transition: { duration: 0.2, ease: 'easeOut' as const }
+  },
+  left: {
+    initial: { x: '-100%' },
+    animate: { x: 0 },
+    exit: { x: '-100%' },
+    transition: { duration: 0.2, ease: 'easeOut' as const }
+  },
+  right: {
+    initial: { x: '100%' },
+    animate: { x: 0 },
+    exit: { x: '100%' },
+    transition: { duration: 0.2, ease: 'easeOut' as const }
+  }
+};
+
+type SheetContextValue = {
+  open: boolean;
+};
+
+const SheetContext = React.createContext<SheetContextValue | null>(null);
+
 function Sheet(props: React.ComponentProps<typeof SheetPrimitive.Root>) {
   const closeFn = useDialogsStore((state) => state.close);
+  const [uncontrolledOpen, setUncontrolledOpen] = React.useState(
+    props.defaultOpen ?? false
+  );
+  const isControlled = props.open !== undefined;
+  const open = isControlled ? props.open : uncontrolledOpen;
+
   const handleOpenChange = React.useCallback(
-    (open: boolean) => {
-      if (open) {
+    (nextOpen: boolean) => {
+      if (nextOpen) {
         closeFn('mobileSidebar');
       }
-      props.onOpenChange?.(open);
+      if (!isControlled) {
+        setUncontrolledOpen(nextOpen);
+      }
+      props.onOpenChange?.(nextOpen);
     },
-    [closeFn, props]
+    [closeFn, isControlled, props]
   );
-  return <SheetPrimitive.Root {...props} onOpenChange={handleOpenChange} />;
+
+  return (
+    <SheetContext.Provider value={{ open: open ?? false }}>
+      <SheetPrimitive.Root
+        {...props}
+        open={open}
+        onOpenChange={handleOpenChange}
+      />
+    </SheetContext.Provider>
+  );
 }
 
 const SheetTrigger = SheetPrimitive.Trigger;
@@ -30,13 +89,18 @@ function SheetOverlay({
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Overlay>) {
   return (
-    <SheetPrimitive.Overlay
-      className={cn(
-        'fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px]',
-        className
-      )}
-      {...props}
-    />
+    <SheetPrimitive.Overlay forceMount asChild {...props}>
+      <motion.div
+        className={cn(
+          'fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px]',
+          className
+        )}
+        initial={OVERLAY_ANIMATION.initial}
+        animate={OVERLAY_ANIMATION.animate}
+        exit={OVERLAY_ANIMATION.exit}
+        transition={OVERLAY_ANIMATION.transition}
+      />
+    </SheetPrimitive.Overlay>
   );
 }
 
@@ -68,22 +132,41 @@ const SheetContent = React.forwardRef<
     { side = 'right', className, children, showCloseButton = true, ...props },
     ref
   ) => {
+    const context = React.useContext(SheetContext);
+    const open = context?.open ?? false;
+    const animation = CONTENT_ANIMATIONS[side ?? 'right'];
+
     return (
-      <SheetPortal>
-        <SheetOverlay />
-        <SheetPrimitive.Content
-          ref={ref}
-          className={cn(sheetVariants({ side }), className)}
-          {...props}
-        >
-          {children}
-          {showCloseButton && (
-            <SheetPrimitive.Close className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-secondary">
-              <XIcon className="size-5" />
-              <span className="sr-only">Close</span>
-            </SheetPrimitive.Close>
+      <SheetPortal forceMount>
+        <AnimatePresence>
+          {open && (
+            <>
+              <SheetOverlay />
+              <SheetPrimitive.Content
+                ref={ref}
+                forceMount
+                asChild
+                {...props}
+              >
+                <motion.div
+                  className={cn(sheetVariants({ side }), className)}
+                  initial={animation.initial}
+                  animate={animation.animate}
+                  exit={animation.exit}
+                  transition={animation.transition}
+                >
+                  {children}
+                  {showCloseButton && (
+                    <SheetPrimitive.Close className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-secondary">
+                      <XIcon className="size-5" />
+                      <span className="sr-only">Close</span>
+                    </SheetPrimitive.Close>
+                  )}
+                </motion.div>
+              </SheetPrimitive.Content>
+            </>
           )}
-        </SheetPrimitive.Content>
+        </AnimatePresence>
       </SheetPortal>
     );
   }

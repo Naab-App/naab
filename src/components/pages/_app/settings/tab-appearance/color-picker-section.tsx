@@ -331,7 +331,7 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
                   color={localColor}
                   onChange={handleColorChange}
                   prefixed
-                  className="flex-1 h-10 px-3 font-mono text-sm uppercase bg-background-base border border-border-default rounded-lg transition-colors focus:outline-none focus:border-primary text-text-primary"
+                  className="flex-1 h-10 px-3 font-mono text-sm uppercase w-full bg-background-base border border-border-default rounded-lg transition-colors focus:outline-none focus:border-primary text-text-primary"
                 />
               </div>
             </div>

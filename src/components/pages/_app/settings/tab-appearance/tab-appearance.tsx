@@ -15,7 +15,7 @@ interface TabAppearanceProps {
 export function TabAppearance(props: TabAppearanceProps) {
   const { t } = useTranslation();
   return (
-    <div className="flex flex-col max-xl:ps-1.5 xl:pe-1.5">
+    <div className="flex flex-col max-md:ps-1.5 md:pe-1.5">
       <ColorPickerSection
         value={props.settings.formState.primaryColor}
         onChange={props.settings.handlePrimaryColorChange}
