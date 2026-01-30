@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/utils/common';
 
+const CALENDLY_URL = import.meta.env.VITE_CALENDLY_SCHEDULE_URL;
+
 interface PlanCardCompactProps {
   plan: BillingPlan;
   onUpgrade: (planId: BillingPlanId) => void;
@@ -14,18 +16,18 @@ interface PlanCardCompactProps {
 export function PlanCardCompact(props: PlanCardCompactProps) {
   const { t } = useTranslation();
   const handleClick = () => {
-    if (!props.plan.isCurrent && !props.isUpgrading) {
-      props.onUpgrade(props.plan.id);
+    if (!props.plan.isCurrent && CALENDLY_URL) {
+      window.open(CALENDLY_URL, '_blank');
     }
   };
 
   const buttonLabel = props.plan.isCurrent
     ? t('settings.billing.currentPlan')
-    : t('settings.billing.upgradePlan');
+    : t('settings.billing.contactUs');
 
   const buttonLabelShort = props.plan.isCurrent
     ? t('settings.billing.currentPlanShort')
-    : t('settings.billing.upgradePlanShort');
+    : t('settings.billing.contactUsShort');
 
   return (
     <div
@@ -59,8 +61,7 @@ export function PlanCardCompact(props: PlanCardCompactProps) {
         size="lg"
         className="w-full mt-auto"
         onClick={handleClick}
-        disabled={props.plan.isCurrent || props.isUpgrading}
-        loading={props.isUpgrading}
+        disabled={props.plan.isCurrent}
       >
         {props.isCompactMobile ? (
           <>

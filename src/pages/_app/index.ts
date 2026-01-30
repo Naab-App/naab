@@ -8,3 +8,6 @@ export * from './dentists';
 export * from './profile';
 export * from './settings';
 export * from './staff';
+export * from './stock';
+export * from './stock-edit';
+export * from './stock-new';

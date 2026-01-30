@@ -4,6 +4,7 @@ export * from './forgot-password';
 export * from './select-clinic';
 export * from './set-new-password';
 export * from './sign-in';
+export * from './use-sign-in-prefetch';
 export * from './sign-up';
 export * from './use-invitation-data';
 export * from './verify-email';

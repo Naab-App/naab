@@ -53,3 +53,25 @@ export type PatientsQueryOptions<TData> = Omit<
   UseQueryOptions<TData, unknown>,
   'queryFn' | 'queryKey'
 >;
+
+// Tooth History types
+export interface ToothHistoryItem {
+  toothNumber: number;
+  status: 'healthy' | 'warning' | 'danger';
+  comment: string | null;
+  procedureName: string;
+  procedureId: string;
+  treatmentPlanId: string;
+  treatmentPlanTitle: string;
+  scheduledAt: string | null;
+  completedAt: string | null;
+  createdAt: string;
+}
+
+export interface ToothHistoryResponse {
+  data: ToothHistoryItem[];
+}
+
+export interface GetToothHistoryQueryParams {
+  toothNumber?: number;
+}

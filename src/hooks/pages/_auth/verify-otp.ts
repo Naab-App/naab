@@ -147,7 +147,7 @@ export function useVerifyOtp() {
         setIsVerifying(false);
       }
     },
-    [email, isResetPasswordFlow, isTwoFactorFlow, queryClient, router]
+    [email, form, isResetPasswordFlow, isTwoFactorFlow, queryClient, router]
   );
   const onSubmit = form.handleSubmit(async (values) => {
     await verifyOtp(values.code);

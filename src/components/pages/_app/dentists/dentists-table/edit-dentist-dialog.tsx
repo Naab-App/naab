@@ -1,4 +1,8 @@
-import { PencilSimpleIcon, WarningIcon } from '@phosphor-icons/react';
+import {
+  PencilSimpleIcon,
+  PercentIcon,
+  WarningIcon
+} from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { DialogWrapper, Form } from '@/components/common';
@@ -84,21 +88,16 @@ export function EditDentistDialog(props: EditDentistDialogProps) {
                   {t('dentists.editDentistDialog.commissionRateLabel')}
                 </FormLabel>
                 <FormControl>
-                  <div className="relative">
-                    <Input
-                      type="number"
-                      min={0}
-                      max={100}
-                      placeholder="0"
-                      disabled={editDentistDialog.isSubmitting}
-                      className="pe-8"
-                      {...field}
-                      onChange={(e) => field.onChange(Number(e.target.value))}
-                    />
-                    <span className="absolute end-3 top-1/2 -translate-y-1/2 text-text-secondary">
-                      %
-                    </span>
-                  </div>
+                  <Input
+                    type="number"
+                    min={0}
+                    max={100}
+                    placeholder="0"
+                    disabled={editDentistDialog.isSubmitting}
+                    suffixIcon={<PercentIcon weight="bold" className="size-4" />}
+                    {...field}
+                    onChange={(e) => field.onChange(Number(e.target.value))}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>

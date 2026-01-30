@@ -21,26 +21,27 @@ export interface CardSelectProps<T extends string> {
 export function CardSelect<T extends string>(props: CardSelectProps<T>) {
   const appliedDefaultValueRef = useRef<T | null>(null);
 
-  const currentValue = props.value ?? props.defaultValue ?? null;
+  const { value, defaultValue, onChange } = props;
+  const currentValue = value ?? defaultValue ?? null;
 
   useEffect(() => {
-    if (props.defaultValue == null) {
+    if (defaultValue == null) {
       appliedDefaultValueRef.current = null;
       return;
     }
 
-    if (props.value != null) {
+    if (value != null) {
       appliedDefaultValueRef.current = null;
       return;
     }
 
-    if (!props.onChange) return;
+    if (!onChange) return;
 
-    if (appliedDefaultValueRef.current === props.defaultValue) return;
+    if (appliedDefaultValueRef.current === defaultValue) return;
 
-    appliedDefaultValueRef.current = props.defaultValue;
-    props.onChange(props.defaultValue);
-  }, [props.defaultValue, props.onChange, props.value]);
+    appliedDefaultValueRef.current = defaultValue;
+    onChange(defaultValue);
+  }, [defaultValue, onChange, value]);
 
   const handleSelect = (value: T) => {
     if (props.disabled) return;

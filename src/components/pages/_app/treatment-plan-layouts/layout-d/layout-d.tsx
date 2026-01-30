@@ -317,7 +317,7 @@ function StepReview(props: { treatmentPlan: UseTreatmentPlanLayoutsDemoHook }) {
                           )
                         : t('treatmentPlanPage.notScheduled')}
                       {teethCount > 0 &&
-                        ` • ${teethCount} ${t('treatmentPlanPage.teeth')}`}
+                        ` • ${t('treatmentPlanPage.teeth', { count: teethCount })}`}
                     </p>
                   </div>
                   <span className="text-sm font-semibold text-text-primary">

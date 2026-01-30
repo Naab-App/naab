@@ -17,22 +17,5 @@ export function useKeyboardShortcut(shortcut: KeyboardShortcut) {
     return () => {
       unregisterShortcut(shortcut.id);
     };
-  }, [
-    registerShortcut,
-    unregisterShortcut,
-    shortcut.id,
-    shortcut.key,
-    shortcut.ctrl,
-    shortcut.meta,
-    shortcut.alt,
-    shortcut.shift,
-    shortcut.mod,
-    shortcut.allowInInput,
-    shortcut.preventDefault,
-    shortcut.stopPropagation,
-    shortcut.allowRepeat,
-    shortcut.enabled,
-    shortcut.global,
-    shortcut.handler
-  ]);
+  }, [registerShortcut, unregisterShortcut, shortcut]);
 }

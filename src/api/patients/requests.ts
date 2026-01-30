@@ -9,6 +9,8 @@ import type {
   GetPatientAppointmentsQueryParams,
   GetPatientsQueryParams,
   GetPatientsSummaryQueryParams,
+  GetToothHistoryQueryParams,
+  ToothHistoryResponse,
   UpdatePatientAppointmentRequest,
   UpdatePatientAppointmentResponse,
   UpdatePatientRequest,
@@ -111,4 +113,20 @@ export async function deletePatientAppointmentFn(appointmentId: string) {
   return apiClient.DELETE('/api/v1/appointments/{appointmentId}', {
     params: { path: { appointmentId } }
   });
+}
+
+export async function getToothHistoryFn(
+  patientId: string,
+  params?: GetToothHistoryQueryParams
+): Promise<ToothHistoryResponse> {
+  const response = await apiClient.GET(
+    '/api/v1/patients/{patientId}/tooth-history',
+    {
+      params: { path: { patientId }, query: params }
+    }
+  );
+  return ensureData(
+    response.data,
+    `/api/v1/patients/${patientId}/tooth-history`
+  ) as ToothHistoryResponse;
 }

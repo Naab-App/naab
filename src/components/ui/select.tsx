@@ -16,9 +16,9 @@ import {
   XIcon
 } from '@phosphor-icons/react';
 import * as SelectPrimitive from '@radix-ui/react-select';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useMotionValue } from 'motion/react';
 
-import { useBreakpoint } from '@/hooks/common';
+import { DragHandle, useBreakpoint, useSwipeToDismiss } from '@/hooks/common';
 import { cn } from '@/utils/common';
 
 interface MobileSelectContextValue {
@@ -106,47 +106,60 @@ interface MobileSelectSheetProps {
   children: React.ReactNode;
 }
 
+function MobileSelectSheetContent(props: MobileSelectSheetProps) {
+  const motionValue = useMotionValue(0);
+  const { dragProps } = useSwipeToDismiss({
+    direction: 'down',
+    onDismiss: props.onClose
+  });
+
+  return (
+    <div key="mobile-select-sheet" className="fixed inset-0 z-50" style={{ direction: 'rtl' }}>
+      <motion.div
+        className="fixed inset-0 bg-black/40 backdrop-blur-[2px]"
+        initial={OVERLAY_ANIMATION.initial}
+        animate={OVERLAY_ANIMATION.animate}
+        exit={OVERLAY_ANIMATION.exit}
+        transition={OVERLAY_ANIMATION.transition}
+        onClick={props.onClose}
+      />
+      <motion.div
+        data-slot="select-content-mobile"
+        className="fixed inset-x-0 bottom-0 bg-background rounded-t-2xl border shadow-lg max-h-[70dvh] overflow-hidden flex flex-col"
+        initial={CONTENT_ANIMATION_MOBILE.initial}
+        animate={CONTENT_ANIMATION_MOBILE.animate}
+        exit={CONTENT_ANIMATION_MOBILE.exit}
+        transition={CONTENT_ANIMATION_MOBILE.transition}
+        style={{ y: motionValue }}
+        {...dragProps}
+      >
+        <DragHandle className="pt-2 pb-1 cursor-grab active:cursor-grabbing touch-none" />
+        <div className="flex items-center justify-between px-4 py-2 border-b border-border shrink-0">
+          <h3 className="text-base font-semibold text-text-primary">
+            {props.title || 'اختر'}
+          </h3>
+          <button
+            type="button"
+            className="flex items-center justify-center cursor-pointer size-8 rounded-lg hover:bg-background-subtle transition-colors"
+            onClick={props.onClose}
+          >
+            <XIcon className="size-5 text-text-secondary" weight="bold" />
+          </button>
+        </div>
+        <div className="flex-1 overflow-y-auto p-2">
+          {props.children}
+        </div>
+      </motion.div>
+    </div>
+  );
+}
+
 function MobileSelectSheet(props: MobileSelectSheetProps) {
   if (typeof document === 'undefined') return null;
 
   return createPortal(
     <AnimatePresence mode="wait">
-      {props.open ? (
-        <div key="mobile-select-sheet" className="fixed inset-0 z-50" style={{ direction: 'rtl' }}>
-          <motion.div
-            className="fixed inset-0 bg-black/40 backdrop-blur-[2px]"
-            initial={OVERLAY_ANIMATION.initial}
-            animate={OVERLAY_ANIMATION.animate}
-            exit={OVERLAY_ANIMATION.exit}
-            transition={OVERLAY_ANIMATION.transition}
-            onClick={props.onClose}
-          />
-          <motion.div
-            data-slot="select-content-mobile"
-            className="fixed inset-x-0 bottom-0 bg-background rounded-t-2xl border shadow-lg max-h-[70dvh] overflow-hidden flex flex-col"
-            initial={CONTENT_ANIMATION_MOBILE.initial}
-            animate={CONTENT_ANIMATION_MOBILE.animate}
-            exit={CONTENT_ANIMATION_MOBILE.exit}
-            transition={CONTENT_ANIMATION_MOBILE.transition}
-          >
-            <div className="flex items-center justify-between px-4 py-3 border-b border-border shrink-0">
-              <h3 className="text-base font-semibold text-text-primary">
-                {props.title || 'اختر'}
-              </h3>
-              <button
-                type="button"
-                className="flex items-center justify-center cursor-pointer size-8 rounded-lg hover:bg-background-subtle transition-colors"
-                onClick={props.onClose}
-              >
-                <XIcon className="size-5 text-text-secondary" weight="bold" />
-              </button>
-            </div>
-            <div className="flex-1 overflow-y-auto p-2">
-              {props.children}
-            </div>
-          </motion.div>
-        </div>
-      ) : null}
+      {props.open ? <MobileSelectSheetContent {...props} /> : null}
     </AnimatePresence>,
     document.body
   );
@@ -480,7 +493,6 @@ function SelectItem({
 
   if (mobileContext) {
     const isSelected = mobileContext.value === value;
-    const { onMouseEnter: _onMouseEnter, ...mobileProps } = props;
     return (
       <button
         type="button"
@@ -493,7 +505,7 @@ function SelectItem({
           className
         )}
         onClick={() => mobileContext.onValueChange?.(value, labelText)}
-        {...mobileProps}
+        {...props}
       >
         <span className="flex-1 text-start">{children}</span>
         {isSelected && <CheckIcon className="size-5 shrink-0" weight="bold" />}

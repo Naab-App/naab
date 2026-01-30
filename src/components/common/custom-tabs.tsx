@@ -1,3 +1,8 @@
+import * as React from 'react';
+
+import { motion } from 'framer-motion';
+
+import { useTabIndicator } from '@/hooks/common/custom-tabs';
 import { cn } from '@/utils/common';
 
 export interface Tab {
@@ -15,20 +20,37 @@ interface TabsProps {
   tabMaxWidth?: number;
 }
 
+const INDICATOR_TRANSITION = {
+  type: 'spring' as const,
+  stiffness: 500,
+  damping: 35
+};
+
 export function Tabs(props: TabsProps) {
   const showAllTab = props.showAllTab ?? false;
   const allTabs: Tab[] = showAllTab
     ? [{ label: props.allLabel || 'All', value: 'all' }, ...props.tabs]
     : props.tabs;
   const hasWidthConstraints = props.tabMinWidth || props.tabMaxWidth;
+
+  const containerRef = React.useRef<HTMLDivElement>(null);
+  const tabIndicator = useTabIndicator({
+    activeTab: props.activeTab,
+    containerRef
+  });
+
   return (
     <div className="border-b border-border-default overflow-x-auto hide-scrollbar -ms-4 w-[110%] mb-px max-md:mb-2">
-      <div className={cn('flex', !hasWidthConstraints && 'min-w-max')}>
+      <div
+        ref={containerRef}
+        className={cn('relative flex', !hasWidthConstraints && 'min-w-max')}
+      >
         {allTabs.map((tab) => {
           const isSelected = props.activeTab === tab.value;
           return (
             <button
               key={tab.value}
+              ref={(element) => tabIndicator.registerTab(tab.value, element)}
               type="button"
               title={hasWidthConstraints ? tab.label : undefined}
               onClick={() => props.onTabChange(tab.value)}
@@ -41,17 +63,28 @@ export function Tabs(props: TabsProps) {
                   : undefined
               }}
               className={cn(
-                'relative px-4 py-3.25 text-sm font-medium transition-colors border-b-2 -mb-px cursor-pointer',
+                'relative px-4 py-3.25 text-sm font-medium transition-colors cursor-pointer',
                 hasWidthConstraints ? 'truncate' : 'whitespace-nowrap',
                 isSelected
-                  ? 'text-primary border-primary'
-                  : 'text-text-secondary border-transparent hover:text-text-primary'
+                  ? 'text-primary'
+                  : 'text-text-secondary hover:text-text-primary'
               )}
             >
               {tab.label}
             </button>
           );
         })}
+        {tabIndicator.indicatorStyle && (
+          <motion.div
+            className="absolute bottom-0 h-0.5 bg-primary"
+            initial={false}
+            animate={{
+              left: tabIndicator.indicatorStyle.left,
+              width: tabIndicator.indicatorStyle.width
+            }}
+            transition={INDICATOR_TRANSITION}
+          />
+        )}
       </div>
     </div>
   );

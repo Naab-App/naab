@@ -60,7 +60,7 @@ export function StepsDialogHeader(props: React.ComponentProps<'div'>) {
     <div
       data-slot="steps-dialog-header"
       className={cn(
-        'flex flex-col gap-2 text-center sm:text-left',
+        'flex flex-col gap-2 text-center sm:text-start',
         props.className
       )}
       {...props}

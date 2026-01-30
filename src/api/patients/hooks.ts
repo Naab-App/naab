@@ -23,7 +23,8 @@ import {
   patientDentistsQueryOptions,
   patientDetailQueryOptions,
   patientsListQueryOptions,
-  patientsSummaryQueryOptions
+  patientsSummaryQueryOptions,
+  toothHistoryQueryOptions
 } from './query-options';
 import {
   createPatientAppointmentFn,
@@ -42,11 +43,13 @@ import type {
   GetPatientAppointmentsQueryParams,
   GetPatientsQueryParams,
   GetPatientsSummaryQueryParams,
+  GetToothHistoryQueryParams,
   PatientDentistsResponse,
   PatientListResponse,
   PatientResponse,
   PatientSummaryListResponse,
   PatientsQueryOptions,
+  ToothHistoryResponse,
   UpdatePatientAppointmentRequest,
   UpdatePatientAppointmentResponse,
   UpdatePatientRequest,
@@ -472,6 +475,18 @@ export const patients = {
         queryClient.invalidateQueries({ queryKey: appointmentsKeys.lists() });
         options?.onSettled?.(data, error, variables, context);
       }
+    });
+  },
+
+  useGetToothHistory: (
+    patientId: string,
+    params?: GetToothHistoryQueryParams,
+    options?: PatientsQueryOptions<ToothHistoryResponse>
+  ) => {
+    return useQuery({
+      ...toothHistoryQueryOptions(patientId, params),
+      enabled: !!patientId,
+      ...options
     });
   }
 };

@@ -89,15 +89,19 @@ export function BigCalendar(props: BigCalendarProps) {
   >(() => new Set());
   const [targetDoctorId, setTargetDoctorId] = useState<string | null>(null);
   const openFn = useDialogsStore((state) => state.open);
-  const openAppointmentDetailsDialog = (data: AppointmentDetails) =>
-    openFn('appointmentDetails', data);
+  const openAppointmentDetailsDialog = useCallback(
+    (data: AppointmentDetails) => openFn('appointmentDetails', data),
+    [openFn]
+  );
 
   const {
     isFullScreen,
     onFullScreenToggle,
     onEventDrop,
     onEventResize,
-    onEventDoctorChange
+    onEventDoctorChange,
+    onEventsDelete,
+    onEventPress
   } = props;
 
   const effectiveRangeDays = isMobile ? 1 : props.rangeDays;
@@ -369,20 +373,15 @@ export function BigCalendar(props: BigCalendarProps) {
   }, []);
 
   const deleteSelectedEvents = useCallback(() => {
-    if (!props.onEventsDelete || selectedEventIds.size === 0) return;
-    props.onEventsDelete(selectedEvents);
+    if (!onEventsDelete || selectedEventIds.size === 0) return;
+    onEventsDelete(selectedEvents);
     clearSelectedEvents();
-  }, [
-    props.onEventsDelete,
-    selectedEventIds.size,
-    selectedEvents,
-    clearSelectedEvents
-  ]);
+  }, [onEventsDelete, selectedEventIds.size, selectedEvents, clearSelectedEvents]);
 
   const handleInternalEventPress = useCallback(
     (event: CalendarEvent) => {
-      if (props.onEventPress) {
-        props.onEventPress(event);
+      if (onEventPress) {
+        onEventPress(event);
         return;
       }
       const statuses: Array<
@@ -419,7 +418,7 @@ export function BigCalendar(props: BigCalendarProps) {
       };
       openAppointmentDetailsDialog(appointmentDetails);
     },
-    [props.onEventPress, openAppointmentDetailsDialog, t]
+    [onEventPress, openAppointmentDetailsDialog, t]
   );
 
   const contextValue = {
@@ -533,11 +532,13 @@ export function BigCalendar(props: BigCalendarProps) {
     });
   }, [calendarState.events, pendingResizes.size]);
 
+  const { view: calendarView, setView: setCalendarView } = calendarState;
+
   useEffect(() => {
-    if (isMobile && calendarState.view === 'month') {
-      calendarState.setView('range');
+    if (isMobile && calendarView === 'month') {
+      setCalendarView('range');
     }
-  }, [isMobile, calendarState.view, calendarState.setView]);
+  }, [isMobile, calendarView, setCalendarView]);
 
   const { view, setRangeDays, goToToday } = calendarState;
 

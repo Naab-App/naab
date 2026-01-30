@@ -9,12 +9,14 @@ import type {
 } from '@/@types/common/big-calendar';
 import { patients as patientsApi } from '@/api/patients';
 import type { PatientAppointmentsResponse } from '@/api/patients/types';
+import { useQueryClient } from '@tanstack/react-query';
 import { endOfMonth, startOfMonth } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 
 import { usePermissions } from '@/hooks/common';
 import {
   type CreateAppointmentDialogOpenOptions,
+  openCreateAppointmentWithValidation,
   type TransferAppointmentData,
   useDialogsStore
 } from '@/stores/dialogs';
@@ -58,6 +60,7 @@ export function useTabAppointmentHistory(
   fallbackPatientName?: string
 ) {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const openDialog = useDialogsStore((state) => state.open);
   const closeDialog = useDialogsStore((state) => state.close);
   const transferData = useDialogsStore((state) =>
@@ -237,13 +240,13 @@ export function useTabAppointmentHistory(
 
   const handleTimeSlotPress = useCallback(
     (date: Date, hour: number, minute: number) => {
-      openDialog('createAppointment', {
+      openCreateAppointmentWithValidation(queryClient, t, {
         date,
         hour,
         minute
       } as CreateAppointmentDialogOpenOptions);
     },
-    [openDialog]
+    [queryClient, t]
   );
 
   const confirmTransfer = useCallback(() => {

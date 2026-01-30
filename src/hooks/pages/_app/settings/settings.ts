@@ -5,8 +5,9 @@ import type {
   SettingsTab
 } from '@/@types/pages/_app/settings';
 import { userPreferences } from '@/api/user-preferences';
+import { useUnsavedChanges } from '@/hooks/common';
 import { type Locale, getDirection } from '@/integrations/i18n/config';
-import { useBlocker, useNavigate, useSearch } from '@tanstack/react-router';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
@@ -16,8 +17,9 @@ import {
   useUserPreferencesStore
 } from '@/stores/user-preferences';
 import {
+  type ColorTransitionCoords,
   applyFontSize,
-  applyPrimaryColor,
+  applyPrimaryColorWithTransition,
   applyThemeMode
 } from '@/utils/common/apply-preferences';
 
@@ -71,22 +73,6 @@ export function useSettings() {
   }, [navigate, tab]);
 
   useEffect(() => {
-    if (!shouldWarnOnLeave) {
-      return;
-    }
-
-    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-      event.returnValue = '';
-    };
-
-    window.addEventListener('beforeunload', handleBeforeUnload);
-    return () => {
-      window.removeEventListener('beforeunload', handleBeforeUnload);
-    };
-  }, [shouldWarnOnLeave]);
-
-  useEffect(() => {
     const hasChanges =
       formState.primaryColor !== store.appearance.primaryColor ||
       formState.fontSize !== store.appearance.fontSize ||
@@ -95,10 +81,13 @@ export function useSettings() {
     setIsDirty(hasChanges);
   }, [formState, store.appearance]);
 
-  const handlePrimaryColorChange = useCallback((color: string) => {
-    setFormState((prev) => ({ ...prev, primaryColor: color }));
-    applyPrimaryColor(color);
-  }, []);
+  const handlePrimaryColorChange = useCallback(
+    (color: string, coords?: ColorTransitionCoords) => {
+      setFormState((prev) => ({ ...prev, primaryColor: color }));
+      applyPrimaryColorWithTransition(color, coords);
+    },
+    []
+  );
 
   const handleFontSizeChange = useCallback((fontSize: FontSize) => {
     setFormState((prev) => ({ ...prev, fontSize }));
@@ -169,30 +158,9 @@ export function useSettings() {
     setIsDirty(false);
   }, [store.appearance, i18n]);
 
-  useBlocker({
-    disabled: !shouldWarnOnLeave,
-    enableBeforeUnload: false,
-    shouldBlockFn: ({ current, next }) => {
-      const nextSearch = next.search;
-      const nextTab =
-        nextSearch && typeof nextSearch === 'object'
-          ? (nextSearch as Record<string, unknown>).tab
-          : undefined;
-      const isStayingInAppearance =
-        current.pathname === next.pathname && nextTab === 'appearance';
-
-      if (isStayingInAppearance) {
-        return false;
-      }
-
-      const shouldLeave = window.confirm(t('settings.leaveWarning'));
-      if (!shouldLeave) {
-        return true;
-      }
-
-      handleCancel();
-      return false;
-    }
+  const { dialog: unsavedChangesDialog } = useUnsavedChanges({
+    isDirty: shouldWarnOnLeave,
+    onLeave: handleCancel
   });
 
   const setActiveTab = useCallback(
@@ -216,6 +184,7 @@ export function useSettings() {
     handleThemeChange,
     handleLanguageChange,
     handleSave,
-    handleCancel
+    handleCancel,
+    unsavedChangesDialog
   };
 }

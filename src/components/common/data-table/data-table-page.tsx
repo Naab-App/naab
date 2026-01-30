@@ -67,12 +67,16 @@ export function DataTablePage<
     initialSorting: props.initialSorting,
     onSortingChange: props.onSortingChange
   });
+  const {
+    tabFilter: dataTableTabFilter,
+    handleTabChange: dataTableHandleTabChange
+  } = dataTable;
   const hasTabs = Boolean(props.tabs);
   const handleTabChange = (value: string) => {
-    if (value === dataTable.tabFilter) {
+    if (value === dataTableTabFilter) {
       return;
     }
-    dataTable.handleTabChange(value);
+    dataTableHandleTabChange(value);
     props.onTabFilterChange?.(value as TTab);
   };
   useEffect(() => {
@@ -80,16 +84,11 @@ export function DataTablePage<
       return;
     }
     const nextTab = props.tabFilter ?? 'all';
-    if (nextTab === dataTable.tabFilter) {
+    if (nextTab === dataTableTabFilter) {
       return;
     }
-    dataTable.handleTabChange(nextTab);
-  }, [
-    dataTable.handleTabChange,
-    dataTable.tabFilter,
-    hasTabs,
-    props.tabFilter
-  ]);
+    dataTableHandleTabChange(nextTab);
+  }, [dataTableHandleTabChange, dataTableTabFilter, hasTabs, props.tabFilter]);
   return (
     <div
       className={cn(

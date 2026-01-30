@@ -1,10 +1,26 @@
 'use client';
 
+import { useEffect, useRef, useState } from 'react';
+
 import { Tabs as TabsPrimitive } from '@base-ui/react/tabs';
+import { motion } from 'framer-motion';
 
 import { cn } from '@/utils/common';
 
 type TabsVariant = 'default' | 'underline';
+
+interface IndicatorPosition {
+  left: number;
+  width: number;
+  height: number;
+  bottom: number;
+}
+
+const INDICATOR_TRANSITION = {
+  type: 'spring' as const,
+  stiffness: 500,
+  damping: 35
+};
 
 function Tabs({ className, ...props }: TabsPrimitive.Root.Props) {
   return (
@@ -21,14 +37,64 @@ function Tabs({ className, ...props }: TabsPrimitive.Root.Props) {
 
 function TabsList({
   variant = 'default',
+  animated = true,
   className,
   children,
   ...props
 }: TabsPrimitive.List.Props & {
   variant?: TabsVariant;
+  animated?: boolean;
 }) {
+  const listRef = useRef<HTMLDivElement>(null);
+  const [indicatorPosition, setIndicatorPosition] =
+    useState<IndicatorPosition | null>(null);
+
+  useEffect(() => {
+    const listElement = listRef.current;
+    if (!listElement) return;
+
+    const updateIndicatorPosition = () => {
+      const activeTab = listElement.querySelector(
+        '[data-slot="tabs-trigger"][data-active]'
+      ) as HTMLElement | null;
+
+      if (!activeTab) {
+        setIndicatorPosition(null);
+        return;
+      }
+
+      const listRect = listElement.getBoundingClientRect();
+      const tabRect = activeTab.getBoundingClientRect();
+
+      setIndicatorPosition({
+        left: tabRect.left - listRect.left,
+        width: tabRect.width,
+        height: tabRect.height,
+        bottom: listRect.bottom - tabRect.bottom
+      });
+    };
+
+    updateIndicatorPosition();
+
+    const observer = new MutationObserver(updateIndicatorPosition);
+    observer.observe(listElement, {
+      attributes: true,
+      subtree: true,
+      attributeFilter: ['data-active']
+    });
+
+    const resizeObserver = new ResizeObserver(updateIndicatorPosition);
+    resizeObserver.observe(listElement);
+
+    return () => {
+      observer.disconnect();
+      resizeObserver.disconnect();
+    };
+  }, []);
+
   return (
     <TabsPrimitive.List
+      ref={listRef}
       className={cn(
         'relative z-0 flex w-fit items-center justify-center gap-x-0.5 text-text-secondary',
         'data-[orientation=vertical]:flex-col',
@@ -41,15 +107,26 @@ function TabsList({
       {...props}
     >
       {children}
-      <TabsPrimitive.Indicator
-        className={cn(
-          '-translate-y-(--active-tab-bottom) absolute bottom-0 left-0 h-(--active-tab-height) w-(--active-tab-width) translate-x-(--active-tab-left) transition-[width,translate] duration-200 ease-in-out',
-          variant === 'underline'
-            ? 'data-[orientation=vertical]:-translate-x-px z-10 bg-primary data-[orientation=horizontal]:h-0.5 data-[orientation=vertical]:w-0.5 data-[orientation=horizontal]:translate-y-px'
-            : '-z-1 rounded-md bg-background-base shadow-xs'
-        )}
-        data-slot="tab-indicator"
-      />
+      {indicatorPosition && (
+        <motion.div
+          className={cn(
+            'absolute bottom-0 start-0',
+            variant === 'underline'
+              ? 'z-10 h-0.5 bg-primary'
+              : '-z-1 rounded-md bg-background-base shadow-xs'
+          )}
+          initial={false}
+          animate={{
+            x: indicatorPosition.left,
+            y: -indicatorPosition.bottom,
+            width: indicatorPosition.width,
+            height:
+              variant === 'underline' ? undefined : indicatorPosition.height
+          }}
+          transition={animated ? INDICATOR_TRANSITION : { duration: 0 }}
+          data-slot="tab-indicator"
+        />
+      )}
     </TabsPrimitive.List>
   );
 }

@@ -131,8 +131,6 @@ export function useEditStaffDialog(params: UseEditStaffDialogParams) {
     return null;
   }, [selectedStaff, isDentist, dentistLimit, t]);
 
-  const _willBeDentist = isDentist && !pendingDentistRemoval;
-
   const openDialog = (staff: EditStaffData) => {
     if (!canUpdateRoles) {
       toast.error(t('staff.editStaffDialog.ownerOnly'));
@@ -190,7 +188,7 @@ export function useEditStaffDialog(params: UseEditStaffDialogParams) {
     }
   };
 
-  const handleAddAsDentist = async () => {
+  const handleAddAsDentist = useCallback(async () => {
     if (!selectedStaff) return;
 
     try {
@@ -200,15 +198,7 @@ export function useEditStaffDialog(params: UseEditStaffDialogParams) {
     } catch (error) {
       handleFormApiError(error, form);
     }
-  };
-
-  const _toggleDentist = useCallback(() => {
-    if (isDentist) {
-      setPendingDentistRemoval((prev) => !prev);
-    } else {
-      handleAddAsDentist();
-    }
-  }, [isDentist, handleAddAsDentist]);
+  }, [form, promoteMemberMutation, selectedStaff]);
 
   const handleRemoveFromDentists = async () => {
     if (!selectedStaff || !dentistId) return;

@@ -6,7 +6,7 @@ import { type ThemePreference, useGlobalStore } from '@/stores/global';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import {
   applyThemeMode,
-  withTransitionsDisabled
+  withThemeTransition
 } from '@/utils/common/apply-preferences';
 
 export function useThemeSync() {
@@ -41,7 +41,7 @@ export function useThemeSync() {
     }
     isSyncingTheme.current = true;
     themeContextThemeRef.current = theme;
-    withTransitionsDisabled(() => {
+    withThemeTransition(() => {
       if (lastAppliedTheme.current !== theme) {
         lastAppliedTheme.current = theme;
         applyThemeMode(theme);
@@ -69,7 +69,7 @@ export function useThemeSync() {
       return;
     }
     themeContextThemeRef.current = nextTheme;
-    withTransitionsDisabled(() => {
+    withThemeTransition(() => {
       if (lastAppliedTheme.current !== nextTheme) {
         lastAppliedTheme.current = nextTheme;
         applyThemeMode(nextTheme);
@@ -84,7 +84,7 @@ export function useThemeSync() {
       return;
     }
     if (userPreferencesTheme !== theme) {
-      withTransitionsDisabled(() => {
+      withThemeTransition(() => {
         if (lastAppliedTheme.current !== userPreferencesTheme) {
           lastAppliedTheme.current = userPreferencesTheme;
           applyThemeMode(userPreferencesTheme);

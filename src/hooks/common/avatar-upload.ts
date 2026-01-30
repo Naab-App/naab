@@ -15,36 +15,48 @@ interface UseAvatarUploadOptions {
 export type AvatarUploadHook = ReturnType<typeof useAvatarUpload>;
 
 export function useAvatarUpload(options: UseAvatarUploadOptions) {
+  const {
+    name,
+    imageUrl,
+    disabled: disabledProp,
+    isUploading: isUploadingProp,
+    isDeleting: isDeletingProp,
+    onValidate,
+    onUpload,
+    onError,
+    onDelete
+  } = options;
+
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-  const previousImageUrlRef = useRef(options.imageUrl);
+  const previousImageUrlRef = useRef(imageUrl);
 
-  const disabled = options.disabled ?? false;
-  const isUploading = options.isUploading ?? false;
-  const isDeleting = options.isDeleting ?? false;
+  const disabled = disabledProp ?? false;
+  const isUploading = isUploadingProp ?? false;
+  const isDeleting = isDeletingProp ?? false;
   const isDisabled = disabled || isUploading;
-  const currentImage = previewUrl ?? options.imageUrl ?? null;
+  const currentImage = previewUrl ?? imageUrl ?? null;
 
   const initials = useMemo(() => {
-    if (!options.name) return '';
-    return options.name
+    if (!name) return '';
+    return name
       .split(' ')
       .filter(Boolean)
       .map((part) => part[0])
       .join('')
       .toUpperCase()
       .slice(0, 2);
-  }, [options.name]);
+  }, [name]);
 
   useEffect(() => {
-    if (previousImageUrlRef.current !== options.imageUrl) {
-      previousImageUrlRef.current = options.imageUrl;
+    if (previousImageUrlRef.current !== imageUrl) {
+      previousImageUrlRef.current = imageUrl;
       if (previewUrl) {
         setPreviewUrl(null);
       }
     }
-  }, [options.imageUrl, previewUrl]);
+  }, [imageUrl, previewUrl]);
 
   useEffect(() => {
     return () => {
@@ -75,10 +87,10 @@ export function useAvatarUpload(options: UseAvatarUploadOptions) {
       const file = event.target.files?.[0];
       if (!file) return;
 
-      if (options.onValidate) {
-        const validationMessage = options.onValidate(file);
+      if (onValidate) {
+        const validationMessage = onValidate(file);
         if (validationMessage) {
-          options.onError?.(new Error(validationMessage));
+          onError?.(new Error(validationMessage));
           event.target.value = '';
           return;
         }
@@ -88,15 +100,15 @@ export function useAvatarUpload(options: UseAvatarUploadOptions) {
       setPreviewUrl(nextPreviewUrl);
 
       try {
-        await options.onUpload(file, nextPreviewUrl);
+        await onUpload(file, nextPreviewUrl);
       } catch (error) {
         setPreviewUrl(null);
-        options.onError?.(error);
+        onError?.(error);
       } finally {
         event.target.value = '';
       }
     },
-    [options.onValidate, options.onError, options.onUpload]
+    [onValidate, onError, onUpload]
   );
 
   const openDeleteDialog = useCallback(() => {
@@ -111,12 +123,12 @@ export function useAvatarUpload(options: UseAvatarUploadOptions) {
 
   const handleConfirmDelete = useCallback(async () => {
     try {
-      await options.onDelete?.();
+      await onDelete?.();
       setIsDeleteDialogOpen(false);
     } catch {
-      // Error handling is done by the parent via onError
+      void 0;
     }
-  }, [options.onDelete]);
+  }, [onDelete]);
 
   return {
     inputRef,

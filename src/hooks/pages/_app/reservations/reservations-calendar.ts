@@ -19,11 +19,13 @@ import type { DentistListResponse } from '@/api/dentists';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearch } from '@tanstack/react-router';
 import { addDays } from 'date-fns';
+import { useTranslation } from 'react-i18next';
 
 import {
   type AppointmentDetails,
   type AppointmentStatus,
   type CreateAppointmentDialogOpenOptions,
+  openCreateAppointmentWithValidation,
   type TransferAppointmentData,
   useDialogsStore
 } from '@/stores/dialogs';
@@ -141,6 +143,8 @@ export type ReservationsCalendarHook = ReturnType<
 >;
 
 export function useReservationsCalendar() {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [isFullScreen, setIsFullScreen] = useState(false);
   const openDialog = useDialogsStore((state) => state.open);
@@ -201,14 +205,14 @@ export function useReservationsCalendar() {
 
   const handleTimeSlotWithDoctorPress = useCallback(
     (date: Date, hour: number, minute: number, doctorId: string) => {
-      useDialogsStore.getState().open('createAppointment', {
+      openCreateAppointmentWithValidation(queryClient, t, {
         date,
         hour,
         minute,
         dentistId: doctorId
       } as CreateAppointmentDialogOpenOptions);
     },
-    []
+    [queryClient, t]
   );
 
   const handleEventPress = useCallback(
@@ -275,7 +279,7 @@ export function useReservationsCalendar() {
     },
     [doctors, openDialog]
   );
-  const queryClient = useQueryClient();
+
   useEffect(() => {
     const daysToPreetch = [-3, -2, -1, 1, 2, 3];
     daysToPreetch.forEach((offset) => {

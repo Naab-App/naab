@@ -3,9 +3,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { authKeys } from '../auth';
 import {
   type ClinicOptimisticContext,
+  type InvitationOptimisticContext,
+  type MemberOptimisticContext,
   type StaffOptimisticContext,
   onErrorClinic,
+  onErrorInvitation,
   onErrorInviteStaff,
+  onErrorMember,
   onMutateClinicAction,
   onMutateInvitationAction,
   onMutateInviteStaffAction,
@@ -296,7 +300,7 @@ export const clinics = {
     options?: MutationCallbacks<
       CancelClinicInvitationResponse,
       CancelClinicInvitationRequest,
-      void
+      InvitationOptimisticContext
     >
   ) => {
     const queryClient = useQueryClient();
@@ -304,8 +308,9 @@ export const clinics = {
       mutationKey: clinicsKeys.cancelInvitation,
       mutationFn: cancelClinicInvitationFn,
       onMutate: async (request) => {
-        await onMutateInvitationAction(queryClient);
+        const context = await onMutateInvitationAction(queryClient);
         await options?.onMutate?.(request);
+        return context;
       },
       onSettled: (data, error, variables, context) => {
         onSettledInvitation(queryClient);
@@ -315,6 +320,7 @@ export const clinics = {
         options?.onSuccess?.(data, variables, context);
       },
       onError: (error, variables, context) => {
+        onErrorInvitation(queryClient, context);
         options?.onError?.(error, variables, context);
       }
     });
@@ -363,7 +369,7 @@ export const clinics = {
     options?: MutationCallbacks<
       RejectClinicInvitationResponse,
       RejectClinicInvitationRequest,
-      void
+      InvitationOptimisticContext
     >
   ) => {
     const queryClient = useQueryClient();
@@ -371,8 +377,9 @@ export const clinics = {
       mutationKey: clinicsKeys.rejectInvitation,
       mutationFn: rejectClinicInvitationFn,
       onMutate: async (request) => {
-        await onMutateInvitationAction(queryClient);
+        const context = await onMutateInvitationAction(queryClient);
         await options?.onMutate?.(request);
+        return context;
       },
       onSettled: (data, error, variables, context) => {
         onSettledInvitation(queryClient);
@@ -382,6 +389,7 @@ export const clinics = {
         options?.onSuccess?.(data, variables, context);
       },
       onError: (error, variables, context) => {
+        onErrorInvitation(queryClient, context);
         options?.onError?.(error, variables, context);
       }
     });
@@ -455,7 +463,7 @@ export const clinics = {
     options?: MutationCallbacks<
       RemoveClinicMemberResponse,
       RemoveClinicMemberRequest,
-      void
+      MemberOptimisticContext
     >
   ) => {
     const queryClient = useQueryClient();
@@ -463,19 +471,19 @@ export const clinics = {
       mutationKey: clinicsKeys.removeMember,
       mutationFn: removeClinicMemberFn,
       onMutate: async (request) => {
-        await onMutateMemberAction(queryClient);
+        const context = await onMutateMemberAction(queryClient);
         await options?.onMutate?.(request);
+        return context;
       },
       onSettled: (data, error, variables, context) => {
         onSettledMember(queryClient);
-        queryClient.invalidateQueries({ queryKey: clinicsKeys.membersList() });
-        queryClient.invalidateQueries({ queryKey: clinicsKeys.activeMember });
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
         options?.onSuccess?.(data, variables, context);
       },
       onError: (error, variables, context) => {
+        onErrorMember(queryClient, context);
         options?.onError?.(error, variables, context);
       }
     });
@@ -484,7 +492,7 @@ export const clinics = {
     options?: MutationCallbacks<
       void,
       { organizationId: string; memberId: string },
-      void
+      MemberOptimisticContext
     >
   ) => {
     const queryClient = useQueryClient();
@@ -494,20 +502,19 @@ export const clinics = {
         await deleteStaffMemberFn(organizationId, memberId);
       },
       onMutate: async (variables) => {
-        await onMutateMemberAction(queryClient);
+        const context = await onMutateMemberAction(queryClient);
         await options?.onMutate?.(variables);
+        return context;
       },
       onSettled: (data, error, variables, context) => {
         onSettledMember(queryClient);
-        queryClient.invalidateQueries({ queryKey: clinicsKeys.membersList() });
-        queryClient.invalidateQueries({ queryKey: clinicsKeys.staffList() });
-        queryClient.invalidateQueries({ queryKey: clinicsKeys.activeMember });
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
         options?.onSuccess?.(data, variables, context);
       },
       onError: (error, variables, context) => {
+        onErrorMember(queryClient, context);
         options?.onError?.(error, variables, context);
       }
     });
@@ -516,7 +523,7 @@ export const clinics = {
     options?: MutationCallbacks<
       UpdateClinicMemberRoleResponse,
       UpdateClinicMemberRoleRequest,
-      void
+      MemberOptimisticContext
     >
   ) => {
     const queryClient = useQueryClient();
@@ -524,22 +531,19 @@ export const clinics = {
       mutationKey: clinicsKeys.updateMemberRole,
       mutationFn: updateClinicMemberRoleFn,
       onMutate: async (request) => {
-        await onMutateMemberAction(queryClient);
+        const context = await onMutateMemberAction(queryClient);
         await options?.onMutate?.(request);
+        return context;
       },
       onSettled: (data, error, variables, context) => {
         onSettledMember(queryClient);
-        queryClient.invalidateQueries({ queryKey: clinicsKeys.membersList() });
-        queryClient.invalidateQueries({ queryKey: clinicsKeys.activeMember });
-        queryClient.invalidateQueries({
-          queryKey: clinicsKeys.activeMemberRole
-        });
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
         options?.onSuccess?.(data, variables, context);
       },
       onError: (error, variables, context) => {
+        onErrorMember(queryClient, context);
         options?.onError?.(error, variables, context);
       }
     });
@@ -612,15 +616,20 @@ export const clinics = {
     });
   },
   useInviteByCode: (
-    options?: MutationCallbacks<InviteByCodeResponse, InviteByCodeRequest, void>
+    options?: MutationCallbacks<
+      InviteByCodeResponse,
+      InviteByCodeRequest,
+      InvitationOptimisticContext
+    >
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
       mutationKey: clinicsKeys.inviteByCode,
       mutationFn: inviteByCodeFn,
       onMutate: async (request) => {
-        await onMutateInvitationAction(queryClient);
+        const context = await onMutateInvitationAction(queryClient);
         await options?.onMutate?.(request);
+        return context;
       },
       onSettled: (data, error, variables, context) => {
         onSettledInvitation(queryClient);
@@ -630,6 +639,7 @@ export const clinics = {
         options?.onSuccess?.(data, variables, context);
       },
       onError: (error, variables, context) => {
+        onErrorInvitation(queryClient, context);
         options?.onError?.(error, variables, context);
       }
     });

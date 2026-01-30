@@ -2,7 +2,9 @@
   "common": {
     "appName": "Naab",
     "loading": "Loading...",
+    "noResults": "No results found",
     "save": "Save",
+    "saving": "Saving...",
     "cancel": "Cancel",
     "delete": "Delete",
     "download": "Download",
@@ -76,6 +78,12 @@
       "cancelButton": "Cancel",
       "confirmButton": "Delete"
     },
+    "unsavedChanges": {
+      "title": "Unsaved Changes",
+      "description": "You have unsaved changes. Are you sure you want to leave this page? Your changes will be lost.",
+      "stayButton": "Stay",
+      "leaveButton": "Leave Anyway"
+    },
     "filters": {
       "filters": "Filters",
       "status": "Status",
@@ -118,7 +126,8 @@
       "patientTabs": "Patient Tabs",
       "doctorActions": "Doctor Actions",
       "settings": "Settings",
-      "sales": "Sales"
+      "sales": "Sales",
+      "stock": "Stock"
     },
     "items": {
       "dashboard": "Dashboard",
@@ -132,6 +141,7 @@
       "staff": "Staff",
       "profile": "Profile",
       "settings": "Settings",
+      "stock": "Stock",
       "loadMore": "Load more..."
     },
     "empty": "No results found.",
@@ -161,7 +171,8 @@
         "center"
       ],
       "profile": ["profile", "account", "me"],
-      "settings": ["settings", "preferences", "config", "clinic"]
+      "settings": ["settings", "preferences", "config", "clinic"],
+      "stock": ["stock", "inventory", "items", "supplies", "products"]
     }
   },
   "header": {
@@ -237,6 +248,19 @@
         "title": "No smart reservations",
         "description": "Smart reservations will appear here when available"
       }
+    },
+    "stockAvailability": {
+      "title": "Stock availability",
+      "totalAsset": "Total Asset",
+      "totalProduct": "Total Product",
+      "quantity": "Qty: {{count}}",
+      "legend": {
+        "available": "Available",
+        "lowStock": "Low Stock",
+        "outOfStock": "Out of stock"
+      },
+      "lowStockSection": "Low Stock",
+      "viewAll": "View all"
     },
     "todayAppointments": {
       "title": "Upcoming appointments",
@@ -597,6 +621,8 @@
     },
     "tabs": {
       "all": "All Dentists",
+      "withCommission": "With Commission",
+      "withoutCommission": "Without Commission",
       "active": "Active",
       "pending": "Pending"
     },
@@ -606,6 +632,9 @@
     },
     "action": {
       "addDentist": "Invite Dentist"
+    },
+    "actions": {
+      "editStaff": "Edit Staff Member"
     },
     "labels": {
       "entries_one": "{{count}} dentist",
@@ -787,6 +816,45 @@
       }
     }
   },
+  "staffPermissions": {
+    "title": "Permissions",
+    "searchPlaceholder": "Search staff...",
+    "selectMember": "Select a staff member to manage permissions",
+    "selectMemberToEdit": "Select a staff member from the list to edit their permissions",
+    "restoreDefaults": "Restore role defaults",
+    "viewProfile": "View profile",
+    "customPermissions": "Custom",
+    "usingRoleDefaults": "Using role defaults",
+    "ownerHasAllPermissions": "The owner has full access to all permissions and cannot be modified.",
+    "permissionsUpdated": "Permissions updated successfully",
+    "permissionsUpdateError": "Failed to update permissions",
+    "permissionsReset": "Permissions reset to role defaults",
+    "permissionsResetError": "Failed to reset permissions",
+    "resources": {
+      "patients": "Patients",
+      "dentists": "Dentists",
+      "branches": "Branches",
+      "appointments": "Appointments",
+      "treatment_plans": "Treatment Plans",
+      "invoices": "Invoices",
+      "payments": "Payments",
+      "uploads": "Uploads",
+      "subscription": "Subscription",
+      "roles": "Roles",
+      "notifications": "Notifications",
+      "staff": "Staff",
+      "treasury": "Treasury"
+    },
+    "actions": {
+      "read": "View",
+      "create": "Create",
+      "update": "Edit",
+      "delete": "Delete",
+      "issue": "Issue",
+      "cancel": "Cancel",
+      "manage": "Manage"
+    }
+  },
   "patients": {
     "columns": {
       "name": "Patient Name",
@@ -839,6 +907,71 @@
         "nameMax": "Patient name must be at most 100 characters",
         "phoneInvalid": "Invalid phone number"
       }
+    }
+  },
+  "stock": {
+    "title": "Stock",
+    "columns": {
+      "name": "Name",
+      "category": "Category",
+      "sku": "SKU",
+      "vendor": "Vendor",
+      "quantity": "Quantity",
+      "status": "Status",
+      "assetValue": "Asset Value"
+    },
+    "tabs": {
+      "all": "All",
+      "inStock": "In Stock",
+      "lowStock": "Low Stock",
+      "outOfStock": "Out of Stock"
+    },
+    "action": {
+      "addStock": "Add Stock Item"
+    },
+    "labels": {
+      "entries_one": "{{count}} item",
+      "entries_other": "{{count}} items",
+      "previous": "Previous",
+      "next": "Next",
+      "emptyMessage": "No stock items found.",
+      "emptyDescription": "Add your first stock item to get started."
+    },
+    "status": {
+      "in_stock": "In Stock",
+      "low_stock": "Low Stock",
+      "out_of_stock": "Out of Stock"
+    },
+    "form": {
+      "createTitle": "Add New Stock Item",
+      "editTitle": "Edit Stock Item",
+      "productDetails": "Product Details",
+      "productDetailsDescription": "Enter the details for this stock item.",
+      "branchStock": "Branch Stock",
+      "branchStockDescription": "Set initial stock quantity for a branch.",
+      "name": "Product Name",
+      "namePlaceholder": "Enter product name",
+      "category": "Category",
+      "categoryPlaceholder": "Enter or select category",
+      "sku": "SKU",
+      "skuPlaceholder": "Enter SKU code",
+      "vendor": "Vendor",
+      "vendorPlaceholder": "Enter or select vendor",
+      "description": "Description",
+      "descriptionPlaceholder": "Enter product description",
+      "tags": "Tags",
+      "tagsPlaceholder": "Enter tags separated by commas",
+      "tagsHint": "Separate tags with commas",
+      "assetValue": "Asset Value (per unit)",
+      "status": "Status",
+      "branch": "Branch",
+      "selectBranch": "Select a branch",
+      "quantity": "Quantity",
+      "imageHint": "Click to upload product image",
+      "createSuccess": "Stock item created successfully",
+      "createError": "Failed to create stock item",
+      "updateSuccess": "Stock item updated successfully",
+      "updateError": "Failed to update stock item"
     }
   },
   "toast": {
@@ -909,6 +1042,7 @@
     "serverError": "Server error. Please try again later.",
     "unauthorized": "Unauthorized access.",
     "forbidden": "Access forbidden.",
+    "permissionDenied": "You don't have permission to access this page.",
     "notFound": "Resource not found.",
     "validationError": "Validation error. Please check your input.",
     "noOrganizationSelected": "No organization selected",
@@ -1615,6 +1749,7 @@
     "upgradePlan": "Upgrade Plan",
     "currentPlan": "Current Plan",
     "trialPlan": "Trial Plan",
+    "contactUs": "Contact Us",
     "monthly": "/month",
     "billedMonthly": "billed monthly",
     "enterprisePrompt": "Need an enterprise plan?",
@@ -1839,6 +1974,8 @@
       "currentPlanShort": "Current",
       "upgradePlan": "Upgrade plan",
       "upgradePlanShort": "Upgrade",
+      "contactUs": "Contact Us",
+      "contactUsShort": "Contact",
       "current": "Current",
       "unlimited": "Unlimited",
       "currentSubscription": "Current Subscription",
@@ -2405,11 +2542,15 @@
     "orDragDrop": "or drag and drop",
     "maxFileSize": "Max. File size",
     "selectFiles": "Select files",
-    "filesUploading": "files uploading",
-    "filesReady": "files ready",
+    "filesUploading_one": "{{count}} file uploading",
+    "filesUploading_other": "{{count}} files uploading",
+    "filesReady_one": "{{count}} file ready",
+    "filesReady_other": "{{count}} files ready",
     "attachFiles": "Attach files",
-    "secLeft": "sec left",
-    "minLeft": "min left",
+    "secLeft_one": "{{count}} sec left",
+    "secLeft_other": "{{count}} sec left",
+    "minLeft_one": "{{count}} min left",
+    "minLeft_other": "{{count}} min left",
     "completed": "Completed",
     "ready": "Ready",
     "fileTooLarge": "File size exceeds limit",
@@ -2757,7 +2898,8 @@
     "dateTime": "Date & Time",
     "selectDateTime": "Select date & time",
     "price": "Price",
-    "teeth": "Teeth",
+    "teeth_one": "{{count}} tooth",
+    "teeth_other": "{{count}} teeth",
     "selectTeeth": "Select affected teeth",
     "teethSelected_one": "{{count}} tooth selected ({{numbers}})",
     "teethSelected_other": "{{count}} teeth selected ({{numbers}})",
@@ -2822,7 +2964,33 @@
     },
     "breadcrumb": {
       "treatmentPlan": "Treatment Plan"
-    }
+    },
+    "treatmentSummary": "Treatment Summary",
+    "summaryInfoBanner": "Please enter the nominal price according to the treatment price listed.",
+    "noVisitsToSummarize": "No visits to summarize. Add visits to your treatment plan first.",
+    "treatedTeeth": "Treated Teeth",
+    "componentUsed": "Component used",
+    "componentUsedDescription": "Every part component used for patient for treatment",
+    "addComponent": "Add component",
+    "medicine": "Medicine",
+    "medicineDescription": "You can add some medicine for your patient",
+    "selectMedicine": "Select medicine",
+    "paidMedicine": "Paid medicine",
+    "left": "left",
+    "includeInService": "Include in service",
+    "freeComponentItem": "Free component item: {{count}}",
+    "additionalComponentItem": "Additional component item: {{count}}",
+    "teethSelected": "{{count}} teeth selected",
+    "clickToEditTeeth": "Click to edit teeth for this visit",
+    "editTeethSubtitle": "Select teeth and set their status",
+    "selectToothToEdit": "Select a tooth from the chart to view details and edit",
+    "noToothSelected": "No tooth selected",
+    "toothDescription": "Description",
+    "previousTreatments": "Previous Treatments",
+    "noPreviousTreatments": "No previous treatments recorded for this tooth",
+    "currentSession": "Current Session",
+    "historicalTreatments": "Historical Treatments",
+    "unsaved": "Unsaved"
   },
   "treatmentPlanLayouts": {
     "title": "Treatment Plan Layouts",

@@ -135,7 +135,10 @@ export function useCreateAppointmentDialog(
   const isEditMode = extras?.isEditMode ?? false;
   const openDialog = (options?: CreateAppointmentDialogOpenOptions) =>
     openFn('createAppointment', options);
-  const closeDialogState = () => closeFn('createAppointment');
+  const closeDialogState = useCallback(
+    () => closeFn('createAppointment'),
+    [closeFn]
+  );
   const editData = openOptions?.editData ?? null;
   const defaultPatientId =
     options.defaultPatientId ?? options.defaultPatient?.id;
@@ -347,15 +350,6 @@ export function useCreateAppointmentDialog(
     t
   ]);
 
-  const hasNoPatients =
-    patientsSummaryQuery.isSuccess && patientOptions.length === 0;
-
-  useEffect(() => {
-    if (!isOpen || !hasNoPatients) return;
-    toast.info(t('patientDetail.createAppointmentDialog.noPatientsToast'));
-    closeDialogState();
-  }, [closeDialogState, hasNoPatients, isOpen, t]);
-
   const createAppointmentMutation = patientsApi.useCreatePatientAppointment({
     onMutate: async (variables) => {
       const tempId = `temp-${Date.now()}`;
@@ -566,7 +560,6 @@ export function useCreateAppointmentDialog(
     branches: branchOptions,
     treatmentPlans: treatmentPlanOptions,
     isPatientsLoading: patientsSummaryQuery.isFetching,
-    hasNoPatients,
     isDentistsLoading: dentistsSummaryQuery.isFetching,
     isBranchesLoading: branchesQuery.isFetching,
     isTreatmentPlansLoading: treatmentPlansQuery.isFetching,

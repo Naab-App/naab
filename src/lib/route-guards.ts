@@ -9,8 +9,10 @@ import { myPermissionsQueryOptions } from '@/api/permissions';
 import type { MyPermissionsResponse } from '@/api/permissions';
 import type { QueryClient } from '@tanstack/react-query';
 import { redirect } from '@tanstack/react-router';
+import { toast } from 'sonner';
 
 import { getRoutePermission } from '@/constants/core/route-permissions';
+import { i18n } from '@/integrations/i18n';
 
 const OWNER_WILDCARD = '*';
 
@@ -143,6 +145,7 @@ export async function checkRoutePermission(
   }
 
   if (!permissionsData) {
+    toast.error(i18n.t('errors.permissionDenied'));
     throw redirect({ to: '/dashboard', replace: true });
   }
 
@@ -152,6 +155,7 @@ export async function checkRoutePermission(
     requiredPermission
   );
   if (!canAccess) {
+    toast.error(i18n.t('errors.permissionDenied'));
     throw redirect({ to: '/dashboard', replace: true });
   }
 }

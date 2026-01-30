@@ -6,12 +6,14 @@ import {
   getPatientDentistsFn,
   getPatientFn,
   getPatientsFn,
-  getPatientsSummaryFn
+  getPatientsSummaryFn,
+  getToothHistoryFn
 } from './requests';
 import type {
   GetPatientAppointmentsQueryParams,
   GetPatientsQueryParams,
-  GetPatientsSummaryQueryParams
+  GetPatientsSummaryQueryParams,
+  GetToothHistoryQueryParams
 } from './types';
 
 export function patientsListQueryOptions(params?: GetPatientsQueryParams) {
@@ -51,5 +53,15 @@ export function patientAppointmentsQueryOptions(
   return queryOptions({
     queryKey: patientsKeys.appointmentList(patientId, params),
     queryFn: () => getPatientAppointmentsFn(patientId, params)
+  });
+}
+
+export function toothHistoryQueryOptions(
+  patientId: string,
+  params?: GetToothHistoryQueryParams
+) {
+  return queryOptions({
+    queryKey: patientsKeys.patientToothHistory(patientId, params),
+    queryFn: () => getToothHistoryFn(patientId, params)
   });
 }

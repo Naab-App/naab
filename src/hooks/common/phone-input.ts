@@ -16,14 +16,14 @@ interface UsePhoneInputOptions {
 }
 
 export function usePhoneInput(options: UsePhoneInputOptions = {}) {
-  const { t, i18n } = useTranslation();
+  const { defaultCountryCode, value, onChange } = options;
+
+  const { t } = useTranslation();
   const [isOpen, setIsOpen] = React.useState(false);
   const [searchQuery, setSearchQuery] = React.useState('');
   const [selectedCountry, setSelectedCountry] = React.useState<Country>(() => {
-    if (options.defaultCountryCode) {
-      const country = COUNTRIES.find(
-        (c) => c.code === options.defaultCountryCode
-      );
+    if (defaultCountryCode) {
+      const country = COUNTRIES.find((c) => c.code === defaultCountryCode);
       return country ?? getDefaultCountry();
     }
     return getDefaultCountry();
@@ -64,7 +64,7 @@ export function usePhoneInput(options: UsePhoneInputOptions = {}) {
         matchesCode
       );
     });
-  }, [getCountryLabel, i18n.language, searchQuery]);
+  }, [getCountryLabel, searchQuery]);
 
   const virtualizer = useVirtualizer({
     count: filteredCountries.length,
@@ -80,11 +80,11 @@ export function usePhoneInput(options: UsePhoneInputOptions = {}) {
       setSearchQuery('');
       setHighlightedIndex(0);
 
-      if (options.onChange && phoneNumber) {
-        options.onChange(`${country.dialCode}${phoneNumber}`);
+      if (onChange && phoneNumber) {
+        onChange(`${country.dialCode}${phoneNumber}`);
       }
     },
-    [options.onChange, phoneNumber]
+    [onChange, phoneNumber]
   );
 
   const handleKeyDown = React.useCallback(
@@ -123,15 +123,15 @@ export function usePhoneInput(options: UsePhoneInputOptions = {}) {
   );
 
   const handlePhoneNumberChange = React.useCallback(
-    (value: string) => {
-      const cleanedValue = value.replace(/[^\d]/g, '');
+    (inputValue: string) => {
+      const cleanedValue = inputValue.replace(/[^\d]/g, '');
       setPhoneNumber(cleanedValue);
 
-      if (options.onChange) {
-        options.onChange(`${selectedCountry.dialCode}${cleanedValue}`);
+      if (onChange) {
+        onChange(`${selectedCountry.dialCode}${cleanedValue}`);
       }
     },
-    [options.onChange, selectedCountry.dialCode]
+    [onChange, selectedCountry.dialCode]
   );
 
   const handleOpenChange = React.useCallback(
@@ -167,18 +167,16 @@ export function usePhoneInput(options: UsePhoneInputOptions = {}) {
   }, [isOpen]);
 
   React.useEffect(() => {
-    if (options.value) {
-      const dialCodeMatch = COUNTRIES.find((c) =>
-        options.value?.startsWith(c.dialCode)
-      );
+    if (value) {
+      const dialCodeMatch = COUNTRIES.find((c) => value?.startsWith(c.dialCode));
       if (dialCodeMatch) {
         setSelectedCountry(dialCodeMatch);
-        setPhoneNumber(options.value.slice(dialCodeMatch.dialCode.length));
+        setPhoneNumber(value.slice(dialCodeMatch.dialCode.length));
       } else {
-        setPhoneNumber(options.value);
+        setPhoneNumber(value);
       }
     }
-  }, [options.value]);
+  }, [value]);
 
   return {
     isOpen,

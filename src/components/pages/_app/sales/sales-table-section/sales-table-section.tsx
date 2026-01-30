@@ -35,12 +35,14 @@ export function SalesTableSection() {
     onSortingChange: salesTable.onSortingChange
   });
 
+  const { handleTabChange: dataTableHandleTabChange, tabFilter: dataTableTabFilter } = dataTable;
+
   useEffect(() => {
-    if (dataTable.tabFilter === salesTable.tabFilter) {
+    if (dataTableTabFilter === salesTable.tabFilter) {
       return;
     }
-    dataTable.handleTabChange(salesTable.tabFilter);
-  }, [dataTable.handleTabChange, dataTable.tabFilter, salesTable.tabFilter]);
+    dataTableHandleTabChange(salesTable.tabFilter);
+  }, [dataTableHandleTabChange, dataTableTabFilter, salesTable.tabFilter]);
 
   const handleRowClick = (invoice: InvoiceListItem) => {
     paymentDialog.openDialog(invoice);
@@ -61,6 +63,7 @@ export function SalesTableSection() {
           dataTable={{ ...dataTable, handleTabChange }}
           tabs={salesTable.tabs.tabs}
           allLabel={salesTable.labels.allTabLabel}
+          onTabHover={salesTable.handleTabHover}
         />
         <div className="mt-3 md:mt-4 shrink-0">
           <DataTableActionBar

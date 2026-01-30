@@ -95,16 +95,16 @@ export function VisitCard(props: VisitCardProps) {
     props.form.watch(`visits.${props.index}.description`) ?? '';
   const duration = props.form.watch(`visits.${props.index}.duration`);
   const charCount = description.length;
-  const teethData = (props.form.watch(`visits.${props.index}.teethData`) ??
-    {}) as unknown as Record<
-    string,
-    { toothNumber: number; status?: string; comment?: string }
-  >;
+  const teethDataRaw = props.form.watch(`visits.${props.index}.teethData`);
   const selectedToothNumbers = useMemo(() => {
+    const teethData = (teethDataRaw ?? {}) as unknown as Record<
+      string,
+      { toothNumber: number; status?: string; comment?: string }
+    >;
     return Object.values(teethData)
       .map((tooth) => tooth.toothNumber)
       .sort((a, b) => a - b);
-  }, [teethData]);
+  }, [teethDataRaw]);
 
   const durationInMinutes = duration
     ? DURATION_TO_MINUTES_MAP[duration]

@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 
 import type {
   DataTableAction,
@@ -66,9 +66,12 @@ export function useBranches(params: UseBranchesParams) {
       };
     }) ?? [];
 
-  // Keep original branch data for edit dialog
-  const originalBranchesMap = new Map(
-    params.branchesData.data?.map((branch) => [branch.id, branch]) ?? []
+  const originalBranchesMap = useMemo(
+    () =>
+      new Map(
+        params.branchesData.data?.map((branch) => [branch.id, branch]) ?? []
+      ),
+    [params.branchesData.data]
   );
 
   const columns: ColumnDef<Branch>[] = [

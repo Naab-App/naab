@@ -16,34 +16,37 @@ export const TimeSegment = React.forwardRef<
   { focus: () => void },
   TimeSegmentProps
 >((props, ref) => {
+  const { value, autoFocus, onInput, onPrev, onNext, className } = props;
   const [isEditing, setIsEditing] = React.useState(false);
   const [editValue, setEditValue] = React.useState('');
   const inputRef = React.useRef<HTMLInputElement>(null);
+  const autoFocusInitialized = React.useRef(false);
 
   const handleClick = () => {
     setIsEditing(true);
-    setEditValue(props.value);
+    setEditValue(value);
   };
 
   React.useImperativeHandle(ref, () => ({
     focus: () => {
       setIsEditing(true);
-      setEditValue(props.value);
+      setEditValue(value);
     }
   }));
 
   React.useEffect(() => {
     if (isEditing) {
-      setEditValue(props.value);
+      setEditValue(value);
     }
-  }, [props.value, isEditing]);
+  }, [value, isEditing]);
 
   React.useEffect(() => {
-    if (props.autoFocus) {
+    if (!autoFocusInitialized.current && autoFocus) {
+      autoFocusInitialized.current = true;
       setIsEditing(true);
-      setEditValue(props.value);
+      setEditValue(value);
     }
-  }, []);
+  }, [autoFocus, value]);
 
   React.useEffect(() => {
     if (isEditing && inputRef.current) {
@@ -63,11 +66,11 @@ export const TimeSegment = React.forwardRef<
       if (e.shiftKey) {
         e.preventDefault();
         processInput(true);
-        props.onPrev?.();
+        onPrev?.();
       } else {
         e.preventDefault();
         processInput(true);
-        props.onNext?.();
+        onNext?.();
       }
     } else if (e.key === 'Escape') {
       setIsEditing(false);
@@ -77,7 +80,7 @@ export const TimeSegment = React.forwardRef<
   const processInput = (shouldClose = true) => {
     const trimmed = editValue.trim();
     if (trimmed) {
-      props.onInput(trimmed);
+      onInput(trimmed);
     }
     if (shouldClose) {
       setIsEditing(false);
@@ -102,10 +105,10 @@ export const TimeSegment = React.forwardRef<
         onChange={(e) => setEditValue(e.target.value)}
         onKeyDown={handleKeyDown}
         onBlur={handleBlur}
-        placeholder={props.value}
+        placeholder={value}
         className={cn(
           'bg-transparent border-none outline-none text-sm text-foreground w-full text-end',
-          props.className
+          className
         )}
       />
     );
@@ -116,12 +119,9 @@ export const TimeSegment = React.forwardRef<
       type="button"
       onClick={handleClick}
       dir="ltr"
-      className={cn(
-        'text-sm text-foreground text-end cursor-text',
-        props.className
-      )}
+      className={cn('text-sm text-foreground text-end cursor-text', className)}
     >
-      {props.value}
+      {value}
     </button>
   );
 });

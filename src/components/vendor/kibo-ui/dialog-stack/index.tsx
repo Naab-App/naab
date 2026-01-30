@@ -107,14 +107,15 @@ export const DialogStack = ({
   }, [setIsOpen]);
 
   useEffect(() => {
+    const dialogId = dialogIdRef.current;
     const { registerDialog, unregisterDialog } = useDialogsStore.getState();
     if (isOpen) {
-      registerDialog(dialogIdRef.current, closeDialog);
+      registerDialog(dialogId, closeDialog);
     } else {
-      unregisterDialog(dialogIdRef.current);
+      unregisterDialog(dialogId);
     }
     return () => {
-      unregisterDialog(dialogIdRef.current);
+      unregisterDialog(dialogId);
     };
   }, [isOpen, closeDialog]);
 
@@ -435,7 +436,7 @@ export const DialogStackContent = ({
     return () => {
       resizeObserver.disconnect();
     };
-  }, [index, context.setHeight]);
+  }, [index, context]);
 
   const handleClick = () => {
     if (context.clickable && context.activeIndex > index) {
@@ -531,7 +532,7 @@ export const DialogStackHeader = ({
   ...props
 }: DialogStackHeaderProps) => (
   <div
-    className={cn('flex flex-col gap-2 text-center sm:text-left', className)}
+    className={cn('flex flex-col gap-2 text-center sm:text-start', className)}
     {...props}
   />
 );

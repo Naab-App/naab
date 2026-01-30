@@ -235,14 +235,14 @@ function VisitAccordion(props: VisitAccordionProps) {
   const duration = tp.form.watch(`visits.${index}.duration`);
   const scheduledDateTime = tp.form.watch(`visits.${index}.scheduledDateTime`);
   const price = tp.form.watch(`visits.${index}.price`);
-  const teethData = (tp.form.watch(`visits.${index}.teethData`) ??
-    {}) as Record<string, { toothNumber: number }>;
+  const teethDataRaw = tp.form.watch(`visits.${index}.teethData`);
 
   const selectedToothNumbers = useMemo(() => {
+    const teethData = (teethDataRaw ?? {}) as Record<string, { toothNumber: number }>;
     return Object.values(teethData)
       .map((tooth) => tooth.toothNumber)
       .sort((a, b) => a - b);
-  }, [teethData]);
+  }, [teethDataRaw]);
 
   const durationInMinutes = duration
     ? DURATION_TO_MINUTES_MAP[duration]
@@ -288,7 +288,7 @@ function VisitAccordion(props: VisitAccordionProps) {
         )
       : null,
     selectedToothNumbers.length > 0
-      ? `${selectedToothNumbers.length} ${t('treatmentPlanPage.teeth')}`
+      ? t('treatmentPlanPage.teeth', { count: selectedToothNumbers.length })
       : null,
     price !== undefined && price > 0 ? `₪${price.toLocaleString()}` : null
   ]

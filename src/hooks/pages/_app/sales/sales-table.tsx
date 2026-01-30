@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 
 import type { DataTableTabsConfig } from '@/@types/common/data-table';
 import { api } from '@/api';
+import { invoicesListQueryOptions } from '@/api/invoices';
 import type {
   GetInvoicesQueryParams,
   InvoiceListItem,
@@ -22,6 +23,7 @@ import {
   TrashIcon,
   WarningCircleIcon
 } from '@phosphor-icons/react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
@@ -394,6 +396,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
 
 export function useSalesTable(options?: UseSalesTableOptions) {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { tab } = useSearch({ from: '/_app/sales' });
   const tabFilter = tab ?? DEFAULT_TAB_FILTER;
 
@@ -425,9 +428,23 @@ export function useSalesTable(options?: UseSalesTableOptions) {
     });
   };
 
+  const handleTabHover = (value: string) => {
+    if (value === tabFilter) {
+      return;
+    }
+    const status = value === 'all' ? undefined : (value as InvoiceStatus);
+    queryClient.prefetchQuery(
+      invoicesListQueryOptions({
+        status,
+        include: 'payments,appointments'
+      })
+    );
+  };
+
   return {
     ...invoicesTable,
     tabFilter,
-    handleTabFilterChange
+    handleTabFilterChange,
+    handleTabHover
   };
 }

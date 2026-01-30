@@ -10,7 +10,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   type AppointmentOptimisticContext,
   onErrorAppointment,
-  onSettledAppointment
+  onSettledAppointment,
+  savePatientAppointmentLists
 } from './cache-utils';
 import { appointmentsKeys } from './keys';
 import {
@@ -258,7 +259,12 @@ export const appointments = {
       mutationFn: createAppointmentFn,
       onMutate: async (variables) => {
         await queryClient.cancelQueries({ queryKey: appointmentsKeys.lists() });
+        await queryClient.cancelQueries({
+          queryKey: patientsKeys.appointmentLists()
+        });
         const previousLists = saveAllListQueries(queryClient);
+        const previousPatientAppointmentLists =
+          savePatientAppointmentLists(queryClient);
         const optimisticAppointment: AppointmentListResponse['data'][number] = {
           id: crypto.randomUUID(),
           patientId: variables.patientId,
@@ -306,7 +312,11 @@ export const appointments = {
           variables.patientId,
           variables.dentistId
         );
-        return { previousDetail: undefined, previousLists };
+        return {
+          previousDetail: undefined,
+          previousLists,
+          previousPatientAppointmentLists
+        };
       },
       onError: (error, variables, context) => {
         onErrorAppointment(queryClient, undefined, context);
@@ -345,10 +355,15 @@ export const appointments = {
           queryKey: appointmentsKeys.detail(appointmentId)
         });
         await queryClient.cancelQueries({ queryKey: appointmentsKeys.lists() });
+        await queryClient.cancelQueries({
+          queryKey: patientsKeys.appointmentLists()
+        });
         const previousDetail = queryClient.getQueryData<AppointmentResponse>(
           appointmentsKeys.detail(appointmentId)
         );
         const previousLists = saveAllListQueries(queryClient);
+        const previousPatientAppointmentLists =
+          savePatientAppointmentLists(queryClient);
         const appointmentFromLists = findAppointmentInLists(
           previousLists,
           appointmentId
@@ -409,7 +424,7 @@ export const appointments = {
         if (patientId && body.dentistId) {
           addPatientDentistToCache(queryClient, patientId, body.dentistId);
         }
-        return { previousDetail, previousLists };
+        return { previousDetail, previousLists, previousPatientAppointmentLists };
       },
       onError: (error, variables, context) => {
         onErrorAppointment(queryClient, variables.appointmentId, context);
@@ -440,10 +455,15 @@ export const appointments = {
           queryKey: appointmentsKeys.detail(appointmentId)
         });
         await queryClient.cancelQueries({ queryKey: appointmentsKeys.lists() });
+        await queryClient.cancelQueries({
+          queryKey: patientsKeys.appointmentLists()
+        });
         const previousDetail = queryClient.getQueryData<AppointmentResponse>(
           appointmentsKeys.detail(appointmentId)
         );
         const previousLists = saveAllListQueries(queryClient);
+        const previousPatientAppointmentLists =
+          savePatientAppointmentLists(queryClient);
         queryClient.setQueriesData<AppointmentListResponse>(
           { queryKey: appointmentsKeys.lists() },
           (old) => {
@@ -469,7 +489,7 @@ export const appointments = {
         queryClient.removeQueries({
           queryKey: appointmentsKeys.detail(appointmentId)
         });
-        return { previousDetail, previousLists };
+        return { previousDetail, previousLists, previousPatientAppointmentLists };
       },
       onError: (error, variables, context) => {
         onErrorAppointment(queryClient, variables, context);

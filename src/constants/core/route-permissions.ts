@@ -52,7 +52,12 @@ export const PERMISSIONS = {
 
   STAFF_READ: 'staff:read',
 
-  TREASURY_READ: 'treasury:read'
+  TREASURY_READ: 'treasury:read',
+
+  STOCK_CREATE: 'stock:create',
+  STOCK_READ: 'stock:read',
+  STOCK_UPDATE: 'stock:update',
+  STOCK_DELETE: 'stock:delete'
 } as const;
 
 export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -71,6 +76,9 @@ export const ROUTE_PERMISSIONS: Record<string, Permission | null> = {
   '/sales': PERMISSIONS.INVOICES_READ,
   '/clinic': PERMISSIONS.TREASURY_READ,
   '/treasury': PERMISSIONS.TREASURY_READ,
+  '/stock': PERMISSIONS.STOCK_READ,
+  '/stock/new': PERMISSIONS.STOCK_CREATE,
+  '/stock/$stockId/edit': PERMISSIONS.STOCK_UPDATE,
   '/settings': null
 } as const;
 

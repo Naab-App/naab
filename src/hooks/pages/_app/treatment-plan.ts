@@ -19,7 +19,7 @@ import { type Resolver, useFieldArray, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
-import { usePermissions } from '@/hooks/common';
+import { usePermissions, useUnsavedChanges } from '@/hooks/common';
 import { useSession } from '@/hooks/common/use-session';
 
 export type UseTreatmentPlanHook = ReturnType<typeof useTreatmentPlan>;
@@ -411,17 +411,6 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
   const deleteProcedureMutation = api.treatmentPlans.useDeleteProcedure();
   const createInvoiceMutation = api.invoices.useCreateInvoice();
 
-  const invoiceForTreatmentPlanQuery = api.invoices.useGetInvoices(
-    { treatmentPlanId: props.treatmentPlanData?.id, limit: 1 },
-    { enabled: isEditMode && !!props.treatmentPlanData?.id }
-  );
-  const hasExistingInvoice = useMemo(() => {
-    const invoices = invoiceForTreatmentPlanQuery.data?.data ?? [];
-    return invoices.some((inv) => inv.status !== 'cancelled');
-  }, [invoiceForTreatmentPlanQuery.data]);
-  // In edit mode, only create invoice if there isn't one already
-  const _shouldCreateInvoice = !isEditMode || !hasExistingInvoice;
-
   const addVisit = useCallback(() => {
     const newIndex = visits.length;
     append(createEmptyVisit(), { shouldFocus: false });
@@ -623,6 +612,15 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
 
   const hasChanges = form.formState.isDirty;
 
+  const resetForm = useCallback(() => {
+    form.reset();
+  }, [form]);
+
+  const { dialog: unsavedChangesDialog } = useUnsavedChanges({
+    isDirty: hasChanges,
+    onLeave: resetForm
+  });
+
   return {
     form,
     onSubmit,
@@ -649,6 +647,7 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
     totalCost,
     goBack,
     shouldScrollToNewVisit,
-    setShouldScrollToNewVisit
+    setShouldScrollToNewVisit,
+    unsavedChangesDialog
   };
 }

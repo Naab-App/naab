@@ -219,7 +219,7 @@ export function NotificationsPopover() {
       </TooltipProvider>
       <PopoverContent
         align="end"
-        className="w-[560px] p-0 overflow-hidden"
+        className="w-[640px] p-0 overflow-hidden"
         sideOffset={0}
       >
         {content}

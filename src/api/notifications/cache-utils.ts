@@ -132,12 +132,14 @@ export function onErrorNotification(
   }
 }
 
-export function onSettledNotification(_queryClient: QueryClient): void {
-  void 0;
+export function onSettledNotification(queryClient: QueryClient): void {
+  queryClient.invalidateQueries({ queryKey: notificationsKeys.lists() });
+  queryClient.invalidateQueries({ queryKey: notificationsKeys.unreadCount() });
 }
 
-export function refetchNotifications(_queryClient: QueryClient): void {
-  void 0;
+export function refetchNotifications(queryClient: QueryClient): void {
+  queryClient.refetchQueries({ queryKey: notificationsKeys.lists() });
+  queryClient.refetchQueries({ queryKey: notificationsKeys.unreadCount() });
 }
 
 export function addNotificationToCache(

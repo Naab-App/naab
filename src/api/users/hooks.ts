@@ -155,7 +155,7 @@ export const users = {
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
-        queryClient.invalidateQueries({ queryKey: authKeys.getSession });
+        onSettledUser(queryClient);
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
@@ -171,12 +171,16 @@ export const users = {
       void
     >
   ) => {
+    const queryClient = useQueryClient();
     return useMutation({
       mutationKey: usersKeys.changePassword,
       mutationFn: changePasswordFn,
       onSuccess: options?.onSuccess,
       onError: options?.onError,
-      onSettled: options?.onSettled
+      onSettled: (data, error, variables, context) => {
+        queryClient.invalidateQueries({ queryKey: authKeys.getSession });
+        options?.onSettled?.(data, error, variables, context);
+      }
     });
   },
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { authKeys, getSessionFn } from '@/api/auth';
 import { clinics, clinicsKeys, getActiveClinicFn } from '@/api/clinics';
@@ -11,6 +11,16 @@ import { toast } from 'sonner';
 
 import { handleApiError } from '@/utils/common/handle-api-error';
 
+export interface UnifiedListItem {
+  type: 'invitation' | 'clinic';
+  id: string;
+  organizationId: string;
+  name: string;
+  ownerName: string | null;
+  role?: string;
+  hasAccess?: boolean;
+}
+
 export type SelectClinicHook = ReturnType<typeof useSelectClinic>;
 
 export function useSelectClinic() {
@@ -21,6 +31,8 @@ export function useSelectClinic() {
   const [acceptingId, setAcceptingId] = useState<string | null>(null);
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [isNavigating, setIsNavigating] = useState(false);
+  const [leavingIds, setLeavingIds] = useState<Set<string>>(new Set());
+  const stableOrderRef = useRef<string[]>([]);
 
   const getClinics = clinics.useGetClinicsWithOwner();
   const getActiveClinic = clinics.useGetActiveClinic();
@@ -162,15 +174,29 @@ export function useSelectClinic() {
     }
   };
 
+  const handleRemoveFromLeaving = useCallback((id: string) => {
+    setLeavingIds((prev) => {
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
+  }, []);
+
   const handleAcceptInvitation = useCallback(
     async (invitationId: string) => {
       setAcceptingId(invitationId);
+      setLeavingIds((prev) => new Set(prev).add(invitationId));
       try {
         await acceptInvitation.mutateAsync({ invitationId });
         toast.success(t('toasts.invitationAccepted'));
         await Promise.all([getClinics.refetch(), userInvitations.refetch()]);
       } catch (error) {
         handleApiError(error);
+        setLeavingIds((prev) => {
+          const next = new Set(prev);
+          next.delete(invitationId);
+          return next;
+        });
       } finally {
         setAcceptingId(null);
       }
@@ -181,12 +207,18 @@ export function useSelectClinic() {
   const handleRejectInvitation = useCallback(
     async (invitationId: string) => {
       setRejectingId(invitationId);
+      setLeavingIds((prev) => new Set(prev).add(invitationId));
       try {
         await rejectInvitation.mutateAsync({ invitationId });
         toast.success(t('toast.success.invitationRejected'));
         await userInvitations.refetch();
       } catch (error) {
         handleApiError(error);
+        setLeavingIds((prev) => {
+          const next = new Set(prev);
+          next.delete(invitationId);
+          return next;
+        });
       } finally {
         setRejectingId(null);
       }
@@ -202,14 +234,69 @@ export function useSelectClinic() {
       hasAccess: clinic.hasAccess
     })) ?? [];
 
-  // const activeClinics = clinicsList.filter((clinic) => clinic.hasAccess);
   const activeClinics = clinicsList;
 
   const pendingInvitations =
     userInvitations.data?.filter((inv) => inv.status === 'pending') ?? [];
 
+  const unifiedList: UnifiedListItem[] = [
+    ...pendingInvitations.map((inv) => ({
+      type: 'invitation' as const,
+      id: inv.id,
+      organizationId: inv.organizationId,
+      name: inv.organizationName,
+      ownerName: null,
+      role: inv.role
+    })),
+    ...clinicsList.map((clinic) => ({
+      type: 'clinic' as const,
+      id: clinic.id!,
+      organizationId: clinic.id!,
+      name: clinic.name,
+      ownerName: clinic.ownerName,
+      hasAccess: clinic.hasAccess
+    }))
+  ];
+
+  const currentOrgIds = unifiedList.map((item) => item.organizationId);
+  const existingOrderFiltered = stableOrderRef.current.filter((id) =>
+    currentOrgIds.includes(id)
+  );
+  const newOrgIds = currentOrgIds.filter(
+    (id) => !stableOrderRef.current.includes(id)
+  );
+
+  const acceptedOrgIds = newOrgIds.filter((id) =>
+    clinicsList.some((c) => c.id === id)
+  );
+  const otherNewIds = newOrgIds.filter((id) => !acceptedOrgIds.includes(id));
+
+  let updatedOrder = [...existingOrderFiltered];
+  for (const orgId of acceptedOrgIds) {
+    const wasInvitation = pendingInvitations.find(
+      (inv) => inv.organizationId === orgId
+    );
+    if (wasInvitation) {
+      const invIndex = updatedOrder.indexOf(wasInvitation.organizationId);
+      if (invIndex !== -1) {
+        updatedOrder.splice(invIndex + 1, 0, orgId);
+      } else {
+        updatedOrder.unshift(orgId);
+      }
+    } else {
+      updatedOrder.unshift(orgId);
+    }
+  }
+  updatedOrder = [...updatedOrder, ...otherNewIds];
+  stableOrderRef.current = updatedOrder;
+
+  const sortedUnifiedList = [...unifiedList].sort((a, b) => {
+    const indexA = stableOrderRef.current.indexOf(a.organizationId);
+    const indexB = stableOrderRef.current.indexOf(b.organizationId);
+    return indexA - indexB;
+  });
+
   const isSwitching = switchClinic.isPending || isNavigating;
-  // const selectedClinic = clinicsList.find((c) => c.id === selectedClinicId);
   const canContinue = selectedClinicId !== null && !isSwitching;
 
   return {
@@ -228,6 +315,9 @@ export function useSelectClinic() {
     handleAcceptInvitation,
     handleRejectInvitation,
     acceptingId,
-    rejectingId
+    rejectingId,
+    unifiedList: sortedUnifiedList,
+    leavingIds,
+    handleRemoveFromLeaving
   };
 }

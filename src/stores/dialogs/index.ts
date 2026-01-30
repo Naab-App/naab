@@ -18,6 +18,7 @@ export {
 } from '@/stores/dialogs';
 
 export {
+  openCreateAppointmentWithValidation,
   useAddTreatmentPlanDialog,
   useAppointmentDetailsDialog,
   useCommandPaletteDialog,

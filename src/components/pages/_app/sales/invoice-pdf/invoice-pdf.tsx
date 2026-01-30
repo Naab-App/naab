@@ -310,10 +310,6 @@ export function InvoicePDF(props: InvoicePDFProps) {
     calculateDurationHours(apt.startTime, apt.endTime)
   );
 
-  const totalDuration = appointmentDurations.reduce((sum, d) => sum + d, 0);
-  const _hourlyRate =
-    totalDuration > 0 ? props.data.subtotal / totalDuration : 0;
-
   const clinicInitial = props.data.clinicName.charAt(0).toUpperCase();
 
   return (

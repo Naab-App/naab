@@ -248,11 +248,9 @@ export const invoices = {
     >({
       mutationKey: invoicesKeys.create,
       mutationFn: async (variables) => {
-        const {
-          procedures: _procedures,
-          totalDurationMinutes: _totalDurationMinutes,
-          ...body
-        } = variables;
+        const { procedures, totalDurationMinutes, ...body } = variables;
+        void procedures;
+        void totalDurationMinutes;
         const created = await createInvoiceFn(body);
         if (created.status === 'draft') {
           return issueInvoiceFn(created.id);

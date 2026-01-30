@@ -11,6 +11,7 @@ import { notifications } from './notifications';
 import { patientAttachments } from './patient-attachments';
 import { patients } from './patients';
 import { permissions } from './permissions';
+import { stock } from './stock';
 import { subscriptions } from './subscriptions';
 import { treasury } from './treasury';
 import { treatmentPlans } from './treatment-plans';
@@ -32,6 +33,7 @@ export const api = {
   patientAttachments,
   patients,
   permissions,
+  stock,
   subscriptions,
   treatmentPlans,
   treasury,
@@ -53,6 +55,7 @@ export * from './notifications';
 export * from './patient-attachments';
 export * from './patients';
 export * from './permissions';
+export * from './stock';
 export * from './subscriptions';
 export * from './treatment-plans';
 export * from './treasury';

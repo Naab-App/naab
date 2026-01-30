@@ -74,12 +74,12 @@ function computeTotal(items: ReadonlyArray<CustomerBreakdownItem>): number {
 }
 
 export function useCustomerBreakdown() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const totalLabel = t('dashboard.customerBreakdown.totalLabel');
 
   const items = useMemo<ReadonlyArray<CustomerBreakdownItem>>(
     () => createItems(t),
-    [t, i18n.language]
+    [t]
   );
 
   const total = useMemo(() => computeTotal(items), [items]);
@@ -91,7 +91,7 @@ export function useCustomerBreakdown() {
 
   const chartConfig = useMemo<ChartConfig>(
     () => createChartConfig(t),
-    [t, i18n.language]
+    [t]
   );
 
   const totalFormatted = useMemo(() => NUMBER_FORMATTER.format(total), [total]);

@@ -28,13 +28,25 @@ interface SectionContentProps {
 }
 
 const CHART_CONFIG: ChartConfig = {
-  amount: {
-    label: 'Amount',
+  profit: {
+    label: 'Profit',
     color: 'var(--primary)'
+  },
+  expense: {
+    label: 'Expense',
+    color: 'var(--error)'
   }
 };
 
-const GRADIENT_ID = 'cashFlowGradient';
+const PROFIT_GRADIENT_ID = 'profitGradient';
+const EXPENSE_GRADIENT_ID = 'expenseGradient';
+
+function generateMockExpenses(profitData: { label: string; profit: number }[]) {
+  return profitData.map((item) => ({
+    ...item,
+    expense: Math.round(item.profit * (0.3 + Math.random() * 0.4))
+  }));
+}
 
 export function SectionContent(props: SectionContentProps) {
   const { t, i18n } = useTranslation();
@@ -77,8 +89,7 @@ export function SectionContent(props: SectionContentProps) {
 
   const chartData = useMemo(() => {
     if (!cashFlowData?.data) return [];
-    const data = cashFlowData.data.map((item) => {
-      // Try to parse the label as a date and format it in the current language
+    const profitData = cashFlowData.data.map((item) => {
       const dateMatch = item.label.match(/^(\d{4})-(\d{2})-(\d{2})$/);
       let formattedLabel = item.label;
       if (dateMatch) {
@@ -86,16 +97,16 @@ export function SectionContent(props: SectionContentProps) {
           const date = new Date(item.label);
           formattedLabel = dateFormatter.format(date);
         } catch {
-          // Keep original label if parsing fails
+          formattedLabel = item.label;
         }
       }
       return {
         label: formattedLabel,
-        amount: item.amount
+        profit: item.amount
       };
     });
-    // Reverse data for RTL so the chart reads right-to-left
-    return isRTL ? [...data].reverse() : data;
+    const dataWithExpenses = generateMockExpenses(profitData);
+    return isRTL ? [...dataWithExpenses].reverse() : dataWithExpenses;
   }, [cashFlowData?.data, dateFormatter, isRTL]);
 
   if (isLoading) {
@@ -146,15 +157,27 @@ export function SectionContent(props: SectionContentProps) {
           margin={{ left: 8, right: 8, top: 12, bottom: 0 }}
         >
           <defs>
-            <linearGradient id={GRADIENT_ID} x1="0" y1="0" x2="0" y2="1">
+            <linearGradient id={PROFIT_GRADIENT_ID} x1="0" y1="0" x2="0" y2="1">
               <stop
                 offset="5%"
-                stopColor="var(--color-amount)"
+                stopColor="var(--color-profit)"
                 stopOpacity={0.8}
               />
               <stop
                 offset="95%"
-                stopColor="var(--color-amount)"
+                stopColor="var(--color-profit)"
+                stopOpacity={0.1}
+              />
+            </linearGradient>
+            <linearGradient id={EXPENSE_GRADIENT_ID} x1="0" y1="0" x2="0" y2="1">
+              <stop
+                offset="5%"
+                stopColor="var(--color-expense)"
+                stopOpacity={0.8}
+              />
+              <stop
+                offset="95%"
+                stopColor="var(--color-expense)"
                 stopOpacity={0.1}
               />
             </linearGradient>
@@ -188,11 +211,19 @@ export function SectionContent(props: SectionContentProps) {
             }
           />
           <Area
-            dataKey="amount"
+            dataKey="expense"
             type="natural"
-            stroke="var(--color-amount)"
+            stroke="var(--color-expense)"
             strokeWidth={2}
-            fill={`url(#${GRADIENT_ID})`}
+            fill={`url(#${EXPENSE_GRADIENT_ID})`}
+            isAnimationActive={false}
+          />
+          <Area
+            dataKey="profit"
+            type="natural"
+            stroke="var(--color-profit)"
+            strokeWidth={2}
+            fill={`url(#${PROFIT_GRADIENT_ID})`}
             isAnimationActive={false}
           />
         </AreaChart>

@@ -19,7 +19,16 @@ import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { Button } from '@/components/ui/button';
 import { useBreakpoint } from '@/hooks/common';
 import { useDialogSubmit } from '@/hooks/common/use-dialog-submit';
+import { useDialogsStore } from '@/stores/dialogs';
 import { cn } from '@/utils/common';
+
+const ENTER_PRESS_SPRING = {
+  type: 'spring' as const,
+  bounce: 0.35,
+  duration: 0.3
+};
+
+const ENTER_PRESS_SCALE = 0.98;
 
 interface StepsDialogContentProps
   extends React.ComponentProps<typeof DialogPrimitive.Content> {
@@ -29,8 +38,16 @@ interface StepsDialogContentProps
 }
 
 export function StepsDialogContent(props: StepsDialogContentProps) {
-  const showCloseButton = props.showCloseButton ?? true;
-  const maxWidth = props.maxWidth ?? 'md:max-w-[500px]';
+  const {
+    showCloseButton: showCloseButtonProp,
+    maxWidth: maxWidthProp,
+    className,
+    style,
+    children,
+    onOpenAutoFocus
+  } = props;
+  const showCloseButton = showCloseButtonProp ?? true;
+  const maxWidth = maxWidthProp ?? 'md:max-w-[500px]';
 
   const context = React.useContext(StepsDialogContext);
   const open = context?.open ?? false;
@@ -68,6 +85,10 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
     isDisabled: isNextDisabled
   });
 
+  const isEnterPressed = useDialogsStore((state) => state.isEnterPressed);
+  const hasHandlers = useDialogsStore((state) => state.submitHandlers.size > 0);
+  const showEnterPressAnimation = isEnterPressed && hasHandlers && open;
+
   const [displayConfig, setDisplayConfig] =
     React.useState<typeof activeConfig>(activeConfig);
   React.useLayoutEffect(() => {
@@ -88,7 +109,7 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
 
   const handleOpenAutoFocus = React.useCallback(
     (event: Event) => {
-      props.onOpenAutoFocus?.(event);
+      onOpenAutoFocus?.(event);
 
       if (event.defaultPrevented) {
         return;
@@ -106,7 +127,7 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
         firstInput.focus({ preventScroll: true });
       }
     },
-    [props.onOpenAutoFocus]
+    [onOpenAutoFocus]
   );
 
   const handleBack = () => {
@@ -127,6 +148,18 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
       exit: { opacity: 0, scale: 0.95, x: '-50%', y: '-50%' },
       transition: { duration: 0.15, ease: 'easeInOut' as const }
     };
+
+  const animateState = React.useMemo(() => {
+    const base = animation.animate;
+    if (showEnterPressAnimation) {
+      return { ...base, scale: isMobile ? 1 : ENTER_PRESS_SCALE };
+    }
+    return base;
+  }, [animation.animate, showEnterPressAnimation, isMobile]);
+
+  const transitionState = showEnterPressAnimation
+    ? ENTER_PRESS_SPRING
+    : animation.transition;
   return (
     <StepsDialogPortal>
       <AnimatePresence>
@@ -145,14 +178,14 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
                   'inset-x-0 bottom-0 top-auto rounded-t-2xl max-h-[95dvh] overflow-y-auto',
                   'md:inset-auto md:top-[50%] md:left-[50%] md:rounded-3xl md:max-h-[85dvh]',
                   maxWidth,
-                  props.className
+                  className
                 )}
                 aria-busy={isLoading}
-                style={props.style}
+                style={style}
                 initial={animation.initial}
-                animate={animation.animate}
+                animate={animateState}
                 exit={animation.exit}
-                transition={animation.transition}
+                transition={transitionState}
               >
                 {displayConfig && (
                   <div className="flex flex-row items-center gap-2 px-6 pt-4 pb-3 bg-background-surface border-b border-border-subtle">
@@ -229,7 +262,7 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
                   </DialogPrimitive.Close>
                 )}
                 <div className="relative">
-                  {props.children}
+                  {children}
                   <AnimatePresence>
                     {isLoading && (
                       <motion.div

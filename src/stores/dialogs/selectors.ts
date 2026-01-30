@@ -1,6 +1,12 @@
 import { useCallback, useMemo } from 'react';
 
 import type { CalendarEvent } from '@/@types/common/big-calendar';
+import { patientsKeys } from '@/api/patients/keys';
+import { getPatientsSummaryFn } from '@/api/patients/requests';
+import type { PatientSummaryListResponse } from '@/api/patients/types';
+import type { QueryClient } from '@tanstack/react-query';
+import type { TFunction } from 'i18next';
+import { toast } from 'sonner';
 
 import {
   type AddTreatmentPlanDialogOpenOptions,
@@ -98,6 +104,41 @@ export const useCreateAppointmentDialog = () => {
     [isOpen, openOptions, isEditMode, open, close]
   );
 };
+
+export async function openCreateAppointmentWithValidation(
+  queryClient: QueryClient,
+  t: TFunction,
+  options?: CreateAppointmentDialogOpenOptions
+): Promise<boolean> {
+  const cachedPatients = queryClient.getQueryData<PatientSummaryListResponse>(
+    patientsKeys.summary({ page: 1, limit: 100 })
+  );
+
+  let hasPatients = false;
+
+  if (cachedPatients) {
+    hasPatients = cachedPatients.data.length > 0;
+  } else {
+    try {
+      const patients = await queryClient.fetchQuery({
+        queryKey: patientsKeys.summary({ page: 1, limit: 100 }),
+        queryFn: () => getPatientsSummaryFn({ page: 1, limit: 100 }),
+        staleTime: 1000 * 60 * 5
+      });
+      hasPatients = patients.data.length > 0;
+    } catch {
+      hasPatients = false;
+    }
+  }
+
+  if (!hasPatients) {
+    toast.error(t('patientDetail.createAppointmentDialog.noPatientsToast'));
+    return false;
+  }
+
+  useDialogsStore.getState().open('createAppointment', options);
+  return true;
+}
 
 export const useAppointmentDetailsDialog = () => {
   const isOpen = useDialogsStore((s) => s.isOpen('appointmentDetails'));

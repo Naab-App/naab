@@ -5,6 +5,7 @@ import {
   StethoscopeIcon,
   XIcon
 } from '@phosphor-icons/react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 
 import { Badge } from '@/components/ui/badge';
@@ -21,7 +22,10 @@ import {
   TooltipContent,
   TooltipTrigger
 } from '@/components/ui/tooltip';
-import type { SwitchClinicModalHook } from '@/hooks/pages/_app/side-bar/switch-clinic-modal';
+import type {
+  ModalUnifiedListItem,
+  SwitchClinicModalHook
+} from '@/hooks/pages/_app/side-bar/switch-clinic-modal';
 import { cn } from '@/utils/common';
 
 interface ClinicListProps {
@@ -38,14 +42,13 @@ interface ClinicCardProps {
 }
 
 interface InvitationCardProps {
-  id: string;
-  organizationName: string;
-  inviterEmail: string;
-  role: string;
+  item: ModalUnifiedListItem;
   isAccepting: boolean;
   isRejecting: boolean;
+  isLeaving: boolean;
   onAccept: (id: string) => void;
   onReject: (id: string) => void;
+  onExitComplete: () => void;
 }
 
 function ClinicCard(props: ClinicCardProps) {
@@ -94,73 +97,86 @@ function ClinicCard(props: ClinicCardProps) {
 function InvitationCard(props: InvitationCardProps) {
   const { t } = useTranslation();
   const isDisabled = props.isAccepting || props.isRejecting;
+
   return (
-    <div className="flex items-center justify-between bg-background-surface/50 rounded-2xl px-5 border py-4 w-full">
-      <div className="flex items-center gap-x-3">
-        <div className="flex size-11 rounded-full bg-purple-bg full-center">
-          <StethoscopeIcon className="size-6 text-purple" weight="regular" />
-        </div>
-        <div className="flex flex-col gap-y-1">
-          <div className="flex items-center gap-x-2">
-            <p className="text-text-primary text-sm font-medium">
-              {props.organizationName}
-            </p>
-            <Badge variant="purple">{t('switchClinic.pendingTag')}</Badge>
+    <AnimatePresence onExitComplete={props.onExitComplete}>
+      {!props.isLeaving && (
+        <motion.div
+          initial={{ opacity: 1, height: 'auto' }}
+          exit={{ opacity: 0, height: 0, marginBottom: 0 }}
+          transition={{ duration: 0.3, ease: 'easeOut' }}
+          className="flex items-center justify-between bg-background-surface/50 rounded-2xl px-5 border py-4 w-full overflow-hidden"
+        >
+          <div className="flex items-center gap-x-3">
+            <div className="flex size-11 rounded-full bg-purple-bg full-center">
+              <StethoscopeIcon
+                className="size-6 text-purple"
+                weight="regular"
+              />
+            </div>
+            <div className="flex flex-col gap-y-1">
+              <div className="flex items-center gap-x-2">
+                <p className="text-text-primary text-sm font-medium">
+                  {props.item.name}
+                </p>
+                <Badge variant="purple">{t('switchClinic.pendingTag')}</Badge>
+              </div>
+              <p className="text-text-secondary text-xs">
+                {t('switchClinic.invitations.invitedBy', {
+                  email: props.item.inviterEmail
+                })}
+              </p>
+              {props.item.role === 'owner' && (
+                <Badge variant="purple">
+                  {t('switchClinic.invitations.ownerTransfer')}
+                </Badge>
+              )}
+            </div>
           </div>
-          <p className="text-text-secondary text-xs">
-            {t('switchClinic.invitations.invitedBy', {
-              email: props.inviterEmail
-            })}
-          </p>
-          {props.role === 'owner' && (
-            <Badge variant="purple">
-              {t('switchClinic.invitations.ownerTransfer')}
-            </Badge>
-          )}
-        </div>
-      </div>
-      <div className="flex items-center gap-x-2">
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              size="icon"
-              variant="ghost"
-              className="size-8 text-destructive hover:bg-destructive/10 hover:text-destructive"
-              onClick={() => props.onReject(props.id)}
-              disabled={isDisabled}
-            >
-              {props.isRejecting ? (
-                <SpinnerIcon className="size-4 animate-spin" />
-              ) : (
-                <XIcon className="size-4" weight="bold" />
-              )}
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>
-            {t('switchClinic.invitations.rejectButton')}
-          </TooltipContent>
-        </Tooltip>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              size="icon"
-              className="size-8 bg-purple hover:bg-purple-hover text-purple-foreground"
-              onClick={() => props.onAccept(props.id)}
-              disabled={isDisabled}
-            >
-              {props.isAccepting ? (
-                <SpinnerIcon className="size-4 animate-spin" />
-              ) : (
-                <CheckIcon className="size-4" weight="bold" />
-              )}
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>
-            {t('switchClinic.invitations.acceptButton')}
-          </TooltipContent>
-        </Tooltip>
-      </div>
-    </div>
+          <div className="flex items-center gap-x-2">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="size-8 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                  onClick={() => props.onReject(props.item.id)}
+                  disabled={isDisabled}
+                >
+                  {props.isRejecting ? (
+                    <SpinnerIcon className="size-4 animate-spin" />
+                  ) : (
+                    <XIcon className="size-4" weight="bold" />
+                  )}
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                {t('switchClinic.invitations.rejectButton')}
+              </TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  size="icon"
+                  className="size-8 bg-purple hover:bg-purple-hover text-purple-foreground"
+                  onClick={() => props.onAccept(props.item.id)}
+                  disabled={isDisabled}
+                >
+                  {props.isAccepting ? (
+                    <SpinnerIcon className="size-4 animate-spin" />
+                  ) : (
+                    <CheckIcon className="size-4" weight="bold" />
+                  )}
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                {t('switchClinic.invitations.acceptButton')}
+              </TooltipContent>
+            </Tooltip>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
 
@@ -168,9 +184,7 @@ export function ClinicList(props: ClinicListProps) {
   const { t } = useTranslation();
   const { switchClinicModal } = props;
 
-  const hasInvitations = switchClinicModal.pendingInvitations.length > 0;
-  const hasClinics = switchClinicModal.clinics.length > 0;
-  const isEmpty = !hasInvitations && !hasClinics;
+  const isEmpty = switchClinicModal.unifiedList.length === 0;
 
   if (isEmpty) {
     return (
@@ -190,34 +204,39 @@ export function ClinicList(props: ClinicListProps) {
   return (
     <ScrollArea className="max-h-[50dvh] md:max-h-[300px] px-6 overflow-y-auto">
       <div className="flex flex-col gap-y-3">
-        {switchClinicModal.pendingInvitations.map((invitation) => (
-          <InvitationCard
-            key={`invitation-${invitation.id}`}
-            id={invitation.id}
-            organizationName={invitation.organizationName}
-            inviterEmail={invitation.inviterEmail}
-            role={invitation.role}
-            isAccepting={
-              switchClinicModal.acceptingInvitationId === invitation.id
-            }
-            isRejecting={
-              switchClinicModal.rejectingInvitationId === invitation.id
-            }
-            onAccept={switchClinicModal.handleAcceptInvitation}
-            onReject={switchClinicModal.handleRejectInvitation}
-          />
-        ))}
-        {switchClinicModal.clinics.map((clinic) => (
-          <ClinicCard
-            key={clinic.id}
-            id={clinic.id!}
-            name={clinic.name}
-            ownerName={clinic.ownerName}
-            isSelected={switchClinicModal.selectedClinicId === clinic.id}
-            isActive={switchClinicModal.activeClinicId === clinic.id}
-            onSelect={switchClinicModal.handleSelect}
-          />
-        ))}
+        {switchClinicModal.unifiedList.map((item) => {
+          if (item.type === 'invitation') {
+            return (
+              <InvitationCard
+                key={`invitation-${item.id}`}
+                item={item}
+                isAccepting={
+                  switchClinicModal.acceptingInvitationId === item.id
+                }
+                isRejecting={
+                  switchClinicModal.rejectingInvitationId === item.id
+                }
+                isLeaving={switchClinicModal.leavingIds.has(item.id)}
+                onAccept={switchClinicModal.handleAcceptInvitation}
+                onReject={switchClinicModal.handleRejectInvitation}
+                onExitComplete={() =>
+                  switchClinicModal.handleRemoveFromLeaving(item.id)
+                }
+              />
+            );
+          }
+          return (
+            <ClinicCard
+              key={item.id}
+              id={item.id}
+              name={item.name}
+              ownerName={item.ownerName}
+              isSelected={switchClinicModal.selectedClinicId === item.id}
+              isActive={switchClinicModal.activeClinicId === item.id}
+              onSelect={switchClinicModal.handleSelect}
+            />
+          );
+        })}
       </div>
     </ScrollArea>
   );

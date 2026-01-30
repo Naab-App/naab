@@ -1,14 +1,17 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { api } from '@/api';
+import { clinics } from '@/api/clinics';
 import { createEmptyPaginatedResponse } from '@/api/common';
 import type { GetDentistsQueryParams } from '@/api/dentists';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { SortingState } from '@tanstack/react-table';
 
 import { PageLayout } from '@/components/common/page-layout';
 import { DentistsTable } from '@/components/pages/_app/dentists';
 import { buildQueryParams, getSortingParams } from '@/hooks/common';
 import { useDentists } from '@/hooks/pages/_app/dentists';
+import type { DentistTabFilter } from '@/schemas/routes/_app/dentists';
 
 const dentistSortFieldMap = {
   name: 'name',
@@ -18,7 +21,24 @@ const dentistSortFieldMap = {
 
 type DentistSortField = 'createdAt' | 'name' | 'phone' | 'commissionRate';
 
+const DEFAULT_TAB_FILTER: DentistTabFilter = 'all';
+
+function getHasCommissionParam(
+  tab: DentistTabFilter
+): 'true' | 'false' | undefined {
+  if (tab === 'with_commission') {
+    return 'true';
+  }
+  if (tab === 'without_commission') {
+    return 'false';
+  }
+  return undefined;
+}
+
 export function DentistsPage() {
+  const navigate = useNavigate();
+  const { tab } = useSearch({ from: '/_app/dentists' });
+  const tabFilter = tab ?? DEFAULT_TAB_FILTER;
   const [search, setSearch] = useState('');
   const [sorting, setSorting] = useState<SortingState>([]);
 
@@ -27,8 +47,11 @@ export function DentistsPage() {
     dentistSortFieldMap
   );
 
+  const hasCommission = getHasCommissionParam(tabFilter);
+
   const queryParams: GetDentistsQueryParams = {
     ...(search ? { search } : {}),
+    ...(hasCommission ? { hasCommission } : {}),
     ...(sortingParams.sortBy
       ? { sortBy: sortingParams.sortBy, sortOrder: sortingParams.sortOrder }
       : {})
@@ -38,11 +61,31 @@ export function DentistsPage() {
     buildQueryParams(queryParams)
   );
 
+  const staffQuery = clinics.useListClinicStaff();
+
+  useEffect(() => {
+    if (tab) {
+      return;
+    }
+    navigate({
+      to: '/dentists',
+      search: (prev) => ({ ...prev, tab: DEFAULT_TAB_FILTER }),
+      replace: true
+    });
+  }, [navigate, tab]);
+
+  const handleTabFilterChange = (value: DentistTabFilter) => {
+    navigate({ to: '/dentists', search: (prev) => ({ ...prev, tab: value }) });
+  };
+
   const dentists = useDentists({
     dentistsData: dentistsData ?? createEmptyPaginatedResponse({ limit: 100 }),
+    membersData: staffQuery.data?.members ?? [],
     onSearchChange: setSearch,
     onSortingChange: setSorting,
-    initialSorting: sorting
+    initialSorting: sorting,
+    tabFilter,
+    onTabFilterChange: handleTabFilterChange
   });
 
   return (

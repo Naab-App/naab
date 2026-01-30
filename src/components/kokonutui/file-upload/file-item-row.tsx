@@ -70,8 +70,8 @@ export function FileItemRow(props: FileItemRowProps) {
 
   const formatTimeRemaining = (seconds: number | undefined) => {
     if (!seconds) return '';
-    if (seconds < 60) return `${seconds} ${t('fileUpload.secLeft')}`;
-    return `${Math.ceil(seconds / 60)} ${t('fileUpload.minLeft')}`;
+    if (seconds < 60) return t('fileUpload.secLeft', { count: seconds });
+    return t('fileUpload.minLeft', { count: Math.ceil(seconds / 60) });
   };
 
   return (

@@ -18,10 +18,7 @@ import {
   type DeleteStaffData,
   useDeleteStaffDialog
 } from './staff/delete-staff-dialog';
-import {
-  type EditStaffData,
-  useEditStaffDialog
-} from './staff/edit-staff-dialog';
+import { useEditStaffDialog } from './staff/edit-staff-dialog';
 import { useInviteMemberDialog } from './staff/invite-member-dialog';
 import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -142,13 +139,6 @@ export function useStaff(params: UseStaffParams) {
       ? params.dentistsData.data
       : [];
     return new Set(dentistsArray.map((dentist) => dentist.userId));
-  }, [params.dentistsData]);
-
-  const dentistIdByUserId = useMemo(() => {
-    const dentistsArray = Array.isArray(params.dentistsData?.data)
-      ? params.dentistsData.data
-      : [];
-    return new Map(dentistsArray.map((dentist) => [dentist.userId, dentist.id]));
   }, [params.dentistsData]);
 
   const membersData: StaffMember[] = membersArray.map(
@@ -373,24 +363,12 @@ export function useStaff(params: UseStaffParams) {
       if (staff.status === 'pending') {
         return;
       }
-      if (!editStaffDialog.canUpdateRoles) {
-        return;
-      }
-      const isDentist = dentistUserIdSet.has(staff.odataUserId);
-      const dentistId = dentistIdByUserId.get(staff.odataUserId);
-      const editData: EditStaffData = {
-        memberId: staff.memberId,
-        userId: staff.odataUserId,
-        name: staff.name,
-        email: staff.email,
-        image: staff.image,
-        currentRole: staff.role,
-        isDentist,
-        dentistId
-      };
-      editStaffDialog.openDialog(editData);
+      navigate({
+        to: '/staff_/$memberId',
+        params: { memberId: staff.memberId }
+      });
     },
-    [editStaffDialog, dentistUserIdSet, dentistIdByUserId]
+    [navigate]
   );
 
   return {

@@ -70,10 +70,7 @@ function SelectTreatmentPlanDialog(props: SelectTreatmentPlanDialogProps) {
       onSubmit={(e) => e.preventDefault()}
     >
       <DialogStack
-        open={
-          createAppointmentDialog.isOpen &&
-          !createAppointmentDialog.hasNoPatients
-        }
+        open={createAppointmentDialog.isOpen}
         onOpenChange={(open) => {
           if (!open && createAppointmentDialog.isOpen) {
             onClose();

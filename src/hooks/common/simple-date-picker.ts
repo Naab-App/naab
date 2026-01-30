@@ -8,33 +8,35 @@ interface UseSimpleDatePickerProps {
 export type UseSimpleDatePickerHook = ReturnType<typeof useSimpleDatePicker>;
 
 export function useSimpleDatePicker(props: UseSimpleDatePickerProps) {
+  const { value, onChange } = props;
+
   const [isOpen, setIsOpen] = React.useState(false);
   const [month, setMonth] = React.useState(() => {
-    return props.value
-      ? new Date(props.value.getFullYear(), props.value.getMonth(), 1)
+    return value
+      ? new Date(value.getFullYear(), value.getMonth(), 1)
       : new Date(new Date().getFullYear(), new Date().getMonth(), 1);
   });
 
   React.useEffect(() => {
-    if (isOpen && props.value) {
-      setMonth(new Date(props.value.getFullYear(), props.value.getMonth(), 1));
+    if (isOpen && value) {
+      setMonth(new Date(value.getFullYear(), value.getMonth(), 1));
     }
-  }, [isOpen, props.value]);
+  }, [isOpen, value]);
 
   const handleDayClick = React.useCallback(
     (date: Date) => {
-      props.onChange(date);
+      onChange(date);
       setIsOpen(false);
     },
-    [props.onChange]
+    [onChange]
   );
 
   const handleClear = React.useCallback(
     (e: React.MouseEvent) => {
       e.stopPropagation();
-      props.onChange(null);
+      onChange(null);
     },
-    [props.onChange]
+    [onChange]
   );
 
   const openPicker = React.useCallback(() => {

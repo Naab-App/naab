@@ -3,8 +3,9 @@ import * as React from 'react';
 import { XIcon } from '@phosphor-icons/react';
 import * as SheetPrimitive from '@radix-ui/react-dialog';
 import { type VariantProps, cva } from 'class-variance-authority';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useMotionValue } from 'framer-motion';
 
+import { DragHandle, useSwipeToDismiss } from '@/hooks/common';
 import { useDialogsStore } from '@/stores/dialogs';
 import { cn } from '@/utils/common';
 
@@ -44,6 +45,7 @@ const CONTENT_ANIMATIONS = {
 
 type SheetContextValue = {
   open: boolean;
+  onClose: () => void;
 };
 
 const SheetContext = React.createContext<SheetContextValue | null>(null);
@@ -69,8 +71,12 @@ function Sheet(props: React.ComponentProps<typeof SheetPrimitive.Root>) {
     [closeFn, isControlled, props]
   );
 
+  const handleClose = React.useCallback(() => {
+    handleOpenChange(false);
+  }, [handleOpenChange]);
+
   return (
-    <SheetContext.Provider value={{ open: open ?? false }}>
+    <SheetContext.Provider value={{ open: open ?? false, onClose: handleClose }}>
       <SheetPrimitive.Root
         {...props}
         open={open}
@@ -122,19 +128,39 @@ interface SheetContentProps
   extends React.ComponentPropsWithoutRef<typeof SheetPrimitive.Content>,
     VariantProps<typeof sheetVariants> {
   showCloseButton?: boolean;
+  showDragHandle?: boolean;
 }
+
+const SWIPE_DIRECTION_MAP = {
+  top: 'up',
+  bottom: 'down',
+  left: 'left',
+  right: 'right'
+} as const;
 
 const SheetContent = React.forwardRef<
   React.ElementRef<typeof SheetPrimitive.Content>,
   SheetContentProps
 >(
   (
-    { side = 'right', className, children, showCloseButton = true, ...props },
+    { side = 'right', className, children, showCloseButton = true, showDragHandle, ...props },
     ref
   ) => {
     const context = React.useContext(SheetContext);
     const open = context?.open ?? false;
+    const onClose = context?.onClose ?? (() => {});
     const animation = CONTENT_ANIMATIONS[side ?? 'right'];
+
+    const swipeDirection = SWIPE_DIRECTION_MAP[side ?? 'right'];
+    const isVertical = side === 'top' || side === 'bottom';
+    const motionValue = useMotionValue(0);
+
+    const { dragProps } = useSwipeToDismiss({
+      direction: swipeDirection,
+      onDismiss: onClose
+    });
+
+    const shouldShowDragHandle = showDragHandle ?? (side === 'bottom');
 
     return (
       <SheetPortal forceMount>
@@ -154,10 +180,15 @@ const SheetContent = React.forwardRef<
                   animate={animation.animate}
                   exit={animation.exit}
                   transition={animation.transition}
+                  style={isVertical ? { y: motionValue } : { x: motionValue }}
+                  {...dragProps}
                 >
+                  {shouldShowDragHandle && (
+                    <DragHandle className="pt-2 pb-1 cursor-grab active:cursor-grabbing touch-none" />
+                  )}
                   {children}
                   {showCloseButton && (
-                    <SheetPrimitive.Close className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-secondary">
+                    <SheetPrimitive.Close className="absolute end-4 top-4 rounded-sm opacity-70 ring-offset-background hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-secondary">
                       <XIcon className="size-5" />
                       <span className="sr-only">Close</span>
                     </SheetPrimitive.Close>
@@ -180,7 +211,7 @@ function SheetHeader({
   return (
     <div
       className={cn(
-        'flex flex-col space-y-2 text-center sm:text-left',
+        'flex flex-col gap-2 text-center sm:text-start',
         className
       )}
       {...props}
@@ -195,7 +226,7 @@ function SheetFooter({
   return (
     <div
       className={cn(
-        'flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2',
+        'flex flex-col-reverse sm:flex-row sm:justify-end sm:gap-x-2',
         className
       )}
       {...props}

@@ -1,4 +1,4 @@
-import { CaretDownIcon, CaretUpIcon, StarIcon } from '@phosphor-icons/react';
+import { CaretDownIcon, StarIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -7,6 +7,8 @@ import { PricingFeature } from './pricing-feature';
 import { Button } from '@/components/ui/button';
 import type { PricingPlan } from '@/hooks/common/pricing-dialog';
 import { cn } from '@/utils/common';
+
+const CALENDLY_URL = import.meta.env.VITE_CALENDLY_SCHEDULE_URL;
 
 interface PricingCardProps {
   plan: PricingPlan;
@@ -21,8 +23,8 @@ export function PricingCard(props: PricingCardProps) {
   const { t } = useTranslation();
   const [showFeatures, setShowFeatures] = useState(false);
   const handleClick = () => {
-    if (!props.isCurrentPlan && !props.isLoading) {
-      props.onAction(props.plan.id);
+    if (!props.isCurrentPlan && CALENDLY_URL) {
+      window.open(CALENDLY_URL, '_blank');
     }
   };
 
@@ -73,14 +75,13 @@ export function PricingCard(props: PricingCardProps) {
             size="sm"
             className="shrink-0"
             onClick={handleClick}
-            disabled={isCurrentPlan || props.isLoading}
-            loading={props.isLoading}
+            disabled={isCurrentPlan}
           >
             {isCurrentPlan
               ? isTrialing
                 ? t('pricingDialog.trialPlan' as never)
                 : t('pricingDialog.currentPlan' as never)
-              : t(props.plan.buttonKey as never)}
+              : t('pricingDialog.contactUs' as never)}
           </Button>
         </div>
         <p className="text-sm text-text-secondary mt-2 line-clamp-2">
@@ -187,14 +188,13 @@ export function PricingCard(props: PricingCardProps) {
         size="lgp"
         className="w-full mb-8"
         onClick={handleClick}
-        disabled={isCurrentPlan || props.isLoading}
-        loading={props.isLoading}
+        disabled={isCurrentPlan}
       >
         {isCurrentPlan
           ? isTrialing
             ? t('pricingDialog.trialPlan' as never)
             : t('pricingDialog.currentPlan' as never)
-          : t(props.plan.buttonKey as never)}
+          : t('pricingDialog.contactUs' as never)}
       </Button>
       <div className="space-y-4 grow">
         {props.plan.featuresHeaderKey && (

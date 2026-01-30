@@ -4,6 +4,7 @@ import {
   type DragEvent,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState
 } from 'react';
@@ -41,12 +42,27 @@ const formatBytes = (bytes: number, decimals = 2): string => {
 const DEFAULT_MAX_FILE_SIZE = 25 * 1024 * 1024;
 
 export function FileUpload(props: FileUploadProps) {
-  const { t } = useTranslation();
-  const maxFileSize = props.maxFileSize ?? DEFAULT_MAX_FILE_SIZE;
-  const uploadDelay = props.uploadDelay ?? 2000;
-  const acceptedFileTypes = props.acceptedFileTypes ?? [];
+  const {
+    maxFileSize: maxFileSizeProp,
+    uploadDelay: uploadDelayProp,
+    acceptedFileTypes: acceptedFileTypesProp,
+    currentFile,
+    className,
+    validateFile,
+    onUploadError,
+    onUploadSuccess,
+    onFileRemove
+  } = props;
 
-  const [file, setFile] = useState<File | null>(props.currentFile ?? null);
+  const { t } = useTranslation();
+  const maxFileSize = maxFileSizeProp ?? DEFAULT_MAX_FILE_SIZE;
+  const uploadDelay = uploadDelayProp ?? 2000;
+  const acceptedFileTypes = useMemo(
+    () => acceptedFileTypesProp ?? [],
+    [acceptedFileTypesProp]
+  );
+
+  const [file, setFile] = useState<File | null>(currentFile ?? null);
   const [status, setStatus] = useState<'idle' | 'dragging' | 'uploading'>(
     'idle'
   );
@@ -97,13 +113,13 @@ export function FileUpload(props: FileUploadProps) {
   const handleError = useCallback(
     (err: FileError) => {
       setError(err);
-      props.onUploadError?.(err);
+      onUploadError?.(err);
       setTimeout(() => {
         setError(null);
         setStatus('idle');
       }, 3000);
     },
-    [props.onUploadError]
+    [onUploadError]
   );
 
   const simulateUpload = useCallback(
@@ -122,7 +138,7 @@ export function FileUpload(props: FileUploadProps) {
             setProgress(0);
             setStatus('idle');
             setFile(null);
-            props.onUploadSuccess?.(uploadingFile);
+            onUploadSuccess?.(uploadingFile);
           } else {
             setStatus((prev) => {
               if (prev === 'uploading') {
@@ -139,7 +155,7 @@ export function FileUpload(props: FileUploadProps) {
         uploadDelay / (100 / 5)
       );
     },
-    [props.onUploadSuccess, uploadDelay]
+    [onUploadSuccess, uploadDelay]
   );
 
   const handleFileSelect = useCallback(
@@ -156,7 +172,7 @@ export function FileUpload(props: FileUploadProps) {
         handleError(typeError);
         return;
       }
-      const customError = props.validateFile?.(selectedFile);
+      const customError = validateFile?.(selectedFile);
       if (customError) {
         handleError(customError);
         return;
@@ -166,7 +182,7 @@ export function FileUpload(props: FileUploadProps) {
       setProgress(0);
       simulateUpload(selectedFile);
     },
-    [simulateUpload, validateFileSize, validateFileType, props.validateFile, handleError]
+    [simulateUpload, validateFileSize, validateFileType, validateFile, handleError]
   );
 
   const handleDragOver = useCallback((e: DragEvent<HTMLDivElement>) => {
@@ -211,13 +227,13 @@ export function FileUpload(props: FileUploadProps) {
     setFile(null);
     setStatus('idle');
     setProgress(0);
-    if (props.onFileRemove) props.onFileRemove();
-  }, [props.onFileRemove]);
+    onFileRemove?.();
+  }, [onFileRemove]);
 
   return (
     <div
       aria-label="File upload"
-      className={cn('relative mx-auto w-full max-w-sm', props.className || '')}
+      className={cn('relative mx-auto w-full max-w-sm', className || '')}
       role="complementary"
     >
       <div

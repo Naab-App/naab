@@ -17,6 +17,7 @@ export function GlobalDropOverlay(props: GlobalDropOverlayProps) {
   const { t } = useTranslation();
   const [isDragging, setIsDragging] = useState(false);
   const dragCounter = useRef(0);
+  const { onFileDrop } = props;
   const isEnabled = props.isEnabled ?? true;
   const isStorageFull = props.isStorageFull ?? false;
 
@@ -62,10 +63,10 @@ export function GlobalDropOverlay(props: GlobalDropOverlayProps) {
       setIsDragging(false);
       const files = e.dataTransfer?.files;
       if (files && files.length > 0) {
-        props.onFileDrop(files[0]);
+        onFileDrop(files[0]);
       }
     },
-    [isEnabled, isStorageFull, props.onFileDrop]
+    [isEnabled, isStorageFull, onFileDrop]
   );
 
   useEffect(() => {

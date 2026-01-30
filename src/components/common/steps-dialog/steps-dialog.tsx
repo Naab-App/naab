@@ -20,30 +20,37 @@ const EXIT_ANIMATION_DURATION =
   (CONTENT_ANIMATION.transition.duration ?? 0.2) * 1000;
 
 export function StepsDialog(props: StepsDialogProps) {
-  const defaultStep = props.defaultStep ?? 0;
-  const isControlled = props.open !== undefined;
+  const {
+    defaultStep: defaultStepProp,
+    open: openProp,
+    defaultOpen,
+    onOpenChange,
+    children
+  } = props;
+  const defaultStep = defaultStepProp ?? 0;
+  const isControlled = openProp !== undefined;
   const [uncontrolledOpen, setUncontrolledOpen] = React.useState(
-    props.defaultOpen ?? false
+    defaultOpen ?? false
   );
   const [activeStep, setActiveStep] = React.useState(defaultStep);
   const [totalSteps, setTotalSteps] = React.useState(0);
   const [direction, setDirection] = React.useState(1);
   const stepConfigsRef = React.useRef<Map<number, StepConfig>>(new Map());
-  const [updateCount, forceUpdate] = React.useReducer((x) => x + 1, 0);
+  const [, forceUpdate] = React.useReducer((x) => x + 1, 0);
   const dialogId = React.useId();
   const dialogIdRef = React.useRef(`steps-dialog-${dialogId}`);
 
-  const open = isControlled ? props.open : uncontrolledOpen;
+  const open = isControlled ? openProp : uncontrolledOpen;
 
   const handleOpenChange = React.useCallback(
     (nextOpen: boolean) => {
       if (!isControlled) setUncontrolledOpen(nextOpen);
-      props.onOpenChange?.(nextOpen);
+      onOpenChange?.(nextOpen);
       if (!nextOpen) {
         setTimeout(() => setActiveStep(defaultStep), EXIT_ANIMATION_DURATION);
       }
     },
-    [isControlled, props.onOpenChange, defaultStep]
+    [isControlled, onOpenChange, defaultStep]
   );
 
   const closeDialog = React.useCallback(() => {
@@ -51,14 +58,15 @@ export function StepsDialog(props: StepsDialogProps) {
   }, [handleOpenChange]);
 
   React.useEffect(() => {
+    const dialogId = dialogIdRef.current;
     const { registerDialog, unregisterDialog } = useDialogsStore.getState();
     if (open) {
-      registerDialog(dialogIdRef.current, closeDialog);
+      registerDialog(dialogId, closeDialog);
     } else {
-      unregisterDialog(dialogIdRef.current);
+      unregisterDialog(dialogId);
     }
     return () => {
-      unregisterDialog(dialogIdRef.current);
+      unregisterDialog(dialogId);
     };
   }, [open, closeDialog]);
 
@@ -145,8 +153,7 @@ export function StepsDialog(props: StepsDialogProps) {
       isFirstStep,
       isLastStep,
       registerStepConfig,
-      unregisterStepConfig,
-      updateCount
+      unregisterStepConfig
     ]
   );
 
@@ -157,7 +164,7 @@ export function StepsDialog(props: StepsDialogProps) {
         open={delayedRootOpen}
         onOpenChange={handleOpenChange}
       >
-        {props.children}
+        {children}
       </DialogPrimitive.Root>
     </StepsDialogContext.Provider>
   );

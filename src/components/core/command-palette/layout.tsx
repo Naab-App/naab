@@ -1,8 +1,8 @@
 import { type PropsWithChildren, useCallback, useEffect, useRef } from 'react';
 
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useMotionValue } from 'framer-motion';
 
-import { useBreakpoint } from '@/hooks/common';
+import { DragHandle, useBreakpoint, useSwipeToDismiss } from '@/hooks/common';
 import { useDialogsStore } from '@/stores/dialogs';
 
 const OVERLAY_ANIMATION = {
@@ -103,7 +103,13 @@ export function CommandPaletteLayout(props: PropsWithChildren) {
     };
   }, [isOpen, close]);
 
-  // Mobile bottom sheet layout
+  const motionValue = useMotionValue(0);
+  const { dragProps } = useSwipeToDismiss({
+    direction: 'down',
+    onDismiss: close,
+    disabled: !isMobile
+  });
+
   if (isMobile) {
     return (
       <AnimatePresence>
@@ -123,11 +129,14 @@ export function CommandPaletteLayout(props: PropsWithChildren) {
               animate={CONTENT_ANIMATION_MOBILE.animate}
               exit={CONTENT_ANIMATION_MOBILE.exit}
               transition={CONTENT_ANIMATION_MOBILE.transition}
+              style={{ y: motionValue }}
+              {...dragProps}
               role="dialog"
               aria-modal="true"
               aria-label="Command Palette"
               ref={contentRef}
             >
+              <DragHandle className="pt-2 pb-1 cursor-grab active:cursor-grabbing touch-none" />
               <div className="flex w-full flex-col">{props.children}</div>
             </motion.div>
           </div>

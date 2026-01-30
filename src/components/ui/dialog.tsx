@@ -2,10 +2,10 @@ import * as React from 'react';
 
 import { XIcon } from '@phosphor-icons/react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useMotionValue } from 'framer-motion';
 
 import { LoadingSpinner } from '@/components/common/loading-spinner';
-import { useBreakpoint } from '@/hooks/common';
+import { DragHandle, useBreakpoint, useSwipeToDismiss } from '@/hooks/common';
 import { useDialogSubmit } from '@/hooks/common/use-dialog-submit';
 import { useDialogsStore } from '@/stores/dialogs';
 import { cn } from '@/utils/common';
@@ -49,6 +49,7 @@ const ENTER_PRESS_SCALE = 0.98;
 type DialogContextValue = {
   open: boolean;
   isMobile: boolean;
+  onClose: () => void;
   onEnterSubmit?: () => void;
   isEnterDisabled?: () => boolean;
 };
@@ -110,20 +111,21 @@ function Dialog({
   }, [handleOpenChange]);
 
   React.useEffect(() => {
+    const dialogId = dialogIdRef.current;
     const { registerDialog, unregisterDialog } = useDialogsStore.getState();
     if (open) {
-      registerDialog(dialogIdRef.current, closeDialog);
+      registerDialog(dialogId, closeDialog);
     } else {
-      unregisterDialog(dialogIdRef.current);
+      unregisterDialog(dialogId);
     }
     return () => {
-      unregisterDialog(dialogIdRef.current);
+      unregisterDialog(dialogId);
     };
   }, [open, closeDialog]);
 
   return (
     <DialogContext.Provider
-      value={{ open, isMobile, onEnterSubmit, isEnterDisabled }}
+      value={{ open, isMobile, onClose: closeDialog, onEnterSubmit, isEnterDisabled }}
     >
       <DialogPrimitive.Root
         data-slot="dialog"
@@ -181,20 +183,30 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  showDragHandle,
   isLoading = false,
   style,
   onOpenAutoFocus,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean;
+  showDragHandle?: boolean;
   isLoading?: boolean;
 }) {
   const dialog = React.useContext(DialogContext);
   const open = dialog?.open ?? false;
+  const onClose = dialog?.onClose ?? (() => {});
   const { isMobile } = useBreakpoint();
   const animation = isMobile
     ? CONTENT_ANIMATION_MOBILE
     : CONTENT_ANIMATION_DESKTOP;
+
+  const motionValue = useMotionValue(0);
+  const { dragProps } = useSwipeToDismiss({
+    direction: 'down',
+    onDismiss: onClose,
+    disabled: !isMobile
+  });
 
   const isEnterPressed = useDialogsStore((state) => state.isEnterPressed);
   const hasHandlers = useDialogsStore((state) => state.submitHandlers.size > 0);
@@ -241,6 +253,8 @@ function DialogContent({
     ? ENTER_PRESS_SPRING
     : animation.transition;
 
+  const shouldShowDragHandle = showDragHandle ?? isMobile;
+
   return (
     <DialogPortal>
       <AnimatePresence>
@@ -262,12 +276,16 @@ function DialogContent({
                   className
                 )}
                 aria-busy={isLoading}
-                style={style}
+                style={isMobile ? { ...style, y: motionValue } : style}
                 initial={animation.initial}
                 animate={animateState}
                 exit={animation.exit}
                 transition={transitionState}
+                {...(isMobile ? dragProps : {})}
               >
+                {shouldShowDragHandle && (
+                  <DragHandle className="pt-2 pb-1 cursor-grab active:cursor-grabbing touch-none" />
+                )}
                 {children}
                 {showCloseButton && (
                   <DialogPrimitive.Close
@@ -307,7 +325,7 @@ function DialogHeader({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot="dialog-header"
-      className={cn('flex flex-col gap-2 text-center sm:text-left', className)}
+      className={cn('flex flex-col gap-2 text-center sm:text-start', className)}
       {...props}
     />
   );

@@ -1,5 +1,6 @@
 import { EditDentistDialog } from './edit-dentist-dialog';
 import { DataTablePage } from '@/components/common/data-table';
+import { EditStaffDialog } from '@/components/pages/_app/staff/staff-table/edit-staff-dialog';
 import type { DentistsHook } from '@/hooks/pages/_app/dentists';
 
 interface DentistsTableProps {
@@ -12,13 +13,17 @@ export function DentistsTable(props: DentistsTableProps) {
       <DataTablePage
         columns={props.dentists.columns}
         data={props.dentists.data}
+        tabs={props.dentists.tabs}
         labels={props.dentists.labels}
+        tabFilter={props.dentists.tabFilter}
+        onTabFilterChange={props.dentists.handleTabFilterChange}
         onRowClick={props.dentists.handleRowClick}
         onSearchChange={props.dentists.onSearchChange}
         onSortingChange={props.dentists.onSortingChange}
         initialSorting={props.dentists.initialSorting}
       />
       <EditDentistDialog editDentistDialog={props.dentists.editDentistDialog} />
+      <EditStaffDialog editStaffDialog={props.dentists.editStaffDialog} />
     </>
   );
 }

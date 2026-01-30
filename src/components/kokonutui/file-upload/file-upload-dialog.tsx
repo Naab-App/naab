@@ -4,6 +4,7 @@ import {
   type DragEvent,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState
 } from 'react';
@@ -46,19 +47,35 @@ const DEFAULT_MAX_FILES = 10;
 const UPLOAD_STEP_SIZE = 5;
 
 export function FileUploadDialog(props: FileUploadDialogProps) {
+  const {
+    open,
+    onOpenChange,
+    onFilesAttach,
+    validateFile,
+    maxFileSize: maxFileSizeProp,
+    maxFiles: maxFilesProp,
+    uploadDelay: uploadDelayProp,
+    acceptedFileTypes: acceptedFileTypesProp,
+    title,
+    description
+  } = props;
+
   const { t } = useTranslation();
   const [files, setFiles] = useState<FileItem[]>([]);
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const uploadIntervalsRef = useRef<Map<string, NodeJS.Timeout>>(new Map());
 
-  const maxFileSize = props.maxFileSize ?? DEFAULT_MAX_FILE_SIZE;
-  const maxFiles = props.maxFiles ?? DEFAULT_MAX_FILES;
-  const uploadDelay = props.uploadDelay ?? 2000;
-  const acceptedFileTypes = props.acceptedFileTypes ?? [];
+  const maxFileSize = maxFileSizeProp ?? DEFAULT_MAX_FILE_SIZE;
+  const maxFiles = maxFilesProp ?? DEFAULT_MAX_FILES;
+  const uploadDelay = uploadDelayProp ?? 2000;
+  const acceptedFileTypes = useMemo(
+    () => acceptedFileTypesProp ?? [],
+    [acceptedFileTypesProp]
+  );
 
-  const dialogTitle = props.title ?? t('fileUpload.dialogTitle');
-  const dialogDescription = props.description ?? t('fileUpload.dialogDescription');
+  const dialogTitle = title ?? t('fileUpload.dialogTitle');
+  const dialogDescription = description ?? t('fileUpload.dialogDescription');
 
   const uploadingCount = files.filter((f) => f.status === 'uploading').length;
   const completedFiles = files.filter((f) => f.status === 'completed');
@@ -73,13 +90,13 @@ export function FileUploadDialog(props: FileUploadDialogProps) {
   );
 
   useEffect(() => {
-    if (!props.open) {
+    if (!open) {
       uploadIntervalsRef.current.forEach((interval) => clearInterval(interval));
       uploadIntervalsRef.current.clear();
       const timer = setTimeout(() => setFiles([]), 200);
       return () => clearTimeout(timer);
     }
-  }, [props.open]);
+  }, [open]);
 
   const validateFileInternal = useCallback(
     (file: File): FileError | null => {
@@ -100,9 +117,9 @@ export function FileUploadDialog(props: FileUploadDialogProps) {
           };
         }
       }
-      return props.validateFile?.(file) ?? null;
+      return validateFile?.(file) ?? null;
     },
-    [maxFileSize, acceptedFileTypes, props.validateFile, t]
+    [maxFileSize, acceptedFileTypes, validateFile, t]
   );
 
   const simulateUpload = useCallback(
@@ -226,20 +243,20 @@ export function FileUploadDialog(props: FileUploadDialogProps) {
   }, []);
 
   const handleAttach = useCallback(() => {
-    if (completedFiles.length > 0 && props.onFilesAttach) {
-      props.onFilesAttach(completedFiles.map((f) => f.file));
+    if (completedFiles.length > 0 && onFilesAttach) {
+      onFilesAttach(completedFiles.map((f) => f.file));
     }
-    props.onOpenChange(false);
-  }, [completedFiles, props.onFilesAttach, props.onOpenChange]);
+    onOpenChange(false);
+  }, [completedFiles, onFilesAttach, onOpenChange]);
 
   const handleCancel = useCallback(() => {
-    props.onOpenChange(false);
-  }, [props.onOpenChange]);
+    onOpenChange(false);
+  }, [onOpenChange]);
 
   return (
     <DialogWrapper
-      open={props.open}
-      onOpenChange={props.onOpenChange}
+      open={open}
+      onOpenChange={onOpenChange}
       title={dialogTitle}
       description={dialogDescription}
       icon={UploadSimpleIcon}
@@ -301,8 +318,8 @@ export function FileUploadDialog(props: FileUploadDialogProps) {
                 <div className="px-6 py-3">
                   <p className="text-sm font-medium text-text-primary">
                     {uploadingCount > 0
-                      ? `${uploadingCount} ${t('fileUpload.filesUploading')}...`
-                      : `${files.length} ${t('fileUpload.filesReady')}`}
+                      ? `${t('fileUpload.filesUploading', { count: uploadingCount })}...`
+                      : t('fileUpload.filesReady', { count: files.length })}
                   </p>
                 </div>
                 <div className="max-h-[240px] overflow-y-auto">

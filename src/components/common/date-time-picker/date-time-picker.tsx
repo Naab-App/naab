@@ -45,12 +45,24 @@ const EDGE_PADDING = 24;
 type MobileTab = 'date' | 'time' | 'duration';
 
 export function DateTimePicker(props: DateTimePickerProps) {
+  const {
+    value,
+    onChange,
+    open,
+    onOpenChange,
+    duration,
+    onDurationChange,
+    triggerRef,
+    className,
+    mode: modeProp,
+    showDuration: showDurationProp
+  } = props;
   const { t, i18n } = useTranslation();
   const { isMobile } = useBreakpoint();
-  const mode = props.mode ?? 'datetime';
+  const mode = modeProp ?? 'datetime';
   const includesDate = mode === 'date' || mode === 'datetime';
   const includesTime = mode === 'time' || mode === 'datetime';
-  const showDuration = (props.showDuration ?? true) && includesTime;
+  const showDuration = (showDurationProp ?? true) && includesTime;
   const [mobileActiveTab, setMobileActiveTab] = React.useState<MobileTab>(
     includesDate ? 'date' : 'time'
   );
@@ -68,24 +80,23 @@ export function DateTimePicker(props: DateTimePickerProps) {
   } | null>(null);
 
   const dateTimePicker = useDateTimePicker({
-    value: props.value,
-    onChange: props.onChange,
-    duration: props.duration,
+    value,
+    onChange,
+    duration,
     locale: i18n.language === 'ar' ? 'ar-SA' : 'en-US',
     mode
   });
 
-  const getPickerHeight = () => {
-    if (mode === 'date') return PICKER_HEIGHT_DATE;
-    if (mode === 'time') return PICKER_HEIGHT_TIME;
-    return PICKER_HEIGHT_DATETIME;
-  };
-
   React.useLayoutEffect(() => {
-    if (props.open) {
-      const pickerHeight = getPickerHeight();
-      if (props.triggerRef?.current) {
-        const triggerRect = props.triggerRef.current.getBoundingClientRect();
+    if (open) {
+      const pickerHeight =
+        mode === 'date'
+          ? PICKER_HEIGHT_DATE
+          : mode === 'time'
+            ? PICKER_HEIGHT_TIME
+            : PICKER_HEIGHT_DATETIME;
+      if (triggerRef?.current) {
+        const triggerRect = triggerRef.current.getBoundingClientRect();
         const spaceAbove = triggerRect.top;
         const spaceBelow = window.innerHeight - triggerRect.bottom;
         const right = window.innerWidth - triggerRect.right;
@@ -122,44 +133,44 @@ export function DateTimePicker(props: DateTimePickerProps) {
     } else {
       setPosition(null);
     }
-  }, [props.open, props.triggerRef, mode]);
+  }, [open, triggerRef, mode]);
 
   React.useEffect(() => {
-    if (!props.open) return;
+    if (!open) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
-        props.onOpenChange(false);
+        onOpenChange(false);
       }
     };
     document.addEventListener('keydown', handleKeyDown, true);
     return () => {
       document.removeEventListener('keydown', handleKeyDown, true);
     };
-  }, [props]);
+  }, [open, onOpenChange]);
 
   const handleBackdropClick = React.useCallback(() => {
-    props.onOpenChange(false);
-  }, [props]);
+    onOpenChange(false);
+  }, [onOpenChange]);
 
   const handleCancel = React.useCallback(() => {
-    props.onOpenChange(false);
-  }, [props]);
+    onOpenChange(false);
+  }, [onOpenChange]);
 
   const handleApply = React.useCallback(() => {
     requestAnimationFrame(() => {
       const finalDate = dateTimePicker.getFinalDateTime();
-      props.onChange?.(finalDate);
+      onChange?.(finalDate);
       if (showDuration && dateTimePicker.selectedDuration !== undefined) {
-        props.onDurationChange?.(dateTimePicker.selectedDuration);
+        onDurationChange?.(dateTimePicker.selectedDuration);
       }
-      props.onOpenChange(false);
+      onOpenChange(false);
     });
-  }, [dateTimePicker, props, showDuration]);
+  }, [dateTimePicker, onChange, onDurationChange, onOpenChange, showDuration]);
 
   useDialogSubmit({
-    open: props.open,
+    open,
     onSubmit: handleApply,
     isDisabled: () =>
       (includesDate && dateTimePicker.dateInputError) ||
@@ -195,7 +206,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
 
   if (isMobile) {
     return (
-      <Sheet open={props.open} onOpenChange={props.onOpenChange}>
+      <Sheet open={open} onOpenChange={onOpenChange}>
         <SheetContent
           side="bottom"
           className="p-0 rounded-t-2xl max-h-[85dvh]"
@@ -309,7 +320,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
     );
   }
 
-  if (!props.open || !position) {
+  if (!open || !position) {
     return null;
   }
 
@@ -335,7 +346,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
         style={positionStyle}
         className={cn(
           'fixed z-9999 bg-background-base rounded-xl shadow-xl border-2 border-border-dark overflow-hidden w-fit pointer-events-auto',
-          props.className
+          className
         )}
         onMouseDown={(e) => e.stopPropagation()}
       >

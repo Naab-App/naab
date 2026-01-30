@@ -14,6 +14,7 @@ import {
   TotalVisitorsSection
 } from '@/components/pages/_app/dashboard';
 import { AIReservationsSection } from '@/components/pages/_app/dashboard/ai-reservations-section/ai-reservations-section';
+import { StockAvailabilitySection } from '@/components/pages/_app/dashboard/stock-availability-section/stock-availability-section';
 import { TodayAppointmentsSection } from '@/components/pages/_app/dashboard/today-appointments-section/today-appointments-section';
 import { usePricingDialog } from '@/hooks/common/pricing-dialog';
 
@@ -56,6 +57,11 @@ export function DashboardPage() {
               </div>
               <div className="w-full sm:w-1/2 xl:w-full sm:flex">
                 <AIReservationsSection />
+              </div>
+            </div>
+            <div className="flex flex-col sm:flex-row xl:flex-col gap-2.5 md:gap-4 sm:items-stretch">
+              <div className="w-full sm:flex">
+                <StockAvailabilitySection />
               </div>
             </div>
             <PatientTypeRadarSection />

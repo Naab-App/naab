@@ -20,8 +20,8 @@ const loadingSpinnerVariants = cva('animate-spin', {
       lg: 'size-16'
     },
     removePadding: {
-      true: 'ml-0',
-      false: 'ml-1'
+      true: 'ms-0',
+      false: 'ms-1'
     }
   },
   defaultVariants: {

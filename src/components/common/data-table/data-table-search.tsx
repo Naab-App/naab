@@ -4,6 +4,7 @@ import { MagnifyingGlassIcon, XIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import {
   Tooltip,
   TooltipContent,
@@ -23,7 +24,7 @@ const DEBOUNCE_MS = 300;
 export function DataTableSearch<TData>(props: DataTableSearchProps<TData>) {
   const { t } = useTranslation();
   const [inputValue, setInputValue] = useState('');
-  const inputRef = useRef<HTMLInputElement>(null);
+  const wrapperRef = useRef<HTMLDivElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const placeholder =
     props.placeholder || t('common.dataTable.searchPlaceholder');
@@ -32,7 +33,7 @@ export function DataTableSearch<TData>(props: DataTableSearchProps<TData>) {
     setInputValue('');
     props.dataTable.setSearchQuery('');
     props.onSearchChange?.('');
-    inputRef.current?.focus();
+    wrapperRef.current?.querySelector('input')?.focus();
   };
 
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -62,45 +63,38 @@ export function DataTableSearch<TData>(props: DataTableSearchProps<TData>) {
   }, []);
 
   return (
-    <div className="flex items-center h-9 md:h-10 w-44 md:w-70 bg-background-base border border-border-default rounded-lg overflow-hidden focus-within:border-border-dark">
-      <div className="flex items-center justify-center w-9 md:w-10 shrink-0">
-        <MagnifyingGlassIcon
-          className="size-4 md:size-4.5 text-text-tertiary"
-          weight="regular"
-        />
-      </div>
-      <input
-        ref={inputRef}
-        type="text"
+    <div ref={wrapperRef} className="w-44 md:w-70">
+      <Input
         value={inputValue}
         onChange={handleInputChange}
         onKeyDown={handleKeyDown}
         placeholder={placeholder}
-        className="flex-1 h-full bg-transparent text-sm md:text-sm text-text-primary placeholder:text-text-tertiary outline-none"
+        prefixIcon={
+          <MagnifyingGlassIcon className="size-4 md:size-4.5" weight="regular" />
+        }
+        suffixIcon={
+          inputValue ? (
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      variant="ghost"
+                      size="equal"
+                      className="size-7"
+                      onClick={handleClear}
+                      aria-label={t('common.tooltips.clear')}
+                    />
+                  }
+                >
+                  <XIcon className="size-3.5 text-text-tertiary" weight="bold" />
+                </TooltipTrigger>
+                <TooltipContent>{t('common.tooltips.clear')}</TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          ) : undefined
+        }
       />
-      {inputValue && (
-        <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  variant="ghost"
-                  size="equal"
-                  className="size-9 md:size-10 rounded-none"
-                  onClick={handleClear}
-                  aria-label={t('common.tooltips.clear')}
-                />
-              }
-            >
-              <XIcon
-                className="size-4 md:size-4 text-text-tertiary"
-                weight="bold"
-              />
-            </TooltipTrigger>
-            <TooltipContent>{t('common.tooltips.clear')}</TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
-      )}
     </div>
   );
 }

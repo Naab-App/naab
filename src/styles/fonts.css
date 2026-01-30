@@ -38,3 +38,8 @@
 [data-font-size='large'] {
   --font-scale: 1.1;
 }
+
+[data-font-size],
+[data-font-size] * {
+  transition: font-size 200ms ease-out;
+}

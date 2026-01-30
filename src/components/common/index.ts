@@ -21,3 +21,4 @@ export * from './transfer-appointment-dialog';
 export * from './navigate-to-appointment-dialog';
 export * from './password-input';
 export * from './permission-gate';
+export * from './unsaved-changes-dialog';

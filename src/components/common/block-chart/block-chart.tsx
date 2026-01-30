@@ -49,6 +49,7 @@ export function BlockChart(props: BlockChartProps) {
   const { i18n } = useTranslation();
   const isRtl = i18n.dir() === 'rtl';
 
+  const { onMouseLeave } = props;
   const blockSize = props.blockSize ?? DEFAULT_BLOCK_SIZE;
   const gap = props.gap ?? DEFAULT_GAP;
   const showYAxis = props.showYAxis ?? true;
@@ -126,8 +127,8 @@ export function BlockChart(props: BlockChartProps) {
   const handlePointerLeave = useCallback(() => {
     activeIndexRef.current = null;
     setActiveIndex(null);
-    props.onMouseLeave?.();
-  }, [props.onMouseLeave]);
+    onMouseLeave?.();
+  }, [onMouseLeave]);
 
   useEffect(() => {
     if (activeIndex === null) return;

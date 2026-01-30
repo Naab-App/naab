@@ -126,40 +126,43 @@ export function useTwoFactorDialog(props: UseTwoFactorDialogProps) {
         return false;
       }
     },
-    [onClose, queryClient, t]
+    [onClose, passwordForm, queryClient, t]
   );
-  const sendCodeForEnable = useCallback(async (password: string) => {
-    setIsSendingCode(true);
-    try {
-      const enableResponse = await authClient.twoFactor.enable({
-        password
-      });
-      if (enableResponse.error) {
-        handleFormApiError(enableResponse.error, passwordForm);
-        setIsSendingCode(false);
-        return false;
-      }
-      const sendOtpResponse = await authClient.twoFactor.sendOtp();
-      if (sendOtpResponse.error) {
-        handleApiError(sendOtpResponse.error, {
-          endpoint: '/api/auth/two-factor/send-otp'
+  const sendCodeForEnable = useCallback(
+    async (password: string) => {
+      setIsSendingCode(true);
+      try {
+        const enableResponse = await authClient.twoFactor.enable({
+          password
         });
-        setIsSendingCode(false);
+        if (enableResponse.error) {
+          handleFormApiError(enableResponse.error, passwordForm);
+          setIsSendingCode(false);
+          return false;
+        }
+        const sendOtpResponse = await authClient.twoFactor.sendOtp();
+        if (sendOtpResponse.error) {
+          handleApiError(sendOtpResponse.error, {
+            endpoint: '/api/auth/two-factor/send-otp'
+          });
+          setIsSendingCode(false);
+          return false;
+        }
+        setStep('verify');
+        const nextAvailableAt = Date.now() + RESEND_COOLDOWN_MS;
+        setResendAvailableAt(new Date(nextAvailableAt));
+        return true;
+      } catch (error) {
+        handleApiError(error, {
+          endpoint: '/api/auth/two-factor/enable'
+        });
         return false;
+      } finally {
+        setIsSendingCode(false);
       }
-      setStep('verify');
-      const nextAvailableAt = Date.now() + RESEND_COOLDOWN_MS;
-      setResendAvailableAt(new Date(nextAvailableAt));
-      return true;
-    } catch (error) {
-      handleApiError(error, {
-        endpoint: '/api/auth/two-factor/enable'
-      });
-      return false;
-    } finally {
-      setIsSendingCode(false);
-    }
-  }, []);
+    },
+    [passwordForm]
+  );
   const onPasswordSubmit = passwordForm.handleSubmit(async (values) => {
     if (isEnabled) {
       await disableWithPassword(values.password);
@@ -210,7 +213,7 @@ export function useTwoFactorDialog(props: UseTwoFactorDialogProps) {
         setIsVerifying(false);
       }
     },
-    [onClose, queryClient, t]
+    [onClose, otpForm, queryClient, t]
   );
   const onOtpSubmit = otpForm.handleSubmit(async (values) => {
     await verifyEnableOtp(values.code);

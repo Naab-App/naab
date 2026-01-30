@@ -35,7 +35,6 @@ export function RootProviders(props: RootProvidersProps) {
         defaultTheme="light"
         enableSystem
         storageKey={themeStorageKey}
-        disableTransitionOnChange
       >
         <I18nProvider>
           <TanstackQueryProvider queryClient={queryClient}>

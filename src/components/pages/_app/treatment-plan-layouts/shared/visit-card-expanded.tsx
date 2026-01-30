@@ -75,17 +75,17 @@ export function VisitCardExpanded(props: VisitCardExpandedProps) {
   const visitTitle = tp.form.watch(`visits.${index}.name`) ?? '';
   const duration = tp.form.watch(`visits.${index}.duration`);
   const scheduledDateTime = tp.form.watch(`visits.${index}.scheduledDateTime`);
-  const teethData = (tp.form.watch(`visits.${index}.teethData`) ??
-    {}) as Record<
-    string,
-    { toothNumber: number; status?: string; comment?: string }
-  >;
+  const teethDataRaw = tp.form.watch(`visits.${index}.teethData`);
 
   const selectedToothNumbers = useMemo(() => {
+    const teethData = (teethDataRaw ?? {}) as Record<
+      string,
+      { toothNumber: number; status?: string; comment?: string }
+    >;
     return Object.values(teethData)
       .map((tooth) => tooth.toothNumber)
       .sort((a, b) => a - b);
-  }, [teethData]);
+  }, [teethDataRaw]);
 
   const durationInMinutes = duration
     ? DURATION_TO_MINUTES_MAP[duration]

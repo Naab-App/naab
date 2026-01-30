@@ -1,9 +1,10 @@
-import { useEffect, useRef } from 'react';
+import { useRef, useState } from 'react';
 
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
   CalendarCheckIcon,
+  ClipboardTextIcon,
   NoteIcon,
   PlusIcon
 } from '@phosphor-icons/react';
@@ -38,7 +39,9 @@ import { Textarea } from '@/components/ui/textarea';
 import type { UseTreatmentPlanHook } from '@/hooks/pages/_app/treatment-plan';
 
 import { SectionHeader } from './section-header';
-import { VisitTimelineCard } from './visit-timeline-card';
+import { TeethSchemaDialog } from './teeth-schema-dialog';
+import { TreatmentSummaryDialog } from './treatment-summary-dialog';
+import { VisitsAccordion } from './visits-accordion';
 
 interface TreatmentPlanFormProps {
   treatmentPlan: UseTreatmentPlanHook;
@@ -49,39 +52,20 @@ type SectionId = 'details' | 'visits';
 export function TreatmentPlanForm(props: TreatmentPlanFormProps) {
   const { t, i18n } = useTranslation();
   const tp = props.treatmentPlan;
+  const [summaryOpen, setSummaryOpen] = useState(false);
+  const [teethDialogOpen, setTeethDialogOpen] = useState(false);
+  const [teethDialogVisitIndex, setTeethDialogVisitIndex] = useState(0);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const sectionRefs = useRef<Record<SectionId, HTMLDivElement | null>>({
     details: null,
     visits: null
   });
-  const visitCardRefs = useRef<Map<number, HTMLDivElement | null>>(new Map());
 
-  useEffect(() => {
-    if (tp.shouldScrollToNewVisit && tp.highlightedVisitIndex !== null) {
-      const timeoutId = setTimeout(() => {
-        const visitCard = visitCardRefs.current.get(tp.highlightedVisitIndex!);
-        if (visitCard) {
-          visitCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        } else {
-          window.scrollTo({
-            top: document.body.scrollHeight,
-            behavior: 'smooth'
-          });
-        }
-        tp.setShouldScrollToNewVisit(false);
-        setTimeout(() => {
-          tp.setHighlightedVisitIndex(null);
-        }, 2000);
-      }, 300);
-      return () => clearTimeout(timeoutId);
-    }
-  }, [
-    tp.shouldScrollToNewVisit,
-    tp.highlightedVisitIndex,
-    tp.setShouldScrollToNewVisit,
-    tp.setHighlightedVisitIndex
-  ]);
+  const handleOpenTeethDialog = (visitIndex: number) => {
+    setTeethDialogVisitIndex(visitIndex);
+    setTeethDialogOpen(true);
+  };
 
   const pageTitle = tp.isEditMode
     ? t('treatmentPlanPage.editTitle')
@@ -111,6 +95,16 @@ export function TreatmentPlanForm(props: TreatmentPlanFormProps) {
               {pageTitle}
             </h1>
           </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            onClick={() => setSummaryOpen(true)}
+            className="shrink-0 gap-2"
+          >
+            <ClipboardTextIcon size={18} weight="regular" />
+            {t('treatmentPlanPage.treatmentSummary')}
+          </Button>
           <Button
             type="submit"
             variant="primary"
@@ -268,37 +262,40 @@ export function TreatmentPlanForm(props: TreatmentPlanFormProps) {
                 </EmptyContent>
               </Empty>
             ) : (
-              <div className="mt-6 relative">
-                <div className="absolute start-5 top-0 bottom-0 w-0.5 bg-linear-to-b from-primary via-primary/50 to-transparent" />
-                {tp.visits.map((visit, index) => (
-                  <VisitTimelineCard
-                    key={visit.id}
-                    index={index}
-                    treatmentPlan={tp}
-                    isLast={index === tp.visits.length - 1}
-                    isHighlighted={tp.highlightedVisitIndex === index}
-                    ref={(el) => {
-                      visitCardRefs.current.set(index, el);
-                    }}
-                  />
-                ))}
-                <div className="relative flex items-center gap-4 pt-4">
-                  <button
-                    type="button"
-                    onClick={tp.addVisit}
-                    className="relative z-10 w-10 h-10 rounded-full bg-background-surface border-2 border-dashed border-border-default text-text-tertiary hover:border-primary hover:text-primary hover:bg-primary/5 transition-all duration-300 flex items-center justify-center cursor-pointer"
-                  >
-                    <PlusIcon size={18} weight="bold" />
-                  </button>
-                  <span className="text-sm text-text-secondary">
-                    {t('treatmentPlanPage.addAnotherVisit')}
-                  </span>
-                </div>
+              <div className="mt-6 space-y-4">
+                <VisitsAccordion
+                  treatmentPlan={tp}
+                  onOpenTeethDialog={handleOpenTeethDialog}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={tp.addVisit}
+                  className="w-full gap-2"
+                >
+                  <PlusIcon size={18} weight="bold" />
+                  {t('treatmentPlanPage.addAnotherVisit')}
+                </Button>
               </div>
             )}
           </section>
         </div>
       </div>
+      <TreatmentSummaryDialog
+        open={summaryOpen}
+        onOpenChange={setSummaryOpen}
+        visits={tp.visits}
+        onSave={tp.onSubmit}
+        isSubmitting={tp.isSubmitting}
+      />
+      <TeethSchemaDialog
+        open={teethDialogOpen}
+        onOpenChange={setTeethDialogOpen}
+        visitIndex={teethDialogVisitIndex}
+        treatmentPlan={tp}
+        patientId={tp.patientData.id}
+      />
+      {tp.unsavedChangesDialog}
     </div>
   );
 }

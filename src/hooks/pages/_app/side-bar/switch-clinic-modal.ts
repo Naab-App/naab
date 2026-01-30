@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { branches } from '@/api/branches';
 import { clinics, clinicsKeys } from '@/api/clinics';
 import { permissionsKeys } from '@/api/permissions';
 import { useQueryClient } from '@tanstack/react-query';
@@ -10,6 +11,16 @@ import { toast } from 'sonner';
 import { useDialogsStore } from '@/stores/dialogs';
 import { clearQueryCacheExceptAuth } from '@/utils/common';
 import { handleApiError } from '@/utils/common/handle-api-error';
+
+export interface ModalUnifiedListItem {
+  type: 'invitation' | 'clinic';
+  id: string;
+  organizationId: string;
+  name: string;
+  ownerName: string | null;
+  inviterEmail?: string;
+  role?: string;
+}
 
 export type SwitchClinicModalHook = ReturnType<typeof useSwitchClinicModal>;
 
@@ -29,8 +40,11 @@ export function useSwitchClinicModal() {
   const [rejectingInvitationId, setRejectingInvitationId] = useState<
     string | null
   >(null);
+  const [leavingIds, setLeavingIds] = useState<Set<string>>(new Set());
+  const stableOrderRef = useRef<string[]>([]);
   const getClinics = clinics.useGetClinicsWithOwner();
   const getActiveClinic = clinics.useGetActiveClinic();
+  const getBranches = branches.useGetBranches();
   const switchClinic = clinics.useSwitchClinic();
   const userInvitationsQuery = clinics.useListUserInvitations();
   const acceptInvitationMutation = clinics.useAcceptClinicInvitation();
@@ -113,12 +127,21 @@ export function useSwitchClinicModal() {
         };
       }) ?? [];
 
+  const handleRemoveFromLeaving = useCallback((id: string) => {
+    setLeavingIds((prev) => {
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
+  }, []);
+
   const handleAcceptInvitation = async (invitationId: string) => {
     const invitation = pendingInvitations.find(
       (inv) => inv.id === invitationId
     );
     if (!invitation) return;
     setAcceptingInvitationId(invitationId);
+    setLeavingIds((prev) => new Set(prev).add(invitationId));
     try {
       await acceptInvitationMutation.mutateAsync({ invitationId });
       toast.success(t('switchClinic.invitations.invitationAccepted'));
@@ -128,16 +151,23 @@ export function useSwitchClinicModal() {
       handleApiError(error, {
         endpoint: '/api/auth/organization/accept-invitation'
       });
+      setLeavingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(invitationId);
+        return next;
+      });
     } finally {
       setAcceptingInvitationId(null);
     }
   };
+
   const handleRejectInvitation = async (invitationId: string) => {
     const invitation = pendingInvitations.find(
       (inv) => inv.id === invitationId
     );
     if (!invitation) return;
     setRejectingInvitationId(invitationId);
+    setLeavingIds((prev) => new Set(prev).add(invitationId));
     try {
       await rejectInvitationMutation.mutateAsync({ invitationId });
       toast.success(t('switchClinic.invitations.invitationRejected'));
@@ -146,14 +176,78 @@ export function useSwitchClinicModal() {
       handleApiError(error, {
         endpoint: '/api/auth/organization/reject-invitation'
       });
+      setLeavingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(invitationId);
+        return next;
+      });
     } finally {
       setRejectingInvitationId(null);
     }
   };
+
+  const unifiedList: ModalUnifiedListItem[] = [
+    ...pendingInvitations.map((inv) => ({
+      type: 'invitation' as const,
+      id: inv.id,
+      organizationId: inv.organizationId,
+      name: inv.organizationName,
+      ownerName: null,
+      inviterEmail: inv.inviterEmail,
+      role: inv.role
+    })),
+    ...clinicsList.map((clinic) => ({
+      type: 'clinic' as const,
+      id: clinic.id!,
+      organizationId: clinic.id!,
+      name: clinic.name,
+      ownerName: clinic.ownerName
+    }))
+  ];
+
+  const currentOrgIds = unifiedList.map((item) => item.organizationId);
+  const existingOrderFiltered = stableOrderRef.current.filter((id) =>
+    currentOrgIds.includes(id)
+  );
+  const newOrgIds = currentOrgIds.filter(
+    (id) => !stableOrderRef.current.includes(id)
+  );
+
+  const acceptedOrgIds = newOrgIds.filter((id) =>
+    clinicsList.some((c) => c.id === id)
+  );
+  const otherNewIds = newOrgIds.filter((id) => !acceptedOrgIds.includes(id));
+
+  let updatedOrder = [...existingOrderFiltered];
+  for (const orgId of acceptedOrgIds) {
+    const wasInvitation = pendingInvitations.find(
+      (inv) => inv.organizationId === orgId
+    );
+    if (wasInvitation) {
+      const invIndex = updatedOrder.indexOf(wasInvitation.organizationId);
+      if (invIndex !== -1) {
+        updatedOrder.splice(invIndex + 1, 0, orgId);
+      } else {
+        updatedOrder.unshift(orgId);
+      }
+    } else {
+      updatedOrder.unshift(orgId);
+    }
+  }
+  updatedOrder = [...updatedOrder, ...otherNewIds];
+  stableOrderRef.current = updatedOrder;
+
+  const sortedUnifiedList = [...unifiedList].sort((a, b) => {
+    const indexA = stableOrderRef.current.indexOf(a.organizationId);
+    const indexB = stableOrderRef.current.indexOf(b.organizationId);
+    return indexA - indexB;
+  });
+
   const canSwitch = selectedClinicId !== null && !switchClinic.isPending;
-  // Unified loading state for the entire modal
   const isInitialLoading =
     getClinics.isLoading || userInvitationsQuery.isLoading;
+  const branchCount = getBranches.data?.data?.length ?? 0;
+
   return {
     isOpen,
     openModal,
@@ -172,6 +266,10 @@ export function useSwitchClinicModal() {
     rejectingInvitationId,
     isInitialLoading,
     isSwitching: switchClinic.isPending,
-    canSwitch
+    canSwitch,
+    unifiedList: sortedUnifiedList,
+    leavingIds,
+    handleRemoveFromLeaving,
+    branchCount
   };
 }

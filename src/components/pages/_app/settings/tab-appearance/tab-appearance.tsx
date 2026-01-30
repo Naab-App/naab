@@ -15,50 +15,53 @@ interface TabAppearanceProps {
 export function TabAppearance(props: TabAppearanceProps) {
   const { t } = useTranslation();
   return (
-    <div className="flex flex-col max-md:ps-1.5 md:pe-1.5">
-      <ColorPickerSection
-        value={props.settings.formState.primaryColor}
-        onChange={props.settings.handlePrimaryColorChange}
-      />
-      <Separator />
-      <FontSizeSection
-        value={props.settings.formState.fontSize}
-        onChange={props.settings.handleFontSizeChange}
-      />
-      <Separator />
-      <LanguageSection
-        value={props.settings.formState.language}
-        onChange={props.settings.handleLanguageChange}
-      />
-      <Separator />
-      <ThemeModeSection
-        value={props.settings.formState.theme}
-        onChange={props.settings.handleThemeChange}
-      />
-      <Separator />
-      <div className="flex flex-col-reverse xl:flex-row items-center justify-end gap-3 py-6">
-        {props.settings.isDirty && (
+    <>
+      <div className="flex flex-col max-md:ps-1.5 md:pe-1.5">
+        <ColorPickerSection
+          value={props.settings.formState.primaryColor}
+          onChange={props.settings.handlePrimaryColorChange}
+        />
+        <Separator />
+        <FontSizeSection
+          value={props.settings.formState.fontSize}
+          onChange={props.settings.handleFontSizeChange}
+        />
+        <Separator />
+        <LanguageSection
+          value={props.settings.formState.language}
+          onChange={props.settings.handleLanguageChange}
+        />
+        <Separator />
+        <ThemeModeSection
+          value={props.settings.formState.theme}
+          onChange={props.settings.handleThemeChange}
+        />
+        <Separator />
+        <div className="flex flex-col-reverse xl:flex-row items-center justify-end gap-3 py-6">
+          {props.settings.isDirty && (
+            <Button
+              variant="ghost"
+              size="xl"
+              className="w-full xl:w-auto"
+              onClick={props.settings.handleCancel}
+              disabled={props.settings.isSaving}
+            >
+              {t('settings.cancel')}
+            </Button>
+          )}
           <Button
-            variant="ghost"
+            variant="primary"
             size="xl"
             className="w-full xl:w-auto"
-            onClick={props.settings.handleCancel}
-            disabled={props.settings.isSaving}
+            onClick={props.settings.handleSave}
+            disabled={!props.settings.isDirty}
+            loading={props.settings.isSaving}
           >
-            {t('settings.cancel')}
+            {t('settings.saveChanges')}
           </Button>
-        )}
-        <Button
-          variant="primary"
-          size="xl"
-          className="w-full xl:w-auto"
-          onClick={props.settings.handleSave}
-          disabled={!props.settings.isDirty}
-          loading={props.settings.isSaving}
-        >
-          {t('settings.saveChanges')}
-        </Button>
+        </div>
       </div>
-    </div>
+      {props.settings.unsavedChangesDialog}
+    </>
   );
 }

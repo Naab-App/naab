@@ -67,10 +67,6 @@ export function KeyboardShortcutsManager() {
 
           if (topHandler && !topHandler.isDisabled?.()) {
             dialogsStore.setEnterPressed(true);
-          }
-
-          const triggered = dialogsStore.triggerTopSubmit();
-          if (triggered) {
             event.preventDefault();
             event.stopPropagation();
             return;
@@ -114,7 +110,13 @@ export function KeyboardShortcutsManager() {
 
     const handleKeyUp = (event: KeyboardEvent) => {
       if (normalizeKey(event.key) === 'enter') {
-        useDialogsStore.getState().setEnterPressed(false);
+        const dialogsStore = useDialogsStore.getState();
+        const wasPressed = dialogsStore.isEnterPressed;
+        dialogsStore.setEnterPressed(false);
+
+        if (wasPressed) {
+          dialogsStore.triggerTopSubmit();
+        }
       }
     };
 

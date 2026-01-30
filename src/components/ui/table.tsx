@@ -13,7 +13,7 @@ const Table = React.forwardRef<HTMLDivElement, TableProps>(
         ref={ref}
         data-slot="table-container"
         className={cn(
-          'relative w-full overflow-x-auto overscroll-contain touch-pan-x',
+          'group/table relative w-full overflow-x-auto overscroll-contain touch-pan-x',
           containerClassName
         )}
       >
@@ -83,7 +83,7 @@ function TableHead({ className, ...props }: React.ComponentProps<'th'>) {
     <th
       data-slot="table-head"
       className={cn(
-        'text-foreground h-10 px-2 align-middle font-medium whitespace-nowrap [&:has([role=checkbox])]:pr-0 text-center',
+        'text-foreground h-10 px-2 align-middle font-medium whitespace-nowrap [&:has([role=checkbox])]:pe-0 text-center',
         className
       )}
       {...props}
@@ -96,7 +96,7 @@ function TableCell({ className, ...props }: React.ComponentProps<'td'>) {
     <td
       data-slot="table-cell"
       className={cn(
-        'p-2 align-middle whitespace-nowrap transition-colors [&:has([role=checkbox])]:pr-0',
+        'p-2 align-middle whitespace-nowrap transition-colors [&:has([role=checkbox])]:pe-0',
         className
       )}
       {...props}

@@ -282,7 +282,7 @@ export function useAddTreatmentPlanDialog(
     state.getData('addTreatmentPlan')
   );
   const closeFn = useDialogsStore((state) => state.close);
-  const storeClose = () => closeFn('addTreatmentPlan');
+  const storeClose = useCallback(() => closeFn('addTreatmentPlan'), [closeFn]);
 
   const [localIsOpen, setLocalIsOpen] = useState(false);
 

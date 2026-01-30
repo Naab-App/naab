@@ -126,14 +126,14 @@
       sans-serif;
   }
 
-  .no-transitions,
-  .no-transitions *,
-  .no-transitions *::before,
-  .no-transitions *::after {
-    transition-duration: 0s !important;
-    transition: none !important;
-    animation: none !important;
-    animation-duration: 0s !important;
+  .theme-transitioning,
+  .theme-transitioning *,
+  .theme-transitioning *::before,
+  .theme-transitioning *::after {
+    transition-property: color, background-color, border-color, outline-color,
+      text-decoration-color, fill, stroke, box-shadow !important;
+    transition-duration: 300ms !important;
+    transition-timing-function: ease !important;
   }
 
   code {

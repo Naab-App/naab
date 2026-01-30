@@ -21,6 +21,7 @@ import { Route as AuthSelectClinicRouteImport } from './routes/_auth/select-clin
 import { Route as AuthForgotPasswordRouteImport } from './routes/_auth/forgot-password'
 import { Route as AuthCreateClinicRouteImport } from './routes/_auth/create-clinic'
 import { Route as AppTreasuryRouteImport } from './routes/_app/treasury'
+import { Route as AppStockRouteImport } from './routes/_app/stock'
 import { Route as AppStaffRouteImport } from './routes/_app/staff'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppSalesRouteImport } from './routes/_app/sales'
@@ -33,8 +34,11 @@ import { Route as AppClinicRouteImport } from './routes/_app/clinic'
 import { Route as AppBranchesRouteImport } from './routes/_app/branches'
 import { Route as AppAppointmentsRouteImport } from './routes/_app/appointments'
 import { Route as AuthAcceptInvitationInvitationIdRouteImport } from './routes/_auth/accept-invitation.$invitationId'
+import { Route as AppStockNewRouteImport } from './routes/_app/stock_.new'
+import { Route as AppStaffMemberIdRouteImport } from './routes/_app/staff_.$memberId'
 import { Route as AppPatientsPatientIdRouteImport } from './routes/_app/patients_.$patientId'
 import { Route as AppTreatmentPlanPatientIdTreatmentPlanIdRouteImport } from './routes/_app/treatment-plan.$patientId.$treatmentPlanId'
+import { Route as AppStockStockIdEditRouteImport } from './routes/_app/stock_.$stockId.edit'
 import { Route as AppDemoTreatmentPlanLayoutsLayoutRouteImport } from './routes/_app/demo.treatment-plan-layouts.$layout'
 
 const AuthRoute = AuthRouteImport.update({
@@ -93,6 +97,11 @@ const AuthCreateClinicRoute = AuthCreateClinicRouteImport.update({
 const AppTreasuryRoute = AppTreasuryRouteImport.update({
   id: '/treasury',
   path: '/treasury',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppStockRoute = AppStockRouteImport.update({
+  id: '/stock',
+  path: '/stock',
   getParentRoute: () => AppRoute,
 } as any)
 const AppStaffRoute = AppStaffRouteImport.update({
@@ -156,6 +165,16 @@ const AuthAcceptInvitationInvitationIdRoute =
     path: '/accept-invitation/$invitationId',
     getParentRoute: () => AuthRoute,
   } as any)
+const AppStockNewRoute = AppStockNewRouteImport.update({
+  id: '/stock_/new',
+  path: '/stock/new',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppStaffMemberIdRoute = AppStaffMemberIdRouteImport.update({
+  id: '/staff_/$memberId',
+  path: '/staff/$memberId',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppPatientsPatientIdRoute = AppPatientsPatientIdRouteImport.update({
   id: '/patients_/$patientId',
   path: '/patients/$patientId',
@@ -167,6 +186,11 @@ const AppTreatmentPlanPatientIdTreatmentPlanIdRoute =
     path: '/treatment-plan/$patientId/$treatmentPlanId',
     getParentRoute: () => AppRoute,
   } as any)
+const AppStockStockIdEditRoute = AppStockStockIdEditRouteImport.update({
+  id: '/stock_/$stockId/edit',
+  path: '/stock/$stockId/edit',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppDemoTreatmentPlanLayoutsLayoutRoute =
   AppDemoTreatmentPlanLayoutsLayoutRouteImport.update({
     id: '/demo/treatment-plan-layouts/$layout',
@@ -187,6 +211,7 @@ export interface FileRoutesByFullPath {
   '/sales': typeof AppSalesRoute
   '/settings': typeof AppSettingsRoute
   '/staff': typeof AppStaffRoute
+  '/stock': typeof AppStockRoute
   '/treasury': typeof AppTreasuryRoute
   '/create-clinic': typeof AuthCreateClinicRoute
   '/forgot-password': typeof AuthForgotPasswordRoute
@@ -197,8 +222,11 @@ export interface FileRoutesByFullPath {
   '/verify-email': typeof AuthVerifyEmailRoute
   '/verify-otp': typeof AuthVerifyOtpRoute
   '/patients/$patientId': typeof AppPatientsPatientIdRoute
+  '/staff/$memberId': typeof AppStaffMemberIdRoute
+  '/stock/new': typeof AppStockNewRoute
   '/accept-invitation/$invitationId': typeof AuthAcceptInvitationInvitationIdRoute
   '/demo/treatment-plan-layouts/$layout': typeof AppDemoTreatmentPlanLayoutsLayoutRoute
+  '/stock/$stockId/edit': typeof AppStockStockIdEditRoute
   '/treatment-plan/$patientId/$treatmentPlanId': typeof AppTreatmentPlanPatientIdTreatmentPlanIdRoute
 }
 export interface FileRoutesByTo {
@@ -214,6 +242,7 @@ export interface FileRoutesByTo {
   '/sales': typeof AppSalesRoute
   '/settings': typeof AppSettingsRoute
   '/staff': typeof AppStaffRoute
+  '/stock': typeof AppStockRoute
   '/treasury': typeof AppTreasuryRoute
   '/create-clinic': typeof AuthCreateClinicRoute
   '/forgot-password': typeof AuthForgotPasswordRoute
@@ -224,8 +253,11 @@ export interface FileRoutesByTo {
   '/verify-email': typeof AuthVerifyEmailRoute
   '/verify-otp': typeof AuthVerifyOtpRoute
   '/patients/$patientId': typeof AppPatientsPatientIdRoute
+  '/staff/$memberId': typeof AppStaffMemberIdRoute
+  '/stock/new': typeof AppStockNewRoute
   '/accept-invitation/$invitationId': typeof AuthAcceptInvitationInvitationIdRoute
   '/demo/treatment-plan-layouts/$layout': typeof AppDemoTreatmentPlanLayoutsLayoutRoute
+  '/stock/$stockId/edit': typeof AppStockStockIdEditRoute
   '/treatment-plan/$patientId/$treatmentPlanId': typeof AppTreatmentPlanPatientIdTreatmentPlanIdRoute
 }
 export interface FileRoutesById {
@@ -244,6 +276,7 @@ export interface FileRoutesById {
   '/_app/sales': typeof AppSalesRoute
   '/_app/settings': typeof AppSettingsRoute
   '/_app/staff': typeof AppStaffRoute
+  '/_app/stock': typeof AppStockRoute
   '/_app/treasury': typeof AppTreasuryRoute
   '/_auth/create-clinic': typeof AuthCreateClinicRoute
   '/_auth/forgot-password': typeof AuthForgotPasswordRoute
@@ -254,8 +287,11 @@ export interface FileRoutesById {
   '/_auth/verify-email': typeof AuthVerifyEmailRoute
   '/_auth/verify-otp': typeof AuthVerifyOtpRoute
   '/_app/patients_/$patientId': typeof AppPatientsPatientIdRoute
+  '/_app/staff_/$memberId': typeof AppStaffMemberIdRoute
+  '/_app/stock_/new': typeof AppStockNewRoute
   '/_auth/accept-invitation/$invitationId': typeof AuthAcceptInvitationInvitationIdRoute
   '/_app/demo/treatment-plan-layouts/$layout': typeof AppDemoTreatmentPlanLayoutsLayoutRoute
+  '/_app/stock_/$stockId/edit': typeof AppStockStockIdEditRoute
   '/_app/treatment-plan/$patientId/$treatmentPlanId': typeof AppTreatmentPlanPatientIdTreatmentPlanIdRoute
 }
 export interface FileRouteTypes {
@@ -273,6 +309,7 @@ export interface FileRouteTypes {
     | '/sales'
     | '/settings'
     | '/staff'
+    | '/stock'
     | '/treasury'
     | '/create-clinic'
     | '/forgot-password'
@@ -283,8 +320,11 @@ export interface FileRouteTypes {
     | '/verify-email'
     | '/verify-otp'
     | '/patients/$patientId'
+    | '/staff/$memberId'
+    | '/stock/new'
     | '/accept-invitation/$invitationId'
     | '/demo/treatment-plan-layouts/$layout'
+    | '/stock/$stockId/edit'
     | '/treatment-plan/$patientId/$treatmentPlanId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -300,6 +340,7 @@ export interface FileRouteTypes {
     | '/sales'
     | '/settings'
     | '/staff'
+    | '/stock'
     | '/treasury'
     | '/create-clinic'
     | '/forgot-password'
@@ -310,8 +351,11 @@ export interface FileRouteTypes {
     | '/verify-email'
     | '/verify-otp'
     | '/patients/$patientId'
+    | '/staff/$memberId'
+    | '/stock/new'
     | '/accept-invitation/$invitationId'
     | '/demo/treatment-plan-layouts/$layout'
+    | '/stock/$stockId/edit'
     | '/treatment-plan/$patientId/$treatmentPlanId'
   id:
     | '__root__'
@@ -329,6 +373,7 @@ export interface FileRouteTypes {
     | '/_app/sales'
     | '/_app/settings'
     | '/_app/staff'
+    | '/_app/stock'
     | '/_app/treasury'
     | '/_auth/create-clinic'
     | '/_auth/forgot-password'
@@ -339,8 +384,11 @@ export interface FileRouteTypes {
     | '/_auth/verify-email'
     | '/_auth/verify-otp'
     | '/_app/patients_/$patientId'
+    | '/_app/staff_/$memberId'
+    | '/_app/stock_/new'
     | '/_auth/accept-invitation/$invitationId'
     | '/_app/demo/treatment-plan-layouts/$layout'
+    | '/_app/stock_/$stockId/edit'
     | '/_app/treatment-plan/$patientId/$treatmentPlanId'
   fileRoutesById: FileRoutesById
 }
@@ -355,14 +403,14 @@ declare module '@tanstack/react-router' {
     '/_auth': {
       id: '/_auth'
       path: ''
-      fullPath: ''
+      fullPath: '/'
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app': {
       id: '/_app'
       path: ''
-      fullPath: ''
+      fullPath: '/'
       preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
@@ -434,6 +482,13 @@ declare module '@tanstack/react-router' {
       path: '/treasury'
       fullPath: '/treasury'
       preLoaderRoute: typeof AppTreasuryRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/stock': {
+      id: '/_app/stock'
+      path: '/stock'
+      fullPath: '/stock'
+      preLoaderRoute: typeof AppStockRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/staff': {
@@ -520,6 +575,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthAcceptInvitationInvitationIdRouteImport
       parentRoute: typeof AuthRoute
     }
+    '/_app/stock_/new': {
+      id: '/_app/stock_/new'
+      path: '/stock/new'
+      fullPath: '/stock/new'
+      preLoaderRoute: typeof AppStockNewRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/staff_/$memberId': {
+      id: '/_app/staff_/$memberId'
+      path: '/staff/$memberId'
+      fullPath: '/staff/$memberId'
+      preLoaderRoute: typeof AppStaffMemberIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/patients_/$patientId': {
       id: '/_app/patients_/$patientId'
       path: '/patients/$patientId'
@@ -532,6 +601,13 @@ declare module '@tanstack/react-router' {
       path: '/treatment-plan/$patientId/$treatmentPlanId'
       fullPath: '/treatment-plan/$patientId/$treatmentPlanId'
       preLoaderRoute: typeof AppTreatmentPlanPatientIdTreatmentPlanIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/stock_/$stockId/edit': {
+      id: '/_app/stock_/$stockId/edit'
+      path: '/stock/$stockId/edit'
+      fullPath: '/stock/$stockId/edit'
+      preLoaderRoute: typeof AppStockStockIdEditRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/demo/treatment-plan-layouts/$layout': {
@@ -556,9 +632,13 @@ interface AppRouteChildren {
   AppSalesRoute: typeof AppSalesRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppStaffRoute: typeof AppStaffRoute
+  AppStockRoute: typeof AppStockRoute
   AppTreasuryRoute: typeof AppTreasuryRoute
   AppPatientsPatientIdRoute: typeof AppPatientsPatientIdRoute
+  AppStaffMemberIdRoute: typeof AppStaffMemberIdRoute
+  AppStockNewRoute: typeof AppStockNewRoute
   AppDemoTreatmentPlanLayoutsLayoutRoute: typeof AppDemoTreatmentPlanLayoutsLayoutRoute
+  AppStockStockIdEditRoute: typeof AppStockStockIdEditRoute
   AppTreatmentPlanPatientIdTreatmentPlanIdRoute: typeof AppTreatmentPlanPatientIdTreatmentPlanIdRoute
 }
 
@@ -574,10 +654,14 @@ const AppRouteChildren: AppRouteChildren = {
   AppSalesRoute: AppSalesRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppStaffRoute: AppStaffRoute,
+  AppStockRoute: AppStockRoute,
   AppTreasuryRoute: AppTreasuryRoute,
   AppPatientsPatientIdRoute: AppPatientsPatientIdRoute,
+  AppStaffMemberIdRoute: AppStaffMemberIdRoute,
+  AppStockNewRoute: AppStockNewRoute,
   AppDemoTreatmentPlanLayoutsLayoutRoute:
     AppDemoTreatmentPlanLayoutsLayoutRoute,
+  AppStockStockIdEditRoute: AppStockStockIdEditRoute,
   AppTreatmentPlanPatientIdTreatmentPlanIdRoute:
     AppTreatmentPlanPatientIdTreatmentPlanIdRoute,
 }

@@ -23,7 +23,7 @@ export function LanguageSection(props: LanguageSectionProps) {
       description={t('settings.appearance.language.description')}
     >
       <Tabs value={props.value} onValueChange={handleValueChange}>
-        <TabsList>
+        <TabsList animated={false}>
           {LANGUAGE_OPTIONS.map((option) => (
             <TabsTab key={option.value} value={option.value}>
               <div className="flex h-4 w-5 shrink-0 items-center justify-center overflow-hidden rounded-sm">
