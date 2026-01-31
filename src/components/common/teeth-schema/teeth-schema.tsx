@@ -9,9 +9,9 @@ interface TeethSchemaProps {
   onToothSelect?: (toothNumber: number) => void;
   getToothStatus?: (toothNumber: number) => ToothStatus;
   teethData?: TeethData;
-  /** 'vertical' (default) or 'horizontal' (rotated 90deg clockwise) */
+
   orientation?: 'vertical' | 'horizontal';
-  /** Render function to wrap each tooth (e.g., with PopoverAnchor) */
+
   renderToothWrapper?: (
     toothNumber: number,
     toothElement: ReactNode
@@ -64,8 +64,8 @@ export function TeethSchema(props: TeethSchemaProps) {
     return props.getToothStatus ? props.getToothStatus(toothNumber) : 'healthy';
   };
 
-  // Vertical: standard dental chart layout
-  // Horizontal: rotated 90deg clockwise for compact horizontal display
+
+
   return (
     <div
       className={cn(

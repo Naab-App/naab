@@ -118,8 +118,8 @@ export const Input = ({
 
   const [internalValue, setInternalValue] = React.useState('');
 
-  const displayValue = value !== undefined ? strValue : internalValue;
-  const hasValue = value !== undefined && value !== '';
+  const displayValue = value != null ? strValue : internalValue;
+  const hasValue = value != null && value !== '';
 
   const effectiveDir = React.useMemo(() => {
     if (displayValue && displayValue.length) {

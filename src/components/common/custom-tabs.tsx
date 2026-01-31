@@ -63,8 +63,7 @@ export function Tabs(props: TabsProps) {
                   : undefined
               }}
               className={cn(
-                'relative px-4 py-3.25 text-sm font-medium transition-colors cursor-pointer',
-                hasWidthConstraints ? 'truncate' : 'whitespace-nowrap',
+                'relative px-4 py-3.25 text-sm font-medium transition-colors cursor-pointer truncate text-start',
                 isSelected
                   ? 'text-primary'
                   : 'text-text-secondary hover:text-text-primary'

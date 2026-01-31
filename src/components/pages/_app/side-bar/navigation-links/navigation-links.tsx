@@ -49,45 +49,43 @@ const PATIENT_LINKS: NavigationLinkConfig[] = [
     icon: CalendarCheckIcon,
     labelKey: 'commandPalette.items.reservations',
     href: '/reservations'
-  }
-];
-
-const TEAM_LINKS: NavigationLinkConfig[] = [
+  },
   {
     icon: ChartLineUpIcon,
     labelKey: 'commandPalette.items.sales',
     href: '/sales'
+  }
+];
+
+const CLINIC_LINKS: NavigationLinkConfig[] = [
+  {
+    icon: UserIcon,
+    labelKey: 'commandPalette.items.dentists',
+    href: '/dentists'
+  },
+  {
+    icon: IdentificationBadgeIcon,
+    labelKey: 'commandPalette.items.staff',
+    href: '/staff'
+  },
+  {
+    icon: BuildingsIcon,
+    labelKey: 'commandPalette.items.branches',
+    href: '/branches'
   },
   {
     icon: PackageIcon,
     labelKey: 'commandPalette.items.stock',
     href: '/stock'
-  },
-  {
-    icon: StethoscopeIcon,
-    labelKey: 'commandPalette.items.clinic',
-    href: '/clinic',
-    children: [
-      {
-        icon: UserIcon,
-        labelKey: 'commandPalette.items.dentists',
-        href: '/dentists'
-      },
-      {
-        icon: IdentificationBadgeIcon,
-        labelKey: 'commandPalette.items.staff',
-        href: '/staff'
-      },
-      {
-        icon: BuildingsIcon,
-        labelKey: 'commandPalette.items.branches',
-        href: '/branches'
-      }
-    ]
   }
 ];
 
 const SETTINGS_LINKS: NavigationLinkConfig[] = [
+  {
+    icon: StethoscopeIcon,
+    labelKey: 'commandPalette.items.clinic',
+    href: '/clinic'
+  },
   {
     icon: GearIcon,
     labelKey: 'commandPalette.items.settings',
@@ -106,7 +104,7 @@ export function NavigationLinks(props: NavigationLinksProps) {
 
   const filterLinks = useMemo(() => {
     if (!isPermissionsReady) {
-      return { patient: [], team: [], settings: [] };
+      return { patient: [], clinic: [], settings: [] };
     }
     const filterByPermission = (links: NavigationLinkConfig[]) =>
       links
@@ -126,7 +124,7 @@ export function NavigationLinks(props: NavigationLinksProps) {
         });
     return {
       patient: filterByPermission(PATIENT_LINKS),
-      team: filterByPermission(TEAM_LINKS),
+      clinic: filterByPermission(CLINIC_LINKS),
       settings: filterByPermission(SETTINGS_LINKS)
     };
   }, [hasPermission, isPermissionsReady]);
@@ -151,8 +149,8 @@ export function NavigationLinks(props: NavigationLinksProps) {
   return (
     <div className="flex flex-col gap-y-2 mt-1.5 xl:mt-4">
       {renderLinks(filterLinks.patient)}
-      {filterLinks.patient.length > 0 && <Separator />}
-      {renderLinks(filterLinks.team)}
+      {filterLinks.clinic.length > 0 && <Separator />}
+      {renderLinks(filterLinks.clinic)}
       {filterLinks.settings.length > 0 && <Separator />}
       {renderLinks(filterLinks.settings)}
     </div>

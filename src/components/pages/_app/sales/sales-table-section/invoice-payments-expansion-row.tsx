@@ -25,7 +25,7 @@ interface PendingRefund {
 }
 
 function mapInvoicePaymentToRecord(payment: InvoicePayment): PaymentRecord {
-  // Use paymentNumber for display, with fallback to reference or id for backwards compatibility
+
   const paymentWithNumber = payment as InvoicePayment & {
     paymentNumber?: number;
   };

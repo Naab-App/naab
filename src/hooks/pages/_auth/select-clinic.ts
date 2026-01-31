@@ -43,7 +43,6 @@ export function useSelectClinic() {
 
   const activeClinicId = getActiveClinic.data?.id ?? null;
 
-  // Auto-select the active clinic if available
   useEffect(() => {
     if (selectedClinicId !== null) {
       return;
@@ -63,7 +62,6 @@ export function useSelectClinic() {
     }
   }, [activeClinicId, selectedClinicId, getClinics.data]);
 
-  // Auto-select if there's only one clinic and nothing is selected yet
   useEffect(() => {
     const clinicsList = getClinics.data ?? [];
     if (
@@ -75,7 +73,6 @@ export function useSelectClinic() {
     }
   }, [getClinics.data, getClinics.isLoading, selectedClinicId]);
 
-  // Check for pending invitation from session storage (redirected from accept-invitation page)
   useEffect(() => {
     const pendingId = sessionStorage.getItem('pendingInvitationId');
     if (pendingId) {
@@ -85,10 +82,6 @@ export function useSelectClinic() {
   }, [router]);
 
   const handleSelect = (clinicId: string) => {
-    // const clinic = clinicsList.find((c) => c.id === clinicId);
-    // if (clinic?.hasAccess === false) {
-    //   return;
-    // }
     setSelectedClinicId(clinicId);
   };
 

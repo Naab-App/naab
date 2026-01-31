@@ -1,10 +1,11 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { CaretDownIcon, type Icon, type IconProps } from '@phosphor-icons/react';
+import { CaretRightIcon, type Icon, type IconProps } from '@phosphor-icons/react';
 import { Link, useRouter, useRouterState } from '@tanstack/react-router';
 import { AnimatePresence, motion } from 'framer-motion';
 
 import { buttonVariants } from '@/components/ui/button';
+import { useDirection } from '@/hooks/common';
 import type { SidebarHook } from '@/hooks/pages/_app';
 import { cn } from '@/utils/common';
 
@@ -34,12 +35,7 @@ function isPathActive(currentPath: string, targetPath: string) {
 
 const DEFAULT_ICON_PROPS: IconProps = {
   weight: 'duotone',
-  className: 'size-5 flex-shrink-0'
-};
-
-const CHILD_ICON_PROPS: IconProps = {
-  weight: 'duotone',
-  className: 'size-4 flex-shrink-0'
+  className: 'size-5 shrink-0'
 };
 
 interface NavigationLinkChild {
@@ -59,7 +55,8 @@ interface NavigationLinkProps {
 
 export function NavigationLink(props: NavigationLinkProps) {
   const router = useRouter();
-  const [isExpanded, setIsExpanded] = useState(false);
+  const direction = useDirection();
+  const isInitialLoad = useRef(true);
   const currentPathname = useRouterState({
     select: (state) => state.location.pathname
   });
@@ -71,16 +68,22 @@ export function NavigationLink(props: NavigationLinkProps) {
     ? nestedLinks.some((child) => isPathActive(currentPathname, child.href))
     : false;
 
-  const handlePrefetch = useCallback(() => {
-    if (href) {
-      router.preloadRoute({ to: href });
+  const [isExpanded, setIsExpanded] = useState(isChildActive);
+  const isRtl = direction === 'rtl';
+  const chevronRotation = isExpanded ? 90 : isRtl ? 180 : 0;
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      isInitialLoad.current = false;
+    }, 100);
+    return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if (isChildActive) {
+      setIsExpanded(true);
     }
-    if (nestedLinks) {
-      nestedLinks.forEach((child) => {
-        router.preloadRoute({ to: child.href });
-      });
-    }
-  }, [router, href, nestedLinks]);
+  }, [isChildActive]);
 
   const handleClick = useCallback(
     (e: React.MouseEvent) => {
@@ -108,13 +111,6 @@ export function NavigationLink(props: NavigationLinkProps) {
     [router, onNavigate]
   );
 
-  const handleChildPrefetch = useCallback(
-    (href: string) => {
-      router.preloadRoute({ to: href });
-    },
-    [router]
-  );
-
   const parentElement = href ? (
     <Link
       to={href}
@@ -125,8 +121,6 @@ export function NavigationLink(props: NavigationLinkProps) {
         }),
         'justify-start rounded-lg overflow-hidden'
       )}
-      onMouseEnter={handlePrefetch}
-      onFocus={handlePrefetch}
       onClick={handleClick}
     >
       <IconComponent {...DEFAULT_ICON_PROPS} />
@@ -141,11 +135,11 @@ export function NavigationLink(props: NavigationLinkProps) {
       {hasChildren && props.sidebar.isOpen && (
         <motion.div
           initial={false}
-          animate={{ rotate: isExpanded ? 180 : 0 }}
-          transition={{ duration: 0.2, ease: 'easeOut' }}
-          className="flex-shrink-0"
+          animate={{ rotate: chevronRotation }}
+          transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
+          className="shrink-0"
         >
-          <CaretDownIcon className="size-4" weight="bold" />
+          <CaretRightIcon className="size-4" weight="bold" />
         </motion.div>
       )}
     </Link>
@@ -159,8 +153,6 @@ export function NavigationLink(props: NavigationLinkProps) {
         }),
         'justify-start rounded-lg overflow-hidden w-full'
       )}
-      onMouseEnter={handlePrefetch}
-      onFocus={handlePrefetch}
       onClick={handleClick}
     >
       <IconComponent {...DEFAULT_ICON_PROPS} />
@@ -175,11 +167,11 @@ export function NavigationLink(props: NavigationLinkProps) {
       {hasChildren && props.sidebar.isOpen && (
         <motion.div
           initial={false}
-          animate={{ rotate: isExpanded ? 180 : 0 }}
-          transition={{ duration: 0.2, ease: 'easeOut' }}
-          className="flex-shrink-0"
+          animate={{ rotate: chevronRotation }}
+          transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
+          className="shrink-0"
         >
-          <CaretDownIcon className="size-4" weight="bold" />
+          <CaretRightIcon className="size-4" weight="bold" />
         </motion.div>
       )}
     </button>
@@ -191,41 +183,64 @@ export function NavigationLink(props: NavigationLinkProps) {
       <AnimatePresence initial={false}>
         {hasChildren && isExpanded && props.sidebar.isOpen && (
           <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.2, ease: 'easeInOut' }}
+            initial={
+              isInitialLoad.current
+                ? false
+                : { height: 0, opacity: 0, marginTop: 0 }
+            }
+            animate={{ height: 'auto', opacity: 1, marginTop: 4 }}
+            exit={{ height: 0, opacity: 0, marginTop: 0 }}
+            transition={{
+              duration: isInitialLoad.current ? 0 : 0.4,
+              ease: [0.4, 0, 0.2, 1]
+            }}
             className="overflow-hidden"
           >
-            <div className="flex flex-col gap-1 pt-1 ps-8">
-              {nestedLinks.map((child) => {
-                const ChildIconComponent = child.icon;
-                const isChildLinkActive = isPathActive(
-                  currentPathname,
-                  child.href
-                );
-                return (
-                  <Link
-                    key={child.href}
-                    to={child.href}
-                    className={cn(
-                      buttonVariants({
-                        variant: isChildLinkActive ? 'secondary' : 'ghost',
-                        size: 'sm'
-                      }),
-                      'justify-start rounded-lg overflow-hidden'
-                    )}
-                    onMouseEnter={() => handleChildPrefetch(child.href)}
-                    onFocus={() => handleChildPrefetch(child.href)}
-                    onClick={(e) => handleChildClick(e, child.href)}
-                  >
-                    <ChildIconComponent {...CHILD_ICON_PROPS} />
-                    <p className="text-sm font-medium text-start whitespace-nowrap">
-                      {child.label}
-                    </p>
-                  </Link>
-                );
-              })}
+            <div className="flex flex-col gap-1 ms-3.5 ps-2 border-s border-border">
+              <AnimatePresence mode="popLayout">
+                {nestedLinks.map((child, index) => {
+                  const ChildIcon = child.icon;
+                  const isChildLinkActive = isPathActive(
+                    currentPathname,
+                    child.href
+                  );
+                  return (
+                    <motion.div
+                      key={child.href}
+                      initial={
+                        isInitialLoad.current
+                          ? false
+                          : { opacity: 0, filter: 'blur(2px)' }
+                      }
+                      animate={{ opacity: 1, filter: 'blur(0px)' }}
+                      exit={{ opacity: 0, filter: 'blur(2px)' }}
+                      transition={{
+                        duration: isInitialLoad.current ? 0 : 0.2,
+                        delay: isInitialLoad.current ? 0 : index * 0.03,
+                        ease: [0.25, 0.46, 0.45, 0.94]
+                      }}
+                      layout
+                    >
+                      <Link
+                        to={child.href}
+                        className={cn(
+                          buttonVariants({
+                            variant: isChildLinkActive ? 'secondary' : 'ghost',
+                            size: 'md'
+                          }),
+                          'justify-start rounded-lg overflow-hidden h-[34px] px-2.5'
+                        )}
+                        onClick={(e) => handleChildClick(e, child.href)}
+                      >
+                        <ChildIcon weight="duotone" className="size-4 shrink-0" />
+                        <p className="text-sm font-medium flex-1 text-start whitespace-nowrap">
+                          {child.label}
+                        </p>
+                      </Link>
+                    </motion.div>
+                  );
+                })}
+              </AnimatePresence>
             </div>
           </motion.div>
         )}

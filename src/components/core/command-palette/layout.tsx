@@ -145,7 +145,7 @@ export function CommandPaletteLayout(props: PropsWithChildren) {
     );
   }
 
-  // Desktop centered layout
+
   return (
     <AnimatePresence>
       {isOpen && (

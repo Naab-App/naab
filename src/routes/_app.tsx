@@ -1,26 +1,5 @@
-import { appointmentsByDateQueryOptions } from '@/api/appointments';
 import { authKeys, getSessionFn } from '@/api/auth';
-import { branchesListQueryOptions } from '@/api/branches';
-import {
-  activeClinicMemberRoleQueryOptions,
-  clinicMembersListQueryOptions
-} from '@/api/clinics';
-import {
-  cashFlowQueryOptions,
-  popularTreatmentsQueryOptions,
-  salesStatsQueryOptions
-} from '@/api/dashboard';
-import { dentistsListQueryOptions } from '@/api/dentists';
-import { invoicesListQueryOptions } from '@/api/invoices';
-import {
-  notificationsListQueryOptions,
-  notificationsUnreadCountQueryOptions
-} from '@/api/notifications';
-import { patientsListQueryOptions } from '@/api/patients';
-import { myPermissionsQueryOptions, permissionsKeys } from '@/api/permissions';
-import type { MyPermissionsResponse } from '@/api/permissions';
-import { subscriptionsListQueryOptions } from '@/api/subscriptions';
-import { treasurySummaryQueryOptions } from '@/api/treasury';
+import { myPermissionsQueryOptions } from '@/api/permissions';
 import { Outlet, createFileRoute, redirect } from '@tanstack/react-router';
 
 import { NotificationsStreamProvider } from '@/components/core';
@@ -67,38 +46,6 @@ export const Route = createFileRoute('/_app')({
         userId: refreshedUserId
       })
     );
-    const permissions = context.queryClient.getQueryData<MyPermissionsResponse>(
-      permissionsKeys.my({ organizationId, userId: refreshedUserId })
-    );
-    const myDentistId = permissions?.dentistId ?? undefined;
-    await Promise.all([
-      context.queryClient.prefetchQuery(patientsListQueryOptions()),
-      context.queryClient.prefetchQuery(dentistsListQueryOptions()),
-      context.queryClient.prefetchQuery(
-        invoicesListQueryOptions({
-          include: ['payments', 'appointments'],
-          dentistId: myDentistId
-        })
-      ),
-      context.queryClient.prefetchQuery(activeClinicMemberRoleQueryOptions()),
-      context.queryClient.prefetchQuery(salesStatsQueryOptions()),
-      context.queryClient.prefetchQuery(branchesListQueryOptions()),
-      context.queryClient.prefetchQuery(
-        appointmentsByDateQueryOptions(new Date(), {
-          excludeFinished: true,
-          dentistId: myDentistId
-        })
-      ),
-      context.queryClient.prefetchQuery(
-        subscriptionsListQueryOptions(organizationId)
-      ),
-      context.queryClient.prefetchQuery(notificationsListQueryOptions()),
-      context.queryClient.prefetchQuery(notificationsUnreadCountQueryOptions()),
-      context.queryClient.prefetchQuery(cashFlowQueryOptions('weekly')),
-      context.queryClient.prefetchQuery(popularTreatmentsQueryOptions()),
-      context.queryClient.prefetchQuery(clinicMembersListQueryOptions()),
-      context.queryClient.prefetchQuery(treasurySummaryQueryOptions())
-    ]);
   },
   component: RouteComponent
 });

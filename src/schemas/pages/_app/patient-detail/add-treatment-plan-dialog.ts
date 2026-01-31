@@ -29,12 +29,29 @@ export function createVisitSchema(t: TFunction) {
         255,
         t('patientDetail.addTreatmentPlanDialog.validation.visitNameMaxLength')
       ),
-    description: z.string().max(1000).optional(),
+    description: z
+      .string()
+      .max(1000, {
+        message: t(
+          'patientDetail.addTreatmentPlanDialog.validation.visitDescriptionMax'
+        )
+      })
+      .optional(),
     duration: z.enum(VISIT_DURATION_OPTIONS),
     scheduledDateTime: z.date().optional(),
-    price: z.number().int().min(0).optional(),
+    price: z
+      .number()
+      .int()
+      .min(0, {
+        message: t('patientDetail.addTreatmentPlanDialog.validation.priceMin')
+      })
+      .nullish(),
     dentistId: z.string().optional(),
-    intervalValue: z.number().min(1),
+    intervalValue: z.number().min(1, {
+      message: t(
+        'patientDetail.addTreatmentPlanDialog.validation.intervalValueMin'
+      )
+    }),
     intervalUnit: z.enum(INTERVAL_UNIT_OPTIONS),
     teethData: z
       .record(
@@ -42,14 +59,35 @@ export function createVisitSchema(t: TFunction) {
         z.object({
           toothNumber: z.number(),
           status: z.enum(['healthy', 'warning', 'danger']),
-          comment: z.string().max(1000).optional()
+          comment: z
+            .string()
+            .max(1000, {
+              message: t(
+                'patientDetail.addTreatmentPlanDialog.validation.teethCommentMax'
+              )
+            })
+            .optional()
         })
       )
       .refine((data) => Object.keys(data).length > 0, {
         message: t(
           'patientDetail.addTreatmentPlanDialog.validation.visitTeethRequired'
         )
-      })
+      }),
+    stockItems: z
+      .array(
+        z.object({
+          stockItemId: z.string(),
+          name: z.string(),
+          quantity: z.number().min(1, {
+            message: t(
+              'patientDetail.addTreatmentPlanDialog.validation.stockQuantityMin'
+            )
+          })
+        })
+      )
+      .optional()
+      .default([])
   });
 }
 
@@ -72,7 +110,14 @@ export function createAddTreatmentPlanFormSchema(t: TFunction) {
           'patientDetail.addTreatmentPlanDialog.validation.treatmentNameMaxLength'
         )
       ),
-    description: z.string().max(2000).optional(),
+    description: z
+      .string()
+      .max(2000, {
+        message: t(
+          'patientDetail.addTreatmentPlanDialog.validation.descriptionMax'
+        )
+      })
+      .optional(),
     branchId: z
       .string()
       .min(
@@ -97,10 +142,11 @@ export function createEmptyVisit(): Visit {
     description: undefined,
     duration: '30m',
     scheduledDateTime: undefined,
-    price: undefined,
+    price: null,
     dentistId: undefined,
     intervalValue: 1,
     intervalUnit: 'day',
-    teethData: {}
+    teethData: {},
+    stockItems: []
   };
 }

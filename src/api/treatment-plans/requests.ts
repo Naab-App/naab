@@ -3,14 +3,18 @@ import { apiClient } from '@/api/openapi-instance';
 import type {
   AddProcedureRequest,
   AddProcedureResponse,
+  AssignProcedureStockRequest,
   CreateTreatmentPlanRequest,
   CreateTreatmentPlanResponse,
   GetTreatmentPlansQueryParams,
+  ProcedureStockItemsResponse,
   UpdateProcedureRequest,
   UpdateProcedureResponse,
   UpdateTreatmentPlanRequest,
   UpdateTreatmentPlanResponse
 } from './types';
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 export async function getTreatmentPlansFn(
   params?: GetTreatmentPlansQueryParams
@@ -132,4 +136,65 @@ export async function deleteProcedureFn(
   );
 
   return response;
+}
+
+export async function getProcedureStockItemsFn(
+  treatmentPlanId: string,
+  procedureId: string
+): Promise<ProcedureStockItemsResponse> {
+  const response = await fetch(
+    `${API_BASE_URL}/api/v1/treatment-plans/${treatmentPlanId}/procedures/${procedureId}/stock-items`,
+    {
+      method: 'GET',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' }
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error('Failed to get procedure stock items');
+  }
+
+  return response.json();
+}
+
+export async function assignProcedureStockItemsFn(
+  treatmentPlanId: string,
+  procedureId: string,
+  body: AssignProcedureStockRequest
+): Promise<ProcedureStockItemsResponse> {
+  const response = await fetch(
+    `${API_BASE_URL}/api/v1/treatment-plans/${treatmentPlanId}/procedures/${procedureId}/stock-items`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error('Failed to assign stock items to procedure');
+  }
+
+  return response.json();
+}
+
+export async function removeProcedureStockItemFn(
+  treatmentPlanId: string,
+  procedureId: string,
+  stockItemId: string
+): Promise<void> {
+  const response = await fetch(
+    `${API_BASE_URL}/api/v1/treatment-plans/${treatmentPlanId}/procedures/${procedureId}/stock-items/${stockItemId}`,
+    {
+      method: 'DELETE',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' }
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error('Failed to remove stock item from procedure');
+  }
 }

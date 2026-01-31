@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 
 import { dashboard } from '@/api/dashboard';
 import type { CashFlowPeriod } from '@/api/dashboard/types';
@@ -11,7 +11,7 @@ import {
   type ChartConfig,
   ChartContainer,
   ChartTooltip,
-  ChartTooltipContent
+  CursorFollowingChartTooltip
 } from '@/components/ui/chart';
 import {
   Empty,
@@ -27,26 +27,8 @@ interface SectionContentProps {
   period: CashFlowPeriod;
 }
 
-const CHART_CONFIG: ChartConfig = {
-  profit: {
-    label: 'Profit',
-    color: 'var(--primary)'
-  },
-  expense: {
-    label: 'Expense',
-    color: 'var(--error)'
-  }
-};
-
 const PROFIT_GRADIENT_ID = 'profitGradient';
 const EXPENSE_GRADIENT_ID = 'expenseGradient';
-
-function generateMockExpenses(profitData: { label: string; profit: number }[]) {
-  return profitData.map((item) => ({
-    ...item,
-    expense: Math.round(item.profit * (0.3 + Math.random() * 0.4))
-  }));
-}
 
 export function SectionContent(props: SectionContentProps) {
   const { t, i18n } = useTranslation();
@@ -54,17 +36,31 @@ export function SectionContent(props: SectionContentProps) {
   const { isMobile } = useBreakpoint();
   const isRTL = direction === 'rtl';
   const period = props.period;
+  const mousePosition = useRef({ x: 0, y: 0 });
 
   const { data: cashFlowData, isLoading } = dashboard.useGetCashFlow(period);
 
-  const currencyFormatter = useMemo(
-    () =>
-      new Intl.NumberFormat(i18n.language, {
-        style: 'currency',
-        currency: 'ILS',
-        maximumFractionDigits: 0
-      }),
-    [i18n.language]
+  const chartConfig: ChartConfig = useMemo(
+    () => ({
+      profit: {
+        label: t('dashboard.cashFlow.metrics.income' as never),
+        color: 'var(--primary)'
+      },
+      expense: {
+        label: t('dashboard.cashFlow.metrics.expense' as never),
+        color: 'var(--error)'
+      }
+    }),
+    [t]
+  );
+
+  const currencyFormat = useMemo(
+    () => ({
+      style: 'currency' as const,
+      currency: 'ILS',
+      maximumFractionDigits: 0
+    }),
+    []
   );
 
   const compactCurrencyFormatter = useMemo(
@@ -78,7 +74,7 @@ export function SectionContent(props: SectionContentProps) {
     [i18n.language]
   );
 
-  const dateFormatter = useMemo(
+  const dailyDateFormatter = useMemo(
     () =>
       new Intl.DateTimeFormat(i18n.language, {
         month: 'short',
@@ -87,27 +83,81 @@ export function SectionContent(props: SectionContentProps) {
     [i18n.language]
   );
 
+  const monthlyDateFormatter = useMemo(
+    () =>
+      new Intl.DateTimeFormat(i18n.language, {
+        month: 'short',
+        year: 'numeric'
+      }),
+    [i18n.language]
+  );
+
+  const tooltipDailyDateFormatter = useMemo(
+    () =>
+      new Intl.DateTimeFormat(i18n.language, {
+        month: 'long',
+        day: 'numeric',
+        numberingSystem: i18n.language === 'ar' ? 'arab' : undefined
+      }),
+    [i18n.language]
+  );
+
+  const tooltipMonthlyDateFormatter = useMemo(
+    () =>
+      new Intl.DateTimeFormat(i18n.language, {
+        month: 'long',
+        year: 'numeric',
+        numberingSystem: i18n.language === 'ar' ? 'arab' : undefined
+      }),
+    [i18n.language]
+  );
+
   const chartData = useMemo(() => {
     if (!cashFlowData?.data) return [];
-    const profitData = cashFlowData.data.map((item) => {
-      const dateMatch = item.label.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    const data = cashFlowData.data.map((item) => {
+      const dailyMatch = item.label.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      const monthlyMatch = item.label.match(/^(\d{4})-(\d{2})$/);
       let formattedLabel = item.label;
-      if (dateMatch) {
+      let originalDate: string | undefined;
+      let isMonthly = false;
+
+      if (dailyMatch) {
         try {
           const date = new Date(item.label);
-          formattedLabel = dateFormatter.format(date);
+          formattedLabel = dailyDateFormatter.format(date);
+          originalDate = item.label;
+        } catch {
+          formattedLabel = item.label;
+        }
+      } else if (monthlyMatch) {
+        try {
+          const date = new Date(`${item.label}-01`);
+          formattedLabel = monthlyDateFormatter.format(date);
+          originalDate = item.label;
+          isMonthly = true;
         } catch {
           formattedLabel = item.label;
         }
       }
+
       return {
         label: formattedLabel,
-        profit: item.amount
+        originalDate,
+        isMonthly,
+        profit: item.amount,
+        expense: item.expense
       };
     });
-    const dataWithExpenses = generateMockExpenses(profitData);
-    return isRTL ? [...dataWithExpenses].reverse() : dataWithExpenses;
-  }, [cashFlowData?.data, dateFormatter, isRTL]);
+    return isRTL ? [...data].reverse() : data;
+  }, [cashFlowData?.data, dailyDateFormatter, monthlyDateFormatter, isRTL]);
+
+  const yAxisDomain = useMemo(() => {
+    if (chartData.length === 0) return [0, 'auto'] as const;
+    const maxProfit = Math.max(...chartData.map((d) => d.profit));
+    const maxExpense = Math.max(...chartData.map((d) => d.expense));
+    const maxValue = Math.max(maxProfit, maxExpense);
+    return [0, maxValue > 0 ? maxValue : 'auto'] as [number, number | 'auto'];
+  }, [chartData]);
 
   if (isLoading) {
     return (
@@ -146,88 +196,129 @@ export function SectionContent(props: SectionContentProps) {
 
   return (
     <CardContent className="mt-2 md:mt-4 flex w-full flex-col gap-4 p-0 px-0 md:px-2">
-      <ChartContainer
-        config={CHART_CONFIG}
-        className="aspect-auto h-[200px] md:h-[280px] w-full"
-        dir="ltr"
+      <div
+        onMouseMove={(e) => {
+          mousePosition.current = { x: e.clientX, y: e.clientY };
+        }}
       >
-        <AreaChart
-          accessibilityLayer
-          data={chartData}
-          margin={{ left: 8, right: 8, top: 12, bottom: 0 }}
+        <ChartContainer
+          config={chartConfig}
+          className="aspect-auto h-[200px] md:h-[280px] w-full"
+          dir="ltr"
         >
-          <defs>
-            <linearGradient id={PROFIT_GRADIENT_ID} x1="0" y1="0" x2="0" y2="1">
-              <stop
-                offset="5%"
-                stopColor="var(--color-profit)"
-                stopOpacity={0.8}
-              />
-              <stop
-                offset="95%"
-                stopColor="var(--color-profit)"
-                stopOpacity={0.1}
-              />
-            </linearGradient>
-            <linearGradient id={EXPENSE_GRADIENT_ID} x1="0" y1="0" x2="0" y2="1">
-              <stop
-                offset="5%"
-                stopColor="var(--color-expense)"
-                stopOpacity={0.8}
-              />
-              <stop
-                offset="95%"
-                stopColor="var(--color-expense)"
-                stopOpacity={0.1}
-              />
-            </linearGradient>
-          </defs>
-          <CartesianGrid vertical={false} />
-          <XAxis
-            dataKey="label"
-            tickLine={false}
-            axisLine={false}
-            tickMargin={8}
-            tick={{ fontSize: 11, fill: 'var(--text-tertiary)' }}
-            interval="preserveStartEnd"
-            reversed={isRTL}
-          />
-          <YAxis
-            tickLine={false}
-            axisLine={false}
-            tickMargin={isMobile ? 4 : 8}
-            tick={{ fontSize: isMobile ? 9 : 11, fill: 'var(--text-tertiary)' }}
-            tickFormatter={(value) => compactCurrencyFormatter.format(value)}
-            width={isMobile ? 45 : 60}
-            orientation={isRTL ? 'right' : 'left'}
-          />
-          <ChartTooltip
-            cursor={false}
-            content={
-              <ChartTooltipContent
-                indicator="dot"
-                formatter={(value) => currencyFormatter.format(value as number)}
-              />
-            }
-          />
-          <Area
-            dataKey="expense"
-            type="natural"
-            stroke="var(--color-expense)"
-            strokeWidth={2}
-            fill={`url(#${EXPENSE_GRADIENT_ID})`}
-            isAnimationActive={false}
-          />
-          <Area
-            dataKey="profit"
-            type="natural"
-            stroke="var(--color-profit)"
-            strokeWidth={2}
-            fill={`url(#${PROFIT_GRADIENT_ID})`}
-            isAnimationActive={false}
-          />
-        </AreaChart>
-      </ChartContainer>
+          <AreaChart
+            accessibilityLayer
+            data={chartData}
+            margin={{ left: 8, right: 8, top: 12, bottom: 0 }}
+          >
+            <defs>
+              <linearGradient
+                id={PROFIT_GRADIENT_ID}
+                x1="0"
+                y1="0"
+                x2="0"
+                y2="1"
+              >
+                <stop
+                  offset="5%"
+                  stopColor="var(--color-profit)"
+                  stopOpacity={0.8}
+                />
+                <stop
+                  offset="95%"
+                  stopColor="var(--color-profit)"
+                  stopOpacity={0.1}
+                />
+              </linearGradient>
+              <linearGradient
+                id={EXPENSE_GRADIENT_ID}
+                x1="0"
+                y1="0"
+                x2="0"
+                y2="1"
+              >
+                <stop
+                  offset="5%"
+                  stopColor="var(--color-expense)"
+                  stopOpacity={0.8}
+                />
+                <stop
+                  offset="95%"
+                  stopColor="var(--color-expense)"
+                  stopOpacity={0.1}
+                />
+              </linearGradient>
+            </defs>
+            <CartesianGrid vertical={false} />
+            <XAxis
+              dataKey="label"
+              tickLine={false}
+              axisLine={false}
+              tickMargin={8}
+              tick={{ fontSize: 11, fill: 'var(--text-tertiary)' }}
+              interval="preserveStartEnd"
+              reversed={isRTL}
+            />
+            <YAxis
+              tickLine={false}
+              axisLine={false}
+              tickMargin={isMobile ? 4 : 8}
+              tick={{
+                fontSize: isMobile ? 9 : 11,
+                fill: 'var(--text-tertiary)'
+              }}
+              tickFormatter={(value) => compactCurrencyFormatter.format(value)}
+              width={isMobile ? 45 : 60}
+              orientation={isRTL ? 'right' : 'left'}
+              domain={yAxisDomain}
+            />
+            <ChartTooltip
+              cursor={false}
+              content={(tooltipProps) => (
+                <CursorFollowingChartTooltip
+                  active={tooltipProps.active}
+                  payload={tooltipProps.payload}
+                  label={tooltipProps.label}
+                  coordinate={mousePosition.current}
+                  config={chartConfig}
+                  indicator="dot"
+                  numberFormat={currencyFormat}
+                  labelFormatter={(_, payload) => {
+                    const originalDate = payload?.[0]?.payload?.originalDate;
+                    const isMonthly = payload?.[0]?.payload?.isMonthly;
+                    if (originalDate) {
+                      const date = isMonthly
+                        ? new Date(`${originalDate}-01`)
+                        : new Date(originalDate);
+                      const formatter = isMonthly
+                        ? tooltipMonthlyDateFormatter
+                        : tooltipDailyDateFormatter;
+                      return formatter.format(date);
+                    }
+                    return payload?.[0]?.payload?.label ?? '';
+                  }}
+                />
+              )}
+            />
+            <Area
+              dataKey="expense"
+              type="monotone"
+              stroke="var(--color-expense)"
+              strokeWidth={2}
+              fill={`url(#${EXPENSE_GRADIENT_ID})`}
+              isAnimationActive={false}
+            />
+            <Area
+              dataKey="profit"
+              type="monotone"
+              stroke="var(--color-profit)"
+              strokeWidth={2}
+              fill={`url(#${PROFIT_GRADIENT_ID})`}
+              isAnimationActive={false}
+            />
+          </AreaChart>
+        </ChartContainer>
+      </div>
     </CardContent>
   );
 }

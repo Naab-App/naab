@@ -41,7 +41,7 @@ export function ClinicSwitcher(props: ClinicSwitcherProps) {
               {switchClinicModal.activeClinic?.name ?? '...'}
             </p>
             <p className="text-xs text-text-tertiary max-w-40 truncate">
-              {t('settings.limits.branches', {
+              {t('settings.billing.limits.branches', {
                 count: switchClinicModal.branchCount
               })}
             </p>

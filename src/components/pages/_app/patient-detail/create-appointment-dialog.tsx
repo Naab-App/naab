@@ -178,13 +178,13 @@ function SelectTreatmentPlanDialog(props: SelectTreatmentPlanDialogProps) {
                     >
                       <FormControl>
                         <SelectTrigger className="w-full">
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-2 min-w-0 flex-1">
                             <ClipboardTextIcon
                               size={18}
                               weight="regular"
                               className="text-text-tertiary shrink-0"
                             />
-                            <span className={!field.value ? 'text-text-tertiary' : ''}>
+                            <span className={`truncate text-start flex-1 ${!field.value ? 'text-text-tertiary' : ''}`}>
                               {field.value ? (
                                 <SelectValue
                                   placeholder={

@@ -44,20 +44,20 @@ export function SubscriptionSuccessDialog(props: SubscriptionSuccessDialogProps)
   });
   const subscriptionList = subscriptionQuery.data;
 
-  // Find the best subscription - prioritize active with stripeSubscriptionId,
-  // then any active, then any with stripeSubscriptionId (payment completed)
+
+
   const currentSubscription = Array.isArray(subscriptionList)
     ? (subscriptionList.find(
-        (sub) => sub.status === 'active' && sub.stripeSubscriptionId
-      ) ??
+      (sub) => sub.status === 'active' && sub.stripeSubscriptionId
+    ) ??
       subscriptionList.find((sub) => sub.status === 'active') ??
       subscriptionList.find((sub) => sub.stripeSubscriptionId) ??
       subscriptionList[0])
     : null;
 
-  // Consider subscription complete when:
-  // 1. Status is 'active' (paid subscription), OR
-  // 2. Has a stripeSubscriptionId (payment was processed by Stripe)
+
+
+
   const isSubscriptionActive =
     currentSubscription?.status === 'active' ||
     !!currentSubscription?.stripeSubscriptionId;

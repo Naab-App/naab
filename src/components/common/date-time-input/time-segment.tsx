@@ -50,7 +50,7 @@ export const TimeSegment = React.forwardRef<
 
   React.useEffect(() => {
     if (isEditing && inputRef.current) {
-      // Only focus/select if document.activeElement is not already the input
+
       if (document.activeElement !== inputRef.current) {
         inputRef.current.focus();
         inputRef.current.select();

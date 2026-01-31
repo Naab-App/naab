@@ -101,7 +101,7 @@ export const DialogStack = ({
   const reactId = useId();
   const dialogIdRef = useRef(`dialog-stack-${reactId}`);
 
-  // Close handler for the closeAll system
+
   const closeDialog = useCallback(() => {
     setIsOpen(false);
   }, [setIsOpen]);
@@ -131,7 +131,7 @@ export const DialogStack = ({
     }
   }, [isOpen]);
 
-  // Direct Escape key handler (bypasses the global shortcut system for dialog-specific behavior)
+
   useEffect(() => {
     if (!isOpen) return;
 
@@ -257,8 +257,8 @@ export const DialogStackOverlay = ({
     <Portal.Root>
       <AnimatePresence>
         {context.isOpen && (
-          // biome-ignore lint/a11y/noStaticElementInteractions: "This is a clickable overlay"
-          // biome-ignore lint/a11y/useKeyWithClickEvents: "This is a clickable overlay"
+
+
           <motion.div
             className={cn(
               'fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px]',
@@ -411,7 +411,7 @@ export const DialogStackContent = ({
     throw new Error('DialogStackContent must be used within a DialogStack');
   }
 
-  // Measure and report height to context using ResizeObserver
+
   useEffect(() => {
     const element = contentRef.current;
     if (!element) return;
@@ -423,10 +423,10 @@ export const DialogStackContent = ({
       }
     };
 
-    // Initial measurement
+
     reportHeight();
 
-    // Observe size changes
+
     const resizeObserver = new ResizeObserver(() => {
       reportHeight();
     });
@@ -450,12 +450,12 @@ export const DialogStackContent = ({
       ? `-${Math.abs(distanceFromActive) * offset}px`
       : `${Math.abs(distanceFromActive) * offset}px`;
 
-  // Get direction for proper RTL support - parent uses rtl for stacking effect
+
   const direction = useDirection();
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: "This is a clickable dialog"
-    // biome-ignore lint/a11y/useKeyWithClickEvents: "This is a clickable dialog"
+
+
     <div
       ref={contentRef}
       className={cn(

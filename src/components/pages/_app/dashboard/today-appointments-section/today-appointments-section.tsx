@@ -18,7 +18,7 @@ export function TodayAppointmentsSection() {
   const todayAppointments = useTodayAppointmentsSection();
 
   return (
-    <Card className="gap-y-1.5 md:gap-y-3 max-h-64 md:max-h-95 flex-1 w-full">
+    <Card className="gap-y-1.5 md:gap-y-3 max-h-64 md:max-h-96 flex-1 w-full">
       <CardHeader className="p-0 md:p-0">
         <CardTitle className="flex flex-col gap-y-0">
           <p className="text-text-primary text-sm md:text-base font-semibold">

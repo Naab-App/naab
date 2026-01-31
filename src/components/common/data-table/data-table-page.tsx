@@ -42,11 +42,11 @@ interface DataTablePageProps<TData, TValue, TTab extends string = string> {
   tabFilter?: TTab;
   onTabFilterChange?: (value: TTab) => void;
   customFilterFn?: (item: TData, filterValue: string) => boolean;
-  /** Fields to search in for local search (used when no backend search via onSearchChange) */
+
   searchFields?: (keyof TData)[];
-  /** Initial sorting state for server-side sorting */
+
   initialSorting?: SortingState;
-  /** Callback when sorting changes - use for server-side sorting */
+
   onSortingChange?: (sorting: SortingState) => void;
 }
 

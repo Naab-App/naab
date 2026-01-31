@@ -81,7 +81,7 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
   const emptyTitle = props.emptyTitle || 'No results found';
   const EmptyIcon = props.emptyIcon;
 
-  // Filter headers for mobile
+
   const filterHeaders = <T,>(headers: T[]) => {
     if (!isMobile) return headers;
     return headers.filter(
@@ -93,7 +93,7 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
     );
   };
 
-  // Filter cells for mobile
+
   const filterCells = <T,>(cells: T[]) => {
     if (!isMobile) return cells;
     return cells.filter(
@@ -105,7 +105,7 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
     );
   };
 
-  // Calculate visible columns count for colspan
+
   const visibleColumnsCount = isMobile
     ? table
       .getAllColumns()
@@ -169,13 +169,20 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
               {filterCells(row.getVisibleCells()).map((cell) => {
                 const align = getColumnAlign(cell.column.columnDef.meta);
                 const alignClasses = getAlignClasses(align);
+                const noTruncate = (cell.column.columnDef.meta as { noTruncate?: boolean })?.noTruncate;
 
                 return (
                   <TableCell
                     key={cell.id}
-                    className={cn('text-[15px] py-3', alignClasses.text)}
+                    className={cn(
+                      'text-[15px] py-3',
+                      alignClasses.text,
+                      !noTruncate && 'max-w-0'
+                    )}
                   >
-                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                    <div className={cn(!noTruncate && 'truncate')}>
+                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                    </div>
                   </TableCell>
                 );
               })}

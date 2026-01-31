@@ -36,7 +36,7 @@ export const DateSegment = React.forwardRef<
       setIsEditing(true);
       setEditValue(props.value);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
   }, []);
 
   React.useEffect(() => {
@@ -47,7 +47,7 @@ export const DateSegment = React.forwardRef<
 
   React.useEffect(() => {
     if (isEditing && inputRef.current) {
-      // Only focus/select if document.activeElement is not already the input
+
       if (document.activeElement !== inputRef.current) {
         inputRef.current.focus();
         inputRef.current.select();
@@ -58,10 +58,10 @@ export const DateSegment = React.forwardRef<
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
       e.preventDefault();
-      processInput(false); // Keep editing on Enter
+      processInput(false);
     } else if (e.key === 'Tab') {
       e.preventDefault();
-      processInput(true); // Close editing on Tab
+      processInput(true);
       props.onNext?.();
     } else if (e.key === 'Escape') {
       setIsEditing(false);

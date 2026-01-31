@@ -89,7 +89,7 @@ export function SalesDataTable(props: SalesDataTableProps) {
   const EmptyIcon = props.emptyIcon;
 
   const handleRowClick = (row: InvoiceListItem, event: React.MouseEvent) => {
-    // Skip click for cancelled invoices
+
     if (row.status === 'cancelled') return;
 
     const target = event.target as HTMLElement;
@@ -104,7 +104,7 @@ export function SalesDataTable(props: SalesDataTableProps) {
     return props.onRowClick && invoice.status !== 'cancelled';
   };
 
-  // Filter headers for mobile
+
   const filterHeaders = <T,>(headers: T[]) => {
     if (!isMobile) return headers;
     return headers.filter(
@@ -116,7 +116,7 @@ export function SalesDataTable(props: SalesDataTableProps) {
     );
   };
 
-  // Filter cells for mobile
+
   const filterCells = <T,>(cells: T[]) => {
     if (!isMobile) return cells;
     return cells.filter(
@@ -128,11 +128,11 @@ export function SalesDataTable(props: SalesDataTableProps) {
     );
   };
 
-  // Calculate visible columns count for colspan
+
   const visibleColumnsCount = isMobile
     ? table
-        .getAllColumns()
-        .filter((col) => !isHiddenOnMobile(col.columnDef.meta)).length
+      .getAllColumns()
+      .filter((col) => !isHiddenOnMobile(col.columnDef.meta)).length
     : table.getAllColumns().length;
 
   return (
@@ -166,9 +166,9 @@ export function SalesDataTable(props: SalesDataTableProps) {
                     {header.isPlaceholder
                       ? null
                       : flexRender(
-                          header.column.columnDef.header,
-                          header.getContext()
-                        )}
+                        header.column.columnDef.header,
+                        header.getContext()
+                      )}
                     <SortIcon header={header} />
                   </div>
                 </TableHead>
@@ -190,8 +190,8 @@ export function SalesDataTable(props: SalesDataTableProps) {
                     'border-b border-border-default/40 hover:bg-background-surface/30',
                     isRowClickable(invoice) && 'cursor-pointer',
                     !isRowClickable(invoice) &&
-                      invoice.status === 'cancelled' &&
-                      'opacity-60',
+                    invoice.status === 'cancelled' &&
+                    'opacity-60',
                     isExpanded && 'bg-background-surface/20'
                   )}
                   onClick={(event) => handleRowClick(row.original, event)}

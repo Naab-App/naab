@@ -35,6 +35,7 @@ type ApiAppointment = AppointmentListResponse['data'][number];
 export interface TodayAppointment {
   id: string;
   patientName: string;
+  dentistName: string;
   startTime: Date;
   endTime: Date;
   treatment: string;
@@ -50,10 +51,12 @@ function transformApiAppointmentToTodayAppointment(
       .filter(Boolean)
       .join(' ')
       .trim() || 'Unknown Patient';
+  const dentistName = appointment.dentist?.user?.name ?? '';
 
   return {
     id: appointment.id,
     patientName,
+    dentistName,
     startTime: parseISO(appointment.startTime),
     endTime: parseISO(appointment.endTime),
     treatment: appointment.notes ?? '',

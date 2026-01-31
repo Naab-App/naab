@@ -1,3 +1,5 @@
+import { appointmentsKeys } from '@/api/appointments/keys';
+import type { AppointmentListResponse } from '@/api/appointments/types';
 import { dashboardKeys } from '@/api/dashboard/keys';
 import { dentistsKeys } from '@/api/dentists/keys';
 import type {
@@ -21,20 +23,25 @@ import {
 import { treatmentPlansKeys } from './keys';
 import {
   addProcedureFn,
+  assignProcedureStockItemsFn,
   createTreatmentPlanFn,
   deleteProcedureFn,
   deleteTreatmentPlanFn,
+  getProcedureStockItemsFn,
   getTreatmentPlanFn,
   getTreatmentPlansFn,
+  removeProcedureStockItemFn,
   updateProcedureFn,
   updateTreatmentPlanFn
 } from './requests';
 import type {
   AddProcedureRequest,
   AddProcedureResponse,
+  AssignProcedureStockRequest,
   CreateTreatmentPlanRequest,
   CreateTreatmentPlanResponse,
   GetTreatmentPlansQueryParams,
+  ProcedureStockItemsResponse,
   TreatmentPlanListResponse,
   TreatmentPlanResponse,
   TreatmentPlansQueryOptions,
@@ -95,8 +102,42 @@ function saveAllPatientListQueries(
   );
 }
 
+function saveAllInvoiceListQueries(
+  queryClient: ReturnType<typeof useQueryClient>
+): Map<string, InvoiceListResponse> {
+  const allListQueries = queryClient.getQueriesData<InvoiceListResponse>({
+    queryKey: invoicesKeys.lists()
+  });
+  return new Map(
+    allListQueries
+      .filter(([, data]) => data !== undefined)
+      .map(([key, data]) => [JSON.stringify(key), data as InvoiceListResponse])
+  );
+}
+
+function saveAllAppointmentListQueries(
+  queryClient: ReturnType<typeof useQueryClient>
+): Map<string, AppointmentListResponse> {
+  const allListQueries = queryClient.getQueriesData<AppointmentListResponse>({
+    queryKey: appointmentsKeys.lists()
+  });
+  return new Map(
+    allListQueries
+      .filter(([, data]) => data !== undefined)
+      .map(([key, data]) => [
+        JSON.stringify(key),
+        data as AppointmentListResponse
+      ])
+  );
+}
+
 type ExtendedTreatmentPlanOptimisticContext = TreatmentPlanOptimisticContext & {
   previousPatientLists?: Map<string, PatientListResponse>;
+};
+
+type DeleteTreatmentPlanOptimisticContext = TreatmentPlanOptimisticContext & {
+  previousInvoiceLists?: Map<string, InvoiceListResponse>;
+  previousAppointmentLists?: Map<string, AppointmentListResponse>;
 };
 
 function findDentistFromCache(
@@ -407,10 +448,19 @@ export const treatmentPlans = {
   },
 
   useDeleteTreatmentPlan: (
-    options?: MutationCallbacks<void, string, TreatmentPlanOptimisticContext>
+    options?: MutationCallbacks<
+      void,
+      string,
+      DeleteTreatmentPlanOptimisticContext
+    >
   ) => {
     const queryClient = useQueryClient();
-    return useMutation<void, Error, string, TreatmentPlanOptimisticContext>({
+    return useMutation<
+      void,
+      Error,
+      string,
+      DeleteTreatmentPlanOptimisticContext
+    >({
       mutationKey: treatmentPlansKeys.delete,
       mutationFn: async (treatmentPlanId: string) => {
         await deleteTreatmentPlanFn(treatmentPlanId);
@@ -422,10 +472,19 @@ export const treatmentPlans = {
         await queryClient.cancelQueries({
           queryKey: treatmentPlansKeys.lists()
         });
+        await queryClient.cancelQueries({
+          queryKey: invoicesKeys.lists()
+        });
+        await queryClient.cancelQueries({
+          queryKey: appointmentsKeys.lists()
+        });
         const previousDetail = queryClient.getQueryData<TreatmentPlanResponse>(
           treatmentPlansKeys.detail(treatmentPlanId)
         );
         const previousLists = saveAllListQueries(queryClient);
+        const previousInvoiceLists = saveAllInvoiceListQueries(queryClient);
+        const previousAppointmentLists =
+          saveAllAppointmentListQueries(queryClient);
         queryClient.setQueriesData<TreatmentPlanListResponse>(
           { queryKey: treatmentPlansKeys.lists() },
           (old) => {
@@ -440,17 +499,67 @@ export const treatmentPlans = {
             };
           }
         );
+        queryClient.setQueriesData<InvoiceListResponse>(
+          { queryKey: invoicesKeys.lists() },
+          (old) => {
+            if (!old) return old;
+            const filteredData = old.data.filter(
+              (invoice) => invoice.treatmentPlanId !== treatmentPlanId
+            );
+            return {
+              ...old,
+              data: filteredData,
+              meta: {
+                ...old.meta,
+                total: filteredData.length
+              }
+            };
+          }
+        );
+        queryClient.setQueriesData<AppointmentListResponse>(
+          { queryKey: appointmentsKeys.lists() },
+          (old) => {
+            if (!old) return old;
+            const filteredData = old.data.filter(
+              (appointment) => appointment.treatmentPlanId !== treatmentPlanId
+            );
+            return {
+              ...old,
+              data: filteredData,
+              meta: {
+                ...old.meta,
+                total: filteredData.length
+              }
+            };
+          }
+        );
         queryClient.removeQueries({
           queryKey: treatmentPlansKeys.detail(treatmentPlanId)
         });
-        return { previousDetail, previousLists };
+        return {
+          previousDetail,
+          previousLists,
+          previousInvoiceLists,
+          previousAppointmentLists
+        };
       },
       onError: (error, variables, context) => {
         onErrorTreatmentPlan(queryClient, variables, context);
+        if (context?.previousInvoiceLists) {
+          context.previousInvoiceLists.forEach((data, key) => {
+            queryClient.setQueryData(JSON.parse(key), data);
+          });
+        }
+        if (context?.previousAppointmentLists) {
+          context.previousAppointmentLists.forEach((data, key) => {
+            queryClient.setQueryData(JSON.parse(key), data);
+          });
+        }
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
         onSettledTreatmentPlan(queryClient, variables);
+        queryClient.invalidateQueries({ queryKey: invoicesKeys.lists() });
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
@@ -822,6 +931,73 @@ export const treatmentPlans = {
       },
       onSuccess: (data, variables, context) => {
         options?.onSuccess?.(data, variables, context);
+      }
+    });
+  },
+
+  useGetProcedureStockItems: (
+    treatmentPlanId: string,
+    procedureId: string,
+    options?: TreatmentPlansQueryOptions<ProcedureStockItemsResponse>
+  ) => {
+    return useQuery({
+      queryKey: treatmentPlansKeys.procedureStockItems(procedureId),
+      queryFn: () => getProcedureStockItemsFn(treatmentPlanId, procedureId),
+      enabled: !!treatmentPlanId && !!procedureId,
+      ...options
+    });
+  },
+
+  useAssignProcedureStockItems: (
+    options?: MutationCallbacks<
+      ProcedureStockItemsResponse,
+      { treatmentPlanId: string; procedureId: string; body: AssignProcedureStockRequest },
+      unknown
+    >
+  ) => {
+    const queryClient = useQueryClient();
+    return useMutation({
+      mutationKey: treatmentPlansKeys.assignProcedureStock,
+      mutationFn: ({ treatmentPlanId, procedureId, body }) =>
+        assignProcedureStockItemsFn(treatmentPlanId, procedureId, body),
+      onSuccess: (data, variables, context) => {
+        queryClient.invalidateQueries({
+          queryKey: treatmentPlansKeys.procedureStockItems(variables.procedureId)
+        });
+        queryClient.invalidateQueries({
+          queryKey: treatmentPlansKeys.detail(variables.treatmentPlanId)
+        });
+        options?.onSuccess?.(data, variables, context);
+      },
+      onError: (error, variables, context) => {
+        options?.onError?.(error, variables, context);
+      }
+    });
+  },
+
+  useRemoveProcedureStockItem: (
+    options?: MutationCallbacks<
+      void,
+      { treatmentPlanId: string; procedureId: string; stockItemId: string },
+      unknown
+    >
+  ) => {
+    const queryClient = useQueryClient();
+    return useMutation({
+      mutationKey: treatmentPlansKeys.removeProcedureStock,
+      mutationFn: ({ treatmentPlanId, procedureId, stockItemId }) =>
+        removeProcedureStockItemFn(treatmentPlanId, procedureId, stockItemId),
+      onSuccess: (data, variables, context) => {
+        queryClient.invalidateQueries({
+          queryKey: treatmentPlansKeys.procedureStockItems(variables.procedureId)
+        });
+        queryClient.invalidateQueries({
+          queryKey: treatmentPlansKeys.detail(variables.treatmentPlanId)
+        });
+        options?.onSuccess?.(data, variables, context);
+      },
+      onError: (error, variables, context) => {
+        options?.onError?.(error, variables, context);
       }
     });
   }

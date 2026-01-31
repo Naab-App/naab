@@ -1,3 +1,4 @@
+import { isLoggingOut } from '../openapi-instance';
 import type {
   DeleteFileInput,
   PresignedUploadInput,
@@ -70,6 +71,9 @@ async function parseJsonResponse<T>(
 }
 
 export async function getUploadConfigFn(): Promise<StorageConfigResponse> {
+  if (isLoggingOut()) {
+    throw new Error('Request blocked: logging out');
+  }
   const response = await fetch(`${baseUrl}/api/v1/uploads/config`, {
     method: 'GET',
     credentials: 'include',
@@ -85,6 +89,9 @@ export async function getUploadConfigFn(): Promise<StorageConfigResponse> {
 export async function getPresignedUploadUrlFn(
   body: PresignedUploadInput
 ): Promise<PresignedUploadResult> {
+  if (isLoggingOut()) {
+    throw new Error('Request blocked: logging out');
+  }
   const response = await fetch(`${baseUrl}/api/v1/uploads/presigned-url`, {
     method: 'POST',
     credentials: 'include',
@@ -116,6 +123,9 @@ export async function uploadToPresignedUrlFn(
 }
 
 export async function deleteFileFn(input: DeleteFileInput): Promise<void> {
+  if (isLoggingOut()) {
+    throw new Error('Request blocked: logging out');
+  }
   const response = await fetch(`${baseUrl}/api/v1/uploads/file`, {
     method: 'DELETE',
     credentials: 'include',

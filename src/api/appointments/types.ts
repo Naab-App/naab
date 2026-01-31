@@ -26,3 +26,15 @@ export type AppointmentsQueryOptions<TData> = Omit<
   UseQueryOptions<TData, unknown>,
   'queryFn' | 'queryKey'
 >;
+
+export type CheckConflictRequest = {
+  patientId: string;
+  dentistId?: string;
+  startTime: string;
+  endTime: string;
+  excludeAppointmentId?: string;
+};
+
+export type CheckConflictResponse = {
+  hasConflict: boolean;
+};

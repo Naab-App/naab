@@ -29,7 +29,7 @@ export function LayoutA(props: LayoutAProps) {
 
   return (
     <div className="flex flex-col h-full">
-      {/* Header */}
+      { }
       <header className="flex items-center gap-2 md:gap-4 px-4 md:px-6 py-3 md:py-4 border-b bg-background-base shrink-0">
         <Button
           type="button"
@@ -55,9 +55,9 @@ export function LayoutA(props: LayoutAProps) {
         </Button>
       </header>
 
-      {/* Two-column content */}
+      { }
       <div className="flex-1 overflow-hidden flex flex-col md:flex-row">
-        {/* Left: Plan Details (sticky) */}
+        { }
         <aside className="w-full md:w-80 shrink-0 border-b md:border-b-0 md:border-e overflow-y-auto p-4 bg-background-surface/50">
           <div className="space-y-4">
             <PlanDetailsCard treatmentPlan={tp} />
@@ -98,7 +98,7 @@ export function LayoutA(props: LayoutAProps) {
           </div>
         </aside>
 
-        {/* Right: Visits (scrollable) */}
+        { }
         <main className="flex-1 overflow-y-auto p-4 md:p-6">
           <div className="max-w-2xl">
             <div className="flex items-center justify-between mb-4">

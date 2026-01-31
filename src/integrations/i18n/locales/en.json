@@ -54,6 +54,10 @@
         "1h": "1 hour",
         "2h": "2 hours",
         "3h": "3 hours"
+      },
+      "validation": {
+        "invalidDateFormat": "Invalid date format (MM / DD / YYYY)",
+        "invalidTimeFormat": "Invalid time format (HH : MM AM/PM)"
       }
     },
     "dataTable": {
@@ -61,7 +65,8 @@
       "documents_other": "{{count}} documents",
       "entries_one": "{{count}} entry",
       "entries_other": "{{count}} entries",
-      "searchPlaceholder": "Search..."
+      "searchPlaceholder": "Search...",
+      "search": "Search"
     },
     "backendDown": {
       "title": "Connection Lost",
@@ -72,6 +77,7 @@
     "noDoctorsTooltip": "You must create a doctor before creating a treatment plan",
     "noBranchesTooltip": "You need to create a branch first",
     "unknownDoctor": "Unknown Doctor",
+    "andMore": "+{{count}} more",
     "deletePhotoDialog": {
       "title": "Delete Photo",
       "description": "Are you sure you want to delete this photo? This action cannot be undone.",
@@ -260,12 +266,17 @@
         "outOfStock": "Out of stock"
       },
       "lowStockSection": "Low Stock",
-      "viewAll": "View all"
+      "viewAll": "View all",
+      "order": "Restock",
+      "confirm": "Confirm",
+      "restockSuccess": "Stock updated successfully",
+      "restockError": "Failed to update stock"
     },
     "todayAppointments": {
       "title": "Upcoming appointments",
       "subtitle": "Today's patient appointments",
       "defaultTreatment": "General checkup",
+      "unknownDentist": "Unknown Dentist",
       "empty": {
         "title": "No appointments today",
         "description": "You have no scheduled appointments for today"
@@ -306,7 +317,9 @@
         "monthly": "Monthly"
       },
       "metrics": {
-        "amount": "Amount"
+        "amount": "Amount",
+        "income": "Income",
+        "expense": "Expenses"
       }
     },
     "allCustomers": {
@@ -739,6 +752,9 @@
     "action": {
       "inviteMember": "Invite Member"
     },
+    "errors": {
+      "cannotEditOwner": "Cannot edit owner permissions"
+    },
     "labels": {
       "entries_one": "{{count}} staff member",
       "entries_other": "{{count}} staff members",
@@ -830,6 +846,8 @@
     "permissionsUpdateError": "Failed to update permissions",
     "permissionsReset": "Permissions reset to role defaults",
     "permissionsResetError": "Failed to reset permissions",
+    "saveChanges": "Save Changes",
+    "discardChanges": "Discard",
     "resources": {
       "patients": "Patients",
       "dentists": "Dentists",
@@ -839,11 +857,15 @@
       "invoices": "Invoices",
       "payments": "Payments",
       "uploads": "Uploads",
-      "subscription": "Subscription",
       "roles": "Roles",
-      "notifications": "Notifications",
       "staff": "Staff",
-      "treasury": "Treasury"
+      "treasury": "Treasury",
+      "stock": "Stock"
+    },
+    "categories": {
+      "patientCare": "Patient Care",
+      "billing": "Billing",
+      "management": "Management"
     },
     "actions": {
       "read": "View",
@@ -918,7 +940,11 @@
       "vendor": "Vendor",
       "quantity": "Quantity",
       "status": "Status",
-      "assetValue": "Asset Value"
+      "assetValue": "Asset Value",
+      "actions": ""
+    },
+    "actions": {
+      "restock": "Restock"
     },
     "tabs": {
       "all": "All",
@@ -946,7 +972,7 @@
       "createTitle": "Add New Stock Item",
       "editTitle": "Edit Stock Item",
       "productDetails": "Product Details",
-      "productDetailsDescription": "Enter the details for this stock item.",
+      "productDetailsSubtitle": "Enter the details for this stock item.",
       "branchStock": "Branch Stock",
       "branchStockDescription": "Set initial stock quantity for a branch.",
       "name": "Product Name",
@@ -960,18 +986,46 @@
       "description": "Description",
       "descriptionPlaceholder": "Enter product description",
       "tags": "Tags",
-      "tagsPlaceholder": "Enter tags separated by commas",
+      "tagsSubtitle": "Add tags to help organize and find this item.",
+      "tagsPlaceholder": "Type and press Enter to add a tag",
       "tagsHint": "Separate tags with commas",
       "assetValue": "Asset Value (per unit)",
-      "status": "Status",
+      "lowStockThreshold": "Low Stock Threshold",
+      "lowStockThresholdDescription": "Item will be marked as low stock when quantity falls to or below this value.",
       "branch": "Branch",
       "selectBranch": "Select a branch",
       "quantity": "Quantity",
+      "productImage": "Product Image",
+      "productImageSubtitle": "Upload an image to help identify this product.",
+      "uploadImage": "Upload product image",
+      "clickToUpload": "Click to upload image",
+      "dragAndDrop": "or drag and drop",
+      "dropImage": "Drop image here",
       "imageHint": "Click to upload product image",
       "createSuccess": "Stock item created successfully",
       "createError": "Failed to create stock item",
       "updateSuccess": "Stock item updated successfully",
       "updateError": "Failed to update stock item"
+    },
+    "restockDialog": {
+      "title": "Restock Inventory",
+      "branch": "Branch",
+      "selectBranch": "Select a branch",
+      "selectBranchButton": "Select a branch",
+      "products": "Products",
+      "addProduct": "Add Product",
+      "productName": "Product Name",
+      "amount": "Amount",
+      "notes": "Notes",
+      "notesPlaceholder": "Add any notes about this restock...",
+      "confirm": "Confirm Restock",
+      "cancel": "Cancel",
+      "noProducts": "No products found",
+      "noProductsAdded": "No products added yet. Click \"Add Product\" to start.",
+      "searchPlaceholder": "Search products...",
+      "recordExpense": "Record as expense transaction",
+      "recordExpenseWithAmount": "Record {{amount}} as expense",
+      "totalExpense": "Total expense: {{amount}}"
     }
   },
   "toast": {
@@ -1119,6 +1173,8 @@
       "MEMBER_NOT_FOUND": "Member not found.",
       "BRANCH_ACCESS_DENIED": "You don't have access to this branch.",
       "TIME_SLOT_CONFLICT": "This time slot conflicts with another appointment.",
+      "PATIENT_TIME_CONFLICT": "This patient already has an appointment at this time.",
+      "DENTIST_TIME_CONFLICT": "This dentist already has an appointment at this time.",
       "INVITATION_EXPIRED": "This invitation has expired.",
       "ALREADY_MEMBER": "This user is already a member of your clinic.",
       "CANNOT_REMOVE_OWNER": "Cannot remove the clinic owner.",
@@ -1222,7 +1278,8 @@
       "validation": {
         "nameRequired": "Please enter the branch name",
         "nameMin": "Branch name must be at least 2 characters",
-        "nameMax": "Branch name must be at most 100 characters"
+        "nameMax": "Branch name must be at most 100 characters",
+        "addressMax": "Address must be at most 200 characters"
       }
     }
   },
@@ -1330,6 +1387,10 @@
     "fullScreen": {
       "escapeHint": "to exit full screen"
     },
+    "conflicts": {
+      "noAvailableSlot": "No available time slot found. The appointment would overlap with existing appointments.",
+      "appointmentMoved": "Appointment moved to the nearest available slot to avoid conflicts."
+    },
     "addAppointment": "Add",
     "navigateToAppointment": {
       "title": "View Appointment",
@@ -1423,7 +1484,10 @@
         "startTimeRequired": "Start time is required",
         "endTimeRequired": "End time is required",
         "endAfterStart": "End time must be after start time",
-        "missingDentist": "Assign a doctor before creating an appointment"
+        "missingDentist": "Assign a doctor before creating an appointment",
+        "notesMax": "Notes must be at most 200 characters",
+        "durationMin": "Duration must be at least 15 minutes",
+        "durationMax": "Duration must be at most 480 minutes"
       }
     },
     "addTreatmentPlanDialog": {
@@ -1437,7 +1501,13 @@
         "visitTeethRequired": "At least one tooth must be selected",
         "dentistRequired": "Assign a dentist before creating a treatment plan",
         "branchRequired": "Branch is required",
-        "visitsRequired": "At least one visit is required"
+        "visitsRequired": "At least one visit is required",
+        "visitDescriptionMax": "Visit description must be at most 1000 characters",
+        "priceMin": "Price must be at least 0",
+        "intervalValueMin": "Interval must be at least 1",
+        "teethCommentMax": "Comment must be at most 1000 characters",
+        "stockQuantityMin": "Quantity must be at least 1",
+        "descriptionMax": "Description must be at most 2000 characters"
       }
     },
     "patientInformation": {
@@ -1714,6 +1784,15 @@
         "creatingInvoice": "Creating...",
         "createSuccess": "Invoice created successfully",
         "createError": "Failed to create invoice"
+      },
+      "delete": {
+        "title": "Delete Treatment Plan",
+        "description": "Are you sure you want to delete \"{{title}}\"?",
+        "warning": "This will permanently delete the treatment plan and all associated appointments. This action cannot be undone.",
+        "confirmButton": "Delete",
+        "successMessage": "Treatment plan deleted successfully",
+        "errorMessage": "Failed to delete treatment plan",
+        "hasPaymentsTooltip": "Refund all payments before deleting this treatment plan"
       }
     }
   },
@@ -1852,6 +1931,8 @@
         "passwordPlaceholder": "Enter your current password",
         "cancelButton": "Keep Enabled",
         "continueButton": "Disable 2FA",
+        "verifyButton": "Verify & Disable",
+        "codeSent": "A verification code has been sent to your email",
         "success": "Two-factor authentication disabled successfully"
       },
       "validation": {
@@ -2406,6 +2487,7 @@
         "notes": "Notes (Optional)",
         "notesPlaceholder": "Add a comment or note...",
         "amountMustBeGreaterThanZero": "Amount must be greater than zero",
+        "amountMax": "Amount must be at most {{max}}",
         "pay": "Pay"
       },
       "successStep": {
@@ -2429,7 +2511,9 @@
     "stats": {
       "totalRevenue": "Total Revenue",
       "clinicRevenue": "Clinic Revenue",
-      "dentistPayouts": "Dentist Payouts"
+      "dentistPayouts": "Dentist Payouts",
+      "totalExpenses": "Total Expenses",
+      "netClinicRevenue": "Net Clinic Revenue"
     },
     "dentistEarnings": {
       "title": "Dentist Earnings",
@@ -2450,7 +2534,8 @@
     "tables": {
       "tabs": {
         "topDoctors": "Top Doctors",
-        "transactions": "Transactions"
+        "transactions": "Transactions",
+        "expenses": "Expenses"
       },
       "topDoctors": {
         "columns": {
@@ -2476,7 +2561,30 @@
         "entriesLabel_other": "{{count}} transactions",
         "empty": "No transactions available",
         "emptyDescription": "Transactions will appear here once payments are recorded."
+      },
+      "expenses": {
+        "columns": {
+          "category": "Category",
+          "amount": "Amount",
+          "notes": "Notes",
+          "date": "Date"
+        },
+        "entriesLabel_one": "{{count}} expense",
+        "entriesLabel_other": "{{count}} expenses",
+        "empty": "No expenses recorded",
+        "emptyDescription": "Expenses will appear here once you record stock purchases.",
+        "categoryStockPurchase": "Stock Purchase",
+        "categoryOther": "Other"
       }
+    },
+    "expenseDetail": {
+      "title": "Expense Details",
+      "noBranch": "No branch",
+      "items": "Purchased Items",
+      "itemName": "Item",
+      "quantity": "Qty",
+      "unitPrice": "Unit Price",
+      "totalPrice": "Total"
     }
   },
   "keyboardShortcuts": {
@@ -2519,6 +2627,10 @@
       "appointmentAssigned": {
         "title": "New Appointment Assigned",
         "description": "{{assignedBy}} assigned you an appointment with {{patientName}}"
+      },
+      "permissionChanged": {
+        "title": "Permissions Updated",
+        "description": "Your access permissions have been updated by an administrator"
       }
     }
   },
@@ -2898,6 +3010,7 @@
     "dateTime": "Date & Time",
     "selectDateTime": "Select date & time",
     "price": "Price",
+    "teeth": "Teeth",
     "teeth_one": "{{count}} tooth",
     "teeth_other": "{{count}} teeth",
     "selectTeeth": "Select affected teeth",
@@ -2965,23 +3078,18 @@
     "breadcrumb": {
       "treatmentPlan": "Treatment Plan"
     },
-    "treatmentSummary": "Treatment Summary",
-    "summaryInfoBanner": "Please enter the nominal price according to the treatment price listed.",
-    "noVisitsToSummarize": "No visits to summarize. Add visits to your treatment plan first.",
-    "treatedTeeth": "Treated Teeth",
-    "componentUsed": "Component used",
-    "componentUsedDescription": "Every part component used for patient for treatment",
-    "addComponent": "Add component",
-    "medicine": "Medicine",
-    "medicineDescription": "You can add some medicine for your patient",
-    "selectMedicine": "Select medicine",
-    "paidMedicine": "Paid medicine",
-    "left": "left",
-    "includeInService": "Include in service",
-    "freeComponentItem": "Free component item: {{count}}",
-    "additionalComponentItem": "Additional component item: {{count}}",
     "teethSelected": "{{count}} teeth selected",
     "clickToEditTeeth": "Click to edit teeth for this visit",
+    "selectStockItems": "Attach stock items",
+    "stockItemsAttached": "{{count}} items attached",
+    "stockItemsAttached_one": "{{count}} item attached",
+    "clickToEditStock": "Click to manage inventory",
+    "noBranchSelectedStock": "Select a branch first to attach stock items",
+    "visitStockDialog": {
+      "title": "Attach Stock Items",
+      "confirm": "Save",
+      "cancel": "Cancel"
+    },
     "editTeethSubtitle": "Select teeth and set their status",
     "selectToothToEdit": "Select a tooth from the chart to view details and edit",
     "noToothSelected": "No tooth selected",

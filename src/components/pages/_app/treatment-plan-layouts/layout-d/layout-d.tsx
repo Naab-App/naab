@@ -82,7 +82,7 @@ export function LayoutD(props: LayoutDProps) {
 
   return (
     <div className="flex flex-col h-full">
-      {/* Header */}
+      { }
       <header className="flex items-center gap-4 px-6 py-4 border-b bg-background-base shrink-0">
         <Button
           type="button"
@@ -101,7 +101,7 @@ export function LayoutD(props: LayoutDProps) {
         </div>
       </header>
 
-      {/* Stepper */}
+      { }
       <div className="px-6 py-4 border-b bg-background-surface/50">
         <div className="flex items-center justify-center gap-4 max-w-xl mx-auto">
           {STEPS.map((step, index) => {
@@ -127,8 +127,8 @@ export function LayoutD(props: LayoutDProps) {
                     isActive && 'bg-primary text-primary-foreground',
                     isCompleted && !isActive && 'bg-primary/10 text-primary',
                     !isActive &&
-                      !isCompleted &&
-                      'bg-background-base text-text-secondary'
+                    !isCompleted &&
+                    'bg-background-base text-text-secondary'
                   )}
                 >
                   <div
@@ -154,7 +154,7 @@ export function LayoutD(props: LayoutDProps) {
         </div>
       </div>
 
-      {/* Step Content */}
+      { }
       <div className="flex-1 overflow-y-auto p-6">
         <div className="max-w-xl mx-auto">
           {currentStep === 'plan-info' && <StepPlanInfo treatmentPlan={tp} />}
@@ -163,7 +163,7 @@ export function LayoutD(props: LayoutDProps) {
         </div>
       </div>
 
-      {/* Footer */}
+      { }
       <footer className="px-6 py-4 border-t bg-background-base shrink-0">
         <div className="max-w-xl mx-auto flex items-center justify-between">
           <Button
@@ -307,14 +307,14 @@ function StepReview(props: { treatmentPlan: UseTreatmentPlanLayoutsDemoHook }) {
                     <p className="text-xs text-text-secondary">
                       {scheduledDateTime
                         ? scheduledDateTime.toLocaleDateString(
-                            i18n.language === 'ar' ? 'ar-SA' : 'en-US',
-                            {
-                              month: 'short',
-                              day: 'numeric',
-                              hour: 'numeric',
-                              minute: '2-digit'
-                            }
-                          )
+                          i18n.language === 'ar' ? 'ar-SA' : 'en-US',
+                          {
+                            month: 'short',
+                            day: 'numeric',
+                            hour: 'numeric',
+                            minute: '2-digit'
+                          }
+                        )
                         : t('treatmentPlanPage.notScheduled')}
                       {teethCount > 0 &&
                         ` • ${t('treatmentPlanPage.teeth', { count: teethCount })}`}

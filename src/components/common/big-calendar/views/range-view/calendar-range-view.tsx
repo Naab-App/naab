@@ -5,6 +5,7 @@ import { useDndMonitor } from '@dnd-kit/core';
 import { CalendarX, Plus } from '@phosphor-icons/react';
 import {
   addDays,
+  addMinutes,
   differenceInMinutes,
   format,
   isSameDay,
@@ -33,6 +34,9 @@ import {
   calculateOverlapPositions,
   calculateSnappedMoveMinutes,
   calculateSnappedResizeMinutes,
+  findNearestAvailableSlot,
+  getConflictingEvents,
+  getMaxResizeEndTime,
   getRangeStartDate,
   getVisibleHours,
   isWorkingHour
@@ -61,7 +65,7 @@ function getRangeEventStyle(
   const top = (topMinutes / visibleRangeMinutes) * 100;
   const height = (duration / visibleRangeMinutes) * 100;
 
-  // Calculate width and left based on column position
+
   const width = 100 / position.totalColumns;
   const left = position.column * width;
 
@@ -96,7 +100,7 @@ export function CalendarRangeView() {
       targetDayOffset: number
     ): number => {
       if (!event) {
-        // Fallback if no event provided (shouldn't happen in practice)
+
         const rawMinutes = (deltaY / PIXELS_PER_HOUR) * 60;
         return Math.round(rawMinutes / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
       }
@@ -104,10 +108,10 @@ export function CalendarRangeView() {
       const startDate = parseISO(event.startDate);
       const endDate = parseISO(event.endDate);
 
-      // Calculate snapped minutes using absolute 15-minute boundaries
+
       let snapped = calculateSnappedMoveMinutes(deltaY, startDate);
 
-      // Apply working hours constraints
+
       const targetDayOfWeek = (startDate.getDay() + targetDayOffset + 7) % 7;
       const workingHoursForDay = calendar.workingHours[targetDayOfWeek];
 
@@ -133,7 +137,7 @@ export function CalendarRangeView() {
   const calculateResizeMinutes = useCallback(
     (deltaY: number, event: CalendarEvent | null): number => {
       if (!event) {
-        // Fallback if no event provided (shouldn't happen in practice)
+
         const rawMinutes = (deltaY / PIXELS_PER_HOUR) * 60;
         return Math.round(rawMinutes / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
       }
@@ -141,10 +145,10 @@ export function CalendarRangeView() {
       const startDate = parseISO(event.startDate);
       const endDate = parseISO(event.endDate);
 
-      // Calculate snapped resize minutes using absolute 15-minute boundaries
+
       let snapped = calculateSnappedResizeMinutes(deltaY, endDate, startDate);
 
-      // Apply working hours constraints
+
       const dayOfWeek = startDate.getDay();
       const workingHoursForDay = calendar.workingHours[dayOfWeek];
 
@@ -206,20 +210,71 @@ export function CalendarRangeView() {
         | 'resize'
         | undefined;
 
-      if (type === 'move') {
+      if (type === 'move' && calendarEvent) {
         const newDayOffset = calculateDayOffset(event.delta.x);
-        const snapped = calculateSnappedMinutes(
+        let snapped = calculateSnappedMinutes(
           event.delta.y,
-          calendarEvent ?? null,
+          calendarEvent,
           newDayOffset
         );
+
+        const originalStartDate = parseISO(calendarEvent.startDate);
+        const originalEndDate = parseISO(calendarEvent.endDate);
+        const duration = differenceInMinutes(originalEndDate, originalStartDate);
+
+        const proposedStart = addMinutes(
+          addDays(originalStartDate, newDayOffset),
+          snapped
+        );
+        const proposedEnd = addMinutes(proposedStart, duration);
+
+        const conflicts = getConflictingEvents(
+          calendar.events,
+          proposedStart,
+          proposedEnd,
+          calendarEvent.dentistId,
+          calendarEvent.patientId,
+          calendarEvent.id
+        );
+
+        if (conflicts.length > 0) {
+          const adjustedStart = findNearestAvailableSlot(
+            calendar.events,
+            proposedStart,
+            duration,
+            calendarEvent.dentistId,
+            calendarEvent.patientId,
+            calendarEvent.id,
+            'both'
+          );
+
+          if (adjustedStart) {
+            snapped = differenceInMinutes(
+              adjustedStart,
+              addDays(originalStartDate, newDayOffset)
+            );
+          }
+        }
+
         setSnappedDeltaMinutes(snapped);
         setDayOffset(newDayOffset);
-      } else if (type === 'resize') {
-        const snapped = calculateResizeMinutes(
-          event.delta.y,
-          calendarEvent ?? null
+      } else if (type === 'resize' && calendarEvent) {
+        let snapped = calculateResizeMinutes(event.delta.y, calendarEvent);
+
+        const originalEnd = parseISO(calendarEvent.endDate);
+        const maxEndTime = getMaxResizeEndTime(
+          calendar.events,
+          calendarEvent.id,
+          calendarEvent.dentistId,
+          calendarEvent.patientId,
+          originalEnd
         );
+
+        const proposedEndTime = addMinutes(originalEnd, snapped);
+        if (proposedEndTime > maxEndTime) {
+          snapped = differenceInMinutes(maxEndTime, originalEnd);
+        }
+
         setResizeDeltaMinutes(snapped);
       }
     },
@@ -327,7 +382,7 @@ export function CalendarRangeView() {
                     className={cn(
                       'ms-1 font-semibold text-foreground',
                       isToday(day) &&
-                        'rounded bg-[var(--error)] px-1.5 text-[var(--text-inverted)]'
+                      'rounded bg-[var(--error)] px-1.5 text-[var(--text-inverted)]'
                     )}
                   >
                     {format(day, 'd', { locale })}

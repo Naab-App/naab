@@ -27,6 +27,7 @@ import {
   type LeaveClinicResponse,
   type ListClinicInvitationsResponse,
   type ListClinicMembersResponse,
+  type ListClinicStaffParams,
   type ListClinicStaffResponse,
   type ListUserInvitationsResponse,
   type RejectClinicInvitationRequest,
@@ -247,8 +248,10 @@ export async function listClinicMembersFn() {
   return response.data as ListClinicMembersResponse;
 }
 
-export async function listClinicStaffFn() {
-  const response = await apiClient.GET('/api/v1/organizations/staff');
+export async function listClinicStaffFn(params?: ListClinicStaffParams) {
+  const response = await apiClient.GET('/api/v1/organizations/staff', {
+    params: { query: params }
+  });
 
   return (response.data ?? {}) as ListClinicStaffResponse;
 }

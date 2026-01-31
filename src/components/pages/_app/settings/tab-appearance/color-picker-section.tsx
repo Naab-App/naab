@@ -373,42 +373,44 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
                 />
               </div>
               <div className="flex items-center gap-x-3 px-3 pb-3">
-                <div
-                  className="size-10 rounded-lg border border-border-default shrink-0 shadow-sm transition-colors duration-300"
-                  style={{ backgroundColor: localColor }}
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="equal"
-                  onClick={handleStarClick}
-                  className={cn(
-                    'size-10 transition-all duration-200 hover:scale-105 shrink-0',
-                    (isCurrentColorStarred || editingStarredColor) &&
-                      'border-amber-400 bg-amber-50 dark:bg-amber-950/30'
-                  )}
-                  title={
-                    editingStarredColor
-                      ? t('settings.appearance.systemColor.star')
-                      : isCurrentColorStarred
-                        ? t('settings.appearance.systemColor.unstar')
-                        : t('settings.appearance.systemColor.star')
-                  }
-                >
-                  <StarIcon
-                    className={cn(
-                      'size-5 transition-colors',
-                      isCurrentColorStarred || editingStarredColor
-                        ? 'text-amber-500'
-                        : 'text-text-tertiary'
-                    )}
-                    weight={
-                      isCurrentColorStarred || editingStarredColor
-                        ? 'fill'
-                        : 'regular'
-                    }
+                <div className="flex items-center gap-x-2">
+                  <div
+                    className="size-10 rounded-lg border border-border-default shrink-0 shadow-sm transition-colors duration-300"
+                    style={{ backgroundColor: localColor }}
                   />
-                </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="equal"
+                    onClick={handleStarClick}
+                    className={cn(
+                      'size-10 transition-all duration-200 hover:scale-105 shrink-0',
+                      (isCurrentColorStarred || editingStarredColor) &&
+                      'border-amber-400 bg-amber-50 dark:bg-amber-950/30'
+                    )}
+                    title={
+                      editingStarredColor
+                        ? t('settings.appearance.systemColor.star')
+                        : isCurrentColorStarred
+                          ? t('settings.appearance.systemColor.unstar')
+                          : t('settings.appearance.systemColor.star')
+                    }
+                  >
+                    <StarIcon
+                      className={cn(
+                        'size-5 transition-colors',
+                        isCurrentColorStarred || editingStarredColor
+                          ? 'text-amber-500'
+                          : 'text-text-tertiary'
+                      )}
+                      weight={
+                        isCurrentColorStarred || editingStarredColor
+                          ? 'fill'
+                          : 'regular'
+                      }
+                    />
+                  </Button>
+                </div>
                 <div className="flex-1 flex items-center h-10 bg-background-base border border-border-default rounded-lg transition-colors focus-within:border-primary overflow-hidden">
                   <HexColorInput
                     color={localColor}

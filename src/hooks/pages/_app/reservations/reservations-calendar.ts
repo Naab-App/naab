@@ -21,26 +21,28 @@ import { useSearch } from '@tanstack/react-router';
 import { addDays } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 
+import { PERMISSIONS } from '@/constants/core/route-permissions';
+import { usePermissions } from '@/hooks/common';
 import {
   type AppointmentDetails,
   type AppointmentStatus,
   type CreateAppointmentDialogOpenOptions,
-  openCreateAppointmentWithValidation,
   type TransferAppointmentData,
+  openCreateAppointmentWithValidation,
   useDialogsStore
 } from '@/stores/dialogs';
 
 const DOCTOR_COLORS = [
-  '#4f46e5', // indigo
-  '#059669', // emerald
-  '#d97706', // amber
-  '#dc2626', // red
-  '#7c3aed', // violet
-  '#0891b2', // cyan
-  '#be185d', // pink
-  '#16a34a', // green
-  '#ea580c', // orange
-  '#2563eb' // blue
+  '#4f46e5',
+  '#059669',
+  '#d97706',
+  '#dc2626',
+  '#7c3aed',
+  '#0891b2',
+  '#be185d',
+  '#16a34a',
+  '#ea580c',
+  '#2563eb'
 ];
 
 function generateDoctorColor(index: number): string {
@@ -149,7 +151,9 @@ export function useReservationsCalendar() {
   const [isFullScreen, setIsFullScreen] = useState(false);
   const openDialog = useDialogsStore((state) => state.open);
   const closeDialog = useDialogsStore((state) => state.close);
-  const transferData = useDialogsStore((state) => state.getData('transferAppointment'));
+  const transferData = useDialogsStore((state) =>
+    state.getData('transferAppointment')
+  );
   const setExtras = useDialogsStore((state) => state.setExtras);
   const { dentistId } = useSearch({ from: '/_app/reservations' });
   const updateAppointment = appointments.useUpdateAppointment();
@@ -158,6 +162,10 @@ export function useReservationsCalendar() {
     ...appointmentsByDateQueryOptions(selectedDate),
     placeholderData: (previousData) => previousData
   });
+
+  const { hasPermission } = usePermissions();
+  const canCreateAppointment = hasPermission(PERMISSIONS.APPOINTMENTS_CREATE);
+  const canUpdateAppointment = hasPermission(PERMISSIONS.APPOINTMENTS_UPDATE);
 
   const doctors = useMemo(() => {
     const allDoctors = (dentistsQuery.data?.data ?? []).map(
@@ -280,13 +288,6 @@ export function useReservationsCalendar() {
     [doctors, openDialog]
   );
 
-  useEffect(() => {
-    const daysToPreetch = [-3, -2, -1, 1, 2, 3];
-    daysToPreetch.forEach((offset) => {
-      const adjacentDate = addDays(selectedDate, offset);
-      queryClient.prefetchQuery(appointmentsByDateQueryOptions(adjacentDate));
-    });
-  }, [selectedDate, queryClient]);
   const confirmTransfer = useCallback(() => {
     const data = transferData;
     if (!data) return;
@@ -335,11 +336,15 @@ export function useReservationsCalendar() {
     isLoading: appointmentsQuery.isLoading,
     handleSelectedDateChange,
     handleFullScreenToggle,
-    handleTimeSlotWithDoctorPress,
-    handleEventPress,
-    handleEventDrop,
-    handleEventResize,
-    handleEventDoctorChange,
+    handleTimeSlotWithDoctorPress: canCreateAppointment
+      ? handleTimeSlotWithDoctorPress
+      : undefined,
+    handleEventPress: canUpdateAppointment ? handleEventPress : undefined,
+    handleEventDrop: canUpdateAppointment ? handleEventDrop : undefined,
+    handleEventResize: canUpdateAppointment ? handleEventResize : undefined,
+    handleEventDoctorChange: canUpdateAppointment
+      ? handleEventDoctorChange
+      : undefined,
     confirmTransfer
   };
 }

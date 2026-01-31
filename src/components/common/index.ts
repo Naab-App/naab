@@ -22,3 +22,7 @@ export * from './navigate-to-appointment-dialog';
 export * from './password-input';
 export * from './permission-gate';
 export * from './unsaved-changes-dialog';
+export * from './quantity-stepper';
+export * from './tags-input';
+export * from './product-image';
+export * from './product-image-upload';

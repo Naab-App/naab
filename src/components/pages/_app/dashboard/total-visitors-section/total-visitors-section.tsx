@@ -13,7 +13,7 @@ export function TotalVisitorsSection() {
     setPeriod(newPeriod);
   }, []);
   return (
-    <Card className="py-2 md:py-6 gap-0.5 md:gap-4">
+    <Card className="py-2 gap-0.5 md:gap-4">
       <SectionHeader period={period} onPeriodChange={handlePeriodChange} />
       <SectionContent period={period} />
     </Card>

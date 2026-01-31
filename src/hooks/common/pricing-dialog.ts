@@ -140,8 +140,6 @@ export function usePricingDialog(initialOpen = false): PricingDialogHook {
       setSelectedPlanId(planId);
       setIsUpgrading(true);
 
-      // If user has an existing subscription (trialing or active), we must pass subscriptionId
-      // to avoid creating a duplicate subscription
       const hasExistingSubscription = isTrialing || isActive;
 
       try {

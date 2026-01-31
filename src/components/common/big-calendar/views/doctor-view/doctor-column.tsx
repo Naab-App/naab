@@ -47,7 +47,7 @@ export function DoctorColumn(props: DoctorColumnProps) {
     isDragOverThisColumn &&
     !isEventOwner;
 
-  // Calculate overlap positions for all events in this column
+
   const overlapPositions = useMemo(
     () => calculateOverlapPositions(props.events),
     [props.events]
@@ -77,116 +77,116 @@ export function DoctorColumn(props: DoctorColumnProps) {
         />
       )}
       <div className="relative">
-        {props.hasNoAppointments && (
-          <div className="pointer-events-none sticky top-20 z-20 flex justify-center">
+        {props.hours.map((hour, index) => {
+          const isOffHours = !isWorkingHour(
+            props.selectedDate,
+            hour,
+            props.workingHours
+          );
+          return (
+            <div
+              key={hour}
+              className={cn('relative', isOffHours && 'bg-muted/50')}
+              style={{ height: `${PIXELS_PER_HOUR}px` }}
+            >
+              {index !== 0 && (
+                <div className="pointer-events-none absolute inset-x-0 top-0 border-b" />
+              )}
+              <div
+                className="group absolute inset-x-0 top-0 cursor-pointer transition-colors hover:bg-accent active:bg-accent"
+                style={{ height: `${PIXELS_PER_HOUR / 2}px` }}
+                onClick={() => handleTimeSlotClick(hour, 0)}
+              >
+                <div className="flex h-full items-center justify-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100 group-active:opacity-100">
+                  <Plus
+                    className="size-4 text-muted-foreground"
+                    weight="bold"
+                  />
+                  <span className="hidden sm:inline text-xs font-medium text-muted-foreground">
+                    {t('bigCalendar.addAppointment')}
+                  </span>
+                </div>
+              </div>
+              <div
+                className="group absolute inset-x-0 cursor-pointer transition-colors hover:bg-accent active:bg-accent"
+                style={{
+                  top: `${PIXELS_PER_HOUR / 2}px`,
+                  height: `${PIXELS_PER_HOUR / 2}px`
+                }}
+                onClick={() => handleTimeSlotClick(hour, 30)}
+              >
+                <div className="flex h-full items-center justify-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100 group-active:opacity-100">
+                  <Plus
+                    className="size-4 text-muted-foreground"
+                    weight="bold"
+                  />
+                  <span className="hidden sm:inline text-xs font-medium text-muted-foreground">
+                    {t('bigCalendar.addAppointment')}
+                  </span>
+                </div>
+              </div>
+              <div className="pointer-events-none absolute inset-x-0 top-1/2 border-b border-dashed opacity-30" />
+            </div>
+          );
+        })}
+        {props.events.map((event) => {
+          const isBeingMoved =
+            props.activeEvent?.id === event.id && props.dragType === 'move';
+          const isBeingResized =
+            props.resizingEventId === event.id && props.dragType === 'resize';
+          const position = overlapPositions.get(event.id) ?? {
+            column: 0,
+            totalColumns: 1
+          };
+          const style = getOverlappingEventStyle(event, firstHour, position);
+          return (
+            <div
+              key={event.id}
+              className="absolute z-10 px-0.5 py-1"
+              style={style}
+            >
+              <DraggableEventBadge
+                event={event}
+                isResizing={isBeingResized}
+                resizeDeltaMinutes={
+                  isBeingResized ? props.resizeDeltaMinutes : 0
+                }
+              />
+              {isBeingMoved && isEventOwner && isDragOverThisColumn && (
+                <EventDropIndicator
+                  snappedOffsetY={
+                    props.snappedDeltaMinutes * PIXELS_PER_MINUTE
+                  }
+                  dayOffset={0}
+                />
+              )}
+            </div>
+          );
+        })}
+        {isCrossDoctorDrag && props.activeEvent && (
+          <div
+            className="absolute z-10 px-0.5 py-1"
+            style={getOverlappingEventStyle(props.activeEvent, firstHour, {
+              column: 0,
+              totalColumns: 1
+            })}
+          >
+            <EventDropIndicator
+              snappedOffsetY={props.snappedDeltaMinutes * PIXELS_PER_MINUTE}
+              dayOffset={0}
+            />
+          </div>
+        )}
+      </div>
+      {props.hasNoAppointments && (
+        <div className="pointer-events-none absolute inset-0">
+          <div className="sticky top-20 z-20 flex justify-center">
             <div className="w-fit rounded-md border border-border-default bg-background-surface px-3 py-1.5 text-xs text-text-secondary shadow-sm">
               {t('bigCalendar.doctorNoAppointmentsToday')}
             </div>
           </div>
-        )}
-        <div className="relative">
-          {props.hours.map((hour, index) => {
-            const isOffHours = !isWorkingHour(
-              props.selectedDate,
-              hour,
-              props.workingHours
-            );
-            return (
-              <div
-                key={hour}
-                className={cn('relative', isOffHours && 'bg-muted/50')}
-                style={{ height: `${PIXELS_PER_HOUR}px` }}
-              >
-                {index !== 0 && (
-                  <div className="pointer-events-none absolute inset-x-0 top-0 border-b" />
-                )}
-                <div
-                  className="group absolute inset-x-0 top-0 cursor-pointer transition-colors hover:bg-accent active:bg-accent"
-                  style={{ height: `${PIXELS_PER_HOUR / 2}px` }}
-                  onClick={() => handleTimeSlotClick(hour, 0)}
-                >
-                  <div className="flex h-full items-center justify-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100 group-active:opacity-100">
-                    <Plus
-                      className="size-4 text-muted-foreground"
-                      weight="bold"
-                    />
-                    <span className="hidden sm:inline text-xs font-medium text-muted-foreground">
-                      {t('bigCalendar.addAppointment')}
-                    </span>
-                  </div>
-                </div>
-                <div
-                  className="group absolute inset-x-0 cursor-pointer transition-colors hover:bg-accent active:bg-accent"
-                  style={{
-                    top: `${PIXELS_PER_HOUR / 2}px`,
-                    height: `${PIXELS_PER_HOUR / 2}px`
-                  }}
-                  onClick={() => handleTimeSlotClick(hour, 30)}
-                >
-                  <div className="flex h-full items-center justify-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100 group-active:opacity-100">
-                    <Plus
-                      className="size-4 text-muted-foreground"
-                      weight="bold"
-                    />
-                    <span className="hidden sm:inline text-xs font-medium text-muted-foreground">
-                      {t('bigCalendar.addAppointment')}
-                    </span>
-                  </div>
-                </div>
-                <div className="pointer-events-none absolute inset-x-0 top-1/2 border-b border-dashed opacity-30" />
-              </div>
-            );
-          })}
-          {props.events.map((event) => {
-            const isBeingMoved =
-              props.activeEvent?.id === event.id && props.dragType === 'move';
-            const isBeingResized =
-              props.resizingEventId === event.id && props.dragType === 'resize';
-            const position = overlapPositions.get(event.id) ?? {
-              column: 0,
-              totalColumns: 1
-            };
-            const style = getOverlappingEventStyle(event, firstHour, position);
-            return (
-              <div
-                key={event.id}
-                className="absolute z-10 px-0.5 py-1"
-                style={style}
-              >
-                <DraggableEventBadge
-                  event={event}
-                  isResizing={isBeingResized}
-                  resizeDeltaMinutes={
-                    isBeingResized ? props.resizeDeltaMinutes : 0
-                  }
-                />
-                {isBeingMoved && isEventOwner && isDragOverThisColumn && (
-                  <EventDropIndicator
-                    snappedOffsetY={
-                      props.snappedDeltaMinutes * PIXELS_PER_MINUTE
-                    }
-                    dayOffset={0}
-                  />
-                )}
-              </div>
-            );
-          })}
-          {isCrossDoctorDrag && props.activeEvent && (
-            <div
-              className="absolute z-10 px-0.5 py-1"
-              style={getOverlappingEventStyle(props.activeEvent, firstHour, {
-                column: 0,
-                totalColumns: 1
-              })}
-            >
-              <EventDropIndicator
-                snappedOffsetY={props.snappedDeltaMinutes * PIXELS_PER_MINUTE}
-                dayOffset={0}
-              />
-            </div>
-          )}
         </div>
-      </div>
+      )}
     </div>
   );
 }

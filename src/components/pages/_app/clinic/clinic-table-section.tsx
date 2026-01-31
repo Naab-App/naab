@@ -1,11 +1,14 @@
+import type { Expense } from '@/api/expenses/types';
 import { Tabs } from '@/components/common/custom-tabs';
 import { DataTableCore } from '@/components/common/data-table';
 import { useDataTable } from '@/hooks/common/data-table';
-import { useClinicTables } from '@/hooks/pages/_app/clinic';
+import { useClinicTables, useExpenseDetailDialog } from '@/hooks/pages/_app/clinic';
+
+import { ExpenseDetailDialog } from './expense-detail-dialog';
 
 export function ClinicTableSection() {
   const clinicTables = useClinicTables();
-  const isTopDoctorsTab = clinicTables.tabFilter === 'top-doctors';
+  const expenseDetailDialog = useExpenseDetailDialog();
 
   const dentistsDataTable = useDataTable({
     columns: clinicTables.dentistColumns,
@@ -23,9 +26,65 @@ export function ClinicTableSection() {
     onSortingChange: clinicTables.onTransactionSortingChange
   });
 
-  const currentLabels = isTopDoctorsTab
-    ? clinicTables.labels.topDoctors
-    : clinicTables.labels.transactions;
+  const expensesDataTable = useDataTable({
+    columns: clinicTables.expenseColumns,
+    data: clinicTables.expensesData,
+    pageSize: 10
+  });
+
+  const getCurrentLabels = () => {
+    switch (clinicTables.tabFilter) {
+      case 'top-doctors':
+        return clinicTables.labels.topDoctors;
+      case 'transactions':
+        return clinicTables.labels.transactions;
+      case 'expenses':
+        return clinicTables.labels.expenses;
+      default:
+        return clinicTables.labels.topDoctors;
+    }
+  };
+
+  const currentLabels = getCurrentLabels();
+
+  const handleExpenseRowClick = (expense: Expense) => {
+    expenseDetailDialog.handleOpen(expense.id);
+  };
+
+  const renderTable = () => {
+    switch (clinicTables.tabFilter) {
+      case 'top-doctors':
+        return (
+          <DataTableCore
+            dataTable={dentistsDataTable}
+            emptyTitle={currentLabels.emptyTitle}
+            emptyDescription={currentLabels.emptyDescription}
+            emptyIcon={currentLabels.emptyIcon}
+          />
+        );
+      case 'transactions':
+        return (
+          <DataTableCore
+            dataTable={transactionsDataTable}
+            emptyTitle={currentLabels.emptyTitle}
+            emptyDescription={currentLabels.emptyDescription}
+            emptyIcon={currentLabels.emptyIcon}
+          />
+        );
+      case 'expenses':
+        return (
+          <DataTableCore
+            dataTable={expensesDataTable}
+            emptyTitle={currentLabels.emptyTitle}
+            emptyDescription={currentLabels.emptyDescription}
+            emptyIcon={currentLabels.emptyIcon}
+            onRowClick={handleExpenseRowClick}
+          />
+        );
+      default:
+        return null;
+    }
+  };
 
   return (
     <div className="flex flex-col flex-1 min-h-0 w-full px-4 md:px-6 pt-3 md:pt-4 pb-4 md:pb-6">
@@ -35,22 +94,14 @@ export function ClinicTableSection() {
         onTabChange={clinicTables.handleTabFilterChange}
       />
       <div className="mt-4 md:mt-6 flex-1 min-h-0 overflow-hidden">
-        {isTopDoctorsTab ? (
-          <DataTableCore
-            dataTable={dentistsDataTable}
-            emptyTitle={currentLabels.emptyTitle}
-            emptyDescription={currentLabels.emptyDescription}
-            emptyIcon={currentLabels.emptyIcon}
-          />
-        ) : (
-          <DataTableCore
-            dataTable={transactionsDataTable}
-            emptyTitle={currentLabels.emptyTitle}
-            emptyDescription={currentLabels.emptyDescription}
-            emptyIcon={currentLabels.emptyIcon}
-          />
-        )}
+        {renderTable()}
       </div>
+      <ExpenseDetailDialog
+        isOpen={expenseDetailDialog.isOpen}
+        expense={expenseDetailDialog.expense}
+        isLoading={expenseDetailDialog.isLoading}
+        onClose={expenseDetailDialog.handleClose}
+      />
     </div>
   );
 }

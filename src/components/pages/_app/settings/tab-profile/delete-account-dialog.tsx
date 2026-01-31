@@ -1,8 +1,4 @@
-import {
-  SpinnerIcon,
-  TrashIcon,
-  WarningCircleIcon
-} from '@phosphor-icons/react';
+import { SpinnerIcon, TrashIcon, WarningCircleIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { DialogWrapper } from '@/components/common';
@@ -31,64 +27,6 @@ export function DeleteAccountDialog(props: DeleteAccountDialogProps) {
     isOpen: props.isOpen,
     onClose: props.onClose
   });
-  if (deleteAccountDialog.showDeleteWarning) {
-    return (
-      <DialogWrapper
-        open={props.isOpen}
-        onOpenChange={deleteAccountDialog.handleClose}
-        title={t('settings.deleteAccount.clinicWarning.title')}
-        icon={WarningCircleIcon}
-        isLoading={deleteAccountDialog.isDeleting}
-        hideFooter
-      >
-        <div className="grid gap-5 px-6">
-          <Alert variant="error">
-            <WarningCircleIcon className="size-4" weight="fill" />
-            <div className="space-y-1">
-              <AlertTitle>
-                {t('settings.deleteAccount.clinicWarning.alertTitle')}
-              </AlertTitle>
-              <AlertDescription className="text-text-secondary">
-                {t('settings.deleteAccount.clinicWarning.alertDescription', {
-                  count: deleteAccountDialog.ownedClinics.length
-                })}
-              </AlertDescription>
-            </div>
-          </Alert>
-          <div className="rounded-lg border border-border bg-background-surface/50 p-4">
-            <p className="text-sm font-medium text-text-primary mb-2">
-              {t('settings.deleteAccount.clinicWarning.clinicsToDelete')}
-            </p>
-            <ul className="list-disc list-inside text-sm text-text-secondary">
-              {deleteAccountDialog.ownedClinics.map((clinic) => (
-                <li key={clinic.id}>{clinic.name}</li>
-              ))}
-            </ul>
-          </div>
-        </div>
-        <DialogFooter className="px-6 py-5">
-          <Button
-            type="button"
-            variant="outline"
-            className="min-w-18 flex-1"
-            onClick={deleteAccountDialog.handleCancelWarning}
-            disabled={deleteAccountDialog.isDeleting}
-          >
-            {t('settings.deleteAccount.clinicWarning.backButton')}
-          </Button>
-          <Button
-            type="button"
-            variant="destructive"
-            className="min-w-18 flex-1"
-            onClick={deleteAccountDialog.handleDelete}
-            disabled={deleteAccountDialog.isDeleting}
-          >
-            {t('settings.deleteAccount.clinicWarning.confirmButton')}
-          </Button>
-        </DialogFooter>
-      </DialogWrapper>
-    );
-  }
   return (
     <DialogWrapper
       open={props.isOpen}

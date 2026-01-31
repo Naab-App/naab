@@ -6,6 +6,7 @@ import {
   GearIcon,
   HouseIcon,
   type Icon,
+  PackageIcon,
   StethoscopeIcon,
   ToothIcon,
   UserIcon,
@@ -40,6 +41,7 @@ type BreadcrumbLabelKey =
   | 'commandPalette.items.profile'
   | 'commandPalette.items.settings'
   | 'commandPalette.items.clinic'
+  | 'commandPalette.items.stock'
   | 'treatmentPlanPage.breadcrumb.treatmentPlan'
   | 'patientDetail.breadcrumb';
 
@@ -90,6 +92,10 @@ const ROUTE_METADATA: Record<
   '/treatment-plan': {
     labelKey: 'treatmentPlanPage.breadcrumb.treatmentPlan',
     icon: ToothIcon
+  },
+  '/stock': {
+    labelKey: 'commandPalette.items.stock',
+    icon: PackageIcon
   }
 };
 

@@ -70,6 +70,15 @@ function isOnAuthRoute(): boolean {
 let isRedirectingToSignIn = false;
 let isRefreshingSession = false;
 let refreshPromise: Promise<boolean> | null = null;
+let isLoggingOutGlobal = false;
+
+export function setLoggingOutGlobal(value: boolean): void {
+  isLoggingOutGlobal = value;
+}
+
+export function isLoggingOut(): boolean {
+  return isLoggingOutGlobal;
+}
 
 function handleUnauthorized(): void {
   if (isRedirectingToSignIn || isOnAuthRoute()) return;
@@ -164,6 +173,10 @@ const customFetch = async (
   init?: RequestInit,
   isRetry = false
 ): Promise<Response> => {
+  if (isLoggingOutGlobal) {
+    throw new Error('Request blocked: logging out');
+  }
+
   const requestInit: RequestInit = {
     ...init,
     credentials: 'include'

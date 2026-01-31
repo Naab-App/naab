@@ -7,7 +7,6 @@ import {
 } from '@/integrations/tanstack-query/root-provider';
 import { ThemeProvider } from 'next-themes';
 
-import { SessionWatcher } from './session-watcher';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { GlobalInitializer } from '@/stores/global';
 
@@ -39,7 +38,6 @@ export function RootProviders(props: RootProvidersProps) {
         <I18nProvider>
           <TanstackQueryProvider queryClient={queryClient}>
             <GlobalInitializer />
-            <SessionWatcher />
             {props.children}
           </TanstackQueryProvider>
         </I18nProvider>

@@ -2,7 +2,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import { Outlet, createRootRouteWithContext, redirect } from '@tanstack/react-router';
 
 import { LoadingSpinner } from '@/components/common/loading-spinner';
-import { Layout, TopLoadingBar } from '@/components/core';
+import { Layout, SessionWatcher, TopLoadingBar } from '@/components/core';
 import {
   checkRoutePermission,
   fetchSession,
@@ -28,6 +28,7 @@ interface RootShellProps {
 function RootShell(props: RootShellProps) {
   return (
     <>
+      <SessionWatcher />
       <TopLoadingBar />
       {props.isPending ? (
         <div className="flex items-center justify-center min-h-dvh">

@@ -126,7 +126,7 @@ const sheetVariants = cva('fixed z-50 gap-4 bg-background p-6 shadow-lg', {
 
 interface SheetContentProps
   extends React.ComponentPropsWithoutRef<typeof SheetPrimitive.Content>,
-    VariantProps<typeof sheetVariants> {
+  VariantProps<typeof sheetVariants> {
   showCloseButton?: boolean;
   showDragHandle?: boolean;
 }
@@ -148,7 +148,7 @@ const SheetContent = React.forwardRef<
   ) => {
     const context = React.useContext(SheetContext);
     const open = context?.open ?? false;
-    const onClose = context?.onClose ?? (() => {});
+    const onClose = context?.onClose ?? (() => { });
     const animation = CONTENT_ANIMATIONS[side ?? 'right'];
 
     const swipeDirection = SWIPE_DIRECTION_MAP[side ?? 'right'];

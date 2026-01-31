@@ -1,7 +1,4 @@
-import { useCallback } from 'react';
-
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
-import { useRouter } from '@tanstack/react-router';
 import { Command } from 'cmdk';
 
 import type { CommandPaletteItem } from '@/constants/core/command-palette';
@@ -15,27 +12,15 @@ interface ItemRowProps {
 }
 
 export function ItemRow(props: ItemRowProps) {
-  const router = useRouter();
   const direction = useDirection();
   const Icon = props.item.icon;
   const ChevronIcon = direction === 'rtl' ? CaretLeftIcon : CaretRightIcon;
-
-  const handlePrefetch = useCallback(() => {
-    if (props.item.to) {
-      router.preloadRoute({ to: props.item.to });
-    }
-  }, [router, props.item.to]);
-
-  const handlePointerMove = useCallback(() => {
-    props.onPointerMove?.();
-    handlePrefetch();
-  }, [props, handlePrefetch]);
 
   return (
     <Command.Item
       value={props.item.id}
       onSelect={props.onSelect}
-      onPointerMove={handlePointerMove}
+      onPointerMove={props.onPointerMove}
       className="group flex items-center gap-x-3 rounded-lg px-3 py-3 text-md font-medium border border-transparent cursor-pointer data-[selected=true]:bg-secondary data-[selected=true]:border-[#0000000d]"
     >
       <span className="flex items-center gap-x-3 flex-1 min-w-0">

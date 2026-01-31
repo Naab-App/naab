@@ -193,7 +193,6 @@ export function usePaymentDialog() {
       await addPaymentMutation.mutateAsync({
         invoiceId: invoice.id,
         body: {
-          // API expects amount in shekels (major units) - no conversion needed
           amount: amountPaid,
           paymentMethod:
             paymentMethod === 'credit_card' ? 'credit_card' : 'cash',
@@ -203,7 +202,8 @@ export function usePaymentDialog() {
       });
       refetchNotifications(queryClient);
     } catch (error) {
-      console.error('Failed to add payment (continuing for UI flow):', error);
+      console.error('Failed to add payment:', error);
+      return false;
     }
 
     setPaymentResult({
@@ -235,7 +235,6 @@ export function usePaymentDialog() {
     setShowDetails(!showDetails);
   };
 
-  // Invoice amounts are in shekels (major units) - no conversion needed
   const subtotal = invoice
     ? invoice.status === 'paid'
       ? invoice.totalAmount
@@ -270,7 +269,6 @@ export function usePaymentDialog() {
       : new Date(invoice.updatedAt);
 
     return {
-      // Invoice amounts are in shekels (major units) - no conversion needed
       amountPaid: invoice.paidAmount,
       amountReceived: invoice.paidAmount,
       changeMoney: 0,

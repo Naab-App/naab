@@ -50,7 +50,7 @@ export function LayoutE(props: LayoutEProps) {
 
   const locale = i18n.language === 'ar' ? ar : enUS;
 
-  // Group visits by date
+
   const visitGroups = useMemo(() => {
     const scheduled: Map<string, VisitGroup> = new Map();
     const unscheduled: VisitGroup = {
@@ -90,7 +90,7 @@ export function LayoutE(props: LayoutEProps) {
 
   return (
     <div className="flex flex-col h-full">
-      {/* Header */}
+      { }
       <header className="flex items-center gap-4 px-6 py-4 border-b bg-background-base shrink-0">
         <Button
           type="button"
@@ -116,7 +116,7 @@ export function LayoutE(props: LayoutEProps) {
         </Button>
       </header>
 
-      {/* Plan Details Bar */}
+      { }
       <div className="px-6 py-3 border-b bg-background-surface/50">
         <div className="flex items-center gap-4 max-w-3xl mx-auto">
           <FormField
@@ -163,7 +163,7 @@ export function LayoutE(props: LayoutEProps) {
         </div>
       </div>
 
-      {/* Timeline Content */}
+      { }
       <div className="flex-1 overflow-y-auto p-6">
         <div className="max-w-3xl mx-auto">
           <div className="flex items-center justify-between mb-6">
@@ -181,14 +181,14 @@ export function LayoutE(props: LayoutEProps) {
             </Button>
           </div>
 
-          {/* Timeline */}
+          { }
           <div className="relative">
-            {/* Timeline line */}
+            { }
             <div className="absolute start-4 top-0 bottom-0 w-px bg-border-default" />
 
             {visitGroups.map((group) => (
               <div key={group.label} className="relative mb-8 last:mb-0">
-                {/* Date marker */}
+                { }
                 <div className="flex items-center gap-3 mb-4">
                   <div
                     className={cn(
@@ -210,7 +210,7 @@ export function LayoutE(props: LayoutEProps) {
                   </span>
                 </div>
 
-                {/* Visits for this date */}
+                { }
                 <div className="ms-11 space-y-3">
                   {group.visits.map(({ index, visit }) => (
                     <TimelineVisitCard
@@ -225,7 +225,7 @@ export function LayoutE(props: LayoutEProps) {
               </div>
             ))}
 
-            {/* Add Visit terminus */}
+            { }
             <div className="relative">
               <div className="flex items-center gap-3">
                 <button
@@ -244,7 +244,7 @@ export function LayoutE(props: LayoutEProps) {
         </div>
       </div>
 
-      {/* Footer */}
+      { }
       <VisitsSummaryFooter treatmentPlan={tp} isSticky />
     </div>
   );

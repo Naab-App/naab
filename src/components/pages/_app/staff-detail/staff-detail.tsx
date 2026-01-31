@@ -15,31 +15,12 @@ export function StaffDetail(props: StaffDetailProps) {
   const { t } = useTranslation();
 
   return (
-    <div className="flex flex-col h-full">
-      <div className="px-6 py-4 border-b border-border-default bg-background-base">
-        <Breadcrumb>
-          <BreadcrumbList>
-            <BreadcrumbItem>
-              <BreadcrumbLink href="/staff" className="flex items-center gap-1.5">
-                <UsersIcon className="size-4" />
-                {t('navigation.staff')}
-              </BreadcrumbLink>
-            </BreadcrumbItem>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem>
-              <BreadcrumbPage>{t('staffPermissions.title')}</BreadcrumbPage>
-            </BreadcrumbItem>
-          </BreadcrumbList>
-        </Breadcrumb>
-        <h1 className="text-xl font-semibold text-text-primary mt-2">
-          {t('staffPermissions.title')}
-        </h1>
-      </div>
-      <div className="flex-1 min-h-0 flex">
-        <div className="w-72 shrink-0">
+    <div className="flex flex-col h-full overflow-hidden">
+      <div className="flex-1 min-h-0 flex overflow-hidden">
+        <div className="hidden xl:block w-72 shrink-0 h-full">
           <StaffListPanel staffDetail={props.staffDetail} />
         </div>
-        <div className="flex-1 min-w-0">
+        <div className="flex-1 min-w-0 h-full">
           <PermissionPanel staffDetail={props.staffDetail} />
         </div>
       </div>

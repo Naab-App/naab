@@ -20,6 +20,8 @@ import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
+import { PERMISSIONS } from '@/constants/core/route-permissions';
+import { usePermissions } from '@/hooks/common';
 import { useSession } from '@/hooks/common/use-session';
 import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
 import {
@@ -123,6 +125,9 @@ export function useCreateAppointmentDialog(
   const queryClient = useQueryClient();
   const sessionQuery = useSession();
   const appointmentLimit = useSubscriptionLimit('appointments');
+  const { hasPermission } = usePermissions();
+  const canCreateAppointment = hasPermission(PERMISSIONS.APPOINTMENTS_CREATE);
+  const canUpdateAppointment = hasPermission(PERMISSIONS.APPOINTMENTS_UPDATE);
   const isOpen = useDialogsStore((state) => state.isOpen('createAppointment'));
   const openFn = useDialogsStore((state) => state.open);
   const closeFn = useDialogsStore((state) => state.close);
@@ -153,7 +158,6 @@ export function useCreateAppointmentDialog(
     { enabled: isOpen }
   );
 
-  // Fetch branches for selection
   const branchesQuery = branchesApi.useGetBranches(
     { limit: 100, isActive: true },
     { enabled: isOpen }
@@ -161,16 +165,13 @@ export function useCreateAppointmentDialog(
 
   const createDentistMutation = dentistsApi.useCreateDentist();
 
-  // Build branch options from branches query
   const branchOptions = useMemo(() => {
     return branchesQuery.data?.data ?? [];
   }, [branchesQuery.data?.data]);
 
-  // Build dentist options from existing dentists
   const dentistOptions = useMemo(() => {
     const existingDentists = dentistsSummaryQuery.data?.data ?? [];
 
-    // Map dentists to options
     const options: Array<{
       id: string;
       userId: string;
@@ -193,11 +194,10 @@ export function useCreateAppointmentDialog(
     return dentistOptions.find((d) => d.userId === currentUserId) ?? null;
   }, [currentUserId, dentistOptions]);
 
-  // Get first branch as default
   const defaultBranchId = useMemo(() => {
     const branches = branchOptions;
     if (branches.length === 0) return undefined;
-    // Prefer main branch, otherwise first active one
+
     const mainBranch = branches.find((b) => b.isMain);
     return mainBranch?.id ?? branches[0]?.id;
   }, [branchOptions]);
@@ -473,14 +473,12 @@ export function useCreateAppointmentDialog(
       const startDate = buildDateTime(values.date, values.startTime);
       const endDate = buildDateTime(values.date, values.endTime);
 
-      // Find the selected dentist option
       const selectedDentistOption = dentistOptions.find(
         (d) => d.id === values.dentistId
       );
 
       let dentistId = values.dentistId;
 
-      // If the selected option doesn't have a dentist profile, create one first
       if (selectedDentistOption && !selectedDentistOption.hasDentistProfile) {
         const newDentist = await createDentistMutation.mutateAsync({
           userId: selectedDentistOption.userId
@@ -530,7 +528,6 @@ export function useCreateAppointmentDialog(
     if (!patientId) return;
     closeDialogState();
 
-    // If no treatment plans exist, navigate to create a new one
     if (!treatmentPlanId) {
       navigate({
         to: '/treatment-plan/$patientId/$treatmentPlanId',
@@ -547,14 +544,18 @@ export function useCreateAppointmentDialog(
     });
   }, [form, closeDialogState, navigate]);
 
+  const canModifyAppointment = isEditMode
+    ? canUpdateAppointment
+    : canCreateAppointment;
+
   return {
     isOpen,
     isEditMode,
     editData,
-    openDialog,
+    openDialog: canCreateAppointment ? openDialog : undefined,
     closeDialog,
     form,
-    onSubmit,
+    onSubmit: canModifyAppointment ? onSubmit : undefined,
     patients: patientOptions,
     dentists: dentistOptions,
     branches: branchOptions,
@@ -578,6 +579,8 @@ export function useCreateAppointmentDialog(
     appointmentLimit,
     isLimitReached,
     hasNoTreatmentPlans,
-    handleContinueToTreatmentPlan
+    handleContinueToTreatmentPlan,
+    canCreateAppointment,
+    canModifyAppointment
   };
 }

@@ -1,8 +1,9 @@
 import { ReceiptIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
-import { StepsDialogStep } from '@/components/common/steps-dialog';
+import { StepsDialogStep, useStepsDialog } from '@/components/common/steps-dialog';
 import { VirtualNumberInput } from '@/components/common/virtual-number-input';
+import { Button } from '@/components/ui/button';
 import { useBreakpoint } from '@/hooks/common';
 import {
   type UsePaymentDialogHook,
@@ -21,6 +22,7 @@ interface CashPaymentStepProps {
 export function CashPaymentStep(props: CashPaymentStepProps) {
   const { t } = useTranslation();
   const { isMobile } = useBreakpoint();
+  const { goNext } = useStepsDialog();
 
   const cashPaymentStep = useCashPaymentStep({
     paymentDialog: props.paymentDialog
@@ -30,16 +32,35 @@ export function CashPaymentStep(props: CashPaymentStepProps) {
   const total = props.paymentDialog.total;
   const change = Math.max(0, cashAmount - total);
 
+  const handlePayClick = async () => {
+    const success = await cashPaymentStep.handleSubmit();
+    if (success) {
+      goNext();
+    }
+    return false;
+  };
+
   return (
     <StepsDialogStep
       title={isMobile ? props.mobileTitle : props.title}
       icon={ReceiptIcon}
       onBack={props.paymentDialog.clearPaymentMethod}
-      nextLabel={t('sales.paymentDialog.cashStep.pay' as never)}
-      onNext={cashPaymentStep.handleSubmit}
       showBackButton={false}
-      isLoading={cashPaymentStep.isLoading}
-      nextDisabled={cashPaymentStep.isLoading}
+      hideFooter
+      onNext={handlePayClick}
+      footer={
+        <div className="flex flex-row gap-2 px-6 py-5 border-t border-border-subtle">
+          <Button
+            type="button"
+            variant="primary"
+            size="xl"
+            className="flex-1 text-base font-medium"
+            onClick={handlePayClick}
+          >
+            {t('sales.paymentDialog.cashStep.pay' as never)}
+          </Button>
+        </div>
+      }
     >
       <div className="flex flex-col px-6 py-6">
         <VirtualNumberInput

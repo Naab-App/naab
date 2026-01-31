@@ -3,7 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { authKeys } from '@/api/auth';
 import { authClient } from '@/lib/auth-client';
 import {
-  OTP_LENGTH,
+  EMAIL_OTP_LENGTH,
+  TWO_FACTOR_OTP_LENGTH,
   type VerifyOtpFormSchema,
   createVerifyOtpFormSchema
 } from '@/schemas/pages/_auth/verify-otp';
@@ -30,7 +31,12 @@ export function useVerifyOtp() {
   const { email, type } = useSearch({
     from: '/_auth/verify-otp'
   });
-  const formSchema = useMemo(() => createVerifyOtpFormSchema(t), [t]);
+  const isTwoFactorFlow = type === 'two-factor';
+  const otpLength = isTwoFactorFlow ? TWO_FACTOR_OTP_LENGTH : EMAIL_OTP_LENGTH;
+  const formSchema = useMemo(
+    () => createVerifyOtpFormSchema(t, otpLength),
+    [t, otpLength]
+  );
   const [isVerifying, setIsVerifying] = useState(false);
   const [isResending, setIsResending] = useState(false);
   const [resendAvailableAt, setResendAvailableAt] = useState<Date | null>(null);
@@ -57,7 +63,7 @@ export function useVerifyOtp() {
     };
   }, [isVerifying]);
   const code = useWatch({ control: form.control, name: 'code' }) ?? '';
-  const isOtpComplete = code.length === OTP_LENGTH;
+  const isOtpComplete = code.length === otpLength;
   useEffect(() => {
     if (!resendAvailableAt) {
       return;
@@ -77,7 +83,26 @@ export function useVerifyOtp() {
   const hasEmail = Boolean(email);
   const isResendCooldownActive = Boolean(resendAvailableAt);
   const isResetPasswordFlow = type === 'reset-password';
-  const isTwoFactorFlow = type === 'two-factor';
+  const hasSentInitialOtp = useRef(false);
+  useEffect(() => {
+    if (!isTwoFactorFlow || hasSentInitialOtp.current) {
+      return;
+    }
+    hasSentInitialOtp.current = true;
+    const sendInitialOtp = async () => {
+      try {
+        const response = await authClient.twoFactor.sendOtp();
+        if (response.error) {
+          return;
+        }
+        const nextAvailableAt = Date.now() + RESEND_COOLDOWN_MS;
+        setResendAvailableAt(new Date(nextAvailableAt));
+      } catch {
+        void 0;
+      }
+    };
+    sendInitialOtp();
+  }, [isTwoFactorFlow]);
   const verifyOtp = useCallback(
     async (otp: string) => {
       if (!email && !isTwoFactorFlow) {
@@ -195,7 +220,7 @@ export function useVerifyOtp() {
   return {
     form,
     onSubmit,
-    otpLength: OTP_LENGTH,
+    otpLength,
     inputRef,
     isOtpComplete,
     isVerifying,

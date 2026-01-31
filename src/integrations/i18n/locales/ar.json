@@ -53,6 +53,10 @@
         "1h": "ساعة",
         "2h": "ساعتان",
         "3h": "٣ ساعات"
+      },
+      "validation": {
+        "invalidDateFormat": "صيغة التاريخ غير صحيحة (شهر / يوم / سنة)",
+        "invalidTimeFormat": "صيغة الوقت غير صحيحة (ساعة : دقيقة ص/م)"
       }
     },
     "dataTable": {
@@ -62,23 +66,25 @@
       "documents_few": "{{count}} مستندات",
       "documents_many": "{{count}} مستنداً",
       "documents_other": "{{count}} مستند",
-      "entries_zero": "{{count}} إدخال",
-      "entries_one": "{{count}} إدخال",
+      "entries_zero": "إدخال",
+      "entries_one": "إدخال",
       "entries_two": "إدخالان",
-      "entries_few": "{{count}} إدخالات",
-      "entries_many": "{{count}} إدخالاً",
-      "entries_other": "{{count}} إدخال",
-      "searchPlaceholder": "بحث..."
+      "entries_few": "إدخالات",
+      "entries_many": "إدخالاً",
+      "entries_other": "إدخال",
+      "searchPlaceholder": "بحث...",
+      "search": "بحث"
     },
     "backendDown": {
       "title": "انقطع الاتصال",
-      "description": "نواجه صعوبة في الاتصال بالخوادم. يرجى التحقق من اتصالك بالإنترنت والمحاولة مرة أخرى.",
+      "description": "نواجه صعوبة في الاتصال بالسيرفرات. يرجى المحاولة مرة أخرى لاحقاً.",
       "tryAgain": "حاول مرة أخرى",
       "reconnecting": "جاري إعادة الاتصال..."
     },
     "noDoctorsTooltip": "يجب إنشاء طبيب أولاً قبل إنشاء خطة علاج",
     "noBranchesTooltip": "ليست لديك أية فروع فعالة",
     "unknownDoctor": "طبيب غير معروف",
+    "andMore": "والمزيد",
     "deletePhotoDialog": {
       "title": "حذف الصورة",
       "description": "هل أنت متأكد من حذف هذه الصورة؟ لا يمكن التراجع عن هذا الإجراء.",
@@ -199,7 +205,7 @@
       "appointments": "المواعيد",
       "empty": "لا توجد بيانات متاحة",
       "emptyTitle": "لا توجد علاجات بعد",
-      "emptyDescription": "ستظهر العلاجات الأكثر شيوعاً هنا بمجرد إضافة مواعيد."
+      "emptyDescription": "ستظهر العلاجات الأكثر شيوعاً هنا"
     },
     "greeting": "مرحباً بعودتك، د. أحمد",
     "kpiCards": {
@@ -249,10 +255,29 @@
         "description": "ستظهر الحجوزات الذكية هنا عند توفرها"
       }
     },
+    "stockAvailability": {
+      "title": "توفر المخزون",
+      "subtitle": "توفر المخزون بحسب الفترة الزمنية",
+      "totalAsset": "إجمالي الأصول",
+      "totalProduct": "إجمالي المنتجات",
+      "quantity": "الكمية: {{count}}",
+      "legend": {
+        "available": "متوفر",
+        "lowStock": "منخفض",
+        "outOfStock": "نفذ"
+      },
+      "lowStockSection": "المخزون المنخفض",
+      "viewAll": "عرض الكل",
+      "order": "تعبئة",
+      "confirm": "تأكيد",
+      "restockSuccess": "تم تحديث المخزون بنجاح",
+      "restockError": "فشل تحديث المخزون"
+    },
     "todayAppointments": {
       "title": "المواعيد القادمة",
       "subtitle": "مواعيد المرضى لليوم",
       "defaultTreatment": "فحص عام",
+      "unknownDentist": "طبيب غير معروف",
       "empty": {
         "title": "لا توجد مواعيد اليوم",
         "description": "ليس لديك أي مواعيد مجدولة لهذا اليوم"
@@ -294,7 +319,9 @@
         "monthly": "شهري"
       },
       "metrics": {
-        "amount": "المبلغ"
+        "amount": "المبلغ",
+        "income": "الدخل",
+        "expense": "المصروفات"
       }
     },
     "allCustomers": {
@@ -625,12 +652,12 @@
       "editStaff": "تعديل عضو الفريق"
     },
     "labels": {
-      "entries_zero": "{{count}} طبيب",
-      "entries_one": "{{count}} طبيب",
-      "entries_two": "{{count}} طبيبان",
-      "entries_few": "{{count}} أطباء",
-      "entries_many": "{{count}} طبيباً",
-      "entries_other": "{{count}} طبيب",
+      "entries_zero": "طبيب",
+      "entries_one": "طبيب",
+      "entries_two": "طبيبان",
+      "entries_few": "أطباء",
+      "entries_many": "طبيباً",
+      "entries_other": "طبيب",
       "previous": "السابق",
       "next": "التالي",
       "documents_zero": "{{count}} مستند",
@@ -739,13 +766,16 @@
     "action": {
       "inviteMember": "دعوة عضو"
     },
+    "errors": {
+      "cannotEditOwner": "لا يمكن تعديل صلاحيات المالك"
+    },
     "labels": {
-      "entries_zero": "{{count}} موظف",
-      "entries_one": "{{count}} موظف",
-      "entries_two": "{{count}} موظفان",
-      "entries_few": "{{count}} موظفين",
-      "entries_many": "{{count}} موظفاً",
-      "entries_other": "{{count}} موظف",
+      "entries_zero": "موظف",
+      "entries_one": "موظف",
+      "entries_two": "موظفان",
+      "entries_few": "موظفين",
+      "entries_many": "موظفاً",
+      "entries_other": "موظف",
       "previous": "السابق",
       "next": "التالي",
       "emptyMessage": "لا يوجد موظفون.",
@@ -825,7 +855,7 @@
     "searchPlaceholder": "البحث في الفريق...",
     "selectMember": "اختر عضواً من الفريق لإدارة صلاحياته",
     "selectMemberToEdit": "اختر عضواً من القائمة لتعديل صلاحياته",
-    "restoreDefaults": "استعادة الإعدادات الافتراضية",
+    "restoreDefaults": "استعادة",
     "viewProfile": "عرض الملف الشخصي",
     "customPermissions": "مخصص",
     "usingRoleDefaults": "يستخدم صلاحيات الدور",
@@ -834,6 +864,8 @@
     "permissionsUpdateError": "فشل في تحديث الصلاحيات",
     "permissionsReset": "تمت استعادة صلاحيات الدور الافتراضية",
     "permissionsResetError": "فشل في استعادة الصلاحيات",
+    "saveChanges": "حفظ التغييرات",
+    "discardChanges": "تراجع",
     "resources": {
       "patients": "المرضى",
       "dentists": "الأطباء",
@@ -843,11 +875,15 @@
       "invoices": "الفواتير",
       "payments": "المدفوعات",
       "uploads": "المرفقات",
-      "subscription": "الاشتراك",
       "roles": "الأدوار",
-      "notifications": "الإشعارات",
       "staff": "الفريق",
-      "treasury": "الخزينة"
+      "treasury": "الخزينة",
+      "stock": "المخزون"
+    },
+    "categories": {
+      "patientCare": "رعاية المرضى",
+      "billing": "الفواتير",
+      "management": "الإدارة"
     },
     "actions": {
       "read": "عرض",
@@ -876,12 +912,12 @@
       "addBranch": "إضافة فرع"
     },
     "labels": {
-      "entries_zero": "{{count}} فرع",
-      "entries_one": "{{count}} فرع",
-      "entries_two": "{{count}} فرعان",
-      "entries_few": "{{count}} فروع",
-      "entries_many": "{{count}} فرعاً",
-      "entries_other": "{{count}} فرع",
+      "entries_zero": "فرع",
+      "entries_one": "فرع",
+      "entries_two": "فرعان",
+      "entries_few": "فروع",
+      "entries_many": "فرعاً",
+      "entries_other": "فرع",
       "previous": "السابق",
       "next": "التالي",
       "emptyMessage": "لا توجد فروع.",
@@ -932,12 +968,12 @@
       "addPatient": "إضافة مريض"
     },
     "labels": {
-      "entries_zero": "{{count}} مريض",
-      "entries_one": "{{count}} مريض",
-      "entries_two": "{{count}} مريضان",
-      "entries_few": "{{count}} مرضى",
-      "entries_many": "{{count}} مريضاً",
-      "entries_other": "{{count}} مريض",
+      "entries_zero": "مريض",
+      "entries_one": "مريض",
+      "entries_two": "مريضان",
+      "entries_few": "مرضى",
+      "entries_many": "مريضاً",
+      "entries_other": "مريض",
       "previous": "السابق",
       "next": "التالي",
       "documents_zero": "{{count}} مستند",
@@ -982,7 +1018,11 @@
       "vendor": "المورد",
       "quantity": "الكمية",
       "status": "الحالة",
-      "assetValue": "قيمة الوحدة"
+      "assetValue": "قيمة الوحدة",
+      "actions": ""
+    },
+    "actions": {
+      "restock": "تعبئة"
     },
     "tabs": {
       "all": "الكل",
@@ -994,12 +1034,12 @@
       "addStock": "إضافة صنف"
     },
     "labels": {
-      "entries_zero": "{{count}} صنف",
-      "entries_one": "{{count}} صنف",
-      "entries_two": "{{count}} صنفان",
-      "entries_few": "{{count}} أصناف",
-      "entries_many": "{{count}} صنفاً",
-      "entries_other": "{{count}} صنف",
+      "entries_zero": "صنف",
+      "entries_one": "صنف",
+      "entries_two": "صنفان",
+      "entries_few": "أصناف",
+      "entries_many": "صنفاً",
+      "entries_other": "صنف",
       "previous": "السابق",
       "next": "التالي",
       "emptyMessage": "لا توجد أصناف في المخزون.",
@@ -1014,7 +1054,7 @@
       "createTitle": "إضافة صنف جديد",
       "editTitle": "تعديل الصنف",
       "productDetails": "تفاصيل المنتج",
-      "productDetailsDescription": "أدخل تفاصيل هذا الصنف.",
+      "productDetailsSubtitle": "أدخل تفاصيل هذا الصنف.",
       "branchStock": "مخزون الفرع",
       "branchStockDescription": "حدد الكمية الأولية للفرع.",
       "name": "اسم المنتج",
@@ -1028,18 +1068,46 @@
       "description": "الوصف",
       "descriptionPlaceholder": "أدخل وصف المنتج",
       "tags": "الوسوم",
-      "tagsPlaceholder": "أدخل الوسوم مفصولة بفواصل",
+      "tagsSubtitle": "أضف وسوماً لتنظيم وإيجاد هذا الصنف.",
+      "tagsPlaceholder": "اكتب واضغط Enter لإضافة وسم",
       "tagsHint": "افصل بين الوسوم بفواصل",
       "assetValue": "قيمة الوحدة",
-      "status": "الحالة",
+      "lowStockThreshold": "حد المخزون المنخفض",
+      "lowStockThresholdDescription": "سيتم تصنيف الصنف كمخزون منخفض عندما تصل الكمية إلى هذه القيمة أو أقل.",
       "branch": "الفرع",
       "selectBranch": "اختر فرعاً",
       "quantity": "الكمية",
+      "productImage": "صورة المنتج",
+      "productImageSubtitle": "ارفع صورة للمساعدة في تمييز هذا المنتج.",
+      "uploadImage": "رفع صورة المنتج",
+      "clickToUpload": "انقر لرفع صورة",
+      "dragAndDrop": "أو اسحب وأفلت",
+      "dropImage": "أفلت الصورة هنا",
       "imageHint": "انقر لرفع صورة المنتج",
       "createSuccess": "تم إضافة الصنف بنجاح",
       "createError": "فشل في إضافة الصنف",
       "updateSuccess": "تم تحديث الصنف بنجاح",
       "updateError": "فشل في تحديث الصنف"
+    },
+    "restockDialog": {
+      "title": "تعبئة المخزون",
+      "branch": "الفرع",
+      "selectBranch": "اختر فرعاً",
+      "selectBranchButton": "اختر فرع",
+      "products": "المنتجات",
+      "addProduct": "إضافة منتج",
+      "productName": "اسم المنتج",
+      "amount": "الكمية",
+      "notes": "ملاحظات",
+      "notesPlaceholder": "أضف أي ملاحظات حول هذه التعبئة...",
+      "confirm": "تأكيد التعبئة",
+      "cancel": "إلغاء",
+      "noProducts": "لا توجد منتجات",
+      "noProductsAdded": "لم تتم إضافة منتجات بعد. انقر على \"إضافة منتج\" للبدء.",
+      "searchPlaceholder": "ابحث عن منتج...",
+      "recordExpense": "تسجيل كمصروف",
+      "recordExpenseWithAmount": "تسجيل {{amount}} كمصروف",
+      "totalExpense": "إجمالي المصروف: {{amount}}"
     }
   },
   "toast": {
@@ -1187,6 +1255,8 @@
       "MEMBER_NOT_FOUND": "العضو غير موجود.",
       "BRANCH_ACCESS_DENIED": "ليس لديك صلاحية الوصول لهذا الفرع.",
       "TIME_SLOT_CONFLICT": "هذا الوقت يتعارض مع موعد آخر.",
+      "PATIENT_TIME_CONFLICT": "هذا المريض لديه موعد آخر في هذا الوقت.",
+      "DENTIST_TIME_CONFLICT": "هذا الطبيب لديه موعد آخر في هذا الوقت.",
       "INVITATION_EXPIRED": "انتهت صلاحية هذه الدعوة.",
       "ALREADY_MEMBER": "هذا المستخدم عضو بالفعل في عيادتك.",
       "CANNOT_REMOVE_OWNER": "لا يمكن إزالة مالك العيادة.",
@@ -1263,12 +1333,12 @@
       "addBranch": "إضافة فرع"
     },
     "labels": {
-      "entries_zero": "{{count}} فرع",
-      "entries_one": "{{count}} فرع",
-      "entries_two": "{{count}} فرعان",
-      "entries_few": "{{count}} فروع",
-      "entries_many": "{{count}} فرعاً",
-      "entries_other": "{{count}} فرع",
+      "entries_zero": "فرع",
+      "entries_one": "فرع",
+      "entries_two": "فرعان",
+      "entries_few": "فروع",
+      "entries_many": "فرعاً",
+      "entries_other": "فرع",
       "previous": "السابق",
       "next": "التالي",
       "emptyMessage": "لا توجد فروع.",
@@ -1294,7 +1364,8 @@
       "validation": {
         "nameRequired": "الرجاء إدخال اسم الفرع",
         "nameMin": "يجب أن يكون اسم الفرع حرفين على الأقل",
-        "nameMax": "يجب ألا يتجاوز اسم الفرع 100 حرف"
+        "nameMax": "يجب ألا يتجاوز اسم الفرع 100 حرف",
+        "addressMax": "يجب ألا يتجاوز العنوان 200 حرف"
       }
     }
   },
@@ -1426,6 +1497,10 @@
     "fullScreen": {
       "escapeHint": "للخروج من ملء الشاشة"
     },
+    "conflicts": {
+      "noAvailableSlot": "لم يتم العثور على وقت متاح. الموعد سيتداخل مع مواعيد موجودة.",
+      "appointmentMoved": "تم نقل الموعد إلى أقرب وقت متاح لتجنب التعارضات."
+    },
     "addAppointment": "إضافة موعد",
     "navigateToAppointment": {
       "title": "عرض الموعد",
@@ -1519,7 +1594,10 @@
         "startTimeRequired": "وقت البدء مطلوب",
         "endTimeRequired": "وقت الانتهاء مطلوب",
         "endAfterStart": "يجب أن يكون وقت الانتهاء بعد وقت البدء",
-        "missingDentist": "قم بتعيين طبيب قبل إنشاء الموعد"
+        "missingDentist": "قم بتعيين طبيب قبل إنشاء الموعد",
+        "notesMax": "يجب ألا تتجاوز الملاحظات 200 حرف",
+        "durationMin": "يجب أن تكون المدة 15 دقيقة على الأقل",
+        "durationMax": "يجب ألا تتجاوز المدة 480 دقيقة"
       }
     },
     "addTreatmentPlanDialog": {
@@ -1533,7 +1611,13 @@
         "visitTeethRequired": "يجب اختيار سن واحد على الأقل",
         "dentistRequired": "قم بتعيين طبيب أسنان قبل إنشاء خطة علاج",
         "branchRequired": "الفرع مطلوب",
-        "visitsRequired": "يجب إضافة زيارة واحدة على الأقل"
+        "visitsRequired": "يجب إضافة زيارة واحدة على الأقل",
+        "visitDescriptionMax": "يجب ألا يتجاوز وصف الزيارة 1000 حرف",
+        "priceMin": "يجب أن يكون السعر 0 على الأقل",
+        "intervalValueMin": "يجب أن تكون الفترة 1 على الأقل",
+        "teethCommentMax": "يجب ألا يتجاوز التعليق 1000 حرف",
+        "stockQuantityMin": "يجب أن تكون الكمية 1 على الأقل",
+        "descriptionMax": "يجب ألا يتجاوز الوصف 2000 حرف"
       }
     },
     "patientInformation": {
@@ -1620,12 +1704,12 @@
       "filesReadyToAttach": "{{count}} ملف جاهز للإرفاق"
     },
     "appointmentHistory": {
-      "entriesLabel_zero": "{{count}} موعد معروض",
-      "entriesLabel_one": "{{count}} موعد معروض",
-      "entriesLabel_two": "{{count}} موعدان معروضان",
-      "entriesLabel_few": "{{count}} مواعيد معروضة",
-      "entriesLabel_many": "{{count}} موعداً معروضاً",
-      "entriesLabel_other": "{{count}} موعد معروض",
+      "entriesLabel_zero": "موعد معروض",
+      "entriesLabel_one": "موعد معروض",
+      "entriesLabel_two": "موعدان معروضان",
+      "entriesLabel_few": "مواعيد معروضة",
+      "entriesLabel_many": "موعداً معروضاً",
+      "entriesLabel_other": "موعد معروض",
       "noTreatmentPlans": "لا توجد خطط علاجية لهذا المريض",
       "noTreatmentPlansDescription": "أنشئ خطة علاجية لعرض جداول الأطباء.",
       "unknownPatient": "مريض",
@@ -1811,12 +1895,12 @@
         "add": "إضافة خطة علاج"
       },
       "labels": {
-        "entries_zero": "{{count}} خطة علاج",
-        "entries_one": "{{count}} خطة علاج",
-        "entries_two": "{{count}} خطتا علاج",
-        "entries_few": "{{count}} خطط علاج",
-        "entries_many": "{{count}} خطة علاج",
-        "entries_other": "{{count}} خطة علاج",
+        "entries_zero": "خطة علاج",
+        "entries_one": "خطة علاج",
+        "entries_two": "خطتا علاج",
+        "entries_few": "خطط علاج",
+        "entries_many": "خطة علاج",
+        "entries_other": "خطة علاج",
         "previous": "السابق",
         "next": "التالي",
         "documents_zero": "{{count}} مستند",
@@ -1834,6 +1918,15 @@
         "creatingInvoice": "جارٍ الإنشاء...",
         "createSuccess": "تم إنشاء الفاتورة بنجاح",
         "createError": "فشل في إنشاء الفاتورة"
+      },
+      "delete": {
+        "title": "حذف خطة العلاج",
+        "description": "هل أنت متأكد من حذف \"{{title}}\"؟",
+        "warning": "سيؤدي هذا إلى حذف خطة العلاج وجميع المواعيد المرتبطة بها نهائياً. لا يمكن التراجع عن هذا الإجراء.",
+        "confirmButton": "حذف",
+        "successMessage": "تم حذف خطة العلاج بنجاح",
+        "errorMessage": "فشل في حذف خطة العلاج",
+        "hasPaymentsTooltip": "يجب استرداد جميع المدفوعات قبل حذف خطة العلاج"
       }
     }
   },
@@ -1966,7 +2059,7 @@
         "cancelButton": "إلغاء",
         "continueButton": "متابعة",
         "codeSent": "أرسلنا رمز التحقق إلى {{email}}",
-        "verifyButton": "تفعيل المصادقة الثنائية",
+        "verifyButton": "تفعيل",
         "success": "تم تفعيل المصادقة الثنائية بنجاح"
       },
       "disableDialog": {
@@ -1975,7 +2068,9 @@
         "passwordLabel": "كلمة المرور الحالية",
         "passwordPlaceholder": "أدخل كلمة المرور الحالية",
         "cancelButton": "إبقاء مفعلة",
-        "continueButton": "إلغاء المصادقة الثنائية",
+        "continueButton": "إلغاء التفعيل",
+        "verifyButton": "تحقق وإلغاء",
+        "codeSent": "تم إرسال رمز التحقق إلى بريدك الإلكتروني",
         "success": "تم إلغاء المصادقة الثنائية بنجاح"
       },
       "validation": {
@@ -2498,12 +2593,12 @@
         "cancelled": "ملغي"
       },
       "labels": {
-        "entries_zero": "{{count}} معاملة",
-        "entries_one": "{{count}} معاملة",
-        "entries_two": "{{count}} معاملتان",
-        "entries_few": "{{count}} معاملات",
-        "entries_many": "{{count}} معاملة",
-        "entries_other": "{{count}} معاملة",
+        "entries_zero": "معاملة",
+        "entries_one": "معاملة",
+        "entries_two": "معاملتان",
+        "entries_few": "معاملات",
+        "entries_many": "معاملة",
+        "entries_other": "معاملة",
         "previous": "السابق",
         "next": "التالي",
         "emptyMessage": "لا توجد معاملات.",
@@ -2566,6 +2661,7 @@
         "notes": "ملاحظات (اختياري)",
         "notesPlaceholder": "أضف تعليق أو ملاحظة...",
         "amountMustBeGreaterThanZero": "يجب أن يكون المبلغ أكبر من صفر",
+        "amountMax": "يجب ألا يتجاوز المبلغ {{max}}",
         "pay": "اكمال الدفع"
       },
       "successStep": {
@@ -2587,9 +2683,11 @@
   },
   "clinic": {
     "stats": {
-      "totalRevenue": "إجمالي الإيرادات",
-      "clinicRevenue": "إيرادات العيادة",
-      "dentistPayouts": "مدفوعات الأطباء"
+      "totalRevenue": "إجمالي المبيعات",
+      "clinicRevenue": "إجمالي إيرادات العيادة",
+      "dentistPayouts": "إجمالي مدفوعات الأطباء",
+      "totalExpenses": "إجمالي المصروفات",
+      "netClinicRevenue": "صافي أرباح العيادة"
     },
     "dentistEarnings": {
       "title": "أرباح الأطباء",
@@ -2610,7 +2708,8 @@
     "tables": {
       "tabs": {
         "topDoctors": "أفضل الأطباء",
-        "transactions": "المعاملات"
+        "transactions": "المعاملات",
+        "expenses": "المصروفات"
       },
       "topDoctors": {
         "columns": {
@@ -2619,12 +2718,12 @@
           "procedures": "الإجراءات",
           "earnings": "الأرباح"
         },
-        "entriesLabel_zero": "{{count}} طبيب",
-        "entriesLabel_one": "{{count}} طبيب",
-        "entriesLabel_two": "{{count}} طبيبان",
-        "entriesLabel_few": "{{count}} أطباء",
-        "entriesLabel_many": "{{count}} طبيباً",
-        "entriesLabel_other": "{{count}} طبيب",
+        "entriesLabel_zero": "طبيب",
+        "entriesLabel_one": "طبيب",
+        "entriesLabel_two": "طبيبان",
+        "entriesLabel_few": "أطباء",
+        "entriesLabel_many": "طبيباً",
+        "entriesLabel_other": "طبيب",
         "empty": "لا توجد بيانات أرباح",
         "emptyDescription": "ستظهر أرباح الأطباء هنا بمجرد تسجيل المدفوعات."
       },
@@ -2636,15 +2735,42 @@
           "dentist": "حصة الطبيب",
           "date": "التاريخ"
         },
-        "entriesLabel_zero": "{{count}} معاملة",
-        "entriesLabel_one": "{{count}} معاملة",
-        "entriesLabel_two": "{{count}} معاملتان",
-        "entriesLabel_few": "{{count}} معاملات",
-        "entriesLabel_many": "{{count}} معاملة",
-        "entriesLabel_other": "{{count}} معاملة",
+        "entriesLabel_zero": "معاملة",
+        "entriesLabel_one": "معاملة",
+        "entriesLabel_two": "معاملتان",
+        "entriesLabel_few": "معاملات",
+        "entriesLabel_many": "معاملة",
+        "entriesLabel_other": "معاملة",
         "empty": "لا توجد معاملات",
         "emptyDescription": "ستظهر المعاملات هنا بمجرد تسجيل المدفوعات."
+      },
+      "expenses": {
+        "columns": {
+          "category": "الفئة",
+          "amount": "المبلغ",
+          "notes": "ملاحظات",
+          "date": "التاريخ"
+        },
+        "entriesLabel_zero": "مصروف",
+        "entriesLabel_one": "مصروف",
+        "entriesLabel_two": "مصروفان",
+        "entriesLabel_few": "مصروفات",
+        "entriesLabel_many": "مصروفاً",
+        "entriesLabel_other": "مصروف",
+        "empty": "لا توجد مصروفات",
+        "emptyDescription": "ستظهر المصروفات هنا بمجرد تسجيل مشتريات المخزون.",
+        "categoryStockPurchase": "شراء مخزون",
+        "categoryOther": "أخرى"
       }
+    },
+    "expenseDetail": {
+      "title": "تفاصيل المصروف",
+      "noBranch": "بدون فرع",
+      "items": "الأصناف المشتراة",
+      "itemName": "الصنف",
+      "quantity": "الكمية",
+      "unitPrice": "سعر الوحدة",
+      "totalPrice": "الإجمالي"
     }
   },
   "keyboardShortcuts": {
@@ -2689,6 +2815,10 @@
       "appointmentAssigned": {
         "title": "تم تعيين موعد جديد",
         "description": "قام {{assignedBy}} بتعيين موعد لك مع {{patientName}}"
+      },
+      "permissionChanged": {
+        "title": "تم تحديث الصلاحيات",
+        "description": "تم تحديث صلاحيات وصولك بواسطة مسؤول"
       }
     }
   },
@@ -3078,6 +3208,7 @@
     "dateTime": "التاريخ والوقت",
     "selectDateTime": "اختر التاريخ والوقت",
     "price": "السعر",
+    "teeth": "الأسنان",
     "teeth_zero": "{{count}} سن",
     "teeth_one": "{{count}} سن",
     "teeth_two": "{{count}} سنان",
@@ -3085,12 +3216,12 @@
     "teeth_many": "{{count}} سناً",
     "teeth_other": "{{count}} سن",
     "selectTeeth": "اختر الأسنان المصابة",
-    "teethSelected_zero": "{{count}} سن محدد ({{numbers}})",
-    "teethSelected_one": "{{count}} سن محدد ({{numbers}})",
-    "teethSelected_two": "{{count}} سنان محددان ({{numbers}})",
-    "teethSelected_few": "{{count}} أسنان محددة ({{numbers}})",
-    "teethSelected_many": "{{count}} سناً محدداً ({{numbers}})",
-    "teethSelected_other": "{{count}} سن محدد ({{numbers}})",
+    "teethSelected_zero": "{{count}} سن محدد",
+    "teethSelected_one": "{{count}} سن محدد",
+    "teethSelected_two": "{{count}} سنان محددان",
+    "teethSelected_few": "{{count}} أسنان محددة",
+    "teethSelected_many": "{{count}} سناً محدداً",
+    "teethSelected_other": "{{count}} سن محدد",
     "selectTeethTitle": "اختر الأسنان",
     "doctor": "الطبيب",
     "selectDoctor": "اختر الطبيب",
@@ -3159,6 +3290,16 @@
     },
     "teethSelected": "{{count}} أسنان محددة",
     "clickToEditTeeth": "انقر لتعديل الأسنان لهذه الزيارة",
+    "selectStockItems": "إرفاق منتجات المخزون",
+    "stockItemsAttached": "{{count}} منتج مرفق",
+    "stockItemsAttached_one": "{{count}} منتج مرفق",
+    "clickToEditStock": "انقر لإدارة المخزون",
+    "noBranchSelectedStock": "اختر فرعًا أولاً لإرفاق منتجات المخزون",
+    "visitStockDialog": {
+      "title": "إرفاق منتجات المخزون",
+      "confirm": "حفظ",
+      "cancel": "إلغاء"
+    },
     "editTeethSubtitle": "حدد الأسنان وعيّن حالتها",
     "selectToothToEdit": "حدد سنًا من المخطط لعرض التفاصيل والتعديل",
     "noToothSelected": "لم يتم تحديد سن",

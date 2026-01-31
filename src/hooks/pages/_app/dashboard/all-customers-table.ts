@@ -1,11 +1,8 @@
 import { useMemo, useState } from 'react';
 
 import { appointmentsListQueryOptions } from '@/api/appointments';
-import {
-  patientDetailQueryOptions,
-  patients as patientsApi
-} from '@/api/patients';
-import { useQueries, useQueryClient } from '@tanstack/react-query';
+import { patients as patientsApi } from '@/api/patients';
+import { useQueries } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
@@ -57,7 +54,6 @@ export type AllCustomersTableHook = ReturnType<typeof useAllCustomersTable>;
 export function useAllCustomersTable() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
-  const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<FilterStatus>('all');
   const [rowsPerPage, setRowsPerPage] = useState(10);
@@ -178,11 +174,6 @@ export function useAllCustomersTable() {
     setPage((current) => Math.min(totalPages, current + 1));
   };
 
-  const handleRowHover = (patientId: string) => {
-    queryClient.prefetchQuery(patientDetailQueryOptions(patientId));
-    router.preloadRoute({ to: '/patients/$patientId', params: { patientId } });
-  };
-
   const handleRowClick = (patientId: string) => {
     router.navigate({ to: '/patients/$patientId', params: { patientId } });
   };
@@ -208,7 +199,6 @@ export function useAllCustomersTable() {
     endEntry,
     filteredCount: filteredPatients.length,
     isLoading: patientsQuery.isLoading,
-    handleRowHover,
     handleRowClick
   };
 }

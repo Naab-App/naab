@@ -1,6 +1,5 @@
-import { ArrowSquareOutIcon, ArrowCounterClockwiseIcon } from '@phosphor-icons/react';
+import { ArrowCounterClockwiseIcon, FloppyDiskIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import { Link } from '@tanstack/react-router';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -41,16 +40,16 @@ export function PermissionHeader(props: PermissionHeaderProps) {
             <h2 className="text-lg font-semibold text-text-primary truncate">
               {selectedMember.name}
             </h2>
-            <Badge variant="outline">
+            <Badge variant="outline" className="hidden md:inline-flex">
               {t(`staff.roles.${selectedMember.role}`)}
             </Badge>
             {selectedMember.isDentist && selectedMember.role !== 'dentist' && (
-              <Badge variant="secondary">
+              <Badge variant="secondary" className="hidden md:inline-flex">
                 {t('staff.roles.dentist')}
               </Badge>
             )}
             {staffDetail.hasCustomPermissions && (
-              <Badge variant="default" className="bg-amber-500/10 text-amber-600 border-amber-500/20">
+              <Badge variant="default" className="hidden md:inline-flex bg-amber-500/10 text-amber-600 border-amber-500/20">
                 {t('staffPermissions.customPermissions')}
               </Badge>
             )}
@@ -61,24 +60,30 @@ export function PermissionHeader(props: PermissionHeaderProps) {
         </div>
       </div>
       <div className="flex items-center gap-2 shrink-0">
-        {staffDetail.hasCustomPermissions && !isOwner && (
+        {staffDetail.hasUnsavedChanges && !isOwner && (
           <Button
-            variant="outline"
-            size="sm"
-            onClick={staffDetail.handleResetPermissions}
-            disabled={staffDetail.isResetting}
-            className="text-text-state-error hover:text-text-state-error hover:bg-background-state-error/10 border-border-state-error/30"
+            variant="ghost"
+            size="lgp"
+            onClick={staffDetail.handleDiscardChanges}
+            disabled={staffDetail.isSaving}
+            className="md:px-4"
           >
-            <ArrowCounterClockwiseIcon className="size-4" />
-            {t('staffPermissions.restoreDefaults')}
+            <ArrowCounterClockwiseIcon className="size-4 md:hidden" />
+            <span className="hidden md:inline">{t('staffPermissions.discardChanges')}</span>
           </Button>
         )}
-        <Button variant="outline" size="sm" asChild>
-          <Link to="/staff" search={{ memberId: selectedMember.id }}>
-            <ArrowSquareOutIcon className="size-4" />
-            {t('staffPermissions.viewProfile')}
-          </Link>
-        </Button>
+        {!isOwner && (
+          <Button
+            variant="primary"
+            size="lgp"
+            onClick={staffDetail.handleSaveChanges}
+            disabled={!staffDetail.hasUnsavedChanges || staffDetail.isSaving}
+            className="md:px-4"
+          >
+            <FloppyDiskIcon className="size-4 md:hidden" />
+            <span className="hidden md:inline">{t('staffPermissions.saveChanges')}</span>
+          </Button>
+        )}
       </div>
     </div>
   );

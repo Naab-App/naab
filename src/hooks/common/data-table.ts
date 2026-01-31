@@ -24,11 +24,11 @@ interface UseDataTableOptions<TData, TValue> {
   onVisibleRowsChange?: (rows: TData[]) => void;
   autoResetPageIndex?: boolean;
   customFilterFn?: (item: TData, filterValue: string) => boolean;
-  /** Fields to search in for local search (used when no backend search) */
+
   searchFields?: (keyof TData)[];
-  /** Initial sorting state */
+
   initialSorting?: SortingState;
-  /** Callback when sorting changes - use for server-side sorting */
+
   onSortingChange?: (sorting: SortingState) => void;
 }
 
@@ -63,7 +63,6 @@ export function useDataTable<TData, TValue = unknown>(
   const filteredData = useMemo(() => {
     let result = data;
 
-    // Apply tab filter
     if (tabFilter !== 'all') {
       if (customFilterFn) {
         result = result.filter((row) => customFilterFn(row, tabFilter));
@@ -74,7 +73,6 @@ export function useDataTable<TData, TValue = unknown>(
       }
     }
 
-    // Apply local search filter if searchFields are defined and there's a search query
     if (searchQuery && searchFields && searchFields.length > 0) {
       const lowerQuery = searchQuery.toLowerCase();
       result = result.filter((row) =>

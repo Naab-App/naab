@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { authKeys } from '@/api/auth';
+import { setLoggingOutGlobal } from '@/api/openapi-instance';
 import { authClient } from '@/lib/auth-client';
 import {
   type SignInFormSchema,
@@ -14,9 +15,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
 import { useInvitationData } from './use-invitation-data';
-import { useSignInPrefetch } from './use-sign-in-prefetch';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/sign-in';
-import { useAuthStore } from '@/stores/auth';
 import {
   getOAuthErrorMessage,
   handleApiError,
@@ -29,7 +28,6 @@ export function useSignIn() {
   const { t } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const setLoggingOut = useAuthStore((state) => state.setLoggingOut);
   const {
     invitationId,
     error: oauthError,
@@ -39,13 +37,10 @@ export function useSignIn() {
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const { invitation, isLoading: isInvitationLoading } =
     useInvitationData(invitationId);
-  const prefetch = useSignInPrefetch();
 
-  // Reset logging out state when landing on sign-in page
-  // This ensures the state is cleared after a successful logout
   useEffect(() => {
-    setLoggingOut(false);
-  }, [setLoggingOut]);
+    setLoggingOutGlobal(false);
+  }, []);
 
   useEffect(() => {
     const handleVisibilityChange = () => {
@@ -87,15 +82,6 @@ export function useSignIn() {
       form.setValue('email', invitation.email);
     }
   }, [invitation?.email, form]);
-
-  // Hover handler for prefetch optimization
-  const onButtonHover = useCallback(async () => {
-    const isValid = await form.trigger();
-    if (isValid) {
-      const values = form.getValues();
-      prefetch.onHover(values.email, values.password);
-    }
-  }, [form, prefetch]);
 
   const onSubmit = form.handleSubmit(async (values) => {
     setIsEmailLoading(true);
@@ -140,8 +126,7 @@ export function useSignIn() {
         return;
       }
       queryClient.removeQueries({ queryKey: authKeys.getSession });
-      // Prefetch select-clinic data before navigation (fire-and-forget)
-      prefetch.prefetchPostSignInData();
+
       router.navigate({
         to: '/select-clinic',
         replace: true
@@ -180,7 +165,6 @@ export function useSignIn() {
   return {
     form,
     onSubmit,
-    onButtonHover,
     onGoogleLogin,
     isEmailLoading,
     isGoogleLoading,

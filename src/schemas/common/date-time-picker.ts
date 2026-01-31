@@ -1,26 +1,31 @@
 import { isValid, parse } from 'date-fns';
+import type { TFunction } from 'i18next';
 import z from 'zod';
 
-export const dateInputSchema = z
-  .string()
-  .regex(
+export function createDateInputSchema(t: TFunction) {
+  return z.string().regex(
     /^(0[1-9]|1[0-2])\s*\/\s*(0[1-9]|[12]\d|3[01])\s*\/\s*\d{4}$/,
-    'Invalid date format (MM / DD / YYYY)'
+    { message: t('common.dateTimePicker.validation.invalidDateFormat') }
   );
+}
 
-export const timeInputSchema = z
-  .string()
-  .regex(
+export function createTimeInputSchema(t: TFunction) {
+  return z.string().regex(
     /^(0[1-9]|1[0-2])\s*:\s*([0-5]\d)\s*(AM|PM|ص|م)$/i,
-    'Invalid time format (HH : MM AM/PM)'
+    { message: t('common.dateTimePicker.validation.invalidTimeFormat') }
   );
+}
 
-export const dateTimePickerSchema = z.object({
-  dateInput: dateInputSchema,
-  timeInput: timeInputSchema
-});
+export function createDateTimePickerSchema(t: TFunction) {
+  return z.object({
+    dateInput: createDateInputSchema(t),
+    timeInput: createTimeInputSchema(t)
+  });
+}
 
-export type DateTimePickerFormValues = z.infer<typeof dateTimePickerSchema>;
+export type DateTimePickerFormValues = z.infer<
+  ReturnType<typeof createDateTimePickerSchema>
+>;
 
 export function parseDateInput(input: string): Date | null {
   const match = input.match(/^(\d{2})\s*\/\s*(\d{2})\s*\/\s*(\d{4})$/);

@@ -9,6 +9,8 @@ export interface TreasuryBalanceResponse {
   totalRevenue: number;
   clinicRevenue: number;
   dentistPayouts: number;
+  totalExpenses: number;
+  netClinicRevenue: number;
   period: {
     start: string;
     end: string;
@@ -38,6 +40,8 @@ export interface TreasurySummaryResponse {
   totalRevenue: number;
   clinicRevenue: number;
   dentistPayouts: number;
+  totalExpenses: number;
+  netClinicRevenue: number;
   byDentist: DentistEarning[];
   recentTransactions: RecentTransaction[];
 }

@@ -53,7 +53,7 @@ export function DatePicker(props: DatePickerProps) {
     locale: i18n.language === 'ar' ? 'ar-SA' : 'en-US'
   });
 
-  // Calculate position when opening
+
   React.useLayoutEffect(() => {
     if (open && triggerRef.current) {
       const triggerRect = triggerRef.current.getBoundingClientRect();
@@ -83,7 +83,7 @@ export function DatePicker(props: DatePickerProps) {
     }
   }, [open]);
 
-  // Animate in after position is set
+
   React.useEffect(() => {
     if (open && position && !isVisible) {
       const frame = requestAnimationFrame(() => {
@@ -93,7 +93,7 @@ export function DatePicker(props: DatePickerProps) {
     }
   }, [open, position, isVisible]);
 
-  // Handle escape key
+
   React.useEffect(() => {
     if (!open) return;
     const handleKeyDown = (e: KeyboardEvent) => {

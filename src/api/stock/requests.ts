@@ -4,6 +4,8 @@ import { apiClient } from '@/api/openapi-instance';
 import type {
   AddBranchStockRequest,
   AddBranchStockResponse,
+  BulkRestockRequest,
+  BulkRestockResponse,
   CreateStockItemRequest,
   CreateStockItemResponse,
   GetStockItemsQueryParams,
@@ -100,6 +102,12 @@ export async function updateBranchStockFn(
     response.data,
     `/api/v1/stock/${stockItemId}/branches/${branchId}`
   ) as UpdateBranchStockResponse;
+}
+
+export async function bulkRestockFn(body: BulkRestockRequest) {
+  const response = await apiClient.POST('/api/v1/stock/bulk-restock', { body });
+
+  return ensureData(response.data, '/api/v1/stock/bulk-restock') as BulkRestockResponse;
 }
 
 // Autocomplete requests

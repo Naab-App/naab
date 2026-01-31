@@ -92,6 +92,22 @@ html[dir='ltr'] .font-special {
   font-family: 'PT Serif', serif;
 }
 
+/* Handle browser autofill background color */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0px 1000px var(--color-secondary-hover) inset !important;
+  -webkit-text-fill-color: var(--color-text-primary) !important;
+  caret-color: var(--color-text-primary) !important;
+  transition: background-color 5000s ease-in-out 0s;
+}
+
+/* Apply autofill background to parent wrapper when input is autofilled */
+div:has(> input:-webkit-autofill) {
+  background-color: var(--color-secondary-hover) !important;
+}
+
 /* =============================================================================
    HIDE NATIVE BROWSER PASSWORD REVEAL BUTTONS - BULLETPROOF FIX
    
@@ -228,4 +244,52 @@ input[type='password']::-webkit-outer-spin-button {
   pointer-events: none !important;
   position: absolute !important;
   right: -9999px !important;
+}
+
+/* Empty state icon hover animation
+   Tailwind v4 uses CSS custom properties for transforms which don't 
+   interpolate by default. This CSS handles the rotation transition directly. */
+[data-slot='empty-media'][data-variant='icon'] > [aria-hidden='true'] {
+  transition: rotate 300ms ease-out;
+}
+
+[data-slot='empty-media'][data-variant='icon']
+  > [aria-hidden='true']:first-child {
+  rotate: -10deg;
+}
+
+[data-slot='empty-media'][data-variant='icon']
+  > [aria-hidden='true']:nth-child(2) {
+  rotate: 10deg;
+}
+
+[data-slot='empty-media'][data-variant='icon'] > div:last-child {
+  transition: scale 300ms ease-out;
+}
+
+.group\/card:hover
+  [data-slot='empty-media'][data-variant='icon']
+  > [aria-hidden='true']:first-child,
+.group\/table:hover
+  [data-slot='empty-media'][data-variant='icon']
+  > [aria-hidden='true']:first-child {
+  rotate: -16deg;
+}
+
+.group\/card:hover
+  [data-slot='empty-media'][data-variant='icon']
+  > [aria-hidden='true']:nth-child(2),
+.group\/table:hover
+  [data-slot='empty-media'][data-variant='icon']
+  > [aria-hidden='true']:nth-child(2) {
+  rotate: 16deg;
+}
+
+.group\/card:hover
+  [data-slot='empty-media'][data-variant='icon']
+  > div:last-child,
+.group\/table:hover
+  [data-slot='empty-media'][data-variant='icon']
+  > div:last-child {
+  scale: 1.05;
 }

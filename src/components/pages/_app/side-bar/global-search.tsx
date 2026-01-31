@@ -21,7 +21,7 @@ export function GlobalSearch(props: GlobalSearchProps) {
       <Input
         size="lg"
         className={cn(
-          'text-sm justify-start transition-all duration-300 pointer-events-none'
+          'text-sm justify-start transition-all duration-300'
         )}
         placeholder={t('sidebar.globalSearch.placeholder')}
         aria-keyshortcuts="Ctrl+K"

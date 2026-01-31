@@ -66,6 +66,31 @@ export function DateTimePicker(props: DateTimePickerProps) {
   const [mobileActiveTab, setMobileActiveTab] = React.useState<MobileTab>(
     includesDate ? 'date' : 'time'
   );
+  const [isVisible, setIsVisible] = React.useState(false);
+  const [shouldAnimate, setShouldAnimate] = React.useState(false);
+
+  React.useEffect(() => {
+    if (open) {
+      setIsVisible(true);
+      setShouldAnimate(false);
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          setShouldAnimate(true);
+        });
+      });
+    }
+  }, [open]);
+
+  const handleAnimationEnd = React.useCallback(
+    (e: React.TransitionEvent) => {
+      if (e.propertyName !== 'opacity') return;
+      if (!open) {
+        setIsVisible(false);
+        setPosition(null);
+      }
+    },
+    [open]
+  );
 
   const pickerRef = React.useRef<HTMLDivElement>(null);
   const durationInputRef = React.useRef<{ focus: () => void }>(null);
@@ -130,8 +155,6 @@ export function DateTimePicker(props: DateTimePickerProps) {
           right: window.innerWidth / 2 - 250
         });
       }
-    } else {
-      setPosition(null);
     }
   }, [open, triggerRef, mode]);
 
@@ -172,9 +195,16 @@ export function DateTimePicker(props: DateTimePickerProps) {
   useDialogSubmit({
     open,
     onSubmit: handleApply,
-    isDisabled: () =>
-      (includesDate && dateTimePicker.dateInputError) ||
-      (includesTime && dateTimePicker.timeInputError)
+    isDisabled: () => {
+      const activeElement = document.activeElement;
+      if (activeElement?.tagName === 'INPUT') {
+        return true;
+      }
+      return (
+        (includesDate && dateTimePicker.dateInputError) ||
+        (includesTime && dateTimePicker.timeInputError)
+      );
+    }
   });
 
   const handleTimeNext = React.useCallback(() => {
@@ -320,7 +350,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
     );
   }
 
-  if (!open || !position) {
+  if (!isVisible || !position) {
     return null;
   }
 
@@ -337,18 +367,22 @@ export function DateTimePicker(props: DateTimePickerProps) {
   const content = (
     <>
       <div
-        className="fixed inset-0 bg-black/20 backdrop-blur-[1px] z-9998"
+        data-state={open && shouldAnimate ? 'open' : 'closed'}
+        className="fixed inset-0 bg-black/20 backdrop-blur-[1px] z-9998 transition-opacity duration-150 data-[state=open]:opacity-100 data-[state=closed]:opacity-0"
         onClick={handleBackdropClick}
         onMouseDown={(e) => e.preventDefault()}
       />
       <div
         ref={pickerRef}
+        data-state={open && shouldAnimate ? 'open' : 'closed'}
         style={positionStyle}
         className={cn(
           'fixed z-9999 bg-background-base rounded-xl shadow-xl border-2 border-border-dark overflow-hidden w-fit pointer-events-auto',
+          'transition-all duration-150 data-[state=open]:opacity-100 data-[state=open]:translate-y-0 data-[state=closed]:opacity-0 data-[state=closed]:translate-y-2',
           className
         )}
         onMouseDown={(e) => e.stopPropagation()}
+        onTransitionEnd={handleAnimationEnd}
       >
         <div className="flex gap-x-2">
           <div className="flex flex-col">

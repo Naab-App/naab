@@ -1,20 +1,15 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
-import { TeethIcon, XIcon } from '@phosphor-icons/react';
+import { ToothIcon, XIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
+import { DialogWrapper } from '@/components/common/dialog-wrapper';
 import {
   type TeethData,
   TeethSchema,
   type ToothStatus
 } from '@/components/common/teeth-schema';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle
-} from '@/components/ui/dialog';
 import {
   Sheet,
   SheetContent,
@@ -45,6 +40,12 @@ export function TeethSchemaDialog({
   const { isMobile } = useBreakpoint();
   const [selectedTooth, setSelectedTooth] = useState<number | null>(null);
 
+  useEffect(() => {
+    if (!open) {
+      setSelectedTooth(null);
+    }
+  }, [open]);
+
   const visitTitle = tp.form.watch(`visits.${visitIndex}.name`) ?? '';
   const watchedTeethData = tp.form.watch(`visits.${visitIndex}.teethData`);
 
@@ -68,7 +69,7 @@ export function TeethSchemaDialog({
   }, [rawTeethData]);
 
   const setTeethData = (next: typeof rawTeethData) => {
-    // @ts-expect-error - Form schema expects strict TeethData but we handle defaults in normalization
+
     tp.form.setValue(`visits.${visitIndex}.teethData`, next, {
       shouldDirty: true,
       shouldValidate: true
@@ -98,7 +99,7 @@ export function TeethSchemaDialog({
 
   const handleCommentChange = (toothNumber: number, comment: string) => {
     const existing = rawTeethData[toothNumber];
-    // If tooth doesn't exist yet and comment is being added, create with default status
+
     if (!existing) {
       const next = {
         ...rawTeethData,
@@ -138,7 +139,7 @@ export function TeethSchemaDialog({
     ? (teethData[selectedTooth]?.comment ?? '')
     : '';
 
-  // Mobile: Use Sheet
+
   if (isMobile) {
     return (
       <Sheet open={open} onOpenChange={onOpenChange}>
@@ -147,33 +148,28 @@ export function TeethSchemaDialog({
           className="p-0 h-[95dvh] rounded-t-2xl flex flex-col"
           showCloseButton={false}
         >
-          <SheetHeader className="px-4 py-3 border-b border-border-default shrink-0">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
-                  <TeethIcon size={18} className="text-primary" weight="duotone" />
-                </div>
-                <div>
-                  <SheetTitle className="text-base">{dialogTitle}</SheetTitle>
-                  <p className="text-xs text-text-tertiary">
-                    {t('treatmentPlanPage.editTeethSubtitle')}
-                  </p>
-                </div>
-              </div>
-              <Button
-                variant="ghost"
-                size="equal"
-                onClick={() => onOpenChange(false)}
-              >
-                <XIcon size={20} />
-              </Button>
+          <SheetHeader className="flex flex-row items-center gap-3 px-4 py-3 bg-background-surface border-b border-border-subtle shrink-0">
+            <div className="rounded-xl bg-background-base p-2 border border-border-default">
+              <ToothIcon size={20} className="text-primary" weight="duotone" />
             </div>
+            <div className="flex-1">
+              <SheetTitle className="text-base">{dialogTitle}</SheetTitle>
+              <p className="text-xs text-text-tertiary">
+                {t('treatmentPlanPage.editTeethSubtitle')}
+              </p>
+            </div>
+            <Button
+              variant="ghost"
+              size="equal"
+              onClick={() => onOpenChange(false)}
+            >
+              <XIcon size={20} />
+            </Button>
           </SheetHeader>
 
           <div className="flex-1 overflow-y-auto">
-            {/* Teeth Schema */}
-            <div className="p-4 bg-background-surface border-b border-border-default">
-              <div className="flex items-center justify-center">
+            <div className="p-4 bg-background-base">
+              <div className="bg-background-surface rounded-2xl p-4 border border-border-subtle flex items-center justify-center">
                 <TeethSchema
                   teethData={teethData}
                   selectedTooth={selectedTooth}
@@ -183,7 +179,74 @@ export function TeethSchemaDialog({
               </div>
             </div>
 
-            {/* Tooth Details */}
+            <div className="p-4 bg-background-base flex-1">
+              <div className="bg-background-surface rounded-2xl border border-border-subtle overflow-hidden">
+                {selectedTooth ? (
+                  <ToothDetailsPanel
+                    toothNumber={selectedTooth}
+                    status={selectedToothStatus}
+                    comment={selectedToothComment}
+                    onStatusChange={(status) =>
+                      handleStatusChange(selectedTooth, status)
+                    }
+                    onCommentChange={(comment) =>
+                      handleCommentChange(selectedTooth, comment)
+                    }
+                    patientId={patientId}
+                    treatmentPlan={tp}
+                    currentVisitIndex={visitIndex}
+                  />
+                ) : (
+                  <div className="flex items-center justify-center p-8">
+                    <div className="text-center max-w-[240px]">
+                      <div className="w-16 h-16 rounded-2xl bg-background-muted/60 flex items-center justify-center mx-auto mb-4 border border-border-subtle">
+                        <ToothIcon
+                          size={28}
+                          className="text-text-tertiary"
+                          weight="duotone"
+                        />
+                      </div>
+                      <h3 className="text-sm font-semibold text-text-primary mb-1">
+                        {t('treatmentPlanPage.noToothSelected')}
+                      </h3>
+                      <p className="text-xs text-text-secondary leading-relaxed">
+                        {t('treatmentPlanPage.selectToothToEdit')}
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </SheetContent>
+      </Sheet>
+    );
+  }
+
+
+  return (
+    <DialogWrapper
+      open={open}
+      onOpenChange={onOpenChange}
+      title={dialogTitle}
+      icon={ToothIcon}
+      maxWidth="md:max-w-5xl"
+      hideFooter
+    >
+      <div className="flex-1 flex overflow-hidden gap-x-5">
+        <div className="shrink-0 bg-background-base p-6 flex items-center pe-0 justify-center overflow-y-auto">
+          <div className="bg-background-surface rounded-2xl p-5 border border-border-subtle">
+            <TeethSchema
+              teethData={teethData}
+              selectedTooth={selectedTooth}
+              onToothSelect={handleToothSelect}
+              orientation="vertical"
+            />
+          </div>
+        </div>
+
+        <div className="flex-1 bg-background-base p-6 ps-0 overflow-y-auto">
+          <div className="bg-background-surface rounded-2xl border border-border-subtle h-full overflow-hidden flex flex-col">
             {selectedTooth ? (
               <ToothDetailsPanel
                 toothNumber={selectedTooth}
@@ -201,98 +264,18 @@ export function TeethSchemaDialog({
               />
             ) : (
               <div className="flex-1 flex items-center justify-center p-8">
-                <div className="text-center">
-                  <div className="w-16 h-16 rounded-2xl bg-background-muted flex items-center justify-center mx-auto mb-4">
-                    <TeethIcon
-                      size={32}
+                <div className="text-center max-w-[280px]">
+                  <div className="w-20 h-20 rounded-2xl bg-background-muted/60 flex items-center justify-center mx-auto mb-5 border border-border-subtle">
+                    <ToothIcon
+                      size={36}
                       className="text-text-tertiary"
                       weight="duotone"
                     />
                   </div>
-                  <p className="text-sm text-text-secondary">
-                    {t('treatmentPlanPage.selectToothToEdit')}
-                  </p>
-                </div>
-              </div>
-            )}
-          </div>
-        </SheetContent>
-      </Sheet>
-    );
-  }
-
-  // Desktop: Use Dialog
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        className="md:max-w-5xl p-0 overflow-hidden h-[85dvh] max-h-[700px]"
-        showCloseButton={false}
-      >
-        <DialogHeader className="px-6 py-4 border-b border-border-default shrink-0 bg-background-surface">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                <TeethIcon size={22} className="text-primary" weight="duotone" />
-              </div>
-              <div>
-                <DialogTitle className="text-lg">{dialogTitle}</DialogTitle>
-                <p className="text-sm text-text-tertiary">
-                  {t('treatmentPlanPage.editTeethSubtitle')}
-                </p>
-              </div>
-            </div>
-            <Button
-              variant="ghost"
-              size="equal"
-              onClick={() => onOpenChange(false)}
-            >
-              <XIcon size={20} />
-            </Button>
-          </div>
-        </DialogHeader>
-
-        <div className="flex-1 flex overflow-hidden">
-          {/* Left Column - Teeth Schema */}
-          <div className="w-[380px] shrink-0 border-e border-border-default bg-background-surface p-6 flex items-center justify-center overflow-y-auto">
-            <TeethSchema
-              teethData={teethData}
-              selectedTooth={selectedTooth}
-              onToothSelect={handleToothSelect}
-              orientation="vertical"
-            />
-          </div>
-
-          {/* Right Column - Tooth Details */}
-          <div className="flex-1 flex flex-col overflow-hidden bg-background-base">
-            {selectedTooth ? (
-              <ToothDetailsPanel
-                toothNumber={selectedTooth}
-                status={selectedToothStatus}
-                comment={selectedToothComment}
-                onStatusChange={(status) =>
-                  handleStatusChange(selectedTooth, status)
-                }
-                onCommentChange={(comment) =>
-                  handleCommentChange(selectedTooth, comment)
-                }
-                patientId={patientId}
-                treatmentPlan={tp}
-                currentVisitIndex={visitIndex}
-              />
-            ) : (
-              <div className="flex-1 flex items-center justify-center">
-                <div className="text-center">
-                  <div className="w-20 h-20 rounded-2xl bg-background-muted flex items-center justify-center mx-auto mb-4">
-                    <TeethIcon
-                      size={40}
-                      className="text-text-tertiary"
-                      weight="duotone"
-                    />
-                  </div>
-                  <h3 className="text-base font-medium text-text-primary mb-1">
+                  <h3 className="text-base font-semibold text-text-primary mb-2">
                     {t('treatmentPlanPage.noToothSelected')}
                   </h3>
-                  <p className="text-sm text-text-secondary max-w-[240px]">
+                  <p className="text-sm text-text-secondary leading-relaxed">
                     {t('treatmentPlanPage.selectToothToEdit')}
                   </p>
                 </div>
@@ -300,7 +283,7 @@ export function TeethSchemaDialog({
             )}
           </div>
         </div>
-      </DialogContent>
-    </Dialog>
+      </div>
+    </DialogWrapper>
   );
 }

@@ -39,7 +39,7 @@ export interface UseAddTreatmentPlanDialogProps {
   patientId?: string;
   dentistId?: string;
   defaultPatient?: AddTreatmentPlanDialogPatient | null;
-  /** When true, uses the global Zustand store for dialog state (for keyboard shortcut). When false, uses local state. */
+
   useStore?: boolean;
 }
 
@@ -151,8 +151,6 @@ function mapProceduresToVisits(procedures: ProcedureItem[]): Visit[] {
       const teethData = buildTeethDataFromProcedure(proc);
       let scheduledDateTime: Date | undefined;
 
-      // Prefer appointment startTime if available (linked appointment)
-      // Otherwise fall back to scheduledAt on the procedure itself
       const appointmentData = proc.appointment as
         | { startTime: string | Date }
         | null
@@ -234,8 +232,7 @@ function diffProcedures(
       : null;
     if (visit.id && originalMap.has(visit.id)) {
       seenIds.add(visit.id);
-      // Always include the procedure in updated array to ensure all data is sent to backend
-      // The backend will handle determining what has actually changed
+
       updated.push({
         id: visit.id,
         name: visit.name,
@@ -289,7 +286,6 @@ export function useAddTreatmentPlanDialog(
   const isOpen = useStore ? storeIsOpen : localIsOpen;
   const showPatientSelect = false;
 
-  // Resolve patient ID from props, store options, or form
   const propsPatientId = props.patientId ?? storeOpenOptions?.patientId ?? '';
   const propsDentistId = props.dentistId ?? storeOpenOptions?.dentistId ?? '';
 
@@ -323,7 +319,6 @@ export function useAddTreatmentPlanDialog(
 
   const effectivePatientId = propsPatientId;
 
-  // Reset form when store opens (only when useStore is true)
   useEffect(() => {
     if (useStore && storeIsOpen) {
       const patientId = storeOpenOptions?.patientId ?? props.patientId ?? '';
@@ -384,8 +379,6 @@ export function useAddTreatmentPlanDialog(
     patientsSummaryQuery.data
   ]);
 
-  // Always prefetch appointments (treatment procedures) for the patient
-  // This ensures data is ready before dialog can open
   const appointmentsPrefetchQuery = useQuery({
     ...appointmentsListQueryOptions({
       patientId: effectivePatientId,
@@ -397,9 +390,6 @@ export function useAddTreatmentPlanDialog(
   const isAppointmentsReady =
     appointmentsPrefetchQuery.isSuccess || appointmentsPrefetchQuery.isError;
 
-  // Use mutations - they now handle optimistic updates automatically
-  // Note: The backend automatically creates/updates/deletes appointments when
-  // procedures are created/updated/deleted with scheduledAt dates
   const createTreatmentPlanMutation =
     api.treatmentPlans.useCreateTreatmentPlan();
   const updateTreatmentPlanMutation =
@@ -419,23 +409,18 @@ export function useAddTreatmentPlanDialog(
     { enabled: shouldFetchTreatmentPlanDetail }
   );
 
-  // Query invoices to check if one already exists for this treatment plan (edit mode only)
   const invoiceForTreatmentPlanQuery = api.invoices.useGetInvoices(
     { treatmentPlanId: editingTreatmentPlan?.id, limit: 1 },
     { enabled: isOpen && isEditMode && !!editingTreatmentPlan?.id }
   );
 
-  // Check if an active (non-cancelled) invoice exists for this treatment plan
   const hasExistingInvoice = useMemo(() => {
     const invoices = invoiceForTreatmentPlanQuery.data?.data ?? [];
     return invoices.some((inv) => inv.status !== 'cancelled');
   }, [invoiceForTreatmentPlanQuery.data]);
 
-  // Show createInvoice checkbox only when creating or editing without existing invoice
   const showCreateInvoice = !isEditMode || !hasExistingInvoice;
 
-  // Use the prefetched appointments data in edit mode
-  // (keeping reference for backwards compatibility, but data comes from prefetch)
   const appointmentsQuery = appointmentsPrefetchQuery;
 
   const dentistsSummaryQuery = api.dentists.useGetDentistsSummary(
@@ -446,22 +431,19 @@ export function useAddTreatmentPlanDialog(
     return dentistsSummaryQuery.data?.data ?? [];
   }, [dentistsSummaryQuery.data?.data]);
 
-  // Fetch branches for selection
   const branchesQuery = branchesApi.useGetBranches(
     { limit: 100, isActive: true },
     { enabled: isOpen }
   );
 
-  // Build branch options from branches query
   const branchOptions = useMemo(() => {
     return branchesQuery.data?.data ?? [];
   }, [branchesQuery.data?.data]);
 
-  // Get first branch as default
   const defaultBranchId = useMemo(() => {
     const branches = branchOptions;
     if (branches.length === 0) return '';
-    // Prefer main branch, otherwise first active one
+
     const mainBranch = branches.find((b) => b.isMain);
     return mainBranch?.id ?? branches[0]?.id ?? '';
   }, [branchOptions]);
@@ -479,7 +461,6 @@ export function useAddTreatmentPlanDialog(
     return normalizedDentistId || fallbackDentistId || '';
   }, [propsDentistId, fallbackDentistId]);
 
-  // Update branchId when defaultBranchId becomes available
   useEffect(() => {
     if (defaultBranchId && !form.getValues('branchId')) {
       form.setValue('branchId', defaultBranchId);
@@ -499,7 +480,6 @@ export function useAddTreatmentPlanDialog(
 
   const hasMultipleVisits = form.watch('hasMultipleVisits');
 
-  // Track if we've already populated visits for the current treatment plan
   const [visitsPopulatedForPlanId, setVisitsPopulatedForPlanId] = useState<
     string | null
   >(null);
@@ -508,7 +488,6 @@ export function useAddTreatmentPlanDialog(
   const proceduresFromDetail = treatmentPlanDetailQuery.data?.procedures;
   const proceduresToUse = proceduresFromList ?? proceduresFromDetail;
 
-  // Store procedures in a ref to avoid stale closure issues in onSubmit
   const proceduresToUseRef = useRef<ProcedureItem[]>([]);
   useEffect(() => {
     proceduresToUseRef.current = proceduresToUse ?? [];
@@ -569,19 +548,17 @@ export function useAddTreatmentPlanDialog(
   );
 
   const closeDialog = useCallback(() => {
-    // Close store or local state based on mode
     if (useStore) {
       storeClose();
     } else {
       setLocalIsOpen(false);
     }
 
-    // Ensure we never stack multiple pending reset timeouts
     if (closeDialogTimeoutRef.current) {
       clearTimeout(closeDialogTimeoutRef.current);
       closeDialogTimeoutRef.current = null;
     }
-    // Store the timeout ID so it can be cancelled if dialog is re-opened
+
     closeDialogTimeoutRef.current = setTimeout(() => {
       closeDialogTimeoutRef.current = null;
       form.reset();
@@ -592,7 +569,6 @@ export function useAddTreatmentPlanDialog(
   }, [form, storeClose, useStore]);
 
   const initializeVisits = useCallback(() => {
-    // Initialize with one empty visit if no visits exist
     if (visits.length === 0) {
       append(createEmptyVisit(), { shouldFocus: false });
     }
@@ -606,7 +582,7 @@ export function useAddTreatmentPlanDialog(
   const removeVisit = useCallback(
     (index: number) => {
       remove(index);
-      // If all visits removed, reset hasMultipleVisits
+
       if (visits.length <= 1) {
         form.setValue('hasMultipleVisits', false);
       }
@@ -627,7 +603,6 @@ export function useAddTreatmentPlanDialog(
     setVisitsConfirmed(false);
   }, [form]);
 
-  // Called when user confirms visits from step 2 (going back)
   const confirmVisits = useCallback(() => {
     const currentVisits = form.getValues('visits');
     const hasValidVisits = currentVisits.some((v) => v.name.trim() !== '');
@@ -635,13 +610,11 @@ export function useAddTreatmentPlanDialog(
       form.trigger('visits');
       setVisitsConfirmed(true);
     } else {
-      // If no valid visits, delay the cleanup until after the animation completes
-      // This prevents the UI from shrinking before the step transition animation finishes
       setTimeout(() => {
         form.setValue('visits', []);
         form.setValue('hasMultipleVisits', false);
         setVisitsConfirmed(false);
-      }, 300); // Match the DialogStack animation duration
+      }, 300);
     }
   }, [form]);
 
@@ -662,7 +635,6 @@ export function useAddTreatmentPlanDialog(
       return;
     }
 
-    // Build procedures array from visits
     const procedures = mapVisitsToProcedures(values.visits, resolvedDentistId);
 
     try {
@@ -675,7 +647,7 @@ export function useAddTreatmentPlanDialog(
             description: values.description || null
           }
         });
-        // Use ref to get the latest procedures value (avoids stale closure)
+
         const originalProcedures = proceduresToUseRef.current;
         const changes = diffProcedures(
           originalProcedures,
@@ -727,8 +699,6 @@ export function useAddTreatmentPlanDialog(
         return;
       }
 
-      // Create mutation - estimatedCost is auto-calculated by backend from procedures
-      // The backend automatically creates appointments for procedures with scheduledAt
       const treatmentPlan = await createTreatmentPlanMutation.mutateAsync({
         patientId: patientIdToUse,
         dentistId: resolvedDentistId,
@@ -738,7 +708,6 @@ export function useAddTreatmentPlanDialog(
         procedures
       });
 
-      // Create invoice optimistically if checkbox is checked - mutation handles it
       if (values.createInvoice) {
         const optimisticProcedures: InvoiceProcedure[] = procedures.map(
           (proc) => ({
@@ -807,14 +776,14 @@ export function useAddTreatmentPlanDialog(
     patientId: effectivePatientId,
     branches: branchOptions,
     isBranchesLoading: branchesQuery.isFetching,
-    // Patient selection props (for global dialog)
+
     showPatientSelect,
     patients: patientOptions,
     isPatientsLoading: patientsSummaryQuery.isFetching,
     hasPatientSelected: !!effectivePatientId,
-    // Invoice creation props
+
     showCreateInvoice,
-    // Dentist selection props (for visit-level doctor override)
+
     dentists: dentistOptions,
     isDentistsLoading: dentistsSummaryQuery.isFetching,
     defaultDentistId: resolvedDentistId,

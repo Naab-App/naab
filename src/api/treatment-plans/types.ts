@@ -38,3 +38,31 @@ export type TreatmentPlansQueryOptions<TData> = Omit<
   UseQueryOptions<TData, unknown>,
   'queryFn' | 'queryKey'
 >;
+
+export interface ProcedureStockItem {
+  stockItem: {
+    id: string;
+    name: string;
+    category?: string | null;
+    imageUrl?: string | null;
+    sku?: string | null;
+    assetValue: number;
+  };
+  branchId: string;
+  branchName: string;
+  quantity: number;
+}
+
+export interface ProcedureStockItemsResponse {
+  data: ProcedureStockItem[];
+}
+
+export interface AssignProcedureStockItem {
+  stockItemId: string;
+  branchId: string;
+  quantity: number;
+}
+
+export interface AssignProcedureStockRequest {
+  items: AssignProcedureStockItem[];
+}

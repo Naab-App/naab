@@ -56,7 +56,7 @@ export function useBilling() {
     subscriptionData.subscription?.stripeSubscriptionId;
 
   useEffect(() => {
-    // Check URL params for billing portal return
+
     const urlParams = new URLSearchParams(window.location.search);
     const billingParam = urlParams.get('billing');
 
@@ -95,8 +95,8 @@ export function useBilling() {
         return;
       }
 
-      // If user has an existing subscription (trialing or active), we must pass subscriptionId
-      // to avoid creating a duplicate subscription
+
+
       const hasExistingSubscription = isTrialing || isActive;
 
       setUpgradingPlanId(planId);

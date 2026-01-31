@@ -47,3 +47,9 @@ export const CUSTOMER_BREAKDOWN_DEFAULT_COUNTS: Record<
   underTreatment: 13800,
   completed: 8002
 };
+
+export const STOCK_COLORS = {
+  available: 'var(--primary)',
+  lowStock: 'color-mix(in srgb, var(--primary) 60%, transparent)',
+  outOfStock: 'color-mix(in srgb, var(--primary) 30%, transparent)'
+};

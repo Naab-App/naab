@@ -37,17 +37,17 @@ const STATUS_OPTIONS: {
   tone: 'warning' | 'error';
   labelKey: string;
 }[] = [
-  {
-    value: 'warning',
-    tone: 'warning',
-    labelKey: 'treatmentPlanPage.teethStatus.warning'
-  },
-  {
-    value: 'danger',
-    tone: 'error',
-    labelKey: 'treatmentPlanPage.teethStatus.danger'
-  }
-];
+    {
+      value: 'warning',
+      tone: 'warning',
+      labelKey: 'treatmentPlanPage.teethStatus.warning'
+    },
+    {
+      value: 'danger',
+      tone: 'error',
+      labelKey: 'treatmentPlanPage.teethStatus.danger'
+    }
+  ];
 
 const STATUS_ACTIVE_CLASSES: Record<'warning' | 'error', string> = {
   warning: 'bg-warning text-warning-foreground',
@@ -77,9 +77,9 @@ export function LayoutB(props: LayoutBProps) {
     if (tp.visits.length === 0) return {};
     return (tp.form.watch(`visits.${selectedVisitIndex}.teethData`) ??
       {}) as Record<
-      string,
-      { toothNumber: number; status: ToothStatus; comment?: string }
-    >;
+        string,
+        { toothNumber: number; status: ToothStatus; comment?: string }
+      >;
   }, [tp.form, tp.visits.length, selectedVisitIndex]);
 
   const focusedToothData =
@@ -144,7 +144,7 @@ export function LayoutB(props: LayoutBProps) {
 
   return (
     <div className="flex flex-col h-full">
-      {/* Header */}
+      { }
       <header className="flex items-center gap-4 px-6 py-4 border-b bg-background-base shrink-0">
         <Button
           type="button"
@@ -170,11 +170,11 @@ export function LayoutB(props: LayoutBProps) {
         </Button>
       </header>
 
-      {/* Two-column content */}
+      { }
       <div className="flex-1 overflow-hidden flex">
-        {/* Left: Plan + Visits */}
+        { }
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
-          {/* Compact Plan Details */}
+          { }
           <Card>
             <CardContent className="pt-4">
               <div className="grid grid-cols-2 gap-4">
@@ -230,7 +230,7 @@ export function LayoutB(props: LayoutBProps) {
             </CardContent>
           </Card>
 
-          {/* Visits */}
+          { }
           <div>
             <div className="flex items-center justify-between mb-3">
               <h2 className="text-sm font-semibold text-text-primary">
@@ -264,7 +264,7 @@ export function LayoutB(props: LayoutBProps) {
           <VisitsSummaryFooter treatmentPlan={tp} showSaveButton={false} />
         </div>
 
-        {/* Right: Teeth Diagram (sticky) */}
+        { }
         <aside className="w-96 shrink-0 border-s overflow-y-auto p-4 bg-background-surface/50">
           <Card className="h-full flex flex-col">
             <CardHeader className="pb-2">

@@ -1,5 +1,4 @@
 @theme inline {
-  /* Backgrounds */
   --color-background-base: var(--background-base);
   --color-background-surface: var(--background-surface);
   --color-background-elevated: var(--background-elevated);
@@ -7,22 +6,18 @@
   --color-background-overlay: var(--background-overlay);
   --color-background-table-header: var(--background-table-header);
 
-  /* Primary light */
   --color-primary-light: var(--primary-light);
   --color-primary-light-active: var(--primary-light-active);
 
-  /* Text */
   --color-text-primary: var(--text-primary);
   --color-text-secondary: var(--text-secondary);
   --color-text-tertiary: var(--text-tertiary);
   --color-text-table-header: var(--text-table-header);
   --color-text-state-primary: var(--text-state-primary);
 
-  /* Inverted */
   --color-background-inverted: var(--background-inverted);
   --color-text-inverted: var(--text-inverted);
 
-  /* States */
   --color-success: var(--success);
   --color-success-bg: var(--success-bg);
   --color-warning: var(--warning);
@@ -30,26 +25,21 @@
   --color-error: var(--error);
   --color-error-bg: var(--error-bg);
 
-  /* Borders */
   --color-border: var(--border-default);
   --color-border-subtle: var(--border-subtle);
   --color-border-dark: var(--border-dark);
 
-  /* Autofill/Selection */
   --color-autofill-bg: var(--autofill-bg);
 
-  /* Primary */
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-primary-active: var(--primary-active);
 
-  /* Secondary */
   --color-secondary: var(--secondary);
   --color-secondary-hover: var(--secondary-hover);
   --color-secondary-active: var(--secondary-active);
   --color-secondary-foreground: var(--secondary-foreground);
 
-  /* Shadcn UI Defaults - Mapped to our new color system */
   --color-background: var(--background-base);
   --color-foreground: var(--text-primary);
   --color-card: var(--background-surface);
@@ -80,7 +70,6 @@
   --color-sidebar-border: var(--border-default);
   --color-sidebar-ring: var(--primary);
 
-  /* Radius */
   --radius: 6px;
   --radius-xs: 2px;
   --radius-sm: 3px;

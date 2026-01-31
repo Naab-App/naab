@@ -28,5 +28,6 @@ export const stockKeys = {
   update: ['stock', 'update'] as const,
   delete: ['stock', 'delete'] as const,
   addBranchStock: ['stock', 'branchStock', 'add'] as const,
-  updateBranchStock: ['stock', 'branchStock', 'update'] as const
+  updateBranchStock: ['stock', 'branchStock', 'update'] as const,
+  bulkRestock: ['stock', 'bulkRestock'] as const
 };

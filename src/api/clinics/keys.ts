@@ -6,7 +6,8 @@ export const clinicsKeys = {
   listWithOwner: () => [...clinicsKeys.all, 'list-with-owner'] as const,
   active: ['clinics', 'active'] as const,
 
-  staffList: () => [...clinicsKeys.all, 'staff'] as const,
+  staffList: (search?: string) =>
+    [...clinicsKeys.all, 'staff', search] as const,
 
   members: () => [...clinicsKeys.all, 'members'] as const,
   membersList: () => [...clinicsKeys.members()] as const,

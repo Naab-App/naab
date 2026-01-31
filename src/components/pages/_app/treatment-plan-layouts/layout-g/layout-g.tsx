@@ -35,7 +35,7 @@ export function LayoutG(props: LayoutGProps) {
 
   return (
     <div className="flex flex-col h-full">
-      {/* Header */}
+      { }
       <header className="flex items-center gap-4 px-6 py-4 border-b bg-background-base shrink-0">
         <Button
           type="button"
@@ -61,7 +61,7 @@ export function LayoutG(props: LayoutGProps) {
         </Button>
       </header>
 
-      {/* Tabs */}
+      { }
       <Tabs
         value={activeTab}
         onValueChange={(value) => setActiveTab(value as TabValue)}
@@ -169,7 +169,7 @@ function TabSummary(props: { treatmentPlan: UseTreatmentPlanLayoutsDemoHook }) {
 
   return (
     <div className="max-w-xl mx-auto space-y-4">
-      {/* Plan Summary */}
+      { }
       <Card>
         <CardContent className="pt-6">
           <h3 className="text-sm font-semibold text-text-primary mb-4">
@@ -206,7 +206,7 @@ function TabSummary(props: { treatmentPlan: UseTreatmentPlanLayoutsDemoHook }) {
         </CardContent>
       </Card>
 
-      {/* Visits Summary */}
+      { }
       <Card>
         <CardContent className="pt-6">
           <h3 className="text-sm font-semibold text-text-primary mb-4">
@@ -245,14 +245,14 @@ function TabSummary(props: { treatmentPlan: UseTreatmentPlanLayoutsDemoHook }) {
                       <p className="text-xs text-text-secondary">
                         {scheduledDateTime
                           ? scheduledDateTime.toLocaleDateString(
-                              i18n.language === 'ar' ? 'ar-SA' : 'en-US',
-                              {
-                                month: 'short',
-                                day: 'numeric',
-                                hour: 'numeric',
-                                minute: '2-digit'
-                              }
-                            )
+                            i18n.language === 'ar' ? 'ar-SA' : 'en-US',
+                            {
+                              month: 'short',
+                              day: 'numeric',
+                              hour: 'numeric',
+                              minute: '2-digit'
+                            }
+                          )
                           : t('treatmentPlanPage.notScheduled')}
                         {teethCount > 0 &&
                           ` • ${t('treatmentPlanPage.teeth', { count: teethCount })}`}
@@ -269,7 +269,7 @@ function TabSummary(props: { treatmentPlan: UseTreatmentPlanLayoutsDemoHook }) {
         </CardContent>
       </Card>
 
-      {/* Total & Invoice */}
+      { }
       <Card>
         <CardContent className="pt-6">
           <div className="flex items-center justify-between">

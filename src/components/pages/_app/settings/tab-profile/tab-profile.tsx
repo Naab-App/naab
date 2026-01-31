@@ -1,9 +1,3 @@
-import {
-  CheckCircleIcon,
-  IdentificationBadgeIcon,
-  LockKeyIcon,
-  ShieldCheckIcon
-} from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { DeleteAccountDialog } from './delete-account-dialog';
@@ -52,15 +46,9 @@ export function TabProfile() {
       <ProfileRow
         label={t('settings.profile.invitationCode')}
         value={
-          <div className="flex items-center gap-x-2">
-            <IdentificationBadgeIcon
-              className="size-4 text-primary"
-              weight="duotone"
-            />
-            <span className="font-mono text-xs bg-background-surface px-2 py-1 rounded tracking-wider">
-              {profile.profileData.invitationCode || '-'}
-            </span>
-          </div>
+          <span className="font-mono text-xs bg-background-surface px-2 py-1 rounded tracking-wider">
+            {profile.profileData.invitationCode || '-'}
+          </span>
         }
         action={
           profile.profileData.invitationCode
@@ -75,40 +63,20 @@ export function TabProfile() {
       />
       <ProfileRow
         label={t('settings.profile.email')}
-        value={
-          <div className="flex items-center gap-x-2">
-            <span>{profile.profileData.email}</span>
-            {profile.profileData.emailVerified && (
-              <CheckCircleIcon className="size-4 text-success" weight="fill" />
-            )}
-          </div>
-        }
+        value={profile.profileData.email}
       />
       <ProfileRow
         label={t('settings.profile.role')}
         value={
-          <div className="flex items-center gap-x-2">
-            <ShieldCheckIcon className="size-4 text-primary" weight="duotone" />
-            <span className="capitalize">
-              {formatRole(profile.profileData.role)}
-            </span>
-          </div>
+          <span className="capitalize">{formatRole(profile.profileData.role)}</span>
         }
       />
       <ProfileRow
         label={t('settings.twoFactor.label')}
         value={
-          <div className="flex items-center gap-x-2">
-            <LockKeyIcon
-              className={`size-4 ${profile.profileData.twoFactorEnabled ? 'text-success' : 'text-text-tertiary'}`}
-              weight="duotone"
-            />
-            <span className="text-sm">
-              {profile.profileData.twoFactorEnabled
-                ? t('settings.twoFactor.enabled')
-                : t('settings.twoFactor.disabled')}
-            </span>
-          </div>
+          profile.profileData.twoFactorEnabled
+            ? t('settings.twoFactor.enabled')
+            : t('settings.twoFactor.disabled')
         }
         action={{
           label: profile.profileData.twoFactorEnabled

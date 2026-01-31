@@ -5,10 +5,8 @@ import type {
   DataTableTabsConfig
 } from '@/@types/common/data-table';
 import type { PatientListResponse } from '@/api/patients';
-import { patientDetailQueryOptions } from '@/api/patients';
 import { PlusIcon, StethoscopeIcon } from '@phosphor-icons/react';
-import { useQueryClient } from '@tanstack/react-query';
-import { useNavigate, useRouter, useSearch } from '@tanstack/react-router';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 
@@ -49,8 +47,6 @@ export type PatientsHook = ReturnType<typeof usePatients>;
 export function usePatients(params: UsePatientsParams) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const router = useRouter();
-  const queryClient = useQueryClient();
   const { tab } = useSearch({ from: '/_app/patients' });
   const tabFilter = tab ?? DEFAULT_TAB_FILTER;
 
@@ -58,6 +54,7 @@ export function usePatients(params: UsePatientsParams) {
   const patientLimit = useSubscriptionLimit('patients');
   const { hasPermission } = usePermissions();
   const canCreatePatient = hasPermission(PERMISSIONS.PATIENTS_CREATE);
+  const canReadPatient = hasPermission(PERMISSIONS.PATIENTS_READ);
 
   const data: Patient[] =
     params.patientsData.data?.map((p) => {
@@ -189,14 +186,6 @@ export function usePatients(params: UsePatientsParams) {
     navigate({ to: '/patients/$patientId', params: { patientId: patient.id } });
   };
 
-  const handleRowHover = (patient: Patient) => {
-    queryClient.prefetchQuery(patientDetailQueryOptions(patient.id));
-    router.preloadRoute({
-      to: '/patients/$patientId',
-      params: { patientId: patient.id }
-    });
-  };
-
   return {
     columns,
     data,
@@ -206,8 +195,7 @@ export function usePatients(params: UsePatientsParams) {
     addPatientDialog,
     tabFilter,
     handleTabFilterChange,
-    handleRowClick,
-    handleRowHover,
+    handleRowClick: canReadPatient ? handleRowClick : undefined,
     onSearchChange: params.onSearchChange,
     onSortingChange: params.onSortingChange,
     initialSorting: params.initialSorting

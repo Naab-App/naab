@@ -84,7 +84,7 @@ export function useCreateClinic() {
         onSuccess: async () => {
           await clearQueryCacheExceptAuth(queryClient);
           router.clearCache();
-          // Keep loading state until navigation completes for better UX
+
           setIsNavigating(true);
           router.navigate({ to: '/dashboard', replace: true });
         },
@@ -98,7 +98,6 @@ export function useCreateClinic() {
   const clinicName =
     useWatch({ control: form.control, name: 'clinicName' }) || '';
 
-  // Combined loading state: show loading during mutation OR during navigation
   const isLoading = createClinicMutation.isPending || isNavigating;
 
   const isValid = form.formState.isValid && clinicName.length > 0 && !isLoading;

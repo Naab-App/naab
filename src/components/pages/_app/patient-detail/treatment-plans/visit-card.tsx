@@ -121,7 +121,7 @@ export function VisitCard(props: VisitCardProps) {
   const handleDurationChange = (minutes: number) => {
     const key = MINUTES_TO_DURATION_MAP[minutes];
     if (key) {
-      // @ts-expect-error - key is a valid duration string
+
       props.form.setValue(`visits.${props.index}.duration`, key, {
         shouldDirty: true,
         shouldValidate: true
@@ -131,19 +131,19 @@ export function VisitCard(props: VisitCardProps) {
 
   const durationDisplay = durationInMinutes
     ? formatDurationHumanReadable(
-        durationInMinutes,
-        i18n.language === 'ar' ? 'ar' : 'en'
-      )
+      durationInMinutes,
+      i18n.language === 'ar' ? 'ar' : 'en'
+    )
     : '';
 
   const cardTitle = visitTitle.trim()
     ? t('patientDetail.treatmentPlanDialog.visitWithTitle', {
-        number: props.index + 1,
-        title: visitTitle
-      })
+      number: props.index + 1,
+      title: visitTitle
+    })
     : t('patientDetail.treatmentPlanDialog.scheduledVisit', {
-        number: props.index + 1
-      });
+      number: props.index + 1
+    });
 
   const currentMaxWidth = isCollapsed
     ? CARD_TITLE_MAX_WIDTH_COLLAPSED
@@ -385,16 +385,16 @@ export function VisitCard(props: VisitCardProps) {
                       <span>
                         {selectedToothNumbers.length > 0
                           ? t(
-                              'patientDetail.treatmentPlanDialog.teethSelected',
-                              {
-                                numbers: selectedToothNumbers
-                                  .map((number) => `#${number}`)
-                                  .join(', ')
-                              }
-                            )
+                            'patientDetail.treatmentPlanDialog.teethSelected',
+                            {
+                              numbers: selectedToothNumbers
+                                .map((number) => `#${number}`)
+                                .join(', ')
+                            }
+                          )
                           : t(
-                              'patientDetail.treatmentPlanDialog.noTeethMarked'
-                            )}
+                            'patientDetail.treatmentPlanDialog.noTeethMarked'
+                          )}
                       </span>
                     </Button>
                   </DialogStackNext>
@@ -426,7 +426,7 @@ export function VisitCard(props: VisitCardProps) {
                       onChange={(e) => {
                         const value = e.target.value;
                         field.onChange(
-                          value === '' ? undefined : parseFloat(value)
+                          value === '' ? null : parseFloat(value)
                         );
                       }}
                     />
@@ -449,11 +449,11 @@ export function VisitCard(props: VisitCardProps) {
                         onValueChange={field.onChange}
                       >
                         <SelectTrigger className="w-full">
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
                             <UserIcon
                               size={18}
                               weight="regular"
-                              className="text-text-tertiary"
+                              className="text-text-tertiary shrink-0"
                             />
                             <SelectValue
                               placeholder={t(

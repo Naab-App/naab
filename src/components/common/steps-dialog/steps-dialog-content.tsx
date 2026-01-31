@@ -9,7 +9,8 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   LOADING_ANIMATION,
   StepsDialogContext,
-  getFirstFocusableInput
+  getFirstFocusableInput,
+  type StepConfig
 } from './context';
 import {
   StepsDialogOverlay,
@@ -61,8 +62,26 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
 
   const activeConfig = stepConfigs.get(activeStep);
 
+  const configCacheRef = React.useRef<Map<number, StepConfig>>(new Map());
+  const [displayConfig, setDisplayConfig] = React.useState<StepConfig | null>(
+    activeConfig ?? null
+  );
+
+  React.useLayoutEffect(() => {
+    if (activeConfig) {
+      configCacheRef.current.set(activeStep, activeConfig);
+    }
+  }, [activeConfig, activeStep]);
+
+  React.useLayoutEffect(() => {
+    const cachedConfig = configCacheRef.current.get(activeStep) ?? null;
+    setDisplayConfig(activeConfig ?? cachedConfig);
+  }, [activeConfig, activeStep]);
+
+  const effectiveConfig = displayConfig;
+
   const handleNext = React.useCallback(async () => {
-    const result = activeConfig?.onNext?.();
+    const result = effectiveConfig?.onNext?.();
     if (result instanceof Promise) {
       const shouldAdvance = await result;
       if (shouldAdvance === false) return;
@@ -70,13 +89,14 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
       return;
     }
     goNext?.();
-  }, [activeConfig, goNext]);
+  }, [effectiveConfig, goNext]);
 
   const isNextDisabled = React.useCallback(
     () =>
-      (activeConfig?.nextDisabled ?? false) ||
-      (activeConfig?.isLoading ?? false),
-    [activeConfig]
+      !effectiveConfig?.onNext ||
+      (effectiveConfig?.nextDisabled ?? false) ||
+      (effectiveConfig?.isLoading ?? false),
+    [effectiveConfig]
   );
 
   useDialogSubmit({
@@ -88,23 +108,15 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
   const isEnterPressed = useDialogsStore((state) => state.isEnterPressed);
   const hasHandlers = useDialogsStore((state) => state.submitHandlers.size > 0);
   const showEnterPressAnimation = isEnterPressed && hasHandlers && open;
-
-  const [displayConfig, setDisplayConfig] =
-    React.useState<typeof activeConfig>(activeConfig);
-  React.useLayoutEffect(() => {
-    if (activeConfig) {
-      setDisplayConfig(activeConfig);
-    }
-  }, [activeConfig]);
-  const displayIcon = displayConfig?.icon;
-  const displayIconWeight = displayConfig?.iconWeight ?? 'duotone';
-  const isLoading = activeConfig?.isLoading ?? false;
-  const showBackButton = activeConfig?.showBackButton ?? true;
-  const hideFooter = activeConfig?.hideFooter ?? false;
-  const backLabel = activeConfig?.backLabel ?? 'Back';
-  const nextLabel = activeConfig?.nextLabel ?? 'Next';
-  const nextDisabled = activeConfig?.nextDisabled ?? false;
-  const preventBack = activeConfig?.preventBack ?? false;
+  const displayIcon = effectiveConfig?.icon;
+  const displayIconWeight = effectiveConfig?.iconWeight ?? 'duotone';
+  const isLoading = effectiveConfig?.isLoading ?? false;
+  const showBackButton = effectiveConfig?.showBackButton ?? true;
+  const hideFooter = effectiveConfig?.hideFooter ?? false;
+  const backLabel = effectiveConfig?.backLabel ?? 'Back';
+  const nextLabel = effectiveConfig?.nextLabel ?? 'Next';
+  const nextDisabled = effectiveConfig?.nextDisabled ?? false;
+  const preventBack = effectiveConfig?.preventBack ?? false;
   const shouldShowIcon = isFirstStep || preventBack;
 
   const handleOpenAutoFocus = React.useCallback(
@@ -174,7 +186,7 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
               <motion.div
                 data-slot="steps-dialog-content"
                 className={cn(
-                  'bg-background fixed w-full border shadow-lg overflow-hidden p-0',
+                  'bg-background fixed w-full border shadow-lg overflow-hidden p-0 outline-none',
                   'inset-x-0 bottom-0 top-auto rounded-t-2xl max-h-[95dvh] overflow-y-auto',
                   'md:inset-auto md:top-[50%] md:left-[50%] md:rounded-3xl md:max-h-[85dvh]',
                   maxWidth,
@@ -187,7 +199,7 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
                 exit={animation.exit}
                 transition={transitionState}
               >
-                {displayConfig && (
+                {effectiveConfig && (
                   <div className="flex flex-row items-center gap-2 px-6 pt-4 pb-3 bg-background-surface border-b border-border-subtle">
                     <button
                       type="button"
@@ -238,9 +250,9 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
                       data-slot="steps-dialog-title"
                       className="text-lg leading-none font-medium text-start flex-1"
                     >
-                      {displayConfig.title}
+                      {effectiveConfig.title}
                     </DialogPrimitive.Title>
-                    {displayConfig.headerAction}
+                    {effectiveConfig.headerAction}
                     {showCloseButton && (
                       <DialogPrimitive.Close
                         data-slot="steps-dialog-close"
@@ -252,7 +264,7 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
                     )}
                   </div>
                 )}
-                {!activeConfig && showCloseButton && (
+                {!effectiveConfig && showCloseButton && (
                   <DialogPrimitive.Close
                     data-slot="steps-dialog-close"
                     className="ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-4 end-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 z-10"
@@ -284,9 +296,9 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
                     )}
                   </AnimatePresence>
                 </div>
-                {activeConfig?.footer
-                  ? activeConfig.footer
-                  : activeConfig &&
+                {effectiveConfig?.footer
+                  ? effectiveConfig.footer
+                  : effectiveConfig &&
                   !hideFooter && (
                     <div className="flex flex-row gap-2 px-6 py-5 border-t border-border-subtle">
                       {showBackButton && !shouldShowIcon && (

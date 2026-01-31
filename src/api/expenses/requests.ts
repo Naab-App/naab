@@ -1,0 +1,39 @@
+import { ensureData } from '@/api/common';
+import { apiClient } from '@/api/openapi-instance';
+
+import type {
+  CreateExpenseRequest,
+  Expense,
+  ExpenseListResponse,
+  ExpenseQueryParams
+} from './types';
+
+export async function getExpensesFn(
+  params?: ExpenseQueryParams
+): Promise<ExpenseListResponse> {
+  const response = await apiClient.GET('/api/v1/expenses', {
+    params: { query: params }
+  });
+
+  return ensureData(response.data, '/api/v1/expenses') as ExpenseListResponse;
+}
+
+export async function getExpenseFn(expenseId: string): Promise<Expense> {
+  const response = await apiClient.GET('/api/v1/expenses/{expenseId}', {
+    params: { path: { expenseId } }
+  });
+
+  return ensureData(response.data, `/api/v1/expenses/${expenseId}`) as Expense;
+}
+
+export async function createExpenseFn(body: CreateExpenseRequest): Promise<Expense> {
+  const response = await apiClient.POST('/api/v1/expenses', { body });
+
+  return ensureData(response.data, '/api/v1/expenses') as Expense;
+}
+
+export async function deleteExpenseFn(expenseId: string): Promise<void> {
+  await apiClient.DELETE('/api/v1/expenses/{expenseId}', {
+    params: { path: { expenseId } }
+  });
+}

@@ -2,9 +2,6 @@ import { type VariantProps, cva } from 'class-variance-authority';
 
 import { cn } from '@/utils/common';
 
-const HOVER_ANIMATION_CLASSES =
-  'transition-transform duration-300 ease-out group-hover/card:scale-105 group-hover/table:scale-105';
-
 function Empty({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
@@ -53,7 +50,7 @@ function EmptyMedia({
 }: React.ComponentProps<'div'> & VariantProps<typeof emptyMediaVariants>) {
   return (
     <div
-      className={cn('relative mb-6', HOVER_ANIMATION_CLASSES, className)}
+      className={cn('relative mb-4', className)}
       data-slot="empty-media"
       data-variant={variant}
       {...props}
@@ -64,16 +61,14 @@ function EmptyMedia({
             aria-hidden="true"
             className={cn(
               emptyMediaVariants({ className, variant }),
-              '-translate-x-0.5 -rotate-10 pointer-events-none absolute bottom-px origin-bottom-left scale-84 shadow-none',
-              'transition-transform duration-300 ease-out group-hover/card:-rotate-14 group-hover/table:-rotate-14'
+              '-translate-x-0.5 pointer-events-none absolute bottom-px origin-bottom-left scale-84 shadow-none'
             )}
           />
           <div
             aria-hidden="true"
             className={cn(
               emptyMediaVariants({ className, variant }),
-              'pointer-events-none absolute bottom-px origin-bottom-right translate-x-0.5 rotate-10 scale-84 shadow-none',
-              'transition-transform duration-300 ease-out group-hover/card:rotate-14 group-hover/table:rotate-14'
+              'pointer-events-none absolute bottom-px origin-bottom-right translate-x-0.5 scale-84 shadow-none'
             )}
           />
         </>

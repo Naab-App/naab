@@ -1,5 +1,4 @@
 :root {
-  /* Backgrounds */
   --background-base: #ffffff;
   --background-surface: #fbfcfe;
   --background-elevated: #f5f5f5;
@@ -8,18 +7,15 @@
   --background-overlay: #ffffff;
   --background-table-header: #f9fafc;
 
-  /* Text */
   --text-primary: #0a0a0a;
   --text-secondary: #525252;
   --text-tertiary: #737373;
   --text-table-header: #636777;
   --text-state-primary: #0053d9;
 
-  /* Inverted */
   --background-inverted: #000000;
   --text-inverted: #ffffff;
 
-  /* States */
   --success: #56b550;
   --success-bg: #e9f7dc;
   --warning: #eab308;
@@ -27,36 +23,29 @@
   --error: #f04842;
   --error-bg: #fef2f2;
 
-  /* Borders */
   --border-default: #e5e5e5;
   --border-subtle: #f5f5f5;
   --border-dark: #bfbfbf;
 
-  /* Autofill/Selection */
   --autofill-bg: #f8feff;
 
-  /* Primary */
   --primary: #2e6acd;
   --primary-hover: #2b65c2;
   --primary-active: #d5e1f5;
 
-  /* Primary light */
   --primary-light: #eaf0fa;
   --primary-light-active: #d5e1f5;
 
-  /* Secondary */
   --secondary: #eff7ff;
   --secondary-hover: #e9f4ff;
   --secondary-active: #e6f2fe;
   --secondary-foreground: #0053d9;
 
-  /* Purple (for invitations) */
   --purple: #9333ea;
   --purple-hover: #7c3aed;
   --purple-bg: #f3e8ff;
   --purple-foreground: #ffffff;
 
-  /* Charts */
   --chart-1: #2e6acd;
   --chart-2: #5b8dd8;
   --chart-3: #88b0e3;
@@ -65,7 +54,6 @@
 }
 
 .dark {
-  /* Backgrounds */
   --background-base: #0b0d11;
   --background-surface: #0f1116;
   --background-elevated: #141821;
@@ -74,18 +62,15 @@
   --background-overlay: #191c24;
   --background-table-header: #12151c;
 
-  /* Text */
   --text-primary: #f5f7fa;
   --text-secondary: #c7cdd6;
   --text-tertiary: #9aa3b5;
   --text-table-header: #9aa3b5;
   --text-state-primary: #c7d2fe;
 
-  /* Inverted */
   --background-inverted: #ffffff;
   --text-inverted: #000000;
 
-  /* States */
   --success: #4ade80;
   --success-bg: #0f2218;
   --warning: #f4ce68;
@@ -93,36 +78,29 @@
   --error: #f38b82;
   --error-bg: #241315;
 
-  /* Borders */
   --border-default: #1c2029;
   --border-subtle: #12151c;
   --border-dark: #2a303c;
 
-  /* Autofill/Selection */
   --autofill-bg: #11192a;
 
-  /* Primary */
   --primary: #9bb5ff;
   --primary-hover: #b1c4ff;
   --primary-active: #8aa3f4;
 
-  /* Secondary */
   --secondary: #161a22;
   --secondary-hover: #1c202a;
   --secondary-active: #222836;
   --secondary-foreground: #e2e8f0;
 
-  /* Primary light */
   --primary-light: #1a2545;
   --primary-light-active: #243158;
 
-  /* Purple (for invitations) */
   --purple: #a855f7;
   --purple-hover: #9333ea;
   --purple-bg: #2e1065;
   --purple-foreground: #ffffff;
 
-  /* Charts */
   --chart-1: #9bb5ff;
   --chart-2: #7a9be8;
   --chart-3: #5981d1;

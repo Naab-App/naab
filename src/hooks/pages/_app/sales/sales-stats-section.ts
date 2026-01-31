@@ -1,7 +1,7 @@
 import { salesStatsQueryOptions } from '@/api/dashboard';
 import type { SalesStatsResponse } from '@/api/dashboard/types';
 import {
-  CurrencyCircleDollarIcon,
+  CoinsIcon,
   ReceiptIcon,
   WarningCircleIcon
 } from '@phosphor-icons/react';
@@ -19,7 +19,7 @@ function mapStatsToCards(
     {
       title: t('sales.stats.totalSales.title'),
       value: formatCurrency(stats.totalSales),
-      icon: CurrencyCircleDollarIcon
+      icon: CoinsIcon
     },
     {
       title: t('sales.stats.totalPayments.title'),

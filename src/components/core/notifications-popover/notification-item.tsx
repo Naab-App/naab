@@ -4,8 +4,9 @@ import type {
 } from '@/api/notifications';
 import {
   CalendarPlusIcon,
-  CurrencyCircleDollarIcon,
+  CoinsIcon,
   ReceiptIcon,
+  ShieldCheckIcon,
   TrophyIcon
 } from '@phosphor-icons/react';
 import { formatDistanceToNow } from 'date-fns';
@@ -21,16 +22,18 @@ interface NotificationItemProps {
 
 const NOTIFICATION_ICONS: Record<NotificationType, typeof ReceiptIcon> = {
   invoice_created: ReceiptIcon,
-  payment_received: CurrencyCircleDollarIcon,
+  payment_received: CoinsIcon,
   first_patient: TrophyIcon,
-  appointment_assigned: CalendarPlusIcon
+  appointment_assigned: CalendarPlusIcon,
+  permission_changed: ShieldCheckIcon
 };
 
 const NOTIFICATION_COLORS: Record<NotificationType, string> = {
   invoice_created: 'text-blue-500 bg-blue-500/10',
   payment_received: 'text-green-500 bg-green-500/10',
   first_patient: 'text-amber-500 bg-amber-500/10',
-  appointment_assigned: 'text-violet-500 bg-violet-500/10'
+  appointment_assigned: 'text-violet-500 bg-violet-500/10',
+  permission_changed: 'text-orange-500 bg-orange-500/10'
 };
 
 export function NotificationItem(props: NotificationItemProps) {

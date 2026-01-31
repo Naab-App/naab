@@ -7,48 +7,26 @@ export interface ColorTransitionCoords {
   y: number;
 }
 
-interface ViewTransition {
-  ready: Promise<void>;
-  finished: Promise<void>;
-  updateCallbackDone: Promise<void>;
-}
-
-declare global {
-  interface Document {
-    startViewTransition?: (callback: () => void | Promise<void>) => ViewTransition;
-  }
-}
-
-const THEME_TRANSITION_CLASS = 'theme-transitioning';
-let themeTransitionToken = 0;
-
 const DEFAULT_PRIMARY_COLOR = '#2e6acd';
 const ACCENT_OVERRIDES_STYLE_ID = 'dms-accent-overrides';
+const DISABLE_TRANSITIONS_STYLE_ID = 'dms-disable-transitions';
 
-export function withThemeTransition(action: () => void) {
+function withoutTransitions(callback: () => void): void {
   if (typeof document === 'undefined') {
-    action();
+    callback();
     return;
   }
 
-  const root = document.documentElement;
-  if (!root) {
-    action();
-    return;
-  }
+  const style = document.createElement('style');
+  style.id = DISABLE_TRANSITIONS_STYLE_ID;
+  style.textContent = '*, *::before, *::after { transition: none !important; }';
+  document.head.appendChild(style);
 
-  root.classList.add(THEME_TRANSITION_CLASS);
-  const currentToken = ++themeTransitionToken;
+  callback();
 
-  try {
-    action();
-  } finally {
-    setTimeout(() => {
-      if (currentToken === themeTransitionToken) {
-        root.classList.remove(THEME_TRANSITION_CLASS);
-      }
-    }, 350);
-  }
+  void document.body.offsetHeight;
+
+  style.remove();
 }
 
 export function applyThemeMode(theme: ThemeMode) {
@@ -56,7 +34,7 @@ export function applyThemeMode(theme: ThemeMode) {
     return;
   }
 
-  withThemeTransition(() => {
+  withoutTransitions(() => {
     const root = document.documentElement;
     const isDark =
       theme === 'dark' ||
@@ -91,91 +69,13 @@ export function applyPrimaryColor(color: string) {
   applyAccentPalette(color);
 }
 
-const COLOR_TRANSITION_STYLE_ID = 'dms-color-transition-styles';
-const COLOR_TRANSITION_DURATION = 500;
-
-function supportsViewTransitions(): boolean {
-  return (
-    typeof document !== 'undefined' &&
-    typeof document.startViewTransition === 'function'
-  );
-}
-
-function prefersReducedMotion(): boolean {
-  if (typeof window === 'undefined') {
-    return false;
-  }
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-
-function injectTransitionStyles(): HTMLStyleElement {
-  const existing = document.getElementById(COLOR_TRANSITION_STYLE_ID);
-  if (existing instanceof HTMLStyleElement) {
-    return existing;
-  }
-
-  const style = document.createElement('style');
-  style.id = COLOR_TRANSITION_STYLE_ID;
-  style.textContent = `
-    ::view-transition-old(root),
-    ::view-transition-new(root) {
-      animation: none;
-      mix-blend-mode: normal;
-    }
-    ::view-transition-new(root) {
-      filter: blur(3px);
-    }
-  `;
-  document.head.appendChild(style);
-  return style;
-}
-
-function removeTransitionStyles() {
-  const existing = document.getElementById(COLOR_TRANSITION_STYLE_ID);
-  existing?.remove();
-}
-
-export async function applyPrimaryColorWithTransition(
+export function applyPrimaryColorWithTransition(
   color: string,
-  coords?: ColorTransitionCoords
-): Promise<void> {
-  if (!coords || !supportsViewTransitions() || prefersReducedMotion()) {
-    applyPrimaryColor(color);
-    return;
-  }
-
-  injectTransitionStyles();
-
-  const transition = document.startViewTransition!(() => {
+  _coords?: ColorTransitionCoords
+): void {
+  withoutTransitions(() => {
     applyPrimaryColor(color);
   });
-
-  try {
-    await transition.ready;
-
-    const maxRadius = Math.hypot(
-      Math.max(coords.x, window.innerWidth - coords.x),
-      Math.max(coords.y, window.innerHeight - coords.y)
-    );
-
-    document.documentElement.animate(
-      {
-        clipPath: [
-          `circle(0px at ${coords.x}px ${coords.y}px)`,
-          `circle(${maxRadius}px at ${coords.x}px ${coords.y}px)`
-        ]
-      },
-      {
-        duration: COLOR_TRANSITION_DURATION,
-        easing: 'ease-out',
-        pseudoElement: '::view-transition-new(root)'
-      }
-    );
-
-    await transition.finished;
-  } finally {
-    removeTransitionStyles();
-  }
 }
 
 export function applyFontSize(size: FontSize) {
@@ -251,13 +151,11 @@ function buildAccentPalette(primary: string): AccentPalette | null {
 
   const white: Rgb = { r: 255, g: 255, b: 255 };
   const black: Rgb = { r: 0, g: 0, b: 0 };
-  const darkBase: Rgb = { r: 11, g: 13, b: 17 }; // #0b0d11
+  const darkBase: Rgb = { r: 11, g: 13, b: 17 };
 
-  // Light mode: mix primary with white for light backgrounds
   const lightPrimaryLight = rgbToHex(mixRgb(primaryRgb, white, 0.9));
   const lightPrimaryLightActive = rgbToHex(mixRgb(primaryRgb, white, 0.8));
 
-  // Dark mode: mix primary with dark base for dark-appropriate backgrounds
   const darkPrimaryLight = rgbToHex(mixRgb(primaryRgb, darkBase, 0.85));
   const darkPrimaryLightActive = rgbToHex(mixRgb(primaryRgb, darkBase, 0.75));
 

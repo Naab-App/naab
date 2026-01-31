@@ -1,4 +1,3 @@
-/* eslint-disable no-console */
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useRef } from 'react';
 
@@ -6,7 +5,11 @@ import {
   addNotificationToCache,
   type NotificationResponse
 } from '@/api/notifications';
+import { permissionsKeys } from '@/api/permissions';
 import { useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 
 import { useNotificationsStore } from '@/stores/notifications';
 
@@ -22,6 +25,8 @@ export function NotificationsStreamProvider(
   props: NotificationsStreamProviderProps
 ) {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const { t } = useTranslation();
   const setConnectionStatus = useNotificationsStore(
     (state) => state.setConnectionStatus
   );
@@ -56,6 +61,14 @@ export function NotificationsStreamProvider(
           const notification = JSON.parse(event.data) as NotificationResponse;
           console.debug('[SSE] Notification received:', notification.type);
           addNotificationToCache(queryClient, notification);
+
+          if (notification.type === 'permission_changed') {
+            queryClient.invalidateQueries({ queryKey: permissionsKeys.all });
+            toast.info(t('notifications.types.permissionChanged.title'), {
+              description: t('notifications.types.permissionChanged.description')
+            });
+            navigate({ to: '/dashboard', replace: true });
+          }
         } catch (error) {
           console.error('[SSE] Failed to parse notification data:', error);
         }
@@ -89,7 +102,7 @@ export function NotificationsStreamProvider(
       console.error('[SSE] Failed to create EventSource:', error);
       setConnectionStatus('error');
     }
-  }, [queryClient, setConnectionStatus]);
+  }, [queryClient, setConnectionStatus, navigate, t]);
 
   const disconnect = useCallback(() => {
     if (reconnectTimeoutRef.current) {

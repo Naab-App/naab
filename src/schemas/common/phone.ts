@@ -98,17 +98,19 @@ export function validatePhone(
 export function createPhoneSchema(options: {
   required?: boolean;
   invalidMessage: string;
+  requiredMessage?: string;
 }) {
   const isRequired = options.required ?? false;
 
   if (isRequired) {
     return z
       .string()
-      .min(1)
-      .refine(
-        (value) => validatePhone(value, { required: true }).valid,
-        { message: options.invalidMessage }
-      );
+      .min(1, {
+        message: options.requiredMessage ?? options.invalidMessage
+      })
+      .refine((value) => validatePhone(value, { required: true }).valid, {
+        message: options.invalidMessage
+      });
   }
 
   return z

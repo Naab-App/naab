@@ -57,19 +57,22 @@ export function registerInvoiceFonts(): void {
 }
 
 const colors = {
-  background: '#f8f8f8',
-  text: '#1a1a1a',
-  label: '#666666',
-  light: '#999999',
+  background: '#ffffff',
+  text: '#000000',
+  label: '#000000',
+  light: '#000000',
   white: '#ffffff',
-  border: '#e5e5e5'
+  border: '#000000'
 };
 
 const styles = StyleSheet.create({
   page: {
     fontFamily: 'Tajawal',
     fontSize: 10,
-    padding: 50,
+    paddingTop: 50,
+    paddingLeft: 50,
+    paddingRight: 50,
+    paddingBottom: 80,
     backgroundColor: colors.background,
     color: colors.text
   },
@@ -77,7 +80,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    marginBottom: 40
+    marginBottom: 20,
+    paddingBottom: 20,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border
   },
   headerLeft: {
     flex: 1
@@ -131,12 +137,6 @@ const styles = StyleSheet.create({
     color: colors.text,
     flex: 1
   },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: 500,
-    color: colors.text,
-    marginBottom: 20
-  },
   table: {
     marginBottom: 30
   },
@@ -149,8 +149,8 @@ const styles = StyleSheet.create({
   },
   tableHeaderText: {
     fontSize: 9,
-    fontWeight: 400,
-    color: colors.light
+    fontWeight: 500,
+    color: colors.text
   },
   tableRow: {
     flexDirection: 'row',
@@ -181,50 +181,40 @@ const styles = StyleSheet.create({
     fontWeight: 400,
     color: colors.text
   },
-  totalSection: {
-    alignItems: 'flex-end',
-    marginTop: 20,
-    marginBottom: 40
-  },
-  totalLabel: {
-    fontSize: 12,
-    fontWeight: 400,
-    color: colors.text,
-    marginBottom: 4
-  },
-  totalValue: {
-    fontSize: 28,
-    fontWeight: 700,
-    color: colors.text
-  },
   paidInfo: {
     marginTop: 12,
     alignItems: 'flex-end'
   },
   paidRow: {
     flexDirection: 'row',
-    gap: 20,
-    marginBottom: 4
+    marginBottom: 4,
+    width: 200
   },
   paidLabel: {
     fontSize: 10,
     fontWeight: 400,
-    color: colors.light
+    color: colors.text,
+    width: 100
   },
   paidValue: {
     fontSize: 10,
     fontWeight: 500,
-    color: colors.text
+    color: colors.text,
+    textAlign: 'right',
+    flex: 1
   },
   balanceLabel: {
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: 700,
-    color: colors.text
+    color: colors.text,
+    width: 100
   },
   balanceValue: {
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: 700,
-    color: colors.text
+    color: colors.text,
+    textAlign: 'right',
+    flex: 1
   },
   bankSection: {
     marginTop: 'auto',
@@ -250,11 +240,81 @@ const styles = StyleSheet.create({
     fontSize: 9,
     fontWeight: 400,
     color: colors.text
+  },
+  summarySection: {
+    alignItems: 'flex-end',
+    marginTop: 20,
+    paddingTop: 16,
+    borderTopWidth: 1,
+    borderTopColor: colors.border
+  },
+  summaryRow: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    marginBottom: 6,
+    width: 200
+  },
+  summaryLabel: {
+    fontSize: 10,
+    fontWeight: 400,
+    color: colors.text,
+    flex: 1
+  },
+  summaryValue: {
+    fontSize: 10,
+    fontWeight: 400,
+    color: colors.text,
+    textAlign: 'right',
+    width: 80
+  },
+  grandTotalRow: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    marginTop: 8,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    width: 200
+  },
+  grandTotalLabel: {
+    fontSize: 12,
+    fontWeight: 700,
+    color: colors.text,
+    flex: 1
+  },
+  grandTotalValue: {
+    fontSize: 12,
+    fontWeight: 700,
+    color: colors.text,
+    textAlign: 'right',
+    width: 80
+  },
+  footer: {
+    position: 'absolute',
+    bottom: 30,
+    left: 50,
+    right: 50,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    paddingTop: 15,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center'
+  },
+  footerText: {
+    fontSize: 9,
+    fontWeight: 400,
+    color: colors.text
+  },
+  pageNumber: {
+    fontSize: 9,
+    fontWeight: 400,
+    color: colors.text
   }
 });
 
 function formatCurrency(amount: number): string {
-  return '$' + amount.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return amount.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + ' ILS';
 }
 
 function formatDate(date: Date): string {
@@ -327,24 +387,24 @@ export function InvoicePDF(props: InvoicePDFProps) {
 
         <View style={styles.infoSection}>
           <View style={styles.infoColumn}>
-            {props.data.clinicEmail && (
-              <View style={styles.infoRow}>
-                <Text style={styles.infoLabel}>Email:</Text>
-                <Text style={styles.infoValue}>{props.data.clinicEmail}</Text>
-              </View>
-            )}
-            {props.data.clinicPhone && (
-              <View style={styles.infoRow}>
-                <Text style={styles.infoLabel}>Phone:</Text>
-                <Text style={styles.infoValue}>{props.data.clinicPhone}</Text>
-              </View>
-            )}
-            {props.data.clinicAddress && (
-              <View style={styles.infoRow}>
-                <Text style={styles.infoLabel}>Address:</Text>
-                <Text style={styles.infoValue}>{props.data.clinicAddress}</Text>
-              </View>
-            )}
+            <View style={styles.infoRow}>
+              <Text style={styles.infoLabel}>Email:</Text>
+              <Text style={styles.infoValue}>
+                {props.data.clinicEmail || '-'}
+              </Text>
+            </View>
+            <View style={styles.infoRow}>
+              <Text style={styles.infoLabel}>Phone:</Text>
+              <Text style={styles.infoValue}>
+                {props.data.clinicPhone || '-'}
+              </Text>
+            </View>
+            <View style={styles.infoRow}>
+              <Text style={styles.infoLabel}>Address:</Text>
+              <Text style={styles.infoValue}>
+                {props.data.clinicAddress || '-'}
+              </Text>
+            </View>
           </View>
 
           <View style={styles.infoColumn}>
@@ -375,8 +435,6 @@ export function InvoicePDF(props: InvoicePDFProps) {
           </View>
         </View>
 
-        <Text style={styles.sectionTitle}>Description of services</Text>
-
         <View style={styles.table}>
           <View style={styles.tableHeader}>
             <Text style={[styles.tableHeaderText, styles.colDescription]}>
@@ -386,7 +444,7 @@ export function InvoicePDF(props: InvoicePDFProps) {
               Quantity
             </Text>
             <Text style={[styles.tableHeaderText, styles.colUnitPrice]}>
-              Unit price
+              Hourly price
             </Text>
             <Text style={[styles.tableHeaderText, styles.colTotal]}>Total</Text>
           </View>
@@ -420,9 +478,25 @@ export function InvoicePDF(props: InvoicePDFProps) {
           })}
         </View>
 
-        <View style={styles.totalSection}>
-          <Text style={styles.totalLabel}>Total amount due:</Text>
-          <Text style={styles.totalValue}>{formatCurrency(props.data.total)}</Text>
+        <View style={styles.summarySection}>
+          <View style={styles.summaryRow}>
+            <Text style={styles.summaryLabel}>Subtotal:</Text>
+            <Text style={styles.summaryValue}>
+              {formatCurrency(props.data.subtotal)}
+            </Text>
+          </View>
+          <View style={styles.summaryRow}>
+            <Text style={styles.summaryLabel}>Tax:</Text>
+            <Text style={styles.summaryValue}>
+              {formatCurrency(props.data.tax)}
+            </Text>
+          </View>
+          <View style={styles.grandTotalRow}>
+            <Text style={styles.grandTotalLabel}>Total:</Text>
+            <Text style={styles.grandTotalValue}>
+              {formatCurrency(props.data.total)}
+            </Text>
+          </View>
 
           {(props.data.isPaid || props.data.isPartiallyPaid) && (
             <View style={styles.paidInfo}>
@@ -438,12 +512,6 @@ export function InvoicePDF(props: InvoicePDFProps) {
                   <Text style={styles.balanceValue}>
                     {formatCurrency(balance)}
                   </Text>
-                </View>
-              )}
-              {props.data.isPaid && (
-                <View style={styles.paidRow}>
-                  <Text style={styles.paidLabel}>Status:</Text>
-                  <Text style={styles.paidValue}>PAID</Text>
                 </View>
               )}
             </View>
@@ -475,6 +543,16 @@ export function InvoicePDF(props: InvoicePDFProps) {
               )}
             </View>
           )}
+
+        <View style={styles.footer} fixed>
+          <Text style={styles.footerText}>Thank you for your business</Text>
+          <Text
+            style={styles.pageNumber}
+            render={({ pageNumber, totalPages }) =>
+              `Page ${pageNumber} of ${totalPages}`
+            }
+          />
+        </View>
       </Page>
     </Document>
   );

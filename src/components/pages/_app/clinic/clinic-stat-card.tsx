@@ -1,15 +1,25 @@
 import { type Icon } from '@phosphor-icons/react';
 
 import { Card, CardContent } from '@/components/ui/card';
+import { cn } from '@/utils/common';
 
 export interface ClinicStatCardProps {
   title: string;
   value: string;
   icon: Icon;
+  variant?: 'default' | 'success' | 'error';
 }
 
 export function ClinicStatCard(props: ClinicStatCardProps) {
   const IconComponent = props.icon;
+  const variant = props.variant ?? 'default';
+
+  const valueClassName = cn(
+    'text-lg md:text-xl font-bold',
+    variant === 'default' && 'text-text-primary',
+    variant === 'success' && 'text-success',
+    variant === 'error' && 'text-error'
+  );
 
   return (
     <Card className="border flex-1 min-w-0 md:min-w-70 transition-transform duration-300 cursor-default p-3 md:p-4">
@@ -21,7 +31,7 @@ export function ClinicStatCard(props: ClinicStatCardProps) {
           <p className="text-text-secondary text-sm md:text-sm font-medium truncate">
             {props.title}
           </p>
-          <p className="text-text-primary text-lg md:text-xl font-bold">
+          <p className={valueClassName}>
             {props.value}
           </p>
         </div>

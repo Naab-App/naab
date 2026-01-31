@@ -72,7 +72,7 @@ export function LayoutH(props: LayoutHProps) {
 
   return (
     <div className="flex flex-col h-full">
-      {/* Header */}
+      { }
       <header className="flex items-center gap-4 px-6 py-4 border-b bg-background-base shrink-0">
         <Button
           type="button"
@@ -91,7 +91,7 @@ export function LayoutH(props: LayoutHProps) {
         </div>
       </header>
 
-      {/* Content */}
+      { }
       <div className="flex-1 overflow-y-auto p-6">
         <div className="max-w-2xl mx-auto">
           <Accordion
@@ -99,7 +99,7 @@ export function LayoutH(props: LayoutHProps) {
             onValueChange={setOpenSections}
             className="space-y-3"
           >
-            {/* Plan Details Accordion */}
+            { }
             <AccordionItem
               value="plan-details"
               className="border rounded-lg overflow-hidden"
@@ -184,7 +184,7 @@ export function LayoutH(props: LayoutHProps) {
               </AccordionPanel>
             </AccordionItem>
 
-            {/* Visit Accordions */}
+            { }
             {tp.visits.map((visit, index) => (
               <VisitAccordion
                 key={visit.id}
@@ -195,7 +195,7 @@ export function LayoutH(props: LayoutHProps) {
             ))}
           </Accordion>
 
-          {/* Add Visit Button */}
+          { }
           <Button
             type="button"
             variant="outline"
@@ -211,7 +211,7 @@ export function LayoutH(props: LayoutHProps) {
         </div>
       </div>
 
-      {/* Sticky Footer */}
+      { }
       <VisitsSummaryFooter treatmentPlan={tp} isSticky />
     </div>
   );
@@ -258,7 +258,7 @@ function VisitAccordion(props: VisitAccordionProps) {
   const handleDurationChange = (minutes: number) => {
     const key = MINUTES_TO_DURATION_MAP[minutes];
     if (key) {
-      // @ts-expect-error - key is a valid duration string
+
       tp.form.setValue(`visits.${index}.duration`, key, {
         shouldDirty: true,
         shouldValidate: true
@@ -268,9 +268,9 @@ function VisitAccordion(props: VisitAccordionProps) {
 
   const durationDisplay = durationInMinutes
     ? formatDurationHumanReadable(
-        durationInMinutes,
-        i18n.language === 'ar' ? 'ar' : 'en'
-      )
+      durationInMinutes,
+      i18n.language === 'ar' ? 'ar' : 'en'
+    )
     : '';
 
   const cardTitle = visitTitle.trim()
@@ -280,12 +280,12 @@ function VisitAccordion(props: VisitAccordionProps) {
   const summaryText = [
     scheduledDateTime
       ? scheduledDateTime.toLocaleDateString(
-          i18n.language === 'ar' ? 'ar-SA' : 'en-US',
-          {
-            month: 'short',
-            day: 'numeric'
-          }
-        )
+        i18n.language === 'ar' ? 'ar-SA' : 'en-US',
+        {
+          month: 'short',
+          day: 'numeric'
+        }
+      )
       : null,
     selectedToothNumbers.length > 0
       ? t('treatmentPlanPage.teeth', { count: selectedToothNumbers.length })
@@ -419,7 +419,7 @@ function VisitAccordion(props: VisitAccordionProps) {
                       onChange={(e) => {
                         const value = e.target.value;
                         field.onChange(
-                          value === '' ? undefined : parseFloat(value)
+                          value === '' ? null : parseFloat(value)
                         );
                       }}
                     />
@@ -445,14 +445,14 @@ function VisitAccordion(props: VisitAccordionProps) {
                   <span>
                     {selectedToothNumbers.length > 0
                       ? t('treatmentPlanPage.teethSelected', {
-                          count: selectedToothNumbers.length,
-                          numbers:
-                            selectedToothNumbers
-                              .slice(0, 5)
-                              .map((n) => `#${n}`)
-                              .join(', ') +
-                            (selectedToothNumbers.length > 5 ? '...' : '')
-                        })
+                        count: selectedToothNumbers.length,
+                        numbers:
+                          selectedToothNumbers
+                            .slice(0, 5)
+                            .map((n) => `#${n}`)
+                            .join(', ') +
+                          (selectedToothNumbers.length > 5 ? '...' : '')
+                      })
                       : t('treatmentPlanPage.selectTeeth')}
                   </span>
                 </Button>
@@ -472,11 +472,11 @@ function VisitAccordion(props: VisitAccordionProps) {
                       onValueChange={field.onChange}
                     >
                       <SelectTrigger className="w-full">
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
                           <UserIcon
                             size={18}
                             weight="regular"
-                            className="text-text-tertiary"
+                            className="text-text-tertiary shrink-0"
                           />
                           <SelectValue
                             placeholder={t('treatmentPlanPage.selectDoctor')}

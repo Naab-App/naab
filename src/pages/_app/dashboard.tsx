@@ -56,11 +56,6 @@ export function DashboardPage() {
                 <TodayAppointmentsSection />
               </div>
               <div className="w-full sm:w-1/2 xl:w-full sm:flex">
-                <AIReservationsSection />
-              </div>
-            </div>
-            <div className="flex flex-col sm:flex-row xl:flex-col gap-2.5 md:gap-4 sm:items-stretch">
-              <div className="w-full sm:flex">
                 <StockAvailabilitySection />
               </div>
             </div>

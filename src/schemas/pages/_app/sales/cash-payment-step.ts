@@ -8,8 +8,12 @@ export function createCashPaymentSchema(t: TFunction) {
   return z.object({
     amount: z
       .number()
-      .gt(0, { message: t('sales.paymentDialog.cashStep.amountMustBeGreaterThanZero' as never) })
-      .max(MAX_AMOUNT)
+      .gt(0, {
+        message: t('sales.paymentDialog.cashStep.amountMustBeGreaterThanZero')
+      })
+      .max(MAX_AMOUNT, {
+        message: t('sales.paymentDialog.cashStep.amountMax')
+      })
   });
 }
 

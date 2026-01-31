@@ -48,10 +48,6 @@ const STRIPE_SUPPORTED_LOCALES = new Set([
   'zh-TW'
 ]);
 
-/**
- * Maps an i18n locale to a Stripe-supported locale.
- * If the locale is not supported by Stripe, returns 'auto'.
- */
 export function getStripeLocale(appLocale: string): string {
   if (STRIPE_SUPPORTED_LOCALES.has(appLocale)) {
     return appLocale;

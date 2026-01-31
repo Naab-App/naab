@@ -23,7 +23,7 @@ export function StaffListItem(props: StaffListItemProps) {
       type="button"
       onClick={props.onClick}
       className={cn(
-        'w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors text-start',
+        'w-full flex items-center gap-3 px-3 cursor-pointer py-2.5 rounded-lg transition-colors text-start',
         props.isSelected
           ? 'bg-primary/10 border border-primary/20'
           : 'hover:bg-background-surface border border-transparent'

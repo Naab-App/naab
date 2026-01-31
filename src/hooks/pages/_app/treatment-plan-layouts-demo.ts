@@ -19,7 +19,6 @@ export type UseTreatmentPlanLayoutsDemoHook = ReturnType<
   typeof useTreatmentPlanLayoutsDemo
 >;
 
-// Demo patient data for testing layouts
 const DEMO_PATIENT = {
   id: 'demo-patient-id',
   firstName: 'Ahmad',
@@ -33,7 +32,7 @@ export function useTreatmentPlanLayoutsDemo() {
   const navigate = useNavigate();
   const sessionQuery = useSession();
   const currentUserId = sessionQuery.data?.user?.id;
-  const isEditMode = false; // Demo is always new plan mode
+  const isEditMode = false;
   const [expandedVisitIndex, setExpandedVisitIndex] = useState<number | null>(
     null
   );
@@ -59,7 +58,6 @@ export function useTreatmentPlanLayoutsDemo() {
     reValidateMode: 'onChange'
   });
 
-  // Dentists query
   const dentistsSummaryQuery = api.dentists.useGetDentistsSummary(
     { page: 1, limit: 100 },
     { enabled: true }
@@ -68,7 +66,6 @@ export function useTreatmentPlanLayoutsDemo() {
     return dentistsSummaryQuery.data?.data ?? [];
   }, [dentistsSummaryQuery.data?.data]);
 
-  // Branches query
   const branchesQuery = branchesApi.useGetBranches(
     { limit: 100, isActive: true },
     { enabled: true }
@@ -77,7 +74,6 @@ export function useTreatmentPlanLayoutsDemo() {
     return branchesQuery.data?.data ?? [];
   }, [branchesQuery.data?.data]);
 
-  // Default branch
   const defaultBranchId = useMemo(() => {
     const branches = branchOptions;
     if (branches.length === 0) return '';
@@ -85,7 +81,6 @@ export function useTreatmentPlanLayoutsDemo() {
     return mainBranch?.id ?? branches[0]?.id ?? '';
   }, [branchOptions]);
 
-  // Fallback dentist (current user if they're a dentist)
   const fallbackDentistId = useMemo(() => {
     if (!currentUserId) return null;
     return (
@@ -98,7 +93,6 @@ export function useTreatmentPlanLayoutsDemo() {
     return fallbackDentistId || '';
   }, [fallbackDentistId]);
 
-  // Set default branch
   useEffect(() => {
     if (defaultBranchId && !form.getValues('branchId')) {
       form.setValue('branchId', defaultBranchId);
@@ -115,7 +109,6 @@ export function useTreatmentPlanLayoutsDemo() {
     name: 'visits'
   });
 
-  // Add empty visit for demo
   useEffect(() => {
     if (visits.length === 0) {
       append(createEmptyVisit(), { shouldFocus: false });
@@ -124,7 +117,6 @@ export function useTreatmentPlanLayoutsDemo() {
     }
   }, [visits.length, append]);
 
-  // Actions
   const addVisit = useCallback(() => {
     const newIndex = visits.length;
     append(createEmptyVisit(), { shouldFocus: false });
@@ -171,16 +163,14 @@ export function useTreatmentPlanLayoutsDemo() {
     navigate({ to: '/demo/treatment-plan-layouts/layout-a' });
   }, [navigate]);
 
-  // Demo submit - just shows a toast
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const onSubmit = form.handleSubmit(async (_values) => {
     setIsSubmitting(true);
     try {
-      // Simulate API call
       await new Promise((resolve) => setTimeout(resolve, 1500));
       toast.success(t('treatmentPlanPage.createSuccess'));
-      // Reset form for demo
+
       form.reset();
     } catch {
       toast.error(t('errors.default'));
@@ -191,7 +181,6 @@ export function useTreatmentPlanLayoutsDemo() {
 
   const { isDentist } = usePermissions();
 
-  // Calculate total cost
   const totalCost = useMemo(() => {
     return visits.reduce((sum, visit, index) => {
       const price = form.watch(`visits.${index}.price`) ?? 0;

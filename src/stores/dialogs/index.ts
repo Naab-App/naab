@@ -15,7 +15,7 @@ export {
   type PaymentStatus,
   type TransferAppointmentData,
   useDialogsStore
-} from '@/stores/dialogs';
+} from './store';
 
 export {
   openCreateAppointmentWithValidation,

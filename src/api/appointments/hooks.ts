@@ -15,6 +15,7 @@ import {
 } from './cache-utils';
 import { appointmentsKeys } from './keys';
 import {
+  checkAppointmentConflictFn,
   createAppointmentFn,
   deleteAppointmentFn,
   getAppointmentFn,
@@ -25,6 +26,8 @@ import type {
   AppointmentListResponse,
   AppointmentResponse,
   AppointmentsQueryOptions,
+  CheckConflictRequest,
+  CheckConflictResponse,
   CreateAppointmentRequest,
   CreateAppointmentResponse,
   GetAppointmentsQueryParams,
@@ -503,6 +506,13 @@ export const appointments = {
       onSuccess: (data, variables, context) => {
         options?.onSuccess?.(data, variables, context);
       }
+    });
+  },
+
+  useCheckConflict: () => {
+    return useMutation<CheckConflictResponse, Error, CheckConflictRequest>({
+      mutationKey: ['appointments', 'check-conflict'],
+      mutationFn: checkAppointmentConflictFn
     });
   }
 };

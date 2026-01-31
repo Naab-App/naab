@@ -62,3 +62,23 @@ export type StockQueryOptions<TData> = Omit<
 
 // Stock status type
 export type StockStatus = 'in_stock' | 'low_stock' | 'out_of_stock';
+
+// Bulk restock types
+export interface BulkRestockItem {
+  stockItemId: string;
+  quantity: number;
+}
+
+export interface BulkRestockRequest {
+  branchId: string;
+  items: BulkRestockItem[];
+  notes?: string;
+  recordExpense?: boolean;
+}
+
+export interface BulkRestockResponse {
+  success: boolean;
+  updatedCount: number;
+  branchId: string;
+  expenseId?: string;
+}

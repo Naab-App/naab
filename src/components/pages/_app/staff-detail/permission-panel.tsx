@@ -1,11 +1,10 @@
 import { useTranslation } from 'react-i18next';
 
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { UseStaffDetailHook } from '@/hooks/pages/_app/staff-detail';
 
-import { PermissionGroup } from './permission-group';
 import { PermissionHeader } from './permission-header';
+import { PermissionMatrix } from './permission-matrix';
 
 interface PermissionPanelProps {
   staffDetail: UseStaffDetailHook;
@@ -19,8 +18,8 @@ export function PermissionPanel(props: PermissionPanelProps) {
   return (
     <div className="flex flex-col h-full bg-background-base">
       <PermissionHeader staffDetail={staffDetail} />
-      <ScrollArea className="flex-1">
-        <div className="p-6">
+      <div className="flex-1 min-h-0 overflow-auto">
+        <div className="p-6 min-w-max">
           {staffDetail.isLoading ? (
             <div className="space-y-4">
               {[...Array(5)].map((_, i) => (
@@ -38,20 +37,15 @@ export function PermissionPanel(props: PermissionPanelProps) {
               </p>
             </div>
           ) : (
-            <div className="space-y-4">
-              {staffDetail.permissionGroups.map((group) => (
-                <PermissionGroup
-                  key={group.resource}
-                  group={group}
-                  enabledPermissions={staffDetail.enabledPermissions}
-                  onTogglePermission={staffDetail.handleTogglePermission}
-                  disabled={staffDetail.isSaving || isOwner}
-                />
-              ))}
-            </div>
+            <PermissionMatrix
+              groups={staffDetail.permissionGroups}
+              enabledPermissions={staffDetail.enabledPermissions}
+              onTogglePermission={staffDetail.handleTogglePermission}
+              disabled={staffDetail.isSaving || isOwner}
+            />
           )}
         </div>
-      </ScrollArea>
+      </div>
     </div>
   );
 }

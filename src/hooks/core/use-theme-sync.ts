@@ -4,10 +4,7 @@ import { useTheme } from 'next-themes';
 
 import { type ThemePreference, useGlobalStore } from '@/stores/global';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
-import {
-  applyThemeMode,
-  withThemeTransition
-} from '@/utils/common/apply-preferences';
+import { applyThemeMode } from '@/utils/common/apply-preferences';
 
 export function useThemeSync() {
   const themeContext = useTheme();
@@ -41,13 +38,11 @@ export function useThemeSync() {
     }
     isSyncingTheme.current = true;
     themeContextThemeRef.current = theme;
-    withThemeTransition(() => {
-      if (lastAppliedTheme.current !== theme) {
-        lastAppliedTheme.current = theme;
-        applyThemeMode(theme);
-      }
-      themeContextSetter(theme);
-    });
+    if (lastAppliedTheme.current !== theme) {
+      lastAppliedTheme.current = theme;
+      applyThemeMode(theme);
+    }
+    themeContextSetter(theme);
   }, [theme, themeContextSetter]);
   useEffect(() => {
     if (!themeContextTheme) {
@@ -69,28 +64,24 @@ export function useThemeSync() {
       return;
     }
     themeContextThemeRef.current = nextTheme;
-    withThemeTransition(() => {
-      if (lastAppliedTheme.current !== nextTheme) {
-        lastAppliedTheme.current = nextTheme;
-        applyThemeMode(nextTheme);
-      }
-      if (theme !== nextTheme) {
-        syncTheme(nextTheme);
-      }
-    });
+    if (lastAppliedTheme.current !== nextTheme) {
+      lastAppliedTheme.current = nextTheme;
+      applyThemeMode(nextTheme);
+    }
+    if (theme !== nextTheme) {
+      syncTheme(nextTheme);
+    }
   }, [syncTheme, themeContextTheme, theme, userPreferencesTheme]);
   useEffect(() => {
     if (!userPreferencesTheme) {
       return;
     }
     if (userPreferencesTheme !== theme) {
-      withThemeTransition(() => {
-        if (lastAppliedTheme.current !== userPreferencesTheme) {
-          lastAppliedTheme.current = userPreferencesTheme;
-          applyThemeMode(userPreferencesTheme);
-        }
-        syncTheme(userPreferencesTheme);
-      });
+      if (lastAppliedTheme.current !== userPreferencesTheme) {
+        lastAppliedTheme.current = userPreferencesTheme;
+        applyThemeMode(userPreferencesTheme);
+      }
+      syncTheme(userPreferencesTheme);
     }
   }, [userPreferencesTheme, theme, syncTheme]);
 }

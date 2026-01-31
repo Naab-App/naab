@@ -10,13 +10,11 @@ import {
   TooltipProvider,
   TooltipTrigger
 } from '@/components/ui/tooltip';
-import { useBreakpoint } from '@/hooks/common';
 import { rangeText } from '@/utils/common/big-calendar';
 
 export function DateNavigator() {
   const calendar = useCalendarContext();
   const { t, i18n } = useTranslation();
-  const { isDesktop } = useBreakpoint();
 
   const locale = i18n.language === 'ar' ? ar : enUS;
 
@@ -28,9 +26,9 @@ export function DateNavigator() {
             <TooltipTrigger
               render={
                 <Button
-                  variant={isDesktop ? 'outline' : 'ghost'}
+                  variant="outline"
                   size="equal"
-                  className="size-10"
+                  className="size-10 xl:border-transparent xl:bg-transparent xl:hover:bg-secondary xl:active:bg-secondary-active"
                   onClick={calendar.goToPrevious}
                   aria-label={t('common.tooltips.previous')}
                 />
@@ -55,9 +53,9 @@ export function DateNavigator() {
             <TooltipTrigger
               render={
                 <Button
-                  variant={isDesktop ? 'outline' : 'ghost'}
+                  variant="outline"
                   size="equal"
-                  className="size-10"
+                  className="size-10 xl:border-transparent xl:bg-transparent xl:hover:bg-secondary xl:active:bg-secondary-active"
                   onClick={calendar.goToNext}
                   aria-label={t('common.tooltips.next')}
                 />

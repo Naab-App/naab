@@ -2,7 +2,10 @@ import { useMemo, useRef, useState } from 'react';
 
 import {
   CalendarIcon,
-  TeethIcon,
+  ClockIcon,
+  CoinsIcon,
+  PackageIcon,
+  ToothIcon,
   TrashIcon,
   UserCircleIcon
 } from '@phosphor-icons/react';
@@ -17,7 +20,6 @@ import {
   AccordionTrigger
 } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import {
   FormControl,
   FormField,
@@ -34,12 +36,20 @@ import {
   SelectValue
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger
+} from '@/components/ui/tooltip';
 import type { UseTreatmentPlanHook } from '@/hooks/pages/_app/treatment-plan';
 import { cn, formatDurationHumanReadable } from '@/utils/common';
 
 interface VisitsAccordionProps {
   treatmentPlan: UseTreatmentPlanHook;
+  branchId: string | undefined;
   onOpenTeethDialog: (visitIndex: number) => void;
+  onOpenStockDialog: (visitIndex: number) => void;
 }
 
 const DURATION_TO_MINUTES: Record<string, number> = {
@@ -60,50 +70,53 @@ const MINUTES_TO_DURATION: Record<number, string> = {
   180: '3h'
 };
 
-export function VisitsAccordion({ treatmentPlan: tp, onOpenTeethDialog }: VisitsAccordionProps) {
+export function VisitsAccordion(props: VisitsAccordionProps) {
   const { t, i18n } = useTranslation();
+  const tp = props.treatmentPlan;
 
   return (
-    <Card className="overflow-hidden py-0 px-0">
+    <div className="rounded-xl border border-border-default bg-background-base overflow-hidden">
       <Accordion>
         {tp.visits.map((visit, index) => (
           <VisitAccordionItem
             key={visit.id}
             index={index}
             treatmentPlan={tp}
-            onOpenTeethDialog={onOpenTeethDialog}
+            branchId={props.branchId}
+            onOpenTeethDialog={props.onOpenTeethDialog}
+            onOpenStockDialog={props.onOpenStockDialog}
             t={t}
             i18n={i18n}
+            isLast={index === tp.visits.length - 1}
           />
         ))}
       </Accordion>
-    </Card>
+    </div>
   );
 }
 
 interface VisitAccordionItemProps {
   index: number;
   treatmentPlan: UseTreatmentPlanHook;
+  branchId: string | undefined;
   onOpenTeethDialog: (visitIndex: number) => void;
+  onOpenStockDialog: (visitIndex: number) => void;
   t: ReturnType<typeof useTranslation>['t'];
   i18n: ReturnType<typeof useTranslation>['i18n'];
+  isLast: boolean;
 }
 
-function VisitAccordionItem({
-  index,
-  treatmentPlan: tp,
-  onOpenTeethDialog,
-  t,
-  i18n
-}: VisitAccordionItemProps) {
+function VisitAccordionItem(props: VisitAccordionItemProps) {
   const [isDateTimePickerOpen, setIsDateTimePickerOpen] = useState(false);
   const dateTimePickerTriggerRef = useRef<HTMLButtonElement>(null);
+  const tp = props.treatmentPlan;
 
-  const visitTitle = tp.form.watch(`visits.${index}.name`) ?? '';
-  const duration = tp.form.watch(`visits.${index}.duration`);
-  const scheduledDateTime = tp.form.watch(`visits.${index}.scheduledDateTime`);
-  const price = tp.form.watch(`visits.${index}.price`);
-  const watchedTeethData = tp.form.watch(`visits.${index}.teethData`);
+  const visitTitle = tp.form.watch(`visits.${props.index}.name`) ?? '';
+  const duration = tp.form.watch(`visits.${props.index}.duration`);
+  const scheduledDateTime = tp.form.watch(`visits.${props.index}.scheduledDateTime`);
+  const price = tp.form.watch(`visits.${props.index}.price`);
+  const watchedTeethData = tp.form.watch(`visits.${props.index}.teethData`);
+  const watchedStockItems = tp.form.watch(`visits.${props.index}.stockItems`);
 
   const teethData: TeethData = useMemo(() => {
     const raw = (watchedTeethData ?? {}) as Record<
@@ -131,19 +144,45 @@ function VisitAccordionItem({
   }, [teethData]);
 
   const durationInMinutes = duration ? DURATION_TO_MINUTES[duration] : 30;
+  const dentistId = tp.form.watch(`visits.${props.index}.dentistId`);
 
   const handleDateTimeChange = (date: Date | null) => {
-    tp.form.setValue(`visits.${index}.scheduledDateTime`, date ?? undefined, {
+    tp.form.setValue(`visits.${props.index}.scheduledDateTime`, date ?? undefined, {
       shouldDirty: true,
       shouldValidate: true
     });
+    if (date) {
+      tp.checkVisitConflict(
+        props.index,
+        date,
+        duration || '30m',
+        dentistId || tp.defaultDentistId || undefined
+      );
+    } else {
+      tp.form.clearErrors(`visits.${props.index}.scheduledDateTime`);
+    }
+  };
+
+  const handleDentistChange = (newDentistId: string) => {
+    tp.form.setValue(`visits.${props.index}.dentistId`, newDentistId, {
+      shouldDirty: true,
+      shouldValidate: true
+    });
+    if (scheduledDateTime) {
+      tp.checkVisitConflict(
+        props.index,
+        scheduledDateTime,
+        duration || '30m',
+        newDentistId || undefined
+      );
+    }
   };
 
   const handleDurationChange = (minutes: number) => {
     const key = MINUTES_TO_DURATION[minutes];
     if (key) {
       tp.form.setValue(
-        `visits.${index}.duration`,
+        `visits.${props.index}.duration`,
         key as '15m' | '30m' | '45m' | '1h' | '2h' | '3h',
         {
           shouldDirty: true,
@@ -155,112 +194,104 @@ function VisitAccordionItem({
 
   const cardTitle = visitTitle.trim()
     ? visitTitle
-    : t('treatmentPlanPage.visitNumber', { number: index + 1 });
+    : props.t('treatmentPlanPage.visitNumber', { number: props.index + 1 });
 
   const durationDisplay = durationInMinutes
     ? formatDurationHumanReadable(
-        durationInMinutes,
-        i18n.language === 'ar' ? 'ar' : 'en'
-      )
+      durationInMinutes,
+      props.i18n.language === 'ar' ? 'ar' : 'en'
+    )
     : '';
 
-  const teethFieldError = tp.form.formState.errors.visits?.[index]?.teethData;
+  const visitErrors = tp.form.formState.errors.visits?.[props.index];
+  const hasVisitErrors = !!visitErrors && Object.keys(visitErrors).length > 0;
+  const teethFieldError = visitErrors?.teethData;
   const teethCount = selectedTeethWithStatus.length;
+  const stockItemsCount = watchedStockItems?.length ?? 0;
+  const hasBranch = !!props.branchId;
 
   return (
-    <AccordionItem value={`visit-${index}`} className="border-b-0 last:border-b-0">
-      <AccordionTrigger className="px-4 md:px-5 hover:bg-background-surface/50">
-        <div className="flex flex-col gap-2 flex-1 min-w-0">
+    <AccordionItem
+      value={`visit-${props.index}`}
+      className={cn(
+        'border-b border-border-default/60',
+        props.isLast && 'border-b-0'
+      )}
+    >
+      <AccordionTrigger className="px-4 md:px-5 hover:bg-background-surface/30 transition-colors">
+        <div className="flex flex-col gap-3 flex-1 min-w-0 py-0.5">
           <div className="flex items-center gap-3">
-            <div className="w-7 h-7 rounded-full bg-primary/10 text-primary flex items-center justify-center text-sm font-semibold shrink-0">
-              {index + 1}
+            <div
+              className={cn(
+                'w-8 h-8 rounded-lg flex items-center justify-center text-sm font-semibold shrink-0 border',
+                hasVisitErrors
+                  ? 'bg-error/8 text-error border-error/10'
+                  : 'bg-primary/8 text-primary border-primary/10'
+              )}
+            >
+              {props.index + 1}
             </div>
-            <span className="font-semibold text-text-primary truncate">
+            <span className="font-medium text-text-primary truncate text-[15px]">
               {cardTitle}
             </span>
-            <button
-              type="button"
-              className="h-7 w-7 p-0 flex items-center justify-center rounded-md text-error hover:text-error hover:bg-error/10 transition-colors ms-auto"
-              title={t('treatmentPlanPage.deleteVisit')}
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                tp.removeVisit(index);
-              }}
-              onMouseDown={(e) => e.stopPropagation()}
-            >
-              <TrashIcon size={16} weight="regular" />
-            </button>
           </div>
-          <div className="flex flex-wrap items-center gap-2 ps-10">
-            {scheduledDateTime ? (
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/10 text-primary text-xs font-medium">
-                <CalendarIcon size={12} weight="fill" />
-                <span>
-                  {scheduledDateTime.toLocaleDateString(
-                    i18n.language === 'ar' ? 'ar-SA' : 'en-US',
-                    { month: 'short', day: 'numeric' }
-                  )}
-                </span>
-              </div>
-            ) : (
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-warning/10 text-warning text-xs font-medium">
-                <CalendarIcon size={12} weight="regular" />
-                <span>{t('treatmentPlanPage.notScheduled')}</span>
-              </div>
-            )}
+          <div className="flex flex-wrap items-center gap-2 ps-11">
+            <VisitMetaBadge
+              icon={<CalendarIcon size={13} weight="fill" />}
+              variant={scheduledDateTime ? 'default' : 'muted'}
+            >
+              {scheduledDateTime
+                ? scheduledDateTime.toLocaleDateString(
+                  props.i18n.language === 'ar' ? 'ar-SA' : 'en-US',
+                  { month: 'short', day: 'numeric' }
+                )
+                : props.t('treatmentPlanPage.notScheduled')}
+            </VisitMetaBadge>
             {durationDisplay && (
-              <div className="inline-flex items-center px-2.5 py-1 rounded-full bg-background-muted text-text-secondary text-xs">
+              <VisitMetaBadge
+                icon={<ClockIcon size={13} weight="fill" />}
+                variant="default"
+              >
                 {durationDisplay}
-              </div>
+              </VisitMetaBadge>
             )}
             {price !== undefined && price > 0 && (
-              <div className="inline-flex items-center px-2.5 py-1 rounded-full bg-success/10 text-success text-xs font-semibold">
+              <VisitMetaBadge
+                icon={<CoinsIcon size={13} weight="fill" />}
+                variant="default"
+              >
                 ₪{price.toLocaleString()}
-              </div>
+              </VisitMetaBadge>
             )}
             {teethCount > 0 && (
-              <div className="flex items-center gap-1.5 ms-auto">
-                <div className="flex items-center gap-0.5">
-                  {selectedTeethWithStatus.slice(0, 4).map((tooth) => (
-                    <div
-                      key={tooth.toothNumber}
-                      className={cn(
-                        'flex items-center justify-center w-6 h-6 rounded-md',
-                        tooth.status === 'warning' &&
-                          'bg-warning/10 border border-warning/20',
-                        tooth.status === 'danger' &&
-                          'bg-error/10 border border-error/20'
-                      )}
-                    >
-                      <ToothSchema
-                        tooth={tooth.toothNumber}
-                        size={14}
-                        status={tooth.status}
-                      />
-                    </div>
-                  ))}
-                  {teethCount > 4 && (
-                    <div className="flex items-center justify-center w-6 h-6 rounded-md bg-background-muted text-[10px] font-semibold text-text-secondary">
-                      +{teethCount - 4}
-                    </div>
-                  )}
-                </div>
-              </div>
+              <TeethPreview teeth={selectedTeethWithStatus} maxVisible={3} />
             )}
           </div>
         </div>
+        <button
+          type="button"
+          className="h-7 w-7 p-0 flex items-center justify-center rounded-md text-text-tertiary hover:text-error hover:bg-error/8 transition-colors shrink-0"
+          title={props.t('treatmentPlanPage.deleteVisit')}
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            tp.removeVisit(props.index);
+          }}
+          onMouseDown={(e) => e.stopPropagation()}
+        >
+          <TrashIcon size={15} weight="regular" />
+        </button>
       </AccordionTrigger>
       <AccordionPanel className="px-4 md:px-5 pb-5">
-        <div className="space-y-4 pt-2">
+        <div className="space-y-5 pt-3 ps-11">
           <FormField
-            name={`visits.${index}.name`}
+            name={`visits.${props.index}.name`}
             render={({ field }) => (
               <FormItem>
-                <FormLabel>{t('treatmentPlanPage.visitTitle')}</FormLabel>
+                <FormLabel>{props.t('treatmentPlanPage.visitTitle')}</FormLabel>
                 <FormControl>
                   <Input
-                    placeholder={t('treatmentPlanPage.visitTitlePlaceholder')}
+                    placeholder={props.t('treatmentPlanPage.visitTitlePlaceholder')}
                     className="h-10"
                     {...field}
                   />
@@ -269,13 +300,12 @@ function VisitAccordionItem({
               </FormItem>
             )}
           />
-
           <div className="grid grid-cols-2 gap-4">
             <FormField
-              name={`visits.${index}.scheduledDateTime`}
+              name={`visits.${props.index}.scheduledDateTime`}
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>{t('treatmentPlanPage.dateTime')}</FormLabel>
+                  <FormLabel>{props.t('treatmentPlanPage.dateTime')}</FormLabel>
                   <Button
                     ref={dateTimePickerTriggerRef}
                     type="button"
@@ -283,16 +313,16 @@ function VisitAccordionItem({
                     className="w-full justify-start text-sm font-normal px-3 gap-2 h-10"
                     onClick={() => setIsDateTimePickerOpen(true)}
                   >
-                    <CalendarIcon size={16} weight="regular" />
+                    <CalendarIcon size={16} weight="regular" className="text-text-tertiary" />
                     {field.value ? (
                       <span className="truncate">
                         {field.value.toLocaleDateString(
-                          i18n.language === 'ar' ? 'ar-SA' : 'en-US',
+                          props.i18n.language === 'ar' ? 'ar-SA' : 'en-US',
                           { month: 'short', day: 'numeric' }
                         )}
                         {', '}
                         {field.value.toLocaleTimeString(
-                          i18n.language === 'ar' ? 'ar-SA' : 'en-US',
+                          props.i18n.language === 'ar' ? 'ar-SA' : 'en-US',
                           {
                             hour: 'numeric',
                             minute: '2-digit',
@@ -302,7 +332,7 @@ function VisitAccordionItem({
                       </span>
                     ) : (
                       <span className="text-text-tertiary">
-                        {t('treatmentPlanPage.selectDateTime')}
+                        {props.t('treatmentPlanPage.selectDateTime')}
                       </span>
                     )}
                   </Button>
@@ -329,10 +359,10 @@ function VisitAccordionItem({
               )}
             />
             <FormField
-              name={`visits.${index}.price`}
+              name={`visits.${props.index}.price`}
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>{t('treatmentPlanPage.price')}</FormLabel>
+                  <FormLabel>{props.t('treatmentPlanPage.price')}</FormLabel>
                   <FormControl>
                     <Input
                       type="number"
@@ -348,7 +378,7 @@ function VisitAccordionItem({
                       value={field.value ?? ''}
                       onChange={(e) => {
                         const value = e.target.value;
-                        field.onChange(value === '' ? undefined : parseFloat(value));
+                        field.onChange(value === '' ? null : parseFloat(value));
                       }}
                     />
                   </FormControl>
@@ -357,30 +387,29 @@ function VisitAccordionItem({
               )}
             />
           </div>
-
           {!tp.isDentistRole && (
             <FormField
-              name={`visits.${index}.dentistId`}
+              name={`visits.${props.index}.dentistId`}
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>{t('treatmentPlanPage.doctor')}</FormLabel>
+                  <FormLabel>{props.t('treatmentPlanPage.doctor')}</FormLabel>
                   <FormControl>
                     <Select
                       value={field.value || tp.defaultDentistId}
-                      onValueChange={field.onChange}
+                      onValueChange={handleDentistChange}
                     >
                       <SelectTrigger className="h-10">
                         <div className="flex items-center gap-2">
                           <UserCircleIcon size={16} className="text-text-tertiary" />
                           <SelectValue
-                            placeholder={t('treatmentPlanPage.selectDoctor')}
+                            placeholder={props.t('treatmentPlanPage.selectDoctor')}
                           />
                         </div>
                       </SelectTrigger>
                       <SelectContent>
                         {tp.dentists.map((dentist) => (
                           <SelectItem key={dentist.id} value={dentist.id}>
-                            {dentist.user?.name ?? t('common.unknownDoctor')}
+                            {dentist.user?.name ?? props.t('common.unknownDoctor')}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -391,15 +420,14 @@ function VisitAccordionItem({
               )}
             />
           )}
-
           <FormField
-            name={`visits.${index}.description`}
+            name={`visits.${props.index}.description`}
             render={({ field }) => (
               <FormItem>
-                <FormLabel>{t('treatmentPlanPage.visitDescription')}</FormLabel>
+                <FormLabel>{props.t('treatmentPlanPage.visitDescription')}</FormLabel>
                 <FormControl>
                   <Textarea
-                    placeholder={t('treatmentPlanPage.visitDescriptionPlaceholder')}
+                    placeholder={props.t('treatmentPlanPage.visitDescriptionPlaceholder')}
                     className="min-h-20 resize-none"
                     maxLength={1000}
                     {...field}
@@ -409,74 +437,164 @@ function VisitAccordionItem({
               </FormItem>
             )}
           />
-
-          <div className="pt-2">
+          <div>
             <div className="flex items-center justify-between mb-3">
-              <FormLabel className="mb-0">{t('treatmentPlanPage.teeth')}</FormLabel>
-              {teethFieldError && (
-                <span className="text-sm text-error">{teethFieldError.message}</span>
-              )}
+              <FormLabel className="mb-0">{props.t('treatmentPlanPage.teeth')}</FormLabel>
             </div>
-            <Button
-              type="button"
-              variant="outline"
-              className={cn(
-                'w-full h-auto min-h-[56px] justify-start gap-3 px-4',
-                teethFieldError && 'border-error bg-error/5 hover:bg-error/10'
-              )}
-              onClick={() => onOpenTeethDialog(index)}
-            >
-              <div
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <button
+                type="button"
                 className={cn(
-                  'w-10 h-10 rounded-lg flex items-center justify-center shrink-0',
-                  teethCount > 0
-                    ? 'bg-primary/10 text-primary'
-                    : 'bg-background-muted text-text-tertiary'
+                  'flex items-center cursor-pointer gap-4 p-4 rounded-xl border transition-colors text-start',
+                  teethFieldError
+                    ? 'border-error/50 bg-error/4 hover:bg-error/8'
+                    : 'border-border-default hover:bg-background-surface/50 hover:border-border-dark/50'
                 )}
+                onClick={() => props.onOpenTeethDialog(props.index)}
               >
-                <TeethIcon size={20} weight="duotone" />
-              </div>
-              <div className="flex flex-col items-start gap-0.5 text-start">
-                <span className="text-sm font-medium text-text-primary">
-                  {teethCount > 0
-                    ? t('treatmentPlanPage.teethSelected', { count: teethCount })
-                    : t('treatmentPlanPage.selectTeeth')}
-                </span>
-                <span className="text-xs text-text-tertiary">
-                  {t('treatmentPlanPage.clickToEditTeeth')}
-                </span>
-              </div>
-              {teethCount > 0 && (
-                <div className="flex items-center gap-1 ms-auto">
-                  {selectedTeethWithStatus.slice(0, 3).map((tooth) => (
-                    <div
-                      key={tooth.toothNumber}
-                      className={cn(
-                        'flex items-center justify-center w-7 h-7 rounded-md',
-                        tooth.status === 'warning' &&
-                          'bg-warning/10 border border-warning/20',
-                        tooth.status === 'danger' &&
-                          'bg-error/10 border border-error/20'
-                      )}
-                    >
-                      <ToothSchema
-                        tooth={tooth.toothNumber}
-                        size={16}
-                        status={tooth.status}
-                      />
-                    </div>
-                  ))}
-                  {teethCount > 3 && (
-                    <div className="flex items-center justify-center w-7 h-7 rounded-md bg-background-muted text-xs font-semibold text-text-secondary">
-                      +{teethCount - 3}
-                    </div>
+                <div
+                  className={cn(
+                    'w-11 h-11 rounded-xl flex items-center justify-center shrink-0 border',
+                    teethCount > 0
+                      ? 'bg-primary/8 border-primary/15 text-primary'
+                      : 'bg-background-surface border-border-default text-text-tertiary'
                   )}
+                >
+                  <ToothIcon size={22} weight="duotone" />
                 </div>
-              )}
-            </Button>
+                <div className="flex flex-col gap-0.5 min-w-0">
+                  <span className="text-sm font-medium text-text-primary">
+                    {teethCount > 0
+                      ? props.t('treatmentPlanPage.teethSelected', { count: teethCount })
+                      : props.t('treatmentPlanPage.selectTeeth')}
+                  </span>
+                  <span className="text-xs text-text-tertiary">
+                    {props.t('treatmentPlanPage.clickToEditTeeth')}
+                  </span>
+                </div>
+                {teethCount > 0 && (
+                  <div className="ms-auto">
+                    <TeethPreview teeth={selectedTeethWithStatus} maxVisible={3} size="md" />
+                  </div>
+                )}
+              </button>
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      className={cn(
+                        'flex items-center gap-4 p-4 cursor-pointer rounded-xl border transition-colors text-start w-full',
+                        !hasBranch
+                          ? 'border-border-default/50 bg-background-muted/30 cursor-not-allowed opacity-60'
+                          : 'border-border-default hover:bg-background-surface/50 hover:border-border-dark/50'
+                      )}
+                      onClick={() => hasBranch && props.onOpenStockDialog(props.index)}
+                      disabled={!hasBranch}
+                    >
+                      <div
+                        className={cn(
+                          'w-11 h-11 rounded-xl flex items-center justify-center shrink-0 border',
+                          stockItemsCount > 0
+                            ? 'bg-primary/8 border-primary/15 text-primary'
+                            : 'bg-background-surface border-border-default text-text-tertiary'
+                        )}
+                      >
+                        <PackageIcon size={22} weight="duotone" />
+                      </div>
+                      <div className="flex flex-col gap-0.5 min-w-0">
+                        <span className="text-sm font-medium text-text-primary">
+                          {stockItemsCount > 0
+                            ? props.t('treatmentPlanPage.stockItemsAttached', { count: stockItemsCount })
+                            : props.t('treatmentPlanPage.selectStockItems')}
+                        </span>
+                        <span className="text-xs text-text-tertiary">
+                          {props.t('treatmentPlanPage.clickToEditStock')}
+                        </span>
+                      </div>
+                      {stockItemsCount > 0 && (
+                        <div className="ms-auto">
+                          <span className="text-xs font-medium text-primary bg-primary/8 px-2 py-1 rounded-md">
+                            {stockItemsCount}
+                          </span>
+                        </div>
+                      )}
+                    </button>
+                  </TooltipTrigger>
+                  {!hasBranch && (
+                    <TooltipContent variant="error">
+                      {props.t('treatmentPlanPage.noBranchSelectedStock')}
+                    </TooltipContent>
+                  )}
+                </Tooltip>
+              </TooltipProvider>
+            </div>
           </div>
         </div>
       </AccordionPanel>
     </AccordionItem>
+  );
+}
+
+interface VisitMetaBadgeProps {
+  icon: React.ReactNode;
+  children: React.ReactNode;
+  variant: 'default' | 'muted';
+}
+
+function VisitMetaBadge(props: VisitMetaBadgeProps) {
+  return (
+    <div
+      className={cn(
+        'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium border',
+        props.variant === 'default' && 'bg-background-surface border-border-default/80 text-text-secondary',
+        props.variant === 'muted' && 'bg-background-muted/50 border-border-default/50 text-text-tertiary'
+      )}
+    >
+      <span className="opacity-70">{props.icon}</span>
+      <span>{props.children}</span>
+    </div>
+  );
+}
+
+interface TeethPreviewProps {
+  teeth: Array<{ toothNumber: number; status?: ToothStatus }>;
+  maxVisible: number;
+  size?: 'sm' | 'md';
+}
+
+function TeethPreview(props: TeethPreviewProps) {
+  const { t } = useTranslation();
+  const visibleTeeth = props.teeth.slice(0, props.maxVisible);
+  const remaining = props.teeth.length - props.maxVisible;
+  const dimensions = props.size === 'md' ? 'w-7 h-7' : 'w-6 h-6';
+  const iconSize = props.size === 'md' ? 16 : 14;
+
+  return (
+    <div className="flex items-center gap-1">
+      {visibleTeeth.map((tooth) => (
+        <div
+          key={tooth.toothNumber}
+          className={cn(
+            'flex items-center justify-center rounded-md border',
+            dimensions,
+            tooth.status === 'warning' && 'bg-warning/8 border-warning/20',
+            tooth.status === 'danger' && 'bg-error/8 border-error/20',
+            !tooth.status && 'bg-background-surface border-border-default'
+          )}
+        >
+          <ToothSchema
+            tooth={tooth.toothNumber}
+            size={iconSize}
+            status={tooth.status}
+          />
+        </div>
+      ))}
+      {remaining > 0 && (
+        <span className="text-[11px] font-medium text-text-tertiary px-1">
+          {t('common.andMore', { count: remaining })}
+        </span>
+      )}
+    </div>
   );
 }

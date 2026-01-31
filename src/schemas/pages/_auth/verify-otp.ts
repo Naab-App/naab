@@ -1,13 +1,14 @@
 import type { TFunction } from 'i18next';
 import z from 'zod';
 
-export const OTP_LENGTH = 5;
+export const TWO_FACTOR_OTP_LENGTH = 6;
+export const EMAIL_OTP_LENGTH = 5;
 
-export function createVerifyOtpFormSchema(t: TFunction) {
+export function createVerifyOtpFormSchema(t: TFunction, otpLength: number) {
   return z.object({
     code: z
       .string({ message: t('verifyOtp.validation.codeRequired') })
-      .length(OTP_LENGTH, {
+      .length(otpLength, {
         message: t('verifyOtp.validation.codeLength')
       })
       .regex(/^[0-9]+$/, {

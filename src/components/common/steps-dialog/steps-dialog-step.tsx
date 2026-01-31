@@ -51,17 +51,21 @@ export function StepsDialogStep(props: StepsDialogStepProps) {
       isLoading: props.isLoading,
       preventBack: props.preventBack
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
   }, [
     registerStepConfig,
     stepIndex,
     props.title,
     props.icon,
     props.iconWeight,
+    props.headerAction,
+    props.footer,
     props.hideFooter,
     props.showBackButton,
     props.backLabel,
+    props.onBack,
     props.nextLabel,
+    props.onNext,
     props.nextDisabled,
     props.isLoading,
     props.preventBack

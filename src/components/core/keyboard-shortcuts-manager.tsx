@@ -61,7 +61,8 @@ export function KeyboardShortcutsManager() {
         !event.altKey &&
         !event.shiftKey
       ) {
-        if (!isEditable) {
+        const isTextarea = target?.tagName === 'TEXTAREA';
+        if (!isTextarea) {
           const dialogsStore = useDialogsStore.getState();
           const topHandler = dialogsStore.getTopSubmitHandler();
 

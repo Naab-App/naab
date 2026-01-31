@@ -44,7 +44,7 @@ const ENTER_PRESS_SPRING = {
   duration: 0.3
 };
 
-const ENTER_PRESS_SCALE = 0.98;
+const ENTER_PRESS_SCALE = 0.995;
 
 type DialogContextValue = {
   open: boolean;
@@ -195,7 +195,7 @@ function DialogContent({
 }) {
   const dialog = React.useContext(DialogContext);
   const open = dialog?.open ?? false;
-  const onClose = dialog?.onClose ?? (() => {});
+  const onClose = dialog?.onClose ?? (() => { });
   const { isMobile } = useBreakpoint();
   const animation = isMobile
     ? CONTENT_ANIMATION_MOBILE
@@ -378,11 +378,7 @@ function useDialog() {
   return context;
 }
 
-/**
- * A cancel button that automatically hides on mobile/sheet view.
- * On mobile, dialogs appear as bottom sheets which can be dismissed by swiping
- * or tapping outside, making an explicit cancel button redundant.
- */
+
 function DialogCancelButton(
   props: React.ComponentProps<'button'> & {
     variant?: 'outline' | 'ghost';

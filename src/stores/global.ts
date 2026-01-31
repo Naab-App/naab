@@ -11,7 +11,6 @@ import { useAppearanceSync } from '@/hooks/core/use-appearance-sync';
 import { useLanguageSync } from '@/hooks/core/use-language-sync';
 import { usePreferencesSync } from '@/hooks/core/use-preferences-sync';
 import { useThemeSync } from '@/hooks/core/use-theme-sync';
-import { withThemeTransition } from '@/utils/common/apply-preferences';
 
 export type ThemePreference = 'light' | 'dark' | 'system';
 
@@ -57,9 +56,7 @@ export const useGlobalStore = create<GlobalStore>()(
         set({ theme });
         const adapter = get().themeAdapter;
         if (adapter) {
-          withThemeTransition(() => {
-            adapter(theme);
-          });
+          adapter(theme);
         }
       },
       setThemeAdapter: (adapter) => {

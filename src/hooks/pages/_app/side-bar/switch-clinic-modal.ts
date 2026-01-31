@@ -51,7 +51,6 @@ export function useSwitchClinicModal() {
   const rejectInvitationMutation = clinics.useRejectClinicInvitation();
   const activeClinicId = getActiveClinic.data?.id ?? null;
 
-  // Auto-select if there's only one clinic when modal opens
   useEffect(() => {
     if (isOpen && getClinics.data?.length === 1 && !getClinics.isLoading) {
       setSelectedClinicId(getClinics.data[0].id);

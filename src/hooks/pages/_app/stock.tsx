@@ -1,3 +1,5 @@
+export * from './stock/index';
+
 import { useEffect } from 'react';
 
 import type {
@@ -5,14 +7,13 @@ import type {
   DataTableTabsConfig
 } from '@/@types/common/data-table';
 import type { StockItemListResponse, StockStatus } from '@/api/stock';
-import { stockDetailQueryOptions } from '@/api/stock';
 import { PackageIcon, PlusIcon } from '@phosphor-icons/react';
-import { useQueryClient } from '@tanstack/react-query';
-import { useNavigate, useRouter, useSearch } from '@tanstack/react-router';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { PERMISSIONS } from '@/constants/core/route-permissions';
 import { usePermissions } from '@/hooks/common';
 import { formatCurrency } from '@/utils/common';
@@ -38,6 +39,7 @@ interface UseStockParams {
   onSearchChange?: (value: string) => void;
   onSortingChange?: (sorting: SortingState) => void;
   initialSorting?: SortingState;
+  onRestockClick?: (item: StockItem) => void;
 }
 
 export type StockHook = ReturnType<typeof useStock>;
@@ -45,13 +47,12 @@ export type StockHook = ReturnType<typeof useStock>;
 export function useStock(params: UseStockParams) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const router = useRouter();
-  const queryClient = useQueryClient();
   const { tab } = useSearch({ from: '/_app/stock' });
   const tabFilter = (tab ?? DEFAULT_TAB_FILTER) as StockStatusTab;
 
   const { hasPermission } = usePermissions();
   const canCreateStock = hasPermission(PERMISSIONS.STOCK_CREATE);
+  const canUpdateStock = hasPermission(PERMISSIONS.STOCK_UPDATE);
 
   const data: StockItem[] =
     params.stockData.data?.map((item) => ({
@@ -68,11 +69,11 @@ export function useStock(params: UseStockParams) {
 
   const getStatusBadge = (status: StockStatus) => {
     const variants: Record<StockStatus, 'success' | 'warning' | 'destructive'> =
-      {
-        in_stock: 'success',
-        low_stock: 'warning',
-        out_of_stock: 'destructive'
-      };
+    {
+      in_stock: 'success',
+      low_stock: 'warning',
+      out_of_stock: 'destructive'
+    };
 
     return (
       <Badge variant={variants[status]}>
@@ -156,7 +157,31 @@ export function useStock(params: UseStockParams) {
           {formatCurrency(info.getValue<number>())}
         </span>
       )
-    }
+    },
+    ...(canUpdateStock
+      ? [
+          {
+            id: 'actions',
+            header: t('stock.columns.actions'),
+            meta: { align: 'center' },
+            cell: (info: { row: { original: StockItem } }) => (
+              <div className="flex justify-center">
+                <Button
+                  variant="link"
+                  size="sm"
+                  className="hover:text-secondary-foreground"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    params.onRestockClick?.(info.row.original);
+                  }}
+                >
+                  {t('stock.actions.restock')}
+                </Button>
+              </div>
+            )
+          }
+        ]
+      : [])
   ];
 
   const tabs: DataTableTabsConfig<StockItem> = {
@@ -170,11 +195,11 @@ export function useStock(params: UseStockParams) {
 
   const action: DataTableAction | null = canCreateStock
     ? {
-        label: t('stock.action.addStock'),
-        icon: PlusIcon,
-        onClick: () => navigate({ to: '/stock/new' }),
-        permission: PERMISSIONS.STOCK_CREATE
-      }
+      label: t('stock.action.addStock'),
+      icon: PlusIcon,
+      onClick: () => navigate({ to: '/stock/new' }),
+      permission: PERMISSIONS.STOCK_CREATE
+    }
     : null;
 
   const labels = {
@@ -207,14 +232,6 @@ export function useStock(params: UseStockParams) {
     navigate({ to: '/stock/$stockId/edit', params: { stockId: item.id } });
   };
 
-  const handleRowHover = (item: StockItem) => {
-    queryClient.prefetchQuery(stockDetailQueryOptions(item.id));
-    router.preloadRoute({
-      to: '/stock/$stockId/edit',
-      params: { stockId: item.id }
-    });
-  };
-
   return {
     columns,
     data,
@@ -223,8 +240,7 @@ export function useStock(params: UseStockParams) {
     labels,
     tabFilter,
     handleTabFilterChange,
-    handleRowClick,
-    handleRowHover,
+    handleRowClick: canUpdateStock ? handleRowClick : undefined,
     onSearchChange: params.onSearchChange,
     onSortingChange: params.onSortingChange,
     initialSorting: params.initialSorting

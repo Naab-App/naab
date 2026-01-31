@@ -1,4 +1,7 @@
+import NumberFlow, { type Format } from '@number-flow/react';
+import { motion } from 'framer-motion';
 import * as React from 'react';
+import { createPortal } from 'react-dom';
 
 import * as RechartsPrimitive from 'recharts';
 
@@ -81,13 +84,13 @@ function ChartStyle(props: { id: string; config: ChartConfig }) {
             ([theme, prefix]) => `
 ${prefix} [data-chart=${props.id}] {
 ${colorConfig
-  .map(([key, itemConfig]) => {
-    const color =
-      itemConfig.theme?.[theme as keyof typeof itemConfig.theme] ||
-      itemConfig.color;
-    return color ? `  --color-${key}: ${color};` : null;
-  })
-  .join('\n')}
+                .map(([key, itemConfig]) => {
+                  const color =
+                    itemConfig.theme?.[theme as keyof typeof itemConfig.theme] ||
+                    itemConfig.color;
+                  return color ? `  --color-${key}: ${color};` : null;
+                })
+                .join('\n')}
 }
 `
           )
@@ -257,6 +260,152 @@ function ChartTooltipContent(
   );
 }
 
+interface CursorFollowingChartTooltipProps {
+  active?: boolean;
+  payload?: RechartsPrimitive.TooltipProps<number, string>['payload'];
+  label?: string;
+  coordinate?: { x: number; y: number };
+  config: ChartConfig;
+  numberFormat?: Format;
+  indicator?: 'line' | 'dot' | 'dashed';
+  hideLabel?: boolean;
+  labelFormatter?: (
+    label: string,
+    payload?: RechartsPrimitive.TooltipProps<number, string>['payload']
+  ) => string;
+}
+
+function CursorFollowingChartTooltip(props: CursorFollowingChartTooltipProps) {
+  const {
+    active,
+    payload,
+    label,
+    coordinate,
+    config,
+    numberFormat,
+    indicator = 'dot',
+    hideLabel = false,
+    labelFormatter
+  } = props;
+
+  const lastPosition = React.useRef({ x: 0, y: 0 });
+  const [displayedPayload, setDisplayedPayload] = React.useState<
+    typeof payload | null
+  >(null);
+  const [displayedLabel, setDisplayedLabel] = React.useState<string | null>(
+    null
+  );
+
+  React.useEffect(() => {
+    if (coordinate) {
+      lastPosition.current = { x: coordinate.x, y: coordinate.y };
+    }
+  }, [coordinate]);
+
+  React.useEffect(() => {
+    if (active && payload?.length) {
+      setDisplayedPayload(payload);
+      setDisplayedLabel(label ?? null);
+    }
+  }, [active, payload, label]);
+
+  const tooltipLabel = React.useMemo(() => {
+    if (hideLabel || !displayedPayload?.length) {
+      return null;
+    }
+
+    const labelValue = displayedLabel;
+    if (!labelValue) return null;
+
+    const formattedLabel = labelFormatter
+      ? labelFormatter(labelValue, displayedPayload)
+      : labelValue;
+
+    return <div className="font-medium">{formattedLabel}</div>;
+  }, [displayedPayload, displayedLabel, hideLabel, labelFormatter]);
+
+  const nestLabel = displayedPayload?.length === 1 && indicator !== 'dot';
+
+  const payloadKeys = Object.keys(config);
+
+  return createPortal(
+    <motion.div
+      className="pointer-events-none fixed z-50 rounded-md bg-background-surface px-2.5 py-1.5 text-xs shadow-md border border-border min-w-32"
+      style={{
+        left: coordinate?.x ?? lastPosition.current.x,
+        top: (coordinate?.y ?? lastPosition.current.y) - 72
+      }}
+      initial={false}
+      animate={{
+        opacity: active ? 1 : 0,
+        y: active ? 0 : 4,
+        x: '-50%'
+      }}
+      transition={{ duration: 0.15, ease: 'easeOut' }}
+    >
+      <div className="grid items-start gap-1.5">
+        {!nestLabel ? tooltipLabel : null}
+        <div className="grid gap-1.5">
+          {payloadKeys.map((key) => {
+            const itemConfig = config[key];
+            const payloadItem = displayedPayload?.find(
+              (p) => p.dataKey === key || p.name === key
+            );
+            const indicatorColor = itemConfig?.color || payloadItem?.color;
+
+            return (
+              <div
+                key={key}
+                className={cn(
+                  '[&>svg]:text-muted-foreground flex w-full flex-wrap items-stretch gap-2 [&>svg]:h-2.5 [&>svg]:w-2.5',
+                  indicator === 'dot' && 'items-center'
+                )}
+              >
+                <div
+                  className={cn('shrink-0 rounded-xs', {
+                    'h-2.5 w-2.5': indicator === 'dot',
+                    'w-1': indicator === 'line',
+                    'w-0 border-[1.5px] border-dashed bg-transparent':
+                      indicator === 'dashed',
+                    'my-0.5': nestLabel && indicator === 'dashed'
+                  })}
+                  style={{
+                    backgroundColor:
+                      indicator !== 'dashed' ? indicatorColor : undefined,
+                    borderColor:
+                      indicator === 'dashed' ? indicatorColor : undefined
+                  }}
+                />
+                <div
+                  className={cn(
+                    'flex flex-1 justify-between leading-none',
+                    nestLabel ? 'items-end' : 'items-center'
+                  )}
+                >
+                  <div className="grid gap-1.5">
+                    {nestLabel ? tooltipLabel : null}
+                    <span className="text-muted-foreground">
+                      {itemConfig?.label || key}
+                    </span>
+                  </div>
+                  {payloadItem?.value !== undefined && (
+                    <NumberFlow
+                      value={payloadItem.value as number}
+                      format={numberFormat}
+                      className="text-foreground font-mono font-medium tabular-nums"
+                    />
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </motion.div>,
+    document.body
+  );
+}
+
 const ChartLegend = RechartsPrimitive.Legend;
 
 function ChartLegendContent(
@@ -329,8 +478,8 @@ function getPayloadConfigFromPayload(
 
   const payloadPayload =
     'payload' in payload &&
-    typeof payload.payload === 'object' &&
-    payload.payload !== null
+      typeof payload.payload === 'object' &&
+      payload.payload !== null
       ? payload.payload
       : undefined;
 
@@ -360,6 +509,7 @@ export {
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
+  CursorFollowingChartTooltip,
   ChartLegend,
   ChartLegendContent,
   ChartStyle

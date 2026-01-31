@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 
-import { CaretRightIcon, ToothIcon } from '@phosphor-icons/react';
+import { CaretRightIcon, UserIcon } from '@phosphor-icons/react';
 import { differenceInHours, format } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
@@ -42,9 +42,9 @@ export function Appointment(props: AppointmentProps) {
 
   const formattedTime = format(appointment.startTime, 'h:mm a', { locale });
   const isPast = appointment.startTime < new Date();
-  const treatmentLabel =
-    appointment.treatment ||
-    t('dashboard.todayAppointments.defaultTreatment' as never);
+  const dentistLabel =
+    appointment.dentistName ||
+    t('dashboard.todayAppointments.unknownDentist' as never);
 
   return (
     <Card
@@ -61,7 +61,7 @@ export function Appointment(props: AppointmentProps) {
         >
           <p
             className={cn(
-              'absolute transition-all duration-250 font-medium text-[10px] md:text-sm',
+              'absolute transition-all duration-250 font-medium text-[10px] md:text-base',
               isPast
                 ? 'text-muted-foreground translate-y-0'
                 : 'translate-y-0 group-hover:-translate-y-8 text-secondary-foreground'
@@ -82,8 +82,8 @@ export function Appointment(props: AppointmentProps) {
             {appointment.patientName}
           </p>
           <p className="flex gap-x-1 items-center text-text-tertiary text-[10px] md:text-sm">
-            <ToothIcon className="size-3 md:size-4 shrink-0" />
-            <span className="truncate">{treatmentLabel}</span>
+            <UserIcon className="size-3 md:size-4 shrink-0" />
+            <span className="truncate">{dentistLabel}</span>
           </p>
         </div>
         <div className="ms-auto shrink-0">

@@ -119,7 +119,10 @@ export const patients = {
     });
   },
 
-  useInfinitePatientsSummary: (search: string) => {
+  useInfinitePatientsSummary: (
+    search: string,
+    options?: { enabled?: boolean }
+  ) => {
     return useInfiniteQuery({
       queryKey: patientsKeys.infiniteSummary(search),
       queryFn: ({ pageParam }) =>
@@ -127,7 +130,7 @@ export const patients = {
       initialPageParam: 1,
       getNextPageParam: (lastPage) =>
         lastPage.meta.hasNextPage ? lastPage.meta.page + 1 : undefined,
-      enabled: search.length >= 3
+      enabled: options?.enabled ?? search.length >= 3
     });
   },
   useGetPatient: (

@@ -7,7 +7,7 @@ import { StaffTable } from '@/components/pages/_app/staff';
 import { useStaff } from '@/hooks/pages/_app/staff';
 
 export function StaffPage() {
-  const staffQuery = clinics.useListClinicStaff();
+  const staffQuery = clinics.useListClinicStaff(undefined);
   const { data: dentistsData } = useQuery(dentistsListQueryOptions());
   const staff = useStaff({
     membersData: staffQuery.data?.members ?? [],

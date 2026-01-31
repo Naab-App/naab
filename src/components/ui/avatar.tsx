@@ -62,7 +62,7 @@ const avatarFallbackTextVariants = cva('font-medium', {
 
 interface AvatarProps
   extends React.ComponentProps<typeof AvatarPrimitive.Root>,
-    VariantProps<typeof avatarVariants> {}
+  VariantProps<typeof avatarVariants> { }
 
 function Avatar(props: AvatarProps) {
   const { className, size, ...rest } = props;
@@ -90,7 +90,7 @@ function AvatarImage({
 
 interface AvatarFallbackProps
   extends React.ComponentProps<typeof AvatarPrimitive.Fallback>,
-    VariantProps<typeof avatarFallbackTextVariants> {
+  VariantProps<typeof avatarFallbackTextVariants> {
   colorClassName?: string;
 }
 
@@ -116,11 +116,7 @@ interface UserAvatarProps extends VariantProps<typeof avatarVariants> {
   className?: string;
   fallbackClassName?: string;
   style?: React.CSSProperties;
-  /**
-   * Avatar color variant:
-   * - 'default': solid primary background with white text
-   * - 'soft': light primary background with primary text (pastel style)
-   */
+
   variant?: 'default' | 'soft';
 }
 

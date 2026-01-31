@@ -7,9 +7,9 @@ import { useSearch } from '@tanstack/react-router';
 import type { SortingState } from '@tanstack/react-table';
 
 import { PageLayout } from '@/components/common/page-layout';
-import { StockTable } from '@/components/pages/_app/stock';
+import { RestockDialog, StockTable } from '@/components/pages/_app/stock';
 import { buildQueryParams, getSortingParams } from '@/hooks/common';
-import { useStock } from '@/hooks/pages/_app/stock';
+import { useRestockDialog, useStock } from '@/hooks/pages/_app/stock';
 
 const stockSortFieldMap = {
   name: 'name',
@@ -56,16 +56,20 @@ export function StockPage() {
     buildQueryParams(queryParams)
   );
 
+  const restockDialog = useRestockDialog();
+
   const stock = useStock({
     stockData: stockData ?? createEmptyPaginatedResponse({ limit: 100 }),
     onSearchChange: setSearch,
     onSortingChange: setSorting,
-    initialSorting: sorting
+    initialSorting: sorting,
+    onRestockClick: restockDialog.handleOpenWithItem
   });
 
   return (
     <PageLayout>
       <StockTable stock={stock} />
+      <RestockDialog restockDialog={restockDialog} />
     </PageLayout>
   );
 }

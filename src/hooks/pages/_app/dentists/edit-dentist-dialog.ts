@@ -79,13 +79,13 @@ export function useEditDentistDialog() {
   const onSubmit = form.handleSubmit(async (values) => {
     if (!selectedDentist) return;
     try {
-      const hasChanges =
-        values.commissionRate !== selectedDentist.commissionRate;
+      const commissionRate = values.commissionRate ?? 0;
+      const hasChanges = commissionRate !== selectedDentist.commissionRate;
       if (hasChanges) {
         await updateDentistMutation.mutateAsync({
           dentistId: selectedDentist.dentistId,
           body: {
-            commissionRate: values.commissionRate
+            commissionRate
           }
         });
       }

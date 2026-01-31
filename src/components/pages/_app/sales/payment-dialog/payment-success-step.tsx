@@ -42,7 +42,6 @@ export function PaymentSuccessStep(props: PaymentSuccessStepProps) {
             className="flex-1 text-base"
             size="xl"
             onClick={paymentSuccessStep.handlePrintReceipt}
-            disabled={paymentSuccessStep.isPrinting}
           >
             {paymentSuccessStep.isPrinting ? (
               <LoadingSpinner size="xxs" removePadding />
@@ -90,7 +89,7 @@ export function PaymentSuccessStep(props: PaymentSuccessStepProps) {
                 {t('sales.paymentDialog.successStep.hoursSpent' as never)}
               </span>
               <span className="text-sm font-medium text-text-primary">
-                {formatDurationHumanReadable(150, i18n.language as 'ar' | 'en')}
+                {formatDurationHumanReadable(props.paymentDialog.totalDurationMinutes, i18n.language as 'ar' | 'en')}
               </span>
             </div>
             <div className="flex justify-between items-center">
@@ -125,7 +124,7 @@ export function PaymentSuccessStep(props: PaymentSuccessStepProps) {
               <span className="text-sm font-medium text-text-primary">
                 {formatCurrency(
                   props.paymentDialog.paymentResult?.amountReceived ??
-                    props.paymentDialog.total
+                  props.paymentDialog.total
                 )}
               </span>
             </div>

@@ -1,16 +1,21 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
+  type BulkRestockOptimisticContext,
   type StockOptimisticContext,
+  onErrorBulkRestock,
   onErrorStock,
+  onMutateBulkRestock,
   onMutateCreateStock,
   onMutateDeleteStock,
   onMutateUpdateStock,
+  onSettledBulkRestock,
   onSettledStock
 } from './cache-utils';
 import { stockKeys } from './keys';
 import {
   addBranchStockFn,
+  bulkRestockFn,
   createStockItemFn,
   deleteStockItemFn,
   getBranchStocksFn,
@@ -24,6 +29,8 @@ import {
 import type {
   AddBranchStockRequest,
   AddBranchStockResponse,
+  BulkRestockRequest,
+  BulkRestockResponse,
   CreateStockItemRequest,
   CreateStockItemResponse,
   GetStockItemsQueryParams,
@@ -252,9 +259,41 @@ export const stock = {
     });
   },
 
+  useBulkRestock: (
+    options?: MutationCallbacks<
+      BulkRestockResponse,
+      BulkRestockRequest,
+      BulkRestockOptimisticContext
+    >
+  ) => {
+    const queryClient = useQueryClient();
+    return useMutation({
+      mutationKey: stockKeys.bulkRestock,
+      mutationFn: bulkRestockFn,
+      onMutate: async (variables) => {
+        const context = await onMutateBulkRestock(queryClient, variables);
+        await options?.onMutate?.(variables);
+        return context;
+      },
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
+      },
+      onError: (error, variables, context) => {
+        onErrorBulkRestock(queryClient, context);
+        options?.onError?.(error, variables, context);
+      },
+      onSettled: (data, error, variables, context) => {
+        onSettledBulkRestock(queryClient, variables.recordExpense);
+        options?.onSettled?.(data, error, variables, context);
+      }
+    });
+  },
+
   // Autocomplete queries
   useGetStockCategories: (
-    options?: StockQueryOptions<Awaited<ReturnType<typeof getStockCategoriesFn>>>
+    options?: StockQueryOptions<
+      Awaited<ReturnType<typeof getStockCategoriesFn>>
+    >
   ) => {
     return useQuery({
       queryKey: stockKeys.categories(),

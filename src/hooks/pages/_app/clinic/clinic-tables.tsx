@@ -1,21 +1,23 @@
-import { useEffect, useMemo, useState } from 'react';
-
-import type { DataTableTabsConfig } from '@/@types/common/data-table';
-import { treasurySummaryQueryOptions } from '@/api/treasury';
-import type { DentistEarning, RecentTransaction, TreasuryQueryParams } from '@/api/treasury/types';
 import {
   ReceiptIcon,
+  ShoppingCartIcon,
   UsersIcon
 } from '@phosphor-icons/react';
+import { useSuspenseQuery } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef, SortingState } from '@tanstack/react-table';
-import { useSuspenseQuery } from '@tanstack/react-query';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import type { DataTableTabsConfig } from '@/@types/common/data-table';
+import { expensesQueryOptions } from '@/api/expenses';
+import type { Expense } from '@/api/expenses/types';
+import { treasurySummaryQueryOptions } from '@/api/treasury';
+import type { DentistEarning, RecentTransaction, TreasuryQueryParams } from '@/api/treasury/types';
 import { getSortingParams } from '@/hooks/common';
 import { formatCurrency, formatDate } from '@/utils/common';
 
-export type ClinicTabFilter = 'top-doctors' | 'transactions';
+export type ClinicTabFilter = 'top-doctors' | 'transactions' | 'expenses';
 const DEFAULT_TAB_FILTER: ClinicTabFilter = 'top-doctors';
 
 const dentistSortFieldMap = {
@@ -79,6 +81,7 @@ export function useClinicTables() {
   }, [dentistSortingParams, transactionSortingParams]);
 
   const { data: summary } = useSuspenseQuery(treasurySummaryQueryOptions(queryParams));
+  const { data: expensesData } = useSuspenseQuery(expensesQueryOptions({ limit: 50 }));
 
   const dentistColumns: ColumnDef<DentistEarning>[] = useMemo(
     () => [
@@ -193,7 +196,69 @@ export function useClinicTables() {
     [t, i18n.language]
   );
 
-  const tabs: DataTableTabsConfig<DentistEarning | RecentTransaction> = {
+  const expenseColumns: ColumnDef<Expense>[] = useMemo(
+    () => [
+      {
+        accessorKey: 'category',
+        header: t('clinic.tables.expenses.columns.category'),
+        size: 150,
+        cell: (info) => {
+          const expense = info.row.original;
+          const categoryKey =
+            expense.category === 'stock_purchase'
+              ? 'clinic.tables.expenses.categoryStockPurchase'
+              : 'clinic.tables.expenses.categoryOther';
+          return (
+            <div className="flex flex-col">
+              <span className="font-medium text-text-primary">
+                {t(categoryKey)}
+              </span>
+              {expense.branchName && (
+                <span className="text-xs text-text-secondary">
+                  {expense.branchName}
+                </span>
+              )}
+            </div>
+          );
+        }
+      },
+      {
+        accessorKey: 'totalAmount',
+        header: t('clinic.tables.expenses.columns.amount'),
+        size: 150,
+        meta: { align: 'center' },
+        cell: (info) => (
+          <span className="font-medium text-error">
+            -{formatCurrency(info.getValue<number>())}
+          </span>
+        )
+      },
+      {
+        accessorKey: 'notes',
+        header: t('clinic.tables.expenses.columns.notes'),
+        size: 200,
+        cell: (info) => (
+          <span className="text-text-secondary truncate">
+            {info.getValue<string>() || '-'}
+          </span>
+        )
+      },
+      {
+        accessorKey: 'createdAt',
+        header: t('clinic.tables.expenses.columns.date'),
+        size: 150,
+        meta: { align: 'end' },
+        cell: (info) => (
+          <span className="text-text-secondary text-sm">
+            {formatDate(i18n.language, info.getValue<string>())}
+          </span>
+        )
+      }
+    ],
+    [t, i18n.language]
+  );
+
+  const tabs: DataTableTabsConfig<DentistEarning | RecentTransaction | Expense> = {
     field: '_tabType' as never,
     tabs: [
       {
@@ -203,6 +268,10 @@ export function useClinicTables() {
       {
         label: t('clinic.tables.tabs.transactions'),
         value: 'transactions'
+      },
+      {
+        label: t('clinic.tables.tabs.expenses'),
+        value: 'expenses'
       }
     ]
   };
@@ -225,6 +294,15 @@ export function useClinicTables() {
       emptyTitle: t('clinic.tables.transactions.empty'),
       emptyDescription: t('clinic.tables.transactions.emptyDescription'),
       emptyIcon: ReceiptIcon
+    },
+    expenses: {
+      entriesKey: 'clinic.tables.expenses.entriesLabel',
+      entriesIcon: ShoppingCartIcon,
+      previousLabel: t('common.dataTable.previous'),
+      nextLabel: t('common.dataTable.next'),
+      emptyTitle: t('clinic.tables.expenses.empty'),
+      emptyDescription: t('clinic.tables.expenses.emptyDescription'),
+      emptyIcon: ShoppingCartIcon
     }
   };
 
@@ -246,8 +324,10 @@ export function useClinicTables() {
     handleTabFilterChange,
     dentistColumns,
     transactionColumns,
+    expenseColumns,
     dentistsData: summary.byDentist,
     transactionsData: summary.recentTransactions,
+    expensesData: expensesData.data,
     dentistSorting,
     onDentistSortingChange: setDentistSorting,
     transactionSorting,

@@ -13,6 +13,7 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { formatDistanceToNow } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 
 import {
   type DeleteStaffData,
@@ -24,6 +25,7 @@ import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { PERMISSIONS } from '@/constants/core/route-permissions';
+import { usePermissions } from '@/hooks/common';
 
 const DEFAULT_TAB_FILTER = 'all';
 
@@ -79,6 +81,9 @@ export function useStaff(params: UseStaffParams) {
   const tabFilter = tab ?? DEFAULT_TAB_FILTER;
   const locale = i18n.language as 'ar' | 'en';
   const dateLocale = locale === 'ar' ? ar : enUS;
+
+  const { hasPermission } = usePermissions();
+  const canReadStaff = hasPermission(PERMISSIONS.STAFF_READ);
 
   const editStaffDialog = useEditStaffDialog({
     dentistsData: params.dentistsData ?? null
@@ -363,12 +368,16 @@ export function useStaff(params: UseStaffParams) {
       if (staff.status === 'pending') {
         return;
       }
+      if (staff.role === 'owner') {
+        toast.error(t('staff.errors.cannotEditOwner'));
+        return;
+      }
       navigate({
         to: '/staff_/$memberId',
         params: { memberId: staff.memberId }
       });
     },
-    [navigate]
+    [navigate, t]
   );
 
   return {
@@ -382,7 +391,7 @@ export function useStaff(params: UseStaffParams) {
     inviteMemberDialog,
     tabFilter,
     handleTabFilterChange,
-    handleRowClick,
+    handleRowClick: canReadStaff ? handleRowClick : undefined,
     customFilterFn,
     searchFields
   };

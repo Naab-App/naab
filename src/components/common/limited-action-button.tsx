@@ -49,7 +49,7 @@ export function LimitedActionButton(props: LimitedActionButtonProps) {
     );
   }
 
-  // On mobile, show icon-only button with tooltip
+
   if (isMobile) {
     return (
       <TooltipProvider>

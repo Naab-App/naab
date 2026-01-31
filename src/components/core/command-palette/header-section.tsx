@@ -26,11 +26,6 @@ export function HeaderSection(props: HeaderSectionProps) {
           autoFocus
         />
       </div>
-      {props.commandPalette.breadcrumb && (
-        <div className="px-5 py-2 text-xs text-text-tertiary border-b border-border-default bg-background-surface">
-          {props.commandPalette.breadcrumb}
-        </div>
-      )}
     </div>
   );
 }

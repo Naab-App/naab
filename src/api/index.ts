@@ -5,6 +5,7 @@ import { branches } from './branches';
 import { clinics } from './clinics';
 import { dashboard } from './dashboard';
 import { dentists } from './dentists';
+import { expenses } from './expenses';
 import { health } from './health';
 import { invoices } from './invoices';
 import { notifications } from './notifications';
@@ -27,6 +28,7 @@ export const api = {
   clinics,
   dashboard,
   dentists,
+  expenses,
   health,
   invoices,
   notifications,
@@ -49,6 +51,7 @@ export * from './branches';
 export * from './clinics';
 export * from './dashboard';
 export * from './dentists';
+export * from './expenses';
 export * from './health';
 export * from './invoices';
 export * from './notifications';

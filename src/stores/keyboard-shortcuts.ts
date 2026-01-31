@@ -13,7 +13,7 @@ export type KeyboardShortcut = {
   stopPropagation?: boolean;
   allowRepeat?: boolean;
   enabled?: boolean;
-  /** When true, this shortcut will execute even when dialogs are open */
+
   global?: boolean;
   handler: (event: KeyboardEvent) => void;
 };

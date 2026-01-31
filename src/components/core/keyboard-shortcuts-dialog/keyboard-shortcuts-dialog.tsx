@@ -84,7 +84,7 @@ export function KeyboardShortcutsDialog() {
       } else if (currentTheme === 'dark') {
         setTheme('light');
       } else {
-        // On "system" theme, detect actual system preference and switch to opposite
+
         const systemPrefersDark = window.matchMedia(
           '(prefers-color-scheme: dark)'
         ).matches;

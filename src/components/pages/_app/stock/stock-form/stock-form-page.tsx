@@ -1,22 +1,29 @@
-import { api } from '@/api';
-import type { StockItemResponse, StockStatus } from '@/api/stock';
-import { ArrowLeftIcon } from '@phosphor-icons/react';
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  BuildingsIcon,
+  FloppyDiskIcon,
+  PackageIcon
+} from '@phosphor-icons/react';
 import { useNavigate } from '@tanstack/react-router';
-import { Controller, useForm } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
-import { AvatarUpload } from '@/components/common/avatar-upload';
+import { api } from '@/api';
+import type { StockItemResponse } from '@/api/stock';
+import { Form } from '@/components/common/form-wrapper';
+import { ProductImageUpload } from '@/components/common/product-image-upload';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle
-} from '@/components/ui/card';
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage
+} from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import {
   Select,
   SelectContent,
@@ -27,6 +34,8 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { useStockFormImage } from '@/hooks/pages/_app/stock/stock-form';
 
+import { SectionHeader } from './section-header';
+
 interface StockFormValues {
   name: string;
   category: string;
@@ -34,10 +43,9 @@ interface StockFormValues {
   sku: string;
   vendor: string;
   description: string;
-  tags: string[];
-  assetValue: number;
-  status: StockStatus;
-  quantity: number;
+  assetValue: number | null;
+  quantity: number | null;
+  lowStockThreshold: number;
   branchId: string;
 }
 
@@ -47,15 +55,17 @@ interface StockFormPageProps {
 }
 
 export function StockFormPage(props: StockFormPageProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
 
   const { data: categoriesData } = api.stock.useGetStockCategories();
   const { data: vendorsData } = api.stock.useGetStockVendors();
   const { data: branchesData } = api.branches.useGetBranches();
 
-  const categories = categoriesData?.data ?? [];
-  const vendors = vendorsData?.data ?? [];
+  const categories: string[] =
+    (categoriesData as { data: string[] } | undefined)?.data ?? [];
+  const vendors: string[] =
+    (vendorsData as { data: string[] } | undefined)?.data ?? [];
   const branches = branchesData?.data ?? [];
 
   const createMutation = api.stock.useCreateStockItem({
@@ -88,10 +98,9 @@ export function StockFormPage(props: StockFormPageProps) {
       sku: props.stockItem?.sku ?? '',
       vendor: props.stockItem?.vendor ?? '',
       description: props.stockItem?.description ?? '',
-      tags: props.stockItem?.tags ?? [],
-      assetValue: props.stockItem?.assetValue ?? 0,
-      status: (defaultBranchStock?.status as StockStatus) ?? 'in_stock',
-      quantity: defaultBranchStock?.quantity ?? 0,
+      assetValue: props.stockItem?.assetValue ?? null,
+      quantity: defaultBranchStock?.quantity ?? null,
+      lowStockThreshold: defaultBranchStock?.lowStockThreshold ?? 5,
       branchId: defaultBranchStock?.branchId ?? branches[0]?.id ?? ''
     }
   });
@@ -109,8 +118,7 @@ export function StockFormPage(props: StockFormPageProps) {
       sku: data.sku || null,
       vendor: data.vendor || null,
       description: data.description || null,
-      tags: data.tags.length > 0 ? data.tags : null,
-      assetValue: data.assetValue
+      assetValue: data.assetValue ?? 0
     };
 
     if (props.mode === 'create') {
@@ -118,12 +126,12 @@ export function StockFormPage(props: StockFormPageProps) {
         ...basePayload,
         branchStocks: data.branchId
           ? [
-              {
-                branchId: data.branchId,
-                quantity: data.quantity,
-                status: data.status
-              }
-            ]
+            {
+              branchId: data.branchId,
+              quantity: data.quantity ?? 0,
+              lowStockThreshold: data.lowStockThreshold
+            }
+          ]
           : undefined
       });
     } else if (props.stockItem) {
@@ -135,51 +143,316 @@ export function StockFormPage(props: StockFormPageProps) {
   });
 
   const isLoading = createMutation.isPending || updateMutation.isPending;
+  const hasChanges = form.formState.isDirty;
+
+  const pageTitle =
+    props.mode === 'create'
+      ? t('stock.form.createTitle')
+      : t('stock.form.editTitle');
+
+  const BackIcon = i18n.dir() === 'rtl' ? ArrowRightIcon : ArrowLeftIcon;
 
   return (
-    <div className="container max-w-6xl py-6">
-      <div className="mb-6 flex items-center justify-between">
-        <div className="flex items-center gap-4">
+    <div className="flex h-full flex-col bg-background-base">
+      <header className="sticky top-0 z-20 border-b bg-background-base/95 backdrop-blur-sm">
+        <div className="mx-auto flex w-full max-w-5xl items-center gap-3 px-6 py-3">
           <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => navigate({ to: '/stock' })}
-          >
-            <ArrowLeftIcon className="h-5 w-5" />
-          </Button>
-          <h1 className="text-2xl font-semibold">
-            {props.mode === 'create'
-              ? t('stock.form.createTitle')
-              : t('stock.form.editTitle')}
-          </h1>
-        </div>
-        <div className="flex gap-3">
-          <Button
+            type="button"
             variant="outline"
+            size="equal"
             onClick={() => navigate({ to: '/stock' })}
-            disabled={isLoading}
+            className="shrink-0"
           >
-            {t('common.cancel')}
+            <BackIcon size={20} weight="regular" />
           </Button>
-          <Button onClick={handleSubmit} disabled={isLoading}>
-            {isLoading ? t('common.saving') : t('common.save')}
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-lg font-semibold text-text-primary">
+              {pageTitle}
+            </h1>
+          </div>
+          <Button
+            type="submit"
+            variant="primary"
+            size="lg"
+            loading={isLoading}
+            disabled={!hasChanges}
+            onClick={handleSubmit}
+            className="shrink-0 md:min-w-32"
+          >
+            <FloppyDiskIcon className="size-5 md:hidden" weight="bold" />
+            <span className="hidden md:inline">{t('common.save')}</span>
           </Button>
         </div>
-      </div>
+      </header>
 
-      <form onSubmit={handleSubmit}>
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[300px_1fr]">
-          {/* Left Column - Image, Status, Tags */}
-          <div className="space-y-6">
-            {/* Image Upload Card */}
-            <Card>
-              <CardContent className="flex flex-col items-center justify-center p-6">
-                <AvatarUpload
-                  name={form.watch('name') || 'Stock Item'}
+      <div className="flex-1 overflow-auto">
+        <Form form={form} onSubmit={handleSubmit}>
+          <div className="mx-auto max-w-5xl p-6">
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_320px]">
+              <div className="space-y-6">
+                <section>
+                  <SectionHeader
+                    icon={PackageIcon}
+                    title={t('stock.form.productDetails')}
+                    subtitle={t('stock.form.productDetailsSubtitle')}
+                  />
+                  <Card className="mt-4 overflow-hidden">
+                    <CardContent className="space-y-5 pt-6">
+                      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                        <FormField
+                          control={form.control}
+                          name="name"
+                          rules={{ required: true }}
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className="text-sm font-medium">
+                                {t('stock.form.name')} *
+                              </FormLabel>
+                              <FormControl>
+                                <Input
+                                  autoFocus
+                                  placeholder={t('stock.form.namePlaceholder')}
+                                  className="h-11"
+                                  {...field}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={form.control}
+                          name="category"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className="text-sm font-medium">
+                                {t('stock.form.category')}
+                              </FormLabel>
+                              <FormControl>
+                                <Input
+                                  list="categories-list"
+                                  placeholder={t('stock.form.categoryPlaceholder')}
+                                  className="h-11"
+                                  {...field}
+                                />
+                              </FormControl>
+                              <datalist id="categories-list">
+                                {categories.map((cat) => (
+                                  <option key={cat} value={cat} />
+                                ))}
+                              </datalist>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                        <FormField
+                          control={form.control}
+                          name="sku"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className="text-sm font-medium">
+                                {t('stock.form.sku')}
+                              </FormLabel>
+                              <FormControl>
+                                <Input
+                                  placeholder={t('stock.form.skuPlaceholder')}
+                                  className="h-11"
+                                  {...field}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={form.control}
+                          name="vendor"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className="text-sm font-medium">
+                                {t('stock.form.vendor')}
+                              </FormLabel>
+                              <FormControl>
+                                <Input
+                                  list="vendors-list"
+                                  placeholder={t('stock.form.vendorPlaceholder')}
+                                  className="h-11"
+                                  {...field}
+                                />
+                              </FormControl>
+                              <datalist id="vendors-list">
+                                {vendors.map((v) => (
+                                  <option key={v} value={v} />
+                                ))}
+                              </datalist>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+
+                      <FormField
+                        control={form.control}
+                        name="description"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-sm font-medium">
+                              {t('stock.form.description')}
+                            </FormLabel>
+                            <FormControl>
+                              <Textarea
+                                placeholder={t('stock.form.descriptionPlaceholder')}
+                                className="min-h-24 resize-none"
+                                maxLength={2000}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="assetValue"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-sm font-medium">
+                              {t('stock.form.assetValue')}
+                            </FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                min={0}
+                                placeholder="0"
+                                className="h-11"
+                                {...field}
+                                value={field.value ?? ''}
+                                onChange={(e) => {
+                                  const value = e.target.value;
+                                  field.onChange(
+                                    value === '' ? null : parseFloat(value)
+                                  );
+                                }}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </CardContent>
+                  </Card>
+                </section>
+
+                {props.mode === 'create' && (
+                  <section>
+                    <SectionHeader
+                      icon={BuildingsIcon}
+                      title={t('stock.form.branchStock')}
+                      subtitle={t('stock.form.branchStockDescription')}
+                    />
+                    <Card className="mt-4 overflow-hidden">
+                      <CardContent className="space-y-5 pt-6">
+                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                          <FormField
+                            control={form.control}
+                            name="branchId"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel className="text-sm font-medium">
+                                  {t('stock.form.branch')}
+                                </FormLabel>
+                                <Select
+                                  value={field.value}
+                                  onValueChange={field.onChange}
+                                >
+                                  <FormControl>
+                                    <SelectTrigger className="h-11">
+                                      <SelectValue
+                                        placeholder={t('stock.form.selectBranch')}
+                                      />
+                                    </SelectTrigger>
+                                  </FormControl>
+                                  <SelectContent>
+                                    {branches.map((branch) => (
+                                      <SelectItem key={branch.id} value={branch.id}>
+                                        {branch.name}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          <FormField
+                            control={form.control}
+                            name="quantity"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel className="text-sm font-medium">
+                                  {t('stock.form.quantity')}
+                                </FormLabel>
+                                <FormControl>
+                                  <Input
+                                    type="number"
+                                    min={0}
+                                    placeholder="0"
+                                    className="h-11"
+                                    {...field}
+                                    value={field.value ?? ''}
+                                    onChange={(e) => {
+                                      const value = e.target.value;
+                                      field.onChange(
+                                        value === '' ? null : parseFloat(value)
+                                      );
+                                    }}
+                                  />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                        </div>
+                        <FormField
+                          control={form.control}
+                          name="lowStockThreshold"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className="text-sm font-medium">
+                                {t('stock.form.lowStockThreshold')}
+                              </FormLabel>
+                              <FormControl>
+                                <Input
+                                  type="number"
+                                  min={0}
+                                  placeholder="5"
+                                  className="h-11 max-w-48"
+                                  {...field}
+                                  onChange={(e) =>
+                                    field.onChange(parseInt(e.target.value) || 0)
+                                  }
+                                />
+                              </FormControl>
+                              <p className="mt-1.5 text-xs text-text-tertiary">
+                                {t('stock.form.lowStockThresholdDescription')}
+                              </p>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </CardContent>
+                    </Card>
+                  </section>
+                )}
+              </div>
+
+              <div className="lg:sticky lg:top-20 lg:self-start">
+                <ProductImageUpload
                   imageUrl={form.watch('imageUrl')}
-                  className="mb-4"
-                  avatarClassName="h-40 w-40 rounded-lg"
-                  fallbackClassName="rounded-lg"
                   onUpload={imageUpload.handleUpload}
                   onDelete={
                     form.watch('imageUrl')
@@ -187,227 +460,12 @@ export function StockFormPage(props: StockFormPageProps) {
                       : undefined
                   }
                   isUploading={imageUpload.isUploading}
-                  isDeleting={imageUpload.isDeleting}
                 />
-                <p className="text-muted-foreground text-center text-sm">
-                  {t('stock.form.imageHint')}
-                </p>
-              </CardContent>
-            </Card>
-
-            {/* Status Card */}
-            <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="text-base">{t('stock.form.status')}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <Controller
-                  name="status"
-                  control={form.control}
-                  render={({ field }) => (
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="in_stock">
-                          {t('stock.status.in_stock')}
-                        </SelectItem>
-                        <SelectItem value="low_stock">
-                          {t('stock.status.low_stock')}
-                        </SelectItem>
-                        <SelectItem value="out_of_stock">
-                          {t('stock.status.out_of_stock')}
-                        </SelectItem>
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-              </CardContent>
-            </Card>
-
-            {/* Tags Card */}
-            <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="text-base">{t('stock.form.tags')}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <Controller
-                  name="tags"
-                  control={form.control}
-                  render={({ field }) => (
-                    <Input
-                      placeholder={t('stock.form.tagsPlaceholder')}
-                      value={field.value.join(', ')}
-                      onChange={(e) => {
-                        const tags = e.target.value
-                          .split(',')
-                          .map((tag) => tag.trim())
-                          .filter(Boolean);
-                        field.onChange(tags);
-                      }}
-                    />
-                  )}
-                />
-                <p className="text-muted-foreground mt-2 text-xs">
-                  {t('stock.form.tagsHint')}
-                </p>
-              </CardContent>
-            </Card>
+              </div>
+            </div>
           </div>
-
-          {/* Right Column - Product Details */}
-          <div className="space-y-6">
-            {/* Product Details Card */}
-            <Card>
-              <CardHeader>
-                <CardTitle>{t('stock.form.productDetails')}</CardTitle>
-                <CardDescription>
-                  {t('stock.form.productDetailsDescription')}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label htmlFor="name">{t('stock.form.name')} *</Label>
-                    <Input
-                      id="name"
-                      {...form.register('name', { required: true })}
-                      placeholder={t('stock.form.namePlaceholder')}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="category">{t('stock.form.category')}</Label>
-                    <Controller
-                      name="category"
-                      control={form.control}
-                      render={({ field }) => (
-                        <Input
-                          id="category"
-                          {...field}
-                          list="categories-list"
-                          placeholder={t('stock.form.categoryPlaceholder')}
-                        />
-                      )}
-                    />
-                    <datalist id="categories-list">
-                      {categories.map((cat) => (
-                        <option key={cat} value={cat} />
-                      ))}
-                    </datalist>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label htmlFor="sku">{t('stock.form.sku')}</Label>
-                    <Input
-                      id="sku"
-                      {...form.register('sku')}
-                      placeholder={t('stock.form.skuPlaceholder')}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="vendor">{t('stock.form.vendor')}</Label>
-                    <Controller
-                      name="vendor"
-                      control={form.control}
-                      render={({ field }) => (
-                        <Input
-                          id="vendor"
-                          {...field}
-                          list="vendors-list"
-                          placeholder={t('stock.form.vendorPlaceholder')}
-                        />
-                      )}
-                    />
-                    <datalist id="vendors-list">
-                      {vendors.map((v) => (
-                        <option key={v} value={v} />
-                      ))}
-                    </datalist>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="description">{t('stock.form.description')}</Label>
-                  <Textarea
-                    id="description"
-                    {...form.register('description')}
-                    placeholder={t('stock.form.descriptionPlaceholder')}
-                    rows={4}
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label htmlFor="assetValue">{t('stock.form.assetValue')}</Label>
-                    <Input
-                      id="assetValue"
-                      type="number"
-                      min={0}
-                      {...form.register('assetValue', { valueAsNumber: true })}
-                      placeholder="0"
-                    />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Branch Stock Card (only for create mode) */}
-            {props.mode === 'create' && (
-              <Card>
-                <CardHeader>
-                  <CardTitle>{t('stock.form.branchStock')}</CardTitle>
-                  <CardDescription>
-                    {t('stock.form.branchStockDescription')}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                    <div className="space-y-2">
-                      <Label htmlFor="branchId">{t('stock.form.branch')}</Label>
-                      <Controller
-                        name="branchId"
-                        control={form.control}
-                        render={({ field }) => (
-                          <Select
-                            value={field.value}
-                            onValueChange={field.onChange}
-                          >
-                            <SelectTrigger>
-                              <SelectValue
-                                placeholder={t('stock.form.selectBranch')}
-                              />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {branches.map((branch) => (
-                                <SelectItem key={branch.id} value={branch.id}>
-                                  {branch.name}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        )}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="quantity">{t('stock.form.quantity')}</Label>
-                      <Input
-                        id="quantity"
-                        type="number"
-                        min={0}
-                        {...form.register('quantity', { valueAsNumber: true })}
-                        placeholder="0"
-                      />
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-          </div>
-        </div>
-      </form>
+        </Form>
+      </div>
     </div>
   );
 }

@@ -101,7 +101,7 @@ export function VisitCardExpanded(props: VisitCardExpandedProps) {
   const handleDurationChange = (minutes: number) => {
     const key = MINUTES_TO_DURATION_MAP[minutes];
     if (key) {
-      // @ts-expect-error - key is a valid duration string
+
       tp.form.setValue(`visits.${index}.duration`, key, {
         shouldDirty: true,
         shouldValidate: true
@@ -111,9 +111,9 @@ export function VisitCardExpanded(props: VisitCardExpandedProps) {
 
   const durationDisplay = durationInMinutes
     ? formatDurationHumanReadable(
-        durationInMinutes,
-        i18n.language === 'ar' ? 'ar' : 'en'
-      )
+      durationInMinutes,
+      i18n.language === 'ar' ? 'ar' : 'en'
+    )
     : '';
 
   const cardTitle = visitTitle.trim()
@@ -302,7 +302,7 @@ export function VisitCardExpanded(props: VisitCardExpandedProps) {
                   onChange={(e) => {
                     const value = e.target.value;
                     field.onChange(
-                      value === '' ? undefined : parseFloat(value)
+                      value === '' ? null : parseFloat(value)
                     );
                   }}
                 />
@@ -328,14 +328,14 @@ export function VisitCardExpanded(props: VisitCardExpandedProps) {
               <span>
                 {selectedToothNumbers.length > 0
                   ? t('treatmentPlanPage.teethSelected', {
-                      count: selectedToothNumbers.length,
-                      numbers:
-                        selectedToothNumbers
-                          .slice(0, 5)
-                          .map((n) => `#${n}`)
-                          .join(', ') +
-                        (selectedToothNumbers.length > 5 ? '...' : '')
-                    })
+                    count: selectedToothNumbers.length,
+                    numbers:
+                      selectedToothNumbers
+                        .slice(0, 5)
+                        .map((n) => `#${n}`)
+                        .join(', ') +
+                      (selectedToothNumbers.length > 5 ? '...' : '')
+                  })
                   : t('treatmentPlanPage.selectTeeth')}
               </span>
             </Button>
@@ -355,11 +355,11 @@ export function VisitCardExpanded(props: VisitCardExpandedProps) {
                   onValueChange={field.onChange}
                 >
                   <SelectTrigger className="w-full">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
                       <UserIcon
                         size={18}
                         weight="regular"
-                        className="text-text-tertiary"
+                        className="text-text-tertiary shrink-0"
                       />
                       <SelectValue
                         placeholder={t('treatmentPlanPage.selectDoctor')}

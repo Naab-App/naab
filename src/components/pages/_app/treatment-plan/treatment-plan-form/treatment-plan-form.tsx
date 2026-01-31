@@ -4,7 +4,7 @@ import {
   ArrowLeftIcon,
   ArrowRightIcon,
   CalendarCheckIcon,
-  ClipboardTextIcon,
+  FloppyDiskIcon,
   NoteIcon,
   PlusIcon
 } from '@phosphor-icons/react';
@@ -40,7 +40,7 @@ import type { UseTreatmentPlanHook } from '@/hooks/pages/_app/treatment-plan';
 
 import { SectionHeader } from './section-header';
 import { TeethSchemaDialog } from './teeth-schema-dialog';
-import { TreatmentSummaryDialog } from './treatment-summary-dialog';
+import { VisitStockDialog } from './visit-stock-dialog';
 import { VisitsAccordion } from './visits-accordion';
 
 interface TreatmentPlanFormProps {
@@ -52,9 +52,10 @@ type SectionId = 'details' | 'visits';
 export function TreatmentPlanForm(props: TreatmentPlanFormProps) {
   const { t, i18n } = useTranslation();
   const tp = props.treatmentPlan;
-  const [summaryOpen, setSummaryOpen] = useState(false);
   const [teethDialogOpen, setTeethDialogOpen] = useState(false);
   const [teethDialogVisitIndex, setTeethDialogVisitIndex] = useState(0);
+  const [stockDialogOpen, setStockDialogOpen] = useState(false);
+  const [stockDialogVisitIndex, setStockDialogVisitIndex] = useState(0);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const sectionRefs = useRef<Record<SectionId, HTMLDivElement | null>>({
@@ -66,6 +67,21 @@ export function TreatmentPlanForm(props: TreatmentPlanFormProps) {
     setTeethDialogVisitIndex(visitIndex);
     setTeethDialogOpen(true);
   };
+
+  const handleOpenStockDialog = (visitIndex: number) => {
+    setStockDialogVisitIndex(visitIndex);
+    setStockDialogOpen(true);
+  };
+
+  const handleSaveStockItems = (items: Array<{ stockItemId: string; name: string; quantity: number }>) => {
+    tp.form.setValue(`visits.${stockDialogVisitIndex}.stockItems`, items, {
+      shouldDirty: true,
+      shouldValidate: true
+    });
+  };
+
+  const branchId = tp.form.watch('branchId');
+  const currentStockItems = tp.form.watch(`visits.${stockDialogVisitIndex}.stockItems`) ?? [];
 
   const pageTitle = tp.isEditMode
     ? t('treatmentPlanPage.editTitle')
@@ -96,24 +112,15 @@ export function TreatmentPlanForm(props: TreatmentPlanFormProps) {
             </h1>
           </div>
           <Button
-            type="button"
-            variant="outline"
-            size="lg"
-            onClick={() => setSummaryOpen(true)}
-            className="shrink-0 gap-2"
-          >
-            <ClipboardTextIcon size={18} weight="regular" />
-            {t('treatmentPlanPage.treatmentSummary')}
-          </Button>
-          <Button
             type="submit"
             variant="primary"
             size="lg"
             loading={tp.isSubmitting}
             disabled={!tp.hasChanges}
-            className="shrink-0 min-w-[140px]"
+            className="shrink-0 md:min-w-[140px]"
           >
-            {actionLabel}
+            <FloppyDiskIcon className="size-5 md:hidden" weight="bold" />
+            <span className="hidden md:inline">{actionLabel}</span>
           </Button>
         </div>
       </header>
@@ -265,7 +272,9 @@ export function TreatmentPlanForm(props: TreatmentPlanFormProps) {
               <div className="mt-6 space-y-4">
                 <VisitsAccordion
                   treatmentPlan={tp}
+                  branchId={branchId}
                   onOpenTeethDialog={handleOpenTeethDialog}
+                  onOpenStockDialog={handleOpenStockDialog}
                 />
                 <Button
                   type="button"
@@ -281,19 +290,19 @@ export function TreatmentPlanForm(props: TreatmentPlanFormProps) {
           </section>
         </div>
       </div>
-      <TreatmentSummaryDialog
-        open={summaryOpen}
-        onOpenChange={setSummaryOpen}
-        visits={tp.visits}
-        onSave={tp.onSubmit}
-        isSubmitting={tp.isSubmitting}
-      />
       <TeethSchemaDialog
         open={teethDialogOpen}
         onOpenChange={setTeethDialogOpen}
         visitIndex={teethDialogVisitIndex}
         treatmentPlan={tp}
         patientId={tp.patientData.id}
+      />
+      <VisitStockDialog
+        open={stockDialogOpen}
+        onOpenChange={setStockDialogOpen}
+        branchId={branchId ?? ''}
+        items={currentStockItems}
+        onSave={handleSaveStockItems}
       />
       {tp.unsavedChangesDialog}
     </div>

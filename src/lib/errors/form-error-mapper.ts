@@ -86,13 +86,11 @@ export interface FormErrorResult {
 export function extractFormError(error: unknown): FormErrorResult {
   const apiError = error instanceof ApiError ? error : ApiError.from(error);
 
-  // Get translated message based on error code
   let translatedMessage = getErrorTranslation(
     i18n.t.bind(i18n),
     apiError.getCode()
   );
 
-  // If translation is the default, try using the original message (if readable)
   if (translatedMessage === i18n.t('errors.default') && apiError.message) {
     const sanitized = sanitizeErrorMessage(apiError.message);
     if (sanitized) {

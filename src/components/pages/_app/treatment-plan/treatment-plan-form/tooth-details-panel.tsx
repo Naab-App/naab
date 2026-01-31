@@ -11,6 +11,12 @@ import { useTranslation } from 'react-i18next';
 
 import { api } from '@/api';
 import { ToothSchema, type ToothStatus } from '@/components/common/teeth-schema';
+import {
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle
+} from '@/components/ui/empty';
 import { Textarea } from '@/components/ui/textarea';
 import type { UseTreatmentPlanHook } from '@/hooks/pages/_app/treatment-plan';
 import { cn } from '@/utils/common';
@@ -53,16 +59,16 @@ const STATUS_CONFIG = [
 
 export function ToothDetailsPanel(props: ToothDetailsPanelProps) {
   const { t, i18n } = useTranslation();
-  const [isHistoryExpanded, setIsHistoryExpanded] = useState(true);
+  const [isHistoryExpanded, setIsHistoryExpanded] = useState(false);
 
-  // Fetch tooth history from API
+
   const toothHistoryQuery = api.patients.useGetToothHistory(
     props.patientId,
     { toothNumber: props.toothNumber },
     { enabled: !!props.patientId && !!props.toothNumber }
   );
 
-  // Get unsaved changes from current session (other visits in this form)
+
   const unsavedChanges = useMemo(() => {
     const changes: Array<{
       visitIndex: number;
@@ -73,7 +79,7 @@ export function ToothDetailsPanel(props: ToothDetailsPanelProps) {
 
     const visits = props.treatmentPlan.form.getValues('visits');
     visits.forEach((visit, idx) => {
-      // Skip current visit - we don't want to show it in history
+
       if (idx === props.currentVisitIndex) return;
 
       const teethData = visit.teethData as Record<
@@ -102,20 +108,10 @@ export function ToothDetailsPanel(props: ToothDetailsPanelProps) {
 
   return (
     <div className="flex flex-col h-full">
-      {/* Tooth Header */}
+      { }
       <div className="flex items-center justify-between p-4 border-b border-border-subtle bg-background-surface/50">
         <div className="flex items-center gap-3">
-          <div
-            className={cn(
-              'w-14 h-14 rounded-xl flex items-center justify-center font-bold text-lg transition-all duration-200',
-              props.status === 'healthy' &&
-                'bg-linear-to-br from-emerald-50 to-emerald-100 text-emerald-700 ring-1 ring-emerald-200',
-              props.status === 'warning' &&
-                'bg-linear-to-br from-amber-50 to-amber-100 text-amber-700 ring-1 ring-amber-200',
-              props.status === 'danger' &&
-                'bg-linear-to-br from-rose-50 to-rose-100 text-rose-700 ring-1 ring-rose-200'
-            )}
-          >
+          <div className="w-14 h-14 rounded-xl bg-secondary flex items-center justify-center">
             <ToothSchema
               tooth={props.toothNumber}
               size={32}
@@ -132,7 +128,7 @@ export function ToothDetailsPanel(props: ToothDetailsPanelProps) {
           </div>
         </div>
 
-        {/* Status Selector */}
+        { }
         <div className="flex items-center gap-1.5">
           {STATUS_CONFIG.map((config) => {
             const Icon = config.icon;
@@ -147,9 +143,9 @@ export function ToothDetailsPanel(props: ToothDetailsPanelProps) {
                   isActive
                     ? cn(config.activeClass, 'ring-2', config.ringClass)
                     : cn(
-                        'border-border-default bg-background-surface text-text-tertiary',
-                        config.hoverClass
-                      )
+                      'border-border-default bg-background-surface text-text-tertiary',
+                      config.hoverClass
+                    )
                 )}
                 title={t(`treatmentPlanPage.teethStatus.${config.value}`)}
               >
@@ -160,7 +156,7 @@ export function ToothDetailsPanel(props: ToothDetailsPanelProps) {
         </div>
       </div>
 
-      {/* Description */}
+      { }
       <div className="p-4 border-b border-border-subtle">
         <label className="text-sm font-medium text-text-primary mb-2 block">
           {t('treatmentPlanPage.toothDescription')}
@@ -170,20 +166,11 @@ export function ToothDetailsPanel(props: ToothDetailsPanelProps) {
           onChange={(e) => props.onCommentChange(e.target.value)}
           placeholder={t('treatmentPlanPage.toothCommentPlaceholder')}
           maxLength={1000}
-          className={cn(
-            'min-h-[100px] resize-none text-sm transition-all duration-200',
-            'focus:ring-2 focus:ring-offset-0',
-            props.status === 'healthy' &&
-              'focus:ring-emerald-500/20 focus:border-emerald-300',
-            props.status === 'warning' &&
-              'focus:ring-amber-500/20 focus:border-amber-300',
-            props.status === 'danger' &&
-              'focus:ring-rose-500/20 focus:border-rose-300'
-          )}
+          className="min-h-[100px] resize-none text-sm"
         />
       </div>
 
-      {/* Previous Treatments Section */}
+      { }
       <div className="flex-1 overflow-hidden flex flex-col">
         <button
           type="button"
@@ -213,14 +200,19 @@ export function ToothDetailsPanel(props: ToothDetailsPanelProps) {
         {isHistoryExpanded && (
           <div className="flex-1 overflow-y-auto">
             {!hasHistory ? (
-              <div className="p-4 text-center">
-                <p className="text-sm text-text-tertiary">
-                  {t('treatmentPlanPage.noPreviousTreatments')}
-                </p>
-              </div>
+              <Empty className="p-6 border-0">
+                <EmptyMedia variant="icon">
+                  <ClockIcon size={18} />
+                </EmptyMedia>
+                <EmptyHeader>
+                  <EmptyTitle className="text-base">
+                    {t('treatmentPlanPage.noPreviousTreatments')}
+                  </EmptyTitle>
+                </EmptyHeader>
+              </Empty>
             ) : (
               <div className="divide-y divide-border-subtle">
-                {/* Unsaved Changes (Current Session) */}
+                { }
                 {unsavedChanges.length > 0 && (
                   <div className="p-3">
                     <div className="text-xs font-medium text-text-tertiary uppercase tracking-wide mb-2">
@@ -241,7 +233,7 @@ export function ToothDetailsPanel(props: ToothDetailsPanelProps) {
                   </div>
                 )}
 
-                {/* Historical Treatments (From API) */}
+                { }
                 {historicalTreatments.length > 0 && (
                   <div className="p-3">
                     {unsavedChanges.length > 0 && (
@@ -266,7 +258,7 @@ export function ToothDetailsPanel(props: ToothDetailsPanelProps) {
                   </div>
                 )}
 
-                {/* Loading State */}
+                { }
                 {toothHistoryQuery.isLoading && (
                   <div className="p-4 text-center">
                     <p className="text-sm text-text-tertiary">

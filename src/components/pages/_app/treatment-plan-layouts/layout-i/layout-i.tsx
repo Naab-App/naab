@@ -39,7 +39,7 @@ interface LayoutIProps {
   treatmentPlan: UseTreatmentPlanLayoutsDemoHook;
 }
 
-// Color mapping for different visits
+
 const VISIT_COLORS = [
   { bg: 'bg-primary', text: 'text-primary' },
   { bg: 'bg-warning', text: 'text-warning' },
@@ -53,17 +53,17 @@ const STATUS_OPTIONS: {
   tone: 'warning' | 'error';
   labelKey: string;
 }[] = [
-  {
-    value: 'warning',
-    tone: 'warning',
-    labelKey: 'treatmentPlanPage.teethStatus.warning'
-  },
-  {
-    value: 'danger',
-    tone: 'error',
-    labelKey: 'treatmentPlanPage.teethStatus.danger'
-  }
-];
+    {
+      value: 'warning',
+      tone: 'warning',
+      labelKey: 'treatmentPlanPage.teethStatus.warning'
+    },
+    {
+      value: 'danger',
+      tone: 'error',
+      labelKey: 'treatmentPlanPage.teethStatus.danger'
+    }
+  ];
 
 const STATUS_ACTIVE_CLASSES: Record<'warning' | 'error', string> = {
   warning: 'bg-warning text-warning-foreground',
@@ -94,16 +94,16 @@ export function LayoutI(props: LayoutIProps) {
     if (tp.visits.length === 0) return {};
     return (tp.form.watch(`visits.${selectedVisitIndex}.teethData`) ??
       {}) as Record<
-      string,
-      { toothNumber: number; status: ToothStatus; comment?: string }
-    >;
+        string,
+        { toothNumber: number; status: ToothStatus; comment?: string }
+      >;
   }, [tp.form, tp.visits.length, selectedVisitIndex]);
 
   const focusedToothData =
     focusedTooth !== null ? teethData[focusedTooth] : undefined;
   const hasFocus = focusedTooth !== null;
 
-  // Aggregate all teeth across all visits for legend
+
   const allTeethByVisit = useMemo(() => {
     return tp.visits.map((visit, index) => {
       const visitTeethData = (tp.form.watch(`visits.${index}.teethData`) ??
@@ -178,7 +178,7 @@ export function LayoutI(props: LayoutIProps) {
 
   return (
     <div className="flex flex-col h-full">
-      {/* Header */}
+      { }
       <header className="flex items-center gap-4 px-6 py-4 border-b bg-background-base shrink-0">
         <Button
           type="button"
@@ -204,9 +204,9 @@ export function LayoutI(props: LayoutIProps) {
         </Button>
       </header>
 
-      {/* Two-column content */}
+      { }
       <div className="flex-1 overflow-hidden flex">
-        {/* Left: Form */}
+        { }
         <div className="flex-1 overflow-y-auto p-4">
           <div className="max-w-lg">
             <Accordion
@@ -214,7 +214,7 @@ export function LayoutI(props: LayoutIProps) {
               onValueChange={setOpenSections}
               className="space-y-3"
             >
-              {/* Plan Details */}
+              { }
               <AccordionItem
                 value="plan-details"
                 className="border rounded-lg overflow-hidden"
@@ -302,7 +302,7 @@ export function LayoutI(props: LayoutIProps) {
               </AccordionItem>
             </Accordion>
 
-            {/* Visits */}
+            { }
             <div className="mt-4">
               <div className="flex items-center justify-between mb-3">
                 <h3 className="text-sm font-semibold text-text-primary">
@@ -337,7 +337,7 @@ export function LayoutI(props: LayoutIProps) {
           </div>
         </div>
 
-        {/* Right: Teeth Diagram */}
+        { }
         <aside className="w-[420px] shrink-0 border-s overflow-y-auto p-4 bg-background-surface/50">
           <Card className="h-full flex flex-col">
             <CardHeader className="pb-2">
@@ -346,7 +346,7 @@ export function LayoutI(props: LayoutIProps) {
               </CardTitle>
             </CardHeader>
             <CardContent className="flex-1 flex flex-col gap-4">
-              {/* Teeth Diagram */}
+              { }
               <div className="flex items-center justify-center rounded-xl border border-border-default bg-background-base p-4 min-h-[280px]">
                 <TeethSchema
                   teethData={teethData}
@@ -356,7 +356,7 @@ export function LayoutI(props: LayoutIProps) {
                 />
               </div>
 
-              {/* Tooth Controls */}
+              { }
               <div
                 className={cn(
                   'flex items-center gap-3 rounded-lg border border-border-default bg-background-base p-3 transition-opacity',
@@ -399,7 +399,7 @@ export function LayoutI(props: LayoutIProps) {
                 />
               </div>
 
-              {/* Legend */}
+              { }
               <div className="border-t pt-4">
                 <p className="text-xs font-semibold text-text-secondary mb-2">
                   {t('treatmentPlanLayouts.teethLegend.title')}
@@ -429,12 +429,12 @@ export function LayoutI(props: LayoutIProps) {
                       <span className="text-xs text-text-secondary">
                         {visitInfo.teeth.length > 0
                           ? visitInfo.teeth
-                              .slice(0, 3)
-                              .map((n) => `#${n}`)
-                              .join(', ') +
-                            (visitInfo.teeth.length > 3
-                              ? ` +${visitInfo.teeth.length - 3}`
-                              : '')
+                            .slice(0, 3)
+                            .map((n) => `#${n}`)
+                            .join(', ') +
+                          (visitInfo.teeth.length > 3
+                            ? ` +${visitInfo.teeth.length - 3}`
+                            : '')
                           : t('treatmentPlanPage.noTeethSelected')}
                       </span>
                     </button>

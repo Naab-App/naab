@@ -1,5 +1,3 @@
-import { branchesListQueryOptions } from '@/api/branches';
-import { dentistsListQueryOptions } from '@/api/dentists';
 import { createFileRoute, redirect } from '@tanstack/react-router';
 
 import { TreatmentPlanLayoutsDemo } from '@/pages/_app/treatment-plan-layouts-demo';
@@ -28,10 +26,7 @@ export const Route = createFileRoute(
       });
     }
   },
-  loader: async ({ context }) => {
-    // Prefetch common data
-    context.queryClient.prefetchQuery(branchesListQueryOptions());
-    context.queryClient.prefetchQuery(dentistsListQueryOptions());
+  loader: () => {
     return { isDemo: true };
   },
   component: TreatmentPlanLayoutsDemo

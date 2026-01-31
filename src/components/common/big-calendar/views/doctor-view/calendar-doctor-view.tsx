@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import { useDndMonitor } from '@dnd-kit/core';
 import { UsersIcon } from '@phosphor-icons/react';
-import { format, isToday, parseISO } from 'date-fns';
+import { addMinutes, differenceInMinutes, format, isToday, parseISO } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
 
@@ -26,6 +26,9 @@ import {
   PIXELS_PER_HOUR,
   calculateSnappedMoveMinutes,
   calculateSnappedResizeMinutes,
+  findNearestAvailableSlot,
+  getConflictingEvents,
+  getMaxResizeEndTime,
   getVisibleHours
 } from '@/utils/common/big-calendar';
 
@@ -65,7 +68,7 @@ export function CalendarDoctorView() {
   const calculateResizeMinutes = useCallback(
     (deltaY: number, event: CalendarEvent | null): number => {
       if (!event) {
-        // Fallback if no event provided (shouldn't happen in practice)
+
         const rawMinutes = (deltaY / PIXELS_PER_HOUR) * 60;
         return Math.round(rawMinutes / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
       }
@@ -137,23 +140,68 @@ export function CalendarDoctorView() {
         | undefined;
       if (type === 'move' && calendarEvent) {
         const originalStartDate = parseISO(calendarEvent.startDate);
-        const snapped = calculateSnappedMinutes(
-          event.delta.y,
-          originalStartDate
-        );
-        setSnappedDeltaMinutes(snapped);
+        const originalEndDate = parseISO(calendarEvent.endDate);
+        const duration = differenceInMinutes(originalEndDate, originalStartDate);
+        let snapped = calculateSnappedMinutes(event.delta.y, originalStartDate);
+
         const activatorEvent = event.activatorEvent as PointerEvent;
+        let effectiveDentistId = calendarEvent.dentistId;
         if (activatorEvent) {
           const currentX = activatorEvent.clientX + event.delta.x;
           const hoveredDoctorId = getDoctorIdFromPosition(currentX);
           setDragOverDoctorId(hoveredDoctorId);
           calendar.setTargetDoctorId(hoveredDoctorId);
+          if (hoveredDoctorId) {
+            effectiveDentistId = hoveredDoctorId;
+          }
         }
-      } else if (type === 'resize') {
-        const snapped = calculateResizeMinutes(
-          event.delta.y,
-          calendarEvent ?? null
+
+        const proposedStart = addMinutes(originalStartDate, snapped);
+        const proposedEnd = addMinutes(proposedStart, duration);
+
+        const conflicts = getConflictingEvents(
+          calendar.events,
+          proposedStart,
+          proposedEnd,
+          effectiveDentistId,
+          calendarEvent.patientId,
+          calendarEvent.id
         );
+
+        if (conflicts.length > 0) {
+          const adjustedStart = findNearestAvailableSlot(
+            calendar.events,
+            proposedStart,
+            duration,
+            effectiveDentistId,
+            calendarEvent.patientId,
+            calendarEvent.id,
+            'both'
+          );
+
+          if (adjustedStart) {
+            snapped = differenceInMinutes(adjustedStart, originalStartDate);
+          }
+        }
+
+        setSnappedDeltaMinutes(snapped);
+      } else if (type === 'resize' && calendarEvent) {
+        let snapped = calculateResizeMinutes(event.delta.y, calendarEvent);
+
+        const originalEnd = parseISO(calendarEvent.endDate);
+        const maxEndTime = getMaxResizeEndTime(
+          calendar.events,
+          calendarEvent.id,
+          calendarEvent.dentistId,
+          calendarEvent.patientId,
+          originalEnd
+        );
+
+        const proposedEndTime = addMinutes(originalEnd, snapped);
+        if (proposedEndTime > maxEndTime) {
+          snapped = differenceInMinutes(maxEndTime, originalEnd);
+        }
+
         setResizeDeltaMinutes(snapped);
       }
     },

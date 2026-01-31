@@ -15,7 +15,7 @@ import {
   type PaymentDialogPayload,
   type TransferAppointmentData,
   useDialogsStore
-} from '@/stores/dialogs';
+} from './store';
 
 export const useCommandPaletteDialog = () => {
   const isOpen = useDialogsStore((s) => s.isOpen('commandPalette'));

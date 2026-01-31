@@ -92,7 +92,6 @@ export function FormContent(props: FormContentProps) {
         disabled={props.signIn.isEmailLoading}
         loading={props.signIn.isEmailLoading}
         loadingProps={{ color: 'white' }}
-        onMouseEnter={props.signIn.onButtonHover}
       >
         {t('signIn.formContent.submitButton')}
       </Button>

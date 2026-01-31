@@ -1,7 +1,9 @@
 import {
   BankIcon,
   ChartLineUpIcon,
-  UsersIcon
+  ShoppingCartIcon,
+  UsersIcon,
+  WalletIcon
 } from '@phosphor-icons/react';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -14,6 +16,7 @@ interface ClinicStatCard {
   title: string;
   value: string;
   icon: typeof BankIcon;
+  variant?: 'default' | 'success' | 'error';
 }
 
 function mapStatsToCards(
@@ -35,6 +38,18 @@ function mapStatsToCards(
       title: t('clinic.stats.dentistPayouts'),
       value: formatCurrency(stats.dentistPayouts),
       icon: UsersIcon
+    },
+    {
+      title: t('clinic.stats.totalExpenses'),
+      value: formatCurrency(stats.totalExpenses),
+      icon: ShoppingCartIcon,
+      variant: 'error'
+    },
+    {
+      title: t('clinic.stats.netClinicRevenue'),
+      value: formatCurrency(Math.abs(stats.netClinicRevenue)),
+      icon: WalletIcon,
+      variant: stats.netClinicRevenue >= 0 ? 'success' : 'error'
     }
   ];
 }

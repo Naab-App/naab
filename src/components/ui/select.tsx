@@ -283,7 +283,7 @@ function SelectValue({
   if (mobileContext) {
     const displayValue = mobileContext.selectedLabel || children || placeholder;
     return (
-      <span data-slot="select-value" {...props}>
+      <span data-slot="select-value" className="truncate text-start" {...props}>
         {displayValue}
       </span>
     );
@@ -293,6 +293,7 @@ function SelectValue({
     <SelectPrimitive.Value
       data-slot="select-value"
       placeholder={placeholder}
+      className="truncate text-start"
       {...props}
     >
       {children}
@@ -317,14 +318,14 @@ function SelectTrigger({
         data-slot="select-trigger"
         data-size={size}
         className={cn(
-          'h-10 flex items-center justify-between direction-rtl px-3 gap-x-3 rounded-lg outline-none focus-visible:ring-0.4 cursor-pointer transition-all border border-transparent duration-200 bg-background-base border-border-default',
+          'h-10 flex items-center justify-between direction-rtl px-3 gap-x-3 rounded-lg outline-none focus-visible:ring-0.4 cursor-pointer transition-all border border-transparent duration-200 bg-background-base border-border-default overflow-hidden',
           className
         )}
         onClick={() => mobileContext.setOpen(true)}
         {...props}
       >
-        {children}
-        <CaretDownIcon className="size-4 opacity-50" weight="regular" />
+        <span className="flex-1 min-w-0 text-start truncate">{children}</span>
+        <CaretDownIcon className="size-4 opacity-50 shrink-0" weight="regular" />
       </button>
     );
   }
@@ -334,14 +335,14 @@ function SelectTrigger({
       data-slot="select-trigger"
       data-size={size}
       className={cn(
-        'h-10 flex items-center justify-between direction-rtl px-3 gap-x-3 rounded-lg outline-none focus-visible:ring-0.4 cursor-pointer transition-all border border-transparent duration-200 bg-background-base border-border-default',
+        'h-10 flex items-center justify-between direction-rtl px-3 gap-x-3 rounded-lg outline-none focus-visible:ring-0.4 cursor-pointer transition-all border border-transparent duration-200 bg-background-base border-border-default overflow-hidden',
         className
       )}
       {...props}
     >
-      {children}
+      <span className="flex-1 min-w-0 text-start truncate">{children}</span>
       <SelectPrimitive.Icon asChild>
-        <CaretDownIcon className="size-4 opacity-50" weight="regular" />
+        <CaretDownIcon className="size-4 opacity-50 shrink-0" weight="regular" />
       </SelectPrimitive.Icon>
     </SelectPrimitive.Trigger>
   );

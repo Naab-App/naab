@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { api } from '@/api';
+import { appointments as appointmentsApi } from '@/api/appointments';
 import { branches as branchesApi } from '@/api/branches';
 import type { InvoiceProcedure } from '@/api/invoices/types';
 import { refetchNotifications } from '@/api/notifications';
 import type { PatientResponse } from '@/api/patients/types';
+import { assignProcedureStockItemsFn } from '@/api/treatment-plans/requests';
 import type { TreatmentPlanResponse } from '@/api/treatment-plans/types';
 import {
   type AddTreatmentPlanFormSchema,
@@ -19,8 +21,11 @@ import { type Resolver, useFieldArray, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
+import { PERMISSIONS } from '@/constants/core/route-permissions';
 import { usePermissions, useUnsavedChanges } from '@/hooks/common';
 import { useSession } from '@/hooks/common/use-session';
+import { ApiError } from '@/lib/errors/api-error';
+import { ERROR_CODE_TO_I18N_KEY } from '@/lib/errors/constants';
 
 export type UseTreatmentPlanHook = ReturnType<typeof useTreatmentPlan>;
 
@@ -54,6 +59,12 @@ function extractNotesFromTeethData(
   return notes.length > 0 ? notes : null;
 }
 
+interface StockItemForVisit {
+  stockItemId: string;
+  name: string;
+  quantity: number;
+}
+
 function mapVisitsToProcedures(
   visits: Visit[],
   defaultDentistId: string
@@ -68,6 +79,7 @@ function mapVisitsToProcedures(
   teethData: Visit['teethData'];
   notes: string | null;
   scheduledAt: string | null;
+  stockItems: StockItemForVisit[];
 }[] {
   return visits
     .filter((visit) => visit.name.trim() !== '')
@@ -83,7 +95,8 @@ function mapVisitsToProcedures(
       notes: extractNotesFromTeethData(visit.teethData),
       scheduledAt: visit.scheduledDateTime
         ? visit.scheduledDateTime.toISOString()
-        : null
+        : null,
+      stockItems: visit.stockItems ?? []
     }));
 }
 
@@ -139,8 +152,6 @@ function mapProceduresToVisits(procedures: ProcedureItem[]): Visit[] {
       const teethData = buildTeethDataFromProcedure(proc);
       let scheduledDateTime: Date | undefined;
 
-      // Prefer appointment startTime if available (linked appointment)
-      // Otherwise fall back to scheduledAt on the procedure itself
       const appointmentData = proc.appointment as
         | { startTime: string | Date }
         | null
@@ -167,7 +178,8 @@ function mapProceduresToVisits(procedures: ProcedureItem[]): Visit[] {
         dentistId: proc.dentistId ?? undefined,
         intervalValue: 1,
         intervalUnit: 'day' as const,
-        teethData
+        teethData,
+        stockItems: []
       };
     });
 }
@@ -183,6 +195,7 @@ interface ProcedureChange {
     teethData: Visit['teethData'];
     notes: string | null;
     scheduledAt: string | null;
+    stockItems: StockItemForVisit[];
   }[];
   updated: {
     id: string;
@@ -195,6 +208,7 @@ interface ProcedureChange {
     teethData: Visit['teethData'];
     notes: string | null;
     scheduledAt: string | null;
+    stockItems: StockItemForVisit[];
   }[];
   deleted: string[];
 }
@@ -220,10 +234,10 @@ function diffProcedures(
     const scheduledAt = visit.scheduledDateTime
       ? visit.scheduledDateTime.toISOString()
       : null;
+    const stockItems = visit.stockItems ?? [];
     if (visit.id && originalMap.has(visit.id)) {
       seenIds.add(visit.id);
-      // Always include the procedure in updated array to ensure all data is sent to backend
-      // The backend will handle determining what has actually changed
+
       updated.push({
         id: visit.id,
         name: visit.name,
@@ -234,7 +248,8 @@ function diffProcedures(
         toothNumber,
         teethData,
         notes,
-        scheduledAt
+        scheduledAt,
+        stockItems
       });
     } else {
       added.push({
@@ -246,7 +261,8 @@ function diffProcedures(
         toothNumber,
         teethData,
         notes,
-        scheduledAt
+        scheduledAt,
+        stockItems
       });
     }
   });
@@ -335,7 +351,7 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
     if (currentBranchId) return;
 
     if (!isEditMode && defaultBranchId) {
-      form.setValue('branchId', defaultBranchId);
+      form.setValue('branchId', defaultBranchId, { shouldDirty: false });
     }
   }, [defaultBranchId, form, isEditMode]);
 
@@ -355,7 +371,6 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
     proceduresToUseRef.current = props.treatmentPlanData?.procedures ?? [];
   }, [props.treatmentPlanData?.procedures]);
 
-  // Initialize visits from treatment plan data (edit mode)
   useEffect(() => {
     if (
       isEditMode &&
@@ -366,13 +381,15 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
         props.treatmentPlanData.procedures
       );
       if (mappedVisits.length > 0) {
-        replace(mappedVisits);
+        replace(mappedVisits, { shouldDirty: false });
+        setTimeout(() => {
+          form.reset(form.getValues(), { keepValues: true, keepDirty: false });
+        }, 0);
         setExpandedVisitIndex(0);
       }
     }
-  }, [isEditMode, props.treatmentPlanData?.procedures, visits.length, replace]);
+  }, [isEditMode, props.treatmentPlanData?.procedures, visits.length, replace, form]);
 
-  // Initialize with one empty visit for new plans
   useEffect(() => {
     if (
       !isEditMode &&
@@ -380,12 +397,14 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
       !hasInitializedNewPlanRef.current
     ) {
       hasInitializedNewPlanRef.current = true;
-      append(createEmptyVisit(), { shouldFocus: false });
+      append(createEmptyVisit(), { shouldFocus: false, shouldDirty: false });
+      setTimeout(() => {
+        form.reset(form.getValues(), { keepValues: true, keepDirty: false });
+      }, 0);
       setExpandedVisitIndex(0);
     }
-  }, [isEditMode, visits.length, append]);
+  }, [isEditMode, visits.length, append, form]);
 
-  // Auto-add visit when coming from appointment dialog with addVisit=true (edit mode only)
   useEffect(() => {
     if (
       props.addVisit &&
@@ -410,11 +429,58 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
   const updateProcedureMutation = api.treatmentPlans.useUpdateProcedure();
   const deleteProcedureMutation = api.treatmentPlans.useDeleteProcedure();
   const createInvoiceMutation = api.invoices.useCreateInvoice();
+  const checkConflictMutation = appointmentsApi.useCheckConflict();
+
+  const durationToMinutes: Record<string, number> = {
+    '15m': 15,
+    '30m': 30,
+    '45m': 45,
+    '1h': 60,
+    '2h': 120,
+    '3h': 180
+  };
+
+  const checkVisitConflict = useCallback(
+    async (
+      visitIndex: number,
+      scheduledDateTime: Date | undefined,
+      duration: string,
+      dentistId: string | undefined
+    ) => {
+      const fieldPath = `visits.${visitIndex}.scheduledDateTime` as const;
+
+      if (!scheduledDateTime) {
+        form.clearErrors(fieldPath);
+        return;
+      }
+
+      const durationMinutes = durationToMinutes[duration] ?? 30;
+      const startTime = scheduledDateTime;
+      const endTime = new Date(startTime.getTime() + durationMinutes * 60 * 1000);
+
+      try {
+        await checkConflictMutation.mutateAsync({
+          patientId: props.patientId,
+          dentistId: dentistId || undefined,
+          startTime: startTime.toISOString(),
+          endTime: endTime.toISOString()
+        });
+        form.clearErrors(fieldPath);
+      } catch (error) {
+        const apiError = ApiError.fromUnknown(error);
+        const errorCode = apiError.code;
+        const i18nKey = errorCode ? ERROR_CODE_TO_I18N_KEY[errorCode] : undefined;
+        const message = i18nKey ? t(i18nKey) : apiError.message;
+        form.setError(fieldPath, { type: 'server', message });
+      }
+    },
+    [checkConflictMutation, form, props.patientId, t]
+  );
 
   const addVisit = useCallback(() => {
     const newIndex = visits.length;
     append(createEmptyVisit(), { shouldFocus: false });
-    // Set the new visit as expanded
+
     setExpandedVisitIndex(newIndex);
     setHighlightedVisitIndex(newIndex);
     setShouldScrollToNewVisit(true);
@@ -520,6 +586,9 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
             }
           })
         );
+        const addedProceduresWithStock = changes.added.filter(
+          (proc) => proc.stockItems.length > 0
+        );
         const addPromises = changes.added.map((proc) =>
           addProcedureMutation.mutateAsync({
             treatmentPlanId,
@@ -537,14 +606,41 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
           })
         );
 
-        await Promise.all([
-          ...deletePromises,
-          ...updatePromises,
-          ...addPromises
-        ]);
+        await Promise.all([...deletePromises, ...updatePromises]);
+        const addedProcedures = await Promise.all(addPromises);
+
+        if (values.branchId && addedProceduresWithStock.length > 0) {
+          const stockAssignments = addedProcedures
+            .map((addedProc) => {
+              const matchingVisit = addedProceduresWithStock.find(
+                (v) => v.stepOrder === addedProc.stepOrder
+              );
+              if (!matchingVisit) return null;
+              return assignProcedureStockItemsFn(
+                treatmentPlanId,
+                addedProc.id,
+                {
+                  items: matchingVisit.stockItems.map((item) => ({
+                    stockItemId: item.stockItemId,
+                    branchId: values.branchId!,
+                    quantity: item.quantity
+                  }))
+                }
+              );
+            })
+            .filter(Boolean);
+
+          if (stockAssignments.length > 0) {
+            try {
+              await Promise.all(stockAssignments);
+            } catch {
+              void 0;
+            }
+          }
+        }
 
         toast.success(t('treatmentPlanPage.updateSuccess'));
-        goBack();
+        skipBlockingAndNavigate(goBack);
         return;
       }
 
@@ -556,6 +652,37 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
         description: values.description || null,
         procedures
       });
+
+      if (values.branchId && treatmentPlan.procedures) {
+        const stockAssignmentPromises = procedures
+          .filter((proc) => proc.stockItems.length > 0)
+          .map((proc) => {
+            const createdProcedure = treatmentPlan.procedures?.find(
+              (p) => p.stepOrder === proc.stepOrder
+            );
+            if (!createdProcedure) return null;
+            return assignProcedureStockItemsFn(
+              treatmentPlan.id,
+              createdProcedure.id,
+              {
+                items: proc.stockItems.map((item) => ({
+                  stockItemId: item.stockItemId,
+                  branchId: values.branchId!,
+                  quantity: item.quantity
+                }))
+              }
+            );
+          })
+          .filter(Boolean);
+
+        if (stockAssignmentPromises.length > 0) {
+          try {
+            await Promise.all(stockAssignmentPromises);
+          } catch {
+            void 0;
+          }
+        }
+      }
 
       if (values.createInvoice) {
         const optimisticProcedures: InvoiceProcedure[] = procedures.map(
@@ -587,7 +714,7 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
       }
 
       toast.success(t('treatmentPlanPage.createSuccess'));
-      goBack();
+      skipBlockingAndNavigate(goBack);
     } catch {
       toast.error(t('errors.default'));
     }
@@ -601,7 +728,12 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
     deleteProcedureMutation.isPending ||
     createInvoiceMutation.isPending;
 
-  const { isDentist } = usePermissions();
+  const { isDentist, hasPermission } = usePermissions();
+  const canCreateTreatmentPlan = hasPermission(PERMISSIONS.TREATMENT_PLANS_CREATE);
+  const canUpdateTreatmentPlan = hasPermission(PERMISSIONS.TREATMENT_PLANS_UPDATE);
+  const canModifyTreatmentPlan = isEditMode
+    ? canUpdateTreatmentPlan
+    : canCreateTreatmentPlan;
 
   const totalCost = useMemo(() => {
     return visits.reduce((sum, visit, index) => {
@@ -616,24 +748,24 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
     form.reset();
   }, [form]);
 
-  const { dialog: unsavedChangesDialog } = useUnsavedChanges({
+  const { dialog: unsavedChangesDialog, skipBlockingAndNavigate } = useUnsavedChanges({
     isDirty: hasChanges,
     onLeave: resetForm
   });
 
   return {
     form,
-    onSubmit,
+    onSubmit: canModifyTreatmentPlan ? onSubmit : undefined,
     isSubmitting,
     isEditMode,
     hasChanges,
     patientData: props.patientData,
     treatmentPlanData: props.treatmentPlanData,
     visits,
-    addVisit,
-    removeVisit,
-    resetVisit,
-    moveVisit,
+    addVisit: canModifyTreatmentPlan ? addVisit : undefined,
+    removeVisit: canModifyTreatmentPlan ? removeVisit : undefined,
+    resetVisit: canModifyTreatmentPlan ? resetVisit : undefined,
+    moveVisit: canModifyTreatmentPlan ? moveVisit : undefined,
     expandedVisitIndex,
     highlightedVisitIndex,
     setHighlightedVisitIndex,
@@ -648,6 +780,9 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
     goBack,
     shouldScrollToNewVisit,
     setShouldScrollToNewVisit,
-    unsavedChangesDialog
+    unsavedChangesDialog,
+    canModifyTreatmentPlan,
+    checkVisitConflict,
+    isCheckingConflict: checkConflictMutation.isPending
   };
 }

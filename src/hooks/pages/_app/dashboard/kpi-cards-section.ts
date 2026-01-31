@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 
 import { dashboard } from '@/api/dashboard';
 import {
-  CurrencyCircleDollarIcon,
+  CoinsIcon,
   ListChecksIcon,
   UserPlusIcon
 } from '@phosphor-icons/react';
@@ -12,8 +12,7 @@ import type { KpiCardProps } from '@/components/pages/_app/dashboard/kpi-cards-s
 import { formatCurrency } from '@/utils/common';
 
 function formatPercent(percent: number): string {
-  const sign = percent >= 0 ? '+' : '';
-  return `${sign}${percent}%`;
+  return `${percent}%`;
 }
 
 export function useKpiCardsSection() {
@@ -42,7 +41,7 @@ export function useKpiCardsSection() {
           titleKey: 'dashboard.kpiCards.outstandingInvoices.title',
           descriptionKey: 'dashboard.kpiCards.outstandingInvoices.description',
           value: '₪0.00',
-          icon: CurrencyCircleDollarIcon,
+          icon: CoinsIcon,
           change: { value: '0', type: 'increase' as const }
         },
         {
@@ -70,7 +69,7 @@ export function useKpiCardsSection() {
         titleKey: 'dashboard.kpiCards.outstandingInvoices.title',
         descriptionKey: 'dashboard.kpiCards.outstandingInvoices.description',
         value: formatCurrency(stats.outstandingInvoices.total),
-        icon: CurrencyCircleDollarIcon,
+        icon: CoinsIcon,
         change: {
           value: stats.outstandingInvoices.count.toString(),
           type: stats.outstandingInvoices.count > 0 ? 'decrease' : 'increase'

@@ -67,7 +67,6 @@ export function useEditPatientDialog(options: EditPatientDialogOptions) {
     reValidateMode: 'onChange'
   });
 
-  // Update form when patient data changes
   useEffect(() => {
     form.reset({
       name: options.patientName,

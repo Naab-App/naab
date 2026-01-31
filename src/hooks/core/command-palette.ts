@@ -6,6 +6,10 @@ import {
   useState
 } from 'react';
 
+import type { SettingsTab } from '@/@types/pages/_app/settings';
+import { clinics as clinicsApi } from '@/api/clinics';
+import { dentists as dentistsApi } from '@/api/dentists';
+import { patients as patientsApi } from '@/api/patients';
 import {
   CalendarCheckIcon,
   CalendarIcon,
@@ -19,21 +23,17 @@ import { useRouter } from '@tanstack/react-router';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 
-import { clinics as clinicsApi } from '@/api/clinics';
-import { dentists as dentistsApi } from '@/api/dentists';
-import { patients as patientsApi } from '@/api/patients';
 import type {
   CommandPaletteGroup,
   CommandPaletteItem
 } from '@/constants/core/command-palette';
 import { COMMAND_PALETTE_GROUPS } from '@/constants/core/command-palette';
 import {
-  getRoutePermission,
-  PERMISSIONS
+  PERMISSIONS,
+  getRoutePermission
 } from '@/constants/core/route-permissions';
 import { useDebounce, usePermissions } from '@/hooks/common';
 import type { PatientDetailTab } from '@/hooks/pages/_app/patient-detail';
-import type { SettingsTab } from '@/@types/pages/_app/settings';
 import type { InvoiceTabFilter } from '@/hooks/pages/_app/sales/sales-table';
 import { useDialogsStore } from '@/stores/dialogs';
 
@@ -214,10 +214,7 @@ export function useCommandPalette() {
   const closeDialog = useDialogsStore((state) => state.close);
   const isOpen = useDialogsStore((state) => state.isOpen('commandPalette'));
 
-  const close = useCallback(
-    () => closeDialog('commandPalette'),
-    [closeDialog]
-  );
+  const close = useCallback(() => closeDialog('commandPalette'), [closeDialog]);
 
   const [levelStack, setLevelStack] = useState<CommandPaletteLevelState[]>([
     ROOT_LEVEL
@@ -233,7 +230,9 @@ export function useCommandPalette() {
   }, [isOpen]);
 
   const updateCurrentLevel = useCallback(
-    (updater: (level: CommandPaletteLevelState) => CommandPaletteLevelState) => {
+    (
+      updater: (level: CommandPaletteLevelState) => CommandPaletteLevelState
+    ) => {
       setLevelStack((prev) => {
         const existing = prev.length ? prev : [ROOT_LEVEL];
         const current = existing[existing.length - 1] ?? ROOT_LEVEL;
@@ -348,7 +347,8 @@ export function useCommandPalette() {
         : undefined;
 
   const patientsSummaryQuery = patientsApi.useInfinitePatientsSummary(
-    patientsSearchQuery ?? ''
+    patientsSearchQuery ?? '',
+    { enabled: currentLevel.type === 'patients' || shouldGlobalSearch }
   );
 
   const dentistsSearchQuery =
@@ -361,10 +361,11 @@ export function useCommandPalette() {
         : undefined;
 
   const dentistsSummaryQuery = dentistsApi.useInfiniteDentistsSummary(
-    dentistsSearchQuery ?? ''
+    dentistsSearchQuery ?? '',
+    { enabled: currentLevel.type === 'dentists' || shouldGlobalSearch }
   );
 
-  const staffQuery = clinicsApi.useListClinicStaff({
+  const staffQuery = clinicsApi.useListClinicStaff(undefined, {
     enabled: shouldGlobalSearch || currentLevel.type === 'staff'
   });
 
@@ -475,25 +476,28 @@ export function useCommandPalette() {
       return [];
     }
 
-    return dentistsData.map((dentist) => ({
-      id: `dentist.${dentist.id}`,
-      labelKey: dentist.name,
-      icon: StethoscopeIcon,
-      keywords: [dentist.name],
-      onSelect: () => {
-        close();
-        router.navigate({
-          to: '/dentists/$dentistId',
-          params: { dentistId: dentist.id }
-        });
-      },
-      onOpenSubLevel: () => {
-        openDentistActionsLevel({
-          dentistId: dentist.id,
-          dentistName: dentist.name
-        });
-      }
-    }));
+    return dentistsData.map((dentist) => {
+      const dentistName = dentist.user.name;
+      return {
+        id: `dentist.${dentist.id}`,
+        labelKey: dentistName,
+        icon: StethoscopeIcon,
+        keywords: [dentistName],
+        onSelect: () => {
+          close();
+          router.navigate({
+            to: '/dentists/$dentistId',
+            params: { dentistId: dentist.id }
+          });
+        },
+        onOpenSubLevel: () => {
+          openDentistActionsLevel({
+            dentistId: dentist.id,
+            dentistName
+          });
+        }
+      };
+    });
   }, [dentistsSummaryQuery.data, close, router, openDentistActionsLevel]);
 
   const globalDentistsItems = useMemo<CommandPaletteItem[]>(() => {
@@ -510,25 +514,28 @@ export function useCommandPalette() {
       return [];
     }
 
-    return dentistsData.slice(0, 5).map((dentist) => ({
-      id: `globalSearch.dentist.${dentist.id}`,
-      labelKey: dentist.name,
-      icon: StethoscopeIcon,
-      keywords: [dentist.name],
-      onSelect: () => {
-        close();
-        router.navigate({
-          to: '/dentists/$dentistId',
-          params: { dentistId: dentist.id }
-        });
-      },
-      onOpenSubLevel: () => {
-        openDentistActionsLevel({
-          dentistId: dentist.id,
-          dentistName: dentist.name
-        });
-      }
-    }));
+    return dentistsData.slice(0, 5).map((dentist) => {
+      const dentistName = dentist.user.name;
+      return {
+        id: `globalSearch.dentist.${dentist.id}`,
+        labelKey: dentistName,
+        icon: StethoscopeIcon,
+        keywords: [dentistName],
+        onSelect: () => {
+          close();
+          router.navigate({
+            to: '/dentists/$dentistId',
+            params: { dentistId: dentist.id }
+          });
+        },
+        onOpenSubLevel: () => {
+          openDentistActionsLevel({
+            dentistId: dentist.id,
+            dentistName
+          });
+        }
+      };
+    });
   }, [
     currentLevel.type,
     canShowGlobalSearch,
@@ -1084,7 +1091,14 @@ export function useCommandPalette() {
       event.stopPropagation();
       goBack();
     },
-    [backKey, canGoBack, currentLevel.query.length, drillInKey, goBack, openSubLevel]
+    [
+      backKey,
+      canGoBack,
+      currentLevel.query.length,
+      drillInKey,
+      goBack,
+      openSubLevel
+    ]
   );
 
   return {

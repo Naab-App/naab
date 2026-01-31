@@ -96,7 +96,11 @@ export function EditDentistDialog(props: EditDentistDialogProps) {
                     disabled={editDentistDialog.isSubmitting}
                     suffixIcon={<PercentIcon weight="bold" className="size-4" />}
                     {...field}
-                    onChange={(e) => field.onChange(Number(e.target.value))}
+                    value={field.value ?? ''}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      field.onChange(value === '' ? null : parseFloat(value));
+                    }}
                   />
                 </FormControl>
                 <FormMessage />

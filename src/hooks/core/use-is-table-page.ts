@@ -8,6 +8,7 @@ const TABLE_PAGE_PATTERNS = [
   /^\/clinic$/,
   /^\/dentists$/,
   /^\/staff$/,
+  /^\/stock$/,
   /^\/treasury$/
 ] as const;
 

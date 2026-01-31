@@ -40,15 +40,15 @@ export function ViewSwitcher() {
   }, [isMobile]);
 
   return (
-    <div className="inline-flex first:rounded-e-none last:rounded-s-none [&:not(:first-child):not(:last-child)]:rounded-none">
+    <div className="inline-flex first:rounded-e-none last:rounded-s-none [&:not(:first-child):not(:last-child)]:rounded-none xl:gap-1">
       {visibleViews.map((viewOption, index) => {
         const isFirst = index === 0;
         const isLast = index === visibleViews.length - 1;
 
         let roundedClass = '';
-        if (isFirst) roundedClass = 'rounded-e-none';
-        else if (isLast) roundedClass = '-ms-px rounded-s-none';
-        else roundedClass = '-ms-px rounded-none';
+        if (isFirst) roundedClass = 'rounded-e-none xl:rounded-e-lg';
+        else if (isLast) roundedClass = '-ms-px xl:ms-0 rounded-s-none xl:rounded-s-lg';
+        else roundedClass = '-ms-px xl:ms-0 rounded-none xl:rounded-lg';
 
         const Icon = VIEW_ICONS[viewOption];
         const isSelected = viewOption === calendar.view;
@@ -72,8 +72,9 @@ export function ViewSwitcher() {
                       'size-9 md:size-10',
                       roundedClass,
                       'duration-100',
+                      'xl:border-transparent xl:bg-transparent xl:hover:bg-secondary xl:active:bg-secondary-active',
                       isSelected &&
-                        'bg-primary/10 hover:bg-primary/13 z-10 border-primary/20'
+                        'bg-primary/10 hover:bg-primary/13 z-10 border-primary/20 xl:border-transparent xl:bg-secondary xl:hover:bg-secondary-hover'
                     )}
                     onClick={() => calendar.setView(viewOption)}
                   />

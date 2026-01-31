@@ -1,13 +1,13 @@
 import { useCallback } from 'react';
 
-import { GearIcon, WifiSlashIcon } from '@phosphor-icons/react';
+import { CloudSlashIcon, GearIcon, WifiSlashIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
 import { useHealthCheckStore } from '@/stores/health-check';
 
-const HEALTH_CHECK_TIMEOUT = 5000; // 5 seconds timeout
+const HEALTH_CHECK_TIMEOUT = 5000;
 
 const GEAR_ANIMATION = {
   animate: {
@@ -61,7 +61,7 @@ export function HealthCheckOverlay() {
     setUserRetrying(false);
   }, [setBackendDown, setLastCheckTime, setUserRetrying]);
 
-  // Show overlay only when backend is down (detected from API calls)
+
   const showOverlay = isBackendDown;
 
   return (
@@ -84,7 +84,7 @@ export function HealthCheckOverlay() {
             <div className="flex flex-col items-center px-8 py-10 text-center">
               <div className="relative mb-6">
                 <div className="flex size-20 items-center justify-center rounded-full bg-linear-to-br from-primary/20 to-primary/5 ring-4 ring-primary/10">
-                  <WifiSlashIcon
+                  <CloudSlashIcon
                     className="size-10 text-primary"
                     weight="duotone"
                   />
@@ -124,5 +124,5 @@ export function HealthCheckOverlay() {
   );
 }
 
-// Re-export with old name for backwards compatibility
+
 export { HealthCheckOverlay as HealthCheckModal };

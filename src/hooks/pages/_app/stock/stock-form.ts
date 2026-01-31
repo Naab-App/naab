@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { api } from '@/api';
+import { getPublicUrlFromPresignedUrl } from '@/api/uploads/requests';
 
 interface UseStockFormImageParams {
   currentImageUrl: string;
@@ -21,8 +22,8 @@ export function useStockFormImage(params: UseStockFormImageParams) {
         fileName: file.name,
         contentType: file.type
       });
+      const publicUrl = getPublicUrlFromPresignedUrl(result.uploadUrl);
 
-      // Upload to presigned URL
       await fetch(result.uploadUrl, {
         method: 'PUT',
         body: file,
@@ -31,7 +32,7 @@ export function useStockFormImage(params: UseStockFormImageParams) {
         }
       });
 
-      params.onImageChange(result.publicUrl);
+      params.onImageChange(publicUrl);
     } catch (error) {
       console.error('Upload failed:', error);
       throw error;

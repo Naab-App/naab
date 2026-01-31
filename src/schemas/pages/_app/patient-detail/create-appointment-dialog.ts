@@ -39,9 +39,28 @@ export function createAppointmentFormSchema(t: TFunction) {
         }),
       treatmentPlanId: z.string().optional().nullable(),
       title: z.string().optional(),
-      notes: z.string().max(200).optional(),
+      notes: z
+        .string()
+        .max(200, {
+          message: t(
+            'patientDetail.createAppointmentDialog.validation.notesMax'
+          )
+        })
+        .optional(),
       scheduledDateTime: z.date().optional(),
-      duration: z.number().min(15).max(480).optional(),
+      duration: z
+        .number()
+        .min(15, {
+          message: t(
+            'patientDetail.createAppointmentDialog.validation.durationMin'
+          )
+        })
+        .max(480, {
+          message: t(
+            'patientDetail.createAppointmentDialog.validation.durationMax'
+          )
+        })
+        .optional(),
       date: z
         .string({
           message: t(

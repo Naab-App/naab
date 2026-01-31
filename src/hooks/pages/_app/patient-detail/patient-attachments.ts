@@ -83,9 +83,7 @@ export function usePatientAttachments(options: UsePatientAttachmentsOptions) {
     return parts.length > 1 ? parts[parts.length - 1].toUpperCase() : '';
   };
 
-  const handleUpload = async (_files: FileList) => {
-    // Upload is now handled by the upload dialog
-  };
+  const handleUpload = async (_files: FileList) => {};
 
   const handleDownload = (attachment: PatientAttachment) => {
     if (attachment.url) {

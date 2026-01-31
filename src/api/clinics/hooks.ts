@@ -451,11 +451,12 @@ export const clinics = {
     });
   },
   useListClinicStaff: (
+    search?: string,
     options?: ClinicsQueryOptions<ListClinicStaffResponse>
   ) => {
     return useQuery({
-      queryKey: clinicsKeys.staffList(),
-      queryFn: listClinicStaffFn,
+      queryKey: clinicsKeys.staffList(search),
+      queryFn: () => listClinicStaffFn({ search }),
       ...options
     });
   },

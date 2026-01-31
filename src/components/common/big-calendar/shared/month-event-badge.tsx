@@ -20,9 +20,9 @@ interface MonthEventBadgeProps {
   event: CalendarEvent;
   className?: string;
   style?: CSSProperties;
-  /** Minutes offset for move preview (affects both start and end time) */
+
   previewDeltaMinutes?: number;
-  /** Minutes offset for resize preview (affects only end time) */
+
   previewResizeDeltaMinutes?: number;
 }
 
@@ -36,12 +36,12 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
   const originalStart = parseISO(props.event.startDate);
   const originalEnd = parseISO(props.event.endDate);
 
-  // Apply preview deltas for real-time time display during drag/resize
+
   const previewDelta = props.previewDeltaMinutes ?? 0;
   const previewResizeDelta = props.previewResizeDeltaMinutes ?? 0;
 
-  // For move: both start and end shift by the same delta
-  // For resize: only end shifts
+
+
   const start =
     previewDelta !== 0
       ? addMinutes(originalStart, previewDelta)

@@ -1,3 +1,4 @@
+import { setLoggingOutGlobal } from '@/api/openapi-instance';
 import { authClient } from '@/lib/auth-client';
 import { MoonIcon, SignOutIcon, TranslateIcon } from '@phosphor-icons/react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -46,26 +47,28 @@ function RouteComponent() {
     pathname.startsWith('/create-clinic');
 
   const handleSignOut = async () => {
+    setLoggingOutGlobal(true);
     setLoggingOut(true);
     try {
       await authClient.signOut();
     } catch (error) {
       console.error('Sign-out error:', error);
     }
+    queryClient.cancelQueries();
     queryClient.clear();
     navigate({ to: '/sign-in', replace: true });
   };
 
   return (
     <main className="flex justify-center items-center min-h-dvh">
-      <div className="absolute top-3 end-3 flex gap-x-2 z-10">
+      <div className="absolute top-3 start-3 flex gap-x-2 z-10">
         {shouldShowSignOut && (
           <TooltipProvider>
             <Tooltip>
               <TooltipTrigger
                 render={
                   <Button
-                    variant="ghost"
+                    variant="lightDestructive"
                     size="equal"
                     onClick={handleSignOut}
                     prefixIcon={SignOutIcon}

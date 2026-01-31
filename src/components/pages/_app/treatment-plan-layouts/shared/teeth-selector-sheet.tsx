@@ -64,9 +64,9 @@ export function TeethSelectorSheet(props: TeethSelectorSheetProps) {
 
   const teethData = (tp.form.watch(`visits.${props.visitIndex}.teethData`) ??
     {}) as Record<
-    string,
-    { toothNumber: number; status: ToothStatus; comment?: string }
-  >;
+      string,
+      { toothNumber: number; status: ToothStatus; comment?: string }
+    >;
 
   const focusedToothData =
     focusedTooth !== null ? teethData[focusedTooth] : undefined;
@@ -96,7 +96,7 @@ export function TeethSelectorSheet(props: TeethSelectorSheetProps) {
   const handleStatusClick = (status: ToothStatus) => {
     if (focusedTooth === null) return;
     if (focusedToothData?.status === status) {
-      // Deselect tooth
+
       const next = { ...teethData };
       delete next[focusedTooth];
       setTeethData(next);

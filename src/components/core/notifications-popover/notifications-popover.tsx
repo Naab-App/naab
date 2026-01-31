@@ -25,7 +25,7 @@ import {
   TooltipProvider,
   TooltipTrigger
 } from '@/components/ui/tooltip';
-import { useBreakpoint } from '@/hooks/common';
+import { DragHandle, useBreakpoint } from '@/hooks/common';
 import { useNotificationsStore } from '@/stores/notifications';
 
 export function NotificationsPopover() {
@@ -57,44 +57,32 @@ export function NotificationsPopover() {
   };
   const content = (
     <>
-      <div className="flex flex-col gap-2 px-4 py-3 border-b border-border-subtle bg-background-surface">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <h3 className="text-base font-semibold text-text-primary">
-              {t('notifications.title')}
-            </h3>
-            {isMobile && unreadCount > 0 && (
-              <button
-                type="button"
-                onClick={handleMarkAllAsRead}
-                className="flex items-center cursor-pointer gap-1.5 text-xs font-medium text-primary hover:text-primary/80 transition-colors"
-              >
-                <ChecksIcon className="size-4" weight="bold" />
-                {t('notifications.markAllAsRead')}
-              </button>
-            )}
-          </div>
-          {isMobile && (
-            <DialogClose asChild>
-              <button
-                type="button"
-                className="flex items-center justify-center cursor-pointer size-8 rounded-lg hover:bg-background-subtle transition-colors"
-                aria-label={t('common.close')}
-              >
-                <XIcon className="size-5 text-text-secondary" weight="bold" />
-              </button>
-            </DialogClose>
+      <div className="flex items-center justify-between px-4 py-3 border-b border-border-subtle bg-background-surface">
+        <div className="flex items-center gap-3">
+          <h3 className="text-base font-semibold text-text-primary">
+            {t('notifications.title')}
+          </h3>
+          {unreadCount > 0 && (
+            <button
+              type="button"
+              onClick={handleMarkAllAsRead}
+              className="flex items-center cursor-pointer gap-1.5 text-xs font-medium text-primary hover:text-primary/80 transition-colors"
+            >
+              <ChecksIcon className="size-4" weight="bold" />
+              {t('notifications.markAllAsRead')}
+            </button>
           )}
         </div>
-        {!isMobile && unreadCount > 0 && (
-          <button
-            type="button"
-            onClick={handleMarkAllAsRead}
-            className="flex items-center cursor-pointer gap-1.5 text-xs font-medium text-primary hover:text-primary/80 transition-colors self-start"
-          >
-            <ChecksIcon className="size-4" weight="bold" />
-            {t('notifications.markAllAsRead')}
-          </button>
+        {isMobile && (
+          <DialogClose asChild>
+            <button
+              type="button"
+              className="flex items-center justify-center cursor-pointer size-8 rounded-lg hover:bg-background-subtle transition-colors"
+              aria-label={t('common.close')}
+            >
+              <XIcon className="size-5 text-text-secondary" weight="bold" />
+            </button>
+          </DialogClose>
         )}
       </div>
       <ScrollArea className="md:max-h-96 overflow-auto">
@@ -171,7 +159,9 @@ export function NotificationsPopover() {
         <DialogContent
           className="max-h-[90dvh] rounded-t-2xl border-0 shadow-xl p-0 top-auto bottom-0 translate-y-0 data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom max-md:gap-0"
           showCloseButton={false}
+          showDragHandle={false}
         >
+          <DragHandle className="pt-2 pb-1 cursor-grab active:cursor-grabbing touch-none bg-background-surface rounded-t-2xl" />
           {content}
         </DialogContent>
       </Dialog>
@@ -219,7 +209,7 @@ export function NotificationsPopover() {
       </TooltipProvider>
       <PopoverContent
         align="end"
-        className="w-[640px] p-0 overflow-hidden"
+        className="!w-[350px] p-0 overflow-hidden"
         sideOffset={0}
       >
         {content}

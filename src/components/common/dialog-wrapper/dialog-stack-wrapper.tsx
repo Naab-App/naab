@@ -88,10 +88,10 @@ export function DialogStackWrapper(props: DialogStackWrapperProps) {
             />
           </DialogStackPrevious>
         )}
-        <DialogStackTitle className="flex-1">{props.title}</DialogStackTitle>
+        <DialogStackTitle className="flex-1 truncate">{props.title}</DialogStackTitle>
         {props.headerAction}
       </DialogStackHeader>
-      <div className="relative">
+      <div className="relative overflow-hidden">
         {props.children}
         {isLoading && (
           <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/60 backdrop-blur-sm">

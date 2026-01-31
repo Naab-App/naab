@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 
+import { setLoggingOutGlobal } from '@/api/openapi-instance';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 
@@ -14,6 +15,7 @@ export function useSessionWatcher() {
   const { data: session, isPending, error } = useSession();
   const wasAuthenticatedRef = useRef<boolean | null>(null);
   const isLoggingOut = useAuthStore((state) => state.isLoggingOut);
+  const setLoggingOut = useAuthStore((state) => state.setLoggingOut);
 
   useEffect(() => {
     if (isPending) {
@@ -30,8 +32,11 @@ export function useSessionWatcher() {
     if (wasAuthenticatedRef.current && !isAuthenticated) {
       if (isLoggingOut) {
         wasAuthenticatedRef.current = isAuthenticated;
+        setLoggingOut(false);
         return;
       }
+      setLoggingOutGlobal(true);
+      queryClient.cancelQueries();
       queryClient.clear();
       navigate({ to: '/sign-in', replace: true });
       return;
@@ -49,6 +54,8 @@ export function useSessionWatcher() {
           wasAuthenticatedRef.current = isAuthenticated;
           return;
         }
+        setLoggingOutGlobal(true);
+        queryClient.cancelQueries();
         queryClient.clear();
         navigate({ to: '/sign-in', replace: true });
         return;
@@ -56,7 +63,7 @@ export function useSessionWatcher() {
     }
 
     wasAuthenticatedRef.current = isAuthenticated;
-  }, [session, isPending, error, queryClient, isLoggingOut, navigate]);
+  }, [session, isPending, error, queryClient, isLoggingOut, setLoggingOut, navigate]);
 
   return {};
 }

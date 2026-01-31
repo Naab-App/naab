@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import type { DentistListResponse } from '@/api/dentists';
 import type {
@@ -8,8 +8,8 @@ import type {
 } from '@/api/permissions';
 import { permissions } from '@/api/permissions';
 import { useNavigate } from '@tanstack/react-router';
-import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 
 interface UseMembersData {
   id: string;
@@ -42,6 +42,8 @@ interface UseStaffDetailParams {
   groupedPermissions: GroupedPermissionsResponse | null;
   memberPermissions: MemberPermissionsResponse | null;
   isLoading: boolean;
+  searchQuery: string;
+  setSearchQuery: (query: string) => void;
 }
 
 export interface StaffMemberForList {
@@ -59,23 +61,17 @@ export type UseStaffDetailHook = ReturnType<typeof useStaffDetail>;
 export function useStaffDetail(params: UseStaffDetailParams) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const [searchQuery, setSearchQuery] = useState('');
+  const { searchQuery, setSearchQuery } = params;
+  const [pendingPermissions, setPendingPermissions] =
+    useState<Set<string> | null>(null);
 
   const setMemberPermissionsMutation = permissions.useSetMemberPermissions({
     onSuccess: () => {
+      setPendingPermissions(null);
       toast.success(t('staffPermissions.permissionsUpdated'));
     },
     onError: () => {
       toast.error(t('staffPermissions.permissionsUpdateError'));
-    }
-  });
-
-  const resetMemberPermissionsMutation = permissions.useResetMemberPermissions({
-    onSuccess: () => {
-      toast.success(t('staffPermissions.permissionsReset'));
-    },
-    onError: () => {
-      toast.error(t('staffPermissions.permissionsResetError'));
     }
   });
 
@@ -98,17 +94,7 @@ export function useStaffDetail(params: UseStaffDetailParams) {
     }));
   }, [params.membersData, dentistUserIdSet]);
 
-  const filteredMembers = useMemo(() => {
-    if (!searchQuery.trim()) {
-      return allMembers;
-    }
-    const query = searchQuery.toLowerCase();
-    return allMembers.filter(
-      (member) =>
-        member.name.toLowerCase().includes(query) ||
-        member.email.toLowerCase().includes(query)
-    );
-  }, [allMembers, searchQuery]);
+  const filteredMembers = allMembers.filter((member) => member.role !== 'owner');
 
   const selectedMemberId = params.memberId;
 
@@ -120,12 +106,23 @@ export function useStaffDetail(params: UseStaffDetailParams) {
     return params.groupedPermissions?.groups ?? [];
   }, [params.groupedPermissions]);
 
-  const enabledPermissions = useMemo(() => {
+  const serverPermissions = useMemo(() => {
     const perms = params.memberPermissions?.permissions ?? [];
     return new Set(perms);
   }, [params.memberPermissions]);
 
-  const hasCustomPermissions = params.memberPermissions?.hasCustomPermissions ?? false;
+  const enabledPermissions = useMemo(() => {
+    return pendingPermissions ?? serverPermissions;
+  }, [pendingPermissions, serverPermissions]);
+
+  const hasUnsavedChanges = pendingPermissions !== null;
+
+  const hasCustomPermissions =
+    params.memberPermissions?.hasCustomPermissions ?? false;
+
+  useEffect(() => {
+    setPendingPermissions(null);
+  }, [selectedMemberId]);
 
   const selectMember = useCallback(
     (memberId: string) => {
@@ -138,41 +135,46 @@ export function useStaffDetail(params: UseStaffDetailParams) {
   );
 
   const handleTogglePermission = useCallback(
-    (permissionId: string, permissionName: string) => {
-      if (!params.memberPermissions || !params.groupedPermissions) return;
+    (_permissionId: string, permissionName: string) => {
+      const currentPermissions = pendingPermissions
+        ? new Set(pendingPermissions)
+        : new Set(serverPermissions);
 
-      const currentPermissions = new Set(params.memberPermissions.permissions);
-      const allPermissions = params.groupedPermissions.groups.flatMap((g) => g.permissions);
-
-      let newPermissionNames: string[];
       if (currentPermissions.has(permissionName)) {
         currentPermissions.delete(permissionName);
-        newPermissionNames = Array.from(currentPermissions);
       } else {
         currentPermissions.add(permissionName);
-        newPermissionNames = Array.from(currentPermissions);
       }
 
-      const newPermissionIds = allPermissions
-        .filter((p) => newPermissionNames.includes(p.name))
-        .map((p) => p.id);
-
-      setMemberPermissionsMutation.mutate({
-        memberId: selectedMemberId,
-        body: { permissionIds: newPermissionIds }
-      });
+      setPendingPermissions(currentPermissions);
     },
-    [
-      params.memberPermissions,
-      params.groupedPermissions,
-      selectedMemberId,
-      setMemberPermissionsMutation
-    ]
+    [pendingPermissions, serverPermissions]
   );
 
-  const handleResetPermissions = useCallback(() => {
-    resetMemberPermissionsMutation.mutate(selectedMemberId);
-  }, [selectedMemberId, resetMemberPermissionsMutation]);
+  const handleSaveChanges = useCallback(() => {
+    if (!pendingPermissions || !params.groupedPermissions) return;
+
+    const allPermissions = params.groupedPermissions.groups.flatMap(
+      (g) => g.permissions
+    );
+    const permissionIds = allPermissions
+      .filter((p) => pendingPermissions.has(p.name))
+      .map((p) => p.id);
+
+    setMemberPermissionsMutation.mutate({
+      memberId: selectedMemberId,
+      body: { permissionIds }
+    });
+  }, [
+    pendingPermissions,
+    params.groupedPermissions,
+    selectedMemberId,
+    setMemberPermissionsMutation
+  ]);
+
+  const handleDiscardChanges = useCallback(() => {
+    setPendingPermissions(null);
+  }, []);
 
   return {
     searchQuery,
@@ -185,10 +187,11 @@ export function useStaffDetail(params: UseStaffDetailParams) {
     permissionGroups,
     enabledPermissions,
     hasCustomPermissions,
+    hasUnsavedChanges,
     handleTogglePermission,
-    handleResetPermissions,
+    handleSaveChanges,
+    handleDiscardChanges,
     isLoading: params.isLoading,
-    isSaving: setMemberPermissionsMutation.isPending,
-    isResetting: resetMemberPermissionsMutation.isPending
+    isSaving: setMemberPermissionsMutation.isPending
   };
 }

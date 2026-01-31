@@ -28,14 +28,11 @@ export function getOAuthErrorMessage(
 }
 
 function getTranslatedMessage(apiError: ApiError): string {
-  // First, try to get a translation based on the error code
   const translated = getErrorTranslation(i18n.t.bind(i18n), apiError.getCode());
   if (translated && translated !== 'errors.default') {
     return translated;
   }
 
-  // If no translation found, try to use the original message
-  // but only if it's readable and user-friendly
   if (apiError.message && apiError.message !== 'An error occurred') {
     const sanitized = sanitizeErrorMessage(apiError.message);
     if (sanitized) {
@@ -43,7 +40,6 @@ function getTranslatedMessage(apiError: ApiError): string {
     }
   }
 
-  // Fall back to a generic error message
   return i18n.t('errors.default');
 }
 

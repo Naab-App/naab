@@ -12,6 +12,7 @@ export function createEditDentistFormSchema(t: TFunction) {
       .max(100, {
         message: t('dentists.editDentistDialog.validation.commissionRateMax')
       })
+      .nullish()
   });
 }
 

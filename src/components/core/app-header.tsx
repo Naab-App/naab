@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { setLoggingOutGlobal } from '@/api/openapi-instance';
 import { authClient } from '@/lib/auth-client';
 import {
   BuildingOfficeIcon,
@@ -12,7 +13,7 @@ import {
   XIcon
 } from '@phosphor-icons/react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useNavigate, useRouter } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
 import { UserAvatar } from '../ui/avatar';
@@ -32,7 +33,6 @@ export function AppHeader() {
   const breadcrumbs = useBreadcrumbs();
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const router = useRouter();
   const queryClient = useQueryClient();
   const { isMobile } = useBreakpoint();
 
@@ -40,21 +40,19 @@ export function AppHeader() {
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const setLoggingOut = useAuthStore((state) => state.setLoggingOut);
 
-  const handlePrefetchSettings = () => {
-    router.preloadRoute({ to: '/settings' });
-  };
-
   const handleSettings = () => {
     navigate({ to: '/settings' });
   };
 
   const handleSignOut = async () => {
+    setLoggingOutGlobal(true);
     setLoggingOut(true);
     try {
       await authClient.signOut();
     } catch (error) {
       console.error('Sign-out error:', error);
     }
+    await queryClient.cancelQueries();
     queryClient.clear();
     navigate({ to: '/sign-in', replace: true });
   };
@@ -87,11 +85,7 @@ export function AppHeader() {
     <>
       {profileHeader}
       <MenuGroup className="p-1.5">
-        <MenuItem
-          className="cursor-pointer"
-          onClick={handleSettings}
-          onMouseEnter={handlePrefetchSettings}
-        >
+        <MenuItem className="cursor-pointer" onClick={handleSettings}>
           <GearIcon className="size-5" weight="duotone" />
           {t('header.settings')}
         </MenuItem>

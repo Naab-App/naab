@@ -1,4 +1,3 @@
-import { treasurySummaryQueryOptions } from '@/api/treasury/query-options';
 import { createFileRoute } from '@tanstack/react-router';
 import { z } from 'zod';
 
@@ -10,8 +9,5 @@ const treasurySearchSchema = z.object({
 
 export const Route = createFileRoute('/_app/treasury')({
   validateSearch: treasurySearchSchema,
-  loader: async ({ context }) => {
-    await context.queryClient.prefetchQuery(treasurySummaryQueryOptions());
-  },
   component: TreasuryPage
 });

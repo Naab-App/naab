@@ -23,10 +23,7 @@ import {
 } from '@/components/ui/input-otp';
 import { useTwoFactorDialog } from '@/hooks/pages/_app/settings';
 
-/**
- * OTP Input wrapper that handles focus management when mounted inside a dialog.
- * This ensures the OTP input receives focus after the dialog's animations complete.
- */
+
 function OtpInputField(props: {
   field: {
     value: string;
@@ -42,7 +39,7 @@ function OtpInputField(props: {
 }) {
   const localRef = useRef<HTMLInputElement | null>(null);
 
-  // Focus the input when this component mounts
+
   useEffect(() => {
     const focusInput = () => {
       const input = localRef.current;
@@ -51,11 +48,11 @@ function OtpInputField(props: {
       }
     };
 
-    // Use multiple attempts to ensure focus is set after dialog animations
+
     const timeoutId = setTimeout(() => {
       requestAnimationFrame(() => {
         focusInput();
-        // Fallback: try again after a short delay
+
         setTimeout(focusInput, 100);
       });
     }, 50);
@@ -63,7 +60,7 @@ function OtpInputField(props: {
     return () => clearTimeout(timeoutId);
   }, []);
 
-  // Also handle clicks to refocus
+
   useEffect(() => {
     const handleClick = () => {
       if (!props.isVerifying && localRef.current) {
@@ -93,7 +90,7 @@ function OtpInputField(props: {
       containerClassName="flex w-full justify-center"
       className="text-text-primary"
     >
-      <InputOTPGroup className="flex gap-x-3 w-[75%]">
+      <InputOTPGroup className="flex gap-x-3 w-[90%]">
         {Array.from({ length: props.otpLength }).map((_, index) => (
           <InputOTPSlot
             key={index}
@@ -134,14 +131,6 @@ export function TwoFactorDialog(props: TwoFactorDialogProps) {
           className="flex flex-col"
         >
           <div className="px-6 py-4 flex flex-col gap-y-4">
-            {props.isEnabled && (
-              <Alert variant="warning">
-                <WarningIcon className="size-4" />
-                <AlertDescription>
-                  {t('settings.twoFactor.disableDialog.warning')}
-                </AlertDescription>
-              </Alert>
-            )}
             <FormField
               control={twoFactorDialog.passwordForm.control}
               name="password"
@@ -227,7 +216,7 @@ export function TwoFactorDialog(props: TwoFactorDialogProps) {
           />
           <div className="flex items-center justify-center text-sm text-text-tertiary">
             {twoFactorDialog.isResendCooldownActive &&
-            twoFactorDialog.resendAvailableAt ? (
+              twoFactorDialog.resendAvailableAt ? (
               <span className="flex items-center gap-x-1">
                 {t('verifyOtp.pageFooter.resendIn')}
                 <CountDown

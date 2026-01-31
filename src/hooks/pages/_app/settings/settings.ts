@@ -19,6 +19,7 @@ import {
 import {
   type ColorTransitionCoords,
   applyFontSize,
+  applyPrimaryColor,
   applyPrimaryColorWithTransition,
   applyThemeMode
 } from '@/utils/common/apply-preferences';

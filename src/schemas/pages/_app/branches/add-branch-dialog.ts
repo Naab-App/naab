@@ -13,7 +13,12 @@ export function createAddBranchFormSchema(t: TFunction) {
       .min(2, { message: t('branches.addBranchDialog.validation.nameMin') })
       .max(100, { message: t('branches.addBranchDialog.validation.nameMax') }),
     phone: z.string().optional(),
-    address: z.string().max(200).optional(),
+    address: z
+      .string()
+      .max(200, {
+        message: t('branches.addBranchDialog.validation.addressMax')
+      })
+      .optional(),
     isActive: z.boolean()
   });
 }

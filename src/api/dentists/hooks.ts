@@ -86,7 +86,10 @@ export const dentists = {
     });
   },
 
-  useInfiniteDentistsSummary: (search: string) => {
+  useInfiniteDentistsSummary: (
+    search: string,
+    options?: { enabled?: boolean }
+  ) => {
     return useInfiniteQuery({
       queryKey: dentistsKeys.infiniteSummary(search),
       queryFn: ({ pageParam }) =>
@@ -94,7 +97,7 @@ export const dentists = {
       initialPageParam: 1,
       getNextPageParam: (lastPage) =>
         lastPage.meta.hasNextPage ? lastPage.meta.page + 1 : undefined,
-      enabled: search.length >= 3
+      enabled: options?.enabled ?? search.length >= 3
     });
   },
 

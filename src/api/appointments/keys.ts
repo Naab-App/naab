@@ -10,5 +10,6 @@ export const appointmentsKeys = {
     [...appointmentsKeys.details(), appointmentId] as const,
   create: ['appointments', 'create'] as const,
   update: ['appointments', 'update'] as const,
-  delete: ['appointments', 'delete'] as const
+  delete: ['appointments', 'delete'] as const,
+  checkConflict: ['appointments', 'check-conflict'] as const
 };

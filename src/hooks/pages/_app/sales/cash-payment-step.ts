@@ -1,15 +1,15 @@
 import { useCallback, useMemo, useState } from 'react';
 
+import {
+  CASH_PAYMENT_MAX_AMOUNT,
+  type CashPaymentFormSchema,
+  createCashPaymentSchema
+} from '@/schemas/pages/_app/sales';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import type { UsePaymentDialogHook } from './payment-dialog';
-import {
-  type CashPaymentFormSchema,
-  createCashPaymentSchema,
-  CASH_PAYMENT_MAX_AMOUNT
-} from '@/schemas/pages/_app/sales';
 
 export type UseCashPaymentStepHook = ReturnType<typeof useCashPaymentStep>;
 
@@ -39,7 +39,6 @@ export function useCashPaymentStep(options: UseCashPaymentStepOptions) {
       form.setValue('amount', numericValue);
       options.paymentDialog.setCashAmount(value);
 
-      // Clear error when user starts typing a valid amount
       if (numericValue > 0 && hasError) {
         setHasError(false);
         form.clearErrors('amount');
@@ -59,8 +58,6 @@ export function useCashPaymentStep(options: UseCashPaymentStepOptions) {
     setHasError(false);
     const success = await options.paymentDialog.handlePay();
 
-    // Keep loading state if payment was successful to prevent visual jarring
-    // during the transition to the next step
     if (success) {
       setIsSuccessLoading(true);
     }
@@ -70,7 +67,6 @@ export function useCashPaymentStep(options: UseCashPaymentStepOptions) {
 
   const errorMessage = form.formState.errors.amount?.message;
 
-  // Combined loading state: show loading during mutation OR after successful payment
   const isLoading = options.paymentDialog.isPaymentPending || isSuccessLoading;
 
   return {

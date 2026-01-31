@@ -99,7 +99,7 @@ function TabsList({
         'relative z-0 flex w-fit items-center justify-center gap-x-0.5 text-text-secondary',
         'data-[orientation=vertical]:flex-col',
         variant === 'default'
-          ? 'rounded-lg bg-background-elevated p-0.5'
+          ? 'overflow-hidden rounded-lg bg-background-elevated p-0.5'
           : 'data-[orientation=vertical]:px-1 data-[orientation=horizontal]:py-1 *:data-[slot=tabs-trigger]:hover:bg-background-elevated',
         className
       )}
@@ -110,7 +110,7 @@ function TabsList({
       {indicatorPosition && (
         <motion.div
           className={cn(
-            'absolute bottom-0 start-0',
+            'absolute bottom-0 left-0',
             variant === 'underline'
               ? 'z-10 h-0.5 bg-primary'
               : '-z-1 rounded-md bg-background-base shadow-xs'

@@ -1,18 +1,24 @@
 import { ClinicStatCard } from './clinic-stat-card';
 import { useClinic } from '@/hooks/pages/_app/clinic';
+import { cn } from '@/utils/common';
 
 export function ClinicStatsSection() {
   const clinic = useClinic();
 
   return (
-    <div className="grid grid-cols-2 md:flex md:flex-row gap-2 md:gap-4 md:flex-wrap [&>*:nth-child(n+3)]:hidden md:[&>*:nth-child(n+3)]:flex">
-      {clinic.cards.map((card) => (
-        <ClinicStatCard
+    <div className="grid grid-cols-2 md:flex md:flex-row gap-2 md:gap-4 md:flex-wrap">
+      {clinic.cards.map((card, index) => (
+        <div
           key={card.title}
-          title={card.title}
-          value={card.value}
-          icon={card.icon}
-        />
+          className={cn('contents', index === clinic.cards.length - 1 && 'hidden md:contents')}
+        >
+          <ClinicStatCard
+            title={card.title}
+            value={card.value}
+            icon={card.icon}
+            variant={card.variant}
+          />
+        </div>
       ))}
     </div>
   );

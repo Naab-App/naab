@@ -61,7 +61,7 @@ export function DentistsPage() {
     buildQueryParams(queryParams)
   );
 
-  const staffQuery = clinics.useListClinicStaff();
+  const staffQuery = clinics.useListClinicStaff(undefined);
 
   useEffect(() => {
     if (tab) {

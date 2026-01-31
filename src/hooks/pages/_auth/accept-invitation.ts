@@ -39,62 +39,63 @@ export function useAcceptInvitation() {
   const isError = status === 'error';
   const isValid = status === 'valid';
 
-  const fetchInvitation = useCallback(async (skipLoadingState = false) => {
-    if (!invitationId) {
-      setStatus('not-found');
-      return;
-    }
-
-    if (!skipLoadingState) {
-      setStatus('loading');
-    }
-    
-    try {
-      const data = await getClinicInvitationFn({ id: invitationId });
-
-      if (!data) {
+  const fetchInvitation = useCallback(
+    async (skipLoadingState = false) => {
+      if (!invitationId) {
         setStatus('not-found');
         return;
       }
 
-      const expiresAt = new Date(data.expiresAt);
-      const now = new Date();
-
-      if (expiresAt < now) {
-        setInvitation(data);
-        setStatus('expired');
-        return;
+      if (!skipLoadingState) {
+        setStatus('loading');
       }
 
-      if (data.status !== 'pending') {
+      try {
+        const data = await getClinicInvitationFn({ id: invitationId });
+
+        if (!data) {
+          setStatus('not-found');
+          return;
+        }
+
+        const expiresAt = new Date(data.expiresAt);
+        const now = new Date();
+
+        if (expiresAt < now) {
+          setInvitation(data);
+          setStatus('expired');
+          return;
+        }
+
+        if (data.status !== 'pending') {
+          setInvitation(data);
+          setStatus('expired');
+          return;
+        }
+
         setInvitation(data);
-        setStatus('expired');
-        return;
+        setStatus('valid');
+      } catch (error) {
+        setStatus('error');
+        handleApiError(error, {
+          endpoint: '/api/auth/organization/get-invitation'
+        });
       }
+    },
+    [invitationId]
+  );
 
-      setInvitation(data);
-      setStatus('valid');
-    } catch (error) {
-      setStatus('error');
-      handleApiError(error, {
-        endpoint: '/api/auth/organization/get-invitation'
-      });
-    }
-  }, [invitationId]);
-
-  // Effect to fetch invitation on mount and when invitationId changes
-  // Uses a schedule pattern to avoid synchronous setState in effect
   useEffect(() => {
     let cancelled = false;
-    
+
     const doFetch = async () => {
       if (cancelled) return;
-      // Skip loading state on initial mount since status starts as 'loading'
+
       await fetchInvitation(true);
     };
-    
+
     void doFetch();
-    
+
     return () => {
       cancelled = true;
     };
@@ -110,7 +111,7 @@ export function useAcceptInvitation() {
       await acceptMutation.mutateAsync({ invitationId });
       toast.success(t('toasts.invitationAccepted'));
       await queryClient.invalidateQueries({ queryKey: authKeys.getSession });
-      // Keep loading state until navigation completes for better UX
+
       router.navigate({ to: '/dashboard', replace: true });
     } catch (error) {
       handleApiError(error, {

@@ -3,14 +3,24 @@ import { useCallback, useMemo, useState } from 'react';
 import { api } from '@/api';
 import { appointmentsListQueryOptions } from '@/api/appointments';
 import type { InvoiceStatus } from '@/api/invoices/types';
-import type { GetTreatmentPlansQueryParams, TreatmentPlanListResponse } from '@/api/treatment-plans/types';
-import { PlusIcon, ReceiptIcon, StethoscopeIcon } from '@phosphor-icons/react';
+import type {
+  GetTreatmentPlansQueryParams,
+  TreatmentPlanListResponse
+} from '@/api/treatment-plans/types';
+import {
+  PlusIcon,
+  ReceiptIcon,
+  StethoscopeIcon,
+  TrashIcon
+} from '@phosphor-icons/react';
 import { useQuery } from '@tanstack/react-query';
 import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { PERMISSIONS } from '@/constants/core/route-permissions';
 import { getSortingParams, usePermissions } from '@/hooks/common';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { formatCurrency, formatDate } from '@/utils/common';
@@ -50,6 +60,7 @@ interface UseTreatmentPlansTableProps {
   patientDetail: PatientDetailHook;
   onOpenDialog: (treatmentPlan?: TreatmentPlanRow) => void;
   onInvoiceClick?: (row: TreatmentPlanRow) => void;
+  onDeleteClick?: (row: TreatmentPlanRow) => void;
 }
 
 export function useTreatmentPlansTable(props: UseTreatmentPlansTableProps) {
@@ -59,7 +70,10 @@ export function useTreatmentPlansTable(props: UseTreatmentPlansTableProps) {
     string | null
   >(null);
   const [sorting, setSorting] = useState<SortingState>([]);
-  const { isDentist, dentistId } = usePermissions();
+  const { isDentist, dentistId, hasPermission } = usePermissions();
+  const canDeleteTreatmentPlans = hasPermission(
+    PERMISSIONS.TREATMENT_PLANS_DELETE
+  );
 
   const sortingParams = getSortingParams<TreatmentPlanSortField>(sorting, treatmentPlanSortFieldMap);
 
@@ -83,7 +97,7 @@ export function useTreatmentPlansTable(props: UseTreatmentPlansTableProps) {
     { enabled: !!patientId }
   );
 
-  // Always prefetch appointments for the patient - required before opening dialog
+
   const appointmentsQuery = useQuery({
     ...appointmentsListQueryOptions({ patientId, limit: 100 }),
     enabled: !!patientId
@@ -124,6 +138,14 @@ export function useTreatmentPlansTable(props: UseTreatmentPlansTableProps) {
     (row: TreatmentPlanRow, e: React.MouseEvent) => {
       e.stopPropagation();
       props.onInvoiceClick?.(row);
+    },
+    [props]
+  );
+
+  const handleDeleteClick = useCallback(
+    (row: TreatmentPlanRow, e: React.MouseEvent) => {
+      e.stopPropagation();
+      props.onDeleteClick?.(row);
     },
     [props]
   );
@@ -281,7 +303,49 @@ export function useTreatmentPlansTable(props: UseTreatmentPlansTableProps) {
             </Button>
           );
         }
-      }
+      },
+      ...(canDeleteTreatmentPlans && props.onDeleteClick
+        ? [
+            {
+              id: 'actions',
+              header: '',
+              cell: (info: { row: { original: TreatmentPlanRow } }) => {
+                const row = info.row.original;
+                const hasPayments = row.totalPaid > 0;
+                if (hasPayments) {
+                  return (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button
+                          type="button"
+                          disabled
+                          className="p-2 rounded-lg text-text-tertiary/50 cursor-not-allowed"
+                        >
+                          <TrashIcon className="size-5" weight="bold" />
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        {t(
+                          'patientDetail.treatmentPlansTable.delete.hasPaymentsTooltip'
+                        )}
+                      </TooltipContent>
+                    </Tooltip>
+                  );
+                }
+                return (
+                  <button
+                    type="button"
+                    onClick={(e) => handleDeleteClick(row, e)}
+                    className="p-2 rounded-lg hover:bg-destructive/10 transition-colors text-text-secondary hover:text-destructive cursor-pointer"
+                    title={t('common.delete')}
+                  >
+                    <TrashIcon className="size-5" weight="bold" />
+                  </button>
+                );
+              }
+            }
+          ]
+        : [])
     ],
     [
       t,
@@ -289,7 +353,10 @@ export function useTreatmentPlansTable(props: UseTreatmentPlansTableProps) {
       getStatusLabel,
       creatingInvoiceForPlanId,
       handleInvoiceClick,
-      handleCreateInvoice
+      handleCreateInvoice,
+      canDeleteTreatmentPlans,
+      props.onDeleteClick,
+      handleDeleteClick
     ]
   );
 

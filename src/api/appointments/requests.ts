@@ -1,6 +1,8 @@
 import { apiClient } from '@/api/openapi-instance';
 
 import type {
+  CheckConflictRequest,
+  CheckConflictResponse,
   CreateAppointmentRequest,
   CreateAppointmentResponse,
   GetAppointmentsQueryParams,
@@ -70,4 +72,18 @@ export async function deleteAppointmentFn(appointmentId: string) {
   );
 
   return response;
+}
+
+export async function checkAppointmentConflictFn(
+  body: CheckConflictRequest
+): Promise<CheckConflictResponse> {
+  const response = await apiClient.POST('/api/v1/appointments/check-conflict', {
+    body
+  });
+
+  if (response.data === undefined) {
+    throw new Error('No data returned from check conflict');
+  }
+
+  return response.data as CheckConflictResponse;
 }

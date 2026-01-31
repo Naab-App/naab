@@ -199,6 +199,10 @@ export interface ListClinicStaffResponse {
   invitations: StaffInvitation[];
 }
 
+export interface ListClinicStaffParams {
+  search?: string;
+}
+
 export interface InviteByCodeRequest {
   invitationCode: string;
   role: string;

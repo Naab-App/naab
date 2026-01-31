@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 
 import { useBlocker } from '@tanstack/react-router';
 
@@ -14,12 +14,24 @@ export function useUnsavedChanges(options: UseUnsavedChangesOptions) {
   const { isDirty, onLeave } = options;
   const { isAbove } = useBreakpoint();
   const isDesktop = isAbove('xl');
+  const skipBlockingRef = useRef(false);
 
-  const shouldBlock = isDirty && isDesktop;
+  const shouldBlock = isDirty && isDesktop && !skipBlockingRef.current;
 
   const blocker = useBlocker({
     condition: shouldBlock
   });
+
+  useEffect(() => {
+    if (blocker.status === 'blocked' && skipBlockingRef.current) {
+      blocker.proceed();
+    }
+  }, [blocker]);
+
+  const skipBlockingAndNavigate = useCallback((navigateFn: () => void) => {
+    skipBlockingRef.current = true;
+    navigateFn();
+  }, []);
 
   useEffect(() => {
     if (!shouldBlock) {
@@ -52,7 +64,7 @@ export function useUnsavedChanges(options: UseUnsavedChangesOptions) {
 
   const dialog = (
     <UnsavedChangesDialog
-      isOpen={blocker.status === 'blocked'}
+      isOpen={blocker.status === 'blocked' && !skipBlockingRef.current}
       onStay={handleStay}
       onLeave={handleLeave}
     />
@@ -60,6 +72,7 @@ export function useUnsavedChanges(options: UseUnsavedChangesOptions) {
 
   return {
     dialog,
-    isBlocked: blocker.status === 'blocked'
+    isBlocked: blocker.status === 'blocked',
+    skipBlockingAndNavigate
   };
 }

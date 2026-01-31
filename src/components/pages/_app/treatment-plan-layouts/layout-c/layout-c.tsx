@@ -32,7 +32,7 @@ export function LayoutC(props: LayoutCProps) {
 
   return (
     <div className="flex flex-col h-full">
-      {/* Header */}
+      { }
       <header className="flex items-center gap-4 px-6 py-4 border-b bg-background-base shrink-0">
         <Button
           type="button"
@@ -58,9 +58,9 @@ export function LayoutC(props: LayoutCProps) {
         </Button>
       </header>
 
-      {/* Two-column content */}
+      { }
       <div className="flex-1 overflow-hidden flex">
-        {/* Left: Plan Name + Visit List */}
+        { }
         <aside className="w-72 shrink-0 border-e flex flex-col bg-background-surface/50">
           <div className="p-4 border-b">
             <FormField
@@ -125,7 +125,7 @@ export function LayoutC(props: LayoutCProps) {
           </div>
         </aside>
 
-        {/* Right: Selected Visit Details */}
+        { }
         <main className="flex-1 overflow-y-auto p-6">
           {hasVisits ? (
             <div className="max-w-xl">

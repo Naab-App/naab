@@ -33,7 +33,6 @@ export function useVirtualNumberInput(
     onChangeRef.current = options.onChange;
   }, [options.onChange]);
 
-  // In controlled mode, use the external value; otherwise use internal state
   const value = isControlled ? (options.initialValue ?? '') : internalValue;
 
   const formatDisplayValue = useCallback(
@@ -43,7 +42,6 @@ export function useVirtualNumberInput(
       const num = parseFloat(val);
       if (isNaN(num)) return val;
 
-      // Always show decimals, padded to maxDecimals
       const [intPart, decimalPart = ''] = val.split('.');
       const formattedInt = parseInt(intPart || '0', 10).toLocaleString('en-US');
       const paddedDecimals = decimalPart.padEnd(maxDecimals, '0');
@@ -53,7 +51,6 @@ export function useVirtualNumberInput(
     [maxDecimals]
   );
 
-  // Store current value in a ref for use in keyboard handlers
   const valueRef = useRef(value);
   useEffect(() => {
     valueRef.current = value;
@@ -118,7 +115,6 @@ export function useVirtualNumberInput(
         if (maxValue !== undefined) {
           const numValue = parseFloat(newValue);
           if (!isNaN(numValue) && numValue > maxValue) {
-            // Cap at maxValue instead of blocking input
             const hasDecimals = newValue.includes('.');
             newValue = hasDecimals
               ? maxValue.toFixed(maxDecimals)
@@ -149,7 +145,6 @@ export function useVirtualNumberInput(
   const isEmpty = value === '' || value === '0';
   const numericValue = parseFloat(value) || 0;
 
-  // Compute display parts for granular rendering
   const displayParts = useMemo(() => {
     const [intPart, decimalPart] = value.split('.');
     const hasDot = value.includes('.');

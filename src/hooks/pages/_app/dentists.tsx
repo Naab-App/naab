@@ -90,7 +90,7 @@ export function useDentists(params: UseDentistsParams) {
   const data: Dentist[] =
     params.dentistsData.data?.map((dentist) => {
       const name = dentist.user.name?.trim() || t('dentists.defaults.name');
-      const commissionRate = dentist.commissionRate ?? 100;
+      const commissionRate = dentist.commissionRate ?? 0;
       return {
         id: dentist.id,
         odataId: dentist.id,
@@ -148,7 +148,7 @@ export function useDentists(params: UseDentistsParams) {
             {hasEmail ? (
               <CopyableText
                 value={emailValue}
-                textClassName={cn('text-xs text-text-state-primary')}
+                textClassName={cn('text-sm text-text-state-primary')}
               />
             ) : null}
             {!hasPhone && !hasEmail ? (
@@ -185,6 +185,16 @@ export function useDentists(params: UseDentistsParams) {
       }
     ]
   };
+
+  const customFilterFn = useCallback((item: Dentist, filterValue: string) => {
+    if (filterValue === 'with_commission') {
+      return item.hasCommission === true;
+    }
+    if (filterValue === 'without_commission') {
+      return item.hasCommission === false;
+    }
+    return true;
+  }, []);
 
   const labels = {
     allTabLabel: t('dentists.tabs.all'),
@@ -226,38 +236,6 @@ export function useDentists(params: UseDentistsParams) {
     [memberByUserId, editStaffDialog]
   );
 
-  const actionsColumn: ColumnDef<Dentist> = {
-    id: 'actions',
-    header: '',
-    meta: { align: 'center' },
-    cell: (info) => {
-      const dentist = info.row.original;
-      const member = memberByUserId.get(dentist.odataUserId);
-      if (!member) return null;
-      return (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="outline"
-              size="equal"
-              className="size-9"
-              onClick={(e) => handleEditStaffClick(e, dentist)}
-            >
-              <PencilSimpleIcon className="size-5" weight="regular" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent side="top">
-            {t('dentists.actions.editStaff')}
-          </TooltipContent>
-        </Tooltip>
-      );
-    }
-  };
-
-  const columnsWithActions: ColumnDef<Dentist>[] = canUpdateRoles
-    ? [...columns, actionsColumn]
-    : columns;
-
   const handleRowClick = useCallback(
     (dentist: Dentist) => {
       if (!canUpdateDentist) {
@@ -284,7 +262,7 @@ export function useDentists(params: UseDentistsParams) {
   );
 
   return {
-    columns: columnsWithActions,
+    columns,
     data,
     tabs,
     labels,
@@ -296,6 +274,7 @@ export function useDentists(params: UseDentistsParams) {
     handleRowClick,
     onSearchChange: params.onSearchChange,
     onSortingChange: params.onSortingChange,
-    initialSorting: params.initialSorting
+    initialSorting: params.initialSorting,
+    customFilterFn
   };
 }

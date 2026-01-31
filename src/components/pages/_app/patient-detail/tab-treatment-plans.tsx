@@ -2,7 +2,9 @@ import { useNavigate } from '@tanstack/react-router';
 
 import type { InvoiceListItem } from '@/api/invoices/types';
 import { DataTablePage } from '@/components/common/data-table';
+import { DeleteTreatmentPlanDialog } from '@/components/pages/_app/patient-detail/delete-treatment-plan-dialog';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
+import { useDeleteTreatmentPlanDialog } from '@/hooks/pages/_app/patient-detail/delete-treatment-plan-dialog';
 import {
   type TreatmentPlanRow,
   useTreatmentPlansTable
@@ -17,6 +19,7 @@ export function TabTreatmentPlans(props: TabTreatmentPlansProps) {
   const patientDetail = props.patientDetail;
   const navigate = useNavigate();
   const paymentDialog = usePaymentDialog();
+  const deleteTreatmentPlanDialog = useDeleteTreatmentPlanDialog();
 
   const handleNavigateToTreatmentPlan = (treatmentPlan?: TreatmentPlanRow) => {
     navigate({
@@ -30,7 +33,6 @@ export function TabTreatmentPlans(props: TabTreatmentPlansProps) {
 
   const handleInvoiceClick = (row: TreatmentPlanRow) => {
     if (!row.invoiceId || !row.invoiceNumber || !row.invoiceStatus) return;
-
     const optimisticInvoice: InvoiceListItem = {
       id: row.invoiceId,
       invoiceNumber: row.invoiceNumber,
@@ -54,14 +56,22 @@ export function TabTreatmentPlans(props: TabTreatmentPlansProps) {
       appointments: [],
       totalDurationMinutes: 0
     };
-
     paymentDialog.openDialog(optimisticInvoice);
+  };
+
+  const handleDeleteClick = (row: TreatmentPlanRow) => {
+    deleteTreatmentPlanDialog.openDialog({
+      id: row.id,
+      title: row.title,
+      totalPaid: row.totalPaid
+    });
   };
 
   const treatmentPlansTable = useTreatmentPlansTable({
     patientDetail,
     onOpenDialog: handleNavigateToTreatmentPlan,
-    onInvoiceClick: handleInvoiceClick
+    onInvoiceClick: handleInvoiceClick,
+    onDeleteClick: handleDeleteClick
   });
 
   const dataTableProps = {
@@ -70,10 +80,17 @@ export function TabTreatmentPlans(props: TabTreatmentPlansProps) {
     labels: treatmentPlansTable.labels,
     pageSize: 10,
     onRowClick: treatmentPlansTable.handleRowClick,
-    containerClassName: 'px-0',
+    containerClassName: 'px-0 pb-0',
     onSortingChange: treatmentPlansTable.onSortingChange,
     initialSorting: treatmentPlansTable.initialSorting
   };
 
-  return <DataTablePage {...dataTableProps} />;
+  return (
+    <>
+      <DataTablePage {...dataTableProps} />
+      <DeleteTreatmentPlanDialog
+        deleteTreatmentPlanDialog={deleteTreatmentPlanDialog}
+      />
+    </>
+  );
 }

@@ -18,7 +18,6 @@ export function BillingHistory(props: BillingHistoryProps) {
     <DataTablePage
       columns={props.billing.columns}
       data={props.billing.data}
-      action={props.billing.action}
       labels={props.billing.labels}
       containerClassName="px-0"
     />

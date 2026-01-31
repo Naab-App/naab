@@ -55,8 +55,12 @@ export function PatientHeader(props: PatientHeaderProps) {
     dentistsQuery.data?.data && dentistsQuery.data.data.length > 0;
   const hasBranches =
     branchesQuery.data?.data && branchesQuery.data.data.length > 0;
-  const canCreateTreatmentPlan = hasDoctors && hasBranches;
   const { hasPermission } = usePermissions();
+  const canCreateTreatmentPlanPermission = hasPermission(
+    PERMISSIONS.TREATMENT_PLANS_CREATE
+  );
+  const canCreateTreatmentPlan =
+    hasDoctors && hasBranches && canCreateTreatmentPlanPermission;
   const canEditPatient = hasPermission(PERMISSIONS.PATIENTS_UPDATE);
   const canDeletePatient = hasPermission(PERMISSIONS.PATIENTS_DELETE);
   const showActionsMenu = canEditPatient || canDeletePatient;
@@ -90,7 +94,7 @@ export function PatientHeader(props: PatientHeaderProps) {
           }
         />
         <div className="flex flex-col gap-1 items-start min-w-0">
-          <h1 className="text-lg md:text-xl font-semibold text-text-primary truncate max-w-full">
+          <h1 className="text-lg md:text-xl font-semibold text-text-primary truncate max-w-[200px] sm:max-w-[280px] md:max-w-[400px]">
             {patient.name}
           </h1>
           <motion.div
@@ -175,9 +179,11 @@ export function PatientHeader(props: PatientHeaderProps) {
               }
             />
             <TooltipPopup variant="error">
-              {!hasBranches
-                ? t('common.noBranchesTooltip')
-                : t('common.noDoctorsTooltip')}
+              {!canCreateTreatmentPlanPermission
+                ? t('errors.permissionDenied')
+                : !hasBranches
+                  ? t('common.noBranchesTooltip')
+                  : t('common.noDoctorsTooltip')}
             </TooltipPopup>
           </Tooltip>
         )}
