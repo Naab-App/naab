@@ -82,6 +82,15 @@ export function usePaymentDialog() {
     enabled: shouldFetchInvoiceDetail
   });
 
+  const treatmentPlanId = invoice?.treatmentPlanId ?? null;
+  const hasAppointments = (invoice?.appointments?.length ?? 0) > 0;
+  const shouldFetchTreatmentPlan =
+    isOpen && !!treatmentPlanId && !hasAppointments;
+  const treatmentPlanQuery = api.treatmentPlans.useGetTreatmentPlan(
+    treatmentPlanId ?? '',
+    { enabled: shouldFetchTreatmentPlan }
+  );
+
   const openDialog = (invoiceData: InvoiceListItem) => {
     const shouldOpenOnSuccessStep = invoiceData.status === 'paid';
     const payload: PaymentDialogPayload = {
@@ -284,14 +293,31 @@ export function usePaymentDialog() {
   const visits: Visit[] = useMemo(() => {
     const passedAppointments = invoice?.appointments ?? [];
     const fetchedAppointments = invoiceDetailQuery.data?.appointments ?? [];
-    const appointments =
-      passedAppointments.length > 0 ? passedAppointments : fetchedAppointments;
-    return appointments.map((appointment) => ({
+    const procedures = treatmentPlanQuery.data?.procedures ?? [];
+    if (passedAppointments.length > 0) {
+      return passedAppointments.map((appointment) => ({
+        id: appointment.id,
+        title: appointment.title,
+        startTime: appointment.startTime
+      }));
+    }
+    if (procedures.length > 0) {
+      return procedures.map((proc) => ({
+        id: proc.id,
+        title: proc.name,
+        startTime: proc.scheduledAt ?? proc.createdAt
+      }));
+    }
+    return fetchedAppointments.map((appointment) => ({
       id: appointment.id,
       title: appointment.title,
       startTime: appointment.startTime
     }));
-  }, [invoice?.appointments, invoiceDetailQuery.data?.appointments]);
+  }, [
+    invoice?.appointments,
+    invoiceDetailQuery.data?.appointments,
+    treatmentPlanQuery.data?.procedures
+  ]);
 
   const totalDurationMinutes =
     invoiceDetailQuery.data?.totalDurationMinutes ??

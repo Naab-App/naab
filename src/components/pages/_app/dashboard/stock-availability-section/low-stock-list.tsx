@@ -6,6 +6,7 @@ import type { StockItemListItem } from '@/api/stock/types';
 interface LowStockListProps {
   items: StockItemListItem[];
   onRestock: (item: StockItemListItem) => void;
+  showQuantity: boolean;
 }
 
 export function LowStockList(props: LowStockListProps) {
@@ -22,7 +23,7 @@ export function LowStockList(props: LowStockListProps) {
       </div>
       <div className="flex flex-col gap-y-2">
         {props.items.map((item) => (
-          <StockItem key={item.id} item={item} onRestock={props.onRestock} />
+          <StockItem key={item.id} item={item} onRestock={props.onRestock} showQuantity={props.showQuantity} />
         ))}
       </div>
     </div>

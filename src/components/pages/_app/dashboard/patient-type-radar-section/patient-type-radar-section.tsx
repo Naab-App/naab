@@ -31,7 +31,7 @@ export function PatientTypeRadarSection() {
   const { ref, inView } = useInView({ triggerOnce: true, threshold: 0.1 });
 
   return (
-    <Card className="flex flex-col gap-y-1.5 md:gap-y-4">
+    <Card className="hidden xl:flex flex-col gap-y-1.5 md:gap-y-4">
       <CardHeader className="items-start p-0 md:p-0">
         <CardTitle className="flex flex-col gap-y-0 text-start">
           <p className="text-text-primary text-sm md:text-base font-semibold">

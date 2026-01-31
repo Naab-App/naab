@@ -145,7 +145,7 @@ export function BigCalendar(props: BigCalendarProps) {
       activationConstraint: { distance: 8 }
     }),
     useSensor(TouchSensor, {
-      activationConstraint: { delay: 200, tolerance: 5 }
+      activationConstraint: { delay: 200, tolerance: 10 }
     })
   );
 
@@ -742,12 +742,16 @@ export function BigCalendar(props: BigCalendarProps) {
         </div>
         <DragOverlay dropAnimation={null}>
           {activeEvent && draggedHeight > 0 ? (
-            <div style={{ height: draggedHeight }}>
+            <motion.div
+              initial={{ scale: 1 }}
+              animate={{ scale: isMobile ? 1.05 : 1 }}
+              style={{ height: draggedHeight }}
+            >
               <MonthEventBadge
                 event={activeEvent}
                 previewDeltaMinutes={previewDeltaMinutes}
               />
-            </div>
+            </motion.div>
           ) : null}
         </DragOverlay>
       </CalendarContext.Provider>

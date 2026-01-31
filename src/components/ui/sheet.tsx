@@ -183,9 +183,6 @@ const SheetContent = React.forwardRef<
                   style={isVertical ? { y: motionValue } : { x: motionValue }}
                   {...dragProps}
                 >
-                  {shouldShowDragHandle && (
-                    <DragHandle className="pt-2 pb-1 cursor-grab active:cursor-grabbing touch-none" />
-                  )}
                   {children}
                   {showCloseButton && (
                     <SheetPrimitive.Close className="absolute end-4 top-4 rounded-sm opacity-70 ring-offset-background hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-secondary">

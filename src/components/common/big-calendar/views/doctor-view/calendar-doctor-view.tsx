@@ -144,15 +144,26 @@ export function CalendarDoctorView() {
         const duration = differenceInMinutes(originalEndDate, originalStartDate);
         let snapped = calculateSnappedMinutes(event.delta.y, originalStartDate);
 
-        const activatorEvent = event.activatorEvent as PointerEvent;
+        const activatorEvent = event.activatorEvent;
         let effectiveDentistId = calendarEvent.dentistId;
         if (activatorEvent) {
-          const currentX = activatorEvent.clientX + event.delta.x;
-          const hoveredDoctorId = getDoctorIdFromPosition(currentX);
-          setDragOverDoctorId(hoveredDoctorId);
-          calendar.setTargetDoctorId(hoveredDoctorId);
-          if (hoveredDoctorId) {
-            effectiveDentistId = hoveredDoctorId;
+          let clientX: number | undefined;
+          if ('clientX' in activatorEvent) {
+            clientX = (activatorEvent as PointerEvent).clientX;
+          } else if ('touches' in activatorEvent) {
+            const touch = (activatorEvent as TouchEvent).touches[0];
+            if (touch) {
+              clientX = touch.clientX;
+            }
+          }
+          if (clientX !== undefined) {
+            const currentX = clientX + event.delta.x;
+            const hoveredDoctorId = getDoctorIdFromPosition(currentX);
+            setDragOverDoctorId(hoveredDoctorId);
+            calendar.setTargetDoctorId(hoveredDoctorId);
+            if (hoveredDoctorId) {
+              effectiveDentistId = hoveredDoctorId;
+            }
           }
         }
 

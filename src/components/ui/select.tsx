@@ -133,7 +133,6 @@ function MobileSelectSheetContent(props: MobileSelectSheetProps) {
         style={{ y: motionValue }}
         {...dragProps}
       >
-        <DragHandle className="pt-2 pb-1 cursor-grab active:cursor-grabbing touch-none" />
         <div className="flex items-center justify-between px-4 py-2 border-b border-border shrink-0">
           <h3 className="text-base font-semibold text-text-primary">
             {props.title || 'اختر'}

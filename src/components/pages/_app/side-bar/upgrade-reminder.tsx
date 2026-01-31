@@ -53,7 +53,7 @@ export function UpgradeReminder(props: UpgradeReminderProps) {
       : null;
 
     return (
-      <div className="mt-auto overflow-hidden">
+      <div className="shrink-0 overflow-hidden">
         <Card
           className={cn(
             'flex items-start px-4 min-w-[209px] gap-y-2 overflow-hidden bg-background-base relative transition-all duration-300',
@@ -88,7 +88,7 @@ export function UpgradeReminder(props: UpgradeReminderProps) {
   const showCanceledNotice = subscription.cancelAtPeriodEnd;
 
   return (
-    <div className="mt-auto overflow-hidden">
+    <div className="shrink-0 overflow-hidden">
       <Card
         className={cn(
           'flex items-start px-4 min-w-[209px] gap-y-2 overflow-hidden group/upgrade bg-background-base relative transition-all duration-300 cursor-pointer',

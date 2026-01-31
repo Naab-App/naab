@@ -28,10 +28,12 @@ export function Sidebar(props: SidebarProps) {
         props.className
       )}
     >
-      <div className="flex flex-1 flex-col p-3 gap-y-3">
+      <div className="flex flex-1 flex-col p-3 gap-y-3 overflow-hidden">
         <SideBarHeader sidebar={effectiveSideBar} />
         {!isMobile && <GlobalSearch sidebar={effectiveSideBar} />}
-        <NavigationLinks sidebar={effectiveSideBar} />
+        <div className="flex-1 min-h-0 overflow-y-auto">
+          <NavigationLinks sidebar={effectiveSideBar} />
+        </div>
         <UpgradeReminder sidebar={effectiveSideBar} />
       </div>
       <ClinicSwitcher sidebar={effectiveSideBar} />

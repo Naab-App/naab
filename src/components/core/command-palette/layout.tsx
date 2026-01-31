@@ -136,7 +136,6 @@ export function CommandPaletteLayout(props: PropsWithChildren) {
               aria-label="Command Palette"
               ref={contentRef}
             >
-              <DragHandle className="pt-2 pb-1 cursor-grab active:cursor-grabbing touch-none" />
               <div className="flex w-full flex-col">{props.children}</div>
             </motion.div>
           </div>

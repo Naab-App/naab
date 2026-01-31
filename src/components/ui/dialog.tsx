@@ -283,9 +283,6 @@ function DialogContent({
                 transition={transitionState}
                 {...(isMobile ? dragProps : {})}
               >
-                {shouldShowDragHandle && (
-                  <DragHandle className="pt-2 pb-1 cursor-grab active:cursor-grabbing touch-none" />
-                )}
                 {children}
                 {showCloseButton && (
                   <DialogPrimitive.Close

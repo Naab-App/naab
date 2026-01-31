@@ -161,7 +161,6 @@ export function NotificationsPopover() {
           showCloseButton={false}
           showDragHandle={false}
         >
-          <DragHandle className="pt-2 pb-1 cursor-grab active:cursor-grabbing touch-none bg-background-surface rounded-t-2xl" />
           {content}
         </DialogContent>
       </Dialog>

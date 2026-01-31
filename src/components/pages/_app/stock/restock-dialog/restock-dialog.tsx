@@ -1,4 +1,9 @@
-import { BuildingsIcon, CheckIcon, PackageIcon } from '@phosphor-icons/react';
+import {
+  BuildingsIcon,
+  CaretDown,
+  CheckIcon,
+  PackageIcon
+} from '@phosphor-icons/react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -6,7 +11,6 @@ import { ProductPicker } from './product-picker';
 import { RestockTable } from './restock-table';
 import { api } from '@/api';
 import { DialogWrapper } from '@/components/common/dialog-wrapper';
-import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import {
@@ -44,83 +48,83 @@ function BranchSelector(props: BranchSelectorProps) {
   };
 
   return (
-    <div
-      className={cn(
-        'flex items-center gap-3 border rounded-xl px-4 py-3',
-        props.hasError ? 'border-error' : 'border-border-default'
-      )}
-    >
-      <div
-        className={cn(
-          'size-10 rounded-lg flex items-center justify-center shrink-0',
-          props.hasError ? 'bg-error/10' : 'bg-secondary'
-        )}
-      >
-        <BuildingsIcon className="size-5 text-text-secondary" weight="duotone" />
-      </div>
-      <div className="flex-1 min-w-0">
-        {selectedBranch ? (
-          <>
-            <p className="text-sm font-medium text-text-primary truncate">
-              {selectedBranch.name}
-            </p>
-            <p className="text-xs text-text-tertiary truncate">
-              {selectedBranch.address || t('switchClinic.modal.noAddress')}
-            </p>
-          </>
-        ) : (
-          <p className="text-sm text-text-tertiary">
-            {t('stock.restockDialog.selectBranch')}
-          </p>
-        )}
-      </div>
-      <Popover open={isOpen} onOpenChange={setIsOpen}>
-        <PopoverTrigger asChild>
-          <Button
-            variant="ghost"
-            size="sm"
+    <Popover open={isOpen} onOpenChange={setIsOpen}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          className={cn(
+            'flex items-center gap-3 border rounded-xl px-4 py-3 w-full text-start cursor-pointer transition-colors hover:bg-secondary/30',
+            props.hasError ? 'border-error' : 'border-border-default'
+          )}
+        >
+          <div
             className={cn(
-              'shrink-0',
-              props.hasError &&
-                'text-error hover:text-error hover:bg-error/10 active:bg-error/20'
+              'size-10 rounded-lg flex items-center justify-center shrink-0',
+              props.hasError ? 'bg-error/10' : 'bg-secondary'
             )}
           >
-            {t('stock.restockDialog.selectBranchButton')}
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent align="end" className="w-72 p-1">
-          <div className="flex flex-col">
-            {props.branches.map((branch) => {
-              const isSelected = branch.id === props.selectedBranchId;
-              return (
-                <button
-                  key={branch.id}
-                  type="button"
-                  onClick={() => handleSelect(branch.id)}
-                  className={`flex items-center cursor-pointer gap-3 px-3 py-2.5 rounded-lg transition-colors text-start ${isSelected ? 'bg-secondary/40' : 'hover:bg-secondary/40'
-                    }`}
-                >
-                  <div className="size-8 rounded-lg bg-secondary flex items-center justify-center shrink-0">
-                    <BuildingsIcon className="size-4 text-text-secondary" weight="duotone" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-text-primary truncate">
-                      {branch.name}
-                    </p>
-                    <p className="text-xs text-text-tertiary truncate">
-                      {branch.address || t('switchClinic.modal.noAddress')}
-                    </p>
-                  </div>
-                  {isSelected && (
-                    <CheckIcon className="size-4 text-primary shrink-0" weight="bold" />
-                  )}
-                </button>
-              );
-            })}
+            <BuildingsIcon className="size-5 text-text-secondary" weight="duotone" />
           </div>
-        </PopoverContent>
-      </Popover>
-    </div>
+          <div className="flex-1 min-w-0">
+            {selectedBranch ? (
+              <>
+                <p className="text-sm font-medium text-text-primary truncate">
+                  {selectedBranch.name}
+                </p>
+                <p className="text-xs text-text-tertiary truncate">
+                  {selectedBranch.address || t('switchClinic.modal.noAddress')}
+                </p>
+              </>
+            ) : (
+              <p className="text-sm text-text-tertiary">
+                {t('stock.restockDialog.selectBranch')}
+              </p>
+            )}
+          </div>
+          <CaretDown
+            className={cn(
+              'size-5 shrink-0 transition-transform',
+              isOpen && 'rotate-180',
+              props.hasError ? 'text-error' : 'text-text-tertiary'
+            )}
+            weight="bold"
+          />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-72 p-1">
+        <div className="flex flex-col">
+          {props.branches.map((branch) => {
+            const isSelected = branch.id === props.selectedBranchId;
+            return (
+              <button
+                key={branch.id}
+                type="button"
+                onClick={() => handleSelect(branch.id)}
+                className={cn(
+                  'flex items-center cursor-pointer gap-3 px-3 py-2.5 rounded-lg transition-colors text-start',
+                  isSelected ? 'bg-secondary/40' : 'hover:bg-secondary/40'
+                )}
+              >
+                <div className="size-8 rounded-lg bg-secondary flex items-center justify-center shrink-0">
+                  <BuildingsIcon className="size-4 text-text-secondary" weight="duotone" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-text-primary truncate">
+                    {branch.name}
+                  </p>
+                  <p className="text-xs text-text-tertiary truncate">
+                    {branch.address || t('switchClinic.modal.noAddress')}
+                  </p>
+                </div>
+                {isSelected && (
+                  <CheckIcon className="size-4 text-primary shrink-0" weight="bold" />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }
 

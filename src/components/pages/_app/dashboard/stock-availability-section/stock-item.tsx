@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 interface StockItemProps {
   item: StockItemListItem;
   onRestock: (item: StockItemListItem) => void;
+  showQuantity: boolean;
 }
 
 export function StockItem(props: StockItemProps) {
@@ -17,11 +18,13 @@ export function StockItem(props: StockItemProps) {
         {props.item.name}
       </span>
       <div className="flex items-center gap-x-4 h-full">
-        <span className="text-text-tertiary text-sm">
-          {t('dashboard.stockAvailability.quantity', {
-            count: props.item.totalQuantity ?? 0
-          })}
-        </span>
+        {props.showQuantity && (
+          <span className="text-text-tertiary text-sm">
+            {t('dashboard.stockAvailability.quantity', {
+              count: props.item.totalQuantity ?? 0
+            })}
+          </span>
+        )}
         <Button
           variant="secondary"
           size="sm"

@@ -13,7 +13,6 @@ import {
   PatientTypeRadarSection,
   TotalVisitorsSection
 } from '@/components/pages/_app/dashboard';
-import { AIReservationsSection } from '@/components/pages/_app/dashboard/ai-reservations-section/ai-reservations-section';
 import { StockAvailabilitySection } from '@/components/pages/_app/dashboard/stock-availability-section/stock-availability-section';
 import { TodayAppointmentsSection } from '@/components/pages/_app/dashboard/today-appointments-section/today-appointments-section';
 import { usePricingDialog } from '@/hooks/common/pricing-dialog';

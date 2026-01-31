@@ -1,3 +1,5 @@
+import { useEffect, useRef, useState } from 'react';
+
 import { useTranslation } from 'react-i18next';
 
 import { stock, type StockItemListResponse } from '@/api/stock';
@@ -13,6 +15,24 @@ import { StockSectionHeader } from './stock-section-header';
 export function StockAvailabilitySection() {
   const { t } = useTranslation();
   const restockDialog = useRestockDialog();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [containerWidth, setContainerWidth] = useState(0);
+
+  useEffect(() => {
+    const element = containerRef.current;
+    if (!element) return;
+
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      if (!entry) return;
+      requestAnimationFrame(() => setContainerWidth(entry.contentRect.width));
+    });
+
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  const showQuantity = containerWidth === 0 || containerWidth >= 270;
 
   const { data: lowStockData } = stock.useGetStockItems({ status: 'low_stock', limit: 5 });
   const { data: outOfStockData } = stock.useGetStockItems({ status: 'out_of_stock', limit: 5 });
@@ -51,11 +71,11 @@ export function StockAvailabilitySection() {
   };
 
   return (
-    <Card className="gap-y-3 md:gap-y-4 flex-1 w-full">
+    <Card ref={containerRef} className="gap-y-3 md:gap-y-4 flex-1 w-full">
       <StockSectionHeader />
       <CardContent className="flex flex-col gap-y-5 p-0 md:p-0">
         <StockProgressWithLegend segments={segments} />
-        <LowStockList items={criticalItems} onRestock={handleRestock} />
+        <LowStockList items={criticalItems} onRestock={handleRestock} showQuantity={showQuantity} />
       </CardContent>
       <RestockDialog restockDialog={restockDialog} />
     </Card>
