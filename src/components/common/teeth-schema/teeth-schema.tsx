@@ -70,14 +70,14 @@ export function TeethSchema(props: TeethSchemaProps) {
     <div
       className={cn(
         'flex items-center justify-center overflow-hidden',
-        isHorizontal ? 'h-70 w-full' : 'h-114 w-68'
+        isHorizontal ? 'h-44 sm:h-52 md:h-64 w-full' : 'h-vw w-68'
       )}
     >
       <div
         className={cn(
           'relative h-114 w-68',
           isHorizontal &&
-          'rotate-90 origin-center scale-[0.90] relative left-19.5 top-0.5'
+          'rotate-90 origin-center scale-[0.55] sm:scale-[0.70] md:scale-[0.85] relative left-0 top-0.5'
         )}
       >
         {TEETH_CONFIG.map((config) => {

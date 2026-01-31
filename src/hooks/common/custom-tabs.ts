@@ -13,7 +13,9 @@ interface UseTabIndicatorOptions {
 export function useTabIndicator(options: UseTabIndicatorOptions) {
   const [indicatorStyle, setIndicatorStyle] =
     React.useState<TabIndicatorPosition | null>(null);
+  const [shouldAnimate, setShouldAnimate] = React.useState(false);
   const tabRefs = React.useRef<Map<string, HTMLButtonElement>>(new Map());
+  const prevActiveTab = React.useRef(options.activeTab);
 
   const registerTab = React.useCallback(
     (value: string, element: HTMLButtonElement | null) => {
@@ -45,14 +47,18 @@ export function useTabIndicator(options: UseTabIndicatorOptions) {
   }, [options.activeTab, options.containerRef]);
 
   React.useEffect(() => {
+    const isTabChange = prevActiveTab.current !== options.activeTab;
+    prevActiveTab.current = options.activeTab;
+    setShouldAnimate(isTabChange);
     updateIndicator();
-  }, [updateIndicator]);
+  }, [options.activeTab, updateIndicator]);
 
   React.useEffect(() => {
     const container = options.containerRef.current;
     if (!container) return;
 
     const resizeObserver = new ResizeObserver(() => {
+      setShouldAnimate(false);
       updateIndicator();
     });
 
@@ -68,6 +74,7 @@ export function useTabIndicator(options: UseTabIndicatorOptions) {
 
   return {
     indicatorStyle,
+    shouldAnimate,
     registerTab
   };
 }

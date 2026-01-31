@@ -32,7 +32,7 @@ export function OtpInput(props: OtpInputProps) {
       control={verifyEmail.form.control}
       name="code"
       render={({ field }) => (
-        <FormItem className="flex w-full flex-col items-center gap-y-3">
+        <FormItem className="flex w-full flex-col items-center gap-y-3 py-1 px-1">
           <FormControl>
             <InputOTP
               ref={(element) => {

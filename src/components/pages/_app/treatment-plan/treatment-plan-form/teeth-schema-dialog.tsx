@@ -168,18 +168,20 @@ export function TeethSchemaDialog({
           </SheetHeader>
 
           <div className="flex-1 overflow-y-auto">
-            <div className="p-4 bg-background-base">
-              <div className="bg-background-surface rounded-2xl p-4 border border-border-subtle flex items-center justify-center">
-                <TeethSchema
-                  teethData={teethData}
-                  selectedTooth={selectedTooth}
-                  onToothSelect={handleToothSelect}
-                  orientation="horizontal"
-                />
+            <div className="p-3 bg-background-base">
+              <div className="bg-background-surface rounded-2xl p-2 border border-border-subtle flex items-center justify-center h-[280px]">
+                <div className="flex items-center justify-center w-full">
+                  <TeethSchema
+                    teethData={teethData}
+                    selectedTooth={selectedTooth}
+                    onToothSelect={handleToothSelect}
+                    orientation="horizontal"
+                  />
+                </div>
               </div>
             </div>
 
-            <div className="p-4 bg-background-base flex-1">
+            <div className="p-3 pt-0 bg-background-base">
               <div className="bg-background-surface rounded-2xl border border-border-subtle overflow-hidden">
                 {selectedTooth ? (
                   <ToothDetailsPanel

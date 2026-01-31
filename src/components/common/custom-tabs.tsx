@@ -81,7 +81,11 @@ export function Tabs(props: TabsProps) {
               left: tabIndicator.indicatorStyle.left,
               width: tabIndicator.indicatorStyle.width
             }}
-            transition={INDICATOR_TRANSITION}
+            transition={
+              tabIndicator.shouldAnimate
+                ? INDICATOR_TRANSITION
+                : { duration: 0 }
+            }
           />
         )}
       </div>

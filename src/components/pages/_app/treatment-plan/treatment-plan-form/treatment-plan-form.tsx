@@ -260,12 +260,14 @@ export function TreatmentPlanForm(props: TreatmentPlanFormProps) {
               <Button
                 type="button"
                 variant="outline"
-                size="lg"
+                size="equal"
                 onClick={tp.addVisit}
-                className="gap-2"
+                className="md:size-auto md:h-11 md:px-4 md:gap-2"
               >
                 <PlusIcon size={18} weight="bold" />
-                {t('treatmentPlanPage.addVisit')}
+                <span className="hidden md:inline">
+                  {t('treatmentPlanPage.addVisit')}
+                </span>
               </Button>
             </div>
             {tp.visits.length === 0 ? (

@@ -200,7 +200,7 @@ export function TwoFactorDialog(props: TwoFactorDialogProps) {
             control={twoFactorDialog.otpForm.control}
             name="code"
             render={({ field: { ref, ...field } }) => (
-              <FormItem className="flex w-full flex-col items-center gap-y-3">
+              <FormItem className="flex w-full flex-col items-center gap-y-3 py-1 px-1">
                 <FormControl>
                   <OtpInputField
                     field={field}

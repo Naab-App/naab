@@ -140,441 +140,442 @@ interface VisitAccordionItemProps {
 
 const VisitAccordionItem = forwardRef<HTMLDivElement, VisitAccordionItemProps>(
   function VisitAccordionItem(props, ref) {
-  const [isDateTimePickerOpen, setIsDateTimePickerOpen] = useState(false);
-  const dateTimePickerTriggerRef = useRef<HTMLButtonElement>(null);
-  const tp = props.treatmentPlan;
+    const [isDateTimePickerOpen, setIsDateTimePickerOpen] = useState(false);
+    const dateTimePickerTriggerRef = useRef<HTMLButtonElement>(null);
+    const tp = props.treatmentPlan;
 
-  const visitTitle = tp.form.watch(`visits.${props.index}.name`) ?? '';
-  const duration = tp.form.watch(`visits.${props.index}.duration`);
-  const scheduledDateTime = tp.form.watch(`visits.${props.index}.scheduledDateTime`);
-  const price = tp.form.watch(`visits.${props.index}.price`);
-  const watchedTeethData = tp.form.watch(`visits.${props.index}.teethData`);
-  const watchedStockItems = tp.form.watch(`visits.${props.index}.stockItems`);
+    const visitTitle = tp.form.watch(`visits.${props.index}.name`) ?? '';
+    const duration = tp.form.watch(`visits.${props.index}.duration`);
+    const scheduledDateTime = tp.form.watch(`visits.${props.index}.scheduledDateTime`);
+    const price = tp.form.watch(`visits.${props.index}.price`);
+    const watchedTeethData = tp.form.watch(`visits.${props.index}.teethData`);
+    const watchedStockItems = tp.form.watch(`visits.${props.index}.stockItems`);
 
-  const teethData: TeethData = useMemo(() => {
-    const raw = (watchedTeethData ?? {}) as Record<
-      string,
-      { toothNumber: number; status?: ToothStatus; comment?: string }
-    >;
-    const normalized: TeethData = {};
-    for (const [key, value] of Object.entries(raw)) {
-      normalized[Number(key)] = {
-        toothNumber: value.toothNumber,
-        status: value.status ?? 'warning',
-        comment: value.comment
-      };
-    }
-    return normalized;
-  }, [watchedTeethData]);
+    const teethData: TeethData = useMemo(() => {
+      const raw = (watchedTeethData ?? {}) as Record<
+        string,
+        { toothNumber: number; status?: ToothStatus; comment?: string }
+      >;
+      const normalized: TeethData = {};
+      for (const [key, value] of Object.entries(raw)) {
+        normalized[Number(key)] = {
+          toothNumber: value.toothNumber,
+          status: value.status ?? 'warning',
+          comment: value.comment
+        };
+      }
+      return normalized;
+    }, [watchedTeethData]);
 
-  const selectedTeethWithStatus = useMemo(() => {
-    return Object.values(teethData)
-      .map((tooth) => ({
-        toothNumber: tooth.toothNumber,
-        status: tooth.status
-      }))
-      .sort((a, b) => a.toothNumber - b.toothNumber);
-  }, [teethData]);
+    const selectedTeethWithStatus = useMemo(() => {
+      return Object.values(teethData)
+        .map((tooth) => ({
+          toothNumber: tooth.toothNumber,
+          status: tooth.status
+        }))
+        .sort((a, b) => a.toothNumber - b.toothNumber);
+    }, [teethData]);
 
-  const durationInMinutes = duration ? DURATION_TO_MINUTES[duration] : 30;
-  const dentistId = tp.form.watch(`visits.${props.index}.dentistId`);
+    const durationInMinutes = duration ? DURATION_TO_MINUTES[duration] : 30;
+    const dentistId = tp.form.watch(`visits.${props.index}.dentistId`);
 
-  const handleDateTimeChange = (date: Date | null) => {
-    tp.form.setValue(`visits.${props.index}.scheduledDateTime`, date ?? undefined, {
-      shouldDirty: true,
-      shouldValidate: true
-    });
-    if (date) {
-      tp.checkVisitConflict(
-        props.index,
-        date,
-        duration || '30m',
-        dentistId || tp.defaultDentistId || undefined
-      );
-    } else {
-      tp.form.clearErrors(`visits.${props.index}.scheduledDateTime`);
-    }
-  };
+    const handleDateTimeChange = (date: Date | null) => {
+      tp.form.setValue(`visits.${props.index}.scheduledDateTime`, date ?? undefined, {
+        shouldDirty: true,
+        shouldValidate: true
+      });
+      if (date) {
+        tp.checkVisitConflict(
+          props.index,
+          date,
+          duration || '30m',
+          dentistId || tp.defaultDentistId || undefined
+        );
+      } else {
+        tp.form.clearErrors(`visits.${props.index}.scheduledDateTime`);
+      }
+    };
 
-  const handleDentistChange = (newDentistId: string) => {
-    tp.form.setValue(`visits.${props.index}.dentistId`, newDentistId, {
-      shouldDirty: true,
-      shouldValidate: true
-    });
-    if (scheduledDateTime) {
-      tp.checkVisitConflict(
-        props.index,
-        scheduledDateTime,
-        duration || '30m',
-        newDentistId || undefined
-      );
-    }
-  };
+    const handleDentistChange = (newDentistId: string) => {
+      tp.form.setValue(`visits.${props.index}.dentistId`, newDentistId, {
+        shouldDirty: true,
+        shouldValidate: true
+      });
+      if (scheduledDateTime) {
+        tp.checkVisitConflict(
+          props.index,
+          scheduledDateTime,
+          duration || '30m',
+          newDentistId || undefined
+        );
+      }
+    };
 
-  const handleDurationChange = (minutes: number) => {
-    const key = MINUTES_TO_DURATION[minutes];
-    if (key) {
-      tp.form.setValue(
-        `visits.${props.index}.duration`,
-        key as '15m' | '30m' | '45m' | '1h' | '2h' | '3h',
-        {
-          shouldDirty: true,
-          shouldValidate: true
-        }
-      );
-    }
-  };
+    const handleDurationChange = (minutes: number) => {
+      const key = MINUTES_TO_DURATION[minutes];
+      if (key) {
+        tp.form.setValue(
+          `visits.${props.index}.duration`,
+          key as '15m' | '30m' | '45m' | '1h' | '2h' | '3h',
+          {
+            shouldDirty: true,
+            shouldValidate: true
+          }
+        );
+      }
+    };
 
-  const cardTitle = visitTitle.trim()
-    ? visitTitle
-    : props.t('treatmentPlanPage.visitNumber', { number: props.index + 1 });
+    const cardTitle = visitTitle.trim()
+      ? visitTitle
+      : props.t('treatmentPlanPage.visitNumber', { number: props.index + 1 });
 
-  const durationDisplay = durationInMinutes
-    ? formatDurationHumanReadable(
-      durationInMinutes,
-      props.i18n.language === 'ar' ? 'ar' : 'en'
-    )
-    : '';
+    const durationDisplay = durationInMinutes
+      ? formatDurationHumanReadable(
+        durationInMinutes,
+        props.i18n.language === 'ar' ? 'ar' : 'en'
+      )
+      : '';
 
-  const visitErrors = tp.form.formState.errors.visits?.[props.index];
-  const hasVisitErrors = !!visitErrors && Object.keys(visitErrors).length > 0;
-  const teethFieldError = visitErrors?.teethData;
-  const teethCount = selectedTeethWithStatus.length;
-  const stockItemsCount = watchedStockItems?.length ?? 0;
-  const hasBranch = !!props.branchId;
-  const canSelectStock = hasBranch && props.hasProducts;
+    const visitErrors = tp.form.formState.errors.visits?.[props.index];
+    const hasVisitErrors = !!visitErrors && Object.keys(visitErrors).length > 0;
+    const teethFieldError = visitErrors?.teethData;
+    const teethCount = selectedTeethWithStatus.length;
+    const stockItemsCount = watchedStockItems?.length ?? 0;
+    const hasBranch = !!props.branchId;
+    const canSelectStock = hasBranch && props.hasProducts;
 
-  return (
-    <div ref={ref} className="scroll-mt-24">
-      <AccordionItem
-        value={`visit-${props.index}`}
-        className={cn(
-          'border-b border-border-default/60',
-          props.isLast && 'border-b-0'
-        )}
-      >
-        <AccordionTrigger className="px-4 md:px-5 hover:bg-background-surface/30 transition-colors">
-        <div className="flex flex-col gap-3 flex-1 min-w-0 py-0.5">
-          <div className="flex items-center gap-3">
-            <div
-              className={cn(
-                'w-8 h-8 rounded-lg flex items-center justify-center text-sm font-semibold shrink-0 border',
-                hasVisitErrors
-                  ? 'bg-error/8 text-error border-error/10'
-                  : 'bg-primary/8 text-primary border-primary/10'
-              )}
-            >
-              {props.index + 1}
-            </div>
-            <span className="font-medium text-text-primary truncate text-[15px]">
-              {cardTitle}
-            </span>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 ps-11">
-            <VisitMetaBadge
-              icon={<CalendarIcon size={13} weight="fill" />}
-              variant={scheduledDateTime ? 'default' : 'muted'}
-            >
-              {scheduledDateTime
-                ? scheduledDateTime.toLocaleDateString(
-                  props.i18n.language === 'ar' ? 'ar-SA' : 'en-US',
-                  { month: 'short', day: 'numeric' }
-                )
-                : props.t('treatmentPlanPage.notScheduled')}
-            </VisitMetaBadge>
-            {durationDisplay && (
-              <VisitMetaBadge
-                icon={<ClockIcon size={13} weight="fill" />}
-                variant="default"
-              >
-                {durationDisplay}
-              </VisitMetaBadge>
-            )}
-            {price !== undefined && price > 0 && (
-              <VisitMetaBadge
-                icon={<CoinsIcon size={13} weight="fill" />}
-                variant="default"
-              >
-                ₪{price.toLocaleString()}
-              </VisitMetaBadge>
-            )}
-            {teethCount > 0 && (
-              <TeethPreview teeth={selectedTeethWithStatus} maxVisible={3} />
-            )}
-          </div>
-        </div>
-        <button
-          type="button"
-          className="h-7 w-7 p-0 flex items-center justify-center rounded-md text-text-tertiary hover:text-error hover:bg-error/8 transition-colors shrink-0"
-          title={props.t('treatmentPlanPage.deleteVisit')}
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            tp.removeVisit(props.index);
-          }}
-          onMouseDown={(e) => e.stopPropagation()}
-        >
-          <TrashIcon size={15} weight="regular" />
-        </button>
-      </AccordionTrigger>
-      <AccordionPanel className="px-4 md:px-5 pb-5">
-        <div className="space-y-5 pt-3 ps-11">
-          <FormField
-            name={`visits.${props.index}.name`}
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{props.t('treatmentPlanPage.visitTitle')}</FormLabel>
-                <FormControl>
-                  <Input
-                    placeholder={props.t('treatmentPlanPage.visitTitlePlaceholder')}
-                    className="h-10"
-                    {...field}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <div className="grid grid-cols-2 gap-4">
-            <FormField
-              name={`visits.${props.index}.scheduledDateTime`}
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{props.t('treatmentPlanPage.dateTime')}</FormLabel>
-                  <Button
-                    ref={dateTimePickerTriggerRef}
-                    type="button"
-                    variant="outline"
-                    className="w-full justify-start text-sm font-normal px-3 gap-2 h-10"
-                    onClick={() => setIsDateTimePickerOpen(true)}
-                  >
-                    <CalendarIcon size={16} weight="regular" className="text-text-tertiary" />
-                    {field.value ? (
-                      <span className="truncate">
-                        {field.value.toLocaleDateString(
-                          props.i18n.language === 'ar' ? 'ar-SA' : 'en-US',
-                          { month: 'short', day: 'numeric' }
-                        )}
-                        {', '}
-                        {field.value.toLocaleTimeString(
-                          props.i18n.language === 'ar' ? 'ar-SA' : 'en-US',
-                          {
-                            hour: 'numeric',
-                            minute: '2-digit',
-                            hour12: true
-                          }
-                        )}
-                      </span>
-                    ) : (
-                      <span className="text-text-tertiary">
-                        {props.t('treatmentPlanPage.selectDateTime')}
-                      </span>
-                    )}
-                  </Button>
-                  {field.value && durationDisplay && (
-                    <button
-                      type="button"
-                      onClick={() => setIsDateTimePickerOpen(true)}
-                      className="text-xs font-medium text-primary cursor-pointer text-start"
-                    >
-                      {durationDisplay}
-                    </button>
-                  )}
-                  <DateTimePicker
-                    open={isDateTimePickerOpen}
-                    onOpenChange={setIsDateTimePickerOpen}
-                    value={field.value}
-                    onChange={handleDateTimeChange}
-                    duration={durationInMinutes}
-                    onDurationChange={handleDurationChange}
-                    triggerRef={dateTimePickerTriggerRef}
-                  />
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              name={`visits.${props.index}.price`}
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{props.t('treatmentPlanPage.price')}</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="number"
-                      min={0}
-                      placeholder="0"
-                      className="h-10"
-                      prefixIcon={
-                        <span className="text-text-tertiary text-base font-medium w-4 flex items-center justify-center shrink-0">
-                          ₪
-                        </span>
-                      }
-                      {...field}
-                      value={field.value ?? ''}
-                      onChange={(e) => {
-                        const value = e.target.value;
-                        field.onChange(value === '' ? null : parseFloat(value));
-                      }}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
-          {!tp.isDentistRole && (
-            <FormField
-              name={`visits.${props.index}.dentistId`}
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{props.t('treatmentPlanPage.doctor')}</FormLabel>
-                  <FormControl>
-                    <Select
-                      value={field.value || tp.defaultDentistId}
-                      onValueChange={handleDentistChange}
-                    >
-                      <SelectTrigger className="h-10">
-                        <div className="flex items-center gap-2">
-                          <UserCircleIcon size={16} className="text-text-tertiary" />
-                          <SelectValue
-                            placeholder={props.t('treatmentPlanPage.selectDoctor')}
-                          />
-                        </div>
-                      </SelectTrigger>
-                      <SelectContent>
-                        {tp.dentists.map((dentist) => (
-                          <SelectItem key={dentist.id} value={dentist.id}>
-                            {dentist.user?.name ?? props.t('common.unknownDoctor')}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+    return (
+      <div ref={ref} className="scroll-mt-24">
+        <AccordionItem
+          value={`visit-${props.index}`}
+          className={cn(
+            'border-b border-border-default/60',
+            props.isLast && 'border-b-0'
           )}
-          <FormField
-            name={`visits.${props.index}.description`}
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{props.t('treatmentPlanPage.visitDescription')}</FormLabel>
-                <FormControl>
-                  <Textarea
-                    placeholder={props.t('treatmentPlanPage.visitDescriptionPlaceholder')}
-                    className="min-h-20 resize-none"
-                    maxLength={1000}
-                    {...field}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <FormLabel className="mb-0">{props.t('treatmentPlanPage.teeth')}</FormLabel>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <button
-                type="button"
-                className={cn(
-                  'flex items-center cursor-pointer gap-4 p-4 rounded-xl border transition-colors text-start',
-                  teethFieldError
-                    ? 'border-error/50 bg-error/4 hover:bg-error/8'
-                    : 'border-border-default hover:bg-background-surface/50 hover:border-border-dark/50'
-                )}
-                onClick={() => props.onOpenTeethDialog(props.index)}
-              >
+        >
+          <AccordionTrigger className="px-4 md:px-5 hover:bg-background-surface/30 transition-colors">
+            <div className="flex flex-col gap-3 flex-1 min-w-0 py-0.5">
+              <div className="flex items-center gap-3">
                 <div
                   className={cn(
-                    'w-11 h-11 rounded-xl flex items-center justify-center shrink-0 border',
-                    teethCount > 0
-                      ? 'bg-primary/8 border-primary/15 text-primary'
-                      : 'bg-background-surface border-border-default text-text-tertiary'
+                    'w-8 h-8 rounded-lg flex items-center justify-center text-sm font-semibold shrink-0 border',
+                    hasVisitErrors
+                      ? 'bg-error/8 text-error border-error/10'
+                      : 'bg-primary/8 text-primary border-primary/10'
                   )}
                 >
-                  <ToothIcon size={22} weight="duotone" />
+                  {props.index + 1}
                 </div>
-                <div className="flex flex-col gap-0.5 min-w-0">
-                  <span className="text-sm font-medium text-text-primary">
-                    {teethCount > 0
-                      ? props.t('treatmentPlanPage.teethSelected', { count: teethCount })
-                      : props.t('treatmentPlanPage.selectTeeth')}
-                  </span>
-                  <span className="text-xs text-text-tertiary">
-                    {props.t('treatmentPlanPage.clickToEditTeeth')}
-                  </span>
-                </div>
-                {teethCount > 0 && (
-                  <div className="ms-auto">
-                    <TeethPreview teeth={selectedTeethWithStatus} maxVisible={3} size="md" />
-                  </div>
+                <span className="font-medium text-text-primary truncate text-[15px]">
+                  {cardTitle}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 xl:ps-11">
+                <VisitMetaBadge
+                  icon={<CalendarIcon size={13} weight="fill" />}
+                  variant={scheduledDateTime ? 'default' : 'muted'}
+                >
+                  {scheduledDateTime
+                    ? scheduledDateTime.toLocaleDateString(
+                      props.i18n.language === 'ar' ? 'ar-SA' : 'en-US',
+                      { month: 'short', day: 'numeric' }
+                    )
+                    : props.t('treatmentPlanPage.notScheduled')}
+                </VisitMetaBadge>
+                {durationDisplay && (
+                  <VisitMetaBadge
+                    icon={<ClockIcon size={13} weight="fill" />}
+                    variant="default"
+                  >
+                    {durationDisplay}
+                  </VisitMetaBadge>
                 )}
-              </button>
-              <TooltipProvider>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <span className="w-full" tabIndex={!canSelectStock ? 0 : undefined}>
-                      <button
-                        type="button"
-                        className={cn(
-                          'flex items-center gap-4 p-4 cursor-pointer rounded-xl border transition-colors text-start w-full',
-                          !canSelectStock
-                            ? 'border-border-default/50 bg-background-muted/30 cursor-not-allowed opacity-60'
-                            : 'border-border-default hover:bg-background-surface/50 hover:border-border-dark/50'
-                        )}
-                        onClick={() => canSelectStock && props.onOpenStockDialog(props.index)}
-                        disabled={!canSelectStock}
-                      >
-                        <div
-                          className={cn(
-                            'w-11 h-11 rounded-xl flex items-center justify-center shrink-0 border',
-                            stockItemsCount > 0
-                              ? 'bg-primary/8 border-primary/15 text-primary'
-                              : 'bg-background-surface border-border-default text-text-tertiary'
-                          )}
-                        >
-                          <PackageIcon size={22} weight="duotone" />
-                        </div>
-                        <div className="flex flex-col gap-0.5 min-w-0">
-                          <span className="text-sm font-medium text-text-primary">
-                            {stockItemsCount > 0
-                              ? props.t('treatmentPlanPage.stockItemsAttached', { count: stockItemsCount })
-                              : props.t('treatmentPlanPage.selectStockItems')}
-                          </span>
-                          <span className="text-xs text-text-tertiary">
-                            {props.t('treatmentPlanPage.clickToEditStock')}
-                          </span>
-                        </div>
-                        {stockItemsCount > 0 && (
-                          <div className="ms-auto">
-                            <span className="text-xs font-medium text-primary bg-primary/8 px-2 py-1 rounded-md">
-                              {stockItemsCount}
-                            </span>
-                          </div>
-                        )}
-                      </button>
-                    </span>
-                  </TooltipTrigger>
-                  {!canSelectStock && (
-                    <TooltipContent variant="error">
-                      {!hasBranch
-                        ? props.t('treatmentPlanPage.noBranchSelectedStock')
-                        : props.t('treatmentPlanPage.noProductsAvailable')}
-                    </TooltipContent>
-                  )}
-                </Tooltip>
-              </TooltipProvider>
+                {price !== undefined && price > 0 && (
+                  <VisitMetaBadge
+                    icon={<CoinsIcon size={13} weight="fill" />}
+                    variant="default"
+                  >
+                    ₪{price.toLocaleString()}
+                  </VisitMetaBadge>
+                )}
+                {teethCount > 0 && (
+                  <TeethPreview teeth={selectedTeethWithStatus} maxVisible={3} />
+                )}
+              </div>
             </div>
-          </div>
-        </div>
-      </AccordionPanel>
-      </AccordionItem>
-    </div>
-  );
-});
+            <button
+              type="button"
+              className="h-7 w-7 p-0 flex items-center justify-center rounded-md text-text-tertiary hover:text-error hover:bg-error/8 transition-colors shrink-0"
+              title={props.t('treatmentPlanPage.deleteVisit')}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                tp.removeVisit(props.index);
+              }}
+              onMouseDown={(e) => e.stopPropagation()}
+            >
+              <TrashIcon size={15} weight="regular" />
+            </button>
+          </AccordionTrigger>
+          <AccordionPanel className="px-4 md:px-5 pb-5">
+            <div className="space-y-5 pt-3 xl:ps-11">
+              <FormField
+                name={`visits.${props.index}.name`}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{props.t('treatmentPlanPage.visitTitle')}</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder={props.t('treatmentPlanPage.visitTitlePlaceholder')}
+                        className="h-10"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  name={`visits.${props.index}.scheduledDateTime`}
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{props.t('treatmentPlanPage.dateTime')}</FormLabel>
+                      <Button
+                        ref={dateTimePickerTriggerRef}
+                        type="button"
+                        variant="outline"
+                        className="w-full justify-start text-sm font-normal px-3 gap-2 h-10"
+                        onClick={() => setIsDateTimePickerOpen(true)}
+                      >
+                        <CalendarIcon size={16} weight="regular" className="text-text-tertiary" />
+                        {field.value ? (
+                          <span className="truncate">
+                            {field.value.toLocaleDateString(
+                              props.i18n.language === 'ar' ? 'ar-SA' : 'en-US',
+                              { month: 'short', day: 'numeric' }
+                            )}
+                            {', '}
+                            {field.value.toLocaleTimeString(
+                              props.i18n.language === 'ar' ? 'ar-SA' : 'en-US',
+                              {
+                                hour: 'numeric',
+                                minute: '2-digit',
+                                hour12: true
+                              }
+                            )}
+                          </span>
+                        ) : (
+                          <span className="text-text-tertiary">
+                            {props.t('treatmentPlanPage.selectDateTime')}
+                          </span>
+                        )}
+                      </Button>
+                      {field.value && durationDisplay && (
+                        <button
+                          type="button"
+                          onClick={() => setIsDateTimePickerOpen(true)}
+                          className="text-xs font-medium text-primary cursor-pointer text-start"
+                        >
+                          {durationDisplay}
+                        </button>
+                      )}
+                      <DateTimePicker
+                        open={isDateTimePickerOpen}
+                        onOpenChange={setIsDateTimePickerOpen}
+                        value={field.value}
+                        onChange={handleDateTimeChange}
+                        duration={durationInMinutes}
+                        onDurationChange={handleDurationChange}
+                        triggerRef={dateTimePickerTriggerRef}
+                      />
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  name={`visits.${props.index}.price`}
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{props.t('treatmentPlanPage.price')}</FormLabel>
+                      <FormControl>
+                        <Input
+                          type="number"
+                          min={0}
+                          placeholder="0"
+                          className="h-10"
+                          prefixIcon={
+                            <span className="text-text-tertiary text-base font-medium w-4 flex items-center justify-center shrink-0">
+                              ₪
+                            </span>
+                          }
+                          {...field}
+                          value={field.value ?? ''}
+                          onChange={(e) => {
+                            const value = e.target.value;
+                            field.onChange(value === '' ? null : parseFloat(value));
+                          }}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+              {!tp.isDentistRole && (
+                <FormField
+                  name={`visits.${props.index}.dentistId`}
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{props.t('treatmentPlanPage.doctor')}</FormLabel>
+                      <FormControl>
+                        <Select
+                          value={field.value || tp.defaultDentistId}
+                          onValueChange={handleDentistChange}
+                        >
+                          <SelectTrigger className="h-10">
+                            <div className="flex items-center gap-2">
+                              <UserCircleIcon size={16} className="text-text-tertiary" />
+                              <SelectValue
+                                placeholder={props.t('treatmentPlanPage.selectDoctor')}
+                              />
+                            </div>
+                          </SelectTrigger>
+                          <SelectContent>
+                            {tp.dentists.map((dentist) => (
+                              <SelectItem key={dentist.id} value={dentist.id}>
+                                {dentist.user?.name ?? props.t('common.unknownDoctor')}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
+              <FormField
+                name={`visits.${props.index}.description`}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{props.t('treatmentPlanPage.visitDescription')}</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        placeholder={props.t('treatmentPlanPage.visitDescriptionPlaceholder')}
+                        className="min-h-20 resize-none"
+                        maxLength={1000}
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <FormLabel className="mb-3">{props.t('treatmentPlanPage.teeth')}</FormLabel>
+                  <button
+                    type="button"
+                    className={cn(
+                      'flex items-center cursor-pointer gap-4 p-4 rounded-xl border transition-colors text-start',
+                      teethFieldError
+                        ? 'border-error/50 bg-error/4 hover:bg-error/8'
+                        : 'border-border-default hover:bg-background-surface/50 hover:border-border-dark/50'
+                    )}
+                    onClick={() => props.onOpenTeethDialog(props.index)}
+                  >
+                    <div
+                      className={cn(
+                        'w-11 h-11 rounded-xl flex items-center justify-center shrink-0 border',
+                        teethCount > 0
+                          ? 'bg-primary/8 border-primary/15 text-primary'
+                          : 'bg-background-surface border-border-default text-text-tertiary'
+                      )}
+                    >
+                      <ToothIcon size={22} weight="duotone" />
+                    </div>
+                    <div className="flex flex-col gap-0.5 min-w-0">
+                      <span className="text-sm font-medium text-text-primary">
+                        {teethCount > 0
+                          ? props.t('treatmentPlanPage.teethSelected', { count: teethCount })
+                          : props.t('treatmentPlanPage.selectTeeth')}
+                      </span>
+                      <span className="text-xs text-text-tertiary">
+                        {props.t('treatmentPlanPage.clickToEditTeeth')}
+                      </span>
+                    </div>
+                    {teethCount > 0 && (
+                      <div className="ms-auto">
+                        <TeethPreview teeth={selectedTeethWithStatus} maxVisible={3} size="md" />
+                      </div>
+                    )}
+                  </button>
+                </div>
+                <div>
+                  <FormLabel className="mb-3">{props.t('treatmentPlanPage.stockItems')}</FormLabel>
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span className="w-full" tabIndex={!canSelectStock ? 0 : undefined}>
+                          <button
+                            type="button"
+                            className={cn(
+                              'flex items-center gap-4 p-4 cursor-pointer rounded-xl border transition-colors text-start w-full',
+                              !canSelectStock
+                                ? 'border-border-default/50 bg-background-muted/30 cursor-not-allowed opacity-60'
+                                : 'border-border-default hover:bg-background-surface/50 hover:border-border-dark/50'
+                            )}
+                            onClick={() => canSelectStock && props.onOpenStockDialog(props.index)}
+                            disabled={!canSelectStock}
+                          >
+                            <div
+                              className={cn(
+                                'w-11 h-11 rounded-xl flex items-center justify-center shrink-0 border',
+                                stockItemsCount > 0
+                                  ? 'bg-primary/8 border-primary/15 text-primary'
+                                  : 'bg-background-surface border-border-default text-text-tertiary'
+                              )}
+                            >
+                              <PackageIcon size={22} weight="duotone" />
+                            </div>
+                            <div className="flex flex-col gap-0.5 min-w-0">
+                              <span className="text-sm font-medium text-text-primary">
+                                {stockItemsCount > 0
+                                  ? props.t('treatmentPlanPage.stockItemsAttached', { count: stockItemsCount })
+                                  : props.t('treatmentPlanPage.selectStockItems')}
+                              </span>
+                              <span className="text-xs text-text-tertiary">
+                                {props.t('treatmentPlanPage.clickToEditStock')}
+                              </span>
+                            </div>
+                            {stockItemsCount > 0 && (
+                              <div className="ms-auto">
+                                <span className="text-xs font-medium text-primary bg-primary/8 px-2 py-1 rounded-md">
+                                  {stockItemsCount}
+                                </span>
+                              </div>
+                            )}
+                          </button>
+                        </span>
+                      </TooltipTrigger>
+                      {!canSelectStock && (
+                        <TooltipContent variant="error">
+                          {!hasBranch
+                            ? props.t('treatmentPlanPage.noBranchSelectedStock')
+                            : props.t('treatmentPlanPage.noProductsAvailable')}
+                        </TooltipContent>
+                      )}
+                    </Tooltip>
+                  </TooltipProvider>
+                </div>
+              </div>
+            </div>
+          </AccordionPanel>
+        </AccordionItem>
+      </div>
+    );
+  });
 
 interface VisitMetaBadgeProps {
   icon: React.ReactNode;

@@ -25,7 +25,7 @@
       "arabic": "العربية"
     },
     "dateTimePicker": {
-      "title": "اختر التاريخ والوقت",
+      "title": "اختر الموعد",
       "tabs": {
         "date": "التاريخ",
         "time": "الوقت",
@@ -1585,7 +1585,7 @@
       "notesLabel": "ملاحظات",
       "notesPlaceholder": "أضف أي ملاحظات حول الموعد...",
       "dateTimeLabel": "التاريخ والوقت",
-      "dateTimePlaceholder": "اختر التاريخ والوقت",
+      "dateTimePlaceholder": "اختر الموعد",
       "dateLabel": "التاريخ",
       "startTimeLabel": "وقت البدء",
       "endTimeLabel": "وقت الانتهاء",
@@ -1742,7 +1742,7 @@
       "visitTitlePlaceholder": "أدخل عنوان الزيارة",
       "visitDescription": "وصف الزيارة",
       "visitDateTime": "موعد الزيارة",
-      "visitDateTimePlaceholder": "اختر التاريخ والوقت",
+      "visitDateTimePlaceholder": "اختر الموعد",
       "visitPrice": "سعر الزيارة",
       "visitPricePlaceholder": "أدخل سعر الزيارة",
       "visitDoctor": "الطبيب",
@@ -3212,9 +3212,10 @@
     "visitDescription": "الوصف",
     "visitDescriptionPlaceholder": "تفاصيل حول هذه الزيارة...",
     "dateTime": "التاريخ والوقت",
-    "selectDateTime": "اختر التاريخ والوقت",
+    "selectDateTime": "اختر الموعد",
     "price": "السعر",
     "teeth": "الأسنان",
+    "stockItems": "منتجات المخزون",
     "teeth_zero": "{{count}} سن",
     "teeth_one": "{{count}} سن",
     "teeth_two": "{{count}} سنان",
