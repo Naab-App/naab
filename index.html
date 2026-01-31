@@ -63,9 +63,28 @@
     <meta name="apple-mobile-web-app-title" content="ناب" />
     <link rel="manifest" href="/manifest.json" />
 
-    <!-- Preconnect -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Preload critical fonts to prevent FOUT -->
+    <link
+      rel="preload"
+      href="/src/assets/fonts/tajawal/Tajawal-Regular.ttf"
+      as="font"
+      type="font/ttf"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/src/assets/fonts/tajawal/Tajawal-Medium.ttf"
+      as="font"
+      type="font/ttf"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/src/assets/fonts/tajawal/Tajawal-Bold.ttf"
+      as="font"
+      type="font/ttf"
+      crossorigin
+    />
   </head>
   <body>
     <div id="app"></div>
