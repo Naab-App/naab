@@ -82,6 +82,7 @@ export function TabTreatmentPlans(props: TabTreatmentPlansProps) {
   });
 
   const dataTableProps = {
+    tableId: 'treatment-plans',
     columns: treatmentPlansTable.columns,
     data: treatmentPlansTable.data,
     labels: treatmentPlansTable.labels,

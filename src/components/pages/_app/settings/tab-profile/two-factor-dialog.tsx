@@ -90,7 +90,7 @@ function OtpInputField(props: {
       containerClassName="flex w-full justify-center"
       className="text-text-primary"
     >
-      <InputOTPGroup className="flex gap-x-3 w-[90%]">
+      <InputOTPGroup className="flex gap-x-3 w-[90%] !justify-center">
         {Array.from({ length: props.otpLength }).map((_, index) => (
           <InputOTPSlot
             key={index}

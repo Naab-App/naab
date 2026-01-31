@@ -290,7 +290,6 @@ export function VisitCardExpanded(props: VisitCardExpandedProps) {
               <FormControl>
                 <Input
                   type="number"
-                  min={0}
                   placeholder="0"
                   prefixIcon={
                     <span className="text-text-tertiary text-lg font-medium">

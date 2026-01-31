@@ -411,8 +411,8 @@ export function VisitCard(props: VisitCardProps) {
                   </FormLabel>
                   <FormControl>
                     <Input
-                      type="number"
-                      min={0}
+                      type="text"
+                      inputMode="decimal"
                       placeholder={t(
                         'patientDetail.treatmentPlanDialog.visitPricePlaceholder'
                       )}
@@ -421,13 +421,20 @@ export function VisitCard(props: VisitCardProps) {
                           ₪
                         </span>
                       }
-                      {...field}
+                      ref={field.ref}
+                      name={field.name}
+                      onBlur={field.onBlur}
                       value={field.value ?? ''}
                       onChange={(e) => {
                         const value = e.target.value;
-                        field.onChange(
-                          value === '' ? null : parseFloat(value)
-                        );
+                        if (value === '') {
+                          field.onChange(null);
+                          return;
+                        }
+                        const parsed = parseFloat(value);
+                        if (!isNaN(parsed)) {
+                          field.onChange(parsed);
+                        }
                       }}
                     />
                   </FormControl>

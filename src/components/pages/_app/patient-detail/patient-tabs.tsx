@@ -53,7 +53,7 @@ export function PatientTabs(props: PatientTabsProps) {
         onTabChange={handleTabChange}
         showAllTab={false}
       />
-      <div className="flex-1 min-h-0 overflow-hidden">{renderTabContent()}</div>
+      <div className="flex-1 min-h-0">{renderTabContent()}</div>
     </div>
   );
 }

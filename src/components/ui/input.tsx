@@ -122,10 +122,11 @@ export const Input = ({
   const hasValue = value != null && value !== '';
 
   const effectiveDir = React.useMemo(() => {
+    if (props.type === 'password' || props.type === 'email') {
+      return 'ltr';
+    }
+
     if (displayValue && displayValue.length) {
-      if (props.type === 'password') {
-        return 'ltr';
-      }
       return computeTextDirection(displayValue);
     }
 
@@ -178,6 +179,7 @@ export const Input = ({
       <input
         data-slot="input"
         data-preferred-direction={preferredDir}
+        dir={effectiveDir}
         className={cn(
           inputInnerVariants({ size }),
           `direction-${effectiveDir}`,

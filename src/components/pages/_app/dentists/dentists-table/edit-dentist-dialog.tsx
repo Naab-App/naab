@@ -90,7 +90,6 @@ export function EditDentistDialog(props: EditDentistDialogProps) {
                 <FormControl>
                   <Input
                     type="number"
-                    min={0}
                     max={100}
                     placeholder="0"
                     disabled={editDentistDialog.isSubmitting}

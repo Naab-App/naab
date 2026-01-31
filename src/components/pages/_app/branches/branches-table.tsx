@@ -10,6 +10,7 @@ export function BranchesTable(props: BranchesTableProps) {
   return (
     <>
       <DataTablePage
+        tableId="branches"
         columns={props.branches.columns}
         data={props.branches.data}
         tabs={props.branches.tabs}

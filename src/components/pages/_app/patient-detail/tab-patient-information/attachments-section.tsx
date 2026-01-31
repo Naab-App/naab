@@ -300,14 +300,14 @@ function EmptyState(emptyProps: {
   const { t } = useTranslation();
   return (
     <div className="flex flex-col items-center justify-center py-12 px-4">
-      <div className="relative mb-6">
+      <div className="relative">
         <div className="absolute -inset-4 bg-primary/5 rounded-full blur-xl" />
         <UploadIllustration className="relative size-24" />
       </div>
       <h3 className="text-lg font-semibold text-text-primary mb-1">
         {t('patientDetail.attachments.emptyTitle' as never)}
       </h3>
-      <p className="text-sm text-text-secondary text-center max-w-sm mb-6">
+      <p className="text-sm text-text-secondary text-center max-w-sm mb-3">
         {t('patientDetail.attachments.dragDropHint' as never)}
       </p>
       {emptyProps.isStorageFull ? (
@@ -329,7 +329,7 @@ function EmptyState(emptyProps: {
           variant="default"
           size="sm"
           onClick={emptyProps.onUploadClick}
-          className="gap-2"
+          className="gap-2 text-secondary-foreground"
         >
           <CloudArrowUpIcon className="size-4" weight="bold" />
           {t('patientDetail.attachments.uploadButton' as never)}

@@ -33,7 +33,7 @@ export function TabAppointmentHistory(props: TabAppointmentHistoryProps) {
   const canEditAppointment = hasPermission(PERMISSIONS.APPOINTMENTS_UPDATE);
 
   return (
-    <div className="flex flex-col h-full overflow-hidden bg-background-base">
+    <div className="flex flex-col h-full bg-background-base -mx-4">
       <BigCalendar
         events={tabAppointmentHistory.events}
         users={tabAppointmentHistory.users}
@@ -65,7 +65,7 @@ export function TabAppointmentHistory(props: TabAppointmentHistoryProps) {
             : undefined
         }
         classNames={{
-          header: 'px-0',
+          header: 'px-4',
           viewContainer: 'flex-1 overflow-hidden'
         }}
         showFullScreenButton

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 
 import type {
   DataTableAction,
@@ -11,6 +11,7 @@ import { DataTableActionBar } from './data-table-action-bar';
 import { DataTableCore } from './data-table-core';
 import { DataTablePagination } from './data-table-pagination';
 import { DataTableTabs } from './data-table-tabs';
+import { useColumnSettings } from '@/hooks/common/use-column-settings';
 import { useDataTable } from '@/hooks/common/data-table';
 import { cn } from '@/utils/common';
 
@@ -28,6 +29,7 @@ interface DataTablePageLabels {
 }
 
 interface DataTablePageProps<TData, TValue, TTab extends string = string> {
+  tableId?: string;
   columns: ColumnDef<TData, TValue>[];
   data: TData[];
   tabs?: DataTableTabsConfig<TData>;
@@ -48,13 +50,72 @@ interface DataTablePageProps<TData, TValue, TTab extends string = string> {
   onSortingChange?: (sorting: SortingState) => void;
 }
 
+function getColumnId<TData, TValue>(
+  column: ColumnDef<TData, TValue>
+): string {
+  if ('accessorKey' in column && column.accessorKey) {
+    return String(column.accessorKey);
+  }
+  if ('id' in column && column.id) {
+    return column.id;
+  }
+  return '';
+}
+
 export function DataTablePage<
   TData,
   TValue = unknown,
   TTab extends string = string
 >(props: DataTablePageProps<TData, TValue, TTab>) {
+  const columnSettings = useColumnSettings({
+    tableId: props.tableId ?? 'default',
+    columns: props.columns as ColumnDef<TData, unknown>[]
+  });
+
+  const orderedColumns = useMemo(() => {
+    if (!props.tableId || columnSettings.isLoading) {
+      return props.columns;
+    }
+
+    const columnMap = new Map(
+      props.columns.map((col) => [getColumnId(col), col])
+    );
+
+    const settingsColumnIds = new Set(
+      columnSettings.columns.map((col) => col.id)
+    );
+
+    const orderedCols: ColumnDef<TData, TValue>[] = [];
+
+    for (const setting of columnSettings.columns) {
+      if (!setting.visible) {
+        continue;
+      }
+      const col = columnMap.get(setting.id);
+      if (col) {
+        orderedCols.push(col);
+      }
+    }
+
+    for (const col of props.columns) {
+      const colId = getColumnId(col);
+      if (colId === 'actions') {
+        orderedCols.push(col);
+      } else if (!settingsColumnIds.has(colId)) {
+        orderedCols.push(col);
+      }
+    }
+
+    return orderedCols;
+  }, [
+    props.tableId,
+    props.columns,
+    columnSettings.columns,
+    columnSettings.isLoading
+  ]);
+
   const dataTable = useDataTable({
-    columns: props.columns,
+    columns: orderedColumns,
     data: props.data,
     tabs: props.tabs,
     pageSize: props.pageSize,
@@ -112,6 +173,7 @@ export function DataTablePage<
           searchPlaceholder={props.labels?.searchPlaceholder}
           onSearchChange={props.onSearchChange}
           customFilter={props.customFilter}
+          columnSettings={props.tableId ? columnSettings : undefined}
         />
       </div>
       <div className="mt-3 md:mt-6 flex-1 min-h-0">

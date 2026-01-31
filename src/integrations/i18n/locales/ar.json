@@ -73,7 +73,12 @@
       "entries_many": "إدخالاً",
       "entries_other": "إدخال",
       "searchPlaceholder": "بحث...",
-      "search": "بحث"
+      "search": "بحث",
+      "columnSettings": "إعدادات الأعمدة",
+      "hideColumn": "إخفاء العمود",
+      "showColumn": "إظهار العمود",
+      "dragToReorder": "اسحب لإعادة ترتيب الأعمدة",
+      "resetColumns": "إعادة التعيين"
     },
     "backendDown": {
       "title": "انقطع الاتصال",

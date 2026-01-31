@@ -16,6 +16,7 @@ export function BillingHistory(props: BillingHistoryProps) {
   }
   return (
     <DataTablePage
+      tableId="billing-history"
       columns={props.billing.columns}
       data={props.billing.data}
       labels={props.billing.labels}

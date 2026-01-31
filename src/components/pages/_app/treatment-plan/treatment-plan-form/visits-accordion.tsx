@@ -3,8 +3,10 @@ import { forwardRef, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CalendarIcon,
   ClockIcon,
+  CoinIcon,
   CoinsIcon,
   PackageIcon,
+  TagIcon,
   ToothIcon,
   TrashIcon,
   UserCircleIcon
@@ -305,7 +307,7 @@ const VisitAccordionItem = forwardRef<HTMLDivElement, VisitAccordionItemProps>(
             </div>
             <button
               type="button"
-              className="h-7 w-7 p-0 flex items-center justify-center rounded-md text-text-tertiary hover:text-error hover:bg-error/8 transition-colors shrink-0"
+              className="h-8 w-8 p-0 flex items-center justify-center rounded-md text-text-tertiary hover:text-error hover:bg-error/8 transition-colors shrink-0"
               title={props.t('treatmentPlanPage.deleteVisit')}
               onClick={(e) => {
                 e.preventDefault();
@@ -314,7 +316,7 @@ const VisitAccordionItem = forwardRef<HTMLDivElement, VisitAccordionItemProps>(
               }}
               onMouseDown={(e) => e.stopPropagation()}
             >
-              <TrashIcon size={15} weight="regular" />
+              <TrashIcon size={17} weight="regular" />
             </button>
           </AccordionTrigger>
           <AccordionPanel className="px-4 md:px-5 pb-5">
@@ -328,6 +330,9 @@ const VisitAccordionItem = forwardRef<HTMLDivElement, VisitAccordionItemProps>(
                       <Input
                         placeholder={props.t('treatmentPlanPage.visitTitlePlaceholder')}
                         className="h-10"
+                        prefixIcon={
+                          <TagIcon size={18} weight="duotone" className="text-text-tertiary shrink-0" />
+                        }
                         {...field}
                       />
                     </FormControl>
@@ -348,7 +353,7 @@ const VisitAccordionItem = forwardRef<HTMLDivElement, VisitAccordionItemProps>(
                         className="w-full justify-start text-sm font-normal px-3 gap-2 h-10"
                         onClick={() => setIsDateTimePickerOpen(true)}
                       >
-                        <CalendarIcon size={16} weight="regular" className="text-text-tertiary" />
+                        <CalendarIcon size={18} weight="regular" className="text-text-tertiary" />
                         {field.value ? (
                           <span className="truncate">
                             {field.value.toLocaleDateString(
@@ -401,13 +406,10 @@ const VisitAccordionItem = forwardRef<HTMLDivElement, VisitAccordionItemProps>(
                       <FormControl>
                         <Input
                           type="number"
-                          min={0}
                           placeholder="0"
                           className="h-10"
                           prefixIcon={
-                            <span className="text-text-tertiary text-base font-medium w-4 flex items-center justify-center shrink-0">
-                              ₪
-                            </span>
+                            <CoinIcon size={18} weight="duotone" className="text-text-tertiary shrink-0" />
                           }
                           {...field}
                           value={field.value ?? ''}
@@ -435,7 +437,7 @@ const VisitAccordionItem = forwardRef<HTMLDivElement, VisitAccordionItemProps>(
                         >
                           <SelectTrigger className="h-10">
                             <div className="flex items-center gap-2">
-                              <UserCircleIcon size={16} className="text-text-tertiary" />
+                              <UserCircleIcon size={18} className="text-text-tertiary" />
                               <SelectValue
                                 placeholder={props.t('treatmentPlanPage.selectDoctor')}
                               />
@@ -478,7 +480,7 @@ const VisitAccordionItem = forwardRef<HTMLDivElement, VisitAccordionItemProps>(
                   <button
                     type="button"
                     className={cn(
-                      'flex items-center cursor-pointer gap-4 p-4 rounded-xl border transition-colors text-start',
+                      'flex items-center cursor-pointer gap-4 p-4 rounded-xl w-full border transition-colors text-start',
                       teethFieldError
                         ? 'border-error/50 bg-error/4 hover:bg-error/8'
                         : 'border-border-default hover:bg-background-surface/50 hover:border-border-dark/50'
@@ -516,7 +518,7 @@ const VisitAccordionItem = forwardRef<HTMLDivElement, VisitAccordionItemProps>(
                   <FormLabel className="mb-3">{props.t('treatmentPlanPage.stockItems')}</FormLabel>
                   <TooltipProvider>
                     <Tooltip>
-                      <TooltipTrigger asChild>
+                      <TooltipTrigger asChild className="w-full">
                         <span className="w-full" tabIndex={!canSelectStock ? 0 : undefined}>
                           <button
                             type="button"

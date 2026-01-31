@@ -8,6 +8,7 @@ interface PatientsTableProps {
 
 export function PatientsTable(props: PatientsTableProps) {
   const dataTableProps = {
+    tableId: 'patients',
     columns: props.patients.columns,
     data: props.patients.data,
     tabs: props.patients.tabs,

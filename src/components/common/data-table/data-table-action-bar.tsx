@@ -5,6 +5,7 @@ import type { Icon } from '@phosphor-icons/react';
 import { MagnifyingGlassIcon, XIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
+import { ColumnSettingsPopover } from './column-settings-popover';
 import { LimitedActionButton } from '@/components/common/limited-action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,6 +17,7 @@ import {
 } from '@/components/ui/tooltip';
 import { useBreakpoint } from '@/hooks/common';
 import type { DataTableHook } from '@/hooks/common/data-table';
+import type { UseColumnSettingsReturn } from '@/hooks/common/use-column-settings';
 import { cn } from '@/utils/common';
 
 interface DataTableActionBarProps<TData> {
@@ -26,6 +28,7 @@ interface DataTableActionBarProps<TData> {
   searchPlaceholder?: string;
   onSearchChange?: (value: string) => void;
   customFilter?: React.ReactNode;
+  columnSettings?: UseColumnSettingsReturn;
 }
 
 const DEBOUNCE_MS = 300;
@@ -177,6 +180,9 @@ export function DataTableActionBar<TData>(
         <div className="flex items-center gap-2 md:gap-3">
           {isMobile ? mobileSearchButton : desktopSearchInput}
           {props.customFilter}
+          {props.columnSettings && (
+            <ColumnSettingsPopover columnSettings={props.columnSettings} />
+          )}
           {props.action && <LimitedActionButton action={props.action} />}
         </div>
       </div>

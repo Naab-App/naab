@@ -265,13 +265,23 @@ export function FileUploadDialog(props: FileUploadDialogProps) {
     >
       <div className="flex flex-col">
         <div
+          role="button"
+          tabIndex={0}
           className={cn(
-            'mx-6 mb-4 rounded-xl border-2 border-dashed transition-all duration-200',
+            'mx-6 mb-4 rounded-xl border-2 border-dashed transition-all duration-200 cursor-pointer',
             isDragging
               ? 'border-primary bg-primary/5'
               : 'border-border-default bg-background-surface/30',
-            'hover:border-primary/50 hover:bg-primary/5'
+            'hover:border-primary/50 hover:bg-primary/5',
+            'focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-2'
           )}
+          onClick={triggerFileInput}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              triggerFileInput();
+            }
+          }}
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
@@ -282,13 +292,9 @@ export function FileUploadDialog(props: FileUploadDialogProps) {
             </div>
             <div className="text-center space-y-1">
               <p className="text-sm text-text-secondary">
-                <button
-                  type="button"
-                  onClick={triggerFileInput}
-                  className="text-primary font-medium hover:underline cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/50 rounded"
-                >
+                <span className="text-primary font-medium">
                   {t('fileUpload.clickToUpload')}
-                </button>{' '}
+                </span>{' '}
                 {t('fileUpload.orDragDrop')}
               </p>
               <p className="text-xs text-text-tertiary">

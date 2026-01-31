@@ -326,7 +326,6 @@ export function StockFormPage(props: StockFormPageProps) {
                             <FormControl>
                               <Input
                                 type="number"
-                                min={0}
                                 placeholder="0"
                                 className="h-11"
                                 {...field}
@@ -399,7 +398,6 @@ export function StockFormPage(props: StockFormPageProps) {
                                 <FormControl>
                                   <Input
                                     type="number"
-                                    min={0}
                                     placeholder="0"
                                     className="h-11"
                                     {...field}
@@ -428,7 +426,6 @@ export function StockFormPage(props: StockFormPageProps) {
                               <FormControl>
                                 <Input
                                   type="number"
-                                  min={0}
                                   placeholder="5"
                                   className="h-11 w-full"
                                   {...field}

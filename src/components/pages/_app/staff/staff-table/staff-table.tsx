@@ -12,6 +12,7 @@ export function StaffTable(props: StaffTableProps) {
   return (
     <>
       <DataTablePage
+        tableId="staff"
         columns={props.staff.columns}
         data={props.staff.data}
         tabs={props.staff.tabs}

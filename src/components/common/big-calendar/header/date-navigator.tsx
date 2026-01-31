@@ -39,7 +39,7 @@ export function DateNavigator() {
             <TooltipContent>{t('common.tooltips.previous')}</TooltipContent>
           </Tooltip>
         </TooltipProvider>
-        <p className="text-base md:text-lg font-medium text-text-primary">
+        <p className="text-base md:text-lg font-medium text-text-primary min-w-25 text-center">
           {rangeText(
             calendar.view,
             calendar.selectedDate,

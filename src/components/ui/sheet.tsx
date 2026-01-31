@@ -129,6 +129,7 @@ interface SheetContentProps
   VariantProps<typeof sheetVariants> {
   showCloseButton?: boolean;
   showDragHandle?: boolean;
+  disableSwipe?: boolean;
 }
 
 const SWIPE_DIRECTION_MAP = {
@@ -143,7 +144,7 @@ const SheetContent = React.forwardRef<
   SheetContentProps
 >(
   (
-    { side = 'right', className, children, showCloseButton = true, showDragHandle, ...props },
+    { side = 'right', className, children, showCloseButton = true, showDragHandle, disableSwipe, ...props },
     ref
   ) => {
     const context = React.useContext(SheetContext);
@@ -181,7 +182,7 @@ const SheetContent = React.forwardRef<
                   exit={animation.exit}
                   transition={animation.transition}
                   style={isVertical ? { y: motionValue } : { x: motionValue }}
-                  {...dragProps}
+                  {...(disableSwipe ? {} : dragProps)}
                 >
                   {children}
                   {showCloseButton && (

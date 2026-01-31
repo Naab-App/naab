@@ -11,6 +11,7 @@ export function DentistsTable(props: DentistsTableProps) {
   return (
     <>
       <DataTablePage
+        tableId="dentists"
         columns={props.dentists.columns}
         data={props.dentists.data}
         tabs={props.dentists.tabs}

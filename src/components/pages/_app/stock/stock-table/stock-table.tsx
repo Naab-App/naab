@@ -9,6 +9,7 @@ interface StockTableProps {
 
 export function StockTable(props: StockTableProps) {
   const dataTableProps = {
+    tableId: 'stock',
     columns: props.stock.columns,
     data: props.stock.data,
     tabs: props.stock.tabs,

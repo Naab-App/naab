@@ -43,7 +43,7 @@ export function OtpInput(props: OtpInputProps) {
               containerClassName="flex w-full justify-center"
               className="text-text-primary"
             >
-              <InputOTPGroup className="flex gap-x-4">
+              <InputOTPGroup className="flex gap-x-4 !justify-center">
                 {Array.from({ length: verifyOtp.otpLength }).map((_, index) => (
                   <InputOTPSlot
                     key={index}

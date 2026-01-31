@@ -231,6 +231,8 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
     >
       <div className="flex flex-col">
         <div
+          role={canUpload ? 'button' : undefined}
+          tabIndex={canUpload ? 0 : undefined}
           className={cn(
             'mx-6 mb-4 rounded-xl border-2 border-dashed transition-all duration-200',
             isStorageFull
@@ -238,8 +240,20 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
               : isDragging
                 ? 'border-primary bg-primary/5'
                 : 'border-border-default bg-background-surface/30',
-            !isStorageFull && 'hover:border-primary/50 hover:bg-primary/5'
+            !isStorageFull && 'hover:border-primary/50 hover:bg-primary/5',
+            canUpload && 'cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-2'
           )}
+          onClick={canUpload ? triggerFileInput : undefined}
+          onKeyDown={
+            canUpload
+              ? (e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    triggerFileInput();
+                  }
+                }
+              : undefined
+          }
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
@@ -269,13 +283,9 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
                 </div>
                 <div className="text-center space-y-1">
                   <p className="text-sm text-text-secondary">
-                    <button
-                      type="button"
-                      onClick={triggerFileInput}
-                      className="text-primary font-medium hover:underline cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/50 rounded"
-                    >
+                    <span className="text-primary font-medium">
                       {t('fileUpload.clickToUpload')}
-                    </button>{' '}
+                    </span>{' '}
                     {t('fileUpload.orDragDrop')}
                   </p>
                   <p className="text-xs text-text-tertiary">

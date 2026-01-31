@@ -6,7 +6,7 @@ function Empty({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       className={cn(
-        'flex min-w-0 flex-1 flex-col items-center justify-center gap-4 md:gap-6 text-balance rounded-xl border-dashed p-4 md:p-12 text-center',
+        'flex min-w-0 flex-1 flex-col items-center justify-center gap-4 text-balance rounded-xl border-dashed p-4 md:p-12 text-center',
         className
       )}
       data-slot="empty"
@@ -50,7 +50,7 @@ function EmptyMedia({
 }: React.ComponentProps<'div'> & VariantProps<typeof emptyMediaVariants>) {
   return (
     <div
-      className={cn('relative mb-4', className)}
+      className={cn('relative', className)}
       data-slot="empty-media"
       data-variant={variant}
       {...props}

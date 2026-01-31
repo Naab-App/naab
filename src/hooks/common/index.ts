@@ -25,3 +25,4 @@ export * from './count-down';
 export * from './sorting';
 export * from './custom-tabs';
 export * from './use-unsaved-changes';
+export * from './use-column-settings';

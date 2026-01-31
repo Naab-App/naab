@@ -66,7 +66,12 @@
       "entries_one": "{{count}} entry",
       "entries_other": "{{count}} entries",
       "searchPlaceholder": "Search...",
-      "search": "Search"
+      "search": "Search",
+      "columnSettings": "Column Settings",
+      "hideColumn": "Hide column",
+      "showColumn": "Show column",
+      "dragToReorder": "Drag to reorder columns",
+      "resetColumns": "Reset to default"
     },
     "backendDown": {
       "title": "Connection Lost",

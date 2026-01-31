@@ -305,15 +305,16 @@ export function TreatmentPlanForm(props: TreatmentPlanFormProps) {
                   onOpenTeethDialog={handleOpenTeethDialog}
                   onOpenStockDialog={handleOpenStockDialog}
                 />
-                <Button
+                <button
                   type="button"
-                  variant="outline"
                   onClick={tp.addVisit}
-                  className="w-full gap-2"
+                  className="w-full h-14 flex items-center justify-center gap-2.5 rounded-xl border-2 border-dashed border-border-default hover:border-primary/50 hover:bg-primary/4 text-text-secondary hover:text-primary font-medium transition-all duration-200 group"
                 >
-                  <PlusIcon size={18} weight="bold" />
+                  <div className="w-7 h-7 rounded-lg bg-background-surface group-hover:bg-primary/10 flex items-center justify-center transition-colors">
+                    <PlusIcon size={16} weight="bold" className="group-hover:text-primary transition-colors" />
+                  </div>
                   {t('treatmentPlanPage.addAnotherVisit')}
-                </Button>
+                </button>
               </div>
             )}
           </section>
