@@ -1,6 +1,8 @@
 import type { QueryClient } from '@tanstack/react-query';
 
 import { type OptimisticContext, createCacheUtils } from '../common';
+import { dashboardKeys } from '../dashboard/keys';
+import type { CashFlowResponse } from '../dashboard/types';
 import { expenseKeys } from '../expenses/keys';
 import type { Expense, ExpenseListResponse } from '../expenses/types';
 import { stockKeys } from './keys';
@@ -56,7 +58,49 @@ export const onSettledStock = cacheUtils.onSettled;
 export interface BulkRestockOptimisticContext {
   previousLists: [readonly unknown[], StockItemListResponse | undefined][];
   previousExpenseLists: [readonly unknown[], ExpenseListResponse | undefined][];
+  previousCashFlowWeekly: CashFlowResponse | undefined;
+  previousCashFlowMonthly: CashFlowResponse | undefined;
   recordExpense: boolean;
+}
+
+function getTodayDateLabels(): { daily: string; monthly: string } {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return {
+    daily: `${year}-${month}-${day}`,
+    monthly: `${year}-${month}`
+  };
+}
+
+function updateCashFlowWithExpense(
+  cashFlow: CashFlowResponse | undefined,
+  expenseAmount: number,
+  dateLabel: string
+): CashFlowResponse | undefined {
+  if (!cashFlow) return cashFlow;
+
+  const existingIndex = cashFlow.data.findIndex(
+    (item) => item.label === dateLabel
+  );
+
+  if (existingIndex >= 0) {
+    const updatedData = [...cashFlow.data];
+    const existing = updatedData[existingIndex];
+    if (existing) {
+      updatedData[existingIndex] = {
+        ...existing,
+        expense: existing.expense + expenseAmount
+      };
+    }
+    return { ...cashFlow, data: updatedData };
+  }
+
+  return {
+    ...cashFlow,
+    data: [...cashFlow.data, { label: dateLabel, amount: 0, expense: expenseAmount }]
+  };
 }
 
 export async function onMutateBulkRestock(
@@ -96,10 +140,13 @@ export async function onMutateBulkRestock(
     readonly unknown[],
     ExpenseListResponse | undefined
   ][] = [];
+  let previousCashFlowWeekly: CashFlowResponse | undefined;
+  let previousCashFlowMonthly: CashFlowResponse | undefined;
   const recordExpense = variables.recordExpense ?? false;
 
   if (recordExpense) {
     await queryClient.cancelQueries({ queryKey: expenseKeys.lists() });
+    await queryClient.cancelQueries({ queryKey: dashboardKeys.all });
 
     previousExpenseLists = queryClient.getQueriesData<ExpenseListResponse>({
       queryKey: expenseKeys.lists()
@@ -140,9 +187,34 @@ export async function onMutateBulkRestock(
         };
       });
     }
+
+    previousCashFlowWeekly = queryClient.getQueryData<CashFlowResponse>(
+      dashboardKeys.cashFlow('weekly')
+    );
+    previousCashFlowMonthly = queryClient.getQueryData<CashFlowResponse>(
+      dashboardKeys.cashFlow('monthly')
+    );
+
+    const dateLabels = getTodayDateLabels();
+
+    queryClient.setQueryData<CashFlowResponse>(
+      dashboardKeys.cashFlow('weekly'),
+      (old) => updateCashFlowWithExpense(old, totalAmount, dateLabels.daily)
+    );
+
+    queryClient.setQueryData<CashFlowResponse>(
+      dashboardKeys.cashFlow('monthly'),
+      (old) => updateCashFlowWithExpense(old, totalAmount, dateLabels.monthly)
+    );
   }
 
-  return { previousLists: listsQueries, previousExpenseLists, recordExpense };
+  return {
+    previousLists: listsQueries,
+    previousExpenseLists,
+    previousCashFlowWeekly,
+    previousCashFlowMonthly,
+    recordExpense
+  };
 }
 
 export function onErrorBulkRestock(
@@ -156,6 +228,16 @@ export function onErrorBulkRestock(
   for (const [queryKey, previousData] of context.previousExpenseLists) {
     queryClient.setQueryData(queryKey, previousData);
   }
+  if (context.recordExpense) {
+    queryClient.setQueryData(
+      dashboardKeys.cashFlow('weekly'),
+      context.previousCashFlowWeekly
+    );
+    queryClient.setQueryData(
+      dashboardKeys.cashFlow('monthly'),
+      context.previousCashFlowMonthly
+    );
+  }
 }
 
 export function onSettledBulkRestock(
@@ -166,5 +248,6 @@ export function onSettledBulkRestock(
   queryClient.invalidateQueries({ queryKey: stockKeys.branchStocks() });
   if (recordExpense) {
     queryClient.invalidateQueries({ queryKey: expenseKeys.lists() });
+    queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
   }
 }

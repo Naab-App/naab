@@ -18,7 +18,7 @@ export function TodayAppointmentsSection() {
   const todayAppointments = useTodayAppointmentsSection();
 
   return (
-    <Card className="gap-y-1.5 md:gap-y-3 max-h-64 md:max-h-96 flex-1 w-full">
+    <Card className="gap-y-1.5 md:gap-y-3 max-h-64 md:max-h-96 flex-1 w-full min-h-[262px]">
       <CardHeader className="p-0 md:p-0">
         <CardTitle className="flex flex-col gap-y-0">
           <p className="text-text-primary text-sm md:text-base font-semibold">
@@ -32,7 +32,7 @@ export function TodayAppointmentsSection() {
       <CardContent className="flex flex-col gap-y-1 md:gap-y-2 h-full overflow-y-auto hide-scrollbar p-0 md:p-0">
         {todayAppointments.isLoading ? (
           <div className="flex items-center justify-center h-full min-h-32">
-            <LoadingSpinner size="md" />
+            <LoadingSpinner size="sm" />
           </div>
         ) : todayAppointments.isEmpty ? (
           <Empty className="py-6 md:py-8 border-0">

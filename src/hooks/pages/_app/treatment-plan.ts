@@ -6,6 +6,7 @@ import { branches as branchesApi } from '@/api/branches';
 import type { InvoiceProcedure } from '@/api/invoices/types';
 import { refetchNotifications } from '@/api/notifications';
 import type { PatientResponse } from '@/api/patients/types';
+import { stockKeys } from '@/api/stock';
 import { assignProcedureStockItemsFn } from '@/api/treatment-plans/requests';
 import type { TreatmentPlanResponse } from '@/api/treatment-plans/types';
 import {
@@ -17,7 +18,7 @@ import {
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { type Resolver, useFieldArray, useForm } from 'react-hook-form';
+import { type FieldErrors, type Resolver, useFieldArray, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
@@ -286,6 +287,7 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
     number | null
   >(null);
   const [shouldScrollToNewVisit, setShouldScrollToNewVisit] = useState(false);
+  const [shouldScrollToVisitError, setShouldScrollToVisitError] = useState(false);
   const hasAutoAddedVisitRef = useRef(false);
   const hasInitializedNewPlanRef = useRef(false);
 
@@ -529,6 +531,23 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
     });
   }, [navigate, props.patientId]);
 
+  const onInvalid = useCallback(
+    (errors: FieldErrors<AddTreatmentPlanFormSchema>) => {
+      const hasTopLevelErrors = errors.name || errors.branchId;
+      if (hasTopLevelErrors) return;
+
+      const visitErrors = errors.visits;
+      if (!visitErrors || !Array.isArray(visitErrors)) return;
+
+      const firstErrorIndex = visitErrors.findIndex((err) => err !== undefined);
+      if (firstErrorIndex !== -1) {
+        setExpandedVisitIndex(firstErrorIndex);
+        setShouldScrollToVisitError(true);
+      }
+    },
+    []
+  );
+
   const onSubmit = form.handleSubmit(async (values) => {
     if (!resolvedDentistId && dentistOptions.length > 0) {
       const firstDentist = dentistOptions[0];
@@ -633,6 +652,8 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
           if (stockAssignments.length > 0) {
             try {
               await Promise.all(stockAssignments);
+              queryClient.invalidateQueries({ queryKey: stockKeys.lists() });
+              queryClient.invalidateQueries({ queryKey: stockKeys.branchStocks() });
             } catch {
               void 0;
             }
@@ -678,6 +699,8 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
         if (stockAssignmentPromises.length > 0) {
           try {
             await Promise.all(stockAssignmentPromises);
+            queryClient.invalidateQueries({ queryKey: stockKeys.lists() });
+            queryClient.invalidateQueries({ queryKey: stockKeys.branchStocks() });
           } catch {
             void 0;
           }
@@ -718,7 +741,7 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
     } catch {
       toast.error(t('errors.default'));
     }
-  });
+  }, onInvalid);
 
   const isSubmitting =
     createTreatmentPlanMutation.isPending ||
@@ -767,9 +790,12 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
     resetVisit: canModifyTreatmentPlan ? resetVisit : undefined,
     moveVisit: canModifyTreatmentPlan ? moveVisit : undefined,
     expandedVisitIndex,
+    setExpandedVisitIndex,
     highlightedVisitIndex,
     setHighlightedVisitIndex,
     toggleVisitExpanded,
+    shouldScrollToVisitError,
+    setShouldScrollToVisitError,
     branches: branchOptions,
     isBranchesLoading: branchesQuery.isFetching,
     dentists: dentistOptions,

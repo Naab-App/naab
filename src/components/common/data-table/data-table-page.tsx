@@ -42,11 +42,9 @@ interface DataTablePageProps<TData, TValue, TTab extends string = string> {
   tabFilter?: TTab;
   onTabFilterChange?: (value: TTab) => void;
   customFilterFn?: (item: TData, filterValue: string) => boolean;
-
+  customFilter?: React.ReactNode;
   searchFields?: (keyof TData)[];
-
   initialSorting?: SortingState;
-
   onSortingChange?: (sorting: SortingState) => void;
 }
 
@@ -113,6 +111,7 @@ export function DataTablePage<
           entriesIcon={props.labels?.entriesIcon}
           searchPlaceholder={props.labels?.searchPlaceholder}
           onSearchChange={props.onSearchChange}
+          customFilter={props.customFilter}
         />
       </div>
       <div className="mt-3 md:mt-6 flex-1 min-h-0">

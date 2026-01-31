@@ -77,8 +77,7 @@ export function usePaymentDialog() {
 
   const addPaymentMutation = api.invoices.useAddInvoicePayment();
 
-  const shouldFetchInvoiceDetail =
-    isOpen && !!invoice?.id && invoice?.status === 'paid';
+  const shouldFetchInvoiceDetail = isOpen && !!invoice?.id;
   const invoiceDetailQuery = api.invoices.useGetInvoice(invoice?.id ?? '', {
     enabled: shouldFetchInvoiceDetail
   });
@@ -283,15 +282,21 @@ export function usePaymentDialog() {
   };
 
   const visits: Visit[] = useMemo(() => {
-    const appointments = invoice?.appointments ?? [];
+    const passedAppointments = invoice?.appointments ?? [];
+    const fetchedAppointments = invoiceDetailQuery.data?.appointments ?? [];
+    const appointments =
+      passedAppointments.length > 0 ? passedAppointments : fetchedAppointments;
     return appointments.map((appointment) => ({
       id: appointment.id,
       title: appointment.title,
       startTime: appointment.startTime
     }));
-  }, [invoice]);
+  }, [invoice?.appointments, invoiceDetailQuery.data?.appointments]);
 
-  const totalDurationMinutes = invoice?.totalDurationMinutes ?? 0;
+  const totalDurationMinutes =
+    invoiceDetailQuery.data?.totalDurationMinutes ??
+    invoice?.totalDurationMinutes ??
+    0;
 
   return {
     isOpen,

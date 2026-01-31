@@ -25,6 +25,7 @@ interface DataTableActionBarProps<TData> {
   entriesIcon?: Icon;
   searchPlaceholder?: string;
   onSearchChange?: (value: string) => void;
+  customFilter?: React.ReactNode;
 }
 
 const DEBOUNCE_MS = 300;
@@ -175,6 +176,7 @@ export function DataTableActionBar<TData>(
         </div>
         <div className="flex items-center gap-2 md:gap-3">
           {isMobile ? mobileSearchButton : desktopSearchInput}
+          {props.customFilter}
           {props.action && <LimitedActionButton action={props.action} />}
         </div>
       </div>

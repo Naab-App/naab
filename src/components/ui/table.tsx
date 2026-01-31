@@ -19,10 +19,7 @@ const Table = React.forwardRef<HTMLDivElement, TableProps>(
       >
         <table
           data-slot="table"
-          className={cn(
-            'relative w-full caption-bottom text-sm min-w-[600px]',
-            className
-          )}
+          className={cn('relative w-full caption-bottom text-sm', className)}
           {...props}
         />
       </div>
@@ -83,7 +80,7 @@ function TableHead({ className, ...props }: React.ComponentProps<'th'>) {
     <th
       data-slot="table-head"
       className={cn(
-        'text-foreground h-10 px-2 align-middle font-medium whitespace-nowrap [&:has([role=checkbox])]:pe-0 text-center',
+        'text-foreground h-10 px-2 align-middle font-medium whitespace-nowrap max-w-xs [&:has([role=checkbox])]:pe-0 text-center',
         className
       )}
       {...props}
@@ -96,7 +93,7 @@ function TableCell({ className, ...props }: React.ComponentProps<'td'>) {
     <td
       data-slot="table-cell"
       className={cn(
-        'p-2 align-middle whitespace-nowrap transition-colors [&:has([role=checkbox])]:pe-0',
+        'p-2 align-middle whitespace-nowrap max-w-xs transition-colors [&:has([role=checkbox])]:pe-0',
         className
       )}
       {...props}

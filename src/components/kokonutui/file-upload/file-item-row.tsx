@@ -9,7 +9,6 @@ import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
-import { Progress } from '@/components/ui/progress';
 import { cn } from '@/utils/common';
 
 import type { FileItem } from './types';
@@ -68,81 +67,57 @@ export function FileItemRow(props: FileItemRowProps) {
   const isCompleted = props.item.status === 'completed';
   const iconColor = getFileIconColor(props.item.file);
 
-  const formatTimeRemaining = (seconds: number | undefined) => {
-    if (!seconds) return '';
-    if (seconds < 60) return t('fileUpload.secLeft', { count: seconds });
-    return t('fileUpload.minLeft', { count: Math.ceil(seconds / 60) });
-  };
-
   return (
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -10 }}
       transition={{ duration: 0.2 }}
-      className="flex flex-col gap-2 px-4 py-3 border-b border-border-subtle last:border-b-0"
+      className="flex items-center gap-3 px-4 py-3 border-b border-border-subtle last:border-b-0"
     >
-      <div className="flex items-center gap-3">
-        <div
-          className={cn(
-            'size-10 rounded-lg flex items-center justify-center ring-1 shrink-0',
-            iconColor
-          )}
-        >
-          {getFileIcon(props.item.file)}
-        </div>
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-medium text-text-primary truncate">
-            {props.item.file.name}
-          </p>
-          <div className="flex items-center gap-2 text-xs text-text-secondary">
-            <span>{formatBytes(props.item.file.size)}</span>
-            {isUploading && props.item.timeRemaining && (
-              <>
-                <span>•</span>
-                <span>{formatTimeRemaining(props.item.timeRemaining)}</span>
-              </>
-            )}
-            {isCompleted && (
-              <>
-                <span>•</span>
-                <span className="text-success">
-                  {t('fileUpload.completed')}
-                </span>
-              </>
-            )}
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
+      <div
+        className={cn(
+          'size-10 rounded-lg flex items-center justify-center ring-1 shrink-0',
+          iconColor
+        )}
+      >
+        {getFileIcon(props.item.file)}
+      </div>
+      <div className="flex-1 min-w-0">
+        <p className="text-sm font-medium text-text-primary truncate">
+          {props.item.file.name}
+        </p>
+        <div className="flex items-center gap-2 text-xs text-text-secondary">
+          <span>{formatBytes(props.item.file.size)}</span>
+          <span>•</span>
           {isUploading && (
-            <span className="text-sm font-medium text-primary tabular-nums">
-              {Math.round(props.item.progress)}%
-            </span>
+            <span className="text-primary">{t('fileUpload.uploading')}</span>
           )}
-          <Button
-            variant="ghost"
-            size="sm"
-            className={cn(
-              'size-8 p-0',
-              isCompleted
-                ? 'text-text-secondary hover:text-destructive hover:bg-destructive/10'
-                : 'text-text-secondary hover:text-text-primary'
-            )}
-            onClick={props.onRemove}
-          >
-            {isCompleted ? (
-              <TrashIcon className="size-4" weight="duotone" />
-            ) : (
-              <XIcon className="size-4" weight="bold" />
-            )}
-          </Button>
+          {isCompleted && (
+            <span className="text-success">{t('fileUpload.completed')}</span>
+          )}
+          {!isUploading && !isCompleted && (
+            <span>{t('fileUpload.ready')}</span>
+          )}
         </div>
       </div>
-      {isUploading && (
-        <div className="ms-[52px]">
-          <Progress value={props.item.progress} className="h-1.5" />
-        </div>
-      )}
+      <Button
+        variant="ghost"
+        size="sm"
+        className={cn(
+          'size-8 p-0',
+          isCompleted
+            ? 'text-text-secondary hover:text-destructive hover:bg-destructive/10'
+            : 'text-text-secondary hover:text-text-primary'
+        )}
+        onClick={props.onRemove}
+      >
+        {isCompleted ? (
+          <TrashIcon className="size-4" weight="duotone" />
+        ) : (
+          <XIcon className="size-4" weight="bold" />
+        )}
+      </Button>
     </motion.div>
   );
 }

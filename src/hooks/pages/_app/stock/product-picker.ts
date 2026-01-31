@@ -38,7 +38,9 @@ export function useProductPicker(options: UseProductPickerOptions) {
     count: filteredItems.length,
     getScrollElement: () => scrollElement,
     estimateSize: () => 44,
-    overscan: 5
+    overscan: 5,
+    paddingStart: 4,
+    paddingEnd: 4
   });
 
   const handleSelect = React.useCallback(

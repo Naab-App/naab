@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { forwardRef, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
   CalendarIcon,
@@ -48,6 +48,7 @@ import { cn, formatDurationHumanReadable } from '@/utils/common';
 interface VisitsAccordionProps {
   treatmentPlan: UseTreatmentPlanHook;
   branchId: string | undefined;
+  hasProducts: boolean;
   onOpenTeethDialog: (visitIndex: number) => void;
   onOpenStockDialog: (visitIndex: number) => void;
 }
@@ -73,21 +74,51 @@ const MINUTES_TO_DURATION: Record<number, string> = {
 export function VisitsAccordion(props: VisitsAccordionProps) {
   const { t, i18n } = useTranslation();
   const tp = props.treatmentPlan;
+  const visitRefs = useRef<(HTMLDivElement | null)[]>([]);
+
+  useEffect(() => {
+    if (tp.shouldScrollToVisitError && tp.expandedVisitIndex !== null) {
+      const ref = visitRefs.current[tp.expandedVisitIndex];
+      if (ref) {
+        setTimeout(() => {
+          ref.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 100);
+      }
+      tp.setShouldScrollToVisitError(false);
+    }
+  }, [tp.shouldScrollToVisitError, tp.expandedVisitIndex, tp.setShouldScrollToVisitError]);
+
+  const handleValueChange = (value: string[]) => {
+    const newValue = value[0];
+    if (newValue) {
+      const index = parseInt(newValue.replace('visit-', ''), 10);
+      tp.setExpandedVisitIndex(index);
+    } else {
+      tp.setExpandedVisitIndex(null);
+    }
+  };
 
   return (
     <div className="rounded-xl border border-border-default bg-background-base overflow-hidden">
-      <Accordion>
+      <Accordion
+        value={tp.expandedVisitIndex !== null ? [`visit-${tp.expandedVisitIndex}`] : []}
+        onValueChange={handleValueChange}
+      >
         {tp.visits.map((visit, index) => (
           <VisitAccordionItem
             key={visit.id}
             index={index}
             treatmentPlan={tp}
             branchId={props.branchId}
+            hasProducts={props.hasProducts}
             onOpenTeethDialog={props.onOpenTeethDialog}
             onOpenStockDialog={props.onOpenStockDialog}
             t={t}
             i18n={i18n}
             isLast={index === tp.visits.length - 1}
+            ref={(el) => {
+              visitRefs.current[index] = el;
+            }}
           />
         ))}
       </Accordion>
@@ -99,6 +130,7 @@ interface VisitAccordionItemProps {
   index: number;
   treatmentPlan: UseTreatmentPlanHook;
   branchId: string | undefined;
+  hasProducts: boolean;
   onOpenTeethDialog: (visitIndex: number) => void;
   onOpenStockDialog: (visitIndex: number) => void;
   t: ReturnType<typeof useTranslation>['t'];
@@ -106,7 +138,8 @@ interface VisitAccordionItemProps {
   isLast: boolean;
 }
 
-function VisitAccordionItem(props: VisitAccordionItemProps) {
+const VisitAccordionItem = forwardRef<HTMLDivElement, VisitAccordionItemProps>(
+  function VisitAccordionItem(props, ref) {
   const [isDateTimePickerOpen, setIsDateTimePickerOpen] = useState(false);
   const dateTimePickerTriggerRef = useRef<HTMLButtonElement>(null);
   const tp = props.treatmentPlan;
@@ -209,16 +242,18 @@ function VisitAccordionItem(props: VisitAccordionItemProps) {
   const teethCount = selectedTeethWithStatus.length;
   const stockItemsCount = watchedStockItems?.length ?? 0;
   const hasBranch = !!props.branchId;
+  const canSelectStock = hasBranch && props.hasProducts;
 
   return (
-    <AccordionItem
-      value={`visit-${props.index}`}
-      className={cn(
-        'border-b border-border-default/60',
-        props.isLast && 'border-b-0'
-      )}
-    >
-      <AccordionTrigger className="px-4 md:px-5 hover:bg-background-surface/30 transition-colors">
+    <div ref={ref} className="scroll-mt-24">
+      <AccordionItem
+        value={`visit-${props.index}`}
+        className={cn(
+          'border-b border-border-default/60',
+          props.isLast && 'border-b-0'
+        )}
+      >
+        <AccordionTrigger className="px-4 md:px-5 hover:bg-background-surface/30 transition-colors">
         <div className="flex flex-col gap-3 flex-1 min-w-0 py-0.5">
           <div className="flex items-center gap-3">
             <div
@@ -481,49 +516,53 @@ function VisitAccordionItem(props: VisitAccordionItemProps) {
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <button
-                      type="button"
-                      className={cn(
-                        'flex items-center gap-4 p-4 cursor-pointer rounded-xl border transition-colors text-start w-full',
-                        !hasBranch
-                          ? 'border-border-default/50 bg-background-muted/30 cursor-not-allowed opacity-60'
-                          : 'border-border-default hover:bg-background-surface/50 hover:border-border-dark/50'
-                      )}
-                      onClick={() => hasBranch && props.onOpenStockDialog(props.index)}
-                      disabled={!hasBranch}
-                    >
-                      <div
+                    <span className="w-full" tabIndex={!canSelectStock ? 0 : undefined}>
+                      <button
+                        type="button"
                         className={cn(
-                          'w-11 h-11 rounded-xl flex items-center justify-center shrink-0 border',
-                          stockItemsCount > 0
-                            ? 'bg-primary/8 border-primary/15 text-primary'
-                            : 'bg-background-surface border-border-default text-text-tertiary'
+                          'flex items-center gap-4 p-4 cursor-pointer rounded-xl border transition-colors text-start w-full',
+                          !canSelectStock
+                            ? 'border-border-default/50 bg-background-muted/30 cursor-not-allowed opacity-60'
+                            : 'border-border-default hover:bg-background-surface/50 hover:border-border-dark/50'
                         )}
+                        onClick={() => canSelectStock && props.onOpenStockDialog(props.index)}
+                        disabled={!canSelectStock}
                       >
-                        <PackageIcon size={22} weight="duotone" />
-                      </div>
-                      <div className="flex flex-col gap-0.5 min-w-0">
-                        <span className="text-sm font-medium text-text-primary">
-                          {stockItemsCount > 0
-                            ? props.t('treatmentPlanPage.stockItemsAttached', { count: stockItemsCount })
-                            : props.t('treatmentPlanPage.selectStockItems')}
-                        </span>
-                        <span className="text-xs text-text-tertiary">
-                          {props.t('treatmentPlanPage.clickToEditStock')}
-                        </span>
-                      </div>
-                      {stockItemsCount > 0 && (
-                        <div className="ms-auto">
-                          <span className="text-xs font-medium text-primary bg-primary/8 px-2 py-1 rounded-md">
-                            {stockItemsCount}
+                        <div
+                          className={cn(
+                            'w-11 h-11 rounded-xl flex items-center justify-center shrink-0 border',
+                            stockItemsCount > 0
+                              ? 'bg-primary/8 border-primary/15 text-primary'
+                              : 'bg-background-surface border-border-default text-text-tertiary'
+                          )}
+                        >
+                          <PackageIcon size={22} weight="duotone" />
+                        </div>
+                        <div className="flex flex-col gap-0.5 min-w-0">
+                          <span className="text-sm font-medium text-text-primary">
+                            {stockItemsCount > 0
+                              ? props.t('treatmentPlanPage.stockItemsAttached', { count: stockItemsCount })
+                              : props.t('treatmentPlanPage.selectStockItems')}
+                          </span>
+                          <span className="text-xs text-text-tertiary">
+                            {props.t('treatmentPlanPage.clickToEditStock')}
                           </span>
                         </div>
-                      )}
-                    </button>
+                        {stockItemsCount > 0 && (
+                          <div className="ms-auto">
+                            <span className="text-xs font-medium text-primary bg-primary/8 px-2 py-1 rounded-md">
+                              {stockItemsCount}
+                            </span>
+                          </div>
+                        )}
+                      </button>
+                    </span>
                   </TooltipTrigger>
-                  {!hasBranch && (
+                  {!canSelectStock && (
                     <TooltipContent variant="error">
-                      {props.t('treatmentPlanPage.noBranchSelectedStock')}
+                      {!hasBranch
+                        ? props.t('treatmentPlanPage.noBranchSelectedStock')
+                        : props.t('treatmentPlanPage.noProductsAvailable')}
                     </TooltipContent>
                   )}
                 </Tooltip>
@@ -532,9 +571,10 @@ function VisitAccordionItem(props: VisitAccordionItemProps) {
           </div>
         </div>
       </AccordionPanel>
-    </AccordionItem>
+      </AccordionItem>
+    </div>
   );
-}
+});
 
 interface VisitMetaBadgeProps {
   icon: React.ReactNode;

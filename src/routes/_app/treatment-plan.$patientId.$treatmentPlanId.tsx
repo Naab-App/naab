@@ -27,7 +27,7 @@ export const Route = createFileRoute(
     if (!isNewPlan) {
       treatmentPlanData = await handleResourceNotFound(
         () =>
-          context.queryClient.ensureQueryData(
+          context.queryClient.fetchQuery(
             treatmentPlanDetailQueryOptions(treatmentPlanId)
           ),
         'treatment-plan'

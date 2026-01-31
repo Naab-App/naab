@@ -33,6 +33,13 @@ export function TabTreatmentPlans(props: TabTreatmentPlansProps) {
 
   const handleInvoiceClick = (row: TreatmentPlanRow) => {
     if (!row.invoiceId || !row.invoiceNumber || !row.invoiceStatus) return;
+    const procedures = row.raw.procedures ?? [];
+    const appointments = procedures.map((proc) => ({
+      id: proc.id,
+      title: proc.name,
+      startTime: proc.scheduledAt ?? proc.createdAt,
+      endTime: proc.scheduledAt ?? proc.createdAt
+    }));
     const optimisticInvoice: InvoiceListItem = {
       id: row.invoiceId,
       invoiceNumber: row.invoiceNumber,
@@ -53,7 +60,7 @@ export function TabTreatmentPlans(props: TabTreatmentPlansProps) {
         firstName: patientDetail.patient.firstName,
         lastName: patientDetail.patient.lastName
       },
-      appointments: [],
+      appointments,
       totalDurationMinutes: 0
     };
     paymentDialog.openDialog(optimisticInvoice);

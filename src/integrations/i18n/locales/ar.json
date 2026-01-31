@@ -1050,6 +1050,11 @@
       "low_stock": "كمية قليلة",
       "out_of_stock": "غير متوفر"
     },
+    "filters": {
+      "branch": "الفرع",
+      "selectBranch": "اختر فرعاً",
+      "allBranches": "جميع الفروع"
+    },
     "form": {
       "createTitle": "إضافة صنف جديد",
       "editTitle": "تعديل الصنف",
@@ -1687,7 +1692,8 @@
         "confirmButton": "حذف"
       },
       "deleteSuccess": "تم حذف المرفق بنجاح",
-      "deleteFailed": "فشل حذف المرفق"
+      "deleteFailed": "فشل حذف المرفق",
+      "downloadFailed": "فشل تحميل المرفق"
     },
     "uploadAttachmentsDialog": {
       "title": "رفع المرفقات",
@@ -3295,6 +3301,7 @@
     "stockItemsAttached_one": "{{count}} منتج مرفق",
     "clickToEditStock": "انقر لإدارة المخزون",
     "noBranchSelectedStock": "اختر فرعًا أولاً لإرفاق منتجات المخزون",
+    "noProductsAvailable": "لا توجد منتجات متاحة في هذا الفرع",
     "visitStockDialog": {
       "title": "إرفاق منتجات المخزون",
       "confirm": "حفظ",

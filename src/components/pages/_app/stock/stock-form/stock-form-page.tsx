@@ -197,7 +197,7 @@ export function StockFormPage(props: StockFormPageProps) {
                     subtitle={t('stock.form.productDetailsSubtitle')}
                   />
                   <Card className="mt-4 overflow-hidden">
-                    <CardContent className="space-y-5 pt-6">
+                    <CardContent className="space-y-5">
                       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                         <FormField
                           control={form.control}
@@ -355,7 +355,7 @@ export function StockFormPage(props: StockFormPageProps) {
                       subtitle={t('stock.form.branchStockDescription')}
                     />
                     <Card className="mt-4 overflow-hidden">
-                      <CardContent className="space-y-5 pt-6">
+                      <CardContent className="space-y-5">
                         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                           <FormField
                             control={form.control}
@@ -430,16 +430,13 @@ export function StockFormPage(props: StockFormPageProps) {
                                   type="number"
                                   min={0}
                                   placeholder="5"
-                                  className="h-11 max-w-48"
+                                  className="h-11 w-full"
                                   {...field}
                                   onChange={(e) =>
                                     field.onChange(parseInt(e.target.value) || 0)
                                   }
                                 />
                               </FormControl>
-                              <p className="mt-1.5 text-xs text-text-tertiary">
-                                {t('stock.form.lowStockThresholdDescription')}
-                              </p>
                               <FormMessage />
                             </FormItem>
                           )}
@@ -451,16 +448,20 @@ export function StockFormPage(props: StockFormPageProps) {
               </div>
 
               <div className="lg:sticky lg:top-20 lg:self-start">
-                <ProductImageUpload
-                  imageUrl={form.watch('imageUrl')}
-                  onUpload={imageUpload.handleUpload}
-                  onDelete={
-                    form.watch('imageUrl')
-                      ? imageUpload.handleDelete
-                      : undefined
-                  }
-                  isUploading={imageUpload.isUploading}
-                />
+                <Card className="overflow-hidden p-0.5">
+                  <CardContent className="p-0">
+                    <ProductImageUpload
+                      imageUrl={form.watch('imageUrl')}
+                      onUpload={imageUpload.handleUpload}
+                      onDelete={
+                        form.watch('imageUrl')
+                          ? imageUpload.handleDelete
+                          : undefined
+                      }
+                      isUploading={imageUpload.isUploading}
+                    />
+                  </CardContent>
+                </Card>
               </div>
             </div>
           </div>

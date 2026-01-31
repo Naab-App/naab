@@ -5,7 +5,7 @@ import { SalesTableSection } from '@/components/pages/_app/sales/sales-table-sec
 export function SalesPage() {
   return (
     <PageLayout>
-      <div className="flex flex-col gap-y-3 md:gap-y-6 px-4 md:px-6 pt-4 md:pt-6 w-full">
+      <div className="flex flex-col gap-y-3 md:gap-y-6 px-4 md:px-6 pt-4 md:pt-6 w-full mb-3">
         <SalesStatsSection />
       </div>
       <SalesTableSection />

@@ -13,6 +13,7 @@ interface StockItem {
   stockItemId: string;
   name: string;
   quantity: number;
+  maxQuantity?: number;
 }
 
 interface VisitStockDialogProps {
@@ -43,7 +44,8 @@ export function VisitStockDialog(props: VisitStockDialogProps) {
   const itemsArray = Array.from(localItems.values()).map((item) => ({
     stockItemId: item.stockItemId,
     name: item.name,
-    quantity: item.quantity
+    quantity: item.quantity,
+    maxQuantity: item.maxQuantity
   }));
 
   const handleAddItem = React.useCallback((stockItem: StockItemListItem) => {
@@ -53,7 +55,8 @@ export function VisitStockDialog(props: VisitStockDialogProps) {
         newItems.set(stockItem.id, {
           stockItemId: stockItem.id,
           name: stockItem.name,
-          quantity: 1
+          quantity: 1,
+          maxQuantity: stockItem.quantity
         });
       }
       return newItems;
@@ -117,7 +120,7 @@ export function VisitStockDialog(props: VisitStockDialogProps) {
               />
             </div>
           ) : (
-            <div className="border border-border-default rounded-xl p-10 text-center">
+            <div className="border border-border-default rounded-xl p-5 text-center">
               <p className="text-sm text-text-tertiary">
                 {t('stock.restockDialog.noProductsAdded')}
               </p>

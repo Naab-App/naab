@@ -201,7 +201,7 @@ function AttachmentCard(cardProps: {
       }}
     >
       {isImage ? (
-        <div className="size-14 rounded-lg overflow-hidden shrink-0 bg-background-muted ring-1 ring-border-default">
+        <div className="size-14 rounded-lg overflow-hidden shrink-0 bg-background-muted border border-border-dark">
           <img
             src={thumbnailUrl}
             alt={cardProps.attachment.name}

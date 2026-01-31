@@ -113,7 +113,7 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
     : table.getAllColumns().length;
 
   return (
-    <Table containerClassName="rounded-xl h-full overflow-y-auto scrollbar-hidden hover:scrollbar-visible">
+    <Table containerClassName="rounded-xl h-full overflow-auto scrollbar-hidden hover:scrollbar-visible">
       <TableHeader className="[&_tr]:border-0 sticky top-0 z-10 bg-background-table-header">
         {table.getHeaderGroups().map((headerGroup) => (
           <TableRow
@@ -169,20 +169,16 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
               {filterCells(row.getVisibleCells()).map((cell) => {
                 const align = getColumnAlign(cell.column.columnDef.meta);
                 const alignClasses = getAlignClasses(align);
-                const noTruncate = (cell.column.columnDef.meta as { noTruncate?: boolean })?.noTruncate;
 
                 return (
                   <TableCell
                     key={cell.id}
                     className={cn(
                       'text-[15px] py-3',
-                      alignClasses.text,
-                      !noTruncate && 'max-w-0'
+                      alignClasses.text
                     )}
                   >
-                    <div className={cn(!noTruncate && 'truncate')}>
-                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                    </div>
+                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </TableCell>
                 );
               })}

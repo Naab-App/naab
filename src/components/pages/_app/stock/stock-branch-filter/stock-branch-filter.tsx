@@ -1,0 +1,59 @@
+import { BuildingsIcon } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
+
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@/components/ui/select';
+import { useBreakpoint } from '@/hooks/common';
+import type { StockFiltersHook } from '@/hooks/pages/_app/stock';
+
+interface StockBranchFilterProps {
+  stockFilters: StockFiltersHook;
+}
+
+export function StockBranchFilter(props: StockBranchFilterProps) {
+  const { t } = useTranslation();
+  const { isMobile } = useBreakpoint();
+
+  if (isMobile) {
+    return (
+      <Select
+        value={props.stockFilters.selectedBranchId}
+        onValueChange={props.stockFilters.handleBranchChange}
+      >
+        <SelectTrigger className="h-9 w-9 px-0 items-center justify-center shrink-0 [&>svg:last-child]:hidden">
+          <BuildingsIcon className="size-4" weight="bold" />
+        </SelectTrigger>
+        <SelectContent align="end">
+          {props.stockFilters.branches.map((branch) => (
+            <SelectItem key={branch.id} value={branch.id}>
+              {branch.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    );
+  }
+
+  return (
+    <Select
+      value={props.stockFilters.selectedBranchId}
+      onValueChange={props.stockFilters.handleBranchChange}
+    >
+      <SelectTrigger className="min-w-40">
+        <SelectValue placeholder={t('stock.filters.selectBranch')} />
+      </SelectTrigger>
+      <SelectContent align="end">
+        {props.stockFilters.branches.map((branch) => (
+          <SelectItem key={branch.id} value={branch.id}>
+            {branch.name}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}

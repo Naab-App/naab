@@ -85,9 +85,21 @@ export function usePatientAttachments(options: UsePatientAttachmentsOptions) {
 
   const handleUpload = async (_files: FileList) => {};
 
-  const handleDownload = (attachment: PatientAttachment) => {
-    if (attachment.url) {
-      window.open(attachment.url, '_blank');
+  const handleDownload = async (attachment: PatientAttachment) => {
+    if (!attachment.url) return;
+    try {
+      const response = await fetch(attachment.url);
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = attachment.name;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } catch {
+      toast.error(t('patientDetail.attachments.downloadFailed' as never));
     }
   };
 

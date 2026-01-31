@@ -14,6 +14,7 @@ interface RestockItem {
   stockItemId: string;
   name: string;
   quantity: number;
+  maxQuantity?: number;
 }
 
 interface RestockTableProps {
@@ -46,6 +47,7 @@ export function RestockTable(props: RestockTableProps) {
                   size="md"
                   value={item.quantity}
                   min={1}
+                  max={item.maxQuantity}
                   onChange={(value) =>
                     props.onUpdateQuantity(item.stockItemId, value)
                   }

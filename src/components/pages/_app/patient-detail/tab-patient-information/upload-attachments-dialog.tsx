@@ -16,7 +16,6 @@ import { useTranslation } from 'react-i18next';
 import { UploadIllustration } from '@/components/kokonutui/file-upload';
 import { DialogWrapper } from '@/components/common/dialog-wrapper/dialog-wrapper';
 import { Button } from '@/components/ui/button';
-import { Progress } from '@/components/ui/progress';
 import { useSubscriptionLimit } from '@/hooks/common';
 import type {
   PendingUpload,
@@ -85,77 +84,55 @@ function PendingUploadRow(props: PendingUploadRowProps) {
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -10 }}
       transition={{ duration: 0.2 }}
-      className="flex flex-col gap-2 px-4 py-3 border-b border-border-subtle last:border-b-0"
+      className="flex items-center gap-3 px-4 py-3 border-b border-border-subtle last:border-b-0"
     >
-      <div className="flex items-center gap-3">
-        <div
-          className={cn(
-            'size-10 rounded-lg flex items-center justify-center ring-1 shrink-0',
-            iconColor
-          )}
-        >
-          {getFileIcon(props.upload.file)}
-        </div>
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-medium text-text-primary truncate">
-            {props.upload.file.name}
-          </p>
-          <div className="flex items-center gap-2 text-xs text-text-secondary">
-            <span>{formatBytes(props.upload.file.size)}</span>
-            {isUploading && (
-              <>
-                <span>•</span>
-                <span>{t('fileUpload.uploading')}</span>
-              </>
-            )}
-            {isUploaded && (
-              <>
-                <span>•</span>
-                <span className="text-success flex items-center gap-1">
-                  <CheckCircleIcon className="size-3" weight="fill" />
-                  {t('fileUpload.ready')}
-                </span>
-              </>
-            )}
-            {isError && (
-              <>
-                <span>•</span>
-                <span className="text-destructive">{props.upload.error}</span>
-              </>
-            )}
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
+      <div
+        className={cn(
+          'size-10 rounded-lg flex items-center justify-center ring-1 shrink-0',
+          iconColor
+        )}
+      >
+        {getFileIcon(props.upload.file)}
+      </div>
+      <div className="flex-1 min-w-0">
+        <p className="text-sm font-medium text-text-primary truncate">
+          {props.upload.file.name}
+        </p>
+        <div className="flex items-center gap-2 text-xs text-text-secondary">
+          <span>{formatBytes(props.upload.file.size)}</span>
+          <span>•</span>
           {isUploading && (
-            <span className="text-sm font-medium text-primary tabular-nums">
-              {Math.round(props.upload.progress)}%
+            <span className="text-primary">{t('fileUpload.uploading')}</span>
+          )}
+          {isUploaded && (
+            <span className="text-success flex items-center gap-1">
+              <CheckCircleIcon className="size-3" weight="fill" />
+              {t('fileUpload.ready')}
             </span>
           )}
-          <Button
-            variant="ghost"
-            size="sm"
-            className={cn(
-              'size-8 p-0',
-              isUploaded
-                ? 'text-text-secondary hover:text-destructive hover:bg-destructive/10'
-                : 'text-text-secondary hover:text-text-primary'
-            )}
-            onClick={props.onRemove}
-            disabled={isUploading}
-          >
-            {isUploaded ? (
-              <TrashIcon className="size-4" weight="duotone" />
-            ) : (
-              <XIcon className="size-4" weight="bold" />
-            )}
-          </Button>
+          {isError && (
+            <span className="text-destructive">{props.upload.error}</span>
+          )}
         </div>
       </div>
-      {isUploading && (
-        <div className="ms-[52px]">
-          <Progress value={props.upload.progress} className="h-1.5" />
-        </div>
-      )}
+      <Button
+        variant="ghost"
+        size="sm"
+        className={cn(
+          'size-8 p-0',
+          isUploaded
+            ? 'text-text-secondary hover:text-destructive hover:bg-destructive/10'
+            : 'text-text-secondary hover:text-text-primary'
+        )}
+        onClick={props.onRemove}
+        disabled={isUploading}
+      >
+        {isUploaded ? (
+          <TrashIcon className="size-4" weight="duotone" />
+        ) : (
+          <XIcon className="size-4" weight="bold" />
+        )}
+      </Button>
     </motion.div>
   );
 }

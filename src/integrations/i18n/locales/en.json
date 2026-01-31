@@ -968,6 +968,11 @@
       "low_stock": "Low Stock",
       "out_of_stock": "Out of Stock"
     },
+    "filters": {
+      "branch": "Branch",
+      "selectBranch": "Select branch",
+      "allBranches": "All branches"
+    },
     "form": {
       "createTitle": "Add New Stock Item",
       "editTitle": "Edit Stock Item",
@@ -1573,7 +1578,8 @@
         "confirmButton": "Delete"
       },
       "deleteSuccess": "Attachment deleted successfully",
-      "deleteFailed": "Failed to delete attachment"
+      "deleteFailed": "Failed to delete attachment",
+      "downloadFailed": "Failed to download attachment"
     },
     "uploadAttachmentsDialog": {
       "title": "Upload Attachments",
@@ -3085,6 +3091,7 @@
     "stockItemsAttached_one": "{{count}} item attached",
     "clickToEditStock": "Click to manage inventory",
     "noBranchSelectedStock": "Select a branch first to attach stock items",
+    "noProductsAvailable": "No products available in this branch",
     "visitStockDialog": {
       "title": "Attach Stock Items",
       "confirm": "Save",

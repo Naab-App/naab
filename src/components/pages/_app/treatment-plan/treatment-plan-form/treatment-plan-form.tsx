@@ -8,8 +8,10 @@ import {
   NoteIcon,
   PlusIcon
 } from '@phosphor-icons/react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
+import { stock, stockKeys, type StockItemListResponse } from '@/api/stock';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import {
@@ -51,6 +53,7 @@ type SectionId = 'details' | 'visits';
 
 export function TreatmentPlanForm(props: TreatmentPlanFormProps) {
   const { t, i18n } = useTranslation();
+  const queryClient = useQueryClient();
   const tp = props.treatmentPlan;
   const [teethDialogOpen, setTeethDialogOpen] = useState(false);
   const [teethDialogVisitIndex, setTeethDialogVisitIndex] = useState(0);
@@ -73,7 +76,7 @@ export function TreatmentPlanForm(props: TreatmentPlanFormProps) {
     setStockDialogOpen(true);
   };
 
-  const handleSaveStockItems = (items: Array<{ stockItemId: string; name: string; quantity: number }>) => {
+  const handleSaveStockItems = (items: Array<{ stockItemId: string; name: string; quantity: number; maxQuantity?: number }>) => {
     tp.form.setValue(`visits.${stockDialogVisitIndex}.stockItems`, items, {
       shouldDirty: true,
       shouldValidate: true
@@ -82,6 +85,29 @@ export function TreatmentPlanForm(props: TreatmentPlanFormProps) {
 
   const branchId = tp.form.watch('branchId');
   const currentStockItems = tp.form.watch(`visits.${stockDialogVisitIndex}.stockItems`) ?? [];
+
+  const stockItemsQuery = stock.useGetStockItems(
+    { branchId: branchId || undefined, limit: 1 },
+    {
+      enabled: !!branchId,
+      placeholderData: () => {
+        const cachedQueries = queryClient.getQueriesData<StockItemListResponse>({
+          queryKey: stockKeys.lists()
+        });
+        for (const [queryKey, data] of cachedQueries) {
+          const params = queryKey[2] as { branchId?: string } | undefined;
+          if (params?.branchId === branchId && data?.data?.length) {
+            return {
+              data: data.data.slice(0, 1),
+              meta: { ...data.meta, total: data.data.length }
+            };
+          }
+        }
+        return undefined;
+      }
+    }
+  );
+  const hasProducts = (stockItemsQuery.data?.data?.length ?? 0) > 0;
 
   const pageTitle = tp.isEditMode
     ? t('treatmentPlanPage.editTitle')
@@ -137,7 +163,7 @@ export function TreatmentPlanForm(props: TreatmentPlanFormProps) {
               subtitle={t('treatmentPlanPage.sections.detailsSubtitle')}
             />
             <Card className="mt-4 overflow-hidden">
-              <CardContent className="pt-6 space-y-5">
+              <CardContent className="space-y-5">
                 <FormField
                   name="name"
                   render={({ field }) => (
@@ -273,6 +299,7 @@ export function TreatmentPlanForm(props: TreatmentPlanFormProps) {
                 <VisitsAccordion
                   treatmentPlan={tp}
                   branchId={branchId}
+                  hasProducts={hasProducts}
                   onOpenTeethDialog={handleOpenTeethDialog}
                   onOpenStockDialog={handleOpenStockDialog}
                 />
