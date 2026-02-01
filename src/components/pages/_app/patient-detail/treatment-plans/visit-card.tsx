@@ -268,6 +268,8 @@ export function VisitCard(props: VisitCardProps) {
                         'patientDetail.treatmentPlanDialog.visitTitlePlaceholder'
                       )}
                       {...field}
+                      size="xl"
+                      style={{ height: 44 }}
                     />
                   </FormControl>
                   <FormMessage />
@@ -435,6 +437,7 @@ export function VisitCard(props: VisitCardProps) {
                           field.onChange(parsed);
                         }
                       }}
+                      style={{ height: 44 }}
                     />
                   </FormControl>
                   <FormMessage />

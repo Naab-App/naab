@@ -3,7 +3,7 @@
     "appName": "ناب",
     "loading": "جارٍ التحميل...",
     "noResults": "لا توجد نتائج",
-    "save": "حفظ",
+    "save": "حفظ التعديلات",
     "cancel": "إلغاء",
     "delete": "حذف",
     "download": "تنزيل",
@@ -1084,6 +1084,8 @@
       "tagsPlaceholder": "اكتب واضغط Enter لإضافة وسم",
       "tagsHint": "افصل بين الوسوم بفواصل",
       "assetValue": "قيمة الوحدة",
+      "price": "السعر",
+      "branchStockSimple": "مخزون الفروع",
       "lowStockThreshold": "حد المخزون المنخفض",
       "lowStockThresholdDescription": "سيتم تصنيف الصنف كمخزون منخفض عندما تصل الكمية إلى هذه القيمة أو أقل.",
       "branch": "الفرع",
@@ -1099,7 +1101,11 @@
       "createSuccess": "تم إضافة الصنف بنجاح",
       "createError": "فشل في إضافة الصنف",
       "updateSuccess": "تم تحديث الصنف بنجاح",
-      "updateError": "فشل في تحديث الصنف"
+      "updateError": "فشل في تحديث الصنف",
+      "validation": {
+        "nameRequired": "يرجى إدخال اسم المنتج",
+        "priceRequired": "يرجى إدخال السعر"
+      }
     },
     "restockDialog": {
       "title": "تعبئة المخزون",
@@ -1119,7 +1125,8 @@
       "searchPlaceholder": "ابحث عن منتج...",
       "recordExpense": "تسجيل كمصروف",
       "recordExpenseWithAmount": "تسجيل {{amount}} كمصروف",
-      "totalExpense": "إجمالي المصروف: {{amount}}"
+      "totalExpense": "إجمالي المصروف: {{amount}}",
+      "selectBranchFirst": "اختر فرعًا أولاً"
     }
   },
   "toast": {
@@ -3367,5 +3374,11 @@
   },
   "toasts": {
     "invitationAccepted": "تم قبول الدعوة بنجاح"
+  },
+  "breadcrumbs": {
+    "treatmentPlan": "خطة العلاج",
+    "patient": "المريض",
+    "newStock": "صنف مخزون جديد",
+    "editStock": "تعديل صنف المخزون"
   }
 }

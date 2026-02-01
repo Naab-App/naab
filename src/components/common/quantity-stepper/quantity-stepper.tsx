@@ -51,13 +51,13 @@ const stepperIconVariants = cva('shrink-0 text-secondary-foreground', {
 });
 
 const stepperValueVariants = cva(
-  'text-center font-medium text-text-primary tabular-nums select-none',
+  'text-center font-medium text-text-primary tabular-nums',
   {
     variants: {
       size: {
-        sm: 'text-sm min-w-5',
-        md: 'text-sm min-w-6',
-        lg: 'text-base min-w-7'
+        sm: 'text-sm',
+        md: 'text-sm',
+        lg: 'text-base'
       }
     },
     defaultVariants: {
@@ -85,7 +85,7 @@ function QuantityStepper(props: QuantityStepperProps) {
     value: controlledValue,
     defaultValue = 1,
     min = 0,
-    max = Infinity,
+    max = 9999,
     step = 1,
     disabled,
     onChange,
@@ -95,6 +95,15 @@ function QuantityStepper(props: QuantityStepperProps) {
   const [internalValue, setInternalValue] = React.useState(defaultValue);
   const isControlled = controlledValue !== undefined;
   const currentValue = isControlled ? controlledValue : internalValue;
+
+  const [inputValue, setInputValue] = React.useState(String(currentValue));
+  const [isEditing, setIsEditing] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!isEditing) {
+      setInputValue(String(currentValue));
+    }
+  }, [currentValue, isEditing]);
 
   const handleChange = React.useCallback(
     (newValue: number) => {
@@ -115,6 +124,53 @@ function QuantityStepper(props: QuantityStepperProps) {
     handleChange(currentValue + step);
   }, [currentValue, step, handleChange]);
 
+  const handleInputChange = React.useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const value = e.target.value;
+      if (value.length <= 4) {
+        setInputValue(value);
+        const parsed = parseFloat(value);
+        if (!Number.isNaN(parsed)) {
+          const clampedToMax = Math.min(parsed, 9999);
+          handleChange(clampedToMax);
+        }
+      }
+    },
+    [handleChange]
+  );
+
+  const commitValue = React.useCallback(() => {
+    setIsEditing(false);
+    const parsed = parseFloat(inputValue);
+    if (!Number.isNaN(parsed)) {
+      const clampedToMax = Math.min(parsed, 9999);
+      handleChange(clampedToMax);
+    } else {
+      setInputValue(String(currentValue));
+    }
+  }, [inputValue, handleChange, currentValue]);
+
+  const handleInputBlur = React.useCallback(() => {
+    commitValue();
+  }, [commitValue]);
+
+  const handleInputFocus = React.useCallback(() => {
+    setIsEditing(true);
+  }, []);
+
+  const handleKeyDown = React.useCallback(
+    (e: React.KeyboardEvent<HTMLInputElement>) => {
+      if (e.key === 'Enter') {
+        e.currentTarget.blur();
+      } else if (e.key === 'Escape') {
+        setInputValue(String(currentValue));
+        setIsEditing(false);
+        e.currentTarget.blur();
+      }
+    },
+    [currentValue]
+  );
+
   const isDecrementDisabled = disabled || currentValue <= min;
   const isIncrementDisabled = disabled || currentValue >= max;
 
@@ -132,7 +188,30 @@ function QuantityStepper(props: QuantityStepperProps) {
       >
         <MinusIcon className={stepperIconVariants({ size })} weight="bold" />
       </button>
-      <span className={stepperValueVariants({ size })}>{currentValue}</span>
+      <div className="relative inline-flex items-center min-w-5">
+        <span
+          className={cn(stepperValueVariants({ size }), 'invisible whitespace-pre')}
+          aria-hidden="true"
+        >
+          {inputValue || '0'}
+        </span>
+        <input
+          type="text"
+          inputMode="numeric"
+          maxLength={4}
+          value={inputValue}
+          onChange={handleInputChange}
+          onBlur={handleInputBlur}
+          onFocus={handleInputFocus}
+          onKeyDown={handleKeyDown}
+          disabled={disabled}
+          className={cn(
+            stepperValueVariants({ size }),
+            'absolute inset-0 w-full bg-transparent border-none outline-none p-0 m-0'
+          )}
+          aria-label="Quantity"
+        />
+      </div>
       <button
         type="button"
         className={stepperButtonVariants({ size })}

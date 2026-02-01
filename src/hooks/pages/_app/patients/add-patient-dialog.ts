@@ -10,9 +10,10 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 
 import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
-import { handleFormApiError } from '@/utils/common/handle-api-error';
+import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 
 export type UseAddPatientDialogHook = ReturnType<typeof useAddPatientDialog>;
 
@@ -51,8 +52,9 @@ export function useAddPatientDialog() {
   const createPatientMutation = patientsApi.useCreatePatient({
     onSuccess: () => {
       refetchNotifications(queryClient);
-      setIsOpen(false);
-      setTimeout(() => form.reset(), 300);
+    },
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error));
     }
   });
 
@@ -63,7 +65,7 @@ export function useAddPatientDialog() {
     setTimeout(() => form.reset(), 300);
   };
 
-  const onSubmit = form.handleSubmit(async (values) => {
+  const onSubmit = form.handleSubmit((values) => {
     const names = splitFullName(values.name);
     if (!names) {
       form.setError('name', {
@@ -73,16 +75,15 @@ export function useAddPatientDialog() {
       return;
     }
 
-    try {
-      await createPatientMutation.mutateAsync({
-        firstName: names.firstName,
-        lastName: names.lastName,
-        ...(values.phone?.trim() ? { phone: values.phone.trim() } : {}),
-        ...(values.gender ? { gender: values.gender } : {})
-      });
-    } catch (error) {
-      handleFormApiError(error, form);
-    }
+    createPatientMutation.mutate({
+      firstName: names.firstName,
+      lastName: names.lastName,
+      ...(values.phone?.trim() ? { phone: values.phone.trim() } : {}),
+      ...(values.gender ? { gender: values.gender } : {})
+    });
+
+    setIsOpen(false);
+    setTimeout(() => form.reset(), 300);
   });
 
   return {

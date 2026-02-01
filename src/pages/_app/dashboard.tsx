@@ -1,5 +1,6 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
 
+import { PermissionGate } from '@/components/common/permission-gate';
 import { NavigateToAppointmentDialog } from '@/components/common/navigate-to-appointment-dialog';
 import { PageLayout } from '@/components/common/page-layout';
 import {
@@ -15,6 +16,7 @@ import {
 } from '@/components/pages/_app/dashboard';
 import { StockAvailabilitySection } from '@/components/pages/_app/dashboard/stock-availability-section/stock-availability-section';
 import { TodayAppointmentsSection } from '@/components/pages/_app/dashboard/today-appointments-section/today-appointments-section';
+import { PERMISSIONS } from '@/constants/core/route-permissions';
 import { usePricingDialog } from '@/hooks/common/pricing-dialog';
 
 export function DashboardPage() {
@@ -45,20 +47,32 @@ export function DashboardPage() {
       <div className="flex flex-col gap-y-2.5 md:gap-y-4 p-2.5 md:p-6 w-full">
         <div className="flex flex-col xl:flex-row gap-2.5 md:gap-4 xl:gap-x-4">
           <div className="w-full xl:w-3/4 flex flex-col gap-y-3.5 md:gap-y-6">
-            <KpiCardsSection />
-            <TotalVisitorsSection />
-            <AllCustomersTableSection />
+            <PermissionGate permission={PERMISSIONS.INVOICES_READ}>
+              <KpiCardsSection />
+            </PermissionGate>
+            <PermissionGate permission={PERMISSIONS.PATIENTS_READ}>
+              <TotalVisitorsSection />
+            </PermissionGate>
+            <PermissionGate permission={PERMISSIONS.PATIENTS_READ}>
+              <AllCustomersTableSection />
+            </PermissionGate>
           </div>
           <div className="w-full xl:w-1/4 flex flex-col gap-2.5 md:gap-4">
             <div className="flex flex-col sm:flex-row xl:flex-col gap-2.5 md:gap-4 sm:items-stretch">
               <div className="w-full sm:w-1/2 xl:w-full sm:flex">
-                <TodayAppointmentsSection />
+                <PermissionGate permission={PERMISSIONS.APPOINTMENTS_READ}>
+                  <TodayAppointmentsSection />
+                </PermissionGate>
               </div>
               <div className="w-full sm:w-1/2 xl:w-full sm:flex">
-                <StockAvailabilitySection />
+                <PermissionGate permission={PERMISSIONS.STOCK_READ}>
+                  <StockAvailabilitySection />
+                </PermissionGate>
               </div>
             </div>
-            <PatientTypeRadarSection />
+            <PermissionGate permission={PERMISSIONS.PATIENTS_READ}>
+              <PatientTypeRadarSection />
+            </PermissionGate>
           </div>
         </div>
       </div>

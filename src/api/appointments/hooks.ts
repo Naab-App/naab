@@ -11,8 +11,11 @@ import {
   type AppointmentOptimisticContext,
   onErrorAppointment,
   onSettledAppointment,
-  savePatientAppointmentLists
+  savePatientAppointmentLists,
+  saveTreatmentPlanDetails,
+  updateTreatmentPlanAppointmentCache
 } from './cache-utils';
+import { treatmentPlansKeys } from '@/api/treatment-plans/keys';
 import { appointmentsKeys } from './keys';
 import {
   checkAppointmentConflictFn,
@@ -361,12 +364,16 @@ export const appointments = {
         await queryClient.cancelQueries({
           queryKey: patientsKeys.appointmentLists()
         });
+        await queryClient.cancelQueries({
+          queryKey: treatmentPlansKeys.details()
+        });
         const previousDetail = queryClient.getQueryData<AppointmentResponse>(
           appointmentsKeys.detail(appointmentId)
         );
         const previousLists = saveAllListQueries(queryClient);
         const previousPatientAppointmentLists =
           savePatientAppointmentLists(queryClient);
+        const previousTreatmentPlanDetails = saveTreatmentPlanDetails(queryClient);
         const appointmentFromLists = findAppointmentInLists(
           previousLists,
           appointmentId
@@ -379,6 +386,10 @@ export const appointments = {
           previousDetail?.patientId ??
           appointmentFromLists?.patientId ??
           appointmentFromPatientLists?.patientId;
+        const treatmentPlanId =
+          previousDetail?.treatmentPlanId ??
+          appointmentFromLists?.treatmentPlanId ??
+          appointmentFromPatientLists?.treatmentPlanId;
         if (previousDetail) {
           const optimisticBody = getAppointmentOptimisticUpdateBody(body);
           queryClient.setQueryData<AppointmentResponse>(
@@ -424,10 +435,22 @@ export const appointments = {
             )
           };
         });
+        if (treatmentPlanId && (body.startTime || body.endTime || body.status)) {
+          updateTreatmentPlanAppointmentCache(
+            queryClient,
+            appointmentId,
+            treatmentPlanId,
+            {
+              startTime: body.startTime ?? undefined,
+              endTime: body.endTime ?? undefined,
+              status: body.status ?? undefined
+            }
+          );
+        }
         if (patientId && body.dentistId) {
           addPatientDentistToCache(queryClient, patientId, body.dentistId);
         }
-        return { previousDetail, previousLists, previousPatientAppointmentLists };
+        return { previousDetail, previousLists, previousPatientAppointmentLists, previousTreatmentPlanDetails };
       },
       onError: (error, variables, context) => {
         onErrorAppointment(queryClient, variables.appointmentId, context);

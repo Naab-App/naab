@@ -1,11 +1,12 @@
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
-  BuildingsIcon,
   FloppyDiskIcon,
   PackageIcon
 } from '@phosphor-icons/react';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { useNavigate } from '@tanstack/react-router';
+import { useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -24,30 +25,14 @@ import {
   FormMessage
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue
-} from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useStockFormImage } from '@/hooks/pages/_app/stock/stock-form';
+import {
+  createStockFormSchema,
+  type StockFormSchema
+} from '@/schemas/pages/_app/stock/stock-form';
 
 import { SectionHeader } from './section-header';
-
-interface StockFormValues {
-  name: string;
-  category: string;
-  imageUrl: string;
-  sku: string;
-  vendor: string;
-  description: string;
-  assetValue: number | null;
-  quantity: number | null;
-  lowStockThreshold: number;
-  branchId: string;
-}
 
 interface StockFormPageProps {
   stockItem?: StockItemResponse;
@@ -88,9 +73,23 @@ export function StockFormPage(props: StockFormPageProps) {
     }
   });
 
-  const defaultBranchStock = props.stockItem?.branchStocks?.[0];
+  const existingBranchStocks = props.stockItem?.branchStocks ?? [];
 
-  const form = useForm<StockFormValues>({
+  const getDefaultBranchStocks = (): StockFormSchema['branchStocks'] => {
+    return branches.map((branch) => {
+      const existing = existingBranchStocks.find(
+        (bs) => bs.branchId === branch.id
+      );
+      return {
+        branchId: branch.id,
+        quantity: existing?.quantity ?? null
+      };
+    });
+  };
+
+  const formSchema = useMemo(() => createStockFormSchema(t), [t]);
+
+  const form = useForm<StockFormSchema>({
     defaultValues: {
       name: props.stockItem?.name ?? '',
       category: props.stockItem?.category ?? '',
@@ -99,15 +98,16 @@ export function StockFormPage(props: StockFormPageProps) {
       vendor: props.stockItem?.vendor ?? '',
       description: props.stockItem?.description ?? '',
       assetValue: props.stockItem?.assetValue ?? null,
-      quantity: defaultBranchStock?.quantity ?? null,
-      lowStockThreshold: defaultBranchStock?.lowStockThreshold ?? 5,
-      branchId: defaultBranchStock?.branchId ?? branches[0]?.id ?? ''
-    }
+      branchStocks: getDefaultBranchStocks()
+    },
+    resolver: zodResolver(formSchema),
+    mode: 'onSubmit',
+    reValidateMode: 'onChange'
   });
 
   const imageUpload = useStockFormImage({
     currentImageUrl: form.watch('imageUrl'),
-    onImageChange: (url) => form.setValue('imageUrl', url)
+    onImageChange: (url) => form.setValue('imageUrl', url, { shouldDirty: true })
   });
 
   const handleSubmit = form.handleSubmit((data) => {
@@ -122,17 +122,18 @@ export function StockFormPage(props: StockFormPageProps) {
     };
 
     if (props.mode === 'create') {
+      const branchStocksPayload = data.branchStocks
+        .filter((bs) => bs.quantity !== null && bs.quantity > 0)
+        .map((bs) => ({
+          branchId: bs.branchId,
+          quantity: bs.quantity ?? 0,
+          lowStockThreshold: 5
+        }));
+
       createMutation.mutate({
         ...basePayload,
-        branchStocks: data.branchId
-          ? [
-            {
-              branchId: data.branchId,
-              quantity: data.quantity ?? 0,
-              lowStockThreshold: data.lowStockThreshold
-            }
-          ]
-          : undefined
+        branchStocks:
+          branchStocksPayload.length > 0 ? branchStocksPayload : undefined
       });
     } else if (props.stockItem) {
       updateMutation.mutate({
@@ -155,7 +156,7 @@ export function StockFormPage(props: StockFormPageProps) {
   return (
     <div className="flex h-full flex-col bg-background-base">
       <header className="sticky top-0 z-20 border-b bg-background-base/95 backdrop-blur-sm">
-        <div className="mx-auto flex w-full max-w-5xl items-center gap-3 px-6 py-3">
+        <div className="mx-auto flex w-full max-w-6xl items-center gap-3 px-6 py-3">
           <Button
             type="button"
             variant="outline"
@@ -187,7 +188,7 @@ export function StockFormPage(props: StockFormPageProps) {
 
       <div className="flex-1 overflow-auto">
         <Form form={form} onSubmit={handleSubmit}>
-          <div className="mx-auto max-w-5xl p-6">
+          <div className="mx-auto max-w-6xl p-6">
             <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_320px]">
               <div className="space-y-6">
                 <section>
@@ -202,7 +203,6 @@ export function StockFormPage(props: StockFormPageProps) {
                         <FormField
                           control={form.control}
                           name="name"
-                          rules={{ required: true }}
                           render={({ field }) => (
                             <FormItem>
                               <FormLabel className="text-sm font-medium">
@@ -321,7 +321,7 @@ export function StockFormPage(props: StockFormPageProps) {
                         render={({ field }) => (
                           <FormItem>
                             <FormLabel className="text-sm font-medium">
-                              {t('stock.form.assetValue')}
+                              {t('stock.form.price')} *
                             </FormLabel>
                             <FormControl>
                               <Input
@@ -346,119 +346,57 @@ export function StockFormPage(props: StockFormPageProps) {
                   </Card>
                 </section>
 
-                {props.mode === 'create' && (
-                  <section>
-                    <SectionHeader
-                      icon={BuildingsIcon}
-                      title={t('stock.form.branchStock')}
-                      subtitle={t('stock.form.branchStockDescription')}
-                    />
-                    <Card className="mt-4 overflow-hidden">
-                      <CardContent className="space-y-5">
-                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                          <FormField
-                            control={form.control}
-                            name="branchId"
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel className="text-sm font-medium">
-                                  {t('stock.form.branch')}
-                                </FormLabel>
-                                <Select
-                                  value={field.value}
-                                  onValueChange={field.onChange}
-                                >
-                                  <FormControl>
-                                    <SelectTrigger className="h-11">
-                                      <SelectValue
-                                        placeholder={t('stock.form.selectBranch')}
-                                      />
-                                    </SelectTrigger>
-                                  </FormControl>
-                                  <SelectContent>
-                                    {branches.map((branch) => (
-                                      <SelectItem key={branch.id} value={branch.id}>
-                                        {branch.name}
-                                      </SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-                          <FormField
-                            control={form.control}
-                            name="quantity"
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel className="text-sm font-medium">
-                                  {t('stock.form.quantity')}
-                                </FormLabel>
-                                <FormControl>
-                                  <Input
-                                    type="number"
-                                    placeholder="0"
-                                    className="h-11"
-                                    {...field}
-                                    value={field.value ?? ''}
-                                    onChange={(e) => {
-                                      const value = e.target.value;
-                                      field.onChange(
-                                        value === '' ? null : parseFloat(value)
-                                      );
-                                    }}
-                                  />
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-                        </div>
-                        <FormField
-                          control={form.control}
-                          name="lowStockThreshold"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel className="text-sm font-medium">
-                                {t('stock.form.lowStockThreshold')}
-                              </FormLabel>
-                              <FormControl>
-                                <Input
-                                  type="number"
-                                  placeholder="5"
-                                  className="h-11 w-full"
-                                  {...field}
-                                  onChange={(e) =>
-                                    field.onChange(parseInt(e.target.value) || 0)
-                                  }
-                                />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                      </CardContent>
-                    </Card>
-                  </section>
-                )}
               </div>
 
-              <div className="lg:sticky lg:top-20 lg:self-start">
-                <Card className="overflow-hidden p-0.5">
-                  <CardContent className="p-0">
-                    <ProductImageUpload
-                      imageUrl={form.watch('imageUrl')}
-                      onUpload={imageUpload.handleUpload}
-                      onDelete={
-                        form.watch('imageUrl')
-                          ? imageUpload.handleDelete
-                          : undefined
-                      }
-                      isUploading={imageUpload.isUploading}
-                    />
-                  </CardContent>
-                </Card>
+              <div className="space-y-4 lg:sticky lg:top-20 lg:self-start">
+                <ProductImageUpload
+                  imageUrl={form.watch('imageUrl')}
+                  onUpload={imageUpload.handleUpload}
+                  onDelete={
+                    form.watch('imageUrl')
+                      ? imageUpload.handleDelete
+                      : undefined
+                  }
+                  isUploading={imageUpload.isUploading}
+                />
+
+                {props.mode === 'create' && branches.length > 0 && (
+                  <Card>
+                    <CardContent className="space-y-3">
+                      <h3 className="text-sm font-medium text-text-primary">
+                        {t('stock.form.branchStockSimple')}
+                      </h3>
+                      <div className="space-y-2">
+                        {branches.map((branch, index) => (
+                          <FormField
+                            key={branch.id}
+                            control={form.control}
+                            name={`branchStocks.${index}.quantity`}
+                            render={({ field }) => (
+                              <div className="flex items-center gap-3">
+                                <span className="min-w-0 flex-1 truncate text-sm text-text-secondary">
+                                  {branch.name}
+                                </span>
+                                <Input
+                                  type="number"
+                                  placeholder="0"
+                                  className="h-9 w-24"
+                                  value={field.value ?? ''}
+                                  onChange={(e) => {
+                                    const value = e.target.value;
+                                    field.onChange(
+                                      value === '' ? null : parseInt(value)
+                                    );
+                                  }}
+                                />
+                              </div>
+                            )}
+                          />
+                        ))}
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
               </div>
             </div>
           </div>

@@ -531,6 +531,7 @@ export function BigCalendar(props: BigCalendarProps) {
     showDateNavigator: props.showDateNavigator ?? true,
     showFullScreenButton: props.showFullScreenButton ?? false,
     showCountSection: props.showCountSection,
+    patientsCount: props.patientsCount,
     selectedEventIds,
     isEventSelected,
     toggleEventSelection,

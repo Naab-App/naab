@@ -12,6 +12,7 @@ import {
   UserIcon,
   UsersIcon
 } from '@phosphor-icons/react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useRouter, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
@@ -42,8 +43,10 @@ type BreadcrumbLabelKey =
   | 'commandPalette.items.settings'
   | 'commandPalette.items.clinic'
   | 'commandPalette.items.stock'
-  | 'treatmentPlanPage.breadcrumb.treatmentPlan'
-  | 'patientDetail.breadcrumb';
+  | 'breadcrumbs.treatmentPlan'
+  | 'breadcrumbs.patient'
+  | 'breadcrumbs.newStock'
+  | 'breadcrumbs.editStock';
 
 const ROUTE_METADATA: Record<
   string,
@@ -90,11 +93,15 @@ const ROUTE_METADATA: Record<
     icon: StethoscopeIcon
   },
   '/treatment-plan': {
-    labelKey: 'treatmentPlanPage.breadcrumb.treatmentPlan',
+    labelKey: 'breadcrumbs.treatmentPlan',
     icon: ToothIcon
   },
   '/stock': {
     labelKey: 'commandPalette.items.stock',
+    icon: PackageIcon
+  },
+  '/stock/new': {
+    labelKey: 'breadcrumbs.newStock',
     icon: PackageIcon
   }
 };
@@ -112,10 +119,14 @@ function toTitleCase(value: string) {
 
 export function useBreadcrumbs(): BreadcrumbsHook {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const translation = useTranslation();
   const direction = useDirection();
   const currentPathname = useRouterState({
     select: (state) => state.location.pathname
+  });
+  const location = useRouterState({
+    select: (state) => state.location
   });
 
   const normalizedPathname = normalizePathname(currentPathname);
@@ -125,20 +136,58 @@ export function useBreadcrumbs(): BreadcrumbsHook {
   const hasDetailSegment = segments.length > 1;
   const isPatientDetail = primarySegment === 'patients' && hasDetailSegment;
   const isTreatmentPlan = primarySegment === 'treatment-plan' && hasDetailSegment;
-
-  const dashboardItem: BreadcrumbItem = {
-    href: '/dashboard',
-    label: translation.t('commandPalette.items.dashboard'),
-    icon: HouseIcon,
-    isCurrent: false
-  };
+  const isStockNew = normalizedPathname === '/stock/new';
+  const isStockEdit =
+    primarySegment === 'stock' &&
+    segments.length === 3 &&
+    segments[2] === 'edit';
 
   const metadata = ROUTE_METADATA[primaryPath];
   const patientsMetadata = ROUTE_METADATA['/patients'];
 
+  const getPatientName = (): string | null => {
+    const loaderData = location.state?.loaderData as
+      | { patientData?: { firstName?: string; lastName?: string } }
+      | undefined;
+    if (loaderData?.patientData?.firstName || loaderData?.patientData?.lastName) {
+      return `${loaderData.patientData.firstName || ''} ${loaderData.patientData.lastName || ''}`.trim();
+    }
+    return null;
+  };
+
+  const getStockItemName = (): string | null => {
+    const stockId = segments[1];
+    if (!stockId) return null;
+    const stockData = queryClient.getQueryData<{ name: string }>([
+      'stock',
+      stockId
+    ]);
+    return stockData?.name || null;
+  };
+
+  const getTreatmentPlanTitle = (): string | null => {
+    const loaderData = location.state?.loaderData as
+      | {
+          treatmentPlanData?: { title?: string };
+          isNewPlan?: boolean;
+        }
+      | undefined;
+    if (loaderData?.isNewPlan) {
+      return translation.t('treatmentPlanPage.createTitle');
+    }
+    return loaderData?.treatmentPlanData?.title || null;
+  };
+
   const buildItems = (): BreadcrumbItem[] => {
     if (primaryPath === '/dashboard') {
-      return [{ ...dashboardItem, isCurrent: true }];
+      return [
+        {
+          href: '/dashboard',
+          label: translation.t('commandPalette.items.dashboard'),
+          icon: HouseIcon,
+          isCurrent: true
+        }
+      ];
     }
 
     const primaryItem: BreadcrumbItem = {
@@ -151,12 +200,12 @@ export function useBreadcrumbs(): BreadcrumbsHook {
     };
 
     if (isPatientDetail) {
+      const patientName = getPatientName();
       return [
-        dashboardItem,
         primaryItem,
         {
           href: normalizedPathname,
-          label: translation.t('patientDetail.breadcrumb'),
+          label: patientName || translation.t('breadcrumbs.patient'),
           icon: UserIcon,
           isCurrent: true
         }
@@ -173,21 +222,70 @@ export function useBreadcrumbs(): BreadcrumbsHook {
         isCurrent: false
       };
 
+      const treatmentPlanTitle = getTreatmentPlanTitle();
+      const patientName = getPatientName();
+
       return [
-        dashboardItem,
         patientsItem,
         {
           href: normalizedPathname,
-          label: metadata
-            ? translation.t(metadata.labelKey)
-            : translation.t('treatmentPlanPage.breadcrumb.treatmentPlan'),
-          icon: metadata ? metadata.icon : ToothIcon,
+          label:
+            treatmentPlanTitle ||
+            patientName ||
+            (metadata
+              ? translation.t(metadata.labelKey)
+              : translation.t('breadcrumbs.treatmentPlan')),
+          icon: ToothIcon,
           isCurrent: true
         }
       ];
     }
 
-    return [dashboardItem, { ...primaryItem, isCurrent: true }];
+    if (isStockNew) {
+      const stockItem: BreadcrumbItem = {
+        href: '/stock',
+        label: metadata
+          ? translation.t(metadata.labelKey)
+          : translation.t('commandPalette.items.stock'),
+        icon: metadata ? metadata.icon : PackageIcon,
+        isCurrent: false
+      };
+
+      return [
+        stockItem,
+        {
+          href: normalizedPathname,
+          label: translation.t('breadcrumbs.newStock'),
+          icon: PackageIcon,
+          isCurrent: true
+        }
+      ];
+    }
+
+    if (isStockEdit) {
+      const stockItemName = getStockItemName();
+      const stockItem: BreadcrumbItem = {
+        href: '/stock',
+        label: metadata
+          ? translation.t(metadata.labelKey)
+          : translation.t('commandPalette.items.stock'),
+        icon: metadata ? metadata.icon : PackageIcon,
+        isCurrent: false
+      };
+
+      return [
+        stockItem,
+        {
+          href: normalizedPathname,
+          label:
+            stockItemName || translation.t('breadcrumbs.editStock'),
+          icon: PackageIcon,
+          isCurrent: true
+        }
+      ];
+    }
+
+    return [{ ...primaryItem, isCurrent: true }];
   };
 
   const items = buildItems();

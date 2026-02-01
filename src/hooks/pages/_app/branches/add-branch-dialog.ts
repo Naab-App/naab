@@ -12,7 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
 import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
-import { handleFormApiError } from '@/utils/common/handle-api-error';
+import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 
 export type BranchToEdit = BranchListResponse['data'][number];
 
@@ -43,22 +43,18 @@ export function useAddBranchDialog() {
   const createBranchMutation = branchesApi.useCreateBranch({
     onSuccess: () => {
       toast.success(t('toast.success.branchCreated'));
-      setIsOpen(false);
-      setTimeout(() => {
-        form.reset();
-        setEditingBranch(null);
-      }, 300);
+    },
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error));
     }
   });
 
   const updateBranchMutation = branchesApi.useUpdateBranch({
     onSuccess: () => {
       toast.success(t('toast.success.branchUpdated'));
-      setIsOpen(false);
-      setTimeout(() => {
-        form.reset();
-        setEditingBranch(null);
-      }, 300);
+    },
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error));
     }
   });
 
@@ -94,32 +90,34 @@ export function useAddBranchDialog() {
     }, 300);
   }, [form]);
 
-  const onSubmit = form.handleSubmit(async (values) => {
-    try {
-      if (isEditMode && editingBranch) {
-        await updateBranchMutation.mutateAsync({
-          branchId: editingBranch.id,
-          body: {
-            name: values.name,
-            ...(values.phone?.trim() ? { phone: values.phone.trim() } : {}),
-            ...(values.address?.trim()
-              ? { address: values.address.trim() }
-              : {}),
-            isActive: values.isActive
-          }
-        });
-      } else {
-        await createBranchMutation.mutateAsync({
+  const onSubmit = form.handleSubmit((values) => {
+    if (isEditMode && editingBranch) {
+      updateBranchMutation.mutate({
+        branchId: editingBranch.id,
+        body: {
           name: values.name,
-          code: values.name.toLowerCase().replace(/\s+/g, '-').slice(0, 20),
           ...(values.phone?.trim() ? { phone: values.phone.trim() } : {}),
-          ...(values.address?.trim() ? { address: values.address.trim() } : {}),
+          ...(values.address?.trim()
+            ? { address: values.address.trim() }
+            : {}),
           isActive: values.isActive
-        });
-      }
-    } catch (error) {
-      handleFormApiError(error, form);
+        }
+      });
+    } else {
+      createBranchMutation.mutate({
+        name: values.name,
+        code: values.name.toLowerCase().replace(/\s+/g, '-').slice(0, 20),
+        ...(values.phone?.trim() ? { phone: values.phone.trim() } : {}),
+        ...(values.address?.trim() ? { address: values.address.trim() } : {}),
+        isActive: values.isActive
+      });
     }
+
+    setIsOpen(false);
+    setTimeout(() => {
+      form.reset();
+      setEditingBranch(null);
+    }, 300);
   });
 
   return {

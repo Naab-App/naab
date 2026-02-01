@@ -3,11 +3,12 @@ import { useState } from 'react';
 import { api } from '@/api';
 import type { GetBranchesQueryParams } from '@/api/branches';
 import { createEmptyPaginatedResponse } from '@/api/common';
+import { PERMISSIONS } from '@/constants/core/route-permissions';
 import type { SortingState } from '@tanstack/react-table';
 
 import { PageLayout } from '@/components/common/page-layout';
 import { BranchesTable } from '@/components/pages/_app/branches';
-import { buildQueryParams, getSortingParams } from '@/hooks/common';
+import { buildQueryParams, getSortingParams, usePermissions } from '@/hooks/common';
 import { useBranches } from '@/hooks/pages/_app/branches';
 
 const branchSortFieldMap = {
@@ -23,6 +24,8 @@ type BranchSortField = 'createdAt' | 'name' | 'phone' | 'address' | 'isActive';
 export function BranchesPage() {
   const [search, setSearch] = useState('');
   const [sorting, setSorting] = useState<SortingState>([]);
+  const { hasPermission } = usePermissions();
+  const canReadBranches = hasPermission(PERMISSIONS.BRANCHES_READ);
 
   const sortingParams = getSortingParams<BranchSortField>(
     sorting,
@@ -37,7 +40,8 @@ export function BranchesPage() {
   };
 
   const { data: branchesData } = api.branches.useGetBranches(
-    buildQueryParams(queryParams)
+    buildQueryParams(queryParams),
+    { enabled: canReadBranches }
   );
 
   const branches = useBranches({

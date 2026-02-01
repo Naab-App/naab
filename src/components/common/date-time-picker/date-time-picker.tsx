@@ -124,7 +124,8 @@ export function DateTimePicker(props: DateTimePickerProps) {
     duration,
     defaultDuration: showDuration ? defaultDuration : undefined,
     locale: i18n.language === 'ar' ? 'ar-SA' : 'en-US',
-    mode
+    mode,
+    open
   });
 
   React.useLayoutEffect(() => {

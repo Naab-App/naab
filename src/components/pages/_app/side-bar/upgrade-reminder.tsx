@@ -78,7 +78,7 @@ export function UpgradeReminder(props: UpgradeReminderProps) {
                   />
                 </CardHeader>
                 <CardContent className="flex flex-col gap-y-2 w-full">
-                  <p className="text-md font-bold text-text-primary">
+                  <p className="text-md font-bold z-0 text-text-primary">
                     {t('sidebar.upgradeReminder.activePlan')}
                   </p>
                   <p className="text-text-secondary text-sm">
@@ -144,7 +144,7 @@ export function UpgradeReminder(props: UpgradeReminderProps) {
               <CardContent className="flex flex-col gap-y-3 w-full">
                 {showTrialInfo && (
                   <>
-                    <p className="text-md font-bold">
+                    <p className="text-md font-bold z-0">
                       {t('sidebar.upgradeReminder.title')}
                     </p>
                     <Progress value={trialProgress} className="h-1.5" />
@@ -160,7 +160,7 @@ export function UpgradeReminder(props: UpgradeReminderProps) {
                 )}
                 {showExpiredTrial && (
                   <>
-                    <p className="text-md font-bold text-warning">
+                    <p className="text-md font-bold z-0 text-warning">
                       {t('sidebar.upgradeReminder.trialExpired')}
                     </p>
                     <div className="text-text-secondary text-sm">
@@ -170,7 +170,7 @@ export function UpgradeReminder(props: UpgradeReminderProps) {
                 )}
                 {showNoSubscription && !subscription.isTrialing && (
                   <>
-                    <p className="text-md font-bold">
+                    <p className="text-md font-bold z-0">
                       {t('sidebar.upgradeReminder.noSubscription')}
                     </p>
                     <div className="text-text-secondary text-sm">
@@ -182,7 +182,7 @@ export function UpgradeReminder(props: UpgradeReminderProps) {
                 )}
                 {showCanceledNotice && (
                   <>
-                    <p className="text-md font-bold text-warning">
+                    <p className="text-md font-bold z-0 text-warning">
                       {t('sidebar.upgradeReminder.canceledTitle')}
                     </p>
                     <div className="text-text-secondary text-sm">

@@ -19,6 +19,7 @@ export function ProductImageUpload(props: ProductImageUploadProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
+  const [isDeleteHovered, setIsDeleteHovered] = useState(false);
   const previousImageUrlRef = useRef(props.imageUrl);
 
   const isUploading = props.isUploading ?? false;
@@ -130,11 +131,13 @@ export function ProductImageUpload(props: ProductImageUploadProps) {
     <div className={cn('relative', props.className)}>
       <div
         className={cn(
-          'relative overflow-hidden rounded-xl border-2 border-dashed transition-all duration-200',
+          'relative overflow-hidden rounded-xl border-2 transition-all duration-200',
           'flex items-center justify-center',
           currentImage
-            ? 'border-transparent bg-background-surface'
-            : 'border-border-default bg-background-surface/50',
+            ? isDeleteHovered
+              ? 'border-error bg-background-surface'
+              : 'border-transparent bg-background-surface'
+            : 'border-border-default bg-background-base shadow-sm',
           isDragOver && !currentImage && 'border-primary bg-primary/5',
           isDisabled
             ? 'cursor-not-allowed opacity-70'
@@ -205,6 +208,8 @@ export function ProductImageUpload(props: ProductImageUploadProps) {
             'hover:border-error hover:bg-red-50'
           )}
           onClick={handleDelete}
+          onMouseEnter={() => setIsDeleteHovered(true)}
+          onMouseLeave={() => setIsDeleteHovered(false)}
           aria-label={t('common.delete')}
         >
           <XIcon size={14} weight="bold" className="text-text-secondary" />

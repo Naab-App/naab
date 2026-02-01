@@ -33,7 +33,7 @@ const buttonVariants = cva(
         destructive:
           'text-white bg-destructive border-destructive hover:bg-destructive/90 focus-visible:ring-destructive/50',
         lightDestructive:
-          'text-text-secondary hover:text-destructive hover:bg-destructive/10 active:bg-destructive/20 focus-visible:ring-destructive/30'
+          'text-destructive bg-destructive/10 hover:bg-destructive/15 active:bg-destructive/20 focus-visible:ring-destructive/30'
       },
       size: {
         equal: 'p-2 text-sm font-medium',

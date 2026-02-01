@@ -27,7 +27,7 @@ export function useProductPicker(options: UseProductPickerOptions) {
       branchId: options.branchId || undefined,
       limit: 100
     },
-    { enabled: isOpen }
+    { enabled: isOpen && !!options.branchId }
   );
 
   const filteredItems = React.useMemo(() => {
@@ -37,7 +37,7 @@ export function useProductPicker(options: UseProductPickerOptions) {
   const virtualizer = useVirtualizer({
     count: filteredItems.length,
     getScrollElement: () => scrollElement,
-    estimateSize: () => 44,
+    estimateSize: () => 52,
     overscan: 5,
     paddingStart: 4,
     paddingEnd: 4

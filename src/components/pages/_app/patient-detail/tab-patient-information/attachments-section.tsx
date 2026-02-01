@@ -1,7 +1,6 @@
 import { useState } from 'react';
 
 import {
-  CloudArrowUpIcon,
   DownloadSimpleIcon,
   FileIcon,
   FilePdfIcon,
@@ -298,8 +297,9 @@ function EmptyState(emptyProps: {
   storageMessage?: string;
 }) {
   const { t } = useTranslation();
-  return (
-    <div className="flex flex-col items-center justify-center py-12 px-4">
+
+  const content = (
+    <>
       <div className="relative">
         <div className="absolute -inset-4 bg-primary/5 rounded-full blur-xl" />
         <UploadIllustration className="relative size-24" />
@@ -307,34 +307,41 @@ function EmptyState(emptyProps: {
       <h3 className="text-lg font-semibold text-text-primary mb-1">
         {t('patientDetail.attachments.emptyTitle' as never)}
       </h3>
-      <p className="text-sm text-text-secondary text-center max-w-sm mb-3">
+      <p className="text-sm text-text-secondary text-center max-w-sm">
         {t('patientDetail.attachments.dragDropHint' as never)}
       </p>
-      {emptyProps.isStorageFull ? (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <span>
-              <Button variant="default" size="sm" disabled className="gap-2">
-                <CloudArrowUpIcon className="size-4" weight="bold" />
-                {t('patientDetail.attachments.uploadButton' as never)}
-              </Button>
-            </span>
-          </TooltipTrigger>
-          <TooltipContent variant="error" className="max-w-xs">
-            {emptyProps.storageMessage}
-          </TooltipContent>
-        </Tooltip>
-      ) : (
-        <Button
-          variant="default"
-          size="sm"
-          onClick={emptyProps.onUploadClick}
-          className="gap-2 text-secondary-foreground"
-        >
-          <CloudArrowUpIcon className="size-4" weight="bold" />
-          {t('patientDetail.attachments.uploadButton' as never)}
-        </Button>
-      )}
+    </>
+  );
+
+  if (emptyProps.isStorageFull) {
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <div className="flex flex-col items-center justify-center py-12 px-4 cursor-not-allowed opacity-60">
+            {content}
+          </div>
+        </TooltipTrigger>
+        <TooltipContent variant="error" className="max-w-xs">
+          {emptyProps.storageMessage}
+        </TooltipContent>
+      </Tooltip>
+    );
+  }
+
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      onClick={emptyProps.onUploadClick}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          emptyProps.onUploadClick();
+        }
+      }}
+      className="flex flex-col items-center justify-center py-12 px-4 cursor-pointer rounded-lg transition-colors hover:bg-muted/50"
+    >
+      {content}
     </div>
   );
 }

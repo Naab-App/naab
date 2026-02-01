@@ -28,6 +28,7 @@ export function ReservationsPage() {
           onEventDoctorChange={reservations.handleEventDoctorChange}
           showViewSwitcher={false}
           showFullScreenButton={true}
+          patientsCount={reservations.patientsCount}
         />
       </div>
       <TransferAppointmentDialog onConfirm={reservations.confirmTransfer} />

@@ -1,6 +1,7 @@
 import { dashboardKeys } from '@/api/dashboard/keys';
 import { patientsKeys } from '@/api/patients/keys';
 import { treatmentPlansKeys } from '@/api/treatment-plans/keys';
+import type { TreatmentPlanResponse } from '@/api/treatment-plans/types';
 import type { QueryClient } from '@tanstack/react-query';
 
 import { type OptimisticContext, createCacheUtils } from '../common';
@@ -17,6 +18,7 @@ export type AppointmentOptimisticContext = OptimisticContext<
   AppointmentListResponse
 > & {
   previousPatientAppointmentLists?: Map<string, AppointmentListResponse>;
+  previousTreatmentPlanDetails?: Map<string, TreatmentPlanResponse>;
 };
 
 type AppointmentListItem = AppointmentListResponse['data'][number];
@@ -62,6 +64,58 @@ export function restorePatientAppointmentLists(
   }
 }
 
+export function saveTreatmentPlanDetails(
+  queryClient: QueryClient
+): Map<string, TreatmentPlanResponse> {
+  const queries = queryClient.getQueriesData<TreatmentPlanResponse>({
+    queryKey: treatmentPlansKeys.details()
+  });
+  return new Map(
+    queries
+      .filter(([, data]) => data !== undefined)
+      .map(([key, data]) => [JSON.stringify(key), data as TreatmentPlanResponse])
+  );
+}
+
+export function restoreTreatmentPlanDetails(
+  queryClient: QueryClient,
+  previousDetails: Map<string, TreatmentPlanResponse>
+): void {
+  for (const [keyStr, data] of previousDetails) {
+    const key = JSON.parse(keyStr) as readonly unknown[];
+    queryClient.setQueryData(key, data);
+  }
+}
+
+export function updateTreatmentPlanAppointmentCache(
+  queryClient: QueryClient,
+  appointmentId: string,
+  treatmentPlanId: string,
+  updates: { startTime?: string; endTime?: string; status?: string }
+): void {
+  queryClient.setQueryData<TreatmentPlanResponse>(
+    treatmentPlansKeys.detail(treatmentPlanId),
+    (old) => {
+      if (!old?.procedures) return old;
+      return {
+        ...old,
+        procedures: old.procedures.map((proc) => {
+          if (proc.appointment?.id !== appointmentId) return proc;
+          return {
+            ...proc,
+            appointment: {
+              ...proc.appointment,
+              ...(updates.startTime && { startTime: updates.startTime }),
+              ...(updates.endTime && { endTime: updates.endTime }),
+              ...(updates.status && { status: updates.status as typeof proc.appointment.status })
+            }
+          };
+        })
+      };
+    }
+  );
+}
+
 export function onErrorAppointment(
   queryClient: QueryClient,
   appointmentId: string | undefined,
@@ -70,6 +124,9 @@ export function onErrorAppointment(
   cacheUtils.onError(queryClient, appointmentId, context);
   if (context?.previousPatientAppointmentLists) {
     restorePatientAppointmentLists(queryClient, context.previousPatientAppointmentLists);
+  }
+  if (context?.previousTreatmentPlanDetails) {
+    restoreTreatmentPlanDetails(queryClient, context.previousTreatmentPlanDetails);
   }
 }
 

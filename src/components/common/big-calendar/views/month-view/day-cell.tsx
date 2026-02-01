@@ -31,7 +31,7 @@ export function DayCell(props: DayCellProps) {
     [date, props.events]
   );
 
-  const canAddAppointment = Boolean(calendar.onTimeSlotPress);
+  const canAddAppointment = Boolean(calendar.onTimeSlotPress) && (calendar.patientsCount ?? 0) > 0;
 
   const handleAddAppointment = () => {
     if (!calendar.onTimeSlotPress) return;

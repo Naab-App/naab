@@ -84,7 +84,7 @@ export function FileItemRow(props: FileItemRowProps) {
         {getFileIcon(props.item.file)}
       </div>
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium text-text-primary truncate">
+        <p dir="ltr" className="text-sm font-medium text-text-primary truncate text-left">
           {props.item.file.name}
         </p>
         <div className="flex items-center gap-2 text-xs text-text-secondary">

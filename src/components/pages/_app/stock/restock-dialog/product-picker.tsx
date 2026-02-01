@@ -35,7 +35,11 @@ export function ProductPicker(props: ProductPickerProps) {
       onOpenChange={productPicker.handleOpenChange}
     >
       <PopoverTrigger asChild>
-        <Button variant="link" className="h-fit transition-colors duration-200 hover:text-secondary-foreground" size="sm" prefixIconProps={{ weight: 'regular' }}>
+        <Button
+          variant="primary"
+          size="sm"
+          disabled={!props.branchId}
+        >
           {t('stock.restockDialog.addProduct')}
         </Button>
       </PopoverTrigger>

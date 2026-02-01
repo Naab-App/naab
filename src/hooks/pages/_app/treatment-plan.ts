@@ -439,19 +439,75 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
   }, [isEditMode, props.treatmentPlanData, visits.length, replace, form]);
 
   useEffect(() => {
+    if (!isEditMode || !props.treatmentPlanData?.procedures || visits.length === 0) return;
+    if (!hasLoadedStockItemsRef.current) return;
+
+    const procedures = props.treatmentPlanData.procedures;
+    const dirtyFields = form.formState.dirtyFields;
+
+    for (let i = 0; i < visits.length; i++) {
+      const visit = visits[i];
+      if (!visit.id) continue;
+
+      const procedure = procedures.find((p) => p.id === visit.id);
+      if (!procedure) continue;
+
+      const appointmentData = procedure.appointment as
+        | { startTime: string | Date }
+        | null
+        | undefined;
+      if (!appointmentData?.startTime) continue;
+
+      const isScheduledDateTimeDirty = dirtyFields.visits?.[i]?.scheduledDateTime;
+      if (isScheduledDateTimeDirty) continue;
+
+      const serverTime = appointmentData.startTime instanceof Date
+        ? appointmentData.startTime
+        : new Date(appointmentData.startTime);
+
+      const currentFormValue = form.getValues(`visits.${i}.scheduledDateTime`);
+      const currentTime = currentFormValue?.getTime();
+      const serverTimeMs = serverTime.getTime();
+
+      if (currentTime !== serverTimeMs) {
+        form.setValue(`visits.${i}.scheduledDateTime`, serverTime, {
+          shouldDirty: false,
+          shouldValidate: false
+        });
+      }
+    }
+  }, [isEditMode, props.treatmentPlanData?.procedures, visits, form]);
+
+  useEffect(() => {
     if (
       !isEditMode &&
       visits.length === 0 &&
       !hasInitializedNewPlanRef.current
     ) {
       hasInitializedNewPlanRef.current = true;
-      append(createEmptyVisit(), { shouldFocus: false, shouldDirty: false });
+      const visitDefaults: Parameters<typeof createEmptyVisit>[0] = {};
+      if (props.visitDateTime) {
+        visitDefaults.scheduledDateTime = new Date(props.visitDateTime);
+      }
+      if (
+        props.visitDuration &&
+        VISIT_DURATION_OPTIONS.includes(
+          props.visitDuration as (typeof VISIT_DURATION_OPTIONS)[number]
+        )
+      ) {
+        visitDefaults.duration =
+          props.visitDuration as (typeof VISIT_DURATION_OPTIONS)[number];
+      }
+      append(createEmptyVisit(visitDefaults), { shouldFocus: false, shouldDirty: false });
       setTimeout(() => {
         form.reset(form.getValues(), { keepValues: true, keepDirty: false });
       }, 0);
       setExpandedVisitIndex(0);
+      if (props.visitDateTime) {
+        setShouldScrollToNewVisit(true);
+      }
     }
-  }, [isEditMode, visits.length, append, form]);
+  }, [isEditMode, visits.length, append, form, props.visitDateTime, props.visitDuration]);
 
   useEffect(() => {
     if (

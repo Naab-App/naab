@@ -90,6 +90,18 @@ export function VisitsAccordion(props: VisitsAccordionProps) {
     }
   }, [tp.shouldScrollToVisitError, tp.expandedVisitIndex, tp.setShouldScrollToVisitError]);
 
+  useEffect(() => {
+    if (tp.shouldScrollToNewVisit && tp.expandedVisitIndex !== null) {
+      const ref = visitRefs.current[tp.expandedVisitIndex];
+      if (ref) {
+        setTimeout(() => {
+          ref.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 150);
+      }
+      tp.setShouldScrollToNewVisit(false);
+    }
+  }, [tp.shouldScrollToNewVisit, tp.expandedVisitIndex, tp.setShouldScrollToNewVisit]);
+
   const handleValueChange = (value: string[]) => {
     const newValue = value[0];
     if (newValue) {
@@ -303,9 +315,11 @@ const VisitAccordionItem = forwardRef<HTMLDivElement, VisitAccordionItemProps>(
                 )}
               </div>
             </div>
-            <button
+            <Button
               type="button"
-              className="h-8 w-8 p-0 flex items-center justify-center rounded-md text-text-tertiary hover:text-error hover:bg-error/8 transition-colors shrink-0"
+              variant="lightDestructive"
+              size="equal"
+              className="h-8 w-8 shrink-0"
               title={props.t('treatmentPlanPage.deleteVisit')}
               onClick={(e) => {
                 e.preventDefault();
@@ -315,7 +329,7 @@ const VisitAccordionItem = forwardRef<HTMLDivElement, VisitAccordionItemProps>(
               onMouseDown={(e) => e.stopPropagation()}
             >
               <TrashIcon size={17} weight="regular" />
-            </button>
+            </Button>
           </AccordionTrigger>
           <AccordionPanel className="px-4 md:px-5 pb-5">
             <div className="space-y-5 pt-3 xl:ps-11">
@@ -327,7 +341,7 @@ const VisitAccordionItem = forwardRef<HTMLDivElement, VisitAccordionItemProps>(
                     <FormControl>
                       <Input
                         placeholder={props.t('treatmentPlanPage.visitTitlePlaceholder')}
-                        className="h-10"
+                        size="xl"
                         prefixIcon={
                           <TagIcon size={18} weight="duotone" className="text-text-tertiary shrink-0" />
                         }

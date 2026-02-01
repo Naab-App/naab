@@ -449,39 +449,43 @@ export function CalendarRangeView() {
                             {index !== 0 && (
                               <div className="pointer-events-none absolute inset-x-0 top-0 border-b" />
                             )}
-                            <div
-                              className="group absolute inset-x-0 top-0 cursor-pointer transition-colors hover:bg-accent active:bg-accent"
-                              style={{ height: `${PIXELS_PER_HOUR / 2}px` }}
-                              onClick={() => handleTimeSlotClick(day, hour, 0)}
-                            >
-                              <div className="flex h-full items-center justify-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100 group-active:opacity-100">
-                                <Plus
-                                  className="size-4 text-muted-foreground"
-                                  weight="bold"
-                                />
-                                <span className="hidden sm:inline text-xs font-medium text-muted-foreground">
-                                  {t('bigCalendar.addAppointment')}
-                                </span>
-                              </div>
-                            </div>
-                            <div
-                              className="group absolute inset-x-0 cursor-pointer transition-colors hover:bg-accent active:bg-accent"
-                              style={{
-                                top: `${PIXELS_PER_HOUR / 2}px`,
-                                height: `${PIXELS_PER_HOUR / 2}px`
-                              }}
-                              onClick={() => handleTimeSlotClick(day, hour, 30)}
-                            >
-                              <div className="flex h-full items-center justify-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100 group-active:opacity-100">
-                                <Plus
-                                  className="size-4 text-muted-foreground"
-                                  weight="bold"
-                                />
-                                <span className="hidden sm:inline text-xs font-medium text-muted-foreground">
-                                  {t('bigCalendar.addAppointment')}
-                                </span>
-                              </div>
-                            </div>
+                            {(calendar.patientsCount ?? 0) > 0 && (
+                              <>
+                                <div
+                                  className="group absolute inset-x-0 top-0 cursor-pointer transition-colors hover:bg-accent active:bg-accent"
+                                  style={{ height: `${PIXELS_PER_HOUR / 2}px` }}
+                                  onClick={() => handleTimeSlotClick(day, hour, 0)}
+                                >
+                                  <div className="flex h-full items-center justify-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100 group-active:opacity-100">
+                                    <Plus
+                                      className="size-4 text-muted-foreground"
+                                      weight="bold"
+                                    />
+                                    <span className="hidden sm:inline text-xs font-medium text-muted-foreground">
+                                      {t('bigCalendar.addAppointment')}
+                                    </span>
+                                  </div>
+                                </div>
+                                <div
+                                  className="group absolute inset-x-0 cursor-pointer transition-colors hover:bg-accent active:bg-accent"
+                                  style={{
+                                    top: `${PIXELS_PER_HOUR / 2}px`,
+                                    height: `${PIXELS_PER_HOUR / 2}px`
+                                  }}
+                                  onClick={() => handleTimeSlotClick(day, hour, 30)}
+                                >
+                                  <div className="flex h-full items-center justify-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100 group-active:opacity-100">
+                                    <Plus
+                                      className="size-4 text-muted-foreground"
+                                      weight="bold"
+                                    />
+                                    <span className="hidden sm:inline text-xs font-medium text-muted-foreground">
+                                      {t('bigCalendar.addAppointment')}
+                                    </span>
+                                  </div>
+                                </div>
+                              </>
+                            )}
                             <div className="pointer-events-none absolute inset-x-0 top-1/2 border-b border-dashed" />
                           </div>
                         );

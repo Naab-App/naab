@@ -138,6 +138,7 @@ export interface BigCalendarProps {
   showDateNavigator?: boolean;
   showFullScreenButton?: boolean;
   showCountSection?: boolean;
+  patientsCount?: number;
 }
 
 export interface UseBigCalendarOptions {

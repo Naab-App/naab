@@ -170,6 +170,22 @@ export function hasPermission(
   return permissions.includes(permission);
 }
 
+export async function prefetchIfAllowed<T>(
+  queryClient: QueryClient,
+  permissionsData: MyPermissionsResponse | null,
+  permission: string,
+  queryOptions: Parameters<QueryClient['ensureQueryData']>[0]
+): Promise<T | undefined> {
+  if (!permissionsData) return undefined;
+  const canAccess = hasPermission(
+    permissionsData.permissions,
+    permissionsData.isOwner,
+    permission
+  );
+  if (!canAccess) return undefined;
+  return queryClient.ensureQueryData(queryOptions) as Promise<T>;
+}
+
 async function fetchClinics(queryClient: QueryClient) {
   try {
     return await queryClient.fetchQuery({

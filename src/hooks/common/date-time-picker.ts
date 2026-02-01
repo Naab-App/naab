@@ -18,6 +18,7 @@ interface UseDateTimePickerOptions {
   defaultDuration?: number;
   locale?: string;
   mode?: DateTimePickerMode;
+  open?: boolean;
 }
 
 export function useDateTimePicker(options: UseDateTimePickerOptions) {
@@ -72,6 +73,29 @@ export function useDateTimePicker(options: UseDateTimePickerOptions) {
       setSelectedDate(null);
     }
   }, [options.value]);
+
+  React.useEffect(() => {
+    if (options.open) {
+      if (options.value) {
+        setSelectedDate(options.value);
+        setCurrentMonth(new Date(options.value));
+        setHours(options.value.getHours());
+        setMinutes(options.value.getMinutes());
+        setDateInputError(false);
+        setTimeInputError(false);
+      } else {
+        const now = new Date();
+        if (includesDate) {
+          setSelectedDate(now);
+          setCurrentMonth(now);
+        }
+        setHours(now.getHours());
+        setMinutes(now.getMinutes());
+        setDateInputError(false);
+        setTimeInputError(false);
+      }
+    }
+  }, [options.open, options.value, includesDate]);
 
   React.useEffect(() => {
     setSelectedDuration(options.duration ?? options.defaultDuration);

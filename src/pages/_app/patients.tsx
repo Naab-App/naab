@@ -3,11 +3,12 @@ import { useState } from 'react';
 import { api } from '@/api';
 import { createEmptyPaginatedResponse } from '@/api/common';
 import type { GetPatientsQueryParams } from '@/api/patients';
+import { PERMISSIONS } from '@/constants/core/route-permissions';
 import type { SortingState } from '@tanstack/react-table';
 
 import { PageLayout } from '@/components/common/page-layout';
 import { PatientsTable } from '@/components/pages/_app/patients';
-import { buildQueryParams, getSortingParams } from '@/hooks/common';
+import { buildQueryParams, getSortingParams, usePermissions } from '@/hooks/common';
 import { usePatients } from '@/hooks/pages/_app/patients';
 
 const patientSortFieldMap = {
@@ -28,6 +29,8 @@ type PatientSortField =
 export function PatientsPage() {
   const [search, setSearch] = useState('');
   const [sorting, setSorting] = useState<SortingState>([]);
+  const { hasPermission } = usePermissions();
+  const canReadPatients = hasPermission(PERMISSIONS.PATIENTS_READ);
 
   const sortingParams = getSortingParams<PatientSortField>(
     sorting,
@@ -42,7 +45,8 @@ export function PatientsPage() {
   };
 
   const { data: patientsData } = api.patients.useGetPatients(
-    buildQueryParams(queryParams)
+    buildQueryParams(queryParams),
+    { enabled: canReadPatients }
   );
 
   const patients = usePatients({

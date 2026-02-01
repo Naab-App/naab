@@ -16,6 +16,7 @@ import {
 import type { AppointmentListResponse } from '@/api/appointments';
 import { dentistsListQueryOptions } from '@/api/dentists';
 import type { DentistListResponse } from '@/api/dentists';
+import { patientsListQueryOptions } from '@/api/patients';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearch } from '@tanstack/react-router';
 import { addDays } from 'date-fns';
@@ -162,6 +163,8 @@ export function useReservationsCalendar() {
     ...appointmentsByDateQueryOptions(selectedDate),
     placeholderData: (previousData) => previousData
   });
+  const patientsQuery = useQuery(patientsListQueryOptions());
+  const patientsCount = patientsQuery.data?.data?.length ?? 0;
 
   const { hasPermission } = usePermissions();
   const canCreateAppointment = hasPermission(PERMISSIONS.APPOINTMENTS_CREATE);
@@ -336,7 +339,7 @@ export function useReservationsCalendar() {
     isLoading: appointmentsQuery.isLoading,
     handleSelectedDateChange,
     handleFullScreenToggle,
-    handleTimeSlotWithDoctorPress: canCreateAppointment
+    handleTimeSlotWithDoctorPress: canCreateAppointment && patientsCount > 0
       ? handleTimeSlotWithDoctorPress
       : undefined,
     handleEventPress: canUpdateAppointment ? handleEventPress : undefined,
@@ -345,6 +348,7 @@ export function useReservationsCalendar() {
     handleEventDoctorChange: canUpdateAppointment
       ? handleEventDoctorChange
       : undefined,
-    confirmTransfer
+    confirmTransfer,
+    patientsCount
   };
 }

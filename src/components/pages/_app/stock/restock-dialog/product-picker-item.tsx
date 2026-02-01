@@ -17,12 +17,12 @@ export function ProductPickerItem(props: ProductPickerItemProps) {
       type="button"
       onClick={() => props.onSelect(props.item)}
       style={props.style}
-      className="absolute inset-x-1 top-1 flex cursor-pointer items-center gap-3 rounded-lg px-3 transition-colors hover:bg-secondary/40"
+      className="absolute inset-x-1 top-1 flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 transition-colors hover:bg-secondary/40"
     >
       <ProductImage
         name={props.item.name}
         imageUrl={props.item.imageUrl}
-        size="sm"
+        size="md"
       />
       <p className="min-w-0 flex-1 truncate text-start text-sm font-medium text-text-primary">
         {props.item.name}

@@ -4,12 +4,13 @@ import { api } from '@/api';
 import { clinics } from '@/api/clinics';
 import { createEmptyPaginatedResponse } from '@/api/common';
 import type { GetDentistsQueryParams } from '@/api/dentists';
+import { PERMISSIONS } from '@/constants/core/route-permissions';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { SortingState } from '@tanstack/react-table';
 
 import { PageLayout } from '@/components/common/page-layout';
 import { DentistsTable } from '@/components/pages/_app/dentists';
-import { buildQueryParams, getSortingParams } from '@/hooks/common';
+import { buildQueryParams, getSortingParams, usePermissions } from '@/hooks/common';
 import { useDentists } from '@/hooks/pages/_app/dentists';
 import type { DentistTabFilter } from '@/schemas/routes/_app/dentists';
 
@@ -41,6 +42,8 @@ export function DentistsPage() {
   const tabFilter = tab ?? DEFAULT_TAB_FILTER;
   const [search, setSearch] = useState('');
   const [sorting, setSorting] = useState<SortingState>([]);
+  const { hasPermission } = usePermissions();
+  const canReadDentists = hasPermission(PERMISSIONS.DENTISTS_READ);
 
   const sortingParams = getSortingParams<DentistSortField>(
     sorting,
@@ -58,10 +61,13 @@ export function DentistsPage() {
   };
 
   const { data: dentistsData } = api.dentists.useGetDentists(
-    buildQueryParams(queryParams)
+    buildQueryParams(queryParams),
+    { enabled: canReadDentists }
   );
 
-  const staffQuery = clinics.useListClinicStaff(undefined);
+  const staffQuery = clinics.useListClinicStaff(undefined, {
+    enabled: canReadDentists
+  });
 
   useEffect(() => {
     if (tab) {

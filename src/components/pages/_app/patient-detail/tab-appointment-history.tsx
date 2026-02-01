@@ -72,6 +72,7 @@ export function TabAppointmentHistory(props: TabAppointmentHistoryProps) {
         showCountSection={!isMobile}
         isFullScreen={patientDetail.isFullScreen}
         onFullScreenToggle={patientDetail.toggleFullScreen}
+        patientsCount={1}
       />
       <TransferAppointmentDialog
         onConfirm={tabAppointmentHistory.confirmTransfer}

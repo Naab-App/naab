@@ -40,6 +40,7 @@ export interface CalendarContextValue extends UseBigCalendarReturn {
   showDateNavigator: boolean;
   showFullScreenButton: boolean;
   showCountSection?: boolean;
+  patientsCount?: number;
   selectedEventIds: Set<CalendarEvent['id']>;
   isEventSelected: (eventId: CalendarEvent['id']) => boolean;
   toggleEventSelection: (event: CalendarEvent) => void;

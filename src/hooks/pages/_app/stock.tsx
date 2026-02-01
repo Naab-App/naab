@@ -167,9 +167,8 @@ export function useStock(params: UseStockParams) {
             cell: (info: { row: { original: StockItem } }) => (
               <div className="flex justify-center">
                 <Button
-                  variant="link"
+                  variant="primary"
                   size="sm"
-                  className="hover:text-secondary-foreground"
                   onClick={(e) => {
                     e.stopPropagation();
                     params.onRestockClick?.(info.row.original);

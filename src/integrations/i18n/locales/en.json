@@ -1003,6 +1003,8 @@
       "tagsPlaceholder": "Type and press Enter to add a tag",
       "tagsHint": "Separate tags with commas",
       "assetValue": "Asset Value (per unit)",
+      "price": "Price",
+      "branchStockSimple": "Branch Stock",
       "lowStockThreshold": "Low Stock Threshold",
       "lowStockThresholdDescription": "Item will be marked as low stock when quantity falls to or below this value.",
       "branch": "Branch",
@@ -1018,7 +1020,11 @@
       "createSuccess": "Stock item created successfully",
       "createError": "Failed to create stock item",
       "updateSuccess": "Stock item updated successfully",
-      "updateError": "Failed to update stock item"
+      "updateError": "Failed to update stock item",
+      "validation": {
+        "nameRequired": "Please enter the product name",
+        "priceRequired": "Please enter the price"
+      }
     },
     "restockDialog": {
       "title": "Restock Inventory",
@@ -1038,7 +1044,8 @@
       "searchPlaceholder": "Search products...",
       "recordExpense": "Record as expense transaction",
       "recordExpenseWithAmount": "Record {{amount}} as expense",
-      "totalExpense": "Total expense: {{amount}}"
+      "totalExpense": "Total expense: {{amount}}",
+      "selectBranchFirst": "Select a branch first"
     }
   },
   "toast": {
@@ -3158,5 +3165,11 @@
   },
   "toasts": {
     "invitationAccepted": "Invitation accepted successfully"
+  },
+  "breadcrumbs": {
+    "treatmentPlan": "Treatment Plan",
+    "patient": "Patient",
+    "newStock": "New Stock Item",
+    "editStock": "Edit Stock Item"
   }
 }

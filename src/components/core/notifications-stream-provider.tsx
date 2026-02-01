@@ -63,7 +63,7 @@ export function NotificationsStreamProvider(
           addNotificationToCache(queryClient, notification);
 
           if (notification.type === 'permission_changed') {
-            queryClient.invalidateQueries({ queryKey: permissionsKeys.all });
+            queryClient.resetQueries({ queryKey: permissionsKeys.all });
             toast.info(t('notifications.types.permissionChanged.title'), {
               description: t('notifications.types.permissionChanged.description')
             });

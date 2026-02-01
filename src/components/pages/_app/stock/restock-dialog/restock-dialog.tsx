@@ -4,12 +4,14 @@ import {
   CheckIcon,
   PackageIcon
 } from '@phosphor-icons/react';
-import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ProductPicker } from './product-picker';
 import { RestockTable } from './restock-table';
 import { api } from '@/api';
+import { stockListQueryOptions } from '@/api/stock/query-options';
 import { DialogWrapper } from '@/components/common/dialog-wrapper';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
@@ -134,12 +136,21 @@ interface RestockDialogProps {
 
 export function RestockDialog(props: RestockDialogProps) {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const restockDialog = props.restockDialog;
 
   const { data: branchesData } = api.branches.useGetBranches();
   const branches = branchesData?.data ?? [];
 
   const selectedIds = new Set(restockDialog.itemsMap.keys());
+
+  useEffect(() => {
+    if (restockDialog.selectedBranchId) {
+      queryClient.prefetchQuery(
+        stockListQueryOptions({ branchId: restockDialog.selectedBranchId, limit: 100 })
+      );
+    }
+  }, [queryClient, restockDialog.selectedBranchId]);
 
   return (
     <DialogWrapper
