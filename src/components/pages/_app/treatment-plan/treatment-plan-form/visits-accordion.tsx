@@ -284,7 +284,7 @@ const VisitAccordionItem = forwardRef<HTMLDivElement, VisitAccordionItemProps>(
                     )
                     : props.t('treatmentPlanPage.notScheduled')}
                 </VisitMetaBadge>
-                {durationDisplay && (
+                {durationDisplay && scheduledDateTime && (
                   <VisitMetaBadge
                     icon={<ClockIcon size={13} weight="fill" />}
                     variant="default"

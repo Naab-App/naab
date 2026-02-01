@@ -6,6 +6,7 @@ import {
   CheckCircleIcon,
   LightningIcon
 } from '@phosphor-icons/react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 
 import { PricingDialog } from '@/components/common';
@@ -15,7 +16,12 @@ import { Progress } from '@/components/ui/progress';
 import { usePricingDialog } from '@/hooks/common/pricing-dialog';
 import { useSubscription } from '@/hooks/common/use-subscription';
 import type { SidebarHook } from '@/hooks/pages/_app';
-import { cn } from '@/utils/common';
+
+const cardAnimationVariants = {
+  hidden: { opacity: 0, x: 16 },
+  visible: { opacity: 1, x: 0 },
+  exit: { opacity: 0, x: 16 }
+};
 
 const SparklesCore = lazy(() =>
   import('@/components/ui/sparkles').then((m) => ({ default: m.SparklesCore }))
@@ -53,27 +59,38 @@ export function UpgradeReminder(props: UpgradeReminderProps) {
       : null;
 
     return (
-      <div className="shrink-0 overflow-hidden">
-        <Card
-          className={cn(
-            'flex items-start px-4 min-w-[209px] gap-y-2 overflow-hidden bg-background-base relative transition-all duration-300',
-            !props.sidebar.isOpen ? 'opacity-0 translate-x-4' : 'opacity-100'
+      <>
+        <AnimatePresence>
+          {props.sidebar.isOpen && (
+            <motion.div
+              className="shrink-0 overflow-hidden mb-2"
+              variants={cardAnimationVariants}
+              initial={false}
+              animate="visible"
+              exit="exit"
+              transition={{ duration: 0.3, ease: 'easeOut' }}
+            >
+              <Card className="flex items-start px-4 w-[255px] gap-y-2 overflow-hidden bg-background-base relative">
+                <CardHeader className="flex gap-x-2 w-full">
+                  <CheckCircleIcon
+                    className="size-7 text-success"
+                    weight="duotone"
+                  />
+                </CardHeader>
+                <CardContent className="flex flex-col gap-y-2 w-full">
+                  <p className="text-md font-bold text-text-primary">
+                    {t('sidebar.upgradeReminder.activePlan')}
+                  </p>
+                  <p className="text-text-secondary text-sm">
+                    {planLabelKey ? t(planLabelKey) : ''}
+                  </p>
+                </CardContent>
+              </Card>
+            </motion.div>
           )}
-        >
-          <CardHeader className="flex gap-x-2 w-full">
-            <CheckCircleIcon className="size-7 text-success" weight="duotone" />
-          </CardHeader>
-          <CardContent className="flex flex-col gap-y-2 w-full">
-            <p className="text-md font-bold text-text-primary">
-              {t('sidebar.upgradeReminder.activePlan')}
-            </p>
-            <p className="text-text-secondary text-sm">
-              {planLabelKey ? t(planLabelKey) : ''}
-            </p>
-          </CardContent>
-        </Card>
+        </AnimatePresence>
         <PricingDialog pricingDialog={pricingDialog} />
-      </div>
+      </>
     );
   }
 
@@ -88,93 +105,107 @@ export function UpgradeReminder(props: UpgradeReminderProps) {
   const showCanceledNotice = subscription.cancelAtPeriodEnd;
 
   return (
-    <div className="shrink-0 overflow-hidden">
-      <Card
-        className={cn(
-          'flex items-start px-4 min-w-[209px] gap-y-2 overflow-hidden group/upgrade bg-background-base relative transition-all duration-300 cursor-pointer',
-          !props.sidebar.isOpen ? 'opacity-0 translate-x-4' : 'opacity-100'
-        )}
-        onClick={handleOpenPricing}
-      >
-        <div className="absolute top-0 start-0 w-28 h-28 pointer-events-none opacity-60">
-          <Suspense fallback={null}>
-            <SparklesCore
-              id="upgrade-reminder-sparkles"
-              background="transparent"
-              minSize={0.5}
-              maxSize={1.5}
-              particleDensity={1200}
-              className="w-full h-full"
-              particleColor={sparkleColor}
-              speed={2}
-            />
-          </Suspense>
-          <div className="absolute inset-0 bg-linear-to-bl from-transparent via-background-base/40 to-background-base pointer-events-none" />
-        </div>
-        <CardHeader className="flex gap-x-2 w-full">
-          <LightningIcon
-            className="size-7 transition-colors group-hover/upgrade:text-secondary-foreground"
-            weight="duotone"
-          />
-        </CardHeader>
-        <CardContent className="flex flex-col gap-y-3 w-full">
-          {showTrialInfo && (
-            <>
-              <p className="text-md font-bold">
-                {t('sidebar.upgradeReminder.title')}
-              </p>
-              <Progress value={trialProgress} className="h-1.5" />
-              <div className="text-text-secondary text-sm">
-                <p>
-                  {t('sidebar.upgradeReminder.daysLeft', { count: trialDays })}
-                </p>
-                <p>{t('sidebar.upgradeReminder.prompt')}</p>
-              </div>
-            </>
-          )}
-          {showExpiredTrial && (
-            <>
-              <p className="text-md font-bold text-warning">
-                {t('sidebar.upgradeReminder.trialExpired')}
-              </p>
-              <div className="text-text-secondary text-sm">
-                <p>{t('sidebar.upgradeReminder.trialExpiredPrompt')}</p>
-              </div>
-            </>
-          )}
-          {showNoSubscription && !subscription.isTrialing && (
-            <>
-              <p className="text-md font-bold">
-                {t('sidebar.upgradeReminder.noSubscription')}
-              </p>
-              <div className="text-text-secondary text-sm">
-                <p className="relative">
-                  {t('sidebar.upgradeReminder.getStarted')}
-                </p>
-              </div>
-            </>
-          )}
-          {showCanceledNotice && (
-            <>
-              <p className="text-md font-bold text-warning">
-                {t('sidebar.upgradeReminder.canceledTitle')}
-              </p>
-              <div className="text-text-secondary text-sm">
-                <p>{t('sidebar.upgradeReminder.canceledPrompt')}</p>
-              </div>
-            </>
-          )}
-          <Button
-            variant="link"
-            size="link"
-            className="transition-colors group-hover/upgrade:text-secondary-foreground"
-            suffixIcon={<CaretRightIcon className="size-4 rtl:rotate-180" />}
+    <>
+      <AnimatePresence>
+        {props.sidebar.isOpen && (
+          <motion.div
+            className="shrink-0 overflow-hidden mb-2"
+            variants={cardAnimationVariants}
+            initial={false}
+            animate="visible"
+            exit="exit"
+            transition={{ duration: 0.3, ease: 'easeOut' }}
           >
-            {t('sidebar.upgradeReminder.choosePlan')}
-          </Button>
-        </CardContent>
-      </Card>
+            <Card
+              className="flex items-start px-4 w-[255px] gap-y-2 overflow-hidden group/upgrade bg-background-base relative cursor-pointer"
+              onClick={handleOpenPricing}
+            >
+              <div className="absolute top-0 start-0 w-28 h-28 pointer-events-none opacity-60">
+                <Suspense fallback={null}>
+                  <SparklesCore
+                    id="upgrade-reminder-sparkles"
+                    background="transparent"
+                    minSize={0.5}
+                    maxSize={1.5}
+                    particleDensity={1200}
+                    className="w-full h-full"
+                    particleColor={sparkleColor}
+                    speed={2}
+                  />
+                </Suspense>
+                <div className="absolute inset-0 bg-linear-to-bl from-transparent via-background-base/40 to-background-base pointer-events-none" />
+              </div>
+              <CardHeader className="flex gap-x-2 w-full">
+                <LightningIcon
+                  className="size-7 transition-colors group-hover/upgrade:text-secondary-foreground"
+                  weight="duotone"
+                />
+              </CardHeader>
+              <CardContent className="flex flex-col gap-y-3 w-full">
+                {showTrialInfo && (
+                  <>
+                    <p className="text-md font-bold">
+                      {t('sidebar.upgradeReminder.title')}
+                    </p>
+                    <Progress value={trialProgress} className="h-1.5" />
+                    <div className="text-text-secondary text-sm">
+                      <p>
+                        {t('sidebar.upgradeReminder.daysLeft', {
+                          count: trialDays
+                        })}
+                      </p>
+                      <p>{t('sidebar.upgradeReminder.prompt')}</p>
+                    </div>
+                  </>
+                )}
+                {showExpiredTrial && (
+                  <>
+                    <p className="text-md font-bold text-warning">
+                      {t('sidebar.upgradeReminder.trialExpired')}
+                    </p>
+                    <div className="text-text-secondary text-sm">
+                      <p>{t('sidebar.upgradeReminder.trialExpiredPrompt')}</p>
+                    </div>
+                  </>
+                )}
+                {showNoSubscription && !subscription.isTrialing && (
+                  <>
+                    <p className="text-md font-bold">
+                      {t('sidebar.upgradeReminder.noSubscription')}
+                    </p>
+                    <div className="text-text-secondary text-sm">
+                      <p className="relative">
+                        {t('sidebar.upgradeReminder.getStarted')}
+                      </p>
+                    </div>
+                  </>
+                )}
+                {showCanceledNotice && (
+                  <>
+                    <p className="text-md font-bold text-warning">
+                      {t('sidebar.upgradeReminder.canceledTitle')}
+                    </p>
+                    <div className="text-text-secondary text-sm">
+                      <p>{t('sidebar.upgradeReminder.canceledPrompt')}</p>
+                    </div>
+                  </>
+                )}
+                <Button
+                  variant="link"
+                  size="link"
+                  className="transition-colors group-hover/upgrade:text-secondary-foreground"
+                  suffixIcon={
+                    <CaretRightIcon className="size-4 rtl:rotate-180" />
+                  }
+                >
+                  {t('sidebar.upgradeReminder.choosePlan')}
+                </Button>
+              </CardContent>
+            </Card>
+          </motion.div>
+        )}
+      </AnimatePresence>
       <PricingDialog pricingDialog={pricingDialog} />
-    </div>
+    </>
   );
 }

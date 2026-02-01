@@ -27,7 +27,7 @@ const TEETH_CONFIG = [
   { tooth: 26, size: 47, className: 'absolute left-54.5 top-24.5' },
   { tooth: 27, size: 47, className: 'absolute left-55.5 top-34.5' },
   { tooth: 28, size: 43, className: 'absolute left-56.5 top-44.5' },
-  { tooth: 11, size: 35, className: 'absolute left-24 top-2.5' },
+  { tooth: 11, size: 35, className: 'absolute left-26 top-2.5' },
   { tooth: 12, size: 31, className: 'absolute left-19 top-4' },
   { tooth: 13, size: 35, className: 'absolute left-14 top-8' },
   { tooth: 14, size: 40, className: 'absolute left-9.5 top-12.5' },

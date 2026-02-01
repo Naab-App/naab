@@ -5,7 +5,7 @@ export function KpiCardsSection() {
   const kpiCardsSection = useKpiCardsSection();
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-3 gap-1.5 md:gap-4">
+    <div className="grid grid-cols-2 lg:grid-cols-3 gap-1.5 md:gap-4">
       {kpiCardsSection.kpiCards.map((card, index) => (
         <KpiCard
           key={card.titleKey}
@@ -14,7 +14,7 @@ export function KpiCardsSection() {
           value={card.value}
           icon={card.icon}
           change={card.change}
-          className={index >= 2 ? 'hidden md:flex' : undefined}
+          className={index >= 2 ? 'hidden lg:flex' : undefined}
         />
       ))}
     </div>

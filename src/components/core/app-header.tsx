@@ -58,7 +58,7 @@ export function AppHeader() {
   };
 
   const openFn = useDialogsStore((state) => state.open);
-  const openSwitchClinicModal = () => openFn('switchClinic');
+  const handleSwitchClinic = () => navigate({ to: '/select-clinic' });
   const openMobileSidebar = () => openFn('mobileSidebar');
   const closeProfileMenu = () => setIsProfileMenuOpen(false);
 
@@ -89,7 +89,7 @@ export function AppHeader() {
           <GearIcon className="size-5" weight="duotone" />
           {t('header.settings')}
         </MenuItem>
-        <MenuItem className="cursor-pointer" onClick={openSwitchClinicModal}>
+        <MenuItem className="cursor-pointer" onClick={handleSwitchClinic}>
           <BuildingOfficeIcon className="size-5" weight="duotone" />
           {t('switchClinic.modal.title')}
         </MenuItem>
@@ -138,7 +138,7 @@ export function AppHeader() {
           className="relative z-10 flex min-h-10 cursor-pointer select-none items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-text-primary outline-none transition-colors duration-200 w-full hover:bg-secondary"
           onClick={() => {
             closeProfileMenu();
-            openSwitchClinicModal();
+            handleSwitchClinic();
           }}
         >
           <BuildingOfficeIcon className="size-5" weight="duotone" />

@@ -262,6 +262,7 @@
     },
     "stockAvailability": {
       "title": "Stock availability",
+      "subtitle": "Stock availability by time period",
       "totalAsset": "Total Asset",
       "totalProduct": "Total Product",
       "quantity": "Qty: {{count}}",

@@ -125,7 +125,7 @@ export function KeyboardShortcutsDialog() {
               key={group.titleKey}
               className={groupIndex > 0 ? 'mt-6' : undefined}
             >
-              <h3 className="text-xs font-semibold text-text-tertiary uppercase tracking-wider mb-2">
+              <h3 className="text-xs font-semibold text-text-tertiary uppercase tracking-wider mb-1">
                 {t(group.titleKey as never)}
               </h3>
               <div className="divide-y divide-border-subtle">

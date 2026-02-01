@@ -31,7 +31,7 @@ export function Sidebar(props: SidebarProps) {
       <div className="flex flex-1 flex-col p-3 gap-y-3 overflow-hidden">
         <SideBarHeader sidebar={effectiveSideBar} />
         {!isMobile && <GlobalSearch sidebar={effectiveSideBar} />}
-        <div className="flex-1 min-h-0 overflow-y-auto">
+        <div className="flex-1 min-h-0 overflow-y-auto hide-scrollbar">
           <NavigationLinks sidebar={effectiveSideBar} />
         </div>
         <UpgradeReminder sidebar={effectiveSideBar} />
