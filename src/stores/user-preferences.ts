@@ -1,5 +1,4 @@
 import type { CalendarView, RangeDays } from '@/@types/common/big-calendar';
-import { updateUserPreferencesFn } from '@/api/user-preferences';
 import type { Locale } from '@/integrations/i18n/config';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
@@ -116,9 +115,6 @@ export const useUserPreferencesStore = create<UserPreferencesState>()(
         set((state) => ({
           appearance: { ...state.appearance, starredColors }
         }));
-        updateUserPreferencesFn({ starredColors }).catch(() => {
-          void 0;
-        });
       },
       updateStarredColor: (oldColor, newColor) => {
         const normalizedOldColor = oldColor.toLowerCase();
@@ -128,9 +124,6 @@ export const useUserPreferencesStore = create<UserPreferencesState>()(
         set((state) => ({
           appearance: { ...state.appearance, starredColors }
         }));
-        updateUserPreferencesFn({ starredColors }).catch(() => {
-          void 0;
-        });
       },
       isColorStarred: (color): boolean => {
         const state = useUserPreferencesStore.getState();

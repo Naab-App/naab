@@ -4,7 +4,6 @@ import type {
   AppearanceSettings,
   SettingsTab
 } from '@/@types/pages/_app/settings';
-import { userPreferences } from '@/api/user-preferences';
 import { useUnsavedChanges } from '@/hooks/common';
 import { type Locale, getDirection } from '@/integrations/i18n/config';
 import { useNavigate, useSearch } from '@tanstack/react-router';
@@ -34,8 +33,6 @@ export function useSettings() {
   const navigate = useNavigate();
   const { tab } = useSearch({ from: '/_app/settings' });
   const activeTab = tab ?? DEFAULT_SETTINGS_TAB;
-
-  const updatePreferencesMutation = userPreferences.useUpdateUserPreferences();
 
   const [isDirty, setIsDirty] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -112,34 +109,23 @@ export function useSettings() {
 
   const handleSave = useCallback(async () => {
     setIsSaving(true);
-    try {
-      await updatePreferencesMutation.mutateAsync({
-        primaryColor: formState.primaryColor,
-        fontSize: formState.fontSize,
-        theme: formState.theme,
-        language: formState.language
-      });
 
-      store.setAppearance(formState);
+    store.setAppearance(formState);
 
-      if (formState.language !== i18n.language) {
-        await i18n.changeLanguage(formState.language);
-        document.documentElement.dir = getDirection(formState.language);
-        document.documentElement.lang = formState.language;
-      }
-
-      applyThemeMode(formState.theme);
-      applyPrimaryColor(formState.primaryColor);
-      applyFontSize(formState.fontSize);
-
-      setIsDirty(false);
-      toast.success(t('settings.saveSuccess'));
-    } catch {
-      toast.error(t('settings.saveError'));
-    } finally {
-      setIsSaving(false);
+    if (formState.language !== i18n.language) {
+      await i18n.changeLanguage(formState.language);
+      document.documentElement.dir = getDirection(formState.language);
+      document.documentElement.lang = formState.language;
     }
-  }, [formState, store, i18n, t, updatePreferencesMutation]);
+
+    applyThemeMode(formState.theme);
+    applyPrimaryColor(formState.primaryColor);
+    applyFontSize(formState.fontSize);
+
+    setIsDirty(false);
+    setIsSaving(false);
+    toast.success(t('settings.saveSuccess'));
+  }, [formState, store, i18n, t]);
 
   const handleCancel = useCallback(async () => {
     setFormState({

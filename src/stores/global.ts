@@ -9,7 +9,6 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { useAppearanceSync } from '@/hooks/core/use-appearance-sync';
 import { useLanguageSync } from '@/hooks/core/use-language-sync';
-import { usePreferencesSync } from '@/hooks/core/use-preferences-sync';
 import { useThemeSync } from '@/hooks/core/use-theme-sync';
 
 export type ThemePreference = 'light' | 'dark' | 'system';
@@ -118,13 +117,11 @@ export const useGlobalStore = create<GlobalStore>()(
 
 export { useAppearanceSync } from '@/hooks/core/use-appearance-sync';
 export { useLanguageSync } from '@/hooks/core/use-language-sync';
-export { usePreferencesSync } from '@/hooks/core/use-preferences-sync';
 export { useThemeSync } from '@/hooks/core/use-theme-sync';
 
 export function GlobalInitializer() {
   useThemeSync();
   useLanguageSync();
   useAppearanceSync();
-  usePreferencesSync();
   return null;
 }

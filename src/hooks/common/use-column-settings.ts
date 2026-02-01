@@ -2,13 +2,21 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { ColumnDef } from '@tanstack/react-table';
 
-import type {
-  TableColumnPreference,
-  TablePreferences
-} from '@/api/user-preferences';
-import { userPreferences } from '@/api/user-preferences';
-
 const DEBOUNCE_DELAY = 500;
+const STORAGE_KEY = 'table-preferences';
+
+interface TableColumnPreference {
+  columnId: string;
+  visible: boolean;
+}
+
+interface TablePreference {
+  columnOrder: TableColumnPreference[];
+}
+
+interface TablePreferences {
+  [tableId: string]: TablePreference;
+}
 
 interface ColumnInfo {
   id: string;
@@ -47,18 +55,35 @@ function getColumnHeader<TData>(column: ColumnDef<TData, unknown>): string {
   return getColumnId(column);
 }
 
+function loadTablePreferences(): TablePreferences {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (stored) {
+      return JSON.parse(stored) as TablePreferences;
+    }
+  } catch {
+    void 0;
+  }
+  return {};
+}
+
+function saveTablePreferences(preferences: TablePreferences): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(preferences));
+  } catch {
+    void 0;
+  }
+}
+
 export function useColumnSettings<TData>(
   options: UseColumnSettingsOptions<TData>
 ): UseColumnSettingsReturn {
   const { tableId, columns: rawColumns } = options;
 
-  const { data: preferencesData, isLoading: isLoadingPreferences } =
-    userPreferences.useGetUserPreferences();
-
-  const updatePreferences = userPreferences.useUpdateUserPreferences();
-
   const [localColumns, setLocalColumns] = useState<ColumnInfo[]>([]);
+  const [isInitialized, setIsInitialized] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const tablePreferencesRef = useRef<TablePreferences>({});
 
   const defaultColumns = useMemo(() => {
     return rawColumns
@@ -71,14 +96,13 @@ export function useColumnSettings<TData>(
   }, [rawColumns]);
 
   useEffect(() => {
-    if (isLoadingPreferences) {
-      return;
-    }
-
-    const savedPreferences = preferencesData?.tablePreferences?.[tableId];
+    const allPreferences = loadTablePreferences();
+    tablePreferencesRef.current = allPreferences;
+    const savedPreferences = allPreferences[tableId];
 
     if (!savedPreferences?.columnOrder?.length) {
       setLocalColumns(defaultColumns);
+      setIsInitialized(true);
       return;
     }
 
@@ -105,7 +129,8 @@ export function useColumnSettings<TData>(
     }
 
     setLocalColumns(orderedColumns);
-  }, [defaultColumns, isLoadingPreferences, preferencesData, tableId]);
+    setIsInitialized(true);
+  }, [defaultColumns, tableId]);
 
   const savePreferences = useCallback(
     (newColumns: ColumnInfo[]) => {
@@ -119,17 +144,16 @@ export function useColumnSettings<TData>(
           visible: col.visible
         }));
 
-        const currentTablePreferences =
-          preferencesData?.tablePreferences ?? {};
         const newTablePreferences: TablePreferences = {
-          ...currentTablePreferences,
+          ...tablePreferencesRef.current,
           [tableId]: { columnOrder }
         };
 
-        updatePreferences.mutate({ tablePreferences: newTablePreferences });
+        tablePreferencesRef.current = newTablePreferences;
+        saveTablePreferences(newTablePreferences);
       }, DEBOUNCE_DELAY);
     },
-    [preferencesData, tableId, updatePreferences]
+    [tableId]
   );
 
   useEffect(() => {
@@ -183,8 +207,8 @@ export function useColumnSettings<TData>(
 
   return {
     columns: localColumns,
-    isLoading: isLoadingPreferences,
-    isSaving: updatePreferences.isPending,
+    isLoading: !isInitialized,
+    isSaving: false,
     toggleVisibility,
     reorderColumns,
     resetToDefaults
