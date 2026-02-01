@@ -15,7 +15,6 @@ import type {
   UpdateStockItemResponse
 } from './types';
 
-// Stock Item requests
 export async function getStockItemsFn(params?: GetStockItemsQueryParams) {
   const response = await apiClient.GET('/api/v1/stock', {
     params: { query: params }
@@ -61,7 +60,6 @@ export async function deleteStockItemFn(stockItemId: string) {
   return response;
 }
 
-// Branch Stock requests
 export async function getBranchStocksFn(stockItemId: string) {
   const response = await apiClient.GET('/api/v1/stock/{stockItemId}/branches', {
     params: { path: { stockItemId } }
@@ -110,7 +108,6 @@ export async function bulkRestockFn(body: BulkRestockRequest) {
   return ensureData(response.data, '/api/v1/stock/bulk-restock') as BulkRestockResponse;
 }
 
-// Autocomplete requests
 export async function getStockCategoriesFn() {
   const response = await apiClient.GET('/api/v1/stock/categories');
 

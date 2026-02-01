@@ -37,7 +37,7 @@ export function createVisitSchema(t: TFunction) {
         )
       })
       .optional(),
-    duration: z.enum(VISIT_DURATION_OPTIONS),
+    duration: z.enum(VISIT_DURATION_OPTIONS).optional(),
     scheduledDateTime: z.date().optional(),
     price: z
       .number()
@@ -140,7 +140,7 @@ export function createEmptyVisit(): Visit {
     id: crypto.randomUUID(),
     name: '',
     description: undefined,
-    duration: '30m',
+    duration: undefined,
     scheduledDateTime: undefined,
     price: null,
     dentistId: undefined,

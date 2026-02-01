@@ -1,20 +1,46 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useId, useRef } from 'react';
 
 import { useBlocker } from '@tanstack/react-router';
 
 import { UnsavedChangesDialog } from '@/components/common/unsaved-changes-dialog';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+import { useUnsavedChangesStore } from '@/stores/unsaved-changes';
 
 interface UseUnsavedChangesOptions {
   isDirty: boolean;
+  formName?: string;
   onLeave?: () => void;
 }
 
 export function useUnsavedChanges(options: UseUnsavedChangesOptions) {
-  const { isDirty, onLeave } = options;
+  const { isDirty, formName, onLeave } = options;
   const { isAbove } = useBreakpoint();
   const isDesktop = isAbove('xl');
   const skipBlockingRef = useRef(false);
+  const formId = useId();
+
+  const registerForm = useUnsavedChangesStore((state) => state.registerForm);
+  const unregisterForm = useUnsavedChangesStore((state) => state.unregisterForm);
+  const updateFormDiscard = useUnsavedChangesStore(
+    (state) => state.updateFormDiscard
+  );
+
+  useEffect(() => {
+    if (isDirty && isDesktop) {
+      registerForm(formId, formName, onLeave);
+    } else {
+      unregisterForm(formId);
+    }
+    return () => {
+      unregisterForm(formId);
+    };
+  }, [isDirty, isDesktop, formId, formName, registerForm, unregisterForm, onLeave]);
+
+  useEffect(() => {
+    if (isDirty && isDesktop && onLeave) {
+      updateFormDiscard(formId, onLeave);
+    }
+  }, [isDirty, isDesktop, formId, onLeave, updateFormDiscard]);
 
   const shouldBlock = isDirty && isDesktop && !skipBlockingRef.current;
 

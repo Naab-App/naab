@@ -47,8 +47,6 @@ export function onSettledTreatmentPlan(
   queryClient.invalidateQueries({
     queryKey: dashboardKeys.popularTreatments()
   });
-  // Invalidate appointments since the backend automatically creates/updates
-  // appointments when procedures are created/updated with scheduledAt
   queryClient.invalidateQueries({ queryKey: appointmentsKeys.lists() });
 }
 

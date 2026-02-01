@@ -54,7 +54,6 @@ export type PatientsQueryOptions<TData> = Omit<
   'queryFn' | 'queryKey'
 >;
 
-// Tooth History types
 export interface ToothHistoryItem {
   toothNumber: number;
   status: 'healthy' | 'warning' | 'danger';

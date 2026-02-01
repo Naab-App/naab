@@ -5,6 +5,7 @@ import {
   getActiveClinicMemberRoleFn,
   getClinicsWithOwnerFn,
   listClinicMembersFn,
+  listClinicStaffFn,
   listUserInvitationsFn
 } from './requests';
 
@@ -33,5 +34,12 @@ export function userInvitationsQueryOptions() {
   return queryOptions({
     queryKey: clinicsKeys.userInvitations,
     queryFn: listUserInvitationsFn
+  });
+}
+
+export function clinicStaffListQueryOptions(search?: string) {
+  return queryOptions({
+    queryKey: clinicsKeys.staffList(search),
+    queryFn: () => listClinicStaffFn(search ? { search } : undefined)
   });
 }

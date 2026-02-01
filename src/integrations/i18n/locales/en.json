@@ -92,8 +92,10 @@
     "unsavedChanges": {
       "title": "Unsaved Changes",
       "description": "You have unsaved changes. Are you sure you want to leave this page? Your changes will be lost.",
+      "signOutDescription": "You have unsaved changes. Are you sure you want to sign out? Your changes will be lost.",
       "stayButton": "Stay",
-      "leaveButton": "Leave Anyway"
+      "leaveButton": "Leave Anyway",
+      "discardAndSignOut": "Discard & Sign Out"
     },
     "filters": {
       "filters": "Filters",

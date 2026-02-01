@@ -6,9 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { PricingFeature } from './pricing-feature';
 import { Button } from '@/components/ui/button';
 import type { PricingPlan } from '@/hooks/common/pricing-dialog';
-import { cn } from '@/utils/common';
-
-const CALENDLY_URL = import.meta.env.VITE_CALENDLY_SCHEDULE_URL;
+import { cn, openWhatsApp } from '@/utils/common';
 
 interface PricingCardProps {
   plan: PricingPlan;
@@ -23,8 +21,8 @@ export function PricingCard(props: PricingCardProps) {
   const { t } = useTranslation();
   const [showFeatures, setShowFeatures] = useState(false);
   const handleClick = () => {
-    if (!props.isCurrentPlan && CALENDLY_URL) {
-      window.open(CALENDLY_URL, '_blank');
+    if (!props.isCurrentPlan) {
+      openWhatsApp();
     }
   };
 

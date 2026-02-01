@@ -178,7 +178,7 @@ const VisitAccordionItem = forwardRef<HTMLDivElement, VisitAccordionItemProps>(
         .sort((a, b) => a.toothNumber - b.toothNumber);
     }, [teethData]);
 
-    const durationInMinutes = duration ? DURATION_TO_MINUTES[duration] : 30;
+    const durationInMinutes = duration ? DURATION_TO_MINUTES[duration] : undefined;
     const dentistId = tp.form.watch(`visits.${props.index}.dentistId`);
 
     const handleDateTimeChange = (date: Date | null) => {

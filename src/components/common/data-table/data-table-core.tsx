@@ -1,9 +1,5 @@
-import {
-  CaretDownIcon,
-  CaretUpDownIcon,
-  CaretUpIcon
-} from '@phosphor-icons/react';
-import { type Header, flexRender } from '@tanstack/react-table';
+import { CaretDown, CaretUp, CaretUpDown } from '@phosphor-icons/react';
+import { flexRender } from '@tanstack/react-table';
 
 import {
   Empty,
@@ -24,6 +20,16 @@ import { useBreakpoint } from '@/hooks/common';
 import type { DataTableHook } from '@/hooks/common/data-table';
 import { cn } from '@/utils/common';
 
+function SortIndicator(props: { direction: false | 'asc' | 'desc' }) {
+  if (props.direction === 'asc') {
+    return <CaretUp className="size-4" weight="bold" />;
+  }
+  if (props.direction === 'desc') {
+    return <CaretDown className="size-4" weight="bold" />;
+  }
+  return <CaretUpDown className="size-4 opacity-50" />;
+}
+
 function isHiddenOnMobile(meta?: unknown): boolean {
   return Boolean((meta as { hideOnMobile?: boolean })?.hideOnMobile);
 }
@@ -35,24 +41,6 @@ interface DataTableCoreProps<TData> {
   emptyIcon?: React.ElementType;
   onRowClick?: (row: TData) => void;
   onRowHover?: (row: TData) => void;
-}
-
-interface SortIconProps<TData> {
-  header: Header<TData, unknown>;
-}
-
-function SortIcon<TData>(props: SortIconProps<TData>) {
-  const sorted = props.header.column.getIsSorted();
-  if (!props.header.column.getCanSort()) {
-    return null;
-  }
-  if (sorted === 'asc') {
-    return <CaretUpIcon className="size-3.5" weight="bold" />;
-  }
-  if (sorted === 'desc') {
-    return <CaretDownIcon className="size-3.5" weight="bold" />;
-  }
-  return <CaretUpDownIcon className="size-3.5 opacity-40" weight="bold" />;
 }
 
 type ColumnAlign = 'left' | 'center' | 'right';
@@ -123,22 +111,23 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
             {filterHeaders(headerGroup.headers).map((header) => {
               const align = getColumnAlign(header.column.columnDef.meta);
               const alignClasses = getAlignClasses(align);
+              const canSort = header.column.getCanSort();
 
               return (
                 <TableHead
                   key={header.id}
                   className={cn(
                     'font-medium text-text-table-header uppercase tracking-wider py-3 h-12.5',
-                    alignClasses.text,
-                    header.column.getCanSort() && 'cursor-pointer select-none'
+                    alignClasses.text
                   )}
-                  onClick={header.column.getToggleSortingHandler()}
                 >
                   <div
                     className={cn(
                       'flex items-center gap-1.5 text-sm',
-                      alignClasses.justify
+                      alignClasses.justify,
+                      canSort && 'cursor-pointer select-none'
                     )}
+                    onClick={canSort ? header.column.getToggleSortingHandler() : undefined}
                   >
                     {header.isPlaceholder
                       ? null
@@ -146,7 +135,9 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
                         header.column.columnDef.header,
                         header.getContext()
                       )}
-                    <SortIcon header={header} />
+                    {canSort && (
+                      <SortIndicator direction={header.column.getIsSorted()} />
+                    )}
                   </div>
                 </TableHead>
               );

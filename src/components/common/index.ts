@@ -26,3 +26,4 @@ export * from './quantity-stepper';
 export * from './tags-input';
 export * from './product-image';
 export * from './product-image-upload';
+export * from './sign-out-confirmation-dialog';

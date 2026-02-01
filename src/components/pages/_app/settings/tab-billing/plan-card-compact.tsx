@@ -2,9 +2,7 @@ import type { BillingPlan, BillingPlanId } from '@/@types/pages/_app/settings';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
-import { cn } from '@/utils/common';
-
-const CALENDLY_URL = import.meta.env.VITE_CALENDLY_SCHEDULE_URL;
+import { cn, openWhatsApp } from '@/utils/common';
 
 interface PlanCardCompactProps {
   plan: BillingPlan;
@@ -16,8 +14,8 @@ interface PlanCardCompactProps {
 export function PlanCardCompact(props: PlanCardCompactProps) {
   const { t } = useTranslation();
   const handleClick = () => {
-    if (!props.plan.isCurrent && CALENDLY_URL) {
-      window.open(CALENDLY_URL, '_blank');
+    if (!props.plan.isCurrent) {
+      openWhatsApp();
     }
   };
 

@@ -121,7 +121,6 @@ export function VisitCard(props: VisitCardProps) {
   const handleDurationChange = (minutes: number) => {
     const key = MINUTES_TO_DURATION_MAP[minutes];
     if (key) {
-
       props.form.setValue(`visits.${props.index}.duration`, key, {
         shouldDirty: true,
         shouldValidate: true

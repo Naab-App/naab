@@ -1,10 +1,9 @@
 import { StrictMode } from 'react';
-
-import { getDirection, i18n, resolveLocale } from '@/integrations/i18n';
-import { setRouterInstance } from '@/lib/router';
 import { RouterProvider, createRouter } from '@tanstack/react-router';
 import ReactDOM from 'react-dom/client';
 
+import { getDirection, i18n, resolveLocale } from '@/integrations/i18n';
+import { setRouterInstance } from '@/lib/router';
 import {
   RootProviders,
   RouteErrorFallback,
@@ -12,6 +11,8 @@ import {
 } from './components/core';
 import { routeTree } from './routeTree.gen';
 import './styles.css';
+
+const FONT_LOAD_TIMEOUT = 3000;
 
 const initialLocale = resolveLocale(i18n.resolvedLanguage ?? i18n.language);
 const initialDirection = getDirection(initialLocale);
@@ -45,14 +46,36 @@ declare module '@tanstack/react-router' {
   }
 }
 
-const rootElement = document.getElementById('app');
-if (rootElement && !rootElement.innerHTML) {
-  const root = ReactDOM.createRoot(rootElement);
-  root.render(
-    <StrictMode>
-      <RootProviders>
-        <RouterProvider router={router} />
-      </RootProviders>
-    </StrictMode>
-  );
+function loadFonts(): Promise<void> {
+  const fontPromises = Promise.all([
+    document.fonts.load('400 1em Tajawal'),
+    document.fonts.load('500 1em Tajawal'),
+    document.fonts.load('700 1em Tajawal')
+  ]);
+
+  const timeout = new Promise<void>((resolve) => {
+    setTimeout(resolve, FONT_LOAD_TIMEOUT);
+  });
+
+  return Promise.race([fontPromises.then(() => undefined), timeout]);
 }
+
+async function initApp() {
+  await document.fonts.ready;
+  await loadFonts();
+
+  const rootElement = document.getElementById('app');
+  if (rootElement) {
+    rootElement.innerHTML = '';
+    const root = ReactDOM.createRoot(rootElement);
+    root.render(
+      <StrictMode>
+        <RootProviders>
+          <RouterProvider router={router} />
+        </RootProviders>
+      </StrictMode>
+    );
+  }
+}
+
+initApp();

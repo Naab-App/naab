@@ -3,7 +3,7 @@ import {
   ShoppingCartIcon,
   UsersIcon
 } from '@phosphor-icons/react';
-import { useSuspenseQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import { useEffect, useMemo, useState } from 'react';
@@ -80,8 +80,19 @@ export function useClinicTables() {
     return params;
   }, [dentistSortingParams, transactionSortingParams]);
 
-  const { data: summary } = useSuspenseQuery(treasurySummaryQueryOptions(queryParams));
-  const { data: expensesData } = useSuspenseQuery(expensesQueryOptions({ limit: 50 }));
+  const {
+    data: summary,
+    isLoading: isSummaryLoading,
+    isFetching: isSummaryFetching
+  } = useQuery({
+    ...treasurySummaryQueryOptions(queryParams),
+    placeholderData: keepPreviousData
+  });
+
+  const { data: expensesData, isLoading: isExpensesLoading } = useQuery({
+    ...expensesQueryOptions({ limit: 50 }),
+    placeholderData: keepPreviousData
+  });
 
   const dentistColumns: ColumnDef<DentistEarning>[] = useMemo(
     () => [
@@ -325,12 +336,14 @@ export function useClinicTables() {
     dentistColumns,
     transactionColumns,
     expenseColumns,
-    dentistsData: summary.byDentist,
-    transactionsData: summary.recentTransactions,
-    expensesData: expensesData.data,
+    dentistsData: summary?.byDentist ?? [],
+    transactionsData: summary?.recentTransactions ?? [],
+    expensesData: expensesData?.data ?? [],
     dentistSorting,
     onDentistSortingChange: setDentistSorting,
     transactionSorting,
-    onTransactionSortingChange: setTransactionSorting
+    onTransactionSortingChange: setTransactionSorting,
+    isLoading: isSummaryLoading || isExpensesLoading,
+    isFetching: isSummaryFetching
   };
 }

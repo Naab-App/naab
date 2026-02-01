@@ -1,12 +1,7 @@
 import { Fragment } from 'react';
 
 import type { InvoiceListItem } from '@/api/invoices/types';
-import {
-  CaretDownIcon,
-  CaretUpDownIcon,
-  CaretUpIcon
-} from '@phosphor-icons/react';
-import { type Header, flexRender } from '@tanstack/react-table';
+import { flexRender } from '@tanstack/react-table';
 
 import { InvoicePaymentsExpansionRow } from './invoice-payments-expansion-row';
 import {
@@ -40,24 +35,6 @@ interface SalesDataTableProps {
   onRowClick?: (row: InvoiceListItem) => void;
   isRowExpanded: (rowId: string) => boolean;
   canExpand: (invoice: InvoiceListItem) => boolean;
-}
-
-function SortIcon<TData>(props: { header: Header<TData, unknown> }) {
-  const sorted = props.header.column.getIsSorted();
-
-  if (!props.header.column.getCanSort()) {
-    return null;
-  }
-
-  if (sorted === 'asc') {
-    return <CaretUpIcon className="size-3.5" weight="bold" />;
-  }
-
-  if (sorted === 'desc') {
-    return <CaretDownIcon className="size-3.5" weight="bold" />;
-  }
-
-  return <CaretUpDownIcon className="size-3.5 opacity-40" weight="bold" />;
 }
 
 type ColumnAlign = 'left' | 'center' | 'right';
@@ -152,10 +129,8 @@ export function SalesDataTable(props: SalesDataTableProps) {
                   key={header.id}
                   className={cn(
                     'font-medium text-text-table-header uppercase tracking-wider py-3 h-12.5',
-                    alignClasses.text,
-                    header.column.getCanSort() && 'cursor-pointer select-none'
+                    alignClasses.text
                   )}
-                  onClick={header.column.getToggleSortingHandler()}
                 >
                   <div
                     className={cn(
@@ -169,7 +144,6 @@ export function SalesDataTable(props: SalesDataTableProps) {
                         header.column.columnDef.header,
                         header.getContext()
                       )}
-                    <SortIcon header={header} />
                   </div>
                 </TableHead>
               );

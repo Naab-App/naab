@@ -2,13 +2,13 @@
 
 interface ImportMetaEnv {
   readonly VITE_API_BASE_URL: string;
+  readonly VITE_WHATSAPP_NUMBER: string;
 }
 
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
 
-// Font file type declarations
 declare module '*.ttf' {
   const src: string;
   export default src;

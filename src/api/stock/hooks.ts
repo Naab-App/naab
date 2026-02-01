@@ -64,7 +64,6 @@ interface MutationCallbacks<TData, TVariables, TContext> {
 }
 
 export const stock = {
-  // Stock Item queries
   useGetStockItems: (
     params?: GetStockItemsQueryParams,
     options?: StockQueryOptions<Awaited<ReturnType<typeof getStockItemsFn>>>
@@ -88,7 +87,6 @@ export const stock = {
     });
   },
 
-  // Stock Item mutations
   useCreateStockItem: (
     options?: MutationCallbacks<
       CreateStockItemResponse,
@@ -184,7 +182,6 @@ export const stock = {
     });
   },
 
-  // Branch Stock queries
   useGetBranchStocks: (
     stockItemId: string,
     options?: StockQueryOptions<Awaited<ReturnType<typeof getBranchStocksFn>>>
@@ -197,7 +194,6 @@ export const stock = {
     });
   },
 
-  // Branch Stock mutations
   useAddBranchStock: (
     options?: MutationCallbacks<
       AddBranchStockResponse,
@@ -289,7 +285,6 @@ export const stock = {
     });
   },
 
-  // Autocomplete queries
   useGetStockCategories: (
     options?: StockQueryOptions<
       Awaited<ReturnType<typeof getStockCategoriesFn>>

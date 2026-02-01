@@ -1,8 +1,10 @@
 import type { Expense } from '@/api/expenses/types';
 import { Tabs } from '@/components/common/custom-tabs';
 import { DataTableCore } from '@/components/common/data-table';
+import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { useDataTable } from '@/hooks/common/data-table';
 import { useClinicTables, useExpenseDetailDialog } from '@/hooks/pages/_app/clinic';
+import { cn } from '@/utils/common';
 
 import { ExpenseDetailDialog } from './expense-detail-dialog';
 
@@ -31,6 +33,14 @@ export function ClinicTableSection() {
     data: clinicTables.expensesData,
     pageSize: 10
   });
+
+  if (clinicTables.isLoading) {
+    return (
+      <div className="flex flex-col flex-1 min-h-0 w-full px-4 md:px-6 pt-3 md:pt-4 pb-4 md:pb-6 items-center justify-center">
+        <LoadingSpinner size="lg" />
+      </div>
+    );
+  }
 
   const getCurrentLabels = () => {
     switch (clinicTables.tabFilter) {
@@ -93,7 +103,12 @@ export function ClinicTableSection() {
         activeTab={clinicTables.tabFilter}
         onTabChange={clinicTables.handleTabFilterChange}
       />
-      <div className="mt-4 md:mt-6 flex-1 min-h-0 overflow-hidden">
+      <div
+        className={cn(
+          'mt-4 md:mt-6 flex-1 min-h-0 overflow-hidden transition-opacity',
+          clinicTables.isFetching && 'opacity-50'
+        )}
+      >
         {renderTable()}
       </div>
       <ExpenseDetailDialog

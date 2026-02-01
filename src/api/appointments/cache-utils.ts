@@ -82,7 +82,6 @@ export function onSettledAppointment(
   queryClient.invalidateQueries({ queryKey: dashboardKeys.stats() });
   queryClient.invalidateQueries({ queryKey: [...dashboardKeys.all, 'visitor-stats'] });
   queryClient.invalidateQueries({ queryKey: patientsKeys.appointments() });
-  // Invalidate treatment plans since appointments are linked to procedures
   queryClient.invalidateQueries({ queryKey: treatmentPlansKeys.details() });
 }
 

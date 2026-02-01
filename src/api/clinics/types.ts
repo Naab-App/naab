@@ -1,10 +1,6 @@
 import type { paths } from '@/@types/generated/api';
 import type { UseQueryOptions } from '@tanstack/react-query';
 
-/**
- * NOTE: In this project, FE "clinics" map to auth "organizations".
- * The OpenAPI spec exposes these under `/api/auth/organization/*`.
- */
 type ResponseContent<
   TResponses,
   TCode extends number | string
@@ -52,8 +48,6 @@ export type SwitchClinicResponse =
 
 export type GetActiveClinicResponse =
   paths['/api/auth/organization/get-full-organization']['get']['responses']['200']['content']['application/json'];
-
-// --- Organization members & invitations (still part of “clinics” in FE) ---
 
 export type InviteClinicMemberRequest = NonNullable<
   paths['/api/auth/organization/invite-member']['post']['requestBody']

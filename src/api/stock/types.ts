@@ -1,7 +1,6 @@
 import type { paths } from '@/@types/generated/api';
 import type { UseQueryOptions } from '@tanstack/react-query';
 
-// Stock Item types
 export type StockItemListResponse =
   paths['/api/v1/stock']['get']['responses']['200']['content']['application/json'];
 
@@ -27,7 +26,6 @@ export type UpdateStockItemResponse =
 export type GetStockItemsQueryParams =
   paths['/api/v1/stock']['get']['parameters']['query'];
 
-// Branch Stock types
 export type BranchStockListResponse =
   paths['/api/v1/stock/{stockItemId}/branches']['get']['responses']['200']['content']['application/json'];
 
@@ -47,23 +45,19 @@ export type UpdateBranchStockRequest = NonNullable<
 export type UpdateBranchStockResponse =
   paths['/api/v1/stock/{stockItemId}/branches/{branchId}']['patch']['responses']['200']['content']['application/json'];
 
-// Autocomplete types
 export type CategoriesResponse =
   paths['/api/v1/stock/categories']['get']['responses']['200']['content']['application/json'];
 
 export type VendorsResponse =
   paths['/api/v1/stock/vendors']['get']['responses']['200']['content']['application/json'];
 
-// Query options type
 export type StockQueryOptions<TData> = Omit<
   UseQueryOptions<TData, unknown>,
   'queryFn' | 'queryKey'
 >;
 
-// Stock status type
 export type StockStatus = 'in_stock' | 'low_stock' | 'out_of_stock';
 
-// Bulk restock types
 export interface BulkRestockItem {
   stockItemId: string;
   quantity: number;

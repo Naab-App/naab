@@ -173,7 +173,7 @@ function mapProceduresToVisits(procedures: ProcedureItem[]): Visit[] {
         id: proc.id,
         name: proc.name,
         description: proc.description ?? undefined,
-        duration: '30m' as const,
+        duration: undefined,
         scheduledDateTime,
         price: proc.cost,
         dentistId: proc.dentistId ?? undefined,

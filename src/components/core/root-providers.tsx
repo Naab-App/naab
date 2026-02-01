@@ -7,6 +7,7 @@ import {
 } from '@/integrations/tanstack-query/root-provider';
 import { ThemeProvider } from 'next-themes';
 
+import { SignOutConfirmationDialog } from '@/components/common/sign-out-confirmation-dialog';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { GlobalInitializer } from '@/stores/global';
 
@@ -38,6 +39,7 @@ export function RootProviders(props: RootProvidersProps) {
         <I18nProvider>
           <TanstackQueryProvider queryClient={queryClient}>
             <GlobalInitializer />
+            <SignOutConfirmationDialog />
             {props.children}
           </TanstackQueryProvider>
         </I18nProvider>

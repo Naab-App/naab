@@ -49,10 +49,6 @@ export const onMutateCreatePatientAttachment = cacheUtils.onMutateCreate;
 export const onMutateUpdatePatientAttachment = cacheUtils.onMutateUpdate;
 export const onErrorPatientAttachment = cacheUtils.onError;
 
-/**
- * Custom delete mutation handler that also handles the byPatient query key.
- * This extends the factory pattern to handle patient-specific cache invalidation.
- */
 export async function onMutateDeletePatientAttachment(
   queryClient: QueryClient,
   attachmentId: string,
@@ -95,9 +91,6 @@ export async function onMutateDeletePatientAttachment(
   return { previousDetail, previousLists };
 }
 
-/**
- * Settlement handler that invalidates all relevant queries after mutation completes.
- */
 export function onSettledPatientAttachment(
   queryClient: QueryClient,
   attachmentId?: string,

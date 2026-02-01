@@ -12,10 +12,6 @@ export interface NotificationOptimisticContext {
   previousUnreadCount: UnreadCountResponse | undefined;
 }
 
-/**
- * Saves all list queries matching the notifications lists key to a Map for rollback.
- * Must be called BEFORE any mutations to capture the original state.
- */
 function saveAllListQueries(
   queryClient: QueryClient
 ): Map<string, NotificationListResponse> {
@@ -33,10 +29,6 @@ function saveAllListQueries(
   );
 }
 
-/**
- * Restores all list queries from a previously saved Map.
- * Used for rollback on error.
- */
 function restoreAllListQueries(
   queryClient: QueryClient,
   previousLists: Map<string, NotificationListResponse>

@@ -12,7 +12,17 @@ function TooltipProvider(props: TooltipPrimitive.Provider.Props) {
 }
 
 function Tooltip(props: TooltipPrimitive.Root.Props) {
-  return <TooltipPrimitive.Root {...props} />;
+  return (
+    <TooltipPrimitive.Root
+      {...props}
+      onOpenChange={(open, eventDetails) => {
+        if (eventDetails.reason === 'trigger-press') {
+          eventDetails.cancel();
+        }
+        props.onOpenChange?.(open, eventDetails);
+      }}
+    />
+  );
 }
 
 function TooltipTrigger(props: TooltipPrimitive.Trigger.Props) {

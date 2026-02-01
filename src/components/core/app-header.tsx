@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import { setLoggingOutGlobal } from '@/api/openapi-instance';
 import { authClient } from '@/lib/auth-client';
@@ -27,6 +27,7 @@ import { useBreadcrumbs } from '@/hooks/core/breadcrumbs';
 import { useProfile } from '@/hooks/pages/_app/settings/profile';
 import { useAuthStore } from '@/stores/auth';
 import { useDialogsStore } from '@/stores/dialogs';
+import { useUnsavedChangesStore } from '@/stores/unsaved-changes';
 import { cn } from '@/utils/common';
 
 export function AppHeader() {
@@ -39,12 +40,13 @@ export function AppHeader() {
   const profile = useProfile();
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const setLoggingOut = useAuthStore((state) => state.setLoggingOut);
+  const requestAction = useUnsavedChangesStore((state) => state.requestAction);
 
   const handleSettings = () => {
     navigate({ to: '/settings' });
   };
 
-  const handleSignOut = async () => {
+  const performSignOut = useCallback(async () => {
     setLoggingOutGlobal(true);
     setLoggingOut(true);
     try {
@@ -55,7 +57,11 @@ export function AppHeader() {
     await queryClient.cancelQueries();
     queryClient.clear();
     navigate({ to: '/sign-in', replace: true });
-  };
+  }, [navigate, queryClient, setLoggingOut]);
+
+  const handleSignOut = useCallback(() => {
+    requestAction(performSignOut);
+  }, [requestAction, performSignOut]);
 
   const openFn = useDialogsStore((state) => state.open);
   const handleSwitchClinic = () => navigate({ to: '/select-clinic' });
