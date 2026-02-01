@@ -1,17 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { api } from '@/api';
-import { appointments as appointmentsApi } from '@/api/appointments';
+import { appointments as appointmentsApi, appointmentsKeys } from '@/api/appointments';
 import { branches as branchesApi } from '@/api/branches';
 import type { InvoiceProcedure } from '@/api/invoices/types';
 import { refetchNotifications } from '@/api/notifications';
 import type { PatientResponse } from '@/api/patients/types';
 import { stockKeys } from '@/api/stock';
-import { assignProcedureStockItemsFn } from '@/api/treatment-plans/requests';
-import type { TreatmentPlanResponse } from '@/api/treatment-plans/types';
+import {
+  assignProcedureStockItemsFn,
+  getProcedureStockItemsFn,
+  removeProcedureStockItemFn
+} from '@/api/treatment-plans/requests';
+import type { ProcedureStockItemsResponse, TreatmentPlanResponse } from '@/api/treatment-plans/types';
 import {
   type AddTreatmentPlanFormSchema,
   type Visit,
+  VISIT_DURATION_OPTIONS,
   createAddTreatmentPlanFormSchema,
   createEmptyVisit
 } from '@/schemas/pages/_app/patient-detail/add-treatment-plan-dialog';
@@ -37,6 +42,8 @@ interface UseTreatmentPlanProps {
   treatmentPlanData: TreatmentPlanResponse | null;
   isNewPlan: boolean;
   addVisit?: boolean;
+  visitDateTime?: string;
+  visitDuration?: string;
 }
 
 type ProcedureItem = NonNullable<TreatmentPlanResponse['procedures']>[number];
@@ -146,7 +153,10 @@ function buildTeethDataFromProcedure(proc: ProcedureItem): Visit['teethData'] {
   return teethData;
 }
 
-function mapProceduresToVisits(procedures: ProcedureItem[]): Visit[] {
+function mapProceduresToVisits(
+  procedures: ProcedureItem[],
+  stockItemsMap: Map<string, StockItemForVisit[]> = new Map()
+): Visit[] {
   return procedures
     .sort((a, b) => a.stepOrder - b.stepOrder)
     .map((proc) => {
@@ -180,7 +190,7 @@ function mapProceduresToVisits(procedures: ProcedureItem[]): Visit[] {
         intervalValue: 1,
         intervalUnit: 'day' as const,
         teethData,
-        stockItems: []
+        stockItems: stockItemsMap.get(proc.id) ?? []
       };
     });
 }
@@ -369,6 +379,9 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
   });
 
   const proceduresToUseRef = useRef<ProcedureItem[]>([]);
+  const originalStockItemsRef = useRef<Map<string, StockItemForVisit[]>>(new Map());
+  const hasLoadedStockItemsRef = useRef(false);
+
   useEffect(() => {
     proceduresToUseRef.current = props.treatmentPlanData?.procedures ?? [];
   }, [props.treatmentPlanData?.procedures]);
@@ -377,20 +390,53 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
     if (
       isEditMode &&
       props.treatmentPlanData?.procedures &&
-      visits.length === 0
+      visits.length === 0 &&
+      !hasLoadedStockItemsRef.current
     ) {
-      const mappedVisits = mapProceduresToVisits(
-        props.treatmentPlanData.procedures
-      );
-      if (mappedVisits.length > 0) {
-        replace(mappedVisits, { shouldDirty: false });
-        setTimeout(() => {
-          form.reset(form.getValues(), { keepValues: true, keepDirty: false });
-        }, 0);
-        setExpandedVisitIndex(0);
-      }
+      hasLoadedStockItemsRef.current = true;
+      const procedures = props.treatmentPlanData.procedures;
+      const treatmentPlanId = props.treatmentPlanData.id;
+
+      const fetchStockItemsForProcedures = async () => {
+        const stockItemsMap = new Map<string, StockItemForVisit[]>();
+
+        const stockPromises = procedures.map(async (proc) => {
+          try {
+            const response: ProcedureStockItemsResponse = await getProcedureStockItemsFn(
+              treatmentPlanId,
+              proc.id
+            );
+            const items: StockItemForVisit[] = response.data.map((item) => ({
+              stockItemId: item.stockItem.id,
+              name: item.stockItem.name,
+              quantity: item.quantity
+            }));
+            return { procedureId: proc.id, items };
+          } catch {
+            return { procedureId: proc.id, items: [] };
+          }
+        });
+
+        const results = await Promise.all(stockPromises);
+        for (const result of results) {
+          stockItemsMap.set(result.procedureId, result.items);
+        }
+
+        originalStockItemsRef.current = new Map(stockItemsMap);
+
+        const mappedVisits = mapProceduresToVisits(procedures, stockItemsMap);
+        if (mappedVisits.length > 0) {
+          replace(mappedVisits, { shouldDirty: false });
+          setTimeout(() => {
+            form.reset(form.getValues(), { keepValues: true, keepDirty: false });
+          }, 0);
+          setExpandedVisitIndex(0);
+        }
+      };
+
+      fetchStockItemsForProcedures();
     }
-  }, [isEditMode, props.treatmentPlanData?.procedures, visits.length, replace, form]);
+  }, [isEditMode, props.treatmentPlanData, visits.length, replace, form]);
 
   useEffect(() => {
     if (
@@ -416,12 +462,25 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
     ) {
       hasAutoAddedVisitRef.current = true;
       const newIndex = visits.length;
-      append(createEmptyVisit(), { shouldFocus: false });
+      const visitDefaults: Parameters<typeof createEmptyVisit>[0] = {};
+      if (props.visitDateTime) {
+        visitDefaults.scheduledDateTime = new Date(props.visitDateTime);
+      }
+      if (
+        props.visitDuration &&
+        VISIT_DURATION_OPTIONS.includes(
+          props.visitDuration as (typeof VISIT_DURATION_OPTIONS)[number]
+        )
+      ) {
+        visitDefaults.duration =
+          props.visitDuration as (typeof VISIT_DURATION_OPTIONS)[number];
+      }
+      append(createEmptyVisit(visitDefaults), { shouldFocus: false });
       setExpandedVisitIndex(newIndex);
       setHighlightedVisitIndex(newIndex);
       setShouldScrollToNewVisit(true);
     }
-  }, [props.addVisit, isEditMode, visits.length, append]);
+  }, [props.addVisit, props.visitDateTime, props.visitDuration, isEditMode, visits.length, append]);
 
   const createTreatmentPlanMutation =
     api.treatmentPlans.useCreateTreatmentPlan();
@@ -477,6 +536,33 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
       }
     },
     [checkConflictMutation, form, props.patientId, t]
+  );
+
+  const createConflictChecker = useCallback(
+    (visitIndex: number) => {
+      return async (params: { date: Date; durationMinutes: number }): Promise<string | null> => {
+        const { date, durationMinutes } = params;
+        const dentistId = form.getValues(`visits.${visitIndex}.dentistId`);
+        const startTime = date;
+        const endTime = new Date(startTime.getTime() + durationMinutes * 60 * 1000);
+
+        try {
+          await checkConflictMutation.mutateAsync({
+            patientId: props.patientId,
+            dentistId: dentistId || fallbackDentistId || undefined,
+            startTime: startTime.toISOString(),
+            endTime: endTime.toISOString()
+          });
+          return null;
+        } catch (error) {
+          const apiError = ApiError.fromUnknown(error);
+          const errorCode = apiError.code;
+          const i18nKey = errorCode ? ERROR_CODE_TO_I18N_KEY[errorCode] : undefined;
+          return i18nKey ? t(i18nKey) : apiError.message;
+        }
+      };
+    },
+    [checkConflictMutation, form, props.patientId, t, fallbackDentistId]
   );
 
   const addVisit = useCallback(() => {
@@ -574,7 +660,8 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
           body: {
             title: values.name,
             description: values.description || null,
-            branchId: values.branchId || null
+            branchId: values.branchId || null,
+            dentistId: dentistIdToUse
           }
         });
 
@@ -605,9 +692,6 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
             }
           })
         );
-        const addedProceduresWithStock = changes.added.filter(
-          (proc) => proc.stockItems.length > 0
-        );
         const addPromises = changes.added.map((proc) =>
           addProcedureMutation.mutateAsync({
             treatmentPlanId,
@@ -628,30 +712,67 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
         await Promise.all([...deletePromises, ...updatePromises]);
         const addedProcedures = await Promise.all(addPromises);
 
-        if (values.branchId && addedProceduresWithStock.length > 0) {
-          const stockAssignments = addedProcedures
-            .map((addedProc) => {
-              const matchingVisit = addedProceduresWithStock.find(
-                (v) => v.stepOrder === addedProc.stepOrder
+        if (values.branchId) {
+          const stockSyncPromises: Promise<unknown>[] = [];
+
+          for (const updatedProc of changes.updated) {
+            const originalItems = originalStockItemsRef.current.get(updatedProc.id) ?? [];
+            const newItems = updatedProc.stockItems;
+
+            const originalItemIds = new Set(originalItems.map((item) => item.stockItemId));
+            const newItemIds = new Set(newItems.map((item) => item.stockItemId));
+
+            for (const originalItem of originalItems) {
+              if (!newItemIds.has(originalItem.stockItemId)) {
+                stockSyncPromises.push(
+                  removeProcedureStockItemFn(
+                    treatmentPlanId,
+                    updatedProc.id,
+                    originalItem.stockItemId
+                  ).catch(() => void 0)
+                );
+              }
+            }
+
+            const itemsToAdd = newItems.filter(
+              (item) => !originalItemIds.has(item.stockItemId)
+            );
+            if (itemsToAdd.length > 0) {
+              stockSyncPromises.push(
+                assignProcedureStockItemsFn(treatmentPlanId, updatedProc.id, {
+                  items: itemsToAdd.map((item) => ({
+                    stockItemId: item.stockItemId,
+                    branchId: values.branchId!,
+                    quantity: item.quantity
+                  }))
+                }).catch(() => void 0)
               );
-              if (!matchingVisit) return null;
-              return assignProcedureStockItemsFn(
-                treatmentPlanId,
-                addedProc.id,
-                {
+            }
+          }
+
+          const addedProceduresWithStock = changes.added.filter(
+            (proc) => proc.stockItems.length > 0
+          );
+          for (const addedProc of addedProcedures) {
+            const matchingVisit = addedProceduresWithStock.find(
+              (v) => v.stepOrder === addedProc.stepOrder
+            );
+            if (matchingVisit && matchingVisit.stockItems.length > 0) {
+              stockSyncPromises.push(
+                assignProcedureStockItemsFn(treatmentPlanId, addedProc.id, {
                   items: matchingVisit.stockItems.map((item) => ({
                     stockItemId: item.stockItemId,
                     branchId: values.branchId!,
                     quantity: item.quantity
                   }))
-                }
+                }).catch(() => void 0)
               );
-            })
-            .filter(Boolean);
+            }
+          }
 
-          if (stockAssignments.length > 0) {
+          if (stockSyncPromises.length > 0) {
             try {
-              await Promise.all(stockAssignments);
+              await Promise.all(stockSyncPromises);
               queryClient.invalidateQueries({ queryKey: stockKeys.lists() });
               queryClient.invalidateQueries({ queryKey: stockKeys.branchStocks() });
             } catch {
@@ -660,6 +781,7 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
           }
         }
 
+        queryClient.invalidateQueries({ queryKey: appointmentsKeys.lists() });
         toast.success(t('treatmentPlanPage.updateSuccess'));
         skipBlockingAndNavigate(goBack);
         return;
@@ -809,6 +931,7 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
     unsavedChangesDialog,
     canModifyTreatmentPlan,
     checkVisitConflict,
+    createConflictChecker,
     isCheckingConflict: checkConflictMutation.isPending
   };
 }

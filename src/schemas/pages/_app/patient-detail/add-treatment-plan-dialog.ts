@@ -135,13 +135,16 @@ export type AddTreatmentPlanFormSchema = z.infer<
   ReturnType<typeof createAddTreatmentPlanFormSchema>
 >;
 
-export function createEmptyVisit(): Visit {
+export function createEmptyVisit(defaults?: {
+  scheduledDateTime?: Date;
+  duration?: VisitDurationOption;
+}): Visit {
   return {
     id: crypto.randomUUID(),
     name: '',
     description: undefined,
-    duration: undefined,
-    scheduledDateTime: undefined,
+    duration: defaults?.duration,
+    scheduledDateTime: defaults?.scheduledDateTime,
     price: null,
     dentistId: undefined,
     intervalValue: 1,

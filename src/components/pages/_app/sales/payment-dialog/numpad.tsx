@@ -32,7 +32,7 @@ export function Numpad(props: NumpadProps) {
   }, []);
 
   return (
-    <div className={cn('flex flex-col gap-2', props.className)}>
+    <div dir="ltr" className={cn('flex flex-col gap-2', props.className)}>
       <div className="grid grid-cols-3 gap-2">
         {NUMPAD_ROWS.map((row, rowIndex) =>
           row.map((key) => (
@@ -42,7 +42,7 @@ export function Numpad(props: NumpadProps) {
               size="2xl"
               disabled={props.disabled}
               className={cn(
-                'h-14 text-xl font-semibold select-none',
+                'h-14 text-xl select-none',
                 'active:scale-[0.98] transition-transform duration-75'
               )}
               onClick={() => dispatchKey(key)}

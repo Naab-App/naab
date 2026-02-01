@@ -525,14 +525,22 @@ export function useCreateAppointmentDialog(
   const handleContinueToTreatmentPlan = useCallback(() => {
     const patientId = form.getValues('patientId');
     const treatmentPlanId = form.getValues('treatmentPlanId');
+    const scheduledDateTime = form.getValues('scheduledDateTime');
+    const durationMinutes = form.getValues('duration');
     if (!patientId) return;
     closeDialogState();
+
+    const visitDateTime = scheduledDateTime?.toISOString();
+    const visitDuration =
+      durationMinutes >= 60
+        ? `${Math.floor(durationMinutes / 60)}h`
+        : `${durationMinutes}m`;
 
     if (!treatmentPlanId) {
       navigate({
         to: '/treatment-plan/$patientId/$treatmentPlanId',
         params: { patientId, treatmentPlanId: 'new' },
-        search: { addVisit: true }
+        search: { addVisit: true, visitDateTime, visitDuration }
       });
       return;
     }
@@ -540,7 +548,7 @@ export function useCreateAppointmentDialog(
     navigate({
       to: '/treatment-plan/$patientId/$treatmentPlanId',
       params: { patientId, treatmentPlanId },
-      search: { addVisit: true }
+      search: { addVisit: true, visitDateTime, visitDuration }
     });
   }, [form, closeDialogState, navigate]);
 

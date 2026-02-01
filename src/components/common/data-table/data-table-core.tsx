@@ -1,4 +1,3 @@
-import { CaretDown, CaretUp, CaretUpDown } from '@phosphor-icons/react';
 import { flexRender } from '@tanstack/react-table';
 
 import {
@@ -19,16 +18,6 @@ import {
 import { useBreakpoint } from '@/hooks/common';
 import type { DataTableHook } from '@/hooks/common/data-table';
 import { cn } from '@/utils/common';
-
-function SortIndicator(props: { direction: false | 'asc' | 'desc' }) {
-  if (props.direction === 'asc') {
-    return <CaretUp className="size-4" weight="bold" />;
-  }
-  if (props.direction === 'desc') {
-    return <CaretDown className="size-4" weight="bold" />;
-  }
-  return <CaretUpDown className="size-4 opacity-50" />;
-}
 
 function isHiddenOnMobile(meta?: unknown): boolean {
   return Boolean((meta as { hideOnMobile?: boolean })?.hideOnMobile);
@@ -111,7 +100,6 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
             {filterHeaders(headerGroup.headers).map((header) => {
               const align = getColumnAlign(header.column.columnDef.meta);
               const alignClasses = getAlignClasses(align);
-              const canSort = header.column.getCanSort();
 
               return (
                 <TableHead
@@ -124,10 +112,8 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
                   <div
                     className={cn(
                       'flex items-center gap-1.5 text-sm',
-                      alignClasses.justify,
-                      canSort && 'cursor-pointer select-none'
+                      alignClasses.justify
                     )}
-                    onClick={canSort ? header.column.getToggleSortingHandler() : undefined}
                   >
                     {header.isPlaceholder
                       ? null
@@ -135,9 +121,6 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
                         header.column.columnDef.header,
                         header.getContext()
                       )}
-                    {canSort && (
-                      <SortIndicator direction={header.column.getIsSorted()} />
-                    )}
                   </div>
                 </TableHead>
               );

@@ -72,10 +72,6 @@ export function CashPaymentStep(props: CashPaymentStepProps) {
           maxDecimals={2}
           maxValue={cashPaymentStep.maxAmount}
         />
-        <Numpad
-          className="xl:hidden mt-6"
-          disabled={cashPaymentStep.isLoading}
-        />
         <div className="flex flex-col gap-2 mt-6 pt-4 border-t border-border-subtle">
           <div className="flex justify-between items-center">
             <span className="text-md text-text-secondary">
@@ -94,6 +90,10 @@ export function CashPaymentStep(props: CashPaymentStepProps) {
             </span>
           </div>
         </div>
+        <Numpad
+          className="xl:hidden mt-6"
+          disabled={cashPaymentStep.isLoading}
+        />
       </div>
     </StepsDialogStep>
   );

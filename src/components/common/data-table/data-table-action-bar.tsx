@@ -180,9 +180,9 @@ export function DataTableActionBar<TData>(
         <div className="flex items-center gap-2 md:gap-3">
           {isMobile ? mobileSearchButton : desktopSearchInput}
           {props.customFilter}
-          {props.columnSettings && (
+          {/* {props.columnSettings && (
             <ColumnSettingsPopover columnSettings={props.columnSettings} />
-          )}
+          )} */}
           {props.action && <LimitedActionButton action={props.action} />}
         </div>
       </div>

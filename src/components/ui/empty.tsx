@@ -84,7 +84,7 @@ function EmptyMedia({
 function EmptyTitle({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
-      className={cn('font-heading text-xl leading-none', className)}
+      className={cn('font-heading text-xl leading-[1.5]', className)}
       data-slot="empty-title"
       {...props}
     />

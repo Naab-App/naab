@@ -41,7 +41,7 @@ export function TabAppearance(props: TabAppearanceProps) {
           {props.settings.isDirty && (
             <Button
               variant="ghost"
-              size="xl"
+              size="lgp"
               className="w-full xl:w-auto"
               onClick={props.settings.handleCancel}
               disabled={props.settings.isSaving}
@@ -51,7 +51,7 @@ export function TabAppearance(props: TabAppearanceProps) {
           )}
           <Button
             variant="primary"
-            size="xl"
+            size="lgp"
             className="w-full xl:w-auto"
             onClick={props.settings.handleSave}
             disabled={!props.settings.isDirty}

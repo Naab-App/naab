@@ -380,9 +380,9 @@ export function CalendarRangeView() {
                   {format(day, 'EE', { locale })}{' '}
                   <span
                     className={cn(
-                      'ms-1 font-semibold text-foreground',
+                      'ms-1 !px-[7px] font-semibold text-foreground',
                       isToday(day) &&
-                      'rounded bg-[var(--error)] px-1.5 text-[var(--text-inverted)]'
+                      'rounded bg-[var(--primary)] px-1.5 text-[var(--text-inverted)]'
                     )}
                   >
                     {format(day, 'd', { locale })}

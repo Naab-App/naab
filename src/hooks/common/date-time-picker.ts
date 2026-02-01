@@ -15,6 +15,7 @@ interface UseDateTimePickerOptions {
   value?: Date | null;
   onChange?: (date: Date | null) => void;
   duration?: number;
+  defaultDuration?: number;
   locale?: string;
   mode?: DateTimePickerMode;
 }
@@ -29,7 +30,7 @@ export function useDateTimePicker(options: UseDateTimePickerOptions) {
   );
   const [selectedDuration, setSelectedDuration] = React.useState<
     number | undefined
-  >(options.duration);
+  >(options.duration ?? options.defaultDuration);
   const [currentMonth, setCurrentMonth] = React.useState(
     options.value ?? new Date()
   );
@@ -73,8 +74,8 @@ export function useDateTimePicker(options: UseDateTimePickerOptions) {
   }, [options.value]);
 
   React.useEffect(() => {
-    setSelectedDuration(options.duration);
-  }, [options.duration]);
+    setSelectedDuration(options.duration ?? options.defaultDuration);
+  }, [options.duration, options.defaultDuration]);
 
   const buildDateTime = React.useCallback(
     (

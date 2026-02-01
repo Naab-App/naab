@@ -5,7 +5,12 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { AnimatePresence, motion, useMotionValue } from 'framer-motion';
 
 import { LoadingSpinner } from '@/components/common/loading-spinner';
-import { DragHandle, useBreakpoint, useSwipeToDismiss } from '@/hooks/common';
+import {
+  DragHandle,
+  useBreakpoint,
+  useDirection,
+  useSwipeToDismiss
+} from '@/hooks/common';
 import { useDialogSubmit } from '@/hooks/common/use-dialog-submit';
 import { useDialogsStore } from '@/stores/dialogs';
 import { cn } from '@/utils/common';
@@ -197,6 +202,7 @@ function DialogContent({
   const open = dialog?.open ?? false;
   const onClose = dialog?.onClose ?? (() => { });
   const { isMobile } = useBreakpoint();
+  const direction = useDirection();
   const animation = isMobile
     ? CONTENT_ANIMATION_MOBILE
     : CONTENT_ANIMATION_DESKTOP;
@@ -259,7 +265,7 @@ function DialogContent({
     <DialogPortal>
       <AnimatePresence>
         {open && (
-          <div className="fixed inset-0 z-50" style={{ direction: 'rtl' }}>
+          <div className="fixed inset-0 z-50" dir={direction}>
             <DialogOverlay />
             <DialogPrimitive.Content
               forceMount
@@ -348,7 +354,7 @@ function DialogTitle({
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn('text-lg leading-none font-medium text-start', className)}
+      className={cn('text-lg leading-[1.5] font-medium text-start', className)}
       {...props}
     />
   );

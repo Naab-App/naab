@@ -41,7 +41,7 @@ function CardTitle(props: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot="card-title"
-      className={cn('leading-none font-semibold', className)}
+      className={cn('leading-[1.5] font-semibold', className)}
       {...restProps}
     />
   );

@@ -18,7 +18,12 @@ import {
 import * as SelectPrimitive from '@radix-ui/react-select';
 import { AnimatePresence, motion, useMotionValue } from 'motion/react';
 
-import { DragHandle, useBreakpoint, useSwipeToDismiss } from '@/hooks/common';
+import {
+  DragHandle,
+  useBreakpoint,
+  useDirection,
+  useSwipeToDismiss
+} from '@/hooks/common';
 import { cn } from '@/utils/common';
 
 interface MobileSelectContextValue {
@@ -108,13 +113,14 @@ interface MobileSelectSheetProps {
 
 function MobileSelectSheetContent(props: MobileSelectSheetProps) {
   const motionValue = useMotionValue(0);
+  const direction = useDirection();
   const { dragProps } = useSwipeToDismiss({
     direction: 'down',
     onDismiss: props.onClose
   });
 
   return (
-    <div key="mobile-select-sheet" className="fixed inset-0 z-50" style={{ direction: 'rtl' }}>
+    <div key="mobile-select-sheet" className="fixed inset-0 z-50" dir={direction}>
       <motion.div
         className="fixed inset-0 bg-black/40 backdrop-blur-[2px]"
         initial={OVERLAY_ANIMATION.initial}
@@ -309,6 +315,7 @@ function SelectTrigger({
   size?: 'sm' | 'default';
 }) {
   const mobileContext = useMobileSelect();
+  const direction = useDirection();
 
   if (mobileContext) {
     return (
@@ -316,8 +323,9 @@ function SelectTrigger({
         type="button"
         data-slot="select-trigger"
         data-size={size}
+        dir={direction}
         className={cn(
-          'h-10 flex items-center justify-between direction-rtl px-3 gap-x-3 rounded-lg outline-none focus-visible:ring-0.4 cursor-pointer transition-all border border-transparent duration-200 bg-background-base border-border-default overflow-hidden',
+          'h-10 flex items-center justify-between px-3 gap-x-3 rounded-lg outline-none focus-visible:ring-0.4 cursor-pointer transition-all border border-transparent duration-200 bg-background-base border-border-default overflow-hidden',
           className
         )}
         onClick={() => mobileContext.setOpen(true)}
@@ -333,8 +341,9 @@ function SelectTrigger({
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
       data-size={size}
+      dir={direction}
       className={cn(
-        'h-10 flex items-center justify-between direction-rtl px-3 gap-x-3 rounded-lg outline-none focus-visible:ring-0.4 cursor-pointer transition-all border border-transparent duration-200 bg-background-base border-border-default overflow-hidden',
+        'h-10 flex items-center justify-between px-3 gap-x-3 rounded-lg outline-none focus-visible:ring-0.4 cursor-pointer transition-all border border-transparent duration-200 bg-background-base border-border-default overflow-hidden',
         className
       )}
       {...props}
@@ -358,6 +367,7 @@ function SelectContent({
   title?: string;
 }) {
   const mobileContext = useMobileSelect();
+  const direction = useDirection();
   const [highlightRect, setHighlightRect] = useState<HighlightRect | null>(
     null
   );
@@ -388,6 +398,7 @@ function SelectContent({
       <SelectPrimitive.Portal>
         <SelectPrimitive.Content
           data-slot="select-content"
+          dir={direction}
           className={cn(
             'bg-background-base text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 relative z-50 max-h-(--radix-select-content-available-height) min-w-32 origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-lg border shadow-md',
             position === 'popper' &&
@@ -498,7 +509,7 @@ function SelectItem({
         type="button"
         data-slot="select-item"
         className={cn(
-          'relative w-full direction-rtl cursor-pointer flex items-center gap-3 rounded-lg px-3 py-3 text-base outline-hidden select-none transition-colors',
+          'relative w-full cursor-pointer flex items-center gap-3 rounded-lg px-3 py-3 text-base outline-hidden select-none transition-colors',
           isSelected
             ? 'bg-secondary text-secondary-foreground'
             : 'hover:bg-background-subtle',
@@ -519,7 +530,7 @@ function SelectItem({
       data-slot="select-item"
       value={value}
       className={cn(
-        "relative z-10 direction-rtl cursor-pointer focus:text-accent-foreground [&_svg:not([class*='text-'])]:text-muted-foreground flex w-full items-center gap-2 rounded-sm py-1.5 ps-2 pe-8 text-sm outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "relative z-10 cursor-pointer focus:text-accent-foreground [&_svg:not([class*='text-'])]:text-muted-foreground flex w-full items-center gap-2 rounded-sm py-1.5 ps-2 pe-8 text-sm outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className
       )}
       onMouseEnter={handleMouseEnter}

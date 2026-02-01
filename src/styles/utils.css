@@ -92,6 +92,19 @@ html[dir='ltr'] .font-special {
   font-family: 'PT Serif', serif;
 }
 
+/* Email and password inputs: content is always LTR, but placeholder follows document direction */
+html[dir='rtl'] input[type='email'][dir='ltr']::placeholder,
+html[dir='rtl'] input[type='password'][dir='ltr']::placeholder {
+  direction: rtl;
+  text-align: right;
+}
+
+html[dir='ltr'] input[type='email'][dir='ltr']::placeholder,
+html[dir='ltr'] input[type='password'][dir='ltr']::placeholder {
+  direction: ltr;
+  text-align: left;
+}
+
 /* Handle browser autofill background color */
 input:-webkit-autofill,
 input:-webkit-autofill:hover,

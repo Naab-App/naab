@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useMemo, useRef, useState } from 'react';
+import { forwardRef, useEffect, useMemo, useRef, useState, useCallback } from 'react';
 
 import {
   CalendarIcon,
@@ -13,7 +13,7 @@ import {
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
-import { DateTimePicker } from '@/components/common/date-time-picker';
+import { type ConflictCheckParams, DateTimePicker } from '@/components/common/date-time-picker';
 import { type TeethData, ToothSchema, type ToothStatus } from '@/components/common/teeth-schema';
 import {
   Accordion,
@@ -186,16 +186,7 @@ const VisitAccordionItem = forwardRef<HTMLDivElement, VisitAccordionItemProps>(
         shouldDirty: true,
         shouldValidate: true
       });
-      if (date) {
-        tp.checkVisitConflict(
-          props.index,
-          date,
-          duration || '30m',
-          dentistId || tp.defaultDentistId || undefined
-        );
-      } else {
-        tp.form.clearErrors(`visits.${props.index}.scheduledDateTime`);
-      }
+      tp.form.clearErrors(`visits.${props.index}.scheduledDateTime`);
     };
 
     const handleDentistChange = (newDentistId: string) => {
@@ -226,6 +217,13 @@ const VisitAccordionItem = forwardRef<HTMLDivElement, VisitAccordionItemProps>(
         );
       }
     };
+
+    const handleBeforeApply = useCallback(
+      async (params: ConflictCheckParams): Promise<string | null> => {
+        return tp.createConflictChecker(props.index)(params);
+      },
+      [tp, props.index]
+    );
 
     const cardTitle = visitTitle.trim()
       ? visitTitle
@@ -393,6 +391,7 @@ const VisitAccordionItem = forwardRef<HTMLDivElement, VisitAccordionItemProps>(
                         duration={durationInMinutes}
                         onDurationChange={handleDurationChange}
                         triggerRef={dateTimePickerTriggerRef}
+                        onBeforeApply={handleBeforeApply}
                       />
                       <FormMessage />
                     </FormItem>

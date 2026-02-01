@@ -294,6 +294,7 @@ export const DialogStackBody = ({
 }: DialogStackBodyProps) => {
   const context = useContext(DialogStackContext);
   const { isMobile } = useBreakpoint();
+  const direction = useDirection();
   const [totalDialogs, setTotalDialogs] = useState(Children.count(children));
   const [heights, setHeights] = useState<number[]>([]);
 
@@ -356,7 +357,8 @@ export const DialogStackBody = ({
                   : 'max-w-[calc(100%-2rem)] sm:max-w-lg',
                 className
               )}
-              style={{ direction: 'rtl', ...style }}
+              dir={direction}
+              style={style}
               initial={animation.initial}
               animate={animation.animate}
               exit={animation.exit}
@@ -503,7 +505,7 @@ export const DialogStackTitle = ({
   ...props
 }: DialogStackTitleProps) => (
   <h2
-    className={cn('text-lg leading-none font-medium text-start', className)}
+    className={cn('text-lg leading-[1.5] font-medium text-start', className)}
     {...props}
   >
     {children}

@@ -9,7 +9,7 @@ export const INVITABLE_STAFF_ROLES: StaffRole[] = [
   'receptionist'
 ];
 
-const INVITATION_CODE_REGEX = /^[A-Z0-9]{3}-[A-Z0-9]{3}$/i;
+const INVITATION_CODE_REGEX = /^[A-Z0-9]{6}$/i;
 
 export function isValidEmail(value: string): boolean {
   return z.string().email().safeParse(value).success;

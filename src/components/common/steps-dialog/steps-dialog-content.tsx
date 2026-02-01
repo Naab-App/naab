@@ -18,7 +18,7 @@ import {
 } from './steps-dialog-primitives';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { Button } from '@/components/ui/button';
-import { useBreakpoint } from '@/hooks/common';
+import { useBreakpoint, useDirection } from '@/hooks/common';
 import { useDialogSubmit } from '@/hooks/common/use-dialog-submit';
 import { useDialogsStore } from '@/stores/dialogs';
 import { cn } from '@/utils/common';
@@ -54,6 +54,7 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
   const open = context?.open ?? false;
   const visualOpen = context?.visualOpen ?? false;
   const { isMobile } = useBreakpoint();
+  const direction = useDirection();
   const activeStep = context?.activeStep ?? 0;
   const isFirstStep = context?.isFirstStep ?? true;
   const stepConfigs = context?.stepConfigs ?? new Map();
@@ -176,7 +177,7 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
     <StepsDialogPortal>
       <AnimatePresence>
         {visualOpen && (
-          <div className="fixed inset-0 z-50" style={{ direction: 'rtl' }}>
+          <div className="fixed inset-0 z-50" dir={direction}>
             <StepsDialogOverlay />
             <DialogPrimitive.Content
               forceMount
@@ -248,7 +249,7 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
                     </button>
                     <DialogPrimitive.Title
                       data-slot="steps-dialog-title"
-                      className="text-lg leading-none font-medium text-start flex-1"
+                      className="text-lg leading-[1.5] font-medium text-start flex-1"
                     >
                       {effectiveConfig.title}
                     </DialogPrimitive.Title>

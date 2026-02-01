@@ -70,10 +70,10 @@ export function NotificationItem(props: NotificationItemProps) {
           <Icon className="size-5" weight="fill" />
         </div>
         {!props.notification.isRead && (
-          <span className="absolute -top-0.5 -start-0.5 size-2.5 rounded-full bg-primary ring-2 ring-background-base" />
+          <span className="absolute -top-0.5 start-0 -translate-x-1/2 rtl:translate-x-1/2 size-2.5 rounded-full bg-primary ring-2 ring-background-base" />
         )}
       </div>
-      <div className="flex flex-col gap-0.5 min-w-0 flex-1">
+      <div className="flex flex-col gap-0.5 min-w-0 flex-1 text-start">
         <p
           className={cn(
             'text-sm',

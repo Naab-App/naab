@@ -416,7 +416,7 @@ export function VisitCard(props: VisitCardProps) {
                         'patientDetail.treatmentPlanDialog.visitPricePlaceholder'
                       )}
                       prefixIcon={
-                        <span className="text-text-tertiary text-[20px] leading-none font-medium">
+                        <span className="text-text-tertiary text-[20px] leading-[1.5] font-medium">
                           ₪
                         </span>
                       }

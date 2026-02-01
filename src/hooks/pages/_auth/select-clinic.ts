@@ -94,36 +94,6 @@ export function useSelectClinic() {
       return;
     }
     if (selectedClinicId === activeClinicId) {
-      setIsNavigating(true);
-      try {
-        const session = await queryClient.fetchQuery({
-          queryKey: authKeys.getSession,
-          queryFn: getSessionFn,
-          staleTime: 0
-        });
-        const sessionData = session?.data?.session as
-          | { activeOrganizationId?: string | null }
-          | undefined;
-        const activeOrganizationId = sessionData?.activeOrganizationId ?? null;
-        const sessionUser = session?.data?.user ?? null;
-        if (!activeOrganizationId || !sessionUser) {
-          throw new Error('Failed to activate clinic');
-        }
-        await queryClient.invalidateQueries({
-          queryKey: permissionsKeys.all
-        });
-        await queryClient.prefetchQuery(
-          myPermissionsQueryOptions({
-            organizationId: activeOrganizationId,
-            userId: sessionUser.id,
-            enabled: true
-          })
-        );
-      } catch (error) {
-        setIsNavigating(false);
-        handleApiError(error);
-        return;
-      }
       router.navigate({ to: '/dashboard', replace: true });
       return;
     }

@@ -2,6 +2,7 @@ import * as React from 'react';
 
 import * as ReactDOM from 'react-dom';
 
+import { WarningCircleIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { CalendarPicker } from './calendar-picker';
@@ -22,17 +23,24 @@ import { cn } from '@/utils/common';
 
 type DateTimePickerMode = 'date' | 'time' | 'datetime';
 
+export interface ConflictCheckParams {
+  date: Date;
+  durationMinutes: number;
+}
+
 interface DateTimePickerProps {
   value?: Date | null;
   onChange?: (date: Date | null) => void;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   duration?: number;
+  defaultDuration?: number;
   onDurationChange?: (minutes: number) => void;
   triggerRef?: React.RefObject<HTMLElement | null>;
   className?: string;
   mode?: DateTimePickerMode;
   showDuration?: boolean;
+  onBeforeApply?: (params: ConflictCheckParams) => Promise<string | null>;
 }
 
 const PICKER_HEIGHT_DATETIME = 480;
@@ -51,11 +59,13 @@ export function DateTimePicker(props: DateTimePickerProps) {
     open,
     onOpenChange,
     duration,
+    defaultDuration = 30,
     onDurationChange,
     triggerRef,
     className,
     mode: modeProp,
-    showDuration: showDurationProp
+    showDuration: showDurationProp,
+    onBeforeApply
   } = props;
   const { t, i18n } = useTranslation();
   const { isMobile } = useBreakpoint();
@@ -68,11 +78,15 @@ export function DateTimePicker(props: DateTimePickerProps) {
   );
   const [isVisible, setIsVisible] = React.useState(false);
   const [shouldAnimate, setShouldAnimate] = React.useState(false);
+  const [isChecking, setIsChecking] = React.useState(false);
+  const [conflictError, setConflictError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     if (open) {
       setIsVisible(true);
       setShouldAnimate(false);
+      setConflictError(null);
+      setIsChecking(false);
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
           setShouldAnimate(true);
@@ -108,6 +122,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
     value,
     onChange,
     duration,
+    defaultDuration: showDuration ? defaultDuration : undefined,
     locale: i18n.language === 'ar' ? 'ar-SA' : 'en-US',
     mode
   });
@@ -164,6 +179,8 @@ export function DateTimePicker(props: DateTimePickerProps) {
       if (e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
+        if (isChecking) return;
+        setConflictError(null);
         onOpenChange(false);
       }
     };
@@ -171,33 +188,64 @@ export function DateTimePicker(props: DateTimePickerProps) {
     return () => {
       document.removeEventListener('keydown', handleKeyDown, true);
     };
-  }, [open, onOpenChange]);
+  }, [open, onOpenChange, isChecking]);
 
   const handleBackdropClick = React.useCallback(() => {
+    if (isChecking) return;
+    setConflictError(null);
     onOpenChange(false);
-  }, [onOpenChange]);
+  }, [onOpenChange, isChecking]);
 
   const handleCancel = React.useCallback(() => {
+    if (isChecking) return;
+    setConflictError(null);
     onOpenChange(false);
-  }, [onOpenChange]);
+  }, [onOpenChange, isChecking]);
 
-  const handleApply = React.useCallback(() => {
+  const handleApply = React.useCallback(async () => {
+    const finalDate = dateTimePicker.getFinalDateTime();
+    const durationMinutes = dateTimePicker.selectedDuration ?? defaultDuration;
+
+    if (onBeforeApply && finalDate) {
+      setIsChecking(true);
+      setConflictError(null);
+      try {
+        const error = await onBeforeApply({ date: finalDate, durationMinutes });
+        if (error) {
+          setConflictError(error);
+          setIsChecking(false);
+          return;
+        }
+      } catch {
+        setIsChecking(false);
+        return;
+      }
+      setIsChecking(false);
+    }
+
     requestAnimationFrame(() => {
-      const finalDate = dateTimePicker.getFinalDateTime();
       onChange?.(finalDate);
       if (showDuration && dateTimePicker.selectedDuration !== undefined) {
         onDurationChange?.(dateTimePicker.selectedDuration);
       }
+      setConflictError(null);
       onOpenChange(false);
     });
-  }, [dateTimePicker, onChange, onDurationChange, onOpenChange, showDuration]);
+  }, [dateTimePicker, onChange, onDurationChange, onOpenChange, showDuration, onBeforeApply, defaultDuration]);
+
+  const isDurationMissing =
+    showDuration && dateTimePicker.selectedDuration === undefined;
 
   useDialogSubmit({
     open,
     onSubmit: handleApply,
     isDisabled: () => {
+      if (isChecking) return true;
       const activeElement = document.activeElement;
       if (activeElement?.tagName === 'INPUT') {
+        return true;
+      }
+      if (isDurationMissing) {
         return true;
       }
       return (
@@ -327,12 +375,19 @@ export function DateTimePicker(props: DateTimePickerProps) {
               </div>
             )}
           </div>
+          {conflictError && (
+            <div className="flex items-center gap-2 px-4 py-3 border-t border-error/20 bg-error/5">
+              <WarningCircleIcon size={18} weight="fill" className="text-error shrink-0" />
+              <span className="text-sm text-error">{conflictError}</span>
+            </div>
+          )}
           <div className="flex items-center gap-2 px-4 py-3 border-t border-border-default">
             <Button
               type="button"
               variant="outline"
               className="flex-1"
               onClick={handleCancel}
+              disabled={isChecking}
             >
               {t('common.dateTimePicker.cancel')}
             </Button>
@@ -341,6 +396,8 @@ export function DateTimePicker(props: DateTimePickerProps) {
               variant="primary"
               className="flex-1"
               onClick={handleApply}
+              disabled={isDurationMissing}
+              loading={isChecking}
             >
               {t('common.dateTimePicker.apply')}
             </Button>
@@ -430,6 +487,12 @@ export function DateTimePicker(props: DateTimePickerProps) {
             </>
           )}
         </div>
+        {conflictError && (
+          <div className="flex items-center gap-2 px-4 py-2.5 border-t border-error/20 bg-error/5">
+            <WarningCircleIcon size={16} weight="fill" className="text-error shrink-0" />
+            <span className="text-sm text-error">{conflictError}</span>
+          </div>
+        )}
         <div className="flex items-center justify-end gap-2 px-4 py-3 border-t border-border-default">
           <Button
             type="button"
@@ -437,6 +500,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
             size="sm"
             className="px-4"
             onClick={handleCancel}
+            disabled={isChecking}
           >
             {t('common.dateTimePicker.cancel')}
           </Button>
@@ -446,6 +510,8 @@ export function DateTimePicker(props: DateTimePickerProps) {
             className="px-4"
             size="sm"
             onClick={handleApply}
+            disabled={isDurationMissing}
+            loading={isChecking}
           >
             {t('common.dateTimePicker.apply')}
           </Button>

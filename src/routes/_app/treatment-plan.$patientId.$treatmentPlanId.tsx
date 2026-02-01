@@ -9,7 +9,15 @@ export const Route = createFileRoute(
   '/_app/treatment-plan/$patientId/$treatmentPlanId'
 )({
   validateSearch: (search: Record<string, unknown>) => ({
-    addVisit: search.addVisit === true || search.addVisit === 'true'
+    addVisit: search.addVisit === true || search.addVisit === 'true',
+    visitDateTime:
+      typeof search.visitDateTime === 'string'
+        ? search.visitDateTime
+        : undefined,
+    visitDuration:
+      typeof search.visitDuration === 'string'
+        ? search.visitDuration
+        : undefined
   }),
   loader: async ({ context, params }) => {
     const { patientId, treatmentPlanId } = params;

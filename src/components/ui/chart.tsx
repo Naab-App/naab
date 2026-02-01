@@ -232,7 +232,7 @@ function ChartTooltipContent(
                     )}
                     <div
                       className={cn(
-                        'flex flex-1 justify-between leading-none',
+                        'flex flex-1 justify-between leading-[1.5]',
                         nestLabel ? 'items-end' : 'items-center'
                       )}
                     >
@@ -378,7 +378,7 @@ function CursorFollowingChartTooltip(props: CursorFollowingChartTooltipProps) {
                 />
                 <div
                   className={cn(
-                    'flex flex-1 justify-between leading-none',
+                    'flex flex-1 justify-between leading-[1.5]',
                     nestLabel ? 'items-end' : 'items-center'
                   )}
                 >

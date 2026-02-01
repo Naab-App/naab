@@ -63,8 +63,8 @@
     "dataTable": {
       "documents_one": "{{count}} document",
       "documents_other": "{{count}} documents",
-      "entries_one": "{{count}} entry",
-      "entries_other": "{{count}} entries",
+      "entries_one": "entry",
+      "entries_other": "entries",
       "searchPlaceholder": "Search...",
       "search": "Search",
       "columnSettings": "Column Settings",
@@ -658,8 +658,8 @@
       "editStaff": "Edit Staff Member"
     },
     "labels": {
-      "entries_one": "{{count}} dentist",
-      "entries_other": "{{count}} dentists",
+      "entries_one": "dentist",
+      "entries_other": "dentists",
       "previous": "Previous",
       "next": "Next",
       "documents_one": "{{count}} document",
@@ -764,8 +764,8 @@
       "cannotEditOwner": "Cannot edit owner permissions"
     },
     "labels": {
-      "entries_one": "{{count}} staff member",
-      "entries_other": "{{count}} staff members",
+      "entries_one": "staff member",
+      "entries_other": "staff members",
       "previous": "Previous",
       "next": "Next",
       "emptyMessage": "No staff members found.",
@@ -819,7 +819,7 @@
       "emailLabel": "Email Address",
       "emailPlaceholder": "Enter email address",
       "emailOrCodeLabel": "Email or Invitation Code",
-      "emailOrCodePlaceholder": "Enter email or code (ABC-123)",
+      "emailOrCodePlaceholder": "Enter email or code (ABC123)",
       "roleLabel": "Role",
       "rolePlaceholder": "Select a role",
       "cancelButton": "Cancel",
@@ -830,7 +830,7 @@
         "emailInvalid": "Please enter a valid email address",
         "emailMax": "Email must be at most 255 characters",
         "emailOrCodeRequired": "Please enter an email address or invitation code",
-        "emailOrCodeInvalid": "Please enter a valid email address or invitation code (format: ABC-123)",
+        "emailOrCodeInvalid": "Please enter a valid email address or invitation code (format: ABC123)",
         "roleRequired": "Please select a role"
       },
       "roleDescriptions": {
@@ -906,8 +906,8 @@
       "addPatient": "Add Patient"
     },
     "labels": {
-      "entries_one": "{{count}} patient",
-      "entries_other": "{{count}} patients",
+      "entries_one": "patient",
+      "entries_other": "patients",
       "previous": "Previous",
       "next": "Next",
       "documents_one": "{{count}} document",
@@ -964,8 +964,8 @@
       "addStock": "Add Stock Item"
     },
     "labels": {
-      "entries_one": "{{count}} item",
-      "entries_other": "{{count}} items",
+      "entries_one": "item",
+      "entries_other": "items",
       "previous": "Previous",
       "next": "Next",
       "emptyMessage": "No stock items found.",
@@ -1264,8 +1264,8 @@
       "addBranch": "Add Branch"
     },
     "labels": {
-      "entries_one": "{{count}} branch",
-      "entries_other": "{{count}} branches",
+      "entries_one": "branch",
+      "entries_other": "branches",
       "previous": "Previous",
       "next": "Next",
       "emptyMessage": "No branches found.",
@@ -1783,8 +1783,8 @@
         "add": "Add Treatment Plan"
       },
       "labels": {
-        "entries_one": "{{count}} treatment plan",
-        "entries_other": "{{count}} treatment plans",
+        "entries_one": "treatment plan",
+        "entries_other": "treatment plans",
         "previous": "Previous",
         "next": "Next",
         "documents_one": "{{count}} document",
@@ -2437,8 +2437,8 @@
         "cancelled": "Cancelled"
       },
       "labels": {
-        "entries_one": "{{count}} transaction",
-        "entries_other": "{{count}} transactions",
+        "entries_one": "transaction",
+        "entries_other": "transactions",
         "previous": "Previous",
         "next": "Next",
         "emptyMessage": "No transactions found.",
@@ -2478,6 +2478,8 @@
       "confirmPayment": "Confirm Payment",
       "change": "Change",
       "paymentComplete": "Payment Complete",
+      "showNumpad": "Show numpad",
+      "hideNumpad": "Hide numpad",
       "billItems": {
         "billName": "Bill Name",
         "amount": "Amount",
@@ -2558,8 +2560,8 @@
           "procedures": "Procedures",
           "earnings": "Earnings"
         },
-        "entriesLabel_one": "{{count}} doctor",
-        "entriesLabel_other": "{{count}} doctors",
+        "entriesLabel_one": "doctor",
+        "entriesLabel_other": "doctors",
         "empty": "No earnings data available",
         "emptyDescription": "Dentist earnings will appear here once payments are recorded."
       },
@@ -2571,8 +2573,8 @@
           "dentist": "Dentist Share",
           "date": "Date"
         },
-        "entriesLabel_one": "{{count}} transaction",
-        "entriesLabel_other": "{{count}} transactions",
+        "entriesLabel_one": "transaction",
+        "entriesLabel_other": "transactions",
         "empty": "No transactions available",
         "emptyDescription": "Transactions will appear here once payments are recorded."
       },
@@ -2583,8 +2585,8 @@
           "notes": "Notes",
           "date": "Date"
         },
-        "entriesLabel_one": "{{count}} expense",
-        "entriesLabel_other": "{{count}} expenses",
+        "entriesLabel_one": "expense",
+        "entriesLabel_other": "expenses",
         "empty": "No expenses recorded",
         "emptyDescription": "Expenses will appear here once you record stock purchases.",
         "categoryStockPurchase": "Stock Purchase",

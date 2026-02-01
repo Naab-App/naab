@@ -42,7 +42,7 @@ export function CalendarTimeline(props: CalendarTimelineProps) {
       style={{ top: `${getCurrentTimePosition()}%` }}
     >
       <div className="absolute start-0 top-0 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary rtl:translate-x-1/2" />
-      <div className="absolute start-0 flex w-fit -translate-y-1/2 translate-x-[calc(-100%-0.5rem)] justify-end rounded bg-primary px-1.5 py-0.5 text-xs font-medium text-[var(--text-inverted)] rtl:translate-x-[calc(100%+0.5rem)]">
+      <div className="absolute end-full top-0 me-2 -translate-y-1/2 whitespace-nowrap rounded bg-primary px-1.5 py-0.5 text-xs font-medium text-[var(--text-inverted)]">
         {formatCurrentTime()}
       </div>
       <div
