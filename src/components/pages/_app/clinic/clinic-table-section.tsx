@@ -1,6 +1,6 @@
 import type { Expense } from '@/api/expenses/types';
 import { Tabs } from '@/components/common/custom-tabs';
-import { DataTableCore } from '@/components/common/data-table';
+import { DataTableCore, DataTablePagination } from '@/components/common/data-table';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { useDataTable } from '@/hooks/common/data-table';
 import { useClinicTables, useExpenseDetailDialog } from '@/hooks/pages/_app/clinic';
@@ -93,6 +93,19 @@ export function ClinicTableSection() {
     }
   };
 
+  const renderPagination = () => {
+    switch (clinicTables.tabFilter) {
+      case 'top-doctors':
+        return <DataTablePagination dataTable={dentistsDataTable} />;
+      case 'transactions':
+        return <DataTablePagination dataTable={transactionsDataTable} />;
+      case 'expenses':
+        return <DataTablePagination dataTable={expensesDataTable} />;
+      default:
+        return null;
+    }
+  };
+
   return (
     <div className="flex flex-col flex-1 min-h-0 w-full px-4 md:px-6 pt-3 md:pt-4 pb-4 md:pb-6">
       <Tabs
@@ -108,6 +121,7 @@ export function ClinicTableSection() {
       >
         {renderTable()}
       </div>
+      <div className="shrink-0 mt-auto">{renderPagination()}</div>
       <ExpenseDetailDialog
         isOpen={expenseDetailDialog.isOpen}
         expense={expenseDetailDialog.expense}

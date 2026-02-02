@@ -1,5 +1,11 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient
+} from '@tanstack/react-query';
 
+import { getNextPageParam } from '../common';
 import {
   type BulkRestockOptimisticContext,
   type StockOptimisticContext,
@@ -54,7 +60,9 @@ interface MutationCallbacks<TData, TVariables, TContext> {
 export const hooks = {
   useGetStockItems: (
     params?: GetStockItemsQueryParams,
-    options?: StockQueryOptions<Awaited<ReturnType<typeof functions.getStockItems>>>
+    options?: StockQueryOptions<
+      Awaited<ReturnType<typeof functions.getStockItems>>
+    >
   ) => {
     return useQuery({
       queryKey: keys.list(params),
@@ -63,9 +71,29 @@ export const hooks = {
     });
   },
 
+  useInfiniteStockItems: (
+    params?: Omit<GetStockItemsQueryParams, 'page'>,
+    options?: { enabled?: boolean; limit?: number }
+  ) => {
+    return useInfiniteQuery({
+      queryKey: keys.infiniteList(params),
+      queryFn: ({ pageParam }) =>
+        functions.getStockItems({
+          ...params,
+          page: pageParam,
+          limit: options?.limit ?? 10
+        }),
+      initialPageParam: 1,
+      getNextPageParam,
+      enabled: options?.enabled ?? true
+    });
+  },
+
   useGetStockItem: (
     stockItemId: string,
-    options?: StockQueryOptions<Awaited<ReturnType<typeof functions.getStockItem>>>
+    options?: StockQueryOptions<
+      Awaited<ReturnType<typeof functions.getStockItem>>
+    >
   ) => {
     return useQuery({
       queryKey: keys.detail(stockItemId),
@@ -172,7 +200,9 @@ export const hooks = {
 
   useGetBranchStocks: (
     stockItemId: string,
-    options?: StockQueryOptions<Awaited<ReturnType<typeof functions.getBranchStocks>>>
+    options?: StockQueryOptions<
+      Awaited<ReturnType<typeof functions.getBranchStocks>>
+    >
   ) => {
     return useQuery({
       queryKey: keys.branchStockList(stockItemId),
@@ -286,7 +316,9 @@ export const hooks = {
   },
 
   useGetStockVendors: (
-    options?: StockQueryOptions<Awaited<ReturnType<typeof functions.getStockVendors>>>
+    options?: StockQueryOptions<
+      Awaited<ReturnType<typeof functions.getStockVendors>>
+    >
   ) => {
     return useQuery({
       queryKey: keys.vendors(),

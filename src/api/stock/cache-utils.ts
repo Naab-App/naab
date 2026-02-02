@@ -148,6 +148,16 @@ export async function onMutateBulkRestock(
     variables.items.map((item) => [item.stockItemId, item.quantity])
   );
 
+  const thresholdMap = new Map<string, number>();
+  for (const [, stockList] of listsQueries) {
+    if (!stockList) continue;
+    for (const item of stockList.data) {
+      if (item.lowStockThreshold !== undefined) {
+        thresholdMap.set(item.id, item.lowStockThreshold);
+      }
+    }
+  }
+
   for (const [queryKey] of listsQueries) {
     const params = queryKey[2] as { branchId?: string } | undefined;
     if (params?.branchId !== variables.branchId) {
@@ -164,9 +174,12 @@ export async function onMutateBulkRestock(
             item.totalQuantity !== undefined
               ? item.totalQuantity + addedQuantity
               : undefined;
+          const threshold =
+            item.lowStockThreshold ?? DEFAULT_LOW_STOCK_THRESHOLD;
           return {
             ...item,
             quantity: newQuantity,
+            status: computeStockStatus(newQuantity, threshold),
             ...(newTotalQuantity !== undefined && {
               totalQuantity: newTotalQuantity
             })
@@ -193,6 +206,9 @@ export async function onMutateBulkRestock(
     const addedQuantity = quantityMap.get(stockItemId);
     if (addedQuantity === undefined) continue;
 
+    const threshold =
+      thresholdMap.get(stockItemId) ?? DEFAULT_LOW_STOCK_THRESHOLD;
+
     queryClient.setQueryData<BranchStockListResponse>(queryKey, (old) => {
       if (!old) return old;
       const newData = old.data.map((branchStock) => {
@@ -201,7 +217,7 @@ export async function onMutateBulkRestock(
           return {
             ...branchStock,
             quantity: newQuantity,
-            status: computeStockStatus(newQuantity)
+            status: computeStockStatus(newQuantity, threshold)
           };
         }
         return branchStock;

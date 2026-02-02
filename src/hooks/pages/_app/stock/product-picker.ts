@@ -1,9 +1,8 @@
 import * as React from 'react';
 
-import { useVirtualizer } from '@tanstack/react-virtual';
-
 import { api } from '@/api';
 import type { StockItemListItem } from '@/api/stock/types';
+import { useVirtualizer } from '@tanstack/react-virtual';
 
 interface UseProductPickerOptions {
   branchId: string;
@@ -11,6 +10,9 @@ interface UseProductPickerOptions {
   onSelect: (item: StockItemListItem) => void;
   onRemove: (id: string) => void;
 }
+
+const SCROLL_THRESHOLD = 0.8;
+const PAGE_SIZE = 10;
 
 export function useProductPicker(options: UseProductPickerOptions) {
   const [isOpen, setIsOpen] = React.useState(false);
@@ -21,18 +23,17 @@ export function useProductPicker(options: UseProductPickerOptions) {
 
   const searchInputRef = React.useRef<HTMLInputElement>(null);
 
-  const stockItemsQuery = api.stock.hooks.useGetStockItems(
+  const stockItemsQuery = api.stock.hooks.useInfiniteStockItems(
     {
       search: searchQuery || undefined,
-      branchId: options.branchId || undefined,
-      limit: 100
+      branchId: options.branchId || undefined
     },
-    { enabled: isOpen && !!options.branchId }
+    { enabled: isOpen && !!options.branchId, limit: PAGE_SIZE }
   );
 
   const filteredItems = React.useMemo(() => {
-    return stockItemsQuery.data?.data ?? [];
-  }, [stockItemsQuery.data?.data]);
+    return stockItemsQuery.data?.pages.flatMap((page) => page.data) ?? [];
+  }, [stockItemsQuery.data?.pages]);
 
   const virtualizer = useVirtualizer({
     count: filteredItems.length,
@@ -42,6 +43,31 @@ export function useProductPicker(options: UseProductPickerOptions) {
     paddingStart: 4,
     paddingEnd: 4
   });
+
+  const handleScroll = React.useCallback(() => {
+    if (!scrollElement) return;
+    if (!stockItemsQuery.hasNextPage || stockItemsQuery.isFetchingNextPage)
+      return;
+
+    const { scrollTop, scrollHeight, clientHeight } = scrollElement;
+    const scrollPercentage = (scrollTop + clientHeight) / scrollHeight;
+
+    if (scrollPercentage > SCROLL_THRESHOLD) {
+      stockItemsQuery.fetchNextPage();
+    }
+  }, [
+    scrollElement,
+    stockItemsQuery.hasNextPage,
+    stockItemsQuery.isFetchingNextPage,
+    stockItemsQuery.fetchNextPage
+  ]);
+
+  React.useEffect(() => {
+    if (!scrollElement) return;
+
+    scrollElement.addEventListener('scroll', handleScroll);
+    return () => scrollElement.removeEventListener('scroll', handleScroll);
+  }, [scrollElement, handleScroll]);
 
   const handleSelect = React.useCallback(
     (item: StockItemListItem) => {
@@ -109,6 +135,8 @@ export function useProductPicker(options: UseProductPickerOptions) {
     filteredItems,
     virtualizer,
     isLoading: stockItemsQuery.isLoading,
+    isFetchingNextPage: stockItemsQuery.isFetchingNextPage,
+    hasNextPage: stockItemsQuery.hasNextPage,
     selectedIds: options.selectedIds,
     setScrollElement,
     searchInputRef,

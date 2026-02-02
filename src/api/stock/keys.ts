@@ -7,9 +7,12 @@ export const keys = {
   list: (params?: GetStockItemsQueryParams) =>
     [...keys.lists(), params] as const,
 
+  infiniteLists: () => [...keys.all, 'infinite'] as const,
+  infiniteList: (params?: Omit<GetStockItemsQueryParams, 'page'>) =>
+    [...keys.infiniteLists(), params] as const,
+
   details: () => [...keys.all, 'detail'] as const,
-  detail: (stockItemId: string) =>
-    [...keys.details(), stockItemId] as const,
+  detail: (stockItemId: string) => [...keys.details(), stockItemId] as const,
 
   branchStocks: () => [...keys.all, 'branchStock'] as const,
   branchStockList: (stockItemId: string) =>

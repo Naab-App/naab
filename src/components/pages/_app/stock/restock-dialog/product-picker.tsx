@@ -72,27 +72,35 @@ export function ProductPicker(props: ProductPickerProps) {
               {t('stock.restockDialog.noProducts')}
             </div>
           ) : (
-            <div
-              className="relative w-full"
-              style={{ height: `${productPicker.virtualizer.getTotalSize()}px` }}
-            >
-              {productPicker.virtualizer.getVirtualItems().map((virtualItem) => {
-                const item = productPicker.filteredItems[virtualItem.index];
-                return (
-                  <ProductPickerItem
-                    key={item.id}
-                    item={item}
-                    isHighlighted={virtualItem.index === productPicker.highlightedIndex}
-                    isSelected={productPicker.selectedIds.has(item.id)}
-                    onSelect={productPicker.handleSelect}
-                    style={{
-                      height: `${virtualItem.size}px`,
-                      transform: `translateY(${virtualItem.start}px)`
-                    }}
-                  />
-                );
-              })}
-            </div>
+            <>
+              <div
+                className="relative w-full"
+                style={{ height: `${productPicker.virtualizer.getTotalSize()}px` }}
+              >
+                {productPicker.virtualizer.getVirtualItems().map((virtualItem) => {
+                  const item = productPicker.filteredItems[virtualItem.index];
+                  return (
+                    <ProductPickerItem
+                      key={item.id}
+                      item={item}
+                      isHighlighted={virtualItem.index === productPicker.highlightedIndex}
+                      isSelected={productPicker.selectedIds.has(item.id)}
+                      onSelect={productPicker.handleSelect}
+                      style={{
+                        height: `${virtualItem.size}px`,
+                        transform: `translateY(${virtualItem.start}px)`
+                      }}
+                    />
+                  );
+                })}
+              </div>
+              {productPicker.isFetchingNextPage && (
+                <div className="flex items-center justify-center gap-2 py-3 text-sm text-text-secondary">
+                  <SpinnerIcon className="size-4 animate-spin" />
+                  <span>{t('common.loading')}</span>
+                </div>
+              )}
+            </>
           )}
         </div>
       </PopoverContent>

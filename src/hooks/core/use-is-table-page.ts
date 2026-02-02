@@ -13,9 +13,16 @@ const TABLE_PAGE_PATTERNS = [
 ] as const;
 
 export function useIsTablePage(): boolean {
-  const pathname = useRouterState({
-    select: (state) => state.location.pathname
+  const { pathname, search } = useRouterState({
+    select: (state) => ({
+      pathname: state.location.pathname,
+      search: state.location.search as { tab?: string }
+    })
   });
+
+  if (pathname === '/settings' && search.tab === 'billing') {
+    return true;
+  }
 
   return TABLE_PAGE_PATTERNS.some((pattern) => pattern.test(pathname));
 }
