@@ -1,8 +1,11 @@
-import { CloudArrowUpIcon, PackageIcon, XIcon } from '@phosphor-icons/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+
+import { CloudArrowUpIcon, PackageIcon, XIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { LoadingSpinner } from '@/components/common/loading-spinner';
+import { PERMISSIONS } from '@/constants/core/permissions';
+import { usePermissions } from '@/hooks/common';
 import { cn } from '@/utils/common';
 
 interface ProductImageUploadProps {
@@ -16,6 +19,11 @@ interface ProductImageUploadProps {
 
 export function ProductImageUpload(props: ProductImageUploadProps) {
   const { t } = useTranslation();
+  const { hasPermission, isPermissionsReady } = usePermissions();
+  const canUpload = hasPermission(PERMISSIONS.UPLOADS_CREATE);
+  const canDelete = hasPermission(PERMISSIONS.UPLOADS_DELETE);
+  const isUploadPermissionDenied = isPermissionsReady && !canUpload;
+
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
@@ -23,7 +31,8 @@ export function ProductImageUpload(props: ProductImageUploadProps) {
   const previousImageUrlRef = useRef(props.imageUrl);
 
   const isUploading = props.isUploading ?? false;
-  const isDisabled = props.disabled || isUploading;
+  const isUploadDisabled = props.disabled || isUploading || !canUpload;
+  const isDeleteDisabled = props.disabled || isUploading || !canDelete;
   const currentImage = previewUrl ?? props.imageUrl ?? null;
 
   useEffect(() => {
@@ -44,19 +53,19 @@ export function ProductImageUpload(props: ProductImageUploadProps) {
   }, [previewUrl]);
 
   const handlePickFile = useCallback(() => {
-    if (isDisabled) return;
+    if (isUploadDisabled) return;
     inputRef.current?.click();
-  }, [isDisabled]);
+  }, [isUploadDisabled]);
 
   const handleKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLDivElement>) => {
-      if (isDisabled) return;
+      if (isUploadDisabled) return;
       if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
         handlePickFile();
       }
     },
-    [isDisabled, handlePickFile]
+    [isUploadDisabled, handlePickFile]
   );
 
   const processFile = useCallback(
@@ -77,23 +86,27 @@ export function ProductImageUpload(props: ProductImageUploadProps) {
 
   const handleFileChange = useCallback(
     async (event: React.ChangeEvent<HTMLInputElement>) => {
+      if (isUploadDisabled) {
+        event.target.value = '';
+        return;
+      }
       const file = event.target.files?.[0];
       if (!file) return;
 
       await processFile(file);
       event.target.value = '';
     },
-    [processFile]
+    [isUploadDisabled, processFile]
   );
 
   const handleDragOver = useCallback(
     (event: React.DragEvent<HTMLDivElement>) => {
       event.preventDefault();
-      if (!isDisabled) {
+      if (!isUploadDisabled) {
         setIsDragOver(true);
       }
     },
-    [isDisabled]
+    [isUploadDisabled]
   );
 
   const handleDragLeave = useCallback(
@@ -109,22 +122,23 @@ export function ProductImageUpload(props: ProductImageUploadProps) {
       event.preventDefault();
       setIsDragOver(false);
 
-      if (isDisabled) return;
+      if (isUploadDisabled) return;
 
       const file = event.dataTransfer.files[0];
       if (file) {
         await processFile(file);
       }
     },
-    [isDisabled, processFile]
+    [isUploadDisabled, processFile]
   );
 
   const handleDelete = useCallback(
     (event: React.MouseEvent) => {
       event.stopPropagation();
+      if (isDeleteDisabled) return;
       props.onDelete?.();
     },
-    [props]
+    [isDeleteDisabled, props]
   );
 
   return (
@@ -139,15 +153,18 @@ export function ProductImageUpload(props: ProductImageUploadProps) {
               : 'border-transparent bg-background-surface'
             : 'border-border-default bg-background-base shadow-sm',
           isDragOver && !currentImage && 'border-primary bg-primary/5',
-          isDisabled
+          isUploadDisabled
             ? 'cursor-not-allowed opacity-70'
             : 'cursor-pointer hover:border-primary/50 hover:bg-background-surface'
         )}
         style={{ aspectRatio: '16/9' }}
         role="button"
-        tabIndex={isDisabled ? -1 : 0}
+        tabIndex={isUploadDisabled ? -1 : 0}
         aria-label={t('stock.form.uploadImage')}
-        aria-disabled={isDisabled}
+        aria-disabled={isUploadDisabled}
+        title={
+          isUploadPermissionDenied ? t('errors.permissionDenied') : undefined
+        }
         onClick={handlePickFile}
         onKeyDown={handleKeyDown}
         onDragOver={handleDragOver}
@@ -197,7 +214,7 @@ export function ProductImageUpload(props: ProductImageUploadProps) {
         )}
       </div>
 
-      {currentImage && props.onDelete && !isUploading && (
+      {currentImage && props.onDelete && !isDeleteDisabled && (
         <button
           type="button"
           className={cn(
@@ -220,6 +237,7 @@ export function ProductImageUpload(props: ProductImageUploadProps) {
         ref={inputRef}
         type="file"
         accept="image/*"
+        disabled={isUploadDisabled}
         className="sr-only"
         onChange={handleFileChange}
       />

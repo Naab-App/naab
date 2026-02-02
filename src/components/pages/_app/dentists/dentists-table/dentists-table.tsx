@@ -14,6 +14,7 @@ export function DentistsTable(props: DentistsTableProps) {
         tableId="dentists"
         columns={props.dentists.columns}
         data={props.dentists.data}
+        isFetching={props.dentists.isFetching}
         tabs={props.dentists.tabs}
         labels={props.dentists.labels}
         tabFilter={props.dentists.tabFilter}

@@ -1,14 +1,14 @@
-import { createFileRoute } from '@tanstack/react-router';
-
 import { api } from '@/api';
 import type { DentistListResponse } from '@/api/dentists';
 import type { StockItemListResponse } from '@/api/stock';
-import { PERMISSIONS } from '@/constants/core/permissions';
 import { queryClient } from '@/integrations/tanstack-query/root-provider';
-import { prefetchIfAllowed } from '@/utils/core';
-import { DashboardPage } from '@/pages/_app/dashboard';
 import { dashboardSearchSchema } from '@/schemas/routes/_app/dashboard';
+import { createFileRoute } from '@tanstack/react-router';
+
+import { PERMISSIONS } from '@/constants/core/permissions';
+import { DashboardPage } from '@/pages/_app/dashboard';
 import { withRouteErrorHandling } from '@/utils/common';
+import { prefetchIfAllowed } from '@/utils/core';
 
 export const Route = createFileRoute('/_app/dashboard')({
   validateSearch: dashboardSearchSchema,
@@ -29,44 +29,49 @@ export const Route = createFileRoute('/_app/dashboard')({
       })
     );
 
-    const [dentistsData, , , , , lowStockData, outOfStockData] = (await Promise.all([
-      prefetchIfAllowed(
-        permissionsData,
-        PERMISSIONS.DENTISTS_READ,
-        api.dentists.queryOptions.list()
-      ),
-      prefetchIfAllowed(
-        permissionsData,
-        PERMISSIONS.INVOICES_READ,
-        api.dashboard.queryOptions.stats()
-      ),
-      queryClient.ensureQueryData(api.dashboard.queryOptions.popularTreatments()),
-      prefetchIfAllowed(
-        permissionsData,
-        PERMISSIONS.INVOICES_READ,
-        api.dashboard.queryOptions.cashFlow('weekly')
-      ),
-      prefetchIfAllowed(
-        permissionsData,
-        PERMISSIONS.PATIENTS_READ,
-        api.patients.queryOptions.list()
-      ),
-      prefetchIfAllowed(
-        permissionsData,
-        PERMISSIONS.STOCK_READ,
-        api.stock.queryOptions.list({ status: 'low_stock', limit: 5 })
-      ),
-      prefetchIfAllowed(
-        permissionsData,
-        PERMISSIONS.STOCK_READ,
-        api.stock.queryOptions.list({ status: 'out_of_stock', limit: 5 })
-      ),
-      prefetchIfAllowed(
-        permissionsData,
-        PERMISSIONS.STOCK_READ,
-        api.stock.queryOptions.list({ limit: 1 })
-      )
-    ])) as [
+    const [dentistsData, , , , , lowStockData, outOfStockData] =
+      (await Promise.all([
+        prefetchIfAllowed(
+          permissionsData,
+          PERMISSIONS.DENTISTS_READ,
+          api.dentists.queryOptions.list()
+        ),
+        prefetchIfAllowed(
+          permissionsData,
+          PERMISSIONS.INVOICES_READ,
+          api.dashboard.queryOptions.stats()
+        ),
+        prefetchIfAllowed(
+          permissionsData,
+          PERMISSIONS.PATIENTS_READ,
+          api.dashboard.queryOptions.popularTreatments()
+        ),
+        prefetchIfAllowed(
+          permissionsData,
+          PERMISSIONS.INVOICES_READ,
+          api.dashboard.queryOptions.cashFlow('weekly')
+        ),
+        prefetchIfAllowed(
+          permissionsData,
+          PERMISSIONS.PATIENTS_READ,
+          api.patients.queryOptions.list()
+        ),
+        prefetchIfAllowed(
+          permissionsData,
+          PERMISSIONS.STOCK_READ,
+          api.stock.queryOptions.list({ status: 'low_stock', limit: 5 })
+        ),
+        prefetchIfAllowed(
+          permissionsData,
+          PERMISSIONS.STOCK_READ,
+          api.stock.queryOptions.list({ status: 'out_of_stock', limit: 5 })
+        ),
+        prefetchIfAllowed(
+          permissionsData,
+          PERMISSIONS.STOCK_READ,
+          api.stock.queryOptions.list({ limit: 1 })
+        )
+      ])) as [
         DentistListResponse | undefined,
         unknown,
         unknown,
@@ -92,7 +97,10 @@ export const Route = createFileRoute('/_app/dashboard')({
 
     const lowStockItems = lowStockData?.data ?? [];
     const outOfStockItems = outOfStockData?.data ?? [];
-    const criticalStockItems = [...outOfStockItems, ...lowStockItems].slice(0, 5);
+    const criticalStockItems = [...outOfStockItems, ...lowStockItems].slice(
+      0,
+      5
+    );
 
     if (criticalStockItems.length > 0) {
       await Promise.all(

@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react';
 
+import '@/styles/nprogress.css';
+import type { AnyRouter } from '@tanstack/react-router';
+import { useRouterState } from '@tanstack/react-router';
 import NProgress from 'nprogress';
 import 'nprogress/nprogress.css';
-import '@/styles/nprogress.css';
-
-import { useRouterState } from '@tanstack/react-router';
 
 const PROGRESS_DELAY_MS = 300;
 
@@ -14,8 +14,13 @@ NProgress.configure({
   trickleSpeed: 200
 });
 
-export function NavigationProgress() {
+interface NavigationProgressProps {
+  router?: AnyRouter;
+}
+
+export function NavigationProgress(props: NavigationProgressProps) {
   const isLoading = useRouterState({
+    router: props.router,
     select: (state) => state.isLoading
   });
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -38,6 +43,10 @@ export function NavigationProgress() {
         clearTimeout(timerRef.current);
         timerRef.current = null;
       }
+
+      // If this component ever unmounts mid-navigation (eg. Suspense fallback),
+      // make sure we don't leave the progress bar stuck.
+      NProgress.done();
     };
   }, [isLoading]);
 

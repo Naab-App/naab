@@ -5,7 +5,12 @@ import type {
   DataTableTabsConfig
 } from '@/@types/common/data-table';
 import type { BranchListResponse } from '@/api/branches';
-import { BuildingsIcon, CheckCircle, MinusCircle, PlusIcon } from '@phosphor-icons/react';
+import {
+  BuildingsIcon,
+  CheckCircle,
+  MinusCircle,
+  PlusIcon
+} from '@phosphor-icons/react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
@@ -34,6 +39,7 @@ const DEFAULT_TAB_FILTER = 'all';
 
 interface UseBranchesParams {
   branchesData: BranchListResponse;
+  isFetching?: boolean;
   onSearchChange?: (value: string) => void;
   onSortingChange?: (sorting: SortingState) => void;
   initialSorting?: SortingState;
@@ -156,13 +162,13 @@ export function useBranches(params: UseBranchesParams) {
 
   const action: DataTableAction | null = canCreateBranch
     ? {
-      label: t('branches.action.addBranch'),
-      icon: PlusIcon,
-      onClick: () => addBranchDialog.openDialog(),
-      disabled: !branchLimit.allowed,
-      disabledReason: branchLimit.message ?? undefined,
-      permission: PERMISSIONS.BRANCHES_CREATE
-    }
+        label: t('branches.action.addBranch'),
+        icon: PlusIcon,
+        onClick: () => addBranchDialog.openDialog(),
+        disabled: !branchLimit.allowed,
+        disabledReason: branchLimit.message ?? undefined,
+        permission: PERMISSIONS.BRANCHES_CREATE
+      }
     : null;
 
   const labels = {
@@ -209,6 +215,7 @@ export function useBranches(params: UseBranchesParams) {
     action,
     labels,
     addBranchDialog,
+    isFetching: params.isFetching ?? false,
     tabFilter,
     handleTabFilterChange,
     handleRowClick,

@@ -20,16 +20,7 @@ import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { Button } from '@/components/ui/button';
 import { useBreakpoint, useDirection } from '@/hooks/common';
 import { useDialogSubmit } from '@/hooks/common/use-dialog-submit';
-import { useDialogsStore } from '@/stores/dialogs';
 import { cn } from '@/utils/common';
-
-const ENTER_PRESS_SPRING = {
-  type: 'spring' as const,
-  bounce: 0.35,
-  duration: 0.3
-};
-
-const ENTER_PRESS_SCALE = 0.98;
 
 interface StepsDialogContentProps
   extends React.ComponentProps<typeof DialogPrimitive.Content> {
@@ -106,9 +97,6 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
     isDisabled: isNextDisabled
   });
 
-  const isEnterPressed = useDialogsStore((state) => state.isEnterPressed);
-  const hasHandlers = useDialogsStore((state) => state.submitHandlers.size > 0);
-  const showEnterPressAnimation = isEnterPressed && hasHandlers && open;
   const displayIcon = effectiveConfig?.icon;
   const displayIconWeight = effectiveConfig?.iconWeight ?? 'duotone';
   const isLoading = effectiveConfig?.isLoading ?? false;
@@ -162,17 +150,6 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
       transition: { duration: 0.15, ease: 'easeInOut' as const }
     };
 
-  const animateState = React.useMemo(() => {
-    const base = animation.animate;
-    if (showEnterPressAnimation) {
-      return { ...base, scale: isMobile ? 1 : ENTER_PRESS_SCALE };
-    }
-    return base;
-  }, [animation.animate, showEnterPressAnimation, isMobile]);
-
-  const transitionState = showEnterPressAnimation
-    ? ENTER_PRESS_SPRING
-    : animation.transition;
   return (
     <StepsDialogPortal>
       <AnimatePresence>
@@ -188,7 +165,7 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
                 data-slot="steps-dialog-content"
                 className={cn(
                   'bg-background fixed w-full border shadow-lg overflow-hidden p-0 outline-none',
-                  'inset-x-0 bottom-0 top-auto rounded-t-2xl max-h-[95dvh] overflow-y-auto',
+                  'inset-x-0 bottom-0 top-auto rounded-t-2xl max-h-[95dvh] overflow-y-auto hide-scrollbar',
                   'md:inset-auto md:top-[50%] md:left-[50%] md:rounded-3xl md:max-h-[85dvh]',
                   maxWidth,
                   className
@@ -196,9 +173,9 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
                 aria-busy={isLoading}
                 style={style}
                 initial={animation.initial}
-                animate={animateState}
+                animate={animation.animate}
                 exit={animation.exit}
-                transition={transitionState}
+                transition={animation.transition}
               >
                 {effectiveConfig && (
                   <div className="flex flex-row items-center gap-2 px-6 pt-4 pb-3 bg-background-surface border-b border-border-subtle">

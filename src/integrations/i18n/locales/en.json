@@ -2073,6 +2073,13 @@
         "darkDescription": "Easy on the eyes",
         "system": "System",
         "systemDescription": "Matches your device"
+      },
+      "sidebar": {
+        "title": "Sidebar",
+        "description": "Default",
+        "open": "Open",
+        "closed": "Closed",
+        "remember": "Remember"
       }
     },
     "billing": {
@@ -3177,6 +3184,19 @@
   },
   "toasts": {
     "invitationAccepted": "Invitation accepted successfully"
+  },
+  "schedulePage": {
+    "title": "Schedule",
+    "current": "Current",
+    "upcoming": "Upcoming",
+    "finished": "Finished",
+    "visitNumber": "Visit #{{number}}",
+    "totalPayment": "Total payment",
+    "pay": "Pay",
+    "single": "SINGLE",
+    "multiple": "MULTIPLE",
+    "noAppointments": "No appointments",
+    "noAppointmentsDescription": "Nothing to show here right now."
   },
   "breadcrumbs": {
     "treatmentPlan": "Treatment Plan",

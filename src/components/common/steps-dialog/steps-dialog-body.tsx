@@ -5,6 +5,7 @@ import * as React from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 
 import { StepIndexContext, StepsDialogContext } from './context';
+import { useDirection } from '@/hooks/common';
 import { cn } from '@/utils/common';
 
 interface StepsDialogBodyProps extends React.HTMLAttributes<HTMLDivElement> {
@@ -14,6 +15,8 @@ interface StepsDialogBodyProps extends React.HTMLAttributes<HTMLDivElement> {
 export function StepsDialogBody(props: StepsDialogBodyProps) {
   const context = React.useContext(StepsDialogContext);
   const childrenArray = React.Children.toArray(props.children);
+  const dir = useDirection();
+  const isRtl = dir === 'rtl';
 
   React.useEffect(() => {
     context?.setTotalSteps(childrenArray.length);
@@ -23,20 +26,17 @@ export function StepsDialogBody(props: StepsDialogBodyProps) {
   const direction = context?.direction ?? 1;
 
   const slideVariants = {
-    enter: (dir: number) => ({
-      x: dir > 0 ? '100%' : '-100%',
-      opacity: 0,
-      scale: 0.98
+    enter: (d: number) => ({
+      x: isRtl ? (d > 0 ? '-100%' : '100%') : d > 0 ? '100%' : '-100%',
+      opacity: 0
     }),
     center: {
       x: 0,
-      opacity: 1,
-      scale: 1
+      opacity: 1
     },
-    exit: (dir: number) => ({
-      x: dir > 0 ? '-100%' : '100%',
-      opacity: 0,
-      scale: 0.98
+    exit: (d: number) => ({
+      x: isRtl ? (d > 0 ? '100%' : '-100%') : d > 0 ? '-100%' : '100%',
+      opacity: 0
     })
   };
 
@@ -69,6 +69,8 @@ export function StepsDialogBodyWithIndexProvider(props: StepsDialogBodyProps) {
   const measureRef = React.useRef<HTMLDivElement>(null);
   const [height, setHeight] = React.useState<number | 'auto'>('auto');
   const [isAnimating, setIsAnimating] = React.useState(false);
+  const dir = useDirection();
+  const isRtl = dir === 'rtl';
 
   React.useEffect(() => {
     context?.setTotalSteps(childrenArray.length);
@@ -107,20 +109,17 @@ export function StepsDialogBodyWithIndexProvider(props: StepsDialogBodyProps) {
   }, [measureHeight, isAnimating]);
 
   const slideVariants = {
-    enter: (dir: number) => ({
-      x: dir > 0 ? '100%' : '-100%',
-      opacity: 0,
-      scale: 0.98
+    enter: (d: number) => ({
+      x: isRtl ? (d > 0 ? '-100%' : '100%') : d > 0 ? '100%' : '-100%',
+      opacity: 0
     }),
     center: {
       x: 0,
-      opacity: 1,
-      scale: 1
+      opacity: 1
     },
-    exit: (dir: number) => ({
-      x: dir > 0 ? '-100%' : '100%',
-      opacity: 0,
-      scale: 0.98
+    exit: (d: number) => ({
+      x: isRtl ? (d > 0 ? '100%' : '-100%') : d > 0 ? '-100%' : '100%',
+      opacity: 0
     })
   };
 

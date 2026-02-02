@@ -4,14 +4,15 @@ import type {
   AppearanceSettings,
   SettingsTab
 } from '@/@types/pages/_app/settings';
-import { useUnsavedChanges } from '@/hooks/common';
 import { type Locale, getDirection } from '@/integrations/i18n/config';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
+import { useUnsavedChanges } from '@/hooks/common';
 import {
   type FontSize,
+  type SidebarPreference,
   type ThemeMode,
   useUserPreferencesStore
 } from '@/stores/user-preferences';
@@ -42,7 +43,8 @@ export function useSettings() {
     primaryColor: store.appearance.primaryColor,
     fontSize: store.appearance.fontSize,
     theme: store.appearance.theme,
-    language: store.appearance.language
+    language: store.appearance.language,
+    sidebar: store.appearance.sidebar
   });
 
   useEffect(() => {
@@ -50,13 +52,15 @@ export function useSettings() {
       primaryColor: store.appearance.primaryColor,
       fontSize: store.appearance.fontSize,
       theme: store.appearance.theme,
-      language: store.appearance.language
+      language: store.appearance.language,
+      sidebar: store.appearance.sidebar
     });
   }, [
     store.appearance.primaryColor,
     store.appearance.fontSize,
     store.appearance.theme,
-    store.appearance.language
+    store.appearance.language,
+    store.appearance.sidebar
   ]);
 
   useEffect(() => {
@@ -75,7 +79,8 @@ export function useSettings() {
       formState.primaryColor !== store.appearance.primaryColor ||
       formState.fontSize !== store.appearance.fontSize ||
       formState.theme !== store.appearance.theme ||
-      formState.language !== store.appearance.language;
+      formState.language !== store.appearance.language ||
+      formState.sidebar !== store.appearance.sidebar;
     setIsDirty(hasChanges);
   }, [formState, store.appearance]);
 
@@ -107,6 +112,10 @@ export function useSettings() {
     [i18n]
   );
 
+  const handleSidebarChange = useCallback((sidebar: SidebarPreference) => {
+    setFormState((prev) => ({ ...prev, sidebar }));
+  }, []);
+
   const handleSave = useCallback(async () => {
     setIsSaving(true);
 
@@ -132,7 +141,8 @@ export function useSettings() {
       primaryColor: store.appearance.primaryColor,
       fontSize: store.appearance.fontSize,
       theme: store.appearance.theme,
-      language: store.appearance.language
+      language: store.appearance.language,
+      sidebar: store.appearance.sidebar
     });
     applyPrimaryColor(store.appearance.primaryColor);
     applyFontSize(store.appearance.fontSize);
@@ -170,6 +180,7 @@ export function useSettings() {
     handleFontSizeChange,
     handleThemeChange,
     handleLanguageChange,
+    handleSidebarChange,
     handleSave,
     handleCancel,
     unsavedChangesDialog

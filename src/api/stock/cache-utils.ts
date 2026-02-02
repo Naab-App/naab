@@ -152,8 +152,11 @@ export async function onMutateBulkRestock(
   for (const [, stockList] of listsQueries) {
     if (!stockList) continue;
     for (const item of stockList.data) {
-      if (item.lowStockThreshold !== undefined) {
-        thresholdMap.set(item.id, item.lowStockThreshold);
+      const lowStockThreshold = (
+        item as StockItemListItem & { lowStockThreshold?: number }
+      ).lowStockThreshold;
+      if (lowStockThreshold !== undefined) {
+        thresholdMap.set(item.id, lowStockThreshold);
       }
     }
   }
@@ -175,7 +178,8 @@ export async function onMutateBulkRestock(
               ? item.totalQuantity + addedQuantity
               : undefined;
           const threshold =
-            item.lowStockThreshold ?? DEFAULT_LOW_STOCK_THRESHOLD;
+            (item as StockItemListItem & { lowStockThreshold?: number })
+              .lowStockThreshold ?? DEFAULT_LOW_STOCK_THRESHOLD;
           return {
             ...item,
             quantity: newQuantity,

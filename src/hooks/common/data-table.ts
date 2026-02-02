@@ -41,7 +41,7 @@ export function useDataTable<TData, TValue = unknown>(
     columns,
     data,
     tabs,
-    pageSize = 8,
+    pageSize = 10,
     initialTabFilter = 'all',
     onVisibleRowsChange,
     autoResetPageIndex = true,

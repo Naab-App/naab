@@ -19,10 +19,14 @@ import {
   EmptyMedia,
   EmptyTitle
 } from '@/components/ui/empty';
+import { PERMISSIONS } from '@/constants/core/permissions';
+import { usePermissions } from '@/hooks/common';
 import { useAppointmentDetailsDialog } from '@/hooks/common/appointment-details-dialog';
 import { type PaymentDialogPayload, useDialogsStore } from '@/stores/dialogs';
 
-function AppointmentDetailsStepContainer() {
+function AppointmentDetailsStepContainer(props: {
+  canViewAttachments: boolean;
+}) {
   const { t } = useTranslation();
   const { goNext } = useStepsDialog();
   const appointmentDetails = useAppointmentDetailsDialog();
@@ -74,11 +78,11 @@ function AppointmentDetailsStepContainer() {
       appointment={appointment}
       title={dialogTitle}
       onOpenInvoice={handleOpenInvoice}
-      onOpenAttachments={goNext}
+      onOpenAttachments={props.canViewAttachments ? goNext : undefined}
       onNotesUpdated={(notes) => {
         appointmentDetails.open({ ...appointment, notes });
       }}
-      showAttachmentsNav
+      showAttachmentsNav={props.canViewAttachments}
       showBackButton={false}
     />
   );
@@ -90,10 +94,11 @@ function AttachmentsStep() {
   const appointment = useDialogsStore((s) => s.getData('appointmentDetails'));
   const patientId = appointment?.patientId;
 
-  const attachmentsQuery = api.patientAttachments.hooks.useGetPatientAttachments(
-    { patientId: patientId ?? '' },
-    { enabled: !!patientId }
-  );
+  const attachmentsQuery =
+    api.patientAttachments.hooks.useGetPatientAttachments(
+      { patientId: patientId ?? '' },
+      { enabled: !!patientId }
+    );
 
   const attachments = attachmentsQuery.data?.data ?? [];
   const isLoading = attachmentsQuery.isLoading;
@@ -153,6 +158,9 @@ function AttachmentsStep() {
 export function AppointmentDetailsDialog() {
   const appointmentDetails = useAppointmentDetailsDialog();
   const appointment = appointmentDetails.appointment;
+  const { hasPermission, isPermissionsReady } = usePermissions();
+  const canViewAttachments =
+    isPermissionsReady && hasPermission(PERMISSIONS.UPLOADS_READ);
 
   if (!appointment) return null;
 
@@ -169,8 +177,10 @@ export function AppointmentDetailsDialog() {
     >
       <StepsDialogContent className="sm:max-w-[500px]" showCloseButton>
         <StepsDialogBodyWithIndexProvider>
-          <AppointmentDetailsStepContainer />
-          <AttachmentsStep />
+          <AppointmentDetailsStepContainer
+            canViewAttachments={canViewAttachments}
+          />
+          {canViewAttachments && <AttachmentsStep />}
         </StepsDialogBodyWithIndexProvider>
       </StepsDialogContent>
     </StepsDialog>

@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next';
 
 import { AppearanceSection } from './appearance-section';
 import { Tabs, TabsList, TabsTab } from '@/components/ui/tabs';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import { THEME_MODE_OPTIONS } from '@/constants/pages/_app/settings';
+import { usePermissions } from '@/hooks/common';
 import type { ThemeMode } from '@/stores/user-preferences';
 
 interface ThemeModeSectionProps {
@@ -19,7 +21,12 @@ const THEME_ICONS = {
 
 export function ThemeModeSection(props: ThemeModeSectionProps) {
   const { t } = useTranslation();
+  const { hasPermission, isPermissionsReady } = usePermissions();
+  const canChangeTheme = hasPermission(PERMISSIONS.UPLOADS_CREATE);
+  const isPermissionDenied = isPermissionsReady && !canChangeTheme;
+
   const handleValueChange = (value: string | number | null) => {
+    if (!canChangeTheme) return;
     if (value) {
       props.onChange(value as ThemeMode);
     }
@@ -34,7 +41,14 @@ export function ThemeModeSection(props: ThemeModeSectionProps) {
           {THEME_MODE_OPTIONS.map((option) => {
             const IconComponent = THEME_ICONS[option.value];
             return (
-              <TabsTab key={option.value} value={option.value}>
+              <TabsTab
+                key={option.value}
+                value={option.value}
+                disabled={!canChangeTheme}
+                title={
+                  isPermissionDenied ? t('errors.permissionDenied') : undefined
+                }
+              >
                 <IconComponent className="size-4" weight="duotone" />
                 <span>{t(option.labelKey as never)}</span>
               </TabsTab>

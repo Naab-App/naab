@@ -1,8 +1,8 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
 
-import { PermissionGate } from '@/components/common/permission-gate';
 import { NavigateToAppointmentDialog } from '@/components/common/navigate-to-appointment-dialog';
 import { PageLayout } from '@/components/common/page-layout';
+import { PermissionGate } from '@/components/common/permission-gate';
 import {
   PricingDialog,
   SubscriptionCancelDialog,
@@ -50,9 +50,7 @@ export function DashboardPage() {
             <PermissionGate permission={PERMISSIONS.INVOICES_READ}>
               <KpiCardsSection />
             </PermissionGate>
-            <PermissionGate permission={PERMISSIONS.PATIENTS_READ}>
-              <TotalVisitorsSection />
-            </PermissionGate>
+            <TotalVisitorsSection />
             <PermissionGate permission={PERMISSIONS.PATIENTS_READ}>
               <AllCustomersTableSection />
             </PermissionGate>

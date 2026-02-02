@@ -6,15 +6,12 @@ import type {
   PatientAttachment,
   PatientAttachmentListResponse
 } from '@/api/patient-attachments/types';
-import {
-  getPresignedUploadUrlFn,
-  uploadToPresignedUrlFn
-} from '@/api/uploads';
-import { UPLOAD_CONFIG } from '@/constants/common/upload-config';
+import { getPresignedUploadUrlFn, uploadToPresignedUrlFn } from '@/api/uploads';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
+import { UPLOAD_CONFIG } from '@/constants/common/upload-config';
 
 const EXTENSION_MIME_MAP: Record<string, string> = {
   jpg: 'image/jpeg',
@@ -56,6 +53,7 @@ interface UploadAttachmentsDialogOptions {
   patientId: string;
   isOpen: boolean;
   setOpen: (open: boolean) => void;
+  canUpload?: boolean;
 }
 
 export function useUploadAttachmentsDialog(
@@ -63,6 +61,7 @@ export function useUploadAttachmentsDialog(
 ) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const canUploadPermission = options.canUpload ?? true;
 
   const [pendingUploads, setPendingUploads] = useState<PendingUpload[]>([]);
   const [isUploading, setIsUploading] = useState(false);
@@ -160,6 +159,10 @@ export function useUploadAttachmentsDialog(
 
   const handleFilesSelect = useCallback(
     async (files: FileList | File[]) => {
+      if (!canUploadPermission) {
+        toast.error(t('errors.permissionDenied'));
+        return;
+      }
       const fileArray = Array.from(files);
       const validFiles: File[] = [];
 
@@ -178,7 +181,7 @@ export function useUploadAttachmentsDialog(
       await Promise.all(validFiles.map((file) => uploadFileToS3(file)));
       setIsUploading(false);
     },
-    [validateFile, uploadFileToS3]
+    [canUploadPermission, validateFile, uploadFileToS3, t]
   );
 
   const removePendingFile = useCallback((id: string) => {
@@ -267,6 +270,10 @@ export function useUploadAttachmentsDialog(
   }, [pendingUploads, options.patientId, queryClient]);
 
   const handleSubmit = useCallback(async () => {
+    if (!canUploadPermission) {
+      toast.error(t('errors.permissionDenied'));
+      return;
+    }
     const uploadedCount = pendingUploads.filter(
       (f) => f.status === 'uploaded'
     ).length;
@@ -286,7 +293,7 @@ export function useUploadAttachmentsDialog(
     } else {
       toast.error(t('patientDetail.uploadAttachmentsDialog.attachFailed'));
     }
-  }, [pendingUploads, attachPendingFiles, options, t]);
+  }, [canUploadPermission, pendingUploads, attachPendingFiles, options, t]);
 
   const handleCancel = useCallback(() => {
     if (isUploading || isSubmitting) return;
@@ -308,7 +315,6 @@ export function useUploadAttachmentsDialog(
     },
     [options, handleCancel]
   );
-
 
   const acceptedFileTypes = useMemo(() => {
     return [

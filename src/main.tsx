@@ -1,10 +1,16 @@
 import { StrictMode } from 'react';
-import { RouterProvider, createRouter } from '@tanstack/react-router';
-import ReactDOM from 'react-dom/client';
 
 import { getDirection, i18n, resolveLocale } from '@/integrations/i18n';
 import { setRouterInstance } from '@/lib/router';
-import { RootProviders, RouteErrorFallback } from './components/core';
+import { RouterProvider, createRouter } from '@tanstack/react-router';
+import ReactDOM from 'react-dom/client';
+
+import {
+  NavigationProgress,
+  RootProviders,
+  RouteErrorFallback,
+  RoutePending
+} from './components/core';
 import { routeTree } from './routeTree.gen';
 import './styles.css';
 
@@ -28,6 +34,7 @@ const router = createRouter({
   defaultStructuralSharing: true,
   defaultPreloadStaleTime: 1000 * 30,
   defaultPendingMs: Infinity,
+  defaultPendingComponent: RoutePending,
   defaultErrorComponent: RouteErrorFallback
 });
 
@@ -64,6 +71,7 @@ async function initApp() {
     root.render(
       <StrictMode>
         <RootProviders>
+          <NavigationProgress router={router} />
           <RouterProvider router={router} />
         </RootProviders>
       </StrictMode>

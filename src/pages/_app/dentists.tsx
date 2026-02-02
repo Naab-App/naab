@@ -3,15 +3,19 @@ import { useEffect, useState } from 'react';
 import { api } from '@/api';
 import { createEmptyPaginatedResponse } from '@/api/common';
 import type { GetDentistsQueryParams } from '@/api/dentists';
-import { PERMISSIONS } from '@/constants/core/permissions';
+import type { DentistTabFilter } from '@/schemas/routes/_app/dentists';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { SortingState } from '@tanstack/react-table';
 
 import { PageLayout } from '@/components/common/page-layout';
 import { DentistsTable } from '@/components/pages/_app/dentists';
-import { buildQueryParams, getSortingParams, usePermissions } from '@/hooks/common';
+import { PERMISSIONS } from '@/constants/core/permissions';
+import {
+  buildQueryParams,
+  getSortingParams,
+  usePermissions
+} from '@/hooks/common';
 import { useDentists } from '@/hooks/pages/_app/dentists';
-import type { DentistTabFilter } from '@/schemas/routes/_app/dentists';
 
 const dentistSortFieldMap = {
   name: 'name',
@@ -59,10 +63,11 @@ export function DentistsPage() {
       : {})
   };
 
-  const { data: dentistsData } = api.dentists.hooks.useGetDentists(
+  const dentistsQuery = api.dentists.hooks.useGetDentists(
     buildQueryParams(queryParams),
     { enabled: canReadDentists }
   );
+  const dentistsData = dentistsQuery.data;
 
   const staffQuery = api.clinics.hooks.useListClinicStaff(undefined, {
     enabled: canReadDentists
@@ -86,6 +91,7 @@ export function DentistsPage() {
   const dentists = useDentists({
     dentistsData: dentistsData ?? createEmptyPaginatedResponse({ limit: 100 }),
     membersData: staffQuery.data?.members ?? [],
+    isFetching: dentistsQuery.isFetching,
     onSearchChange: setSearch,
     onSortingChange: setSorting,
     initialSorting: sorting,

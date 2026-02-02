@@ -13,6 +13,7 @@ export function BranchesTable(props: BranchesTableProps) {
         tableId="branches"
         columns={props.branches.columns}
         data={props.branches.data}
+        isFetching={props.branches.isFetching}
         tabs={props.branches.tabs}
         action={props.branches.action ?? undefined}
         labels={props.branches.labels}

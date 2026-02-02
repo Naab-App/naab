@@ -47,15 +47,19 @@ export function useCashPaymentStep(options: UseCashPaymentStepOptions) {
     [form, options.paymentDialog, hasError]
   );
 
-  const handleSubmit = useCallback(async (): Promise<boolean> => {
+  const validate = useCallback(async (): Promise<boolean> => {
     const isValid = await form.trigger('amount');
+    setHasError(!isValid);
+    return isValid;
+  }, [form]);
+
+  const handleSubmit = useCallback(async (): Promise<boolean> => {
+    const isValid = await validate();
 
     if (!isValid) {
-      setHasError(true);
       return false;
     }
 
-    setHasError(false);
     const success = await options.paymentDialog.handlePay();
 
     if (success) {
@@ -63,7 +67,7 @@ export function useCashPaymentStep(options: UseCashPaymentStepOptions) {
     }
 
     return success;
-  }, [form, options.paymentDialog]);
+  }, [validate, options.paymentDialog]);
 
   const errorMessage = form.formState.errors.amount?.message;
 
@@ -74,6 +78,7 @@ export function useCashPaymentStep(options: UseCashPaymentStepOptions) {
     hasError,
     errorMessage,
     handleAmountChange,
+    validate,
     handleSubmit,
     maxAmount: CASH_PAYMENT_MAX_AMOUNT,
     isLoading

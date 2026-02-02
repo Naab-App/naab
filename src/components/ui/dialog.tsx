@@ -42,14 +42,6 @@ const CONTENT_ANIMATION_DESKTOP = {
   transition: { duration: 0.15, ease: 'easeInOut' as const }
 };
 
-const ENTER_PRESS_SPRING = {
-  type: 'spring' as const,
-  bounce: 0.35,
-  duration: 0.3
-};
-
-const ENTER_PRESS_SCALE = 0.995;
-
 type DialogContextValue = {
   open: boolean;
   isMobile: boolean;
@@ -213,10 +205,6 @@ function DialogContent({
     disabled: !isMobile
   });
 
-  const isEnterPressed = useDialogsStore((state) => state.isEnterPressed);
-  const hasHandlers = useDialogsStore((state) => state.submitHandlers.size > 0);
-  const showEnterPressAnimation = isEnterPressed && hasHandlers && open;
-
   useDialogSubmit({
     open,
     onSubmit: dialog?.onEnterSubmit,
@@ -246,18 +234,6 @@ function DialogContent({
     [onOpenAutoFocus]
   );
 
-  const animateState = React.useMemo(() => {
-    const base = animation.animate;
-    if (showEnterPressAnimation) {
-      return { ...base, scale: ENTER_PRESS_SCALE };
-    }
-    return base;
-  }, [animation.animate, showEnterPressAnimation]);
-
-  const transitionState = showEnterPressAnimation
-    ? ENTER_PRESS_SPRING
-    : animation.transition;
-
   return (
     <DialogPortal>
       <AnimatePresence>
@@ -281,9 +257,9 @@ function DialogContent({
                 aria-busy={isLoading}
                 style={isMobile ? { ...style, y: motionValue } : style}
                 initial={animation.initial}
-                animate={animateState}
+                animate={animation.animate}
                 exit={animation.exit}
-                transition={transitionState}
+                transition={animation.transition}
                 {...(isMobile ? dragProps : {})}
               >
                 {children}

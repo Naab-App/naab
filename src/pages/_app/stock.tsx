@@ -3,13 +3,17 @@ import { useState } from 'react';
 import { api } from '@/api';
 import { createEmptyPaginatedResponse } from '@/api/common';
 import type { GetStockItemsQueryParams, StockStatus } from '@/api/stock';
-import { PERMISSIONS } from '@/constants/core/permissions';
 import { useSearch } from '@tanstack/react-router';
 import type { SortingState } from '@tanstack/react-table';
 
 import { PageLayout } from '@/components/common/page-layout';
 import { RestockDialog, StockTable } from '@/components/pages/_app/stock';
-import { buildQueryParams, getSortingParams, usePermissions } from '@/hooks/common';
+import { PERMISSIONS } from '@/constants/core/permissions';
+import {
+  buildQueryParams,
+  getSortingParams,
+  usePermissions
+} from '@/hooks/common';
 import {
   useRestockDialog,
   useStock,
@@ -64,13 +68,15 @@ export function StockPage() {
       : {})
   };
 
-  const { data: stockData } = api.stock.hooks.useGetStockItems(
+  const stockItemsQuery = api.stock.hooks.useGetStockItems(
     buildQueryParams(queryParams),
     { enabled: canReadStock }
   );
+  const stockData = stockItemsQuery.data;
 
   const stock = useStock({
     stockData: stockData ?? createEmptyPaginatedResponse({ limit: 100 }),
+    isFetching: stockItemsQuery.isFetching,
     onSearchChange: setSearch,
     onSortingChange: setSorting,
     initialSorting: sorting,

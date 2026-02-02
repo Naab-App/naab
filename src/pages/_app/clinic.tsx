@@ -17,10 +17,12 @@ export function ClinicPage() {
   return (
     <PageLayout>
       <Suspense fallback={<ClinicPageFallback />}>
-        <div className="flex flex-col gap-y-3 md:gap-y-6 px-4 md:px-6 pt-4 md:pt-6 w-full">
-          <ClinicStatsSection />
+        <div className="flex flex-col h-full min-h-0 w-full">
+          <div className="flex flex-col gap-y-3 md:gap-y-6 px-4 md:px-6 pt-4 md:pt-6 w-full shrink-0">
+            <ClinicStatsSection />
+          </div>
+          <ClinicTableSection />
         </div>
-        <ClinicTableSection />
       </Suspense>
     </PageLayout>
   );

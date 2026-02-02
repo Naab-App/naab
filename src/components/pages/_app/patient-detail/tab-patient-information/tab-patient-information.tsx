@@ -16,7 +16,8 @@ import {
   AccordionPanel,
   AccordionTrigger
 } from '@/components/ui/accordion';
-import { useSubscriptionLimit } from '@/hooks/common';
+import { PERMISSIONS } from '@/constants/core/permissions';
+import { usePermissions, useSubscriptionLimit } from '@/hooks/common';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { usePatientAttachments } from '@/hooks/pages/_app/patient-detail/patient-attachments';
 import { useTabPatientInformation } from '@/hooks/pages/_app/patient-detail/tab-patient-information';
@@ -28,17 +29,24 @@ interface TabPatientInformationProps {
 
 export function TabPatientInformation(props: TabPatientInformationProps) {
   const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
+  const { hasPermission, isPermissionsReady } = usePermissions();
+  const canViewAttachments =
+    isPermissionsReady && hasPermission(PERMISSIONS.UPLOADS_READ);
+  const canUploadAttachments =
+    canViewAttachments && hasPermission(PERMISSIONS.UPLOADS_CREATE);
 
   const tabPatientInformation = useTabPatientInformation({
     patientDetail: props.patientDetail
   });
   const patientAttachments = usePatientAttachments({
-    patientDetail: props.patientDetail
+    patientDetail: props.patientDetail,
+    enabled: canViewAttachments
   });
   const uploadAttachmentsDialog = useUploadAttachmentsDialog({
     patientId: props.patientDetail.patient?.id ?? '',
     isOpen: isUploadDialogOpen,
-    setOpen: setIsUploadDialogOpen
+    setOpen: setIsUploadDialogOpen,
+    canUpload: canUploadAttachments
   });
   const storageLimit = useSubscriptionLimit('storage');
   const sections = tabPatientInformation.sections;
@@ -46,30 +54,26 @@ export function TabPatientInformation(props: TabPatientInformationProps) {
 
   const handleGlobalFileDrop = useCallback(
     (file: File) => {
+      if (!canUploadAttachments || isStorageFull) return;
       setIsUploadDialogOpen(true);
       uploadAttachmentsDialog.handleFilesSelect([file]);
     },
-    [uploadAttachmentsDialog]
+    [canUploadAttachments, isStorageFull, uploadAttachmentsDialog]
   );
+
+  const defaultAccordionValue = canViewAttachments
+    ? ['personal', 'contact', 'address', 'system', 'attachments']
+    : ['personal', 'contact', 'address', 'system'];
 
   return (
     <>
       <GlobalDropOverlay
         onFileDrop={handleGlobalFileDrop}
-        isEnabled={!isUploadDialogOpen}
+        isEnabled={canUploadAttachments && !isUploadDialogOpen}
         isStorageFull={isStorageFull}
       />
       <div className="overflow-y-auto h-full px-0.5">
-        <Accordion
-          defaultValue={[
-            'personal',
-            'contact',
-            'address',
-            'system',
-            'attachments'
-          ]}
-          multiple
-        >
+        <Accordion defaultValue={defaultAccordionValue} multiple>
           <AccordionItem value="personal">
             <AccordionTrigger>
               <InformationSection
@@ -142,31 +146,38 @@ export function TabPatientInformation(props: TabPatientInformationProps) {
               ))}
             </AccordionPanel>
           </AccordionItem>
-          <AccordionItem value="attachments">
-            <AccordionTrigger>
-              <InformationSection
-                icon={
-                  <PaperclipIcon
-                    weight="duotone"
-                    className="size-5 text-primary"
-                  />
-                }
-                title={sections.attachments.title}
-              />
-            </AccordionTrigger>
-            <AccordionPanel>
-              <AttachmentsSection
-                patientAttachments={patientAttachments}
-                onUploadClick={() => setIsUploadDialogOpen(true)}
-                storageLimit={storageLimit}
-              />
-            </AccordionPanel>
-          </AccordionItem>
+          {canViewAttachments && (
+            <AccordionItem value="attachments">
+              <AccordionTrigger>
+                <InformationSection
+                  icon={
+                    <PaperclipIcon
+                      weight="duotone"
+                      className="size-5 text-primary"
+                    />
+                  }
+                  title={sections.attachments.title}
+                />
+              </AccordionTrigger>
+              <AccordionPanel>
+                <AttachmentsSection
+                  patientAttachments={patientAttachments}
+                  onUploadClick={() => {
+                    if (!canUploadAttachments) return;
+                    setIsUploadDialogOpen(true);
+                  }}
+                  storageLimit={storageLimit}
+                />
+              </AccordionPanel>
+            </AccordionItem>
+          )}
         </Accordion>
       </div>
-      <UploadAttachmentsDialog
-        uploadAttachmentsDialog={uploadAttachmentsDialog}
-      />
+      {canViewAttachments && (
+        <UploadAttachmentsDialog
+          uploadAttachmentsDialog={uploadAttachmentsDialog}
+        />
+      )}
     </>
   );
 }

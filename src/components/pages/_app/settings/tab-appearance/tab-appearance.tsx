@@ -3,9 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { ColorPickerSection } from './color-picker-section';
 import { FontSizeSection } from './font-size-section';
 import { LanguageSection } from './language-section';
+import { SidebarSection } from './sidebar-section';
 import { ThemeModeSection } from './theme-mode-section';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
+import { useBreakpoint } from '@/hooks/common';
 import type { SettingsHook } from '@/hooks/pages/_app/settings';
 
 interface TabAppearanceProps {
@@ -14,6 +16,8 @@ interface TabAppearanceProps {
 
 export function TabAppearance(props: TabAppearanceProps) {
   const { t } = useTranslation();
+  const { isAbove } = useBreakpoint();
+  const showSidebarPreference = isAbove('2xl');
   return (
     <>
       <div className="flex flex-col max-md:ps-1.5 md:pe-1.5">
@@ -37,6 +41,15 @@ export function TabAppearance(props: TabAppearanceProps) {
           onChange={props.settings.handleThemeChange}
         />
         <Separator />
+        {showSidebarPreference && (
+          <>
+            <SidebarSection
+              value={props.settings.formState.sidebar}
+              onChange={props.settings.handleSidebarChange}
+            />
+            <Separator />
+          </>
+        )}
         <div className="flex flex-col-reverse xl:flex-row items-center justify-end gap-3 py-6">
           {props.settings.isDirty && (
             <Button

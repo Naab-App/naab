@@ -1,5 +1,3 @@
-export * from './stock/index';
-
 import { useEffect } from 'react';
 
 import type {
@@ -17,6 +15,8 @@ import { Button } from '@/components/ui/button';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common';
 import { formatCurrency } from '@/utils/common';
+
+export * from './stock/index';
 
 export type StockStatusTab = 'all' | StockStatus;
 
@@ -36,6 +36,7 @@ const DEFAULT_TAB_FILTER = 'all';
 
 interface UseStockParams {
   stockData: StockItemListResponse;
+  isFetching?: boolean;
   onSearchChange?: (value: string) => void;
   onSortingChange?: (sorting: SortingState) => void;
   initialSorting?: SortingState;
@@ -69,16 +70,14 @@ export function useStock(params: UseStockParams) {
 
   const getStatusBadge = (status: StockStatus) => {
     const variants: Record<StockStatus, 'success' | 'warning' | 'destructive'> =
-    {
-      in_stock: 'success',
-      low_stock: 'warning',
-      out_of_stock: 'destructive'
-    };
+      {
+        in_stock: 'success',
+        low_stock: 'warning',
+        out_of_stock: 'destructive'
+      };
 
     return (
-      <Badge variant={variants[status]}>
-        {t(`stock.status.${status}`)}
-      </Badge>
+      <Badge variant={variants[status]}>{t(`stock.status.${status}`)}</Badge>
     );
   };
 
@@ -111,9 +110,7 @@ export function useStock(params: UseStockParams) {
       header: t('stock.columns.category'),
       cell: (info) => {
         const category = info.getValue<string | null>();
-        return (
-          <span className="text-text-primary">{category ?? '-'}</span>
-        );
+        return <span className="text-text-primary">{category ?? '-'}</span>;
       }
     },
     {
@@ -160,26 +157,26 @@ export function useStock(params: UseStockParams) {
     },
     ...(canUpdateStock
       ? [
-        {
-          id: 'actions',
-          header: t('stock.columns.actions'),
-          meta: { align: 'center' },
-          cell: (info: { row: { original: StockItem } }) => (
-            <div className="flex justify-center">
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  params.onRestockClick?.(info.row.original);
-                }}
-              >
-                {t('stock.actions.restock')}
-              </Button>
-            </div>
-          )
-        }
-      ]
+          {
+            id: 'actions',
+            header: t('stock.columns.actions'),
+            meta: { align: 'center' },
+            cell: (info: { row: { original: StockItem } }) => (
+              <div className="flex justify-center">
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    params.onRestockClick?.(info.row.original);
+                  }}
+                >
+                  {t('stock.actions.restock')}
+                </Button>
+              </div>
+            )
+          }
+        ]
       : [])
   ];
 
@@ -194,11 +191,11 @@ export function useStock(params: UseStockParams) {
 
   const action: DataTableAction | null = canCreateStock
     ? {
-      label: t('stock.action.addStock'),
-      icon: PlusIcon,
-      onClick: () => navigate({ to: '/stock/new' }),
-      permission: PERMISSIONS.STOCK_CREATE
-    }
+        label: t('stock.action.addStock'),
+        icon: PlusIcon,
+        onClick: () => navigate({ to: '/stock/new' }),
+        permission: PERMISSIONS.STOCK_CREATE
+      }
     : null;
 
   const labels = {
@@ -237,6 +234,7 @@ export function useStock(params: UseStockParams) {
     tabs,
     action,
     labels,
+    isFetching: params.isFetching ?? false,
     tabFilter,
     handleTabFilterChange,
     handleRowClick: canUpdateStock ? handleRowClick : undefined,

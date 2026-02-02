@@ -75,13 +75,14 @@ export const hooks = {
     params?: Omit<GetStockItemsQueryParams, 'page'>,
     options?: { enabled?: boolean; limit?: number }
   ) => {
+    const limit = options?.limit ?? 10;
     return useInfiniteQuery({
-      queryKey: keys.infiniteList(params),
+      queryKey: keys.infiniteList({ ...params, limit }),
       queryFn: ({ pageParam }) =>
         functions.getStockItems({
           ...params,
           page: pageParam,
-          limit: options?.limit ?? 10
+          limit
         }),
       initialPageParam: 1,
       getNextPageParam,

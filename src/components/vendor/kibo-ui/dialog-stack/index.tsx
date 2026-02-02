@@ -22,10 +22,15 @@ import {
 } from 'react';
 
 import { useControllableState } from '@radix-ui/react-use-controllable-state';
-import { AnimatePresence, type HTMLMotionProps, motion } from 'framer-motion';
+import {
+  AnimatePresence,
+  type HTMLMotionProps,
+  motion,
+  useMotionValue
+} from 'framer-motion';
 import { Portal } from 'radix-ui';
 
-import { useBreakpoint, useDirection } from '@/hooks/common';
+import { useBreakpoint, useDirection, useSwipeToDismiss } from '@/hooks/common';
 import { useDialogsStore } from '@/stores/dialogs';
 import { cn } from '@/utils/common';
 
@@ -58,13 +63,13 @@ type DialogStackContextType = {
 
 export const DialogStackContext = createContext<DialogStackContextType>({
   activeIndex: 0,
-  setActiveIndex: () => { },
+  setActiveIndex: () => {},
   totalDialogs: 0,
-  setTotalDialogs: () => { },
+  setTotalDialogs: () => {},
   heights: [],
-  setHeight: () => { },
+  setHeight: () => {},
   isOpen: false,
-  setIsOpen: () => { },
+  setIsOpen: () => {},
   clickable: false,
   onOverlayBack: undefined
 });
@@ -100,7 +105,6 @@ export const DialogStack = ({
   const reactId = useId();
   const dialogIdRef = useRef(`dialog-stack-${reactId}`);
 
-
   const closeDialog = useCallback(() => {
     setIsOpen(false);
   }, [setIsOpen]);
@@ -130,7 +134,6 @@ export const DialogStack = ({
     }
   }, [isOpen]);
 
-
   useEffect(() => {
     if (!isOpen) return;
 
@@ -159,9 +162,9 @@ export const DialogStack = ({
         activeIndex,
         setActiveIndex,
         totalDialogs: 0,
-        setTotalDialogs: () => { },
+        setTotalDialogs: () => {},
         heights: [],
-        setHeight: () => { },
+        setHeight: () => {},
         isOpen: isOpen ?? false,
         setIsOpen: (value) => setIsOpen(Boolean(value)),
         clickable,
@@ -256,8 +259,6 @@ export const DialogStackOverlay = ({
     <Portal.Root>
       <AnimatePresence>
         {context.isOpen && (
-
-
           <motion.div
             className={cn(
               'fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px]',
@@ -281,8 +282,8 @@ export type DialogStackBodyProps = Omit<
   'children' | 'ref'
 > & {
   children:
-  | ReactElement<DialogStackChildProps>[]
-  | ReactElement<DialogStackChildProps>;
+    | ReactElement<DialogStackChildProps>[]
+    | ReactElement<DialogStackChildProps>;
 };
 
 export const DialogStackBody = ({
@@ -294,6 +295,7 @@ export const DialogStackBody = ({
   const context = useContext(DialogStackContext);
   const { isMobile } = useBreakpoint();
   const direction = useDirection();
+  const motionValue = useMotionValue(0);
   const [totalDialogs, setTotalDialogs] = useState(Children.count(children));
   const [heights, setHeights] = useState<number[]>([]);
 
@@ -313,9 +315,9 @@ export const DialogStackBody = ({
         prev.length > index
           ? [...prev]
           : [
-            ...prev,
-            ...Array.from({ length: index + 1 - prev.length }, () => 0)
-          ];
+              ...prev,
+              ...Array.from({ length: index + 1 - prev.length }, () => 0)
+            ];
       next[index] = nextHeight;
       return next;
     });
@@ -327,13 +329,34 @@ export const DialogStackBody = ({
 
   const activeHeight = heights[context.activeIndex] ?? 0;
 
+  const activeIndex = context.activeIndex;
+  const setActiveIndex = context.setActiveIndex;
+  const setIsOpen = context.setIsOpen;
+  const onOverlayBack = context.onOverlayBack;
+
+  const handleSwipeDismiss = useCallback(() => {
+    if (activeIndex > 0) {
+      onOverlayBack?.(activeIndex);
+      setActiveIndex((prev) => (prev > 0 ? prev - 1 : 0));
+      return;
+    }
+
+    setIsOpen(false);
+  }, [activeIndex, onOverlayBack, setActiveIndex, setIsOpen]);
+
+  const { dragProps } = useSwipeToDismiss({
+    direction: 'down',
+    onDismiss: handleSwipeDismiss,
+    disabled: !isMobile
+  });
+
   const animation = isMobile
     ? {
-      initial: { opacity: 0, y: '100%' },
-      animate: { opacity: 1, y: 0 },
-      exit: { opacity: 0, y: '100%' },
-      transition: { duration: 0.2, ease: 'easeOut' as const }
-    }
+        initial: { opacity: 0, y: '100%' },
+        animate: { opacity: 1, y: 0 },
+        exit: { opacity: 0, y: '100%' },
+        transition: { duration: 0.2, ease: 'easeOut' as const }
+      }
     : CONTENT_ANIMATION;
   return (
     <DialogStackContext.Provider
@@ -364,12 +387,14 @@ export const DialogStackBody = ({
               transition={animation.transition}
               {...props}
             >
-              <div
+              <motion.div
                 className="pointer-events-auto relative flex w-full flex-col items-center justify-center"
                 style={{
                   height: activeHeight || 'auto',
-                  transition: 'height 300ms ease-in-out'
+                  transition: 'height 300ms ease-in-out',
+                  ...(isMobile ? { y: motionValue } : {})
                 }}
+                {...(isMobile ? dragProps : {})}
               >
                 {Children.map(children, (child, index) => {
                   const childElement = child as ReactElement<{
@@ -383,7 +408,7 @@ export const DialogStackBody = ({
                     index
                   });
                 })}
-              </div>
+              </motion.div>
             </motion.div>
           )}
         </AnimatePresence>
@@ -412,7 +437,6 @@ export const DialogStackContent = ({
     throw new Error('DialogStackContent must be used within a DialogStack');
   }
 
-
   useEffect(() => {
     const element = contentRef.current;
     if (!element) return;
@@ -424,9 +448,7 @@ export const DialogStackContent = ({
       }
     };
 
-
     reportHeight();
-
 
     const resizeObserver = new ResizeObserver(() => {
       reportHeight();
@@ -451,12 +473,9 @@ export const DialogStackContent = ({
       ? `-${Math.abs(distanceFromActive) * offset}px`
       : `${Math.abs(distanceFromActive) * offset}px`;
 
-
   const direction = useDirection();
 
   return (
-
-
     <div
       ref={contentRef}
       className={cn(
@@ -487,7 +506,7 @@ export const DialogStackContent = ({
         className={cn(
           'h-full w-full transition-all duration-300',
           context.activeIndex !== index &&
-          'pointer-events-none select-none opacity-0'
+            'pointer-events-none select-none opacity-0'
         )}
       >
         {children}

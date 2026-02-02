@@ -3,6 +3,7 @@ export * from './dashboard';
 export * from './patients';
 export * from './patient-detail';
 export * from './appointments';
+export * from './schedule';
 export * from './reservations';
 export * from './dentists';
 export * from './profile';

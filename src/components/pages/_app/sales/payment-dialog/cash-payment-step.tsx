@@ -33,10 +33,12 @@ export function CashPaymentStep(props: CashPaymentStepProps) {
   const change = Math.max(0, cashAmount - total);
 
   const handlePayClick = async () => {
-    const success = await cashPaymentStep.handleSubmit();
-    if (success) {
-      goNext();
+    const isValid = await cashPaymentStep.validate();
+    if (!isValid) {
+      return false;
     }
+    props.paymentDialog.handlePay();
+    goNext();
     return false;
   };
 

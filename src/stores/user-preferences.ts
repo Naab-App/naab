@@ -5,6 +5,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 export type FontSize = 'small' | 'medium' | 'large';
+export type SidebarPreference = 'open' | 'closed' | 'remember';
 
 interface CalendarPreferences {
   view: CalendarView;
@@ -17,6 +18,8 @@ interface AppearancePreferences {
   theme: ThemeMode;
   language: Locale;
   starredColors: string[];
+  sidebar: SidebarPreference;
+  sidebarLastOpen: boolean;
 }
 
 export interface DirtyAppearanceFields {
@@ -58,7 +61,9 @@ const DEFAULT_APPEARANCE: AppearancePreferences = {
   fontSize: 'medium',
   theme: 'light',
   language: 'ar',
-  starredColors: []
+  starredColors: [],
+  sidebar: 'open',
+  sidebarLastOpen: true
 };
 
 const DEFAULT_DIRTY_FIELDS: DirtyAppearanceFields = {

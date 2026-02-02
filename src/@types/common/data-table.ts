@@ -34,6 +34,8 @@ export interface DataTableAction {
 export interface DataTablePageProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
   data: TData[];
+  isFetching?: boolean;
+  isLoading?: boolean;
   tabs?: DataTableTabsConfig<TData>;
   action?: DataTableAction;
   pageSize?: number;

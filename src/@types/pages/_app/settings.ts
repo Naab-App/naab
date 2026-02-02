@@ -1,6 +1,10 @@
 import type { Locale } from '@/integrations/i18n/config';
 
-import type { FontSize, ThemeMode } from '@/stores/user-preferences';
+import type {
+  FontSize,
+  SidebarPreference,
+  ThemeMode
+} from '@/stores/user-preferences';
 
 export type SettingsTab =
   | 'profile'
@@ -14,6 +18,7 @@ export interface AppearanceSettings {
   fontSize: FontSize;
   theme: ThemeMode;
   language: Locale;
+  sidebar: SidebarPreference;
 }
 
 export interface ColorOption {

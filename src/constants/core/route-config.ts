@@ -33,6 +33,7 @@ const ROUTE_CONFIG: Partial<Record<Route, RouteConfig>> = {
   '/branches': { type: 'protected', permission: 'branches:read' },
   '/reservations': { type: 'protected', permission: 'appointments:read' },
   '/appointments': { type: 'protected', permission: 'appointments:read' },
+  '/schedule': { type: 'protected', permission: 'appointments:read' },
   '/treatment-plan/$patientId/$treatmentPlanId': {
     type: 'protected',
     permission: 'treatment_plans:read'

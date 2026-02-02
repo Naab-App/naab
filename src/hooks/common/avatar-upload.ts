@@ -84,6 +84,10 @@ export function useAvatarUpload(options: UseAvatarUploadOptions) {
 
   const handleFileChange = useCallback(
     async (event: React.ChangeEvent<HTMLInputElement>) => {
+      if (isDisabled) {
+        event.target.value = '';
+        return;
+      }
       const file = event.target.files?.[0];
       if (!file) return;
 
@@ -108,7 +112,7 @@ export function useAvatarUpload(options: UseAvatarUploadOptions) {
         event.target.value = '';
       }
     },
-    [onValidate, onError, onUpload]
+    [isDisabled, onValidate, onError, onUpload]
   );
 
   const openDeleteDialog = useCallback(() => {

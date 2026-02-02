@@ -1,0 +1,60 @@
+import {
+  ArrowsInSimpleIcon,
+  ArrowsOutSimpleIcon,
+  ClockCounterClockwiseIcon
+} from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
+
+import { AppearanceSection } from './appearance-section';
+import { Tabs, TabsList, TabsTab } from '@/components/ui/tabs';
+import type { SidebarPreference } from '@/stores/user-preferences';
+
+interface SidebarSectionProps {
+  value: SidebarPreference;
+  onChange: (sidebar: SidebarPreference) => void;
+}
+
+const SIDEBAR_OPTIONS = [
+  {
+    value: 'open',
+    labelKey: 'settings.appearance.sidebar.open',
+    Icon: ArrowsOutSimpleIcon
+  },
+  {
+    value: 'closed',
+    labelKey: 'settings.appearance.sidebar.closed',
+    Icon: ArrowsInSimpleIcon
+  },
+  {
+    value: 'remember',
+    labelKey: 'settings.appearance.sidebar.remember',
+    Icon: ClockCounterClockwiseIcon
+  }
+] as const;
+
+export function SidebarSection(props: SidebarSectionProps) {
+  const { t } = useTranslation();
+  const handleValueChange = (value: string | number | null) => {
+    if (value) {
+      props.onChange(value as SidebarPreference);
+    }
+  };
+
+  return (
+    <AppearanceSection
+      title={t('settings.appearance.sidebar.title')}
+      description={t('settings.appearance.sidebar.description')}
+    >
+      <Tabs value={props.value} onValueChange={handleValueChange}>
+        <TabsList>
+          {SIDEBAR_OPTIONS.map((option) => (
+            <TabsTab key={option.value} value={option.value}>
+              <option.Icon className="size-4" weight="bold" />
+              <span>{t(option.labelKey as never)}</span>
+            </TabsTab>
+          ))}
+        </TabsList>
+      </Tabs>
+    </AppearanceSection>
+  );
+}

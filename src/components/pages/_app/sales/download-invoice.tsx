@@ -26,8 +26,13 @@ export async function downloadInvoice(invoice: InvoiceListItem) {
   const subtotal = invoice.totalAmount;
   const tax = 0;
   const total = subtotal + tax;
-  const isPaid = invoice.status === 'paid';
-  const isPartiallyPaid = invoice.status === 'partial';
+
+  const effectiveStatus = invoiceDetails?.status ?? invoice.status;
+  const effectivePaidAmount = invoiceDetails?.paidAmount ?? invoice.paidAmount;
+  const effectiveDueDate = invoiceDetails?.dueDate ?? invoice.dueDate;
+
+  const isPaid = effectiveStatus === 'paid';
+  const isPartiallyPaid = effectiveStatus === 'partial';
   const invoiceData: InvoiceData = {
     invoice,
     appointments,
@@ -37,10 +42,12 @@ export async function downloadInvoice(invoice: InvoiceListItem) {
     tax,
     total,
     invoiceDate: new Date(invoice.createdAt),
-    dueDate: invoice.dueDate ? new Date(invoice.dueDate as string) : undefined,
+    dueDate: effectiveDueDate
+      ? new Date(effectiveDueDate as string)
+      : undefined,
     isPaid,
     isPartiallyPaid,
-    paidAmount: invoice.paidAmount
+    paidAmount: effectivePaidAmount
   };
   const blob = await pdf(<InvoicePDF data={invoiceData} />).toBlob();
   const url = URL.createObjectURL(blob);

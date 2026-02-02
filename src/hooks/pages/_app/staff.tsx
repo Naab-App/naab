@@ -278,7 +278,7 @@ export function useStaff(params: UseStaffParams) {
   const actionsColumn: ColumnDef<StaffMember> = {
     id: 'actions',
     header: '',
-    meta: { align: 'center' },
+    meta: { align: 'end' },
     cell: (info) => {
       const staff = info.row.original;
       const canDelete = deleteStaffDialog.canDeleteStaff({
@@ -351,7 +351,10 @@ export function useStaff(params: UseStaffParams) {
   }, [navigate, tab]);
 
   const handleTabFilterChange = (value: string) => {
-    navigate({ to: '/staff', search: { tab: value as typeof DEFAULT_TAB_FILTER } });
+    navigate({
+      to: '/staff',
+      search: { tab: value as typeof DEFAULT_TAB_FILTER }
+    });
   };
 
   const customFilterFn = useCallback(

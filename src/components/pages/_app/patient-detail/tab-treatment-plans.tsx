@@ -1,6 +1,6 @@
+import type { InvoiceListItem } from '@/api/invoices/types';
 import { useNavigate } from '@tanstack/react-router';
 
-import type { InvoiceListItem } from '@/api/invoices/types';
 import { DataTablePage } from '@/components/common/data-table';
 import { DeleteTreatmentPlanDialog } from '@/components/pages/_app/patient-detail/delete-treatment-plan-dialog';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
@@ -90,6 +90,7 @@ export function TabTreatmentPlans(props: TabTreatmentPlansProps) {
     tableId: 'treatment-plans',
     columns: treatmentPlansTable.columns,
     data: treatmentPlansTable.data,
+    isLoading: treatmentPlansTable.isLoading,
     labels: treatmentPlansTable.labels,
     onRowClick: treatmentPlansTable.handleRowClick,
     containerClassName: 'px-0 pb-0',

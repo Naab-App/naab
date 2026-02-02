@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 
 import { DialogWrapper } from '@/components/common/dialog-wrapper';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
+import { PERMISSIONS } from '@/constants/core/permissions';
+import { usePermissions } from '@/hooks/common';
 import { useAvatarUpload } from '@/hooks/common/avatar-upload';
 import { cn } from '@/utils/common';
 
@@ -29,10 +31,16 @@ interface AvatarUploadProps {
 
 export function AvatarUpload(props: AvatarUploadProps) {
   const { t } = useTranslation();
+  const { hasPermission, isPermissionsReady } = usePermissions();
+  const canUpload = hasPermission(PERMISSIONS.UPLOADS_CREATE);
+  const canDelete = hasPermission(PERMISSIONS.UPLOADS_DELETE);
+  const isUploadDisabled = !canUpload;
+  const isUploadPermissionDenied = isPermissionsReady && !canUpload;
+
   const avatarUpload = useAvatarUpload({
     name: props.name,
     imageUrl: props.imageUrl,
-    disabled: props.disabled,
+    disabled: props.disabled || isUploadDisabled,
     isUploading: props.isUploading,
     isDeleting: props.isDeleting,
     onValidate: props.onValidate,
@@ -43,7 +51,9 @@ export function AvatarUpload(props: AvatarUploadProps) {
   const actionLabel = props.actionLabel ?? 'Change photo';
   const accept = props.accept ?? 'image/*';
   const isUploading = props.isUploading ?? false;
-  const label = props.disabledReason ?? actionLabel;
+  const label = isUploadPermissionDenied
+    ? t('errors.permissionDenied')
+    : (props.disabledReason ?? actionLabel);
 
   return (
     <div className={cn('group relative inline-flex', props.className)}>
@@ -96,19 +106,22 @@ export function AvatarUpload(props: AvatarUploadProps) {
           </div>
         )}
       </div>
-      {avatarUpload.currentImage && props.onDelete && !isUploading && (
-        <button
-          type="button"
-          className="absolute -top-1 -start-1 size-6 rounded-full bg-red-50 border border-red-200 shadow-sm flex items-center justify-center opacity-0 group-hover:opacity-100 hover:bg-red-100 transition-all duration-200 z-10 cursor-pointer"
-          onClick={(e) => {
-            e.stopPropagation();
-            avatarUpload.openDeleteDialog();
-          }}
-          aria-label="Delete photo"
-        >
-          <XIcon className="size-3.5 text-error" weight="bold" />
-        </button>
-      )}
+      {avatarUpload.currentImage &&
+        props.onDelete &&
+        !isUploading &&
+        canDelete && (
+          <button
+            type="button"
+            className="absolute -top-1 -start-1 size-6 rounded-full bg-red-50 border border-red-200 shadow-sm flex items-center justify-center opacity-0 group-hover:opacity-100 hover:bg-red-100 transition-all duration-200 z-10 cursor-pointer"
+            onClick={(e) => {
+              e.stopPropagation();
+              avatarUpload.openDeleteDialog();
+            }}
+            aria-label="Delete photo"
+          >
+            <XIcon className="size-3.5 text-error" weight="bold" />
+          </button>
+        )}
       <DialogWrapper
         open={avatarUpload.isDeleteDialogOpen}
         onOpenChange={(open) => !open && avatarUpload.closeDeleteDialog()}
@@ -129,6 +142,7 @@ export function AvatarUpload(props: AvatarUploadProps) {
         id={props.inputId}
         type="file"
         accept={accept}
+        disabled={avatarUpload.isDisabled}
         className="sr-only"
         onChange={avatarUpload.handleFileChange}
       />

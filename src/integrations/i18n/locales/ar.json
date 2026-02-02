@@ -2211,6 +2211,13 @@
         "darkDescription": "مريح للعين",
         "system": "النظام",
         "systemDescription": "يتبع جهازك"
+      },
+      "sidebar": {
+        "title": "الشريط الجانبي",
+        "description": "افتراضي",
+        "open": "مفتوح",
+        "closed": "مغلق",
+        "remember": "تذكر"
       }
     },
     "billing": {
@@ -2291,12 +2298,12 @@
         "title": "سجل الفواتير",
         "invoices": "فواتير",
         "invoice": "فاتورة",
-        "subscriptions_zero": "{{count}} اشتراك",
-        "subscriptions_one": "{{count}} اشتراك",
+        "subscriptions_zero": "اشتراك",
+        "subscriptions_one": "اشتراك",
         "subscriptions_two": "اشتراكان",
-        "subscriptions_few": "{{count}} اشتراكات",
-        "subscriptions_many": "{{count}} اشتراكاً",
-        "subscriptions_other": "{{count}} اشتراك",
+        "subscriptions_few": "اشتراكات",
+        "subscriptions_many": "اشتراكاً",
+        "subscriptions_other": "اشتراك",
         "searchPlaceholder": "بحث",
         "filters": "الفلاتر",
         "downloadAll": "تحميل الكل",
@@ -3386,6 +3393,19 @@
   },
   "toasts": {
     "invitationAccepted": "تم قبول الدعوة بنجاح"
+  },
+  "schedulePage": {
+    "title": "الجدول",
+    "current": "الحالية",
+    "upcoming": "القادمة",
+    "finished": "المنتهية",
+    "visitNumber": "زيارة رقم {{number}}",
+    "totalPayment": "إجمالي المبلغ",
+    "pay": "دفع",
+    "single": "مفرد",
+    "multiple": "متعدد",
+    "noAppointments": "لا توجد مواعيد",
+    "noAppointmentsDescription": "لا توجد مواعيد في هذا القسم حالياً."
   },
   "breadcrumbs": {
     "treatmentPlan": "خطة العلاج",

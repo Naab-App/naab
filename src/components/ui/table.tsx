@@ -13,7 +13,9 @@ const Table = React.forwardRef<HTMLDivElement, TableProps>(
         ref={ref}
         data-slot="table-container"
         className={cn(
-          'group/table relative w-full overflow-x-auto overscroll-contain touch-pan-x',
+          // Note: don't block vertical scroll chaining when the table is only
+          // horizontally scrollable (prevents “scroll lock” when hovering tables).
+          'group/table relative w-full overflow-x-auto overscroll-x-contain',
           containerClassName
         )}
       >

@@ -10,14 +10,21 @@ import type {
   RestoreSubscriptionResponse,
   SubscriptionUsageResponse,
   UpgradeSubscriptionRequest,
-  UpgradeSubscriptionResponse
+  UpgradeSubscriptionResponse,
+  UsageDetail
 } from './types';
+
+const EMPTY_USAGE_DETAIL: UsageDetail = {
+  used: 0,
+  limit: 0,
+  remaining: 0,
+  unlimited: true,
+  percentUsed: 0
+};
 
 async function listSubscriptionsFn(referenceId?: string) {
   const response = (await apiClient.GET('/api/auth/subscription/list', {
-    params: referenceId
-      ? ({ query: { referenceId } } as never)
-      : undefined
+    params: referenceId ? ({ query: { referenceId } } as never) : undefined
   })) as { data: ListSubscriptionsResponse | undefined };
 
   if (response.data === undefined) {
@@ -58,9 +65,20 @@ async function createBillingPortalFn(body: CreateBillingPortalRequest) {
   return response.data as CreateBillingPortalResponse;
 }
 
-async function getSubscriptionUsageFn() {
+async function getSubscriptionUsageFn(): Promise<SubscriptionUsageResponse> {
   const response = await apiClient.GET('/api/v1/subscription/usage');
-  return response.data as SubscriptionUsageResponse;
+  if (response.data === undefined) {
+    throw new Error('No data returned from subscription usage');
+  }
+
+  return {
+    branches: response.data.branches,
+    dentists: response.data.dentists,
+    patients: response.data.patients,
+    appointmentsThisMonth: response.data.appointments,
+    teamMembers: response.data.teamMembers,
+    storageMb: EMPTY_USAGE_DETAIL
+  };
 }
 
 async function handleSubscriptionSuccessFn() {

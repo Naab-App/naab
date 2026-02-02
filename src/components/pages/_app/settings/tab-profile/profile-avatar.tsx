@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 
 import { AvatarUpload } from '@/components/common';
 import { Button } from '@/components/ui/button';
+import { PERMISSIONS } from '@/constants/core/permissions';
+import { usePermissions } from '@/hooks/common';
 import type { UserAvatarUploadHook } from '@/hooks/pages/_app/settings/avatar-upload';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
@@ -16,7 +18,10 @@ interface ProfileAvatarProps {
 export function ProfileAvatar(props: ProfileAvatarProps) {
   const { t } = useTranslation();
   const inputId = useId();
-  const isUploadDisabled = !props.avatarUpload.canUpload;
+  const { hasPermission, isPermissionsReady } = usePermissions();
+  const canUpload =
+    isPermissionsReady && hasPermission(PERMISSIONS.UPLOADS_CREATE);
+  const isUploadDisabled = !props.avatarUpload.canUpload || !canUpload;
   const handlePickFile = () => {
     if (isUploadDisabled) return;
     const element = document.getElementById(inputId);

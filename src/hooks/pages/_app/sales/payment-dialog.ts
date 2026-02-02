@@ -1,15 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { api } from '@/api';
-import type { InvoiceListItem } from '@/api/invoices/types';
+import type {
+  AddInvoicePaymentRequest,
+  InvoiceListItem
+} from '@/api/invoices/types';
 import { refetchNotifications } from '@/api/notifications';
 import { useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 
 import {
   type AppointmentDetails,
   type PaymentDialogPayload,
   useDialogsStore
 } from '@/stores/dialogs';
+import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 
 export interface Visit {
   id: string;
@@ -70,6 +75,8 @@ export function usePaymentDialog() {
   const [cashAmount, setCashAmount] = useState<string>('');
   const cashAmountRef = useRef<string>('');
   const lastInvoiceIdRef = useRef<string | null>(null);
+  const pendingPaymentPromiseRef = useRef<Promise<boolean> | null>(null);
+  const pendingPaymentInvoiceIdRef = useRef<string | null>(null);
   const [isPaymentComplete, setIsPaymentComplete] = useState(false);
   const [paymentResult, setPaymentResult] = useState<PaymentResult | null>(
     null
@@ -187,9 +194,14 @@ export function usePaymentDialog() {
     setCashAmount(amountStr);
   };
 
-  const handlePay = async (): Promise<boolean> => {
-    if (!invoice) return false;
+  const buildPaymentPayload = (): null | {
+    invoiceId: string;
+    body: AddInvoicePaymentRequest;
+    result: PaymentResult;
+  } => {
+    if (!invoice) return null;
 
+    const now = new Date();
     const currentCashAmount = cashAmountRef.current;
     const parsed = parseFloat(currentCashAmount);
     const amountReceived =
@@ -199,17 +211,82 @@ export function usePaymentDialog() {
       total
     );
     const changeMoney = Math.max(0, amountReceived - total);
+    const paymentMethodToSend: NonNullable<
+      AddInvoicePaymentRequest['paymentMethod']
+    > = paymentMethod === 'credit_card' ? 'credit_card' : 'cash';
+
+    const body: AddInvoicePaymentRequest = {
+      amount: amountPaid,
+      paymentMethod: paymentMethodToSend,
+      notes: notes || undefined,
+      receivedAt: now.toISOString()
+    };
+
+    const result: PaymentResult = {
+      amountPaid,
+      amountReceived,
+      changeMoney,
+      paymentMethod,
+      paidAt: now
+    };
+
+    return {
+      invoiceId: invoice.id,
+      body,
+      result
+    };
+  };
+
+  const handlePayOptimistic = (): boolean => {
+    const payload = buildPaymentPayload();
+    if (!payload) return false;
+
+    if (
+      pendingPaymentInvoiceIdRef.current === payload.invoiceId &&
+      pendingPaymentPromiseRef.current
+    ) {
+      return true;
+    }
+
+    setPaymentResult(payload.result);
+    setIsPaymentComplete(true);
+
+    pendingPaymentInvoiceIdRef.current = payload.invoiceId;
+
+    const paymentPromise = addPaymentMutation
+      .mutateAsync({
+        invoiceId: payload.invoiceId,
+        body: payload.body
+      })
+      .then(() => {
+        refetchNotifications(queryClient);
+        return true;
+      })
+      .catch((error) => {
+        console.error('Failed to add payment:', error);
+        toast.error(getApiErrorMessage(error));
+        return false;
+      });
+
+    pendingPaymentPromiseRef.current = paymentPromise;
+    paymentPromise.finally(() => {
+      if (pendingPaymentPromiseRef.current === paymentPromise) {
+        pendingPaymentPromiseRef.current = null;
+        pendingPaymentInvoiceIdRef.current = null;
+      }
+    });
+
+    return true;
+  };
+
+  const handlePay = async (): Promise<boolean> => {
+    const payload = buildPaymentPayload();
+    if (!payload) return false;
 
     try {
       await addPaymentMutation.mutateAsync({
-        invoiceId: invoice.id,
-        body: {
-          amount: amountPaid,
-          paymentMethod:
-            paymentMethod === 'credit_card' ? 'credit_card' : 'cash',
-          notes: notes || undefined,
-          receivedAt: new Date().toISOString()
-        }
+        invoiceId: payload.invoiceId,
+        body: payload.body
       });
       refetchNotifications(queryClient);
     } catch (error) {
@@ -217,13 +294,7 @@ export function usePaymentDialog() {
       return false;
     }
 
-    setPaymentResult({
-      amountPaid,
-      amountReceived,
-      changeMoney,
-      paymentMethod,
-      paidAt: new Date()
-    });
+    setPaymentResult(payload.result);
     setIsPaymentComplete(true);
     return true;
   };
@@ -234,6 +305,17 @@ export function usePaymentDialog() {
 
   const handlePrintReceipt = async () => {
     if (!invoice) return;
+
+    if (
+      pendingPaymentInvoiceIdRef.current === invoice.id &&
+      pendingPaymentPromiseRef.current
+    ) {
+      const paymentSucceeded = await pendingPaymentPromiseRef.current;
+      if (!paymentSucceeded) {
+        return;
+      }
+    }
+
     try {
       const { downloadInvoice } = await import('@/utils/pages/sales');
       await downloadInvoice(invoice);
@@ -308,7 +390,10 @@ export function usePaymentDialog() {
       return procedures.map((proc) => ({
         id: proc.id,
         title: proc.name,
-        startTime: proc.scheduledAt && typeof proc.scheduledAt === 'string' ? proc.scheduledAt : proc.createdAt
+        startTime:
+          proc.scheduledAt && typeof proc.scheduledAt === 'string'
+            ? proc.scheduledAt
+            : proc.createdAt
       }));
     }
     return fetchedAppointments.map((appointment) => ({
@@ -359,6 +444,7 @@ export function usePaymentDialog() {
     clearPaymentMethod,
     setQuickAmount,
     handlePay,
+    handlePayOptimistic,
     handleBackToCalendar,
     handlePrintReceipt
   };

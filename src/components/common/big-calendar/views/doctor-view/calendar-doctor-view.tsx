@@ -3,7 +3,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import { useDndMonitor } from '@dnd-kit/core';
 import { UsersIcon } from '@phosphor-icons/react';
-import { addMinutes, differenceInMinutes, format, isToday, parseISO } from 'date-fns';
+import {
+  addMinutes,
+  differenceInMinutes,
+  format,
+  isToday,
+  parseISO
+} from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
 
@@ -68,7 +74,6 @@ export function CalendarDoctorView() {
   const calculateResizeMinutes = useCallback(
     (deltaY: number, event: CalendarEvent | null): number => {
       if (!event) {
-
         const rawMinutes = (deltaY / PIXELS_PER_HOUR) * 60;
         return Math.round(rawMinutes / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
       }
@@ -141,7 +146,10 @@ export function CalendarDoctorView() {
       if (type === 'move' && calendarEvent) {
         const originalStartDate = parseISO(calendarEvent.startDate);
         const originalEndDate = parseISO(calendarEvent.endDate);
-        const duration = differenceInMinutes(originalEndDate, originalStartDate);
+        const duration = differenceInMinutes(
+          originalEndDate,
+          originalStartDate
+        );
         let snapped = calculateSnappedMinutes(event.delta.y, originalStartDate);
 
         const activatorEvent = event.activatorEvent;

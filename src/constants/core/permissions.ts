@@ -23,6 +23,8 @@ export const PERMISSIONS = {
   INVOICES_READ: 'invoices:read',
   INVOICES_CANCEL: 'invoices:cancel',
   PAYMENTS_DELETE: 'payments:delete',
+  UPLOADS_CREATE: 'uploads:create',
+  UPLOADS_READ: 'uploads:read',
   UPLOADS_DELETE: 'uploads:delete',
   STAFF_READ: 'staff:read',
   ROLES_CREATE: 'roles:create',

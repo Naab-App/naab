@@ -13,10 +13,11 @@ import {
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 
-import { UploadIllustration } from '@/components/kokonutui/file-upload';
 import { DialogWrapper } from '@/components/common/dialog-wrapper/dialog-wrapper';
+import { UploadIllustration } from '@/components/kokonutui/file-upload';
 import { Button } from '@/components/ui/button';
-import { useSubscriptionLimit } from '@/hooks/common';
+import { PERMISSIONS } from '@/constants/core/permissions';
+import { usePermissions, useSubscriptionLimit } from '@/hooks/common';
 import type {
   PendingUpload,
   UploadAttachmentsDialogHook
@@ -95,7 +96,10 @@ function PendingUploadRow(props: PendingUploadRowProps) {
         {getFileIcon(props.upload.file)}
       </div>
       <div className="flex-1 min-w-0">
-        <p dir="ltr" className="text-sm font-medium text-text-primary truncate text-left">
+        <p
+          dir="ltr"
+          className="text-sm font-medium text-text-primary truncate text-left"
+        >
           {props.upload.file.name}
         </p>
         <div className="flex items-center gap-2 text-xs text-text-secondary">
@@ -143,6 +147,9 @@ interface UploadAttachmentsDialogProps {
 
 export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
   const { t } = useTranslation();
+  const { hasPermission, isPermissionsReady } = usePermissions();
+  const canUploadByPermission =
+    isPermissionsReady && hasPermission(PERMISSIONS.UPLOADS_CREATE);
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const storageLimit = useSubscriptionLimit('storage');
@@ -166,13 +173,17 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
   const isStorageEnabled = true;
 
   const hasFiles = pendingUploads.length > 0;
-  const canUpload = isStorageEnabled && !isStorageFull;
+  const canUpload = isStorageEnabled && !isStorageFull && canUploadByPermission;
 
-  const handleDragOver = useCallback((e: DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsDragging(true);
-  }, []);
+  const handleDragOver = useCallback(
+    (e: DragEvent<HTMLDivElement>) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!canUpload) return;
+      setIsDragging(true);
+    },
+    [canUpload]
+  );
 
   const handleDragLeave = useCallback((e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -196,13 +207,17 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
 
   const handleFileInputChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
+      if (!canUpload) {
+        if (e.target) e.target.value = '';
+        return;
+      }
       const selectedFiles = e.target.files;
       if (selectedFiles && selectedFiles.length > 0) {
         handleFilesSelect(selectedFiles);
       }
       if (e.target) e.target.value = '';
     },
-    [handleFilesSelect]
+    [canUpload, handleFilesSelect]
   );
 
   const triggerFileInput = useCallback(() => {
@@ -223,8 +238,8 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
       confirmLabel={
         uploadedCount > 0
           ? t('patientDetail.uploadAttachmentsDialog.attachFiles', {
-            count: uploadedCount
-          })
+              count: uploadedCount
+            })
           : t('patientDetail.uploadAttachmentsDialog.attach')
       }
       onConfirm={handleSubmit}
@@ -241,8 +256,9 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
               : isDragging
                 ? 'border-primary bg-primary/5'
                 : 'border-border-default bg-background-surface/30',
-            !isStorageFull && 'hover:border-primary/50 hover:bg-primary/5',
-            canUpload && 'cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-2'
+            canUpload && 'hover:border-primary/50 hover:bg-primary/5',
+            canUpload &&
+              'cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-2'
           )}
           onClick={canUpload ? triggerFileInput : undefined}
           onKeyDown={
@@ -277,6 +293,12 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
                   </p>
                 </div>
               </>
+            ) : !canUploadByPermission ? (
+              <div className="text-center space-y-1">
+                <p className="text-sm font-medium text-text-primary">
+                  {t('errors.permissionDenied')}
+                </p>
+              </div>
             ) : (
               <>
                 <div>
@@ -303,6 +325,7 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
           type="file"
           multiple
           accept={acceptedFileTypes.join(',')}
+          disabled={!canUpload}
           onChange={handleFileInputChange}
           className="sr-only"
           aria-label={t('fileUpload.selectFiles')}
@@ -320,11 +343,13 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
                 <div className="px-6 py-3">
                   <p className="text-sm font-medium text-text-primary">
                     {isUploading
-                      ? t('patientDetail.uploadAttachmentsDialog.uploadingFiles')
+                      ? t(
+                          'patientDetail.uploadAttachmentsDialog.uploadingFiles'
+                        )
                       : t(
-                        'patientDetail.uploadAttachmentsDialog.filesReadyToAttach',
-                        { count: uploadedCount }
-                      )}
+                          'patientDetail.uploadAttachmentsDialog.filesReadyToAttach',
+                          { count: uploadedCount }
+                        )}
                   </p>
                 </div>
                 <div className="max-h-[240px] overflow-y-auto">

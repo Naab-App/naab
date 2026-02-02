@@ -27,7 +27,7 @@ import {
   TooltipTrigger
 } from '@/components/ui/tooltip';
 import { PERMISSIONS } from '@/constants/core/permissions';
-import { usePermissions, type LimitCheckResult } from '@/hooks/common';
+import { type LimitCheckResult, usePermissions } from '@/hooks/common';
 import type {
   AttachmentType,
   PatientAttachment,
@@ -297,6 +297,7 @@ function AttachmentCard(cardProps: {
 
 function EmptyState(emptyProps: {
   onUploadClick: () => void;
+  canUpload: boolean;
   isStorageFull: boolean;
   storageMessage?: string;
 }) {
@@ -316,6 +317,23 @@ function EmptyState(emptyProps: {
       </p>
     </>
   );
+
+  if (!emptyProps.canUpload) {
+    return (
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <div className="flex flex-col items-center justify-center py-12 px-4 cursor-not-allowed opacity-60">
+              {content}
+            </div>
+          }
+        />
+        <TooltipContent variant="error" className="max-w-xs">
+          {t('errors.permissionDenied')}
+        </TooltipContent>
+      </Tooltip>
+    );
+  }
 
   if (emptyProps.isStorageFull) {
     return (
@@ -358,6 +376,7 @@ function AttachmentsList(listProps: {
   locale: Locale;
   onImageClick: (attachment: PatientAttachment) => void;
   canDelete: boolean;
+  canUpload: boolean;
   onUploadClick: () => void;
   isStorageFull: boolean;
   storageMessage?: string;
@@ -372,7 +391,28 @@ function AttachmentsList(listProps: {
             {t('patientDetail.attachments.count', { count: attachmentCount })}
           </Badge>
         </div>
-        {listProps.isStorageFull ? (
+        {!listProps.canUpload ? (
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled
+                    className="gap-1.5"
+                  >
+                    <PlusIcon className="size-4" weight="bold" />
+                    {t('patientDetail.attachments.uploadButton' as never)}
+                  </Button>
+                </span>
+              }
+            />
+            <TooltipContent variant="error" className="max-w-xs">
+              {t('errors.permissionDenied')}
+            </TooltipContent>
+          </Tooltip>
+        ) : listProps.isStorageFull ? (
           <Tooltip>
             <TooltipTrigger
               render={
@@ -424,8 +464,10 @@ function AttachmentsList(listProps: {
 export function AttachmentsSection(props: AttachmentsSectionProps) {
   const { i18n } = useTranslation();
   const locale = i18n.language === 'ar' ? ar : enUS;
-  const { hasPermission } = usePermissions();
-  const canDelete = hasPermission(PERMISSIONS.UPLOADS_DELETE);
+  const { hasPermission, isPermissionsReady } = usePermissions();
+  const canView = isPermissionsReady && hasPermission(PERMISSIONS.UPLOADS_READ);
+  const canUpload = canView && hasPermission(PERMISSIONS.UPLOADS_CREATE);
+  const canDelete = canView && hasPermission(PERMISSIONS.UPLOADS_DELETE);
   const [selectedImage, setSelectedImage] = useState<PatientAttachment | null>(
     null
   );
@@ -442,6 +484,11 @@ export function AttachmentsSection(props: AttachmentsSectionProps) {
   };
   const isStorageFull = !props.storageLimit.allowed;
   const hasAttachments = props.patientAttachments.attachments.length > 0;
+
+  if (!canView) {
+    return null;
+  }
+
   return (
     <div>
       {hasAttachments ? (
@@ -451,6 +498,7 @@ export function AttachmentsSection(props: AttachmentsSectionProps) {
           locale={locale}
           onImageClick={handleImageClick}
           canDelete={canDelete}
+          canUpload={canUpload}
           onUploadClick={props.onUploadClick}
           isStorageFull={isStorageFull}
           storageMessage={props.storageLimit.message ?? undefined}
@@ -458,6 +506,7 @@ export function AttachmentsSection(props: AttachmentsSectionProps) {
       ) : (
         <EmptyState
           onUploadClick={props.onUploadClick}
+          canUpload={canUpload}
           isStorageFull={isStorageFull}
           storageMessage={props.storageLimit.message ?? undefined}
         />

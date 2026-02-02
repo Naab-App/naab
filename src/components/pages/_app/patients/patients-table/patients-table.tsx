@@ -11,6 +11,7 @@ export function PatientsTable(props: PatientsTableProps) {
     tableId: 'patients',
     columns: props.patients.columns,
     data: props.patients.data,
+    isFetching: props.patients.isFetching,
     tabs: props.patients.tabs,
     action: props.patients.action ?? undefined,
     labels: props.patients.labels,

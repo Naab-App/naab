@@ -41,10 +41,7 @@ export function createVisitSchema(t: TFunction) {
     scheduledDateTime: z.date().optional(),
     price: z
       .number({
-        required_error: t(
-          'patientDetail.addTreatmentPlanDialog.validation.priceRequired'
-        ),
-        invalid_type_error: t(
+        message: t(
           'patientDetail.addTreatmentPlanDialog.validation.priceRequired'
         )
       })

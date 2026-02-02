@@ -38,6 +38,7 @@ const DEFAULT_TAB_FILTER = 'all';
 
 interface UsePatientsParams {
   patientsData: PatientListResponse;
+  isFetching?: boolean;
   onSearchChange?: (value: string) => void;
   onSortingChange?: (sorting: SortingState) => void;
   initialSorting?: SortingState;
@@ -149,13 +150,13 @@ export function usePatients(params: UsePatientsParams) {
 
   const action: DataTableAction | null = canCreatePatient
     ? {
-      label: t('patients.action.addPatient'),
-      icon: PlusIcon,
-      onClick: addPatientDialog.openDialog,
-      disabled: !patientLimit.allowed,
-      disabledReason: patientLimit.message ?? undefined,
-      permission: PERMISSIONS.PATIENTS_CREATE
-    }
+        label: t('patients.action.addPatient'),
+        icon: PlusIcon,
+        onClick: addPatientDialog.openDialog,
+        disabled: !patientLimit.allowed,
+        disabledReason: patientLimit.message ?? undefined,
+        permission: PERMISSIONS.PATIENTS_CREATE
+      }
     : null;
 
   const labels = {
@@ -195,6 +196,7 @@ export function usePatients(params: UsePatientsParams) {
     action,
     labels,
     addPatientDialog,
+    isFetching: params.isFetching ?? false,
     tabFilter,
     handleTabFilterChange,
     handleRowClick: canReadPatient ? handleRowClick : undefined,

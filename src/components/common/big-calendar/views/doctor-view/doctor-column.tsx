@@ -47,7 +47,6 @@ export function DoctorColumn(props: DoctorColumnProps) {
     isDragOverThisColumn &&
     !isEventOwner;
 
-
   const overlapPositions = useMemo(
     () => calculateOverlapPositions(props.events),
     [props.events]
@@ -64,7 +63,7 @@ export function DoctorColumn(props: DoctorColumnProps) {
     >
       {props.hasNoAppointments && (
         <div
-          className="pointer-events-none absolute inset-0 z-10"
+          className="pointer-events-none absolute inset-0 z-[1]"
           style={{
             background: `repeating-linear-gradient(
               -45deg,
@@ -93,11 +92,11 @@ export function DoctorColumn(props: DoctorColumnProps) {
                 <div className="pointer-events-none absolute inset-x-0 top-0 border-b" />
               )}
               <div
-                className="group absolute inset-x-0 top-0 cursor-pointer transition-colors hover:bg-accent active:bg-accent"
+                className="group absolute inset-x-0 top-0 cursor-pointer transition-colors 2xl:hover:bg-accent active:bg-accent"
                 style={{ height: `${PIXELS_PER_HOUR / 2}px` }}
                 onClick={() => handleTimeSlotClick(hour, 0)}
               >
-                <div className="flex h-full items-center justify-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100 group-active:opacity-100">
+                <div className="hidden h-full items-center justify-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100 2xl:flex">
                   <Plus
                     className="size-4 text-muted-foreground"
                     weight="bold"
@@ -108,14 +107,14 @@ export function DoctorColumn(props: DoctorColumnProps) {
                 </div>
               </div>
               <div
-                className="group absolute inset-x-0 cursor-pointer transition-colors hover:bg-accent active:bg-accent"
+                className="group absolute inset-x-0 cursor-pointer transition-colors 2xl:hover:bg-accent active:bg-accent"
                 style={{
                   top: `${PIXELS_PER_HOUR / 2}px`,
                   height: `${PIXELS_PER_HOUR / 2}px`
                 }}
                 onClick={() => handleTimeSlotClick(hour, 30)}
               >
-                <div className="flex h-full items-center justify-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100 group-active:opacity-100">
+                <div className="hidden h-full items-center justify-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100 2xl:flex">
                   <Plus
                     className="size-4 text-muted-foreground"
                     weight="bold"
@@ -142,7 +141,7 @@ export function DoctorColumn(props: DoctorColumnProps) {
           return (
             <div
               key={event.id}
-              className="absolute z-10 px-0.5 py-1"
+              className="absolute z-[5] px-0.5 py-1"
               style={style}
             >
               <DraggableEventBadge
@@ -154,9 +153,7 @@ export function DoctorColumn(props: DoctorColumnProps) {
               />
               {isBeingMoved && isEventOwner && isDragOverThisColumn && (
                 <EventDropIndicator
-                  snappedOffsetY={
-                    props.snappedDeltaMinutes * PIXELS_PER_MINUTE
-                  }
+                  snappedOffsetY={props.snappedDeltaMinutes * PIXELS_PER_MINUTE}
                   dayOffset={0}
                 />
               )}
@@ -165,7 +162,7 @@ export function DoctorColumn(props: DoctorColumnProps) {
         })}
         {isCrossDoctorDrag && props.activeEvent && (
           <div
-            className="absolute z-10 px-0.5 py-1"
+            className="absolute z-[5] px-0.5 py-1"
             style={getOverlappingEventStyle(props.activeEvent, firstHour, {
               column: 0,
               totalColumns: 1
@@ -180,7 +177,7 @@ export function DoctorColumn(props: DoctorColumnProps) {
       </div>
       {props.hasNoAppointments && (
         <div className="pointer-events-none absolute inset-0">
-          <div className="sticky top-20 z-20 flex justify-center">
+          <div className="sticky top-20 z-[5] flex justify-center">
             <div className="w-fit rounded-md border border-border-default bg-background-surface px-3 py-1.5 text-xs text-text-secondary shadow-sm">
               {t('bigCalendar.doctorNoAppointmentsToday')}
             </div>

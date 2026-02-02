@@ -1,8 +1,9 @@
 import { useCallback, useMemo } from 'react';
 
-import type { DataTableFiltersConfig } from '@/@types/common/data-table-filters';
 import type { DataTableTabsConfig } from '@/@types/common/data-table';
+import type { DataTableFiltersConfig } from '@/@types/common/data-table-filters';
 import type { DentistListResponse } from '@/api/dentists';
+import type { DentistTabFilter } from '@/schemas/routes/_app/dentists';
 import { UserIcon } from '@phosphor-icons/react';
 import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
@@ -16,7 +17,6 @@ import { CopyableText } from '@/components/common';
 import { UserAvatar } from '@/components/ui/avatar';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common';
-import type { DentistTabFilter } from '@/schemas/routes/_app/dentists';
 import { cn } from '@/utils/common';
 
 export interface Dentist {
@@ -46,6 +46,7 @@ interface MemberData {
 interface UseDentistsParams {
   dentistsData: DentistListResponse;
   membersData: MemberData[] | unknown;
+  isFetching?: boolean;
   onSearchChange?: (value: string) => void;
   onSortingChange?: (sorting: SortingState) => void;
   initialSorting?: SortingState;
@@ -59,7 +60,9 @@ export function useDentists(params: UseDentistsParams) {
   const { t } = useTranslation();
 
   const editDentistDialog = useEditDentistDialog();
-  const editStaffDialog = useEditStaffDialog({ dentistsData: params.dentistsData });
+  const editStaffDialog = useEditStaffDialog({
+    dentistsData: params.dentistsData
+  });
   const { hasPermission } = usePermissions();
 
   const canUpdateDentist = hasPermission(PERMISSIONS.DENTISTS_UPDATE);
@@ -137,18 +140,18 @@ export function useDentists(params: UseDentistsParams) {
     },
     ...(canViewCommission
       ? [
-        {
-          accessorKey: 'commissionRate',
-          header: t('dentists.columns.commissionRate'),
-          meta: { align: 'center', hideOnMobile: true },
-          cell: (info: { getValue: <T>() => T }) => {
-            const rate = info.getValue<number>();
-            return (
-              <span className="text-text-primary font-medium">{rate}%</span>
-            );
-          }
-        } as ColumnDef<Dentist>
-      ]
+          {
+            accessorKey: 'commissionRate',
+            header: t('dentists.columns.commissionRate'),
+            meta: { align: 'center', hideOnMobile: true },
+            cell: (info: { getValue: <T>() => T }) => {
+              const rate = info.getValue<number>();
+              return (
+                <span className="text-text-primary font-medium">{rate}%</span>
+              );
+            }
+          } as ColumnDef<Dentist>
+        ]
       : [])
   ];
 
@@ -226,6 +229,7 @@ export function useDentists(params: UseDentistsParams) {
     filtersConfig,
     editDentistDialog,
     editStaffDialog,
+    isFetching: params.isFetching ?? false,
     tabFilter: params.tabFilter ?? 'all',
     handleTabFilterChange,
     handleRowClick,

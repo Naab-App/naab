@@ -24,6 +24,7 @@ import { Route as AppTreasuryRouteImport } from './routes/_app/treasury'
 import { Route as AppStockRouteImport } from './routes/_app/stock'
 import { Route as AppStaffRouteImport } from './routes/_app/staff'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
+import { Route as AppScheduleRouteImport } from './routes/_app/schedule'
 import { Route as AppSalesRouteImport } from './routes/_app/sales'
 import { Route as AppReservationsRouteImport } from './routes/_app/reservations'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
@@ -112,6 +113,11 @@ const AppStaffRoute = AppStaffRouteImport.update({
 const AppSettingsRoute = AppSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppScheduleRoute = AppScheduleRouteImport.update({
+  id: '/schedule',
+  path: '/schedule',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSalesRoute = AppSalesRouteImport.update({
@@ -209,6 +215,7 @@ export interface FileRoutesByFullPath {
   '/profile': typeof AppProfileRoute
   '/reservations': typeof AppReservationsRoute
   '/sales': typeof AppSalesRoute
+  '/schedule': typeof AppScheduleRoute
   '/settings': typeof AppSettingsRoute
   '/staff': typeof AppStaffRoute
   '/stock': typeof AppStockRoute
@@ -240,6 +247,7 @@ export interface FileRoutesByTo {
   '/profile': typeof AppProfileRoute
   '/reservations': typeof AppReservationsRoute
   '/sales': typeof AppSalesRoute
+  '/schedule': typeof AppScheduleRoute
   '/settings': typeof AppSettingsRoute
   '/staff': typeof AppStaffRoute
   '/stock': typeof AppStockRoute
@@ -274,6 +282,7 @@ export interface FileRoutesById {
   '/_app/profile': typeof AppProfileRoute
   '/_app/reservations': typeof AppReservationsRoute
   '/_app/sales': typeof AppSalesRoute
+  '/_app/schedule': typeof AppScheduleRoute
   '/_app/settings': typeof AppSettingsRoute
   '/_app/staff': typeof AppStaffRoute
   '/_app/stock': typeof AppStockRoute
@@ -307,6 +316,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/reservations'
     | '/sales'
+    | '/schedule'
     | '/settings'
     | '/staff'
     | '/stock'
@@ -338,6 +348,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/reservations'
     | '/sales'
+    | '/schedule'
     | '/settings'
     | '/staff'
     | '/stock'
@@ -371,6 +382,7 @@ export interface FileRouteTypes {
     | '/_app/profile'
     | '/_app/reservations'
     | '/_app/sales'
+    | '/_app/schedule'
     | '/_app/settings'
     | '/_app/staff'
     | '/_app/stock'
@@ -505,6 +517,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/schedule': {
+      id: '/_app/schedule'
+      path: '/schedule'
+      fullPath: '/schedule'
+      preLoaderRoute: typeof AppScheduleRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/sales': {
       id: '/_app/sales'
       path: '/sales'
@@ -630,6 +649,7 @@ interface AppRouteChildren {
   AppProfileRoute: typeof AppProfileRoute
   AppReservationsRoute: typeof AppReservationsRoute
   AppSalesRoute: typeof AppSalesRoute
+  AppScheduleRoute: typeof AppScheduleRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppStaffRoute: typeof AppStaffRoute
   AppStockRoute: typeof AppStockRoute
@@ -652,6 +672,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppProfileRoute: AppProfileRoute,
   AppReservationsRoute: AppReservationsRoute,
   AppSalesRoute: AppSalesRoute,
+  AppScheduleRoute: AppScheduleRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppStaffRoute: AppStaffRoute,
   AppStockRoute: AppStockRoute,

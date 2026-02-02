@@ -65,7 +65,6 @@ function getRangeEventStyle(
   const top = (topMinutes / visibleRangeMinutes) * 100;
   const height = (duration / visibleRangeMinutes) * 100;
 
-
   const width = 100 / position.totalColumns;
   const left = position.column * width;
 
@@ -100,7 +99,6 @@ export function CalendarRangeView() {
       targetDayOffset: number
     ): number => {
       if (!event) {
-
         const rawMinutes = (deltaY / PIXELS_PER_HOUR) * 60;
         return Math.round(rawMinutes / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
       }
@@ -108,9 +106,7 @@ export function CalendarRangeView() {
       const startDate = parseISO(event.startDate);
       const endDate = parseISO(event.endDate);
 
-
       let snapped = calculateSnappedMoveMinutes(deltaY, startDate);
-
 
       const targetDayOfWeek = (startDate.getDay() + targetDayOffset + 7) % 7;
       const workingHoursForDay = calendar.workingHours[targetDayOfWeek];
@@ -137,7 +133,6 @@ export function CalendarRangeView() {
   const calculateResizeMinutes = useCallback(
     (deltaY: number, event: CalendarEvent | null): number => {
       if (!event) {
-
         const rawMinutes = (deltaY / PIXELS_PER_HOUR) * 60;
         return Math.round(rawMinutes / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
       }
@@ -145,9 +140,7 @@ export function CalendarRangeView() {
       const startDate = parseISO(event.startDate);
       const endDate = parseISO(event.endDate);
 
-
       let snapped = calculateSnappedResizeMinutes(deltaY, endDate, startDate);
-
 
       const dayOfWeek = startDate.getDay();
       const workingHoursForDay = calendar.workingHours[dayOfWeek];
@@ -220,7 +213,10 @@ export function CalendarRangeView() {
 
         const originalStartDate = parseISO(calendarEvent.startDate);
         const originalEndDate = parseISO(calendarEvent.endDate);
-        const duration = differenceInMinutes(originalEndDate, originalStartDate);
+        const duration = differenceInMinutes(
+          originalEndDate,
+          originalStartDate
+        );
 
         const proposedStart = addMinutes(
           addDays(originalStartDate, newDayOffset),
@@ -382,7 +378,7 @@ export function CalendarRangeView() {
                     className={cn(
                       'ms-1 !px-[7px] font-semibold text-foreground',
                       isToday(day) &&
-                      'rounded bg-[var(--primary)] px-1.5 text-[var(--text-inverted)]'
+                        'rounded bg-[var(--primary)] px-1.5 text-[var(--text-inverted)]'
                     )}
                   >
                     {format(day, 'd', { locale })}
@@ -452,11 +448,13 @@ export function CalendarRangeView() {
                             {(calendar.patientsCount ?? 0) > 0 && (
                               <>
                                 <div
-                                  className="group absolute inset-x-0 top-0 cursor-pointer transition-colors hover:bg-accent active:bg-accent"
+                                  className="group absolute inset-x-0 top-0 cursor-pointer transition-colors 2xl:hover:bg-accent active:bg-accent"
                                   style={{ height: `${PIXELS_PER_HOUR / 2}px` }}
-                                  onClick={() => handleTimeSlotClick(day, hour, 0)}
+                                  onClick={() =>
+                                    handleTimeSlotClick(day, hour, 0)
+                                  }
                                 >
-                                  <div className="flex h-full items-center justify-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100 group-active:opacity-100">
+                                  <div className="hidden h-full items-center justify-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100 2xl:flex">
                                     <Plus
                                       className="size-4 text-muted-foreground"
                                       weight="bold"
@@ -467,14 +465,16 @@ export function CalendarRangeView() {
                                   </div>
                                 </div>
                                 <div
-                                  className="group absolute inset-x-0 cursor-pointer transition-colors hover:bg-accent active:bg-accent"
+                                  className="group absolute inset-x-0 cursor-pointer transition-colors 2xl:hover:bg-accent active:bg-accent"
                                   style={{
                                     top: `${PIXELS_PER_HOUR / 2}px`,
                                     height: `${PIXELS_PER_HOUR / 2}px`
                                   }}
-                                  onClick={() => handleTimeSlotClick(day, hour, 30)}
+                                  onClick={() =>
+                                    handleTimeSlotClick(day, hour, 30)
+                                  }
                                 >
-                                  <div className="flex h-full items-center justify-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100 group-active:opacity-100">
+                                  <div className="hidden h-full items-center justify-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100 2xl:flex">
                                     <Plus
                                       className="size-4 text-muted-foreground"
                                       weight="bold"

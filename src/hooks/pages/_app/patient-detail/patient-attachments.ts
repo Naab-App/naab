@@ -22,6 +22,7 @@ export interface PatientAttachment extends ApiPatientAttachment {
 
 interface UsePatientAttachmentsOptions {
   patientDetail: PatientDetailHook;
+  enabled?: boolean;
 }
 
 export type PatientAttachmentsHook = ReturnType<typeof usePatientAttachments>;
@@ -47,15 +48,17 @@ function getAttachmentType(contentType: string): AttachmentType {
 export function usePatientAttachments(options: UsePatientAttachmentsOptions) {
   const { t } = useTranslation();
   const patientId = options.patientDetail.patient?.id;
+  const isEnabled = options.enabled ?? true;
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [pendingDeleteName, setPendingDeleteName] = useState<string | null>(
     null
   );
 
-  const attachmentsQuery = api.patientAttachments.hooks.useGetPatientAttachments(
-    { patientId: patientId ?? '' },
-    { enabled: !!patientId }
-  );
+  const attachmentsQuery =
+    api.patientAttachments.hooks.useGetPatientAttachments(
+      { patientId: patientId ?? '' },
+      { enabled: !!patientId && isEnabled }
+    );
 
   const deleteAttachmentMutation =
     api.patientAttachments.hooks.useDeletePatientAttachment();
