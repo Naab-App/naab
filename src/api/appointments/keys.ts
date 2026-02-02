@@ -1,15 +1,17 @@
 import type { GetAppointmentsQueryParams } from './types';
 
-export const appointmentsKeys = {
+export const keys = {
   all: ['appointments'] as const,
-  lists: () => [...appointmentsKeys.all, 'list'] as const,
+  lists: () => [...keys.all, 'list'] as const,
   list: (params?: GetAppointmentsQueryParams) =>
-    [...appointmentsKeys.lists(), params] as const,
-  details: () => [...appointmentsKeys.all, 'detail'] as const,
+    [...keys.lists(), params] as const,
+  details: () => [...keys.all, 'detail'] as const,
   detail: (appointmentId: string) =>
-    [...appointmentsKeys.details(), appointmentId] as const,
+    [...keys.details(), appointmentId] as const,
   create: ['appointments', 'create'] as const,
   update: ['appointments', 'update'] as const,
   delete: ['appointments', 'delete'] as const,
   checkConflict: ['appointments', 'check-conflict'] as const
 };
+
+export const appointmentsKeys = keys;

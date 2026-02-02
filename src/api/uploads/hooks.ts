@@ -1,33 +1,14 @@
-import {
-  type UseMutationOptions,
-  type UseQueryOptions,
-  useMutation,
-  useQuery
-} from '@tanstack/react-query';
+import { type UseMutationOptions, useMutation } from '@tanstack/react-query';
 
-import { uploadsKeys } from './keys';
-import {
-  deleteFileFn,
-  getPresignedUploadUrlFn,
-  getUploadConfigFn
-} from './requests';
+import { keys } from './keys';
+import { functions } from './requests';
 import type {
   DeleteFileInput,
   PresignedUploadInput,
-  PresignedUploadResult,
-  StorageConfigResponse
+  PresignedUploadResult
 } from './types';
 
-export const uploads = {
-  useUploadConfig: (
-    options?: UseQueryOptions<StorageConfigResponse, Error>
-  ) => {
-    return useQuery({
-      queryKey: uploadsKeys.config(),
-      queryFn: getUploadConfigFn,
-      ...options
-    });
-  },
+export const hooks = {
   usePresignedUploadUrl: (
     options?: UseMutationOptions<
       PresignedUploadResult,
@@ -36,8 +17,8 @@ export const uploads = {
     >
   ) => {
     return useMutation({
-      mutationKey: uploadsKeys.presigned,
-      mutationFn: getPresignedUploadUrlFn,
+      mutationKey: keys.presigned,
+      mutationFn: functions.getPresignedUploadUrl,
       ...options
     });
   },
@@ -45,9 +26,11 @@ export const uploads = {
     options?: UseMutationOptions<void, Error, DeleteFileInput>
   ) => {
     return useMutation({
-      mutationKey: uploadsKeys.delete,
-      mutationFn: deleteFileFn,
+      mutationKey: keys.delete,
+      mutationFn: functions.deleteFile,
       ...options
     });
   }
 };
+
+export const uploads = hooks;

@@ -1,5 +1,4 @@
 import {
-  ArrowRightIcon,
   CalendarPlusIcon,
   ClipboardTextIcon
 } from '@phosphor-icons/react';
@@ -33,7 +32,7 @@ interface CreateAppointmentDialogProps {
 }
 
 export function CreateAppointmentDialog(props: CreateAppointmentDialogProps) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const handleCloseDialog = () => {
     props.createAppointmentDialog.closeDialog();
   };
@@ -41,7 +40,6 @@ export function CreateAppointmentDialog(props: CreateAppointmentDialogProps) {
     <SelectTreatmentPlanDialog
       createAppointmentDialog={props.createAppointmentDialog}
       t={t}
-      i18n={i18n}
       onClose={handleCloseDialog}
     />
   );
@@ -50,12 +48,11 @@ export function CreateAppointmentDialog(props: CreateAppointmentDialogProps) {
 interface SelectTreatmentPlanDialogProps {
   createAppointmentDialog: CreateAppointmentDialogHook;
   t: ReturnType<typeof useTranslation>['t'];
-  i18n: ReturnType<typeof useTranslation>['i18n'];
   onClose: () => void;
 }
 
 function SelectTreatmentPlanDialog(props: SelectTreatmentPlanDialogProps) {
-  const { createAppointmentDialog, t, i18n, onClose } = props;
+  const { createAppointmentDialog, t, onClose } = props;
   const selectedPatientId = createAppointmentDialog.form.watch('patientId');
   const selectedTreatmentPlanId =
     createAppointmentDialog.form.watch('treatmentPlanId');
@@ -93,7 +90,6 @@ function SelectTreatmentPlanDialog(props: SelectTreatmentPlanDialogProps) {
               'patientDetail.createAppointmentDialog.continueToTreatmentPlan'
             )}
             nextDisabled={isContinueDisabled}
-            nextIcon={i18n.dir() === 'rtl' ? undefined : ArrowRightIcon}
             onNext={() =>
               createAppointmentDialog.handleContinueToTreatmentPlan()
             }

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { api } from '@/api';
 import type { GetBranchesQueryParams } from '@/api/branches';
 import { createEmptyPaginatedResponse } from '@/api/common';
-import { PERMISSIONS } from '@/constants/core/route-permissions';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import type { SortingState } from '@tanstack/react-table';
 
 import { PageLayout } from '@/components/common/page-layout';
@@ -39,7 +39,7 @@ export function BranchesPage() {
       : {})
   };
 
-  const { data: branchesData } = api.branches.useGetBranches(
+  const { data: branchesData } = api.branches.hooks.useGetBranches(
     buildQueryParams(queryParams),
     { enabled: canReadBranches }
   );

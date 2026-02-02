@@ -11,8 +11,5 @@ export const Route = createFileRoute('/_auth/verify-otp')({
     if (!search.email && !isTwoFactorFlow) {
       throw redirect({ to: '/sign-in' });
     }
-  },
-  staticData: {
-    noProtection: true
   }
 });

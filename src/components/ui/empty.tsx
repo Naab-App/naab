@@ -2,29 +2,22 @@ import { type VariantProps, cva } from 'class-variance-authority';
 
 import { cn } from '@/utils/common';
 
-function Empty({ className, ...props }: React.ComponentProps<'div'>) {
+function Empty({ children }: { children: React.ReactNode }) {
   return (
     <div
-      className={cn(
-        'flex min-w-0 flex-1 flex-col items-center justify-center gap-4 text-balance rounded-xl border-dashed p-4 md:p-12 text-center',
-        className
-      )}
+      className="flex min-w-0 flex-1 flex-col items-center justify-center gap-4 text-balance rounded-xl border-dashed p-4 md:p-12 text-center"
       data-slot="empty"
-      {...props}
-    />
+    >{children}</div>
   );
 }
 
-function EmptyHeader({ className, ...props }: React.ComponentProps<'div'>) {
+function EmptyHeader({ children }: { children: React.ReactNode }) {
   return (
     <div
-      className={cn(
-        'flex max-w-sm flex-col items-center text-center',
-        className
-      )}
+      className="flex max-w-sm flex-col items-center text-center gap-x-2"
       data-slot="empty-header"
-      {...props}
-    />
+
+    >{children}</div>
   );
 }
 
@@ -44,76 +37,64 @@ const emptyMediaVariants = cva(
 );
 
 function EmptyMedia({
-  className,
   variant = 'default',
-  ...props
-}: React.ComponentProps<'div'> & VariantProps<typeof emptyMediaVariants>) {
+  children
+}: { children: React.ReactNode } & VariantProps<typeof emptyMediaVariants>) {
   return (
     <div
-      className={cn('relative', className)}
+      className="relative mb-2"
       data-slot="empty-media"
       data-variant={variant}
-      {...props}
     >
       {variant === 'icon' && (
         <>
           <div
             aria-hidden="true"
             className={cn(
-              emptyMediaVariants({ className, variant }),
+              emptyMediaVariants({ variant }),
               '-translate-x-0.5 pointer-events-none absolute bottom-px origin-bottom-left scale-84 shadow-none'
             )}
           />
           <div
             aria-hidden="true"
             className={cn(
-              emptyMediaVariants({ className, variant }),
+              emptyMediaVariants({ variant }),
               'pointer-events-none absolute bottom-px origin-bottom-right translate-x-0.5 scale-84 shadow-none'
             )}
           />
         </>
       )}
       <div
-        className={cn(emptyMediaVariants({ className, variant }))}
-        {...props}
-      />
+        className={cn(emptyMediaVariants({ variant }))}
+      >{children}</div>
     </div>
   );
 }
 
-function EmptyTitle({ className, ...props }: React.ComponentProps<'div'>) {
+function EmptyTitle({ children }: { children: React.ReactNode }) {
   return (
     <div
-      className={cn('font-heading text-xl leading-[1.5]', className)}
+      className={cn('font-heading text-xl leading-[1.5]')}
       data-slot="empty-title"
-      {...props}
-    />
+    >{children}</div>
   );
 }
 
-function EmptyDescription({ className, ...props }: React.ComponentProps<'p'>) {
+function EmptyDescription({ children }: { children: React.ReactNode }) {
   return (
     <div
-      className={cn(
-        'hidden md:block text-muted-foreground text-sm/relaxed [&>a:hover]:text-primary [&>a]:underline [&>a]:underline-offset-4 [[data-slot=empty-title]+&]:mt-1',
-        className
-      )}
+      className="hidden md:block text-muted-foreground text-sm/relaxed [&>a:hover]:text-primary [&>a]:underline [&>a]:underline-offset-4 [[data-slot=empty-title]+&]:mt-1"
       data-slot="empty-description"
-      {...props}
-    />
+    >{children}</div>
   );
 }
 
-function EmptyContent({ className, ...props }: React.ComponentProps<'div'>) {
+function EmptyContent({ children }: { children: React.ReactNode }) {
   return (
     <div
-      className={cn(
-        'flex w-full min-w-0 max-w-sm flex-col items-center gap-4 text-balance text-sm',
-        className
-      )}
+      className="flex w-full min-w-0 max-w-sm flex-col items-center gap-4 text-balance text-sm"
       data-slot="empty-content"
-      {...props}
-    />
+    >{children}</div>
   );
 }
 

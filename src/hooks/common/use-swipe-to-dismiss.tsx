@@ -15,8 +15,8 @@ interface UseSwipeToDismissOptions {
 interface SwipeToDismissResult {
   dragProps: {
     drag: 'x' | 'y';
-    dragConstraints: Record<string, number>;
-    dragElastic: Record<string, number>;
+    dragConstraints: { top?: number; bottom?: number; left?: number; right?: number };
+    dragElastic: { top?: number; bottom?: number; left?: number; right?: number };
     onDragEnd: (event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => void;
   };
   handleDragEnd: (event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => void;

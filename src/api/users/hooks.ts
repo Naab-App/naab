@@ -1,4 +1,4 @@
-import { authKeys } from '@/api/auth';
+import { api } from '@/api';
 import {
   type UseQueryOptions,
   useMutation,
@@ -12,17 +12,8 @@ import {
   onMutateUserAction,
   onSettledUser
 } from './cache-utils';
-import { usersKeys } from './keys';
-import {
-  changeEmailFn,
-  changePasswordFn,
-  deleteUserFn,
-  getAccountInfoFn,
-  requestPasswordResetFn,
-  resetPasswordFn,
-  sendVerificationEmailFn,
-  updateUserFn
-} from './requests';
+import { keys } from './keys';
+import { functions } from './requests';
 import type {
   AccountInfoResponse,
   ChangeEmailRequest,
@@ -63,13 +54,13 @@ interface MutationCallbacks<TData, TVariables, TContext> {
   ) => void;
 }
 
-export const users = {
+export const hooks = {
   useGetAccountInfo: (
     options?: UseQueryOptions<AccountInfoResponse, Error>
   ) => {
     return useQuery({
-      queryKey: usersKeys.accountInfo,
-      queryFn: getAccountInfoFn,
+      queryKey: keys.accountInfo,
+      queryFn: functions.getAccountInfo,
       ...options
     });
   },
@@ -83,8 +74,8 @@ export const users = {
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
-      mutationKey: usersKeys.update,
-      mutationFn: updateUserFn,
+      mutationKey: keys.update,
+      mutationFn: functions.updateUser,
       onMutate: async (request) => {
         const context = await onMutateUserAction(queryClient);
         await options?.onMutate?.(request);
@@ -113,8 +104,8 @@ export const users = {
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
-      mutationKey: usersKeys.delete,
-      mutationFn: deleteUserFn,
+      mutationKey: keys.delete,
+      mutationFn: functions.deleteUser,
       onMutate: async (request) => {
         const context = await onMutateUserAction(queryClient);
         await options?.onMutate?.(request);
@@ -143,8 +134,8 @@ export const users = {
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
-      mutationKey: usersKeys.changeEmail,
-      mutationFn: changeEmailFn,
+      mutationKey: keys.changeEmail,
+      mutationFn: functions.changeEmail,
       onMutate: async (request) => {
         const context = await onMutateUserAction(queryClient);
         await options?.onMutate?.(request);
@@ -173,12 +164,12 @@ export const users = {
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
-      mutationKey: usersKeys.changePassword,
-      mutationFn: changePasswordFn,
+      mutationKey: keys.changePassword,
+      mutationFn: functions.changePassword,
       onSuccess: options?.onSuccess,
       onError: options?.onError,
       onSettled: (data, error, variables, context) => {
-        queryClient.invalidateQueries({ queryKey: authKeys.getSession });
+        queryClient.invalidateQueries({ queryKey: api.auth.keys.getSession });
         options?.onSettled?.(data, error, variables, context);
       }
     });
@@ -192,8 +183,8 @@ export const users = {
     >
   ) => {
     return useMutation({
-      mutationKey: usersKeys.sendVerificationEmail,
-      mutationFn: sendVerificationEmailFn,
+      mutationKey: keys.sendVerificationEmail,
+      mutationFn: functions.sendVerificationEmail,
       onSuccess: options?.onSuccess,
       onError: options?.onError,
       onSettled: options?.onSettled
@@ -208,8 +199,8 @@ export const users = {
     >
   ) => {
     return useMutation({
-      mutationKey: usersKeys.requestPasswordReset,
-      mutationFn: requestPasswordResetFn,
+      mutationKey: keys.requestPasswordReset,
+      mutationFn: functions.requestPasswordReset,
       onSuccess: options?.onSuccess,
       onError: options?.onError,
       onSettled: options?.onSettled
@@ -224,11 +215,13 @@ export const users = {
     >
   ) => {
     return useMutation({
-      mutationKey: usersKeys.resetPassword,
-      mutationFn: resetPasswordFn,
+      mutationKey: keys.resetPassword,
+      mutationFn: functions.resetPassword,
       onSuccess: options?.onSuccess,
       onError: options?.onError,
       onSettled: options?.onSettled
     });
   }
 };
+
+export const users = hooks;

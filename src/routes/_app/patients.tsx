@@ -1,4 +1,5 @@
-import { patientsListQueryOptions } from '@/api/patients';
+import { api } from '@/api';
+import { queryClient } from '@/integrations/tanstack-query/root-provider';
 import { patientsSearchSchema } from '@/schemas/routes/_app/patients';
 import { createFileRoute } from '@tanstack/react-router';
 
@@ -6,8 +7,8 @@ import { PatientsPage } from '@/pages/_app/patients';
 import { withRouteErrorHandling } from '@/utils/common';
 
 export const Route = createFileRoute('/_app/patients')({
-  loader: withRouteErrorHandling(async ({ context }) => {
-    await context.queryClient.ensureQueryData(patientsListQueryOptions());
+  loader: withRouteErrorHandling(async () => {
+    await queryClient.ensureQueryData(api.patients.queryOptions.list());
   }),
   component: PatientsPage,
   validateSearch: patientsSearchSchema

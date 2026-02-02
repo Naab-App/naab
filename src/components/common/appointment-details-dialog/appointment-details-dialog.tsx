@@ -28,7 +28,7 @@ function AppointmentDetailsStepContainer() {
   const appointmentDetails = useAppointmentDetailsDialog();
   const appointment = appointmentDetails.appointment;
   const openFn = useDialogsStore((state) => state.open);
-  const invoicesQuery = api.invoices.useGetInvoices(undefined, {
+  const invoicesQuery = api.invoices.hooks.useGetInvoices(undefined, {
     enabled: false
   });
 
@@ -90,7 +90,7 @@ function AttachmentsStep() {
   const appointment = useDialogsStore((s) => s.getData('appointmentDetails'));
   const patientId = appointment?.patientId;
 
-  const attachmentsQuery = api.patientAttachments.useGetPatientAttachments(
+  const attachmentsQuery = api.patientAttachments.hooks.useGetPatientAttachments(
     { patientId: patientId ?? '' },
     { enabled: !!patientId }
   );
@@ -111,12 +111,12 @@ function AttachmentsStep() {
     >
       <div className="px-6 py-4 min-h-[200px]">
         {isEmpty ? (
-          <Empty className="border-0 py-8">
+          <Empty>
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <ImageIcon className="size-5" weight="duotone" />
               </EmptyMedia>
-              <EmptyTitle className="text-base">
+              <EmptyTitle>
                 {t('patientAttachments.empty.title' as never)}
               </EmptyTitle>
               <EmptyDescription>

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 
 import type { DataTableTabsConfig } from '@/@types/common/data-table';
@@ -30,7 +31,7 @@ import { getSortingParams, usePermissions } from '@/hooks/common';
 
 import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { PERMISSIONS } from '@/constants/core/route-permissions';
+import { PERMISSIONS } from '@/constants/core/permissions';
 
 import { cn, formatCurrency, formatDate } from '@/utils/common';
 import { downloadInvoice } from '@/utils/pages/sales';
@@ -107,7 +108,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
   const { t, i18n } = useTranslation();
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
   const [sorting, setSorting] = useState<SortingState>([]);
-  const { dentistId, isDentist, hasPermission } = usePermissions();
+  const { hasPermission } = usePermissions();
   const canCancelInvoice = hasPermission(PERMISSIONS.INVOICES_CANCEL);
 
   const sortingParams = getSortingParams<InvoiceSortField>(sorting, invoiceSortFieldMap);
@@ -122,9 +123,6 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     if (options?.patientId) {
       params.patientId = options.patientId;
     }
-    if (isDentist && dentistId) {
-      params.dentistId = dentistId;
-    }
     if (sortingParams.sortBy) {
       params.sortBy = sortingParams.sortBy;
       params.sortOrder = sortingParams.sortOrder;
@@ -133,13 +131,11 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
   }, [
     statusFilter,
     options?.patientId,
-    isDentist,
-    dentistId,
     sortingParams.sortBy,
     sortingParams.sortOrder
   ]);
   const shouldFetch = options?.patientId ? Boolean(options.patientId) : true;
-  const invoicesQuery = api.invoices.useGetInvoices(queryParams, {
+  const invoicesQuery = api.invoices.hooks.useGetInvoices(queryParams, {
     enabled: shouldFetch
   });
 
@@ -254,7 +250,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
         const status = info.getValue<InvoiceStatus>();
         const statusMeta: Record<
           InvoiceStatus,
-          { variant: BadgeVariant; icon: JSX.Element }
+          { variant: BadgeVariant; icon: ReactNode }
         > = {
           draft: {
             variant: 'outline',

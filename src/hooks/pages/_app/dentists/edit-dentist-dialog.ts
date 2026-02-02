@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 
-import { dentists as dentistsApi } from '@/api/dentists';
+import { api } from '@/api';
 import {
   type EditDentistDialogFormSchema,
   createEditDentistFormSchema
@@ -10,7 +10,7 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
-import { PERMISSIONS } from '@/constants/core/route-permissions';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common';
 import { handleFormApiError } from '@/utils/common/handle-api-error';
 
@@ -42,12 +42,12 @@ export function useEditDentistDialog() {
     mode: 'onSubmit',
     reValidateMode: 'onChange'
   });
-  const updateDentistMutation = dentistsApi.useUpdateDentist({
+  const updateDentistMutation = api.dentists.hooks.useUpdateDentist({
     onSuccess: () => {
       toast.success(t('dentists.editDentistDialog.updateSuccess'));
     }
   });
-  const deleteDentistMutation = dentistsApi.useDeleteDentist({
+  const deleteDentistMutation = api.dentists.hooks.useDeleteDentist({
     onSuccess: () => {
       toast.success(t('dentists.editDentistDialog.deleteSuccess'));
       closeDialog();

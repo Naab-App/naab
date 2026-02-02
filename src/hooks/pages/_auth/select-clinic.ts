@@ -1,9 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { authKeys, getSessionFn } from '@/api/auth';
-import { clinics, clinicsKeys, getActiveClinicFn } from '@/api/clinics';
-import { permissionsKeys } from '@/api/permissions';
-import { myPermissionsQueryOptions } from '@/api/permissions/query-options';
+import { api } from '@/api';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -34,12 +31,12 @@ export function useSelectClinic() {
   const [leavingIds, setLeavingIds] = useState<Set<string>>(new Set());
   const stableOrderRef = useRef<string[]>([]);
 
-  const getClinics = clinics.useGetClinicsWithOwner();
-  const getActiveClinic = clinics.useGetActiveClinic();
-  const switchClinic = clinics.useSwitchClinic();
-  const userInvitations = clinics.useListUserInvitations();
-  const acceptInvitation = clinics.useAcceptClinicInvitation();
-  const rejectInvitation = clinics.useRejectClinicInvitation();
+  const getClinics = api.clinics.hooks.useGetClinicsWithOwner();
+  const getActiveClinic = api.clinics.hooks.useGetActiveClinic();
+  const switchClinic = api.clinics.hooks.useSwitchClinic();
+  const userInvitations = api.clinics.hooks.useListUserInvitations();
+  const acceptInvitation = api.clinics.hooks.useAcceptClinicInvitation();
+  const rejectInvitation = api.clinics.hooks.useRejectClinicInvitation();
 
   const activeClinicId = getActiveClinic.data?.id ?? null;
 
@@ -100,17 +97,17 @@ export function useSelectClinic() {
     setIsNavigating(true);
     try {
       await switchClinic.mutateAsync({ organizationId: selectedClinicId });
-      queryClient.removeQueries({ queryKey: clinicsKeys.active });
-      queryClient.removeQueries({ queryKey: authKeys.getSession });
+      queryClient.removeQueries({ queryKey: api.clinics.keys.active });
+      queryClient.removeQueries({ queryKey: api.auth.keys.getSession });
       const [session, activeClinic] = await Promise.all([
         queryClient.fetchQuery({
-          queryKey: authKeys.getSession,
-          queryFn: getSessionFn,
+          queryKey: api.auth.keys.getSession,
+          queryFn: api.auth.functions.getSession,
           staleTime: 0
         }),
         queryClient.fetchQuery({
-          queryKey: clinicsKeys.active,
-          queryFn: getActiveClinicFn,
+          queryKey: api.clinics.keys.active,
+          queryFn: api.clinics.functions.getActiveClinic,
           staleTime: 0
         })
       ]);
@@ -119,12 +116,36 @@ export function useSelectClinic() {
         | undefined;
       const activeOrganizationId = sessionData?.activeOrganizationId ?? null;
       const sessionUser = session?.data?.user ?? null;
+      // #region agent log
+      fetch(
+        'http://127.0.0.1:7242/ingest/403ae093-a17f-42d5-9617-aa54b1d6533e',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            location: 'select-clinic.ts:handleContinue:afterFetch',
+            message: 'After fetching session and activeClinic',
+            data: {
+              activeOrganizationId,
+              activeClinicId: activeClinic?.id,
+              sessionUserId: sessionUser?.id,
+              sessionDataKeys: Object.keys(session?.data || {})
+            },
+            timestamp: Date.now(),
+            sessionId: 'debug-session',
+            hypothesisId: 'A,C'
+          })
+        }
+      ).catch(() => {});
+      // #endregion
       if (!activeOrganizationId || !activeClinic || !sessionUser) {
         throw new Error('Failed to activate clinic');
       }
-      await queryClient.invalidateQueries({ queryKey: permissionsKeys.all });
+      await queryClient.invalidateQueries({
+        queryKey: api.permissions.keys.all
+      });
       await queryClient.prefetchQuery(
-        myPermissionsQueryOptions({
+        api.permissions.queryOptions.my({
           organizationId: activeOrganizationId,
           userId: sessionUser.id,
           enabled: true

@@ -40,12 +40,18 @@ export function createVisitSchema(t: TFunction) {
     duration: z.enum(VISIT_DURATION_OPTIONS).optional(),
     scheduledDateTime: z.date().optional(),
     price: z
-      .number()
+      .number({
+        required_error: t(
+          'patientDetail.addTreatmentPlanDialog.validation.priceRequired'
+        ),
+        invalid_type_error: t(
+          'patientDetail.addTreatmentPlanDialog.validation.priceRequired'
+        )
+      })
       .int()
       .min(0, {
         message: t('patientDetail.addTreatmentPlanDialog.validation.priceMin')
-      })
-      .nullish(),
+      }),
     dentistId: z.string().optional(),
     intervalValue: z.number().min(1, {
       message: t(
@@ -145,7 +151,7 @@ export function createEmptyVisit(defaults?: {
     description: undefined,
     duration: defaults?.duration,
     scheduledDateTime: defaults?.scheduledDateTime,
-    price: null,
+    price: undefined as unknown as number,
     dentistId: undefined,
     intervalValue: 1,
     intervalUnit: 'day',

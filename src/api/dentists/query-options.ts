@@ -1,12 +1,15 @@
-import { queryOptions } from '@tanstack/react-query';
+import { queryOptions as tanstackQueryOptions } from '@tanstack/react-query';
 
-import { dentistsKeys } from './keys';
-import { getDentistsFn } from './requests';
+import { keys } from './keys';
+import { functions } from './requests';
 import type { GetDentistsQueryParams } from './types';
 
-export function dentistsListQueryOptions(params?: GetDentistsQueryParams) {
-  return queryOptions({
-    queryKey: dentistsKeys.list(params),
-    queryFn: () => getDentistsFn(params)
-  });
-}
+export const queryOptions = {
+  list: (params?: GetDentistsQueryParams) =>
+    tanstackQueryOptions({
+      queryKey: keys.list(params),
+      queryFn: () => functions.getDentists(params)
+    })
+};
+
+export const dentistsListQueryOptions = queryOptions.list;

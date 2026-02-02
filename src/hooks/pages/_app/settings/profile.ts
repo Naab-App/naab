@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { authKeys, getSessionFn } from '@/api/auth';
-import { clinics } from '@/api/clinics';
+import { api } from '@/api';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -20,10 +19,10 @@ export function useProfile() {
   const copyIdTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const copyCodeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const sessionQuery = useQuery({
-    queryKey: authKeys.getSession,
-    queryFn: getSessionFn
+    queryKey: api.auth.keys.getSession,
+    queryFn: api.auth.functions.getSession
   });
-  const memberRoleQuery = clinics.useGetActiveClinicMemberRole();
+  const memberRoleQuery = api.clinics.hooks.useGetActiveClinicMemberRole();
   const user = sessionQuery.data?.data?.user;
   const memberRole = memberRoleQuery.data?.role;
   const profileData = {

@@ -2,6 +2,7 @@ import { forwardRef, useEffect, useMemo, useRef, useState, useCallback } from 'r
 
 import {
   CalendarIcon,
+  CheckCircleIcon,
   ClockIcon,
   CoinIcon,
   CoinsIcon,
@@ -9,7 +10,8 @@ import {
   TagIcon,
   ToothIcon,
   TrashIcon,
-  UserCircleIcon
+  UserCircleIcon,
+  WarningCircleIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
@@ -191,7 +193,6 @@ const VisitAccordionItem = forwardRef<HTMLDivElement, VisitAccordionItemProps>(
     }, [teethData]);
 
     const durationInMinutes = duration ? DURATION_TO_MINUTES[duration] : undefined;
-    const dentistId = tp.form.watch(`visits.${props.index}.dentistId`);
 
     const handleDateTimeChange = (date: Date | null) => {
       tp.form.setValue(`visits.${props.index}.scheduledDateTime`, date ?? undefined, {
@@ -302,7 +303,7 @@ const VisitAccordionItem = forwardRef<HTMLDivElement, VisitAccordionItemProps>(
                     {durationDisplay}
                   </VisitMetaBadge>
                 )}
-                {price !== undefined && price > 0 && (
+                {price != null && price > 0 && (
                   <VisitMetaBadge
                     icon={<CoinsIcon size={13} weight="fill" />}
                     variant="default"
@@ -310,6 +311,11 @@ const VisitAccordionItem = forwardRef<HTMLDivElement, VisitAccordionItemProps>(
                     ₪{price.toLocaleString()}
                   </VisitMetaBadge>
                 )}
+                <VisitPaymentBadge
+                  visitId={tp.visits[props.index]?.id ?? ''}
+                  getPaymentStatus={tp.getVisitPaymentStatus}
+                  t={props.t}
+                />
                 {teethCount > 0 && (
                   <TeethPreview teeth={selectedTeethWithStatus} maxVisible={3} />
                 )}
@@ -324,7 +330,7 @@ const VisitAccordionItem = forwardRef<HTMLDivElement, VisitAccordionItemProps>(
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
-                tp.removeVisit(props.index);
+                tp.removeVisit?.(props.index);
               }}
               onMouseDown={(e) => e.stopPropagation()}
             >
@@ -531,7 +537,7 @@ const VisitAccordionItem = forwardRef<HTMLDivElement, VisitAccordionItemProps>(
                   <FormLabel className="mb-3">{props.t('treatmentPlanPage.stockItems')}</FormLabel>
                   <TooltipProvider>
                     <Tooltip>
-                      <TooltipTrigger asChild className="w-full">
+                      <TooltipTrigger className="w-full">
                         <span className="w-full" tabIndex={!canSelectStock ? 0 : undefined}>
                           <button
                             type="button"
@@ -609,6 +615,34 @@ function VisitMetaBadge(props: VisitMetaBadgeProps) {
     >
       <span className="opacity-70">{props.icon}</span>
       <span>{props.children}</span>
+    </div>
+  );
+}
+
+interface VisitPaymentBadgeProps {
+  visitId: string;
+  getPaymentStatus: (visitId: string) => 'paid' | 'partial' | 'unpaid' | null;
+  t: ReturnType<typeof useTranslation>['t'];
+}
+
+function VisitPaymentBadge(props: VisitPaymentBadgeProps) {
+  const status = props.getPaymentStatus(props.visitId);
+
+  if (!status || status === 'unpaid') return null;
+
+  if (status === 'paid') {
+    return (
+      <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium border bg-success/10 border-success/20 text-success">
+        <CheckCircleIcon size={13} weight="fill" />
+        <span>{props.t('treatmentPlanPage.visitPaid')}</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium border bg-warning/10 border-warning/20 text-warning">
+      <WarningCircleIcon size={13} weight="fill" />
+      <span>{props.t('treatmentPlanPage.visitPartiallyPaid')}</span>
     </div>
   );
 }

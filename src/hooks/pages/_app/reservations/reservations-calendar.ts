@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import type {
   CalendarDoctor,
@@ -8,25 +8,16 @@ import type {
   VisibleHours,
   WorkingHours
 } from '@/@types/common/big-calendar';
-import {
-  appointments,
-  appointmentsByDateQueryOptions,
-  appointmentsKeys
-} from '@/api/appointments';
+import { api } from '@/api';
 import type { AppointmentListResponse } from '@/api/appointments';
-import { dentistsListQueryOptions } from '@/api/dentists';
 import type { DentistListResponse } from '@/api/dentists';
-import { patientsListQueryOptions } from '@/api/patients';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearch } from '@tanstack/react-router';
-import { addDays } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 
-import { PERMISSIONS } from '@/constants/core/route-permissions';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common';
 import {
-  type AppointmentDetails,
-  type AppointmentStatus,
   type CreateAppointmentDialogOpenOptions,
   type TransferAppointmentData,
   openCreateAppointmentWithValidation,
@@ -68,20 +59,6 @@ function mapStatusToColor(status: ApiAppointmentStatus): EventColor {
     no_show: 'orange'
   };
   return statusColorMap[status] ?? 'blue';
-}
-
-function mapApiStatusToDialogStatus(
-  status: ApiAppointmentStatus
-): AppointmentStatus {
-  const statusMap: Record<ApiAppointmentStatus, AppointmentStatus> = {
-    scheduled: 'registered',
-    confirmed: 'confirmed',
-    in_progress: 'confirmed',
-    completed: 'completed',
-    cancelled: 'cancelled',
-    no_show: 'cancelled'
-  };
-  return statusMap[status] ?? 'registered';
 }
 
 type ApiDentist = DentistListResponse['data'][number];
@@ -157,18 +134,25 @@ export function useReservationsCalendar() {
   );
   const setExtras = useDialogsStore((state) => state.setExtras);
   const { dentistId } = useSearch({ from: '/_app/reservations' });
-  const updateAppointment = appointments.useUpdateAppointment();
-  const dentistsQuery = useQuery(dentistsListQueryOptions());
-  const appointmentsQuery = useQuery({
-    ...appointmentsByDateQueryOptions(selectedDate),
-    placeholderData: (previousData) => previousData
-  });
-  const patientsQuery = useQuery(patientsListQueryOptions());
-  const patientsCount = patientsQuery.data?.data?.length ?? 0;
-
+  const updateAppointment = api.appointments.hooks.useUpdateAppointment();
   const { hasPermission } = usePermissions();
+  const canReadDentists = hasPermission(PERMISSIONS.DENTISTS_READ);
+  const canReadPatients = hasPermission(PERMISSIONS.PATIENTS_READ);
   const canCreateAppointment = hasPermission(PERMISSIONS.APPOINTMENTS_CREATE);
   const canUpdateAppointment = hasPermission(PERMISSIONS.APPOINTMENTS_UPDATE);
+  const dentistsQuery = useQuery({
+    ...api.dentists.queryOptions.list(),
+    enabled: canReadDentists
+  });
+  const appointmentsQuery = useQuery({
+    ...api.appointments.queryOptions.byDate(selectedDate),
+    placeholderData: (previousData) => previousData
+  });
+  const patientsQuery = useQuery({
+    ...api.patients.queryOptions.list(),
+    enabled: canReadPatients
+  });
+  const patientsCount = patientsQuery.data?.data?.length ?? 0;
 
   const doctors = useMemo(() => {
     const allDoctors = (dentistsQuery.data?.data ?? []).map(
@@ -226,27 +210,9 @@ export function useReservationsCalendar() {
     [queryClient, t]
   );
 
-  const handleEventPress = useCallback(
-    (event: CalendarEvent) => {
-      if (event.treatmentPlanId && event.patientId) {
-        useDialogsStore.getState().open('navigateToAppointment', event);
-        return;
-      }
-      const apiAppointment = appointmentsQuery.data?.data.find(
-        (a) => a.id === event.id
-      );
-      const status = apiAppointment?.status ?? 'scheduled';
-      openDialog('appointmentDetails', {
-        ...event,
-        reservationId: String(event.id),
-        status: mapApiStatusToDialogStatus(status),
-        notes: apiAppointment?.notes ?? undefined,
-        invoiceId: apiAppointment?.invoiceId ?? undefined,
-        invoiceStatus: apiAppointment?.invoiceStatus ?? undefined
-      } as AppointmentDetails);
-    },
-    [openDialog, appointmentsQuery.data]
-  );
+  const handleEventPress = useCallback((event: CalendarEvent) => {
+    useDialogsStore.getState().open('navigateToAppointment', event);
+  }, []);
   const handleEventDrop = useCallback(
     (event: CalendarEvent, newStartDate: Date, newEndDate: Date) => {
       updateAppointment.mutate({
@@ -302,7 +268,7 @@ export function useReservationsCalendar() {
       endTime: data.newEndDate.toISOString()
     };
     queryClient.setQueriesData<AppointmentListResponse>(
-      { queryKey: appointmentsKeys.lists() },
+      { queryKey: api.appointments.keys.lists() },
       (old) => {
         if (!old) return old;
         return {
@@ -323,7 +289,9 @@ export function useReservationsCalendar() {
         },
         onError: () => {
           setExtras('transferAppointment', { isTransferring: false });
-          queryClient.invalidateQueries({ queryKey: appointmentsKeys.lists() });
+          queryClient.invalidateQueries({
+            queryKey: api.appointments.keys.lists()
+          });
         }
       }
     );
@@ -339,9 +307,10 @@ export function useReservationsCalendar() {
     isLoading: appointmentsQuery.isLoading,
     handleSelectedDateChange,
     handleFullScreenToggle,
-    handleTimeSlotWithDoctorPress: canCreateAppointment && patientsCount > 0
-      ? handleTimeSlotWithDoctorPress
-      : undefined,
+    handleTimeSlotWithDoctorPress:
+      canCreateAppointment && patientsCount > 0
+        ? handleTimeSlotWithDoctorPress
+        : undefined,
     handleEventPress: canUpdateAppointment ? handleEventPress : undefined,
     handleEventDrop: canUpdateAppointment ? handleEventDrop : undefined,
     handleEventResize: canUpdateAppointment ? handleEventResize : undefined,

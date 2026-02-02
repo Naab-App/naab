@@ -77,7 +77,7 @@ export function LayoutH(props: LayoutHProps) {
         <Button
           type="button"
           variant="ghost"
-          size="icon"
+          size="sm"
           onClick={tp.goBack}
           className="shrink-0"
         >
@@ -257,8 +257,7 @@ function VisitAccordion(props: VisitAccordionProps) {
 
   const handleDurationChange = (minutes: number) => {
     const key = MINUTES_TO_DURATION_MAP[minutes];
-    if (key) {
-
+    if (key && (key === '15m' || key === '30m' || key === '45m' || key === '1h' || key === '2h' || key === '3h')) {
       tp.form.setValue(`visits.${index}.duration`, key, {
         shouldDirty: true,
         shouldValidate: true
@@ -290,7 +289,7 @@ function VisitAccordion(props: VisitAccordionProps) {
     selectedToothNumbers.length > 0
       ? t('treatmentPlanPage.teeth', { count: selectedToothNumbers.length })
       : null,
-    price !== undefined && price > 0 ? `₪${price.toLocaleString()}` : null
+    price !== undefined && price !== null && price > 0 ? `₪${price.toLocaleString()}` : null
   ]
     .filter(Boolean)
     .join(' • ');

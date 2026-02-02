@@ -1,15 +1,17 @@
 import { type UseQueryOptions, useQuery } from '@tanstack/react-query';
 
-import { authKeys } from './keys';
-import { getSessionFn } from './requests';
+import { keys } from './keys';
+import { functions } from './requests';
 import type { SessionResponse } from './types';
 
-export const auth = {
+export const hooks = {
   useGetSession: (options?: UseQueryOptions<SessionResponse, Error>) => {
     return useQuery({
-      queryKey: authKeys.session,
-      queryFn: getSessionFn,
+      queryKey: keys.session,
+      queryFn: functions.getSession,
       ...options
     });
   }
 };
+
+export const auth = hooks;

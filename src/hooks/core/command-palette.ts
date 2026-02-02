@@ -6,10 +6,13 @@ import {
   useState
 } from 'react';
 
+import type {
+  CommandPaletteLevelState,
+  CommandPaletteRootLevel,
+  DeepSearchConfig
+} from '@/@types/core/command-palette';
 import type { SettingsTab } from '@/@types/pages/_app/settings';
-import { clinics as clinicsApi } from '@/api/clinics';
-import { dentists as dentistsApi } from '@/api/dentists';
-import { patients as patientsApi } from '@/api/patients';
+import { api } from '@/api';
 import {
   CalendarCheckIcon,
   CalendarIcon,
@@ -20,7 +23,6 @@ import {
   UserIcon
 } from '@phosphor-icons/react';
 import { useRouter } from '@tanstack/react-router';
-import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 
 import type {
@@ -28,78 +30,20 @@ import type {
   CommandPaletteItem
 } from '@/constants/core/command-palette';
 import { COMMAND_PALETTE_GROUPS } from '@/constants/core/command-palette';
-import {
-  PERMISSIONS,
-  getRoutePermission
-} from '@/constants/core/route-permissions';
+import { PERMISSIONS } from '@/constants/core/permissions';
+import { getRoutePermission } from '@/constants/core/route-config';
 import { useDebounce, usePermissions } from '@/hooks/common';
 import type { PatientDetailTab } from '@/hooks/pages/_app/patient-detail';
 import type { InvoiceTabFilter } from '@/hooks/pages/_app/sales/sales-table';
 import { useDialogsStore } from '@/stores/dialogs';
+import {
+  filterGroups,
+  getDeepSearchItems,
+  normalizeQuery,
+  stripQuery
+} from '@/utils/core/command-palette';
 
 export type CommandPaletteHook = ReturnType<typeof useCommandPalette>;
-
-type CommandPaletteLevelType =
-  | 'root'
-  | 'patients'
-  | 'patientTabs'
-  | 'dentists'
-  | 'dentistActions'
-  | 'settings'
-  | 'sales'
-  | 'staff';
-
-interface CommandPaletteLevelBase {
-  type: CommandPaletteLevelType;
-  query: string;
-  selectedId?: string;
-}
-
-interface CommandPaletteRootLevel extends CommandPaletteLevelBase {
-  type: 'root';
-}
-
-interface CommandPalettePatientsLevel extends CommandPaletteLevelBase {
-  type: 'patients';
-}
-
-interface CommandPalettePatientTabsLevel extends CommandPaletteLevelBase {
-  type: 'patientTabs';
-  patientId: string;
-  patientName: string;
-}
-
-interface CommandPaletteDentistsLevel extends CommandPaletteLevelBase {
-  type: 'dentists';
-}
-
-interface CommandPaletteDentistActionsLevel extends CommandPaletteLevelBase {
-  type: 'dentistActions';
-  dentistId: string;
-  dentistName: string;
-}
-
-interface CommandPaletteSettingsLevel extends CommandPaletteLevelBase {
-  type: 'settings';
-}
-
-interface CommandPaletteSalesLevel extends CommandPaletteLevelBase {
-  type: 'sales';
-}
-
-interface CommandPaletteStaffLevel extends CommandPaletteLevelBase {
-  type: 'staff';
-}
-
-type CommandPaletteLevelState =
-  | CommandPaletteRootLevel
-  | CommandPalettePatientsLevel
-  | CommandPalettePatientTabsLevel
-  | CommandPaletteDentistsLevel
-  | CommandPaletteDentistActionsLevel
-  | CommandPaletteSettingsLevel
-  | CommandPaletteSalesLevel
-  | CommandPaletteStaffLevel;
 
 const ROOT_LEVEL: CommandPaletteRootLevel = {
   type: 'root',
@@ -109,102 +53,6 @@ const ROOT_LEVEL: CommandPaletteRootLevel = {
 
 const MIN_SEARCH_LENGTH = 2;
 const DEBOUNCE_DELAY = 150;
-
-type DeepSearchRoute = 'settings' | 'sales';
-
-interface DeepSearchConfig {
-  route: DeepSearchRoute;
-  parentLabelKey: string;
-  items: CommandPaletteItem[];
-}
-
-function normalizeQuery(value: string) {
-  return value.trim().toLowerCase();
-}
-
-function computeItemSearchText(item: CommandPaletteItem, t: TFunction) {
-  const label = t(item.labelKey as never);
-  const resolvedKeywords = resolveKeywords(item, t);
-  return normalizeQuery([label, ...resolvedKeywords].join(' '));
-}
-
-function resolveKeywords(item: CommandPaletteItem, t: TFunction): string[] {
-  const baseKeywords = item.keywords ?? [];
-  if (!item.keywordsKey) {
-    return baseKeywords;
-  }
-
-  const translated = t(item.keywordsKey as never, {
-    returnObjects: true
-  }) as unknown;
-
-  if (Array.isArray(translated)) {
-    return [...baseKeywords, ...translated.map(String)];
-  }
-
-  if (typeof translated === 'string') {
-    return [...baseKeywords, translated];
-  }
-
-  return baseKeywords;
-}
-
-function filterGroups(params: {
-  groups: CommandPaletteGroup[];
-  query: string;
-  t: TFunction;
-}) {
-  const normalized = normalizeQuery(params.query);
-  if (!normalized.length) return params.groups;
-
-  return params.groups
-    .map((group) => {
-      const items = group.items.filter((item) => {
-        const searchText = computeItemSearchText(item, params.t);
-        return searchText.includes(normalized);
-      });
-
-      return {
-        ...group,
-        items
-      };
-    })
-    .filter((group) => group.items.length > 0);
-}
-
-function getDeepSearchItems(params: {
-  configs: DeepSearchConfig[];
-  query: string;
-  t: TFunction;
-}): CommandPaletteItem[] {
-  const normalized = normalizeQuery(params.query);
-  if (!normalized.length) return [];
-
-  const results: CommandPaletteItem[] = [];
-
-  for (const config of params.configs) {
-    const parentLabel = params.t(config.parentLabelKey as never);
-
-    for (const item of config.items) {
-      const searchText = computeItemSearchText(item, params.t);
-      if (searchText.includes(normalized)) {
-        const itemLabel = params.t(item.labelKey as never);
-        results.push({
-          ...item,
-          id: `deepSearch.${item.id}`,
-          labelKey: `${parentLabel} › ${itemLabel}`,
-          keywords: [...(item.keywords ?? []), parentLabel, itemLabel]
-        });
-      }
-    }
-  }
-
-  return results;
-}
-
-function stripQuery(value: string) {
-  return value.trim();
-}
 
 export function useCommandPalette() {
   const { t } = useTranslation();
@@ -346,7 +194,7 @@ export function useCommandPalette() {
         ? debouncedRootSearch
         : undefined;
 
-  const patientsSummaryQuery = patientsApi.useInfinitePatientsSummary(
+  const patientsSummaryQuery = api.patients.hooks.useInfinitePatientsSummary(
     patientsSearchQuery ?? '',
     { enabled: currentLevel.type === 'patients' || shouldGlobalSearch }
   );
@@ -360,12 +208,12 @@ export function useCommandPalette() {
         ? debouncedRootSearch
         : undefined;
 
-  const dentistsSummaryQuery = dentistsApi.useInfiniteDentistsSummary(
+  const dentistsSummaryQuery = api.dentists.hooks.useInfiniteDentistsSummary(
     dentistsSearchQuery ?? '',
     { enabled: currentLevel.type === 'dentists' || shouldGlobalSearch }
   );
 
-  const staffQuery = clinicsApi.useListClinicStaff(undefined, {
+  const staffQuery = api.clinics.hooks.useListClinicStaff(undefined, {
     enabled: shouldGlobalSearch || currentLevel.type === 'staff'
   });
 
@@ -408,7 +256,7 @@ export function useCommandPalette() {
         onSelect: () => {
           close();
           router.navigate({
-            to: '/patients_/$patientId',
+            to: '/patients/$patientId',
             params: { patientId: patient.id }
           });
         },
@@ -446,7 +294,7 @@ export function useCommandPalette() {
         onSelect: () => {
           close();
           router.navigate({
-            to: '/patients_/$patientId',
+            to: '/patients/$patientId',
             params: { patientId: patient.id }
           });
         },
@@ -486,8 +334,7 @@ export function useCommandPalette() {
         onSelect: () => {
           close();
           router.navigate({
-            to: '/dentists/$dentistId',
-            params: { dentistId: dentist.id }
+            to: '/dentists'
           });
         },
         onOpenSubLevel: () => {
@@ -524,8 +371,7 @@ export function useCommandPalette() {
         onSelect: () => {
           close();
           router.navigate({
-            to: '/dentists/$dentistId',
-            params: { dentistId: dentist.id }
+            to: '/dentists'
           });
         },
         onOpenSubLevel: () => {
@@ -738,14 +584,14 @@ export function useCommandPalette() {
       id: `patientTabs.${currentLevel.patientId}.${tabItem.tab}`,
       labelKey: tabItem.labelKey,
       icon: tabItem.icon,
-      onSelect: () => {
-        close();
-        router.navigate({
-          to: '/patients_/$patientId',
-          params: { patientId: currentLevel.patientId },
-          search: { tab: tabItem.tab }
-        });
-      }
+        onSelect: () => {
+          close();
+          router.navigate({
+            to: '/patients/$patientId',
+            params: { patientId: currentLevel.patientId },
+            search: { tab: tabItem.tab }
+          });
+        }
     }));
   }, [currentLevel, close, router]);
 

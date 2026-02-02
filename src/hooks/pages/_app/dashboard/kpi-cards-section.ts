@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 
-import { dashboard } from '@/api/dashboard';
+import { api } from '@/api';
 import {
   CoinsIcon,
   ListChecksIcon,
@@ -17,7 +17,7 @@ function formatPercent(percent: number): string {
 
 export function useKpiCardsSection() {
   const { t } = useTranslation();
-  const statsQuery = dashboard.useGetDashboardStats();
+  const statsQuery = api.dashboard.hooks.useGetDashboardStats();
   const stats = statsQuery.data;
 
   const kpiCards = useMemo<

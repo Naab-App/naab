@@ -1,45 +1,38 @@
-import { queryOptions } from '@tanstack/react-query';
+import { queryOptions as tanstackQueryOptions } from '@tanstack/react-query';
 
-import { clinicsKeys } from './keys';
-import {
-  getActiveClinicMemberRoleFn,
-  getClinicsWithOwnerFn,
-  listClinicMembersFn,
-  listClinicStaffFn,
-  listUserInvitationsFn
-} from './requests';
+import { keys } from './keys';
+import { functions } from './requests';
 
-export function activeClinicMemberRoleQueryOptions() {
-  return queryOptions({
-    queryKey: clinicsKeys.activeMemberRole,
-    queryFn: getActiveClinicMemberRoleFn
-  });
-}
+export const queryOptions = {
+  activeMemberRole: () =>
+    tanstackQueryOptions({
+      queryKey: keys.activeMemberRole,
+      queryFn: functions.getActiveClinicMemberRole
+    }),
+  membersList: () =>
+    tanstackQueryOptions({
+      queryKey: keys.membersList(),
+      queryFn: functions.listClinicMembers
+    }),
+  withOwner: () =>
+    tanstackQueryOptions({
+      queryKey: keys.listWithOwner(),
+      queryFn: functions.getClinicsWithOwner
+    }),
+  userInvitations: () =>
+    tanstackQueryOptions({
+      queryKey: keys.userInvitations,
+      queryFn: functions.listUserInvitations
+    }),
+  staffList: (search?: string) =>
+    tanstackQueryOptions({
+      queryKey: keys.staffList(search),
+      queryFn: () => functions.listClinicStaff(search ? { search } : undefined)
+    })
+};
 
-export function clinicMembersListQueryOptions() {
-  return queryOptions({
-    queryKey: clinicsKeys.membersList(),
-    queryFn: listClinicMembersFn
-  });
-}
-
-export function clinicsWithOwnerQueryOptions() {
-  return queryOptions({
-    queryKey: clinicsKeys.listWithOwner(),
-    queryFn: getClinicsWithOwnerFn
-  });
-}
-
-export function userInvitationsQueryOptions() {
-  return queryOptions({
-    queryKey: clinicsKeys.userInvitations,
-    queryFn: listUserInvitationsFn
-  });
-}
-
-export function clinicStaffListQueryOptions(search?: string) {
-  return queryOptions({
-    queryKey: clinicsKeys.staffList(search),
-    queryFn: () => listClinicStaffFn(search ? { search } : undefined)
-  });
-}
+export const activeClinicMemberRoleQueryOptions = queryOptions.activeMemberRole;
+export const clinicMembersListQueryOptions = queryOptions.membersList;
+export const clinicsWithOwnerQueryOptions = queryOptions.withOwner;
+export const userInvitationsQueryOptions = queryOptions.userInvitations;
+export const clinicStaffListQueryOptions = queryOptions.staffList;

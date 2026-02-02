@@ -1,15 +1,14 @@
 import { useMemo } from 'react';
 
-import { getSessionFn, sessionQueryOptions } from '@/api/auth';
-import { myPermissionsQueryOptions } from '@/api/permissions';
+import { api } from '@/api';
 import { useQuery } from '@tanstack/react-query';
 
 const OWNER_WILDCARD = '*';
 
 export function usePermissions() {
-  const sessionQuery = useQuery(sessionQueryOptions());
+  const sessionQuery = useQuery(api.auth.queryOptions.session());
   const sessionPayload = sessionQuery.data as
-    | Awaited<ReturnType<typeof getSessionFn>>
+    | Awaited<ReturnType<typeof api.auth.functions.getSession>>
     | undefined;
   const sessionData = sessionPayload?.data?.session as
     | { activeOrganizationId?: string | null }
@@ -19,7 +18,7 @@ export function usePermissions() {
   const isReady = !!userId && !!activeOrganizationId;
 
   const { data: permissionsData } = useQuery({
-    ...myPermissionsQueryOptions({
+    ...api.permissions.queryOptions.my({
       enabled: isReady,
       organizationId: activeOrganizationId,
       userId

@@ -1,12 +1,8 @@
-import { queryOptions } from '@tanstack/react-query';
+import { queryOptions as tanstackQueryOptions } from '@tanstack/react-query';
 
 import { GC_TIME, STALE_TIME } from '../common';
-import { permissionsKeys } from './keys';
-import {
-  getGroupedPermissionsFn,
-  getMemberPermissionsFn,
-  getMyPermissionsFn
-} from './requests';
+import { keys } from './keys';
+import { functions } from './requests';
 
 interface PermissionsQueryOptionsParams {
   enabled?: boolean;
@@ -14,39 +10,38 @@ interface PermissionsQueryOptionsParams {
   userId?: string | null;
 }
 
-export function myPermissionsQueryOptions(
-  params?: PermissionsQueryOptionsParams
-) {
-  return queryOptions({
-    queryKey: permissionsKeys.my({
-      organizationId: params?.organizationId,
-      userId: params?.userId
+export const queryOptions = {
+  my: (params?: PermissionsQueryOptionsParams) =>
+    tanstackQueryOptions({
+      queryKey: keys.my({
+        organizationId: params?.organizationId,
+        userId: params?.userId
+      }),
+      queryFn: functions.getMyPermissions,
+      staleTime: STALE_TIME.DEFAULT,
+      gcTime: GC_TIME.DEFAULT,
+      enabled: params?.enabled ?? true,
+      refetchOnWindowFocus: false,
+      refetchOnMount: false,
+      refetchOnReconnect: false
     }),
-    queryFn: getMyPermissionsFn,
-    staleTime: STALE_TIME.DEFAULT,
-    gcTime: GC_TIME.DEFAULT,
-    enabled: params?.enabled ?? true,
-    refetchOnWindowFocus: false,
-    refetchOnMount: false,
-    refetchOnReconnect: false
-  });
-}
+  grouped: () =>
+    tanstackQueryOptions({
+      queryKey: keys.grouped(),
+      queryFn: functions.getGroupedPermissions,
+      staleTime: STALE_TIME.LONG,
+      gcTime: GC_TIME.DEFAULT
+    }),
+  member: (memberId: string) =>
+    tanstackQueryOptions({
+      queryKey: keys.member(memberId),
+      queryFn: () => functions.getMemberPermissions(memberId),
+      staleTime: STALE_TIME.DEFAULT,
+      gcTime: GC_TIME.DEFAULT,
+      enabled: !!memberId
+    })
+};
 
-export function groupedPermissionsQueryOptions() {
-  return queryOptions({
-    queryKey: permissionsKeys.grouped(),
-    queryFn: getGroupedPermissionsFn,
-    staleTime: STALE_TIME.LONG,
-    gcTime: GC_TIME.DEFAULT
-  });
-}
-
-export function memberPermissionsQueryOptions(memberId: string) {
-  return queryOptions({
-    queryKey: permissionsKeys.member(memberId),
-    queryFn: () => getMemberPermissionsFn(memberId),
-    staleTime: STALE_TIME.DEFAULT,
-    gcTime: GC_TIME.DEFAULT,
-    enabled: !!memberId
-  });
-}
+export const myPermissionsQueryOptions = queryOptions.my;
+export const groupedPermissionsQueryOptions = queryOptions.grouped;
+export const memberPermissionsQueryOptions = queryOptions.member;

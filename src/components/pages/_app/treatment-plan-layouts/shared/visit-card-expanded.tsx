@@ -100,7 +100,7 @@ export function VisitCardExpanded(props: VisitCardExpandedProps) {
 
   const handleDurationChange = (minutes: number) => {
     const key = MINUTES_TO_DURATION_MAP[minutes];
-    if (key) {
+    if (key && (key === '15m' || key === '30m' || key === '45m' || key === '1h' || key === '2h' || key === '3h')) {
       tp.form.setValue(`visits.${index}.duration`, key, {
         shouldDirty: true,
         shouldValidate: true

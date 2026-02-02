@@ -1,4 +1,4 @@
-export const subscriptionsKeys = {
+export const keys = {
   all: ['subscriptions'] as const,
   list: ['subscriptions', 'list'] as const,
   usage: ['subscriptions', 'usage'] as const,
@@ -7,3 +7,5 @@ export const subscriptionsKeys = {
   restore: ['subscriptions', 'restore'] as const,
   billingPortal: ['subscriptions', 'billing-portal'] as const
 };
+
+export const subscriptionsKeys = keys;

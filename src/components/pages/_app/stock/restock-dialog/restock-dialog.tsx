@@ -11,7 +11,6 @@ import { useTranslation } from 'react-i18next';
 import { ProductPicker } from './product-picker';
 import { RestockTable } from './restock-table';
 import { api } from '@/api';
-import { stockListQueryOptions } from '@/api/stock/query-options';
 import { DialogWrapper } from '@/components/common/dialog-wrapper';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
@@ -139,7 +138,7 @@ export function RestockDialog(props: RestockDialogProps) {
   const queryClient = useQueryClient();
   const restockDialog = props.restockDialog;
 
-  const { data: branchesData } = api.branches.useGetBranches();
+  const { data: branchesData } = api.branches.hooks.useGetBranches();
   const branches = branchesData?.data ?? [];
 
   const selectedIds = new Set(restockDialog.itemsMap.keys());
@@ -147,7 +146,7 @@ export function RestockDialog(props: RestockDialogProps) {
   useEffect(() => {
     if (restockDialog.selectedBranchId) {
       queryClient.prefetchQuery(
-        stockListQueryOptions({ branchId: restockDialog.selectedBranchId, limit: 100 })
+        api.stock.queryOptions.list({ branchId: restockDialog.selectedBranchId, limit: 100 })
       );
     }
   }, [queryClient, restockDialog.selectedBranchId]);
@@ -214,8 +213,8 @@ export function RestockDialog(props: RestockDialogProps) {
           <Label htmlFor="recordExpense" className="cursor-pointer font-medium">
             {restockDialog.totalExpenseAmount > 0
               ? t('stock.restockDialog.recordExpenseWithAmount', {
-                  amount: formatCurrency(restockDialog.totalExpenseAmount)
-                })
+                amount: formatCurrency(restockDialog.totalExpenseAmount)
+              })
               : t('stock.restockDialog.recordExpense')}
           </Label>
         </div>

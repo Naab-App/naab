@@ -14,6 +14,7 @@ interface TabsProps {
   tabs: Tab[];
   activeTab: string;
   onTabChange: (value: string) => void;
+  onTabHover?: (value: string) => void;
   allLabel?: string;
   showAllTab?: boolean;
   tabMinWidth?: number;
@@ -54,6 +55,7 @@ export function Tabs(props: TabsProps) {
               type="button"
               title={hasWidthConstraints ? tab.label : undefined}
               onClick={() => props.onTabChange(tab.value)}
+              onMouseEnter={() => props.onTabHover?.(tab.value)}
               style={{
                 minWidth: props.tabMinWidth
                   ? `${props.tabMinWidth}px`

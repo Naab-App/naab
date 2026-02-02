@@ -15,7 +15,7 @@ export function useDeleteInvoiceDialog() {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [invoice, setInvoice] = useState<InvoiceListItem | null>(null);
-  const deleteInvoiceMutation = api.invoices.useDeleteInvoice();
+  const deleteInvoiceMutation = api.invoices.hooks.useDeleteInvoice();
   const openDialog = (invoiceToDelete: InvoiceListItem) => {
     setInvoice(invoiceToDelete);
     setIsOpen(true);

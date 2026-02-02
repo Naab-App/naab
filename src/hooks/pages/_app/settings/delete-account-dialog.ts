@@ -29,13 +29,13 @@ export function useDeleteAccountDialog(options: DeleteAccountDialogOptions) {
   const [isDeleting, setIsDeleting] = useState(false);
   const session = useSession();
   const userEmail = session.data?.user?.email ?? '';
-  const ownedClinicsQuery = accountDeletion.useGetOwnedClinics({
+  const ownedClinicsQuery = accountDeletion.hooks.useGetOwnedClinics({
     enabled: options.isOpen
   });
-  const eligibleOwnersQuery = accountDeletion.useGetEligibleOwners({
+  const eligibleOwnersQuery = accountDeletion.hooks.useGetEligibleOwners({
     enabled: options.isOpen
   });
-  const initiateDeletionMutation = accountDeletion.useInitiateAccountDeletion();
+  const initiateDeletionMutation = accountDeletion.hooks.useInitiateAccountDeletion();
   const isOwner = ownedClinicsQuery.data?.isOwner ?? false;
   const eligibleOwners = eligibleOwnersQuery.data?.owners ?? [];
   const isLoadingData =
@@ -76,7 +76,7 @@ export function useDeleteAccountDialog(options: DeleteAccountDialogOptions) {
       queryClient.clear();
       navigate({ to: '/sign-in', replace: true });
     } catch (error) {
-      handleApiError(error, { endpoint: '/api/v1/account-deletion/initiate' });
+      handleApiError(error);
     } finally {
       setIsDeleting(false);
     }

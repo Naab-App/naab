@@ -6,7 +6,7 @@ import type {
   TreasurySummaryResponse
 } from './types';
 
-export async function getTreasuryBalanceFn(
+async function getTreasuryBalanceFn(
   params?: TreasuryQueryParams
 ): Promise<TreasuryBalanceResponse> {
   const response = await apiClient.GET('/api/v1/treasury', {
@@ -20,7 +20,7 @@ export async function getTreasuryBalanceFn(
   return response.data as TreasuryBalanceResponse;
 }
 
-export async function getTreasurySummaryFn(
+async function getTreasurySummaryFn(
   params?: TreasuryQueryParams
 ): Promise<TreasurySummaryResponse> {
   const response = await apiClient.GET('/api/v1/treasury/summary', {
@@ -33,3 +33,10 @@ export async function getTreasurySummaryFn(
 
   return response.data as TreasurySummaryResponse;
 }
+
+export const functions = {
+  getTreasuryBalance: getTreasuryBalanceFn,
+  getTreasurySummary: getTreasurySummaryFn
+};
+
+export { getTreasuryBalanceFn, getTreasurySummaryFn };

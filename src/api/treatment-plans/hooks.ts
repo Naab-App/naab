@@ -20,20 +20,8 @@ import {
   onErrorTreatmentPlan,
   onSettledTreatmentPlan
 } from './cache-utils';
-import { treatmentPlansKeys } from './keys';
-import {
-  addProcedureFn,
-  assignProcedureStockItemsFn,
-  createTreatmentPlanFn,
-  deleteProcedureFn,
-  deleteTreatmentPlanFn,
-  getProcedureStockItemsFn,
-  getTreatmentPlanFn,
-  getTreatmentPlansFn,
-  removeProcedureStockItemFn,
-  updateProcedureFn,
-  updateTreatmentPlanFn
-} from './requests';
+import { keys, treatmentPlansKeys } from './keys';
+import { functions } from './requests';
 import type {
   AddProcedureRequest,
   AddProcedureResponse,
@@ -246,16 +234,16 @@ function updateLinkedInvoiceCache(
   );
 }
 
-export const treatmentPlans = {
+export const hooks = {
   useGetTreatmentPlans: (
     params?: GetTreatmentPlansQueryParams,
     options?: TreatmentPlansQueryOptions<
-      Awaited<ReturnType<typeof getTreatmentPlansFn>>
+      Awaited<ReturnType<typeof functions.getTreatmentPlans>>
     >
   ) => {
     return useQuery({
-      queryKey: treatmentPlansKeys.list(params),
-      queryFn: () => getTreatmentPlansFn(params),
+      queryKey: keys.list(params),
+      queryFn: () => functions.getTreatmentPlans(params),
       ...options
     });
   },
@@ -263,12 +251,12 @@ export const treatmentPlans = {
   useGetTreatmentPlan: (
     treatmentPlanId: string,
     options?: TreatmentPlansQueryOptions<
-      Awaited<ReturnType<typeof getTreatmentPlanFn>>
+      Awaited<ReturnType<typeof functions.getTreatmentPlan>>
     >
   ) => {
     return useQuery({
-      queryKey: treatmentPlansKeys.detail(treatmentPlanId),
-      queryFn: () => getTreatmentPlanFn(treatmentPlanId),
+      queryKey: keys.detail(treatmentPlanId),
+      queryFn: () => functions.getTreatmentPlan(treatmentPlanId),
       enabled: !!treatmentPlanId,
       ...options
     });
@@ -289,7 +277,7 @@ export const treatmentPlans = {
       ExtendedTreatmentPlanOptimisticContext
     >({
       mutationKey: treatmentPlansKeys.create,
-      mutationFn: createTreatmentPlanFn,
+      mutationFn: functions.createTreatmentPlan,
       onMutate: async (variables) => {
         await queryClient.cancelQueries({
           queryKey: treatmentPlansKeys.lists()
@@ -390,7 +378,7 @@ export const treatmentPlans = {
     >({
       mutationKey: treatmentPlansKeys.update,
       mutationFn: ({ treatmentPlanId, body }) =>
-        updateTreatmentPlanFn(treatmentPlanId, body),
+        functions.updateTreatmentPlan(treatmentPlanId, body),
       onMutate: async ({ treatmentPlanId, body }) => {
         await queryClient.cancelQueries({
           queryKey: treatmentPlansKeys.detail(treatmentPlanId)
@@ -463,7 +451,7 @@ export const treatmentPlans = {
     >({
       mutationKey: treatmentPlansKeys.delete,
       mutationFn: async (treatmentPlanId: string) => {
-        await deleteTreatmentPlanFn(treatmentPlanId);
+        await functions.deleteTreatmentPlan(treatmentPlanId);
       },
       onMutate: async (treatmentPlanId) => {
         await queryClient.cancelQueries({
@@ -584,7 +572,7 @@ export const treatmentPlans = {
     >({
       mutationKey: treatmentPlansKeys.addProcedure,
       mutationFn: ({ treatmentPlanId, body }) =>
-        addProcedureFn(treatmentPlanId, body),
+        functions.addProcedure(treatmentPlanId, body),
       onMutate: async ({ treatmentPlanId, body }) => {
         await queryClient.cancelQueries({
           queryKey: treatmentPlansKeys.detail(treatmentPlanId)
@@ -610,6 +598,7 @@ export const treatmentPlans = {
             stepOrder:
               body.stepOrder ?? (previousDetail.procedures?.length ?? 0) + 1,
             cost: procedureCost,
+            paidAmount: 0,
             notes: body.notes ?? null,
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString()
@@ -716,7 +705,7 @@ export const treatmentPlans = {
     >({
       mutationKey: treatmentPlansKeys.updateProcedure,
       mutationFn: ({ treatmentPlanId, procedureId, body }) =>
-        updateProcedureFn(treatmentPlanId, procedureId, body),
+        functions.updateProcedure(treatmentPlanId, procedureId, body),
       onMutate: async ({ treatmentPlanId, procedureId, body }) => {
         await queryClient.cancelQueries({
           queryKey: treatmentPlansKeys.detail(treatmentPlanId)
@@ -843,7 +832,7 @@ export const treatmentPlans = {
     >({
       mutationKey: treatmentPlansKeys.deleteProcedure,
       mutationFn: async ({ treatmentPlanId, procedureId }) => {
-        await deleteProcedureFn(treatmentPlanId, procedureId);
+        await functions.deleteProcedure(treatmentPlanId, procedureId);
       },
       onMutate: async ({ treatmentPlanId, procedureId }) => {
         await queryClient.cancelQueries({
@@ -942,7 +931,8 @@ export const treatmentPlans = {
   ) => {
     return useQuery({
       queryKey: treatmentPlansKeys.procedureStockItems(procedureId),
-      queryFn: () => getProcedureStockItemsFn(treatmentPlanId, procedureId),
+      queryFn: () =>
+        functions.getProcedureStockItems(treatmentPlanId, procedureId),
       enabled: !!treatmentPlanId && !!procedureId,
       ...options
     });
@@ -951,18 +941,33 @@ export const treatmentPlans = {
   useAssignProcedureStockItems: (
     options?: MutationCallbacks<
       ProcedureStockItemsResponse,
-      { treatmentPlanId: string; procedureId: string; body: AssignProcedureStockRequest },
-      unknown
+      {
+        treatmentPlanId: string;
+        procedureId: string;
+        body: AssignProcedureStockRequest;
+      },
+      undefined
     >
   ) => {
     const queryClient = useQueryClient();
-    return useMutation({
+    return useMutation<
+      ProcedureStockItemsResponse,
+      Error,
+      {
+        treatmentPlanId: string;
+        procedureId: string;
+        body: AssignProcedureStockRequest;
+      },
+      undefined
+    >({
       mutationKey: treatmentPlansKeys.assignProcedureStock,
       mutationFn: ({ treatmentPlanId, procedureId, body }) =>
-        assignProcedureStockItemsFn(treatmentPlanId, procedureId, body),
+        functions.assignProcedureStockItems(treatmentPlanId, procedureId, body),
       onSuccess: (data, variables, context) => {
         queryClient.invalidateQueries({
-          queryKey: treatmentPlansKeys.procedureStockItems(variables.procedureId)
+          queryKey: treatmentPlansKeys.procedureStockItems(
+            variables.procedureId
+          )
         });
         queryClient.invalidateQueries({
           queryKey: treatmentPlansKeys.detail(variables.treatmentPlanId)
@@ -979,17 +984,28 @@ export const treatmentPlans = {
     options?: MutationCallbacks<
       void,
       { treatmentPlanId: string; procedureId: string; stockItemId: string },
-      unknown
+      undefined
     >
   ) => {
     const queryClient = useQueryClient();
-    return useMutation({
+    return useMutation<
+      void,
+      Error,
+      { treatmentPlanId: string; procedureId: string; stockItemId: string },
+      undefined
+    >({
       mutationKey: treatmentPlansKeys.removeProcedureStock,
       mutationFn: ({ treatmentPlanId, procedureId, stockItemId }) =>
-        removeProcedureStockItemFn(treatmentPlanId, procedureId, stockItemId),
+        functions.removeProcedureStockItem(
+          treatmentPlanId,
+          procedureId,
+          stockItemId
+        ),
       onSuccess: (data, variables, context) => {
         queryClient.invalidateQueries({
-          queryKey: treatmentPlansKeys.procedureStockItems(variables.procedureId)
+          queryKey: treatmentPlansKeys.procedureStockItems(
+            variables.procedureId
+          )
         });
         queryClient.invalidateQueries({
           queryKey: treatmentPlansKeys.detail(variables.treatmentPlanId)
@@ -1002,3 +1018,5 @@ export const treatmentPlans = {
     });
   }
 };
+
+export const treatmentPlans = hooks;

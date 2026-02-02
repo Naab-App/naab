@@ -8,7 +8,7 @@ import { toast } from 'sonner';
 
 import { PaymentHistoryRow } from './payment-history-row';
 import { DialogWrapper } from '@/components/common/dialog-wrapper';
-import { PERMISSIONS } from '@/constants/core/route-permissions';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common';
 import type { PaymentRecord } from '@/hooks/pages/_app/sales/sales-table';
 import { formatCurrency, handleApiError } from '@/utils/common';
@@ -56,7 +56,7 @@ export function InvoicePaymentsExpansionRow(
     null
   );
 
-  const deletePaymentMutation = api.invoices.useDeleteInvoicePayment({
+  const deletePaymentMutation = api.invoices.hooks.useDeleteInvoicePayment({
     onSuccess: () => {
       toast.success(t('sales.table.paymentHistory.refundSuccess' as never));
       setRefundingPaymentId(null);

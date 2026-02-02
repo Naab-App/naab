@@ -10,33 +10,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { DataTableTabsConfig } from '@/@types/common/data-table';
-import { expensesQueryOptions } from '@/api/expenses';
+import { api } from '@/api';
 import type { Expense } from '@/api/expenses/types';
-import { treasurySummaryQueryOptions } from '@/api/treasury';
-import type { DentistEarning, RecentTransaction, TreasuryQueryParams } from '@/api/treasury/types';
-import { getSortingParams } from '@/hooks/common';
+import type { DentistEarning, RecentTransaction, TreasurySummaryResponse } from '@/api/treasury/types';
 import { formatCurrency, formatDate } from '@/utils/common';
 
 export type ClinicTabFilter = 'top-doctors' | 'transactions' | 'expenses';
 const DEFAULT_TAB_FILTER: ClinicTabFilter = 'top-doctors';
-
-const dentistSortFieldMap = {
-  dentistName: 'dentistName',
-  commissionRate: 'commissionRate',
-  procedureCount: 'procedureCount',
-  totalEarnings: 'totalEarnings'
-} as const;
-
-const transactionSortFieldMap = {
-  invoiceNumber: 'invoiceNumber',
-  totalAmount: 'totalAmount',
-  clinicShare: 'clinicShare',
-  dentistShare: 'dentistShare',
-  receivedAt: 'receivedAt'
-} as const;
-
-type DentistSortField = 'dentistName' | 'totalEarnings' | 'procedureCount' | 'commissionRate';
-type TransactionSortField = 'receivedAt' | 'totalAmount' | 'clinicShare' | 'dentistShare' | 'invoiceNumber';
 
 export function useClinicTables() {
   const { t, i18n } = useTranslation();
@@ -57,40 +37,17 @@ export function useClinicTables() {
     });
   }, [navigate, tab]);
 
-  const dentistSortingParams = getSortingParams<DentistSortField>(dentistSorting, dentistSortFieldMap);
-  const transactionSortingParams = getSortingParams<TransactionSortField>(transactionSorting, transactionSortFieldMap);
-
-  const queryParams: TreasuryQueryParams | undefined = useMemo(() => {
-    const hasDentistSort = !!dentistSortingParams.sortBy;
-    const hasTransactionSort = !!transactionSortingParams.sortBy;
-
-    if (!hasDentistSort && !hasTransactionSort) {
-      return undefined;
-    }
-
-    const params: TreasuryQueryParams = {};
-    if (hasDentistSort) {
-      params.dentistSortBy = dentistSortingParams.sortBy;
-      params.dentistSortOrder = dentistSortingParams.sortOrder;
-    }
-    if (hasTransactionSort) {
-      params.transactionSortBy = transactionSortingParams.sortBy;
-      params.transactionSortOrder = transactionSortingParams.sortOrder;
-    }
-    return params;
-  }, [dentistSortingParams, transactionSortingParams]);
-
   const {
     data: summary,
     isLoading: isSummaryLoading,
     isFetching: isSummaryFetching
   } = useQuery({
-    ...treasurySummaryQueryOptions(queryParams),
+    ...api.treasury.queryOptions.summary(),
     placeholderData: keepPreviousData
-  });
+  }) as { data: TreasurySummaryResponse | undefined; isLoading: boolean; isFetching: boolean };
 
   const { data: expensesData, isLoading: isExpensesLoading } = useQuery({
-    ...expensesQueryOptions({ limit: 50 }),
+    ...api.expenses.queryOptions.list({ limit: 50 }),
     placeholderData: keepPreviousData
   });
 

@@ -199,9 +199,9 @@ export function PhoneInput(props: PhoneInputProps) {
           </div>
           {phoneInput.filteredCountries.length === 0 && (
             <div className="px-3 py-2">
-              <Empty className="border-0 p-0 h-32">
+              <Empty>
                 <EmptyHeader>
-                  <EmptyMedia variant="icon" className="mx-auto">
+                  <EmptyMedia variant="icon">
                     <MagnifyingGlassIcon className="size-5" />
                   </EmptyMedia>
                   <EmptyTitle>{t('phoneInput.noCountriesFound')}</EmptyTitle>

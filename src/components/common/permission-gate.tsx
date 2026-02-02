@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import type { Permission } from '@/constants/core/route-permissions';
+import type { Permission } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common';
 
 interface PermissionGateProps {

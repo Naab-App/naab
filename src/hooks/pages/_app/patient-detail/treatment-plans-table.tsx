@@ -1,7 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 
 import { api } from '@/api';
-import { appointmentsListQueryOptions } from '@/api/appointments';
 import type { InvoiceStatus } from '@/api/invoices/types';
 import type {
   GetTreatmentPlansQueryParams,
@@ -20,7 +19,7 @@ import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { PERMISSIONS } from '@/constants/core/route-permissions';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import { getSortingParams, usePermissions } from '@/hooks/common';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { formatCurrency, formatDate } from '@/utils/common';
@@ -92,21 +91,21 @@ export function useTreatmentPlansTable(props: UseTreatmentPlansTableProps) {
     return params;
   }, [patientId, isDentist, dentistId, sortingParams.sortBy, sortingParams.sortOrder]);
 
-  const treatmentPlansQuery = api.treatmentPlans.useGetTreatmentPlans(
+  const treatmentPlansQuery = api.treatmentPlans.hooks.useGetTreatmentPlans(
     queryParams,
     { enabled: !!patientId }
   );
 
 
   const appointmentsQuery = useQuery({
-    ...appointmentsListQueryOptions({ patientId, limit: 100 }),
+    ...api.appointments.queryOptions.list({ patientId, limit: 100 }),
     enabled: !!patientId
   });
 
   const isAppointmentsReady =
     appointmentsQuery.isSuccess || appointmentsQuery.isError;
 
-  const createInvoiceMutation = api.invoices.useCreateInvoice({
+  const createInvoiceMutation = api.invoices.hooks.useCreateInvoice({
     onSuccess: () => {
       toast.success(
         t('patientDetail.treatmentPlansTable.invoice.createSuccess')
@@ -306,16 +305,17 @@ export function useTreatmentPlansTable(props: UseTreatmentPlansTableProps) {
       },
       ...(canDeleteTreatmentPlans && props.onDeleteClick
         ? [
-            {
-              id: 'actions',
-              header: '',
-              cell: (info: { row: { original: TreatmentPlanRow } }) => {
-                const row = info.row.original;
-                const hasPayments = row.totalPaid > 0;
-                if (hasPayments) {
-                  return (
-                    <Tooltip>
-                      <TooltipTrigger asChild>
+          {
+            id: 'actions',
+            header: '',
+            cell: (info: { row: { original: TreatmentPlanRow } }) => {
+              const row = info.row.original;
+              const hasPayments = row.totalPaid > 0;
+              if (hasPayments) {
+                return (
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
                         <button
                           type="button"
                           disabled
@@ -323,28 +323,29 @@ export function useTreatmentPlansTable(props: UseTreatmentPlansTableProps) {
                         >
                           <TrashIcon className="size-5" weight="bold" />
                         </button>
-                      </TooltipTrigger>
-                      <TooltipContent>
-                        {t(
-                          'patientDetail.treatmentPlansTable.delete.hasPaymentsTooltip'
-                        )}
-                      </TooltipContent>
-                    </Tooltip>
-                  );
-                }
-                return (
-                  <button
-                    type="button"
-                    onClick={(e) => handleDeleteClick(row, e)}
-                    className="p-2 rounded-lg hover:bg-destructive/10 transition-colors text-text-secondary hover:text-destructive cursor-pointer"
-                    title={t('common.delete')}
-                  >
-                    <TrashIcon className="size-5" weight="bold" />
-                  </button>
+                      }
+                    />
+                    <TooltipContent>
+                      {t(
+                        'patientDetail.treatmentPlansTable.delete.hasPaymentsTooltip'
+                      )}
+                    </TooltipContent>
+                  </Tooltip>
                 );
               }
+              return (
+                <button
+                  type="button"
+                  onClick={(e) => handleDeleteClick(row, e)}
+                  className="p-2 rounded-lg hover:bg-destructive/10 transition-colors text-text-secondary hover:text-destructive cursor-pointer"
+                  title={t('common.delete')}
+                >
+                  <TrashIcon className="size-5" weight="bold" />
+                </button>
+              );
             }
-          ]
+          }
+        ]
         : [])
     ],
     [

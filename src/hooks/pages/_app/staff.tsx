@@ -24,7 +24,7 @@ import { useInviteMemberDialog } from './staff/invite-member-dialog';
 import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { PERMISSIONS } from '@/constants/core/route-permissions';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common';
 
 const DEFAULT_TAB_FILTER = 'all';
@@ -345,13 +345,13 @@ export function useStaff(params: UseStaffParams) {
     }
     navigate({
       to: '/staff',
-      search: (prev) => ({ ...prev, tab: DEFAULT_TAB_FILTER }),
+      search: { tab: DEFAULT_TAB_FILTER },
       replace: true
     });
   }, [navigate, tab]);
 
   const handleTabFilterChange = (value: string) => {
-    navigate({ to: '/staff', search: (prev) => ({ ...prev, tab: value }) });
+    navigate({ to: '/staff', search: { tab: value as typeof DEFAULT_TAB_FILTER } });
   };
 
   const customFilterFn = useCallback(
@@ -373,7 +373,7 @@ export function useStaff(params: UseStaffParams) {
         return;
       }
       navigate({
-        to: '/staff_/$memberId',
+        to: '/staff/$memberId',
         params: { memberId: staff.memberId }
       });
     },

@@ -1,19 +1,21 @@
-import { queryOptions } from '@tanstack/react-query';
+import { queryOptions as tanstackQueryOptions } from '@tanstack/react-query';
 
-import { treasuryKeys } from './keys';
-import { getTreasuryBalanceFn, getTreasurySummaryFn } from './requests';
+import { keys } from './keys';
+import { functions } from './requests';
 import type { TreasuryQueryParams } from './types';
 
-export function treasuryBalanceQueryOptions(params?: TreasuryQueryParams) {
-  return queryOptions({
-    queryKey: treasuryKeys.balance(params),
-    queryFn: () => getTreasuryBalanceFn(params)
-  });
-}
+export const queryOptions = {
+  balance: (params?: TreasuryQueryParams) =>
+    tanstackQueryOptions({
+      queryKey: keys.balance(params),
+      queryFn: () => functions.getTreasuryBalance(params)
+    }),
+  summary: (params?: TreasuryQueryParams) =>
+    tanstackQueryOptions({
+      queryKey: keys.summary(params),
+      queryFn: () => functions.getTreasurySummary(params)
+    })
+};
 
-export function treasurySummaryQueryOptions(params?: TreasuryQueryParams) {
-  return queryOptions({
-    queryKey: treasuryKeys.summary(params),
-    queryFn: () => getTreasurySummaryFn(params)
-  });
-}
+export const treasuryBalanceQueryOptions = queryOptions.balance;
+export const treasurySummaryQueryOptions = queryOptions.summary;

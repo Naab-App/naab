@@ -1,4 +1,11 @@
-export * from './hooks';
-export * from './keys';
-export * from './requests';
+import { hooks } from './hooks';
+import { keys } from './keys';
+import { functions } from './requests';
+
 export * from './types';
+
+export const userPreferences = {
+  hooks,
+  keys,
+  functions
+};

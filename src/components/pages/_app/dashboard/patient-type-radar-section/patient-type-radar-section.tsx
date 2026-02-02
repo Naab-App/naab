@@ -45,7 +45,7 @@ export function PatientTypeRadarSection() {
       <CardContent className="flex-1 p-0 md:p-0">
         <div ref={ref} className="h-48 md:h-85 w-full">
           {popularTreatments.isEmpty ? (
-            <Empty className="h-full border-none">
+            <Empty>
               <EmptyHeader>
                 <EmptyMedia variant="icon">
                   <ChartPolarIcon
@@ -53,10 +53,10 @@ export function PatientTypeRadarSection() {
                     className="size-4 md:size-5"
                   />
                 </EmptyMedia>
-                <EmptyTitle className="text-sm md:text-base">
+                <EmptyTitle>
                   {t('dashboard.popularTreatments.emptyTitle')}
                 </EmptyTitle>
-                <EmptyDescription className="text-xs md:text-sm">
+                <EmptyDescription>
                   {t('dashboard.popularTreatments.emptyDescription')}
                 </EmptyDescription>
               </EmptyHeader>

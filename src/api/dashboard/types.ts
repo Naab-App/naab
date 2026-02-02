@@ -24,7 +24,7 @@ export type CashFlowPeriod = 'weekly' | 'monthly';
 export type SalesStatsResponse =
   paths['/api/v1/dashboard/sales-stats']['get']['responses']['200']['content']['application/json'];
 
-export type SalesStatItem = SalesStatsResponse['revenue'];
+export type SalesStatItem = SalesStatsResponse;
 
 export type DashboardQueryOptions<TData> = Omit<
   UseQueryOptions<TData, unknown>,

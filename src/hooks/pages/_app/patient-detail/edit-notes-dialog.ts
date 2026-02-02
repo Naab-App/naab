@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 
-import { patients as patientsApi } from '@/api/patients';
+import { api } from '@/api';
 import {
   type EditNotesDialogFormSchema,
   createEditNotesFormSchema
@@ -54,7 +54,7 @@ export function useEditNotesDialog(options: EditNotesDialogOptions) {
     textarea.setSelectionRange(valueLength, valueLength);
   }, [options.isOpen, options.currentNotes]);
 
-  const updatePatientMutation = patientsApi.useUpdatePatient({
+  const updatePatientMutation = api.patients.hooks.useUpdatePatient({
     onSuccess: () => {
       options.onClose();
     }

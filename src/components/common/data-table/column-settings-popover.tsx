@@ -94,19 +94,21 @@ function ColumnSettingsContent(props: ColumnSettingsContentProps) {
         </span>
         <TooltipProvider>
           <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="ghost"
-                size="equal"
-                className="size-8"
-                onClick={props.columnSettings.resetToDefaults}
-              >
-                <ArrowCounterClockwise
-                  className="size-5 text-text-tertiary"
-                  weight="bold"
-                />
-              </Button>
-            </TooltipTrigger>
+            <TooltipTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="equal"
+                  className="size-8"
+                  onClick={props.columnSettings.resetToDefaults}
+                >
+                  <ArrowCounterClockwise
+                    className="size-5 text-text-tertiary"
+                    weight="bold"
+                  />
+                </Button>
+              }
+            />
             <TooltipContent>
               {t('common.dataTable.resetColumns')}
             </TooltipContent>
@@ -182,9 +184,9 @@ export function ColumnSettingsPopover(props: ColumnSettingsPopoverProps) {
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <TooltipProvider>
         <Tooltip>
-          <TooltipTrigger asChild>
-            <PopoverTrigger asChild>{triggerButton}</PopoverTrigger>
-          </TooltipTrigger>
+          <PopoverTrigger asChild>
+            <TooltipTrigger render={triggerButton} />
+          </PopoverTrigger>
           <TooltipContent>{t('common.dataTable.columnSettings')}</TooltipContent>
         </Tooltip>
       </TooltipProvider>

@@ -16,6 +16,7 @@
     "reset": "Reset",
     "menu": "Menu",
     "close": "Close",
+    "understood": "Understood",
     "notes": "Notes",
     "back": "Back",
     "next": "Next",
@@ -1045,7 +1046,9 @@
       "recordExpense": "Record as expense transaction",
       "recordExpenseWithAmount": "Record {{amount}} as expense",
       "totalExpense": "Total expense: {{amount}}",
-      "selectBranchFirst": "Select a branch first"
+      "selectBranchFirst": "Select a branch first",
+      "success": "Stock restocked successfully",
+      "error": "Failed to restock inventory"
     }
   },
   "toast": {
@@ -1415,6 +1418,7 @@
     "navigateToAppointment": {
       "title": "View Appointment",
       "description": "You will be redirected to the treatment plan page to view and edit this appointment.",
+      "descriptionNoTreatmentPlan": "This appointment is not linked to a treatment plan.",
       "confirm": "Go to Treatment Plan",
       "date": "Date",
       "time": "Time"
@@ -1524,6 +1528,7 @@
         "visitsRequired": "At least one visit is required",
         "visitDescriptionMax": "Visit description must be at most 1000 characters",
         "priceMin": "Price must be at least 0",
+        "priceRequired": "Price is required",
         "intervalValueMin": "Interval must be at least 1",
         "teethCommentMax": "Comment must be at most 1000 characters",
         "stockQuantityMin": "Quantity must be at least 1",
@@ -3123,7 +3128,14 @@
     "noPreviousTreatments": "No previous treatments recorded for this tooth",
     "currentSession": "Current Session",
     "historicalTreatments": "Historical Treatments",
-    "unsaved": "Unsaved"
+    "unsaved": "Unsaved",
+    "visitPaid": "Paid",
+    "visitPartiallyPaid": "Partially Paid",
+    "cannotDeletePaidVisit": {
+      "title": "Cannot Delete Visit",
+      "paidDescription": "This visit has been fully paid and cannot be deleted. To remove it, you must first refund the payment.",
+      "partialDescription": "This visit has been partially paid and cannot be deleted. To remove it, you must first refund the payment."
+    }
   },
   "treatmentPlanLayouts": {
     "title": "Treatment Plan Layouts",

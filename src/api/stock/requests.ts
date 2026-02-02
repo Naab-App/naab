@@ -119,3 +119,17 @@ export async function getStockVendorsFn() {
 
   return ensureData(response.data, '/api/v1/stock/vendors');
 }
+
+export const functions = {
+  getStockItems: getStockItemsFn,
+  getStockItem: getStockItemFn,
+  createStockItem: createStockItemFn,
+  updateStockItem: updateStockItemFn,
+  deleteStockItem: deleteStockItemFn,
+  getBranchStocks: getBranchStocksFn,
+  addBranchStock: addBranchStockFn,
+  updateBranchStock: updateBranchStockFn,
+  bulkRestock: bulkRestockFn,
+  getStockCategories: getStockCategoriesFn,
+  getStockVendors: getStockVendorsFn
+};

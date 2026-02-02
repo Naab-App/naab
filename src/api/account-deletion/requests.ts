@@ -7,7 +7,7 @@ import type {
   OwnedClinicsResponse
 } from './types';
 
-export async function getOwnedClinicsFn(): Promise<OwnedClinicsResponse> {
+async function getOwnedClinicsFn(): Promise<OwnedClinicsResponse> {
   const response = await apiClient.GET(
     '/api/v1/account-deletion/owned-clinics'
   );
@@ -17,7 +17,7 @@ export async function getOwnedClinicsFn(): Promise<OwnedClinicsResponse> {
   return response.data as OwnedClinicsResponse;
 }
 
-export async function getEligibleOwnersFn(): Promise<EligibleOwnersResponse> {
+async function getEligibleOwnersFn(): Promise<EligibleOwnersResponse> {
   const response = await apiClient.GET(
     '/api/v1/account-deletion/eligible-owners'
   );
@@ -27,7 +27,7 @@ export async function getEligibleOwnersFn(): Promise<EligibleOwnersResponse> {
   return response.data as EligibleOwnersResponse;
 }
 
-export async function initiateAccountDeletionFn(
+async function initiateAccountDeletionFn(
   body: InitiateAccountDeletionRequest
 ): Promise<InitiateAccountDeletionResponse> {
   const response = await apiClient.POST('/api/v1/account-deletion/initiate', {
@@ -38,3 +38,11 @@ export async function initiateAccountDeletionFn(
   }
   return response.data as InitiateAccountDeletionResponse;
 }
+
+export const functions = {
+  getOwnedClinics: getOwnedClinicsFn,
+  getEligibleOwners: getEligibleOwnersFn,
+  initiateAccountDeletion: initiateAccountDeletionFn
+};
+
+export { getOwnedClinicsFn, getEligibleOwnersFn, initiateAccountDeletionFn };

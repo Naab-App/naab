@@ -1,12 +1,13 @@
 import { useCallback, useMemo } from 'react';
 
 import type { CalendarEvent, EventColor } from '@/@types/common/big-calendar';
-import { appointmentsByDateQueryOptions } from '@/api/appointments';
+import { api } from '@/api';
 import type { AppointmentListResponse } from '@/api/appointments';
-import { dentistsListQueryOptions } from '@/api/dentists';
 import { useQuery } from '@tanstack/react-query';
 import { parseISO } from 'date-fns';
 
+import { PERMISSIONS } from '@/constants/core/permissions';
+import { usePermissions } from '@/hooks/common';
 import { useSession } from '@/hooks/common/use-session';
 import { useDialogsStore } from '@/stores/dialogs';
 
@@ -98,9 +99,12 @@ export function useTodayAppointmentsSection() {
   const openDialog = useDialogsStore((state) => state.open);
   const sessionQuery = useSession();
   const currentUserId = sessionQuery.data?.user?.id;
+  const { hasPermission } = usePermissions();
+  const canReadDentists = hasPermission(PERMISSIONS.DENTISTS_READ);
   const dentistsQuery = useQuery({
-    ...dentistsListQueryOptions(),
-    staleTime: Infinity
+    ...api.dentists.queryOptions.list(),
+    staleTime: Infinity,
+    enabled: canReadDentists
   });
   const myDentistId = useMemo(() => {
     if (!currentUserId || !dentistsQuery.data?.data) return undefined;
@@ -110,7 +114,7 @@ export function useTodayAppointmentsSection() {
     return myDentist?.id;
   }, [currentUserId, dentistsQuery.data?.data]);
   const appointmentsQuery = useQuery({
-    ...appointmentsByDateQueryOptions(new Date(), {
+    ...api.appointments.queryOptions.byDate(new Date(), {
       excludeFinished: true,
       dentistId: myDentistId
     }),

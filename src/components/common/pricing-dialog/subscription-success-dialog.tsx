@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import { authKeys } from '@/api/auth';
-import { clinics } from '@/api/clinics';
-import { subscriptions, subscriptionsKeys } from '@/api/subscriptions';
+import { api } from '@/api';
 import { CheckCircleIcon, WarningCircleIcon } from '@phosphor-icons/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -33,9 +31,9 @@ export function SubscriptionSuccessDialog(props: SubscriptionSuccessDialogProps)
   const [verificationState, setVerificationState] =
     useState<VerificationState>('verifying');
   const [pollCount, setPollCount] = useState(0);
-  const { data: activeClinic } = clinics.useGetActiveClinic();
+  const { data: activeClinic } = api.clinics.hooks.useGetActiveClinic();
   const organizationId = activeClinic?.id;
-  const subscriptionQuery = subscriptions.useListSubscriptions(organizationId, {
+  const subscriptionQuery = api.subscriptions.hooks.useListSubscriptions(organizationId, {
     enabled: props.open && !!organizationId,
     refetchInterval:
       props.open && verificationState === 'verifying' ? POLLING_INTERVAL_MS : false,
@@ -68,16 +66,16 @@ export function SubscriptionSuccessDialog(props: SubscriptionSuccessDialogProps)
       setPollCount(0);
       return;
     }
-    queryClient.invalidateQueries({ queryKey: subscriptionsKeys.all });
-    queryClient.invalidateQueries({ queryKey: authKeys.getSession });
+    queryClient.invalidateQueries({ queryKey: api.subscriptions.keys.all });
+    queryClient.invalidateQueries({ queryKey: api.auth.keys.getSession });
   }, [props.open, queryClient]);
 
   useEffect(() => {
     if (!props.open || verificationState !== 'verifying') return;
     if (isSubscriptionActive) {
       setVerificationState('success');
-      queryClient.invalidateQueries({ queryKey: subscriptionsKeys.all });
-      queryClient.invalidateQueries({ queryKey: authKeys.getSession });
+      queryClient.invalidateQueries({ queryKey: api.subscriptions.keys.all });
+      queryClient.invalidateQueries({ queryKey: api.auth.keys.getSession });
       return;
     }
     if (subscriptionQuery.dataUpdatedAt > 0) {
@@ -103,7 +101,7 @@ export function SubscriptionSuccessDialog(props: SubscriptionSuccessDialogProps)
   const handleRetry = useCallback(() => {
     setVerificationState('verifying');
     setPollCount(0);
-    queryClient.invalidateQueries({ queryKey: subscriptionsKeys.all });
+    queryClient.invalidateQueries({ queryKey: api.subscriptions.keys.all });
   }, [queryClient]);
 
   const handleGoToSettings = () => {

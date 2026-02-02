@@ -1,0 +1,20 @@
+#nprogress .bar {
+  background: color-mix(in srgb, var(--primary) 50%, transparent);
+  box-shadow:
+    0 0 10px color-mix(in srgb, var(--primary) 50%, transparent),
+    0 0 5px color-mix(in srgb, var(--primary) 50%, transparent);
+}
+
+#nprogress .peg {
+  box-shadow:
+    0 0 10px color-mix(in srgb, var(--primary) 50%, transparent),
+    0 0 5px color-mix(in srgb, var(--primary) 50%, transparent);
+}
+
+[dir='rtl'] #nprogress .bar {
+  scale: -1 1;
+}
+
+[dir='rtl'] #nprogress .peg {
+  scale: -1 1;
+}

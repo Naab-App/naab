@@ -15,7 +15,10 @@ import {
 } from '@/api/treasury/cache-utils';
 import { treasuryKeys } from '@/api/treasury/keys';
 import { treatmentPlansKeys } from '@/api/treatment-plans/keys';
-import type { TreatmentPlanListResponse } from '@/api/treatment-plans/types';
+import type {
+  TreatmentPlanListResponse,
+  TreatmentPlanResponse
+} from '@/api/treatment-plans/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
@@ -24,18 +27,8 @@ import {
   onMutateDeleteInvoice,
   onSettledInvoice
 } from './cache-utils';
-import { invoicesKeys } from './keys';
-import {
-  addInvoicePaymentFn,
-  cancelInvoiceFn,
-  createInvoiceFn,
-  deleteInvoiceFn,
-  deleteInvoicePaymentFn,
-  getInvoiceFn,
-  getInvoicesFn,
-  issueInvoiceFn,
-  updateInvoiceFn
-} from './requests';
+import { keys as invoicesKeys } from './keys';
+import { functions } from './requests';
 import type {
   AddInvoicePaymentRequest,
   AddInvoicePaymentResponse,
@@ -121,9 +114,48 @@ function saveAllTreatmentPlanListQueries(
   );
 }
 
+type ProcedureWithPayment = NonNullable<
+  TreatmentPlanResponse['procedures']
+>[number];
+
+function distributePaymentToProcedures(
+  procedures: ProcedureWithPayment[],
+  paymentAmount: number
+): ProcedureWithPayment[] {
+  const sortedProcedures = [...procedures].sort((a, b) => {
+    const dateA = a.scheduledAt
+      ? new Date(a.scheduledAt as string).getTime()
+      : Infinity;
+    const dateB = b.scheduledAt
+      ? new Date(b.scheduledAt as string).getTime()
+      : Infinity;
+    if (dateA !== dateB) return dateA - dateB;
+    return (a.stepOrder ?? 0) - (b.stepOrder ?? 0);
+  });
+
+  let remainingPayment = paymentAmount;
+  return sortedProcedures.map((proc) => {
+    const currentPaidAmount = proc.paidAmount ?? 0;
+    const remainingCost = proc.cost - currentPaidAmount;
+
+    if (remainingPayment <= 0 || remainingCost <= 0) {
+      return proc;
+    }
+
+    const paymentForThisProcedure = Math.min(remainingPayment, remainingCost);
+    remainingPayment -= paymentForThisProcedure;
+
+    return {
+      ...proc,
+      paidAmount: currentPaidAmount + paymentForThisProcedure
+    };
+  });
+}
+
 type ExtendedInvoiceOptimisticContext = InvoiceOptimisticContext & {
   previousPatientLists?: Map<string, PatientListResponse>;
   previousTreatmentPlanLists?: Map<string, TreatmentPlanListResponse>;
+  previousTreatmentPlanDetail?: TreatmentPlanResponse;
   treasuryContext?: TreasuryOptimisticContext;
   patientId?: string;
   treatmentPlanId?: string | null;
@@ -147,10 +179,8 @@ function getDentistsFromCache(
       seenIds.add(dentist.id);
       dentists.push({
         id: dentist.id,
-        name: dentist.name,
-        commissionRate:
-          (dentist as typeof dentist & { commissionRate?: number })
-            .commissionRate ?? 100
+        name: dentist.user.name,
+        commissionRate: dentist.commissionRate ?? 100
       });
     }
   }
@@ -211,22 +241,26 @@ function getProceduresFromInvoice(
 export const invoices = {
   useGetInvoices: (
     params?: GetInvoicesQueryParams,
-    options?: InvoicesQueryOptions<Awaited<ReturnType<typeof getInvoicesFn>>>
+    options?: InvoicesQueryOptions<
+      Awaited<ReturnType<typeof functions.getInvoices>>
+    >
   ) => {
     return useQuery({
       queryKey: invoicesKeys.list(params),
-      queryFn: () => getInvoicesFn(params),
+      queryFn: () => functions.getInvoices(params),
       ...options
     });
   },
 
   useGetInvoice: (
     invoiceId: string,
-    options?: InvoicesQueryOptions<Awaited<ReturnType<typeof getInvoiceFn>>>
+    options?: InvoicesQueryOptions<
+      Awaited<ReturnType<typeof functions.getInvoice>>
+    >
   ) => {
     return useQuery({
       queryKey: invoicesKeys.detail(invoiceId),
-      queryFn: () => getInvoiceFn(invoiceId),
+      queryFn: () => functions.getInvoice(invoiceId),
       enabled: !!invoiceId,
       ...options
     });
@@ -251,9 +285,9 @@ export const invoices = {
         const { procedures, totalDurationMinutes, ...body } = variables;
         void procedures;
         void totalDurationMinutes;
-        const created = await createInvoiceFn(body);
+        const created = await functions.createInvoice(body);
         if (created.status === 'draft') {
-          return issueInvoiceFn(created.id);
+          return functions.issueInvoice(created.id);
         }
         return created;
       },
@@ -265,26 +299,23 @@ export const invoices = {
         const previousLists = saveAllListQueries(queryClient);
         const previousTreatmentPlanLists =
           saveAllTreatmentPlanListQueries(queryClient);
-        const derivedDurationMinutes = variables.totalDurationMinutes ?? 0;
         const optimisticInvoiceId = crypto.randomUUID();
         const optimisticInvoiceNumber = `INV-${Date.now()}`;
-        const optimisticInvoice: InvoiceListResponse['data'][number] = {
+        const optimisticInvoice = {
           id: optimisticInvoiceId,
           invoiceNumber: optimisticInvoiceNumber,
           patientId: variables.patientId,
           treatmentPlanId: variables.treatmentPlanId ?? null,
           organizationId: '',
           title: variables.title,
-          status: 'pending',
+          status: 'pending' as const,
           totalAmount: variables.totalAmount,
           paidAmount: 0,
           balance: variables.totalAmount,
           dueDate: variables.dueDate ?? null,
           notes: variables.notes ?? null,
           createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-          procedures: variables.procedures,
-          totalDurationMinutes: derivedDurationMinutes
+          updatedAt: new Date().toISOString()
         };
         queryClient.setQueriesData<InvoiceListResponse>(
           { queryKey: invoicesKeys.lists() },
@@ -363,7 +394,8 @@ export const invoices = {
       InvoiceOptimisticContext
     >({
       mutationKey: invoicesKeys.update,
-      mutationFn: ({ invoiceId, body }) => updateInvoiceFn(invoiceId, body),
+      mutationFn: ({ invoiceId, body }) =>
+        functions.updateInvoice(invoiceId, body),
       onMutate: async ({ invoiceId, body }) => {
         await queryClient.cancelQueries({
           queryKey: invoicesKeys.detail(invoiceId)
@@ -424,7 +456,7 @@ export const invoices = {
       InvoiceOptimisticContext
     >({
       mutationKey: invoicesKeys.issue,
-      mutationFn: issueInvoiceFn,
+      mutationFn: functions.issueInvoice,
       onMutate: async (invoiceId) => {
         await queryClient.cancelQueries({
           queryKey: invoicesKeys.detail(invoiceId)
@@ -493,7 +525,7 @@ export const invoices = {
       ExtendedInvoiceOptimisticContext
     >({
       mutationKey: invoicesKeys.cancel,
-      mutationFn: cancelInvoiceFn,
+      mutationFn: functions.cancelInvoice,
       onMutate: async (invoiceId) => {
         await queryClient.cancelQueries({
           queryKey: invoicesKeys.detail(invoiceId)
@@ -662,7 +694,8 @@ export const invoices = {
       ExtendedInvoiceOptimisticContext
     >({
       mutationKey: invoicesKeys.addPayment,
-      mutationFn: ({ invoiceId, body }) => addInvoicePaymentFn(invoiceId, body),
+      mutationFn: ({ invoiceId, body }) =>
+        functions.addInvoicePayment(invoiceId, body),
       onMutate: async ({ invoiceId, body }) => {
         await queryClient.cancelQueries({
           queryKey: invoicesKeys.detail(invoiceId)
@@ -684,6 +717,11 @@ export const invoices = {
         const treasuryContext = saveTreasuryQueries(queryClient);
         const patientId = previousDetail?.patientId;
         const treatmentPlanId = previousDetail?.treatmentPlanId;
+        const previousTreatmentPlanDetail = treatmentPlanId
+          ? queryClient.getQueryData<TreatmentPlanResponse>(
+              treatmentPlansKeys.detail(treatmentPlanId)
+            )
+          : undefined;
         const optimisticPaymentId = crypto.randomUUID();
         const optimisticPayment = {
           id: optimisticPaymentId,
@@ -804,6 +842,20 @@ export const invoices = {
               };
             }
           );
+          queryClient.setQueryData<TreatmentPlanResponse>(
+            treatmentPlansKeys.detail(treatmentPlanId),
+            (old) => {
+              if (!old) return old;
+              const updatedProcedures = old.procedures
+                ? distributePaymentToProcedures(old.procedures, body.amount)
+                : undefined;
+              return {
+                ...old,
+                totalPaid: (old.totalPaid ?? 0) + body.amount,
+                procedures: updatedProcedures
+              };
+            }
+          );
         }
         const dentists = getDentistsFromCache(queryClient);
         const procedures = getProceduresFromInvoice(
@@ -853,6 +905,7 @@ export const invoices = {
           previousLists,
           previousPatientLists,
           previousTreatmentPlanLists,
+          previousTreatmentPlanDetail,
           treasuryContext,
           patientId,
           treatmentPlanId,
@@ -871,11 +924,22 @@ export const invoices = {
             queryClient.setQueryData(JSON.parse(keyStr), data);
           }
         }
+        if (context?.previousTreatmentPlanDetail && context?.treatmentPlanId) {
+          queryClient.setQueryData(
+            treatmentPlansKeys.detail(context.treatmentPlanId),
+            context.previousTreatmentPlanDetail
+          );
+        }
         restoreTreasuryQueries(queryClient, context?.treasuryContext);
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
         onSettledInvoice(queryClient, variables.invoiceId);
+        if (context?.treatmentPlanId) {
+          queryClient.invalidateQueries({
+            queryKey: treatmentPlansKeys.detail(context.treatmentPlanId)
+          });
+        }
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
@@ -901,7 +965,7 @@ export const invoices = {
     >({
       mutationKey: invoicesKeys.deletePayment,
       mutationFn: async ({ invoiceId, paymentId }) => {
-        await deleteInvoicePaymentFn(invoiceId, paymentId);
+        await functions.deleteInvoicePayment(invoiceId, paymentId);
       },
       onMutate: async ({ invoiceId, paymentId }) => {
         await queryClient.cancelQueries({
@@ -1062,6 +1126,11 @@ export const invoices = {
       },
       onSettled: (data, error, variables, context) => {
         onSettledInvoice(queryClient, variables.invoiceId);
+        if (context?.treatmentPlanId) {
+          queryClient.invalidateQueries({
+            queryKey: treatmentPlansKeys.detail(context.treatmentPlanId)
+          });
+        }
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
@@ -1078,7 +1147,7 @@ export const invoices = {
     return useMutation<void, Error, string, InvoiceOptimisticContext>({
       mutationKey: invoicesKeys.delete,
       mutationFn: async (invoiceId: string) => {
-        await deleteInvoiceFn(invoiceId);
+        await functions.deleteInvoice(invoiceId);
       },
       onMutate: async (invoiceId) => {
         const context = await onMutateDeleteInvoice(queryClient, invoiceId);
@@ -1100,3 +1169,5 @@ export const invoices = {
     });
   }
 };
+
+export const hooks = invoices;

@@ -1,45 +1,38 @@
-import { queryOptions } from '@tanstack/react-query';
+import { queryOptions as tanstackQueryOptions } from '@tanstack/react-query';
 
-import { dashboardKeys } from './keys';
-import {
-  getCashFlowFn,
-  getDashboardStatsFn,
-  getPopularTreatmentsFn,
-  getSalesStatsFn,
-  getVisitorStatsFn
-} from './requests';
+import { keys } from './keys';
+import { functions } from './requests';
 
-export function dashboardStatsQueryOptions() {
-  return queryOptions({
-    queryKey: dashboardKeys.stats(),
-    queryFn: () => getDashboardStatsFn()
-  });
-}
+export const queryOptions = {
+  stats: () =>
+    tanstackQueryOptions({
+      queryKey: keys.stats(),
+      queryFn: () => functions.getDashboardStats()
+    }),
+  popularTreatments: () =>
+    tanstackQueryOptions({
+      queryKey: keys.popularTreatments(),
+      queryFn: () => functions.getPopularTreatments()
+    }),
+  visitorStats: (days: number = 90) =>
+    tanstackQueryOptions({
+      queryKey: keys.visitorStats(days),
+      queryFn: () => functions.getVisitorStats(days)
+    }),
+  cashFlow: (period: 'weekly' | 'monthly' = 'weekly') =>
+    tanstackQueryOptions({
+      queryKey: keys.cashFlow(period),
+      queryFn: () => functions.getCashFlow(period)
+    }),
+  salesStats: () =>
+    tanstackQueryOptions({
+      queryKey: keys.salesStats(),
+      queryFn: () => functions.getSalesStats()
+    })
+};
 
-export function popularTreatmentsQueryOptions() {
-  return queryOptions({
-    queryKey: dashboardKeys.popularTreatments(),
-    queryFn: () => getPopularTreatmentsFn()
-  });
-}
-
-export function visitorStatsQueryOptions(days: number = 90) {
-  return queryOptions({
-    queryKey: dashboardKeys.visitorStats(days),
-    queryFn: () => getVisitorStatsFn(days)
-  });
-}
-
-export function cashFlowQueryOptions(period: 'weekly' | 'monthly' = 'weekly') {
-  return queryOptions({
-    queryKey: dashboardKeys.cashFlow(period),
-    queryFn: () => getCashFlowFn(period)
-  });
-}
-
-export function salesStatsQueryOptions() {
-  return queryOptions({
-    queryKey: dashboardKeys.salesStats(),
-    queryFn: () => getSalesStatsFn()
-  });
-}
+export const dashboardStatsQueryOptions = queryOptions.stats;
+export const popularTreatmentsQueryOptions = queryOptions.popularTreatments;
+export const visitorStatsQueryOptions = queryOptions.visitorStats;
+export const cashFlowQueryOptions = queryOptions.cashFlow;
+export const salesStatsQueryOptions = queryOptions.salesStats;

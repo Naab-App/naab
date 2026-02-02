@@ -16,7 +16,7 @@ import type {
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
-export async function getTreatmentPlansFn(
+async function getTreatmentPlansFn(
   params?: GetTreatmentPlansQueryParams
 ) {
   const response = await apiClient.GET('/api/v1/treatment-plans', {
@@ -30,7 +30,7 @@ export async function getTreatmentPlansFn(
   return response.data;
 }
 
-export async function getTreatmentPlanFn(treatmentPlanId: string) {
+async function getTreatmentPlanFn(treatmentPlanId: string) {
   const response = await apiClient.GET(
     '/api/v1/treatment-plans/{treatmentPlanId}',
     {
@@ -45,7 +45,7 @@ export async function getTreatmentPlanFn(treatmentPlanId: string) {
   return response.data;
 }
 
-export async function createTreatmentPlanFn(body: CreateTreatmentPlanRequest) {
+async function createTreatmentPlanFn(body: CreateTreatmentPlanRequest) {
   const response = await apiClient.POST('/api/v1/treatment-plans', { body });
 
   if (response.data === undefined) {
@@ -55,7 +55,7 @@ export async function createTreatmentPlanFn(body: CreateTreatmentPlanRequest) {
   return response.data as CreateTreatmentPlanResponse;
 }
 
-export async function updateTreatmentPlanFn(
+async function updateTreatmentPlanFn(
   treatmentPlanId: string,
   body: UpdateTreatmentPlanRequest
 ) {
@@ -74,7 +74,7 @@ export async function updateTreatmentPlanFn(
   return response.data as UpdateTreatmentPlanResponse;
 }
 
-export async function deleteTreatmentPlanFn(treatmentPlanId: string) {
+async function deleteTreatmentPlanFn(treatmentPlanId: string) {
   const response = await apiClient.DELETE(
     '/api/v1/treatment-plans/{treatmentPlanId}',
     {
@@ -85,7 +85,7 @@ export async function deleteTreatmentPlanFn(treatmentPlanId: string) {
   return response;
 }
 
-export async function addProcedureFn(
+async function addProcedureFn(
   treatmentPlanId: string,
   body: AddProcedureRequest
 ) {
@@ -104,7 +104,7 @@ export async function addProcedureFn(
   return response.data as AddProcedureResponse;
 }
 
-export async function updateProcedureFn(
+async function updateProcedureFn(
   treatmentPlanId: string,
   procedureId: string,
   body: UpdateProcedureRequest
@@ -124,7 +124,7 @@ export async function updateProcedureFn(
   return response.data as UpdateProcedureResponse;
 }
 
-export async function deleteProcedureFn(
+async function deleteProcedureFn(
   treatmentPlanId: string,
   procedureId: string
 ) {
@@ -138,7 +138,7 @@ export async function deleteProcedureFn(
   return response;
 }
 
-export async function getProcedureStockItemsFn(
+async function getProcedureStockItemsFn(
   treatmentPlanId: string,
   procedureId: string
 ): Promise<ProcedureStockItemsResponse> {
@@ -158,7 +158,7 @@ export async function getProcedureStockItemsFn(
   return response.json();
 }
 
-export async function assignProcedureStockItemsFn(
+async function assignProcedureStockItemsFn(
   treatmentPlanId: string,
   procedureId: string,
   body: AssignProcedureStockRequest
@@ -180,7 +180,7 @@ export async function assignProcedureStockItemsFn(
   return response.json();
 }
 
-export async function removeProcedureStockItemFn(
+async function removeProcedureStockItemFn(
   treatmentPlanId: string,
   procedureId: string,
   stockItemId: string
@@ -198,3 +198,31 @@ export async function removeProcedureStockItemFn(
     throw new Error('Failed to remove stock item from procedure');
   }
 }
+
+export const functions = {
+  getTreatmentPlans: getTreatmentPlansFn,
+  getTreatmentPlan: getTreatmentPlanFn,
+  createTreatmentPlan: createTreatmentPlanFn,
+  updateTreatmentPlan: updateTreatmentPlanFn,
+  deleteTreatmentPlan: deleteTreatmentPlanFn,
+  addProcedure: addProcedureFn,
+  updateProcedure: updateProcedureFn,
+  deleteProcedure: deleteProcedureFn,
+  getProcedureStockItems: getProcedureStockItemsFn,
+  assignProcedureStockItems: assignProcedureStockItemsFn,
+  removeProcedureStockItem: removeProcedureStockItemFn
+};
+
+export {
+  getTreatmentPlansFn,
+  getTreatmentPlanFn,
+  createTreatmentPlanFn,
+  updateTreatmentPlanFn,
+  deleteTreatmentPlanFn,
+  addProcedureFn,
+  updateProcedureFn,
+  deleteProcedureFn,
+  getProcedureStockItemsFn,
+  assignProcedureStockItemsFn,
+  removeProcedureStockItemFn
+};

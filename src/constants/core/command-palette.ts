@@ -1,15 +1,18 @@
+import type { FileRouteTypes } from '@/routeTree.gen';
 import {
   BuildingsIcon,
   CalendarCheckIcon,
   ChartLineUpIcon,
-  StethoscopeIcon,
   GearIcon,
   HouseIcon,
   IdentificationBadgeIcon,
+  StethoscopeIcon,
   UserIcon,
   UsersIcon
 } from '@phosphor-icons/react';
 import type { Icon } from '@phosphor-icons/react';
+
+type Route = FileRouteTypes['fullPaths'];
 
 export type CommandPaletteGroupId = 'navigation';
 
@@ -19,7 +22,7 @@ export interface CommandPaletteItem {
   icon: Icon;
   keywords?: string[];
   keywordsKey?: string;
-  to?: string;
+  to?: Route;
   onSelect?: () => void;
   onOpenSubLevel?: () => void;
   closeOnSelect?: boolean;

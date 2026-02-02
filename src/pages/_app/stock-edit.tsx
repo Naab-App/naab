@@ -6,7 +6,7 @@ import { StockFormPage } from '@/components/pages/_app/stock';
 
 export function StockEditPage() {
   const { stockId } = useParams({ from: '/_app/stock_/$stockId/edit' });
-  const { data: stockItem } = api.stock.useGetStockItem(stockId);
+  const { data: stockItem } = api.stock.hooks.useGetStockItem(stockId);
 
   if (!stockItem) {
     return null;

@@ -1,24 +1,27 @@
-import { queryOptions } from '@tanstack/react-query';
+import { queryOptions as tanstackQueryOptions } from '@tanstack/react-query';
 
 import { GC_TIME, STALE_TIME } from '../common';
-import { invoicesKeys } from './keys';
-import { getInvoiceFn, getInvoicesFn } from './requests';
+import { keys } from './keys';
+import { functions } from './requests';
 import type { GetInvoicesQueryParams } from './types';
 
-export function invoicesListQueryOptions(params?: GetInvoicesQueryParams) {
-  return queryOptions({
-    queryKey: invoicesKeys.list(params),
-    queryFn: () => getInvoicesFn(params),
-    staleTime: STALE_TIME.DEFAULT,
-    gcTime: GC_TIME.DEFAULT
-  });
-}
+export const queryOptions = {
+  list: (params?: GetInvoicesQueryParams) =>
+    tanstackQueryOptions({
+      queryKey: keys.list(params),
+      queryFn: () => functions.getInvoices(params),
+      staleTime: STALE_TIME.DEFAULT,
+      gcTime: GC_TIME.DEFAULT
+    }),
+  detail: (invoiceId: string) =>
+    tanstackQueryOptions({
+      queryKey: keys.detail(invoiceId),
+      queryFn: () => functions.getInvoice(invoiceId),
+      staleTime: STALE_TIME.DEFAULT,
+      gcTime: GC_TIME.DEFAULT,
+      enabled: !!invoiceId
+    })
+};
 
-export function invoiceDetailQueryOptions(invoiceId: string) {
-  return queryOptions({
-    queryKey: invoicesKeys.detail(invoiceId),
-    queryFn: () => getInvoiceFn(invoiceId),
-    staleTime: STALE_TIME.DEFAULT,
-    gcTime: GC_TIME.DEFAULT
-  });
-}
+export const invoicesListQueryOptions = queryOptions.list;
+export const invoiceDetailQueryOptions = queryOptions.detail;

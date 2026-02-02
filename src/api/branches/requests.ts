@@ -9,7 +9,7 @@ import type {
   UpdateBranchResponse
 } from './types';
 
-export async function getBranchesFn(params?: GetBranchesQueryParams) {
+async function getBranchesFn(params?: GetBranchesQueryParams) {
   const response = await apiClient.GET('/api/v1/branches', {
     params: {
       query: params
@@ -19,7 +19,7 @@ export async function getBranchesFn(params?: GetBranchesQueryParams) {
   return ensureData(response.data, '/api/v1/branches');
 }
 
-export async function getBranchFn(branchId: string) {
+async function getBranchFn(branchId: string) {
   const response = await apiClient.GET('/api/v1/branches/{branchId}', {
     params: {
       path: { branchId }
@@ -29,13 +29,13 @@ export async function getBranchFn(branchId: string) {
   return ensureData(response.data, `/api/v1/branches/${branchId}`);
 }
 
-export async function createBranchFn(body: CreateBranchRequest) {
+async function createBranchFn(body: CreateBranchRequest) {
   const response = await apiClient.POST('/api/v1/branches', { body });
 
   return ensureData(response.data, '/api/v1/branches') as CreateBranchResponse;
 }
 
-export async function updateBranchFn(
+async function updateBranchFn(
   branchId: string,
   body: UpdateBranchRequest
 ) {
@@ -52,7 +52,7 @@ export async function updateBranchFn(
   ) as UpdateBranchResponse;
 }
 
-export async function deleteBranchFn(branchId: string) {
+async function deleteBranchFn(branchId: string) {
   const response = await apiClient.DELETE('/api/v1/branches/{branchId}', {
     params: {
       path: { branchId }
@@ -61,3 +61,13 @@ export async function deleteBranchFn(branchId: string) {
 
   return response;
 }
+
+export const functions = {
+  getBranches: getBranchesFn,
+  getBranch: getBranchFn,
+  createBranch: createBranchFn,
+  updateBranch: updateBranchFn,
+  deleteBranch: deleteBranchFn
+};
+
+export { getBranchesFn, getBranchFn, createBranchFn, updateBranchFn, deleteBranchFn };

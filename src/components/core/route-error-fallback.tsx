@@ -25,7 +25,7 @@ export function RouteErrorFallback(props: RouteErrorFallbackProps) {
 
   return (
     <div className="flex min-h-screen items-center justify-center p-6">
-      <Empty className="max-w-md border-none">
+      <Empty>
         <EmptyMedia variant="icon">
           <ToothIcon
             weight="duotone"
@@ -35,9 +35,11 @@ export function RouteErrorFallback(props: RouteErrorFallbackProps) {
         <EmptyHeader>
           <EmptyTitle>{t('errors.route.title')}</EmptyTitle>
           <EmptyDescription>{t('errors.route.description')}</EmptyDescription>
-          <p className="text-xs text-text-tertiary font-mono mt-3 p-2 bg-background-surface rounded-md">
-            {props.error.message}
-          </p>
+          {props.error && (
+            <p className="text-xs text-text-tertiary font-mono mt-3 p-2 bg-background-surface rounded-md">
+              {props.error.message}
+            </p>
+          )}
         </EmptyHeader>
         <Button variant="outline" onClick={handleRetry}>
           <ArrowClockwiseIcon className="size-4" weight="regular" />

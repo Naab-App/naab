@@ -59,7 +59,7 @@ export const SparklesCore = memo(function SparklesCore(props: SparklesCoreProps)
     }
   }, [particlesReady, controls]);
 
-  const particlesLoaded = useCallback((container?: Container) => {
+  const particlesLoaded = useCallback(async (container?: Container): Promise<void> => {
     if (container) {
       setParticlesReady(true);
     }
@@ -87,11 +87,11 @@ export const SparklesCore = memo(function SparklesCore(props: SparklesCoreProps)
         events: {
           onClick: {
             enable: false,
-            mode: 'push'
+            mode: 'push' as const
           },
           onHover: {
             enable: false,
-            mode: 'repulse'
+            mode: 'repulse' as const
           },
           resize: { enable: true, delay: 0.5 }
         },
@@ -128,7 +128,7 @@ export const SparklesCore = memo(function SparklesCore(props: SparklesCoreProps)
           },
           enable: false,
           maxSpeed: 50,
-          mode: 'bounce',
+          mode: 'bounce' as const,
           overlap: {
             enable: true,
             retries: 0
@@ -189,12 +189,12 @@ export const SparklesCore = memo(function SparklesCore(props: SparklesCoreProps)
           center: {
             x: 50,
             y: 50,
-            mode: 'percent',
+            mode: 'percent' as const,
             radius: 0
           },
           decay: 0,
           distance: {},
-          direction: 'none',
+          direction: 'none' as const,
           drift: 0,
           enable: true,
           gravity: {
@@ -212,7 +212,7 @@ export const SparklesCore = memo(function SparklesCore(props: SparklesCoreProps)
             options: {}
           },
           outModes: {
-            default: 'out'
+            default: 'out' as const
           },
           random: false,
           size: false,
@@ -240,7 +240,7 @@ export const SparklesCore = memo(function SparklesCore(props: SparklesCoreProps)
             height: 400
           },
           limit: {
-            mode: 'delete',
+            mode: 'delete' as const,
             value: particleDensity
           },
           value: particleDensity
@@ -257,9 +257,9 @@ export const SparklesCore = memo(function SparklesCore(props: SparklesCoreProps)
             decay: 0,
             delay: 0,
             sync: false,
-            mode: 'auto',
-            startValue: 'random',
-            destroy: 'none'
+            mode: 'auto' as const,
+            startValue: 'random' as const,
+            destroy: 'none' as const
           }
         },
         reduceDuplicates: false,
@@ -292,9 +292,9 @@ export const SparklesCore = memo(function SparklesCore(props: SparklesCoreProps)
             decay: 0,
             delay: 0,
             sync: false,
-            mode: 'auto',
-            startValue: 'random',
-            destroy: 'none'
+            mode: 'auto' as const,
+            startValue: 'random' as const,
+            destroy: 'none' as const
           }
         },
         stroke: {
@@ -308,7 +308,7 @@ export const SparklesCore = memo(function SparklesCore(props: SparklesCoreProps)
         },
         destroy: {
           bounds: {},
-          mode: 'none',
+          mode: 'none' as const,
           split: {
             count: 1,
             factor: {
@@ -333,7 +333,7 @@ export const SparklesCore = memo(function SparklesCore(props: SparklesCoreProps)
             enable: false,
             value: 0
           },
-          mode: 'vertical',
+          mode: 'vertical' as const,
           speed: 25
         },
         tilt: {
@@ -344,7 +344,7 @@ export const SparklesCore = memo(function SparklesCore(props: SparklesCoreProps)
             decay: 0,
             sync: false
           },
-          direction: 'clockwise',
+          direction: 'clockwise' as const,
           enable: false
         },
         twinkle: {
@@ -386,7 +386,7 @@ export const SparklesCore = memo(function SparklesCore(props: SparklesCoreProps)
             decay: 0,
             sync: false
           },
-          direction: 'clockwise',
+          direction: 'clockwise' as const,
           path: false
         },
         orbit: {

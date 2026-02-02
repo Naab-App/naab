@@ -149,7 +149,7 @@ export function LayoutB(props: LayoutBProps) {
         <Button
           type="button"
           variant="ghost"
-          size="icon"
+          size="sm"
           onClick={tp.goBack}
           className="shrink-0"
         >

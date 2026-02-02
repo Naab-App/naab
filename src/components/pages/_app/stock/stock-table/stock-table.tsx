@@ -17,7 +17,6 @@ export function StockTable(props: StockTableProps) {
     labels: props.stock.labels,
     pageSize: 10,
     onRowClick: props.stock.handleRowClick,
-    onRowHover: props.stock.handleRowHover,
     tabFilter: props.stock.tabFilter,
     onTabFilterChange: props.stock.handleTabFilterChange,
     onSearchChange: props.stock.onSearchChange,

@@ -1,4 +1,4 @@
-import { salesStatsQueryOptions } from '@/api/dashboard';
+import { api } from '@/api';
 import type { SalesStatsResponse } from '@/api/dashboard/types';
 import {
   CoinsIcon,
@@ -36,11 +36,9 @@ function mapStatsToCards(
 
 export function useSalesStatsSection() {
   const { t } = useTranslation();
-  const { data: stats } = useSuspenseQuery<SalesStatsResponse>(
-    salesStatsQueryOptions()
-  );
+  const { data: stats } = useSuspenseQuery(api.dashboard.queryOptions.salesStats());
 
-  const cards = mapStatsToCards(stats, t);
+  const cards = mapStatsToCards(stats as SalesStatsResponse, t);
 
   return {
     cards

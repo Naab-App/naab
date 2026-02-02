@@ -203,18 +203,18 @@ export function SalesDataTable(props: SalesDataTableProps) {
               colSpan={visibleColumnsCount}
               className="py-8 md:py-12 sticky left-0 w-screen md:w-auto"
             >
-              <Empty className="border-0 p-0 h-full min-h-32 md:min-h-40 flex items-center justify-center w-[calc(100vw-32px)] md:w-auto mx-auto">
-                <EmptyHeader className="text-center mx-auto">
+              <Empty>
+                <EmptyHeader>
                   {EmptyIcon && (
-                    <EmptyMedia variant="icon" className="mx-auto mb-2">
+                    <EmptyMedia variant="icon">
                       <EmptyIcon className="size-5" />
                     </EmptyMedia>
                   )}
-                  <EmptyTitle className="text-base md:text-base">
+                  <EmptyTitle>
                     {emptyTitle}
                   </EmptyTitle>
                   {props.emptyDescription && (
-                    <EmptyDescription className="text-sm md:text-sm">
+                    <EmptyDescription>
                       {props.emptyDescription}
                     </EmptyDescription>
                   )}

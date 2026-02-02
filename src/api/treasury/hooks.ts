@@ -1,19 +1,19 @@
 import { useQuery } from '@tanstack/react-query';
 
-import { treasuryKeys } from './keys';
-import { getTreasuryBalanceFn, getTreasurySummaryFn } from './requests';
+import { keys } from './keys';
+import { functions } from './requests';
 import type { TreasuryQueryOptions, TreasuryQueryParams } from './types';
 
-export const treasury = {
+export const hooks = {
   useGetTreasuryBalance: (
     params?: TreasuryQueryParams,
     options?: TreasuryQueryOptions<
-      Awaited<ReturnType<typeof getTreasuryBalanceFn>>
+      Awaited<ReturnType<typeof functions.getTreasuryBalance>>
     >
   ) => {
     return useQuery({
-      queryKey: treasuryKeys.balance(params),
-      queryFn: () => getTreasuryBalanceFn(params),
+      queryKey: keys.balance(params),
+      queryFn: () => functions.getTreasuryBalance(params),
       ...options
     });
   },
@@ -21,13 +21,15 @@ export const treasury = {
   useGetTreasurySummary: (
     params?: TreasuryQueryParams,
     options?: TreasuryQueryOptions<
-      Awaited<ReturnType<typeof getTreasurySummaryFn>>
+      Awaited<ReturnType<typeof functions.getTreasurySummary>>
     >
   ) => {
     return useQuery({
-      queryKey: treasuryKeys.summary(params),
-      queryFn: () => getTreasurySummaryFn(params),
+      queryKey: keys.summary(params),
+      queryFn: () => functions.getTreasurySummary(params),
       ...options
     });
   }
 };
+
+export const treasury = hooks;

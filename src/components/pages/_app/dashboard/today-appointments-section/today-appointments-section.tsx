@@ -18,7 +18,7 @@ export function TodayAppointmentsSection() {
   const todayAppointments = useTodayAppointmentsSection();
 
   return (
-    <Card className="gap-y-1.5 md:gap-y-3 max-h-64 md:max-h-96 flex-1 w-full min-h-[262px]">
+    <Card className="gap-y-1.5 md:gap-y-3 max-h-64 md:max-h-97 flex-1 w-full min-h-[262px]">
       <CardHeader className="p-0 md:p-0">
         <CardTitle className="flex flex-col gap-y-0">
           <p className="text-text-primary text-sm md:text-base font-semibold">
@@ -35,7 +35,7 @@ export function TodayAppointmentsSection() {
             <LoadingSpinner size="sm" />
           </div>
         ) : todayAppointments.isEmpty ? (
-          <Empty className="py-6 md:py-8 border-0">
+          <Empty>
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <CalendarBlankIcon
@@ -43,10 +43,10 @@ export function TodayAppointmentsSection() {
                   className="size-4 md:size-5"
                 />
               </EmptyMedia>
-              <EmptyTitle className="text-sm md:text-base">
+              <EmptyTitle>
                 {t('dashboard.todayAppointments.empty.title' as never)}
               </EmptyTitle>
-              <EmptyDescription className="text-xs md:text-sm">
+              <EmptyDescription>
                 {t('dashboard.todayAppointments.empty.description' as never)}
               </EmptyDescription>
             </EmptyHeader>

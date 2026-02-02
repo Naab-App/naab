@@ -12,7 +12,7 @@ export function useStockFormImage(params: UseStockFormImageParams) {
   const [isUploading, setIsUploading] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const presignedUrlMutation = api.uploads.usePresignedUploadUrl();
+  const presignedUrlMutation = api.uploads.hooks.usePresignedUploadUrl();
 
   const handleUpload = async (file: File, _previewUrl: string) => {
     setIsUploading(true);

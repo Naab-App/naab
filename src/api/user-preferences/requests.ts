@@ -26,3 +26,8 @@ export async function updateUserPreferencesFn(
 
   return response.data as UserPreferencesResponse;
 }
+
+export const functions = {
+  getUserPreferences: getUserPreferencesFn,
+  updateUserPreferences: updateUserPreferencesFn
+};

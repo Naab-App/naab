@@ -121,7 +121,7 @@ export function VisitCard(props: VisitCardProps) {
   const handleDurationChange = (minutes: number) => {
     const key = MINUTES_TO_DURATION_MAP[minutes];
     if (key) {
-      props.form.setValue(`visits.${props.index}.duration`, key, {
+      props.form.setValue(`visits.${props.index}.duration`, key as '15m' | '30m' | '45m' | '1h' | '2h' | '3h', {
         shouldDirty: true,
         shouldValidate: true
       });
@@ -408,7 +408,8 @@ export function VisitCard(props: VisitCardProps) {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>
-                    {t('patientDetail.treatmentPlanDialog.visitPrice')}
+                    {t('patientDetail.treatmentPlanDialog.visitPrice')}{' '}
+                    <span className="text-destructive">*</span>
                   </FormLabel>
                   <FormControl>
                     <Input

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 
-import { patientAttachments as patientAttachmentsApi } from '@/api/patient-attachments';
+import { api } from '@/api';
 import type { PatientAttachment as ApiPatientAttachment } from '@/api/patient-attachments/types';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -52,13 +52,13 @@ export function usePatientAttachments(options: UsePatientAttachmentsOptions) {
     null
   );
 
-  const attachmentsQuery = patientAttachmentsApi.useGetPatientAttachments(
+  const attachmentsQuery = api.patientAttachments.hooks.useGetPatientAttachments(
     { patientId: patientId ?? '' },
     { enabled: !!patientId }
   );
 
   const deleteAttachmentMutation =
-    patientAttachmentsApi.useDeletePatientAttachment();
+    api.patientAttachments.hooks.useDeletePatientAttachment();
 
   const attachments = useMemo(() => {
     return attachmentsQuery.data?.data ?? [];
@@ -133,7 +133,7 @@ export function usePatientAttachments(options: UsePatientAttachmentsOptions) {
   };
 
   const mappedAttachments = useMemo((): PatientAttachment[] => {
-    return attachments.map((att) => ({
+    return attachments.map((att: ApiPatientAttachment) => ({
       ...att,
       name: att.filename,
       type: getType(att),

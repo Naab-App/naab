@@ -2,7 +2,7 @@ import { type PropsWithChildren, useCallback, useEffect, useRef } from 'react';
 
 import { AnimatePresence, motion, useMotionValue } from 'framer-motion';
 
-import { DragHandle, useBreakpoint, useSwipeToDismiss } from '@/hooks/common';
+import { useBreakpoint, useSwipeToDismiss } from '@/hooks/common';
 import { useDialogsStore } from '@/stores/dialogs';
 
 const OVERLAY_ANIMATION = {

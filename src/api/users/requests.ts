@@ -18,7 +18,7 @@ import type {
   UpdateUserResponse
 } from './types';
 
-export async function getAccountInfoFn() {
+async function getAccountInfoFn() {
   const response = await apiClient.GET('/api/auth/account-info');
 
   if (response.data === undefined) {
@@ -28,7 +28,7 @@ export async function getAccountInfoFn() {
   return response.data as AccountInfoResponse;
 }
 
-export async function updateUserFn(body?: UpdateUserRequest) {
+async function updateUserFn(body?: UpdateUserRequest) {
   const response = await apiClient.POST(
     '/api/auth/update-user',
     body ? { body } : {}
@@ -41,7 +41,7 @@ export async function updateUserFn(body?: UpdateUserRequest) {
   return response.data as UpdateUserResponse;
 }
 
-export async function deleteUserFn(body?: DeleteUserRequest) {
+async function deleteUserFn(body?: DeleteUserRequest) {
   const response = await apiClient.POST(
     '/api/auth/delete-user',
     body ? { body } : {}
@@ -54,7 +54,7 @@ export async function deleteUserFn(body?: DeleteUserRequest) {
   return response.data as DeleteUserResponse;
 }
 
-export async function changeEmailFn(body: ChangeEmailRequest) {
+async function changeEmailFn(body: ChangeEmailRequest) {
   const response = await apiClient.POST('/api/auth/change-email', { body });
 
   if (response.data === undefined) {
@@ -64,7 +64,7 @@ export async function changeEmailFn(body: ChangeEmailRequest) {
   return response.data as ChangeEmailResponse;
 }
 
-export async function changePasswordFn(body: ChangePasswordRequest) {
+async function changePasswordFn(body: ChangePasswordRequest) {
   const response = await apiClient.POST('/api/auth/change-password', { body });
 
   if (response.data === undefined) {
@@ -74,7 +74,7 @@ export async function changePasswordFn(body: ChangePasswordRequest) {
   return response.data as ChangePasswordResponse;
 }
 
-export async function sendVerificationEmailFn(
+async function sendVerificationEmailFn(
   body?: SendVerificationEmailRequest
 ) {
   const response = await apiClient.POST(
@@ -89,7 +89,7 @@ export async function sendVerificationEmailFn(
   return response.data as SendVerificationEmailResponse;
 }
 
-export async function requestPasswordResetFn(
+async function requestPasswordResetFn(
   body: RequestPasswordResetRequest
 ) {
   const response = await apiClient.POST('/api/auth/request-password-reset', {
@@ -103,7 +103,7 @@ export async function requestPasswordResetFn(
   return response.data as RequestPasswordResetResponse;
 }
 
-export async function resetPasswordFn(body: ResetPasswordRequest) {
+async function resetPasswordFn(body: ResetPasswordRequest) {
   const response = await apiClient.POST('/api/auth/reset-password', { body });
 
   if (response.data === undefined) {
@@ -112,3 +112,25 @@ export async function resetPasswordFn(body: ResetPasswordRequest) {
 
   return response.data as ResetPasswordResponse;
 }
+
+export const functions = {
+  getAccountInfo: getAccountInfoFn,
+  updateUser: updateUserFn,
+  deleteUser: deleteUserFn,
+  changeEmail: changeEmailFn,
+  changePassword: changePasswordFn,
+  sendVerificationEmail: sendVerificationEmailFn,
+  requestPasswordReset: requestPasswordResetFn,
+  resetPassword: resetPasswordFn
+};
+
+export {
+  getAccountInfoFn,
+  updateUserFn,
+  deleteUserFn,
+  changeEmailFn,
+  changePasswordFn,
+  sendVerificationEmailFn,
+  requestPasswordResetFn,
+  resetPasswordFn
+};

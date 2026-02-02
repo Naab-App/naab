@@ -1,0 +1,13 @@
+$ tsc --noEmit --pretty --noEmit --pretty false
+src/api/stock/cache-utils.ts(102,12): error TS2322: Type '{ periodStart: string; periodEnd: string; label: string; amount: number; expense: number; } | { label: string; amount: number; expense: number; }' is not assignable to type '{ periodStart: string; periodEnd: string; label: string; amount: number; expense: number; }'.
+  Type '{ label: string; amount: number; expense: number; }' is missing the following properties from type '{ periodStart: string; periodEnd: string; label: string; amount: number; expense: number; }': periodStart, periodEnd
+src/api/stock/cache-utils.ts(102,30): error TS2739: Type '{ label: string; amount: number; expense: number; }' is missing the following properties from type '{ periodStart: string; periodEnd: string; label: string; amount: number; expense: number; }': periodStart, periodEnd
+src/api/stock/cache-utils.ts(130,30): error TS18048: 'item.totalQuantity' is possibly 'undefined'.
+src/components/pages/_app/side-bar/index.ts(4,15): error TS2307: Cannot find module './mobile-sidebar-drawer' or its corresponding type declarations.
+src/routes/_app/staff_.$memberId.tsx(9,34): error TS2345: Argument of type '({ params }: { params: any; }) => Promise<void>' is not assignable to parameter of type '(args: unknown) => Promise<void>'.
+  Types of parameters '__0' and 'args' are incompatible.
+    Type 'unknown' is not assignable to type '{ params: any; }'.
+src/routes/_app/stock_.$stockId.edit.tsx(9,34): error TS2345: Argument of type '({ params }: { params: any; }) => Promise<void>' is not assignable to parameter of type '(args: unknown) => Promise<void>'.
+  Types of parameters '__0' and 'args' are incompatible.
+    Type 'unknown' is not assignable to type '{ params: any; }'.
+src/schemas/pages/_app/dentists/index.ts(1,15): error TS2307: Cannot find module './add-dentist-dialog' or its corresponding type declarations.

@@ -9,7 +9,6 @@ import type {
   ReactElement,
   SetStateAction
 } from 'react';
-import * as React from 'react';
 import {
   Children,
   cloneElement,

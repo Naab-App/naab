@@ -8,14 +8,8 @@ import {
   onMutateUpdatePatientAttachment,
   onSettledPatientAttachment
 } from './cache-utils';
-import { patientAttachmentsKeys } from './keys';
-import {
-  createPatientAttachmentFn,
-  deletePatientAttachmentFn,
-  getPatientAttachmentFn,
-  getPatientAttachmentsFn,
-  updatePatientAttachmentFn
-} from './requests';
+import { keys } from './keys';
+import { functions } from './requests';
 import type {
   CreatePatientAttachmentRequest,
   CreatePatientAttachmentResponse,
@@ -47,16 +41,16 @@ interface MutationCallbacks<TData, TVariables, TContext> {
   ) => void;
 }
 
-export const patientAttachments = {
+export const hooks = {
   useGetPatientAttachments: (
     params: GetPatientAttachmentsQueryParams,
     options?: PatientAttachmentsQueryOptions<
-      Awaited<ReturnType<typeof getPatientAttachmentsFn>>
+      Awaited<ReturnType<typeof functions.getPatientAttachments>>
     >
   ) => {
     return useQuery({
-      queryKey: patientAttachmentsKeys.list(params),
-      queryFn: () => getPatientAttachmentsFn(params),
+      queryKey: keys.list(params),
+      queryFn: () => functions.getPatientAttachments(params),
       enabled: !!params.patientId,
       ...options
     });
@@ -65,12 +59,12 @@ export const patientAttachments = {
   useGetPatientAttachment: (
     attachmentId: string,
     options?: PatientAttachmentsQueryOptions<
-      Awaited<ReturnType<typeof getPatientAttachmentFn>>
+      Awaited<ReturnType<typeof functions.getPatientAttachment>>
     >
   ) => {
     return useQuery({
-      queryKey: patientAttachmentsKeys.detail(attachmentId),
-      queryFn: () => getPatientAttachmentFn(attachmentId),
+      queryKey: keys.detail(attachmentId),
+      queryFn: () => functions.getPatientAttachment(attachmentId),
       enabled: !!attachmentId,
       ...options
     });
@@ -90,8 +84,8 @@ export const patientAttachments = {
       CreatePatientAttachmentRequest,
       PatientAttachmentOptimisticContext
     >({
-      mutationKey: patientAttachmentsKeys.create,
-      mutationFn: createPatientAttachmentFn,
+      mutationKey: keys.create,
+      mutationFn: functions.createPatientAttachment,
       onMutate: async (variables) => {
         const context = await onMutateCreatePatientAttachment(
           queryClient,
@@ -101,7 +95,9 @@ export const patientAttachments = {
         return context;
       },
       onError: (error, variables, context) => {
-        onErrorPatientAttachment(queryClient, undefined, context);
+        if (context) {
+          onErrorPatientAttachment(queryClient, undefined, context);
+        }
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
@@ -137,9 +133,9 @@ export const patientAttachments = {
       Variables,
       PatientAttachmentOptimisticContext
     >({
-      mutationKey: patientAttachmentsKeys.update,
+      mutationKey: keys.update,
       mutationFn: ({ attachmentId, body }) =>
-        updatePatientAttachmentFn(attachmentId, body),
+        functions.updatePatientAttachment(attachmentId, body),
       onMutate: async (variables: Variables) => {
         const context = await onMutateUpdatePatientAttachment(
           queryClient,
@@ -150,7 +146,9 @@ export const patientAttachments = {
         return context;
       },
       onError: (error, variables, context) => {
-        onErrorPatientAttachment(queryClient, variables.attachmentId, context);
+        if (context) {
+          onErrorPatientAttachment(queryClient, variables.attachmentId, context);
+        }
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
@@ -181,9 +179,9 @@ export const patientAttachments = {
       { attachmentId: string; patientId: string },
       PatientAttachmentOptimisticContext
     >({
-      mutationKey: patientAttachmentsKeys.delete,
+      mutationKey: keys.delete,
       mutationFn: async ({ attachmentId }) => {
-        await deletePatientAttachmentFn(attachmentId);
+        await functions.deletePatientAttachment(attachmentId);
       },
       onMutate: async (variables) => {
         const context = await onMutateDeletePatientAttachment(
@@ -195,7 +193,9 @@ export const patientAttachments = {
         return context;
       },
       onError: (error, variables, context) => {
-        onErrorPatientAttachment(queryClient, variables.attachmentId, context);
+        if (context) {
+          onErrorPatientAttachment(queryClient, variables.attachmentId, context);
+        }
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
@@ -212,3 +212,5 @@ export const patientAttachments = {
     });
   }
 };
+
+export const patientAttachments = hooks;

@@ -5,7 +5,6 @@ import type { Icon } from '@phosphor-icons/react';
 import { MagnifyingGlassIcon, XIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
-import { ColumnSettingsPopover } from './column-settings-popover';
 import { LimitedActionButton } from '@/components/common/limited-action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -142,11 +141,11 @@ export function DataTableActionBar<TData>(
                       className="size-7"
                       onClick={handleClearSearch}
                       aria-label={t('common.tooltips.clear')}
-                    />
+                    >
+                      <XIcon className="size-3.5 text-text-tertiary" weight="bold" />
+                    </Button>
                   }
-                >
-                  <XIcon className="size-3.5 text-text-tertiary" weight="bold" />
-                </TooltipTrigger>
+                />
                 <TooltipContent>{t('common.tooltips.clear')}</TooltipContent>
               </Tooltip>
             </TooltipProvider>

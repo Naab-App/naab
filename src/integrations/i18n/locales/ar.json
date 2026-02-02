@@ -15,6 +15,7 @@
     "reset": "إعادة تعيين",
     "menu": "القائمة",
     "close": "إغلاق",
+    "understood": "حسناً",
     "notes": "ملاحظات",
     "back": "رجوع",
     "next": "التالي",
@@ -1126,7 +1127,9 @@
       "recordExpense": "تسجيل كمصروف",
       "recordExpenseWithAmount": "تسجيل {{amount}} كمصروف",
       "totalExpense": "إجمالي المصروف: {{amount}}",
-      "selectBranchFirst": "اختر فرعًا أولاً"
+      "selectBranchFirst": "اختر فرعًا أولاً",
+      "success": "تم إعادة تخزين المنتجات بنجاح",
+      "error": "فشل في إعادة تخزين المنتجات"
     }
   },
   "toast": {
@@ -1233,7 +1236,7 @@
       "INTERNAL_SERVER_ERROR": "حدث خطأ من جانبنا. يرجى المحاولة لاحقاً.",
       "SERVICE_UNAVAILABLE": "الخدمة غير متاحة مؤقتاً. يرجى المحاولة لاحقاً.",
       "USER_ALREADY_EXISTS": "يوجد حساب بهذا البريد الإلكتروني بالفعل.",
-      "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL": "يوجد حساب بهذا البريد الإلكتروني بالفعل. يرجى استخدام عنوان بريد إلكتروني مختلف.",
+      "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL": "يوجد حساب بهذا البريد الإلكتروني بالفعل.",
       "EMAIL_ALREADY_EXISTS": "يوجد حساب بهذا البريد الإلكتروني بالفعل.",
       "INVALID_CREDENTIALS": "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
       "USER_NOT_FOUND": "المستخدم غير موجود.",
@@ -1524,6 +1527,7 @@
     "navigateToAppointment": {
       "title": "عرض الموعد",
       "description": "سيتم توجيهك إلى صفحة خطة العلاج لعرض وتعديل هذا الموعد.",
+      "descriptionNoTreatmentPlan": "هذا الموعد غير مرتبط بخطة علاج.",
       "confirm": "الذهاب لخطة العلاج",
       "date": "التاريخ",
       "time": "الوقت"
@@ -1633,6 +1637,7 @@
         "visitsRequired": "يجب إضافة زيارة واحدة على الأقل",
         "visitDescriptionMax": "يجب ألا يتجاوز وصف الزيارة 1000 حرف",
         "priceMin": "يجب أن يكون السعر 0 على الأقل",
+        "priceRequired": "السعر مطلوب",
         "intervalValueMin": "يجب أن تكون الفترة 1 على الأقل",
         "teethCommentMax": "يجب ألا يتجاوز التعليق 1000 حرف",
         "stockQuantityMin": "يجب أن تكون الكمية 1 على الأقل",
@@ -3332,7 +3337,14 @@
     "noPreviousTreatments": "لا توجد علاجات سابقة مسجلة لهذا السن",
     "currentSession": "الجلسة الحالية",
     "historicalTreatments": "العلاجات التاريخية",
-    "unsaved": "غير محفوظ"
+    "unsaved": "غير محفوظ",
+    "visitPaid": "مدفوعة",
+    "visitPartiallyPaid": "مدفوعة جزئياً",
+    "cannotDeletePaidVisit": {
+      "title": "لا يمكن حذف الزيارة",
+      "paidDescription": "تم دفع هذه الزيارة بالكامل ولا يمكن حذفها. لإزالتها، يجب أولاً استرداد المبلغ المدفوع.",
+      "partialDescription": "تم دفع هذه الزيارة جزئياً ولا يمكن حذفها. لإزالتها، يجب أولاً استرداد المبلغ المدفوع."
+    }
   },
   "treatmentPlanLayouts": {
     "title": "تخطيطات خطة العلاج",

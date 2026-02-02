@@ -50,7 +50,10 @@ export function savePatientAppointmentLists(
   return new Map(
     queries
       .filter(([, data]) => data !== undefined)
-      .map(([key, data]) => [JSON.stringify(key), data as AppointmentListResponse])
+      .map(([key, data]) => [
+        JSON.stringify(key),
+        data as AppointmentListResponse
+      ])
   );
 }
 
@@ -73,7 +76,10 @@ export function saveTreatmentPlanDetails(
   return new Map(
     queries
       .filter(([, data]) => data !== undefined)
-      .map(([key, data]) => [JSON.stringify(key), data as TreatmentPlanResponse])
+      .map(([key, data]) => [
+        JSON.stringify(key),
+        data as TreatmentPlanResponse
+      ])
   );
 }
 
@@ -107,7 +113,11 @@ export function updateTreatmentPlanAppointmentCache(
               ...proc.appointment,
               ...(updates.startTime && { startTime: updates.startTime }),
               ...(updates.endTime && { endTime: updates.endTime }),
-              ...(updates.status && { status: updates.status as typeof proc.appointment.status })
+              ...(updates.status && {
+                status: updates.status as NonNullable<
+                  typeof proc.appointment
+                >['status']
+              })
             }
           };
         })
@@ -121,12 +131,24 @@ export function onErrorAppointment(
   appointmentId: string | undefined,
   context: AppointmentOptimisticContext | undefined
 ): void {
-  cacheUtils.onError(queryClient, appointmentId, context);
+  cacheUtils.onError(
+    queryClient,
+    appointmentId,
+    context as
+      | OptimisticContext<AppointmentResponse, AppointmentListResponse>
+      | undefined
+  );
   if (context?.previousPatientAppointmentLists) {
-    restorePatientAppointmentLists(queryClient, context.previousPatientAppointmentLists);
+    restorePatientAppointmentLists(
+      queryClient,
+      context.previousPatientAppointmentLists
+    );
   }
   if (context?.previousTreatmentPlanDetails) {
-    restoreTreatmentPlanDetails(queryClient, context.previousTreatmentPlanDetails);
+    restoreTreatmentPlanDetails(
+      queryClient,
+      context.previousTreatmentPlanDetails
+    );
   }
 }
 
@@ -135,9 +157,13 @@ export function onSettledAppointment(
   appointmentId?: string
 ): void {
   cacheUtils.onSettled(queryClient, appointmentId);
-  queryClient.invalidateQueries({ queryKey: dashboardKeys.popularTreatments() });
+  queryClient.invalidateQueries({
+    queryKey: dashboardKeys.popularTreatments()
+  });
   queryClient.invalidateQueries({ queryKey: dashboardKeys.stats() });
-  queryClient.invalidateQueries({ queryKey: [...dashboardKeys.all, 'visitor-stats'] });
+  queryClient.invalidateQueries({
+    queryKey: [...dashboardKeys.all, 'visitor-stats']
+  });
   queryClient.invalidateQueries({ queryKey: patientsKeys.appointments() });
   queryClient.invalidateQueries({ queryKey: treatmentPlansKeys.details() });
 }

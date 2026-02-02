@@ -1,16 +1,14 @@
 import { useCallback, useMemo } from 'react';
 
-import { authKeys } from '@/api/auth';
-import { clinicsKeys } from '@/api/clinics';
-import { dentistsKeys } from '@/api/dentists';
+import { api } from '@/api';
 import {
   deleteFileFn,
   getPresignedUploadUrlFn,
   getPublicUrlFromPresignedUrl,
-  uploadToPresignedUrlFn,
-  uploads
+  uploadToPresignedUrlFn
 } from '@/api/uploads';
 import { updateUserFn, usersKeys } from '@/api/users';
+import { UPLOAD_CONFIG } from '@/constants/common/upload-config';
 import {
   type QueryKey,
   useMutation,
@@ -18,13 +16,6 @@ import {
 } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
-const FALLBACK_ALLOWED_TYPES = [
-  'image/jpeg',
-  'image/png',
-  'image/webp',
-  'image/gif'
-];
-const FALLBACK_MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 
 interface UseUserAvatarUploadOptions {
   userId: string;
@@ -216,7 +207,6 @@ export type UserAvatarUploadHook = ReturnType<typeof useUserAvatarUpload>;
 export function useUserAvatarUpload(options: UseUserAvatarUploadOptions) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const uploadConfigQuery = uploads.useUploadConfig();
 
   const uploadMutation = useMutation<
     { imageUrl: string },
@@ -250,23 +240,23 @@ export function useUserAvatarUpload(options: UseUserAvatarUploadOptions) {
     },
     onMutate: async (variables) => {
       await Promise.all([
-        queryClient.cancelQueries({ queryKey: authKeys.getSession }),
-        queryClient.cancelQueries({ queryKey: dentistsKeys.lists() }),
-        queryClient.cancelQueries({ queryKey: clinicsKeys.membersList() })
+        queryClient.cancelQueries({ queryKey: api.auth.keys.getSession }),
+        queryClient.cancelQueries({ queryKey: api.dentists.keys.lists() }),
+        queryClient.cancelQueries({ queryKey: api.clinics.keys.membersList() })
       ]);
 
       const previousSession = queryClient.getQueryData<SessionData>(
-        authKeys.getSession
+        api.auth.keys.getSession
       );
       const previousDentistsQueries = queryClient.getQueriesData({
-        queryKey: dentistsKeys.lists()
+        queryKey: api.dentists.keys.lists()
       });
       const previousClinicMembersQueries = queryClient.getQueriesData({
-        queryKey: clinicsKeys.membersList()
+        queryKey: api.clinics.keys.membersList()
       });
 
       if (previousSession?.data?.user) {
-        queryClient.setQueryData<SessionData>(authKeys.getSession, {
+        queryClient.setQueryData<SessionData>(api.auth.keys.getSession, {
           ...previousSession,
           data: {
             ...previousSession.data,
@@ -308,7 +298,7 @@ export function useUserAvatarUpload(options: UseUserAvatarUploadOptions) {
     },
     onError: (_error, _variables, context) => {
       if (context?.previousSession) {
-        queryClient.setQueryData(authKeys.getSession, context.previousSession);
+        queryClient.setQueryData(api.auth.keys.getSession, context.previousSession);
       }
 
       for (const [queryKey, queryData] of context?.previousDentistsQueries ??
@@ -324,7 +314,7 @@ export function useUserAvatarUpload(options: UseUserAvatarUploadOptions) {
       }
     },
     onSuccess: (data) => {
-      queryClient.setQueryData<SessionData>(authKeys.getSession, (old) => {
+      queryClient.setQueryData<SessionData>(api.auth.keys.getSession, (old) => {
         if (!old?.data?.user) return old;
 
         return {
@@ -340,7 +330,7 @@ export function useUserAvatarUpload(options: UseUserAvatarUploadOptions) {
       });
 
       const dentistsQueries = queryClient.getQueriesData({
-        queryKey: dentistsKeys.lists()
+        queryKey: api.dentists.keys.lists()
       });
       for (const [queryKey, queryData] of dentistsQueries) {
         const next = updateDentistsListUserImage(
@@ -354,7 +344,7 @@ export function useUserAvatarUpload(options: UseUserAvatarUploadOptions) {
       }
 
       const clinicMembersQueries = queryClient.getQueriesData({
-        queryKey: clinicsKeys.membersList()
+        queryKey: api.clinics.keys.membersList()
       });
       for (const [queryKey, queryData] of clinicMembersQueries) {
         const next = updateClinicMembersListUserImage(
@@ -367,23 +357,17 @@ export function useUserAvatarUpload(options: UseUserAvatarUploadOptions) {
         }
       }
 
-      queryClient.invalidateQueries({ queryKey: authKeys.getSession });
+      queryClient.invalidateQueries({ queryKey: api.auth.keys.getSession });
       queryClient.invalidateQueries({ queryKey: usersKeys.all });
-      queryClient.invalidateQueries({ queryKey: dentistsKeys.lists() });
-      queryClient.invalidateQueries({ queryKey: clinicsKeys.membersList() });
+      queryClient.invalidateQueries({ queryKey: api.dentists.keys.lists() });
+      queryClient.invalidateQueries({ queryKey: api.clinics.keys.membersList() });
     }
   });
   const { mutateAsync: uploadAvatarAsync, isPending: isUploading } =
     uploadMutation;
 
-  const allowedTypes = useMemo(
-    () => uploadConfigQuery.data?.allowedImageTypes ?? FALLBACK_ALLOWED_TYPES,
-    [uploadConfigQuery.data?.allowedImageTypes]
-  );
-  const maxImageSize = useMemo(
-    () => uploadConfigQuery.data?.maxImageSize ?? FALLBACK_MAX_IMAGE_SIZE,
-    [uploadConfigQuery.data?.maxImageSize]
-  );
+  const allowedTypes = UPLOAD_CONFIG.ALLOWED_IMAGE_TYPES;
+  const maxImageSize = UPLOAD_CONFIG.MAX_IMAGE_SIZE;
 
   const formatMaxSize = useCallback((bytes: number) => {
     const sizeMb = bytes / 1024 / 1024;
@@ -392,13 +376,9 @@ export function useUserAvatarUpload(options: UseUserAvatarUploadOptions) {
 
   const validateFile = useCallback(
     (file: File) => {
-      if (uploadConfigQuery.data && !uploadConfigQuery.data.enabled) {
-        return t('settings.profile.avatar.uploadDisabled');
-      }
-
-      if (!file.type || !allowedTypes.includes(file.type)) {
+      if (!file.type || !(allowedTypes as readonly string[]).includes(file.type)) {
         return t('settings.profile.avatar.invalidType', {
-          types: allowedTypes.join(', ')
+          types: [...allowedTypes].join(', ')
         });
       }
 
@@ -410,7 +390,7 @@ export function useUserAvatarUpload(options: UseUserAvatarUploadOptions) {
 
       return null;
     },
-    [uploadConfigQuery.data, allowedTypes, maxImageSize, formatMaxSize, t]
+    [allowedTypes, maxImageSize, formatMaxSize, t]
   );
 
   const uploadAvatar = useCallback(
@@ -429,24 +409,15 @@ export function useUserAvatarUpload(options: UseUserAvatarUploadOptions) {
     [validateFile, uploadAvatarAsync, options.userId, t]
   );
 
-  const isStorageEnabled = uploadConfigQuery.data?.enabled ?? true;
-  const canUpload = Boolean(options.userId) && isStorageEnabled;
-  const disabledReason = useMemo(
-    () =>
-      uploadConfigQuery.data && !uploadConfigQuery.data.enabled
-        ? t('settings.profile.avatar.uploadDisabled')
-        : undefined,
-    [uploadConfigQuery.data, t]
-  );
+  const canUpload = Boolean(options.userId);
 
-  const accept = useMemo(() => allowedTypes.join(','), [allowedTypes]);
+  const accept = useMemo(() => [...allowedTypes].join(','), [allowedTypes]);
 
   return {
     accept,
     uploadAvatar,
     validateFile,
     isUploading,
-    canUpload,
-    disabledReason
+    canUpload
   };
 }

@@ -63,12 +63,11 @@ export function SalesTableSection() {
           dataTable={{ ...dataTable, handleTabChange }}
           tabs={salesTable.tabs.tabs}
           allLabel={salesTable.labels.allTabLabel}
-          onTabHover={salesTable.handleTabHover}
         />
         <div className="mt-3 md:mt-4 shrink-0">
           <DataTableActionBar
             dataTable={dataTable}
-            entriesLabel={salesTable.labels.entriesLabel}
+            entriesKey={salesTable.labels.entriesKey}
             entriesIcon={salesTable.labels.entriesIcon}
           />
         </div>

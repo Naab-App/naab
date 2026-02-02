@@ -1,9 +1,4 @@
-import {
-  type UseMutationOptions,
-  useMutation,
-  useQuery,
-  useQueryClient
-} from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
   type NotificationOptimisticContext,
@@ -12,46 +7,75 @@ import {
   onMutateMarkAsRead,
   onSettledNotification
 } from './cache-utils';
-import { notificationsKeys } from './keys';
-import {
-  notificationsListQueryOptions,
-  notificationsUnreadCountQueryOptions
-} from './query-options';
-import { getNotificationsFn, getUnreadCountFn, markAllAsReadFn, markAsReadFn } from './requests';
+import { keys } from './keys';
+import { functions } from './requests';
 import type {
   GetNotificationsQueryParams,
   MarkAsReadResponse,
   NotificationsQueryOptions
 } from './types';
 
-export const notifications = {
+interface MutationCallbacks<TData, TVariables, TContext> {
+  onMutate?: (
+    variables: TVariables
+  ) => Promise<TContext | undefined> | TContext | undefined;
+  onSuccess?: (
+    data: TData,
+    variables: TVariables,
+    context: TContext | undefined
+  ) => void;
+  onError?: (
+    error: Error,
+    variables: TVariables,
+    context: TContext | undefined
+  ) => void;
+  onSettled?: (
+    data: TData | undefined,
+    error: Error | null,
+    variables: TVariables,
+    context: TContext | undefined
+  ) => void;
+}
+
+export const hooks = {
   useGetNotifications: (
     params?: GetNotificationsQueryParams,
     options?: NotificationsQueryOptions<
-      Awaited<ReturnType<typeof getNotificationsFn>>
+      Awaited<ReturnType<typeof functions.getNotifications>>
     >
   ) => {
     return useQuery({
-      ...notificationsListQueryOptions(params),
+      queryKey: keys.list(params),
+      queryFn: () => functions.getNotifications(params),
+      staleTime: Infinity,
+      gcTime: Infinity,
+      refetchOnWindowFocus: false,
+      refetchOnMount: false,
+      refetchOnReconnect: false,
       ...options
     });
   },
 
   useGetUnreadCount: (
     options?: NotificationsQueryOptions<
-      Awaited<ReturnType<typeof getUnreadCountFn>>
+      Awaited<ReturnType<typeof functions.getUnreadCount>>
     >
   ) => {
     return useQuery({
-      ...notificationsUnreadCountQueryOptions(),
+      queryKey: keys.unreadCount(),
+      queryFn: () => functions.getUnreadCount(),
+      staleTime: Infinity,
+      gcTime: Infinity,
+      refetchOnWindowFocus: false,
+      refetchOnMount: false,
+      refetchOnReconnect: false,
       ...options
     });
   },
 
   useMarkAsRead: (
-    options?: UseMutationOptions<
+    options?: MutationCallbacks<
       MarkAsReadResponse,
-      Error,
       string,
       NotificationOptimisticContext
     >
@@ -64,8 +88,8 @@ export const notifications = {
       string,
       NotificationOptimisticContext
     >({
-      mutationKey: notificationsKeys.markAsRead,
-      mutationFn: markAsReadFn,
+      mutationKey: keys.markAsRead,
+      mutationFn: functions.markAsRead,
       onMutate: async (notificationId) => {
         return onMutateMarkAsRead(queryClient, notificationId);
       },
@@ -84,9 +108,8 @@ export const notifications = {
   },
 
   useMarkAllAsRead: (
-    options?: UseMutationOptions<
+    options?: MutationCallbacks<
       MarkAsReadResponse,
-      Error,
       void,
       NotificationOptimisticContext
     >
@@ -99,8 +122,8 @@ export const notifications = {
       void,
       NotificationOptimisticContext
     >({
-      mutationKey: notificationsKeys.markAllAsRead,
-      mutationFn: markAllAsReadFn,
+      mutationKey: keys.markAllAsRead,
+      mutationFn: functions.markAllAsRead,
       onMutate: async () => {
         return onMutateMarkAllAsRead(queryClient);
       },
@@ -118,3 +141,5 @@ export const notifications = {
     });
   }
 };
+
+export const notifications = hooks;

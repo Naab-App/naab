@@ -1,7 +1,9 @@
-export const treasuryKeys = {
+export const keys = {
   all: ['treasury'] as const,
   balance: (params?: { startDate?: string; endDate?: string }) =>
-    [...treasuryKeys.all, 'balance', params] as const,
+    [...keys.all, 'balance', params] as const,
   summary: (params?: { startDate?: string; endDate?: string }) =>
-    [...treasuryKeys.all, 'summary', params] as const
+    [...keys.all, 'summary', params] as const
 };
+
+export const treasuryKeys = keys;

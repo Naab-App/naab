@@ -1,14 +1,16 @@
 import type { GetNotificationsQueryParams } from './types';
 
-export const notificationsKeys = {
+export const keys = {
   all: ['notifications'] as const,
 
-  lists: () => [...notificationsKeys.all, 'list'] as const,
+  lists: () => [...keys.all, 'list'] as const,
   list: (params?: GetNotificationsQueryParams) =>
-    [...notificationsKeys.lists(), params] as const,
+    [...keys.lists(), params] as const,
 
-  unreadCount: () => [...notificationsKeys.all, 'unread-count'] as const,
+  unreadCount: () => [...keys.all, 'unread-count'] as const,
 
   markAsRead: ['notifications', 'mark-as-read'] as const,
   markAllAsRead: ['notifications', 'mark-all-as-read'] as const
 };
+
+export const notificationsKeys = keys;

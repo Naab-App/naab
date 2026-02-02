@@ -2,7 +2,7 @@ import { PermissionGate } from '@/components/common/permission-gate';
 import { PageLayout } from '@/components/common/page-layout';
 import { TreasuryStatsSection } from '@/components/pages/_app/treasury/treasury-stats-section';
 import { TreasuryTableSection } from '@/components/pages/_app/treasury/treasury-table-section';
-import { PERMISSIONS } from '@/constants/core/route-permissions';
+import { PERMISSIONS } from '@/constants/core/permissions';
 
 export function TreasuryPage() {
   return (

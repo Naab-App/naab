@@ -1,15 +1,15 @@
 import type { GetInvoicesQueryParams } from './types';
 
-export const invoicesKeys = {
+export const keys = {
   all: ['invoices'] as const,
 
-  lists: () => [...invoicesKeys.all, 'list'] as const,
+  lists: () => [...keys.all, 'list'] as const,
   list: (params?: GetInvoicesQueryParams) =>
-    [...invoicesKeys.lists(), params] as const,
+    [...keys.lists(), params] as const,
 
-  details: () => [...invoicesKeys.all, 'detail'] as const,
+  details: () => [...keys.all, 'detail'] as const,
   detail: (invoiceId: string) =>
-    [...invoicesKeys.details(), invoiceId] as const,
+    [...keys.details(), invoiceId] as const,
 
   create: ['invoices', 'create'] as const,
   update: ['invoices', 'update'] as const,
@@ -20,3 +20,5 @@ export const invoicesKeys = {
   addPayment: ['invoices', 'payments', 'add'] as const,
   deletePayment: ['invoices', 'payments', 'delete'] as const
 };
+
+export const invoicesKeys = keys;

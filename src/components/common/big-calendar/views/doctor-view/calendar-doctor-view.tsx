@@ -323,7 +323,7 @@ export function CalendarDoctorView() {
       <div className="flex h-full items-center justify-center">
         <Empty>
           <EmptyHeader>
-            <EmptyMedia variant="icon" className="mx-auto">
+            <EmptyMedia variant="icon">
               <UsersIcon className="size-5" />
             </EmptyMedia>
             <EmptyTitle>{emptyTitle}</EmptyTitle>

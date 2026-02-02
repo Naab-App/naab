@@ -489,8 +489,11 @@ export function BigCalendar(props: BigCalendarProps) {
       ] as const;
       const randomTreatmentKey =
         treatmentKeys[Math.floor(Math.random() * treatmentKeys.length)];
+      const { invoiceId: _invoiceId, invoiceStatus: _invoiceStatus, ...eventWithoutNullables } = event;
       const appointmentDetails: AppointmentDetails = {
-        ...event,
+        ...eventWithoutNullables,
+        invoiceId: event.invoiceId ?? undefined,
+        invoiceStatus: event.invoiceStatus ?? undefined,
         reservationId: `RSVA${String(event.id).padStart(4, '0')}`,
         status: statuses[Math.floor(Math.random() * statuses.length)],
         notes: event.description || t('appointmentDetails.noNotes'),

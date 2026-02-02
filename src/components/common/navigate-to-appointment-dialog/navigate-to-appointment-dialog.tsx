@@ -13,6 +13,8 @@ export function NavigateToAppointmentDialog() {
   const closeFn = useDialogsStore((state) => state.close);
   const close = () => closeFn('navigateToAppointment');
 
+  const hasTreatmentPlan = Boolean(event?.treatmentPlanId && event?.patientId);
+
   const handleOpenChange = (nextOpen: boolean) => {
     if (!nextOpen) {
       close();
@@ -32,7 +34,7 @@ export function NavigateToAppointmentDialog() {
         patientId: event.patientId,
         treatmentPlanId: event.treatmentPlanId
       },
-      search: { addVisit: false },
+      search: { addVisit: false, visitDateTime: undefined, visitDuration: undefined },
       hash: 'visits'
     });
   };
@@ -41,16 +43,21 @@ export function NavigateToAppointmentDialog() {
     return null;
   }
 
+  const description = hasTreatmentPlan
+    ? t('bigCalendar.navigateToAppointment.description')
+    : t('bigCalendar.navigateToAppointment.descriptionNoTreatmentPlan');
+
   return (
     <DialogWrapper
       open={isOpen}
       onOpenChange={handleOpenChange}
       title={t('bigCalendar.navigateToAppointment.title')}
-      description={t('bigCalendar.navigateToAppointment.description')}
+      description={description}
       icon={CalendarCheckIcon}
       cancelLabel={t('common.cancel')}
       confirmLabel={t('bigCalendar.navigateToAppointment.confirm')}
       confirmVariant="primary"
+      confirmDisabled={!hasTreatmentPlan}
       onConfirm={handleConfirm}
     />
   );

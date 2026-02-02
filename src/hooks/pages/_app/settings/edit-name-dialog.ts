@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 
-import { users } from '@/api/users';
+import { api } from '@/api';
 import {
   type EditNameDialogFormSchema,
   createEditNameFormSchema
@@ -53,7 +53,7 @@ export function useEditNameDialog(options: EditNameDialogOptions) {
     input.setSelectionRange(valueLength, valueLength);
   }, [options.isOpen, options.currentName]);
 
-  const updateUserMutation = users.useUpdateUser({
+  const updateUserMutation = api.users.hooks.useUpdateUser({
     onSuccess: () => {
       options.onClose();
     }

@@ -17,24 +17,8 @@ import {
   onMutateUpdatePatient,
   onSettledPatient
 } from './cache-utils';
-import { patientsKeys } from './keys';
-import {
-  patientAppointmentsQueryOptions,
-  patientDentistsQueryOptions,
-  patientDetailQueryOptions,
-  patientsListQueryOptions,
-  patientsSummaryQueryOptions,
-  toothHistoryQueryOptions
-} from './query-options';
-import {
-  createPatientAppointmentFn,
-  createPatientFn,
-  deletePatientAppointmentFn,
-  deletePatientFn,
-  getPatientsSummaryFn,
-  updatePatientAppointmentFn,
-  updatePatientFn
-} from './requests';
+import { keys } from './keys';
+import { functions } from './requests';
 import type {
   CreatePatientAppointmentRequest,
   CreatePatientAppointmentResponse,
@@ -99,13 +83,14 @@ function saveAllAppointmentListQueries(
   );
 }
 
-export const patients = {
+export const hooks = {
   useGetPatients: (
     params?: GetPatientsQueryParams,
     options?: PatientsQueryOptions<PatientListResponse>
   ) => {
     return useQuery({
-      ...patientsListQueryOptions(params),
+      queryKey: keys.list(params),
+      queryFn: () => functions.getPatients(params),
       ...options
     });
   },
@@ -114,7 +99,8 @@ export const patients = {
     options?: PatientsQueryOptions<PatientSummaryListResponse>
   ) => {
     return useQuery({
-      ...patientsSummaryQueryOptions(params),
+      queryKey: keys.summary(params),
+      queryFn: () => functions.getPatientsSummary(params),
       ...options
     });
   },
@@ -124,9 +110,9 @@ export const patients = {
     options?: { enabled?: boolean }
   ) => {
     return useInfiniteQuery({
-      queryKey: patientsKeys.infiniteSummary(search),
+      queryKey: keys.infiniteSummary(search),
       queryFn: ({ pageParam }) =>
-        getPatientsSummaryFn({ search, page: pageParam, limit: 10 }),
+        functions.getPatientsSummary({ search, page: pageParam, limit: 10 }),
       initialPageParam: 1,
       getNextPageParam: (lastPage) =>
         lastPage.meta.hasNextPage ? lastPage.meta.page + 1 : undefined,
@@ -138,7 +124,8 @@ export const patients = {
     options?: PatientsQueryOptions<PatientResponse>
   ) => {
     return useQuery({
-      ...patientDetailQueryOptions(patientId),
+      queryKey: keys.detail(patientId),
+      queryFn: () => functions.getPatient(patientId),
       enabled: !!patientId,
       ...options
     });
@@ -148,7 +135,8 @@ export const patients = {
     options?: PatientsQueryOptions<PatientDentistsResponse>
   ) => {
     return useQuery({
-      ...patientDentistsQueryOptions(patientId),
+      queryKey: keys.patientDentists(patientId),
+      queryFn: () => functions.getPatientDentists(patientId),
       enabled: !!patientId,
       ...options
     });
@@ -163,8 +151,8 @@ export const patients = {
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
-      mutationKey: patientsKeys.create,
-      mutationFn: createPatientFn,
+      mutationKey: keys.create,
+      mutationFn: functions.createPatient,
       onMutate: async (newPatient) => {
         const context = await onMutateCreatePatient(queryClient, newPatient);
         await options?.onMutate?.(newPatient);
@@ -194,9 +182,9 @@ export const patients = {
     const queryClient = useQueryClient();
     type Variables = { patientId: string; body: UpdatePatientRequest };
     return useMutation({
-      mutationKey: patientsKeys.update,
+      mutationKey: keys.update,
       mutationFn: ({ patientId, body }: Variables) =>
-        updatePatientFn(patientId, body),
+        functions.updatePatient(patientId, body),
       onMutate: async (variables: Variables) => {
         const context = await onMutateUpdatePatient(
           queryClient,
@@ -225,9 +213,9 @@ export const patients = {
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
-      mutationKey: patientsKeys.delete,
+      mutationKey: keys.delete,
       mutationFn: async (patientId: string) => {
-        await deletePatientFn(patientId);
+        await functions.deletePatient(patientId);
       },
       onMutate: async (patientId) => {
         const context = await onMutateDeletePatient(queryClient, patientId);
@@ -240,7 +228,7 @@ export const patients = {
       },
       onSettled: (data, error, patientId, context) => {
         onSettledPatient(queryClient, patientId);
-        queryClient.removeQueries({ queryKey: patientsKeys.detail(patientId) });
+        queryClient.removeQueries({ queryKey: keys.detail(patientId) });
         queryClient.invalidateQueries({ queryKey: treatmentPlansKeys.all });
         queryClient.invalidateQueries({ queryKey: invoicesKeys.all });
         options?.onSettled?.(data, error, patientId, context);
@@ -254,11 +242,12 @@ export const patients = {
     patientId: string,
     params?: GetPatientAppointmentsQueryParams,
     options?: PatientsQueryOptions<
-      Awaited<ReturnType<typeof patientAppointmentsQueryOptions>>
+      Awaited<ReturnType<typeof functions.getPatientAppointments>>
     >
   ) => {
     return useQuery({
-      ...patientAppointmentsQueryOptions(patientId, params),
+      queryKey: keys.appointmentList(patientId, params),
+      queryFn: () => functions.getPatientAppointments(patientId, params),
       enabled: !!patientId,
       ...options
     });
@@ -273,8 +262,8 @@ export const patients = {
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
-      mutationKey: patientsKeys.appointmentCreate,
-      mutationFn: createPatientAppointmentFn,
+      mutationKey: keys.appointmentCreate,
+      mutationFn: functions.createPatientAppointment,
       onMutate: async (variables) => {
         await queryClient.cancelQueries({ queryKey: appointmentsKeys.lists() });
         const previousAppointmentsLists =
@@ -343,7 +332,7 @@ export const patients = {
       },
       onSettled: (data, error, variables, context) => {
         queryClient.invalidateQueries({
-          queryKey: patientsKeys.appointments()
+          queryKey: keys.appointments()
         });
         queryClient.invalidateQueries({ queryKey: appointmentsKeys.lists() });
         options?.onSettled?.(data, error, variables, context);
@@ -360,9 +349,14 @@ export const patients = {
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
-      mutationKey: patientsKeys.appointmentUpdate,
-      mutationFn: ({ appointmentId, body }) =>
-        updatePatientAppointmentFn(appointmentId, body),
+      mutationKey: keys.appointmentUpdate,
+      mutationFn: ({
+        appointmentId,
+        body
+      }: {
+        appointmentId: string;
+        body: UpdatePatientAppointmentRequest;
+      }) => functions.updatePatientAppointment(appointmentId, body),
       onMutate: async (variables) => {
         await queryClient.cancelQueries({ queryKey: appointmentsKeys.lists() });
         const previousAppointmentsLists =
@@ -375,11 +369,11 @@ export const patients = {
               ...old,
               data: old.data.map((item) =>
                 item.id === variables.appointmentId
-                  ? {
+                  ? ({
                       ...item,
                       ...variables.body,
                       updatedAt: new Date().toISOString()
-                    }
+                    } as AppointmentListResponse['data'][number])
                   : item
               )
             };
@@ -417,7 +411,7 @@ export const patients = {
       },
       onSettled: (data, error, variables, context) => {
         queryClient.invalidateQueries({
-          queryKey: patientsKeys.appointments()
+          queryKey: keys.appointments()
         });
         queryClient.invalidateQueries({ queryKey: appointmentsKeys.lists() });
         options?.onSettled?.(data, error, variables, context);
@@ -434,9 +428,9 @@ export const patients = {
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
-      mutationKey: patientsKeys.appointmentDelete,
+      mutationKey: keys.appointmentDelete,
       mutationFn: async (appointmentId: string) => {
-        await deletePatientAppointmentFn(appointmentId);
+        await functions.deletePatientAppointment(appointmentId);
       },
       onMutate: async (appointmentId) => {
         await queryClient.cancelQueries({ queryKey: appointmentsKeys.lists() });
@@ -473,7 +467,7 @@ export const patients = {
       },
       onSettled: (data, error, variables, context) => {
         queryClient.invalidateQueries({
-          queryKey: patientsKeys.appointments()
+          queryKey: keys.appointments()
         });
         queryClient.invalidateQueries({ queryKey: appointmentsKeys.lists() });
         options?.onSettled?.(data, error, variables, context);
@@ -487,9 +481,12 @@ export const patients = {
     options?: PatientsQueryOptions<ToothHistoryResponse>
   ) => {
     return useQuery({
-      ...toothHistoryQueryOptions(patientId, params),
+      queryKey: keys.patientToothHistory(patientId, params),
+      queryFn: () => functions.getToothHistory(patientId, params),
       enabled: !!patientId,
       ...options
     });
   }
 };
+
+export const patients = hooks;

@@ -347,9 +347,9 @@ export function CalendarRangeView() {
     <>
       {showCompactNotice && (
         <div className="flex flex-col items-center justify-center border-b py-4 sm:hidden">
-          <Empty className="border-0 p-0 py-8">
+          <Empty>
             <EmptyHeader>
-              <EmptyMedia variant="icon" className="mx-auto">
+              <EmptyMedia variant="icon">
                 <CalendarX className="size-5" />
               </EmptyMedia>
               <EmptyTitle>{t('bigCalendar.weekViewNotAvailable')}</EmptyTitle>

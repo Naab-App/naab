@@ -10,6 +10,7 @@ This skill runs automatically after code changes to ensure clean, consistent cod
 ## When to Apply
 
 Apply this cleanup process **after every code modification** including:
+
 - Creating new files
 - Editing existing files
 - Refactoring code
@@ -26,6 +27,7 @@ After making code changes, verify and fix all items below:
 ### 1. Remove Placeholder Comments
 
 Remove these types of comments:
+
 - `// TODO` and `// TODO:` comments
 - `// FIXME` and `// FIXME:` comments
 - `// ...` or `// ... more code` placeholders
@@ -33,6 +35,7 @@ Remove these types of comments:
 - `/* TODO */` block variants
 
 **Keep** these comments:
+
 - JSDoc documentation (`/** */`)
 - License headers
 - ESLint directives (`// eslint-disable-next-line`)
@@ -71,14 +74,14 @@ function Component({ name }: ComponentProps) {
 
 ### 3. Naming Conventions
 
-| Type | Convention | Example |
-|------|------------|---------|
-| Files | kebab-case | `sign-in-form.tsx` |
-| Components | PascalCase | `SignInForm` |
-| Hooks | camelCase with `use` prefix | `useSignIn` |
-| Hook variable | hook name without `use` | `const signIn = useSignIn()` |
-| Types/Interfaces | PascalCase | `PatientCardProps` |
-| Constants | kebab-case files | `routes.ts` |
+| Type             | Convention                  | Example                      |
+| ---------------- | --------------------------- | ---------------------------- |
+| Files            | kebab-case                  | `sign-in-form.tsx`           |
+| Components       | PascalCase                  | `SignInForm`                 |
+| Hooks            | camelCase with `use` prefix | `useSignIn`                  |
+| Hook variable    | hook name without `use`     | `const signIn = useSignIn()` |
+| Types/Interfaces | PascalCase                  | `PatientCardProps`           |
+| Constants        | kebab-case files            | `routes.ts`                  |
 
 ---
 
@@ -126,6 +129,7 @@ export default function SignIn() {}
 ### 6. Import Organization
 
 Imports must be grouped in this order:
+
 1. External packages first
 2. Internal modules second
 3. Type imports use `import type`
@@ -133,9 +137,11 @@ Imports must be grouped in this order:
 ```ts
 // ✅ Correct
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
+
 import { usePatients } from '@/api/patients';
 import type { Patient } from '@/api/patients';
+
+import { Button } from '@/components/ui/button';
 ```
 
 ---
@@ -172,7 +178,7 @@ import type { Patient } from '@/api/patients';
 const signIn = useSignIn();
 return <SignInForm signIn={signIn} />;
 
-// ❌ Wrong  
+// ❌ Wrong
 const { handleSubmit, isLoading } = useSignIn();
 return <SignInForm onSubmit={handleSubmit} loading={isLoading} />;
 ```
@@ -241,11 +247,11 @@ routes/_app/settings.tsx
 
 #### File Levels
 
-| Level | Purpose | Example |
-|-------|---------|---------|
-| `core` | Used on every page | header, sidebar, layout |
-| `pages` | Specific to a route | login form, dashboard card |
-| `common` | Reusable anywhere | Button, Input, utilities |
+| Level    | Purpose             | Example                    |
+| -------- | ------------------- | -------------------------- |
+| `core`   | Used on every page  | header, sidebar, layout    |
+| `pages`  | Specific to a route | login form, dashboard card |
+| `common` | Reusable anywhere   | Button, Input, utilities   |
 
 #### Nested Components
 
@@ -289,6 +295,26 @@ import { AssignmentCard } from '@/components/pages/_app/assignments/assignment-c
 ---
 
 ### 13. TanStack Patterns
+
+#### Typed Routes (STRICT)
+
+Never use `string` for route paths. Always use `FileRouteTypes['fullPaths']` from TanStack Router:
+
+```ts
+import type { FileRouteTypes } from '@/routeTree.gen';
+
+type Route = FileRouteTypes['fullPaths'];
+
+// ✅ Correct - typed route
+function navigateTo(path: Route) {
+  router.navigate({ to: path });
+}
+
+// ❌ Wrong - string type
+function navigateTo(path: string) {
+  router.navigate({ to: path });
+}
+```
 
 #### Query Hooks
 
@@ -353,14 +379,14 @@ When adding ANY user-facing text:
 
 Arabic has 6 plural forms. i18next supports this via key suffixes:
 
-| Form | Rule | Example Numbers |
-|------|------|-----------------|
-| `_zero` | n = 0 | 0 |
-| `_one` | n = 1 | 1 |
-| `_two` | n = 2 | 2 |
-| `_few` | n % 100 = 3..10 | 3, 4, 5, 6, 7, 8, 9, 10 |
-| `_many` | n % 100 = 11..99 | 11, 12, 50, 99 |
-| `_other` | Everything else | 100, 200, 1000 |
+| Form     | Rule             | Example Numbers         |
+| -------- | ---------------- | ----------------------- |
+| `_zero`  | n = 0            | 0                       |
+| `_one`   | n = 1            | 1                       |
+| `_two`   | n = 2            | 2                       |
+| `_few`   | n % 100 = 3..10  | 3, 4, 5, 6, 7, 8, 9, 10 |
+| `_many`  | n % 100 = 11..99 | 11, 12, 50, 99          |
+| `_other` | Everything else  | 100, 200, 1000          |
 
 **English only needs `_one` and `_other` forms.**
 
@@ -368,10 +394,10 @@ Arabic has 6 plural forms. i18next supports this via key suffixes:
 
 ```tsx
 // ✅ Correct - uses i18next plural resolution
-t('patientDetail.attachments.count', { count: fileCount })
+t('patientDetail.attachments.count', { count: fileCount });
 
 // ❌ Wrong - manual plural logic
-count === 1 ? t('file') : t('files')
+count === 1 ? t('file') : t('files');
 ```
 
 #### JSON Structure Example
@@ -441,12 +467,14 @@ function PatientActions() {
 
 ```tsx
 // ✅ Conditional rendering
-{hasPermission(PERMISSIONS.INVOICES_ISSUE) && <IssueInvoiceButton />}
+{
+  hasPermission(PERMISSIONS.INVOICES_ISSUE) && <IssueInvoiceButton />;
+}
 
 // ✅ Disable instead of hide
 <Button disabled={!hasPermission(PERMISSIONS.PAYMENTS_CREATE)}>
   Add Payment
-</Button>
+</Button>;
 
 // ❌ Wrong - checking permissions in useEffect
 useEffect(() => {
@@ -492,15 +520,15 @@ src/api/[domain]/
 
 ### 18. Common Paths Reference
 
-| What | Path |
-|------|------|
-| UI Components | `@/components/ui/` |
-| Common Components | `@/components/common/` |
-| API Hooks | `@/api/[domain]/hooks.ts` |
-| Query Keys | `@/api/[domain]/keys.ts` |
-| Schemas | `@/schemas/` |
-| Utils | `@/lib/utils.ts` |
-| i18n | `@/integrations/i18n/locales/` |
+| What              | Path                           |
+| ----------------- | ------------------------------ |
+| UI Components     | `@/components/ui/`             |
+| Common Components | `@/components/common/`         |
+| API Hooks         | `@/api/[domain]/hooks.ts`      |
+| Query Keys        | `@/api/[domain]/keys.ts`       |
+| Schemas           | `@/schemas/`                   |
+| Utils             | `@/lib/utils.ts`               |
+| i18n              | `@/integrations/i18n/locales/` |
 
 ---
 
@@ -509,23 +537,27 @@ src/api/[domain]/
 After cleanup, confirm ALL items:
 
 ### Code Quality
+
 - [ ] No TODO/FIXME comments remain
 - [ ] No placeholder comments (`// ...`)
 - [ ] No `any` types
 - [ ] Code is complete - no truncation
 
 ### Props & Hooks
+
 - [ ] Props not destructured in function signatures
 - [ ] Hooks return full objects, not destructured
 - [ ] Hook variable name = hook name without "use"
 - [ ] Pass entire objects to children
 
 ### Exports & Imports
+
 - [ ] Named exports only (no `export default`)
 - [ ] Imports grouped: external → internal → types
 - [ ] Uses existing utilities from `@/lib/utils`
 
 ### JSX & Styling
+
 - [ ] No blank lines between JSX siblings
 - [ ] No inline comments in JSX
 - [ ] Uses `start`/`end` not `left`/`right`
@@ -533,22 +565,26 @@ After cleanup, confirm ALL items:
 - [ ] No arbitrary Tailwind values
 
 ### i18n
+
 - [ ] All user-facing text uses `t()` function
 - [ ] Keys added to both `ar.json` and `en.json`
 - [ ] Plurals use `count` parameter, not manual logic
 
 ### Permissions
+
 - [ ] Permission checks use `PERMISSIONS` constants
 - [ ] UI elements gated by permissions use `usePermissions` hook
 - [ ] No hardcoded permission strings
 
 ### Architecture
+
 - [ ] Component has no business logic (moved to hook)
 - [ ] Dialog state managed by its own hook
 - [ ] Route components are minimal (composition only)
 - [ ] Files follow route-level grouping structure
 
 ### TanStack Patterns
+
 - [ ] Queries use `queryOptions` factory
 - [ ] Mutations invalidate relevant queries
 - [ ] Forms use TanStack Form + Zod validators

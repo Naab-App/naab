@@ -62,7 +62,7 @@ export function ToothDetailsPanel(props: ToothDetailsPanelProps) {
   const [isHistoryExpanded, setIsHistoryExpanded] = useState(false);
 
 
-  const toothHistoryQuery = api.patients.useGetToothHistory(
+  const toothHistoryQuery = api.patients.hooks.useGetToothHistory(
     props.patientId,
     { toothNumber: props.toothNumber },
     { enabled: !!props.patientId && !!props.toothNumber }
@@ -200,12 +200,12 @@ export function ToothDetailsPanel(props: ToothDetailsPanelProps) {
         {isHistoryExpanded && (
           <div className="flex-1 overflow-y-auto">
             {!hasHistory ? (
-              <Empty className="p-6 border-0">
+              <Empty>
                 <EmptyMedia variant="icon">
                   <ClockIcon size={18} />
                 </EmptyMedia>
                 <EmptyHeader>
-                  <EmptyTitle className="text-base">
+                  <EmptyTitle>
                     {t('treatmentPlanPage.noPreviousTreatments')}
                   </EmptyTitle>
                 </EmptyHeader>

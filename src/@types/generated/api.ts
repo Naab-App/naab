@@ -9218,6 +9218,7 @@ export interface paths {
                         specialization?: string | null;
                         phone?: string | null;
                         bio?: string | null;
+                        commissionRate?: number;
                     };
                 };
             };
@@ -10496,6 +10497,164 @@ export interface paths {
         };
         trace?: never;
     };
+    "/api/v1/appointments/check-conflict": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check appointment time conflicts
+         * @description Checks if a proposed appointment time conflicts with existing appointments for the patient or dentist
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        patientId: string;
+                        /** Format: uuid */
+                        dentistId?: string;
+                        /** Format: date */
+                        startTime: string | null;
+                        /** Format: date */
+                        endTime: string | null;
+                        /** Format: uuid */
+                        excludeAppointmentId?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description No conflicts found */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            hasConflict: boolean;
+                        };
+                    };
+                };
+                /** @description Bad request - validation error or no active organization */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Time conflict detected - patient or dentist has overlapping appointment */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/treatment-plans": {
         parameters: {
             query?: never;
@@ -10576,6 +10735,7 @@ export interface paths {
                                     status: "pending" | "in_progress" | "completed" | "cancelled";
                                     stepOrder: number;
                                     cost: number;
+                                    paidAmount: number;
                                     notes?: string | null;
                                     scheduledAt?: string | unknown;
                                     appointment?: {
@@ -10794,6 +10954,7 @@ export interface paths {
                                 status: "pending" | "in_progress" | "completed" | "cancelled";
                                 stepOrder: number;
                                 cost: number;
+                                paidAmount: number;
                                 notes?: string | null;
                                 scheduledAt?: string | unknown;
                                 appointment?: {
@@ -10977,6 +11138,7 @@ export interface paths {
                                 status: "pending" | "in_progress" | "completed" | "cancelled";
                                 stepOrder: number;
                                 cost: number;
+                                paidAmount: number;
                                 notes?: string | null;
                                 scheduledAt?: string | unknown;
                                 appointment?: {
@@ -11394,6 +11556,7 @@ export interface paths {
                                 status: "pending" | "in_progress" | "completed" | "cancelled";
                                 stepOrder: number;
                                 cost: number;
+                                paidAmount: number;
                                 notes?: string | null;
                                 scheduledAt?: string | unknown;
                                 appointment?: {
@@ -11650,6 +11813,7 @@ export interface paths {
                             status: "pending" | "in_progress" | "completed" | "cancelled";
                             stepOrder: number;
                             cost: number;
+                            paidAmount: number;
                             notes?: string | null;
                             scheduledAt?: string | unknown;
                             appointment?: {
@@ -11983,6 +12147,7 @@ export interface paths {
                             status: "pending" | "in_progress" | "completed" | "cancelled";
                             stepOrder: number;
                             cost: number;
+                            paidAmount: number;
                             notes?: string | null;
                             scheduledAt?: string | unknown;
                             appointment?: {
@@ -13128,7 +13293,166 @@ export interface paths {
         };
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete invoice
+         * @description Deletes an invoice. Only invoices with no payments can be deleted.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    invoiceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Invoice deleted successfully */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invoice has payments and cannot be deleted */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Access denied */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Invoice not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         /**
@@ -14108,7 +14432,7 @@ export interface paths {
                                 /** @example 2000 */
                                 maxPatients: number;
                                 /** @example 2000 */
-                                maxAppointmentsPerMonth: number;
+                                maxAppointments: number;
                                 /** @example 10240 */
                                 maxStorageMb: number;
                                 /** @example 15 */
@@ -14122,7 +14446,7 @@ export interface paths {
                                 /** @example 150 */
                                 patients: number;
                                 /** @example 87 */
-                                appointmentsThisMonth: number;
+                                appointments: number;
                                 /** @example 4 */
                                 teamMembers: number;
                             };
@@ -14286,7 +14610,7 @@ export interface paths {
                                 /** @example 7.5 */
                                 percentUsed: number;
                             };
-                            appointmentsThisMonth: {
+                            appointments: {
                                 /** @example 87 */
                                 used: number;
                                 /** @example 2000 */
@@ -14431,7 +14755,7 @@ export interface paths {
                                     /** @example 2000 */
                                     maxPatients: number;
                                     /** @example 2000 */
-                                    maxAppointmentsPerMonth: number;
+                                    maxAppointments: number;
                                     /** @example 10240 */
                                     maxStorageMb: number;
                                     /** @example 15 */
@@ -15470,7 +15794,7 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            permissions: string[];
+                            permissions: ("patients:create" | "patients:read" | "patients:update" | "patients:delete" | "dentists:create" | "dentists:read" | "dentists:update" | "dentists:delete" | "branches:create" | "branches:read" | "branches:update" | "branches:delete" | "appointments:create" | "appointments:read" | "appointments:update" | "appointments:delete" | "treatment_plans:create" | "treatment_plans:read" | "treatment_plans:update" | "treatment_plans:delete" | "invoices:create" | "invoices:read" | "invoices:update" | "invoices:delete" | "invoices:issue" | "invoices:cancel" | "payments:create" | "payments:read" | "payments:delete" | "uploads:create" | "uploads:read" | "uploads:delete" | "roles:create" | "roles:read" | "roles:update" | "roles:delete" | "staff:read" | "treasury:read" | "stock:create" | "stock:read" | "stock:update" | "stock:delete" | "expenses:create" | "expenses:read" | "expenses:delete" | "subscription:read" | "subscription:manage" | "notifications:read" | "notifications:update")[];
                             role: string;
                             isOwner: boolean;
                         };
@@ -15768,8 +16092,8 @@ export interface paths {
                             memberId: string;
                             role: string;
                             hasCustomPermissions: boolean;
-                            permissions: string[];
-                            rolePermissions: string[];
+                            permissions: ("patients:create" | "patients:read" | "patients:update" | "patients:delete" | "dentists:create" | "dentists:read" | "dentists:update" | "dentists:delete" | "branches:create" | "branches:read" | "branches:update" | "branches:delete" | "appointments:create" | "appointments:read" | "appointments:update" | "appointments:delete" | "treatment_plans:create" | "treatment_plans:read" | "treatment_plans:update" | "treatment_plans:delete" | "invoices:create" | "invoices:read" | "invoices:update" | "invoices:delete" | "invoices:issue" | "invoices:cancel" | "payments:create" | "payments:read" | "payments:delete" | "uploads:create" | "uploads:read" | "uploads:delete" | "roles:create" | "roles:read" | "roles:update" | "roles:delete" | "staff:read" | "treasury:read" | "stock:create" | "stock:read" | "stock:update" | "stock:delete" | "expenses:create" | "expenses:read" | "expenses:delete" | "subscription:read" | "subscription:manage" | "notifications:read" | "notifications:update")[];
+                            rolePermissions: ("patients:create" | "patients:read" | "patients:update" | "patients:delete" | "dentists:create" | "dentists:read" | "dentists:update" | "dentists:delete" | "branches:create" | "branches:read" | "branches:update" | "branches:delete" | "appointments:create" | "appointments:read" | "appointments:update" | "appointments:delete" | "treatment_plans:create" | "treatment_plans:read" | "treatment_plans:update" | "treatment_plans:delete" | "invoices:create" | "invoices:read" | "invoices:update" | "invoices:delete" | "invoices:issue" | "invoices:cancel" | "payments:create" | "payments:read" | "payments:delete" | "uploads:create" | "uploads:read" | "uploads:delete" | "roles:create" | "roles:read" | "roles:update" | "roles:delete" | "staff:read" | "treasury:read" | "stock:create" | "stock:read" | "stock:update" | "stock:delete" | "expenses:create" | "expenses:read" | "expenses:delete" | "subscription:read" | "subscription:manage" | "notifications:read" | "notifications:update")[];
                         };
                     };
                 };
@@ -15908,8 +16232,8 @@ export interface paths {
                             memberId: string;
                             role: string;
                             hasCustomPermissions: boolean;
-                            permissions: string[];
-                            rolePermissions: string[];
+                            permissions: ("patients:create" | "patients:read" | "patients:update" | "patients:delete" | "dentists:create" | "dentists:read" | "dentists:update" | "dentists:delete" | "branches:create" | "branches:read" | "branches:update" | "branches:delete" | "appointments:create" | "appointments:read" | "appointments:update" | "appointments:delete" | "treatment_plans:create" | "treatment_plans:read" | "treatment_plans:update" | "treatment_plans:delete" | "invoices:create" | "invoices:read" | "invoices:update" | "invoices:delete" | "invoices:issue" | "invoices:cancel" | "payments:create" | "payments:read" | "payments:delete" | "uploads:create" | "uploads:read" | "uploads:delete" | "roles:create" | "roles:read" | "roles:update" | "roles:delete" | "staff:read" | "treasury:read" | "stock:create" | "stock:read" | "stock:update" | "stock:delete" | "expenses:create" | "expenses:read" | "expenses:delete" | "subscription:read" | "subscription:manage" | "notifications:read" | "notifications:update")[];
+                            rolePermissions: ("patients:create" | "patients:read" | "patients:update" | "patients:delete" | "dentists:create" | "dentists:read" | "dentists:update" | "dentists:delete" | "branches:create" | "branches:read" | "branches:update" | "branches:delete" | "appointments:create" | "appointments:read" | "appointments:update" | "appointments:delete" | "treatment_plans:create" | "treatment_plans:read" | "treatment_plans:update" | "treatment_plans:delete" | "invoices:create" | "invoices:read" | "invoices:update" | "invoices:delete" | "invoices:issue" | "invoices:cancel" | "payments:create" | "payments:read" | "payments:delete" | "uploads:create" | "uploads:read" | "uploads:delete" | "roles:create" | "roles:read" | "roles:update" | "roles:delete" | "staff:read" | "treasury:read" | "stock:create" | "stock:read" | "stock:update" | "stock:delete" | "expenses:create" | "expenses:read" | "expenses:delete" | "subscription:read" | "subscription:manage" | "notifications:read" | "notifications:update")[];
                         };
                     };
                 };
@@ -16077,8 +16401,8 @@ export interface paths {
                             memberId: string;
                             role: string;
                             hasCustomPermissions: boolean;
-                            permissions: string[];
-                            rolePermissions: string[];
+                            permissions: ("patients:create" | "patients:read" | "patients:update" | "patients:delete" | "dentists:create" | "dentists:read" | "dentists:update" | "dentists:delete" | "branches:create" | "branches:read" | "branches:update" | "branches:delete" | "appointments:create" | "appointments:read" | "appointments:update" | "appointments:delete" | "treatment_plans:create" | "treatment_plans:read" | "treatment_plans:update" | "treatment_plans:delete" | "invoices:create" | "invoices:read" | "invoices:update" | "invoices:delete" | "invoices:issue" | "invoices:cancel" | "payments:create" | "payments:read" | "payments:delete" | "uploads:create" | "uploads:read" | "uploads:delete" | "roles:create" | "roles:read" | "roles:update" | "roles:delete" | "staff:read" | "treasury:read" | "stock:create" | "stock:read" | "stock:update" | "stock:delete" | "expenses:create" | "expenses:read" | "expenses:delete" | "subscription:read" | "subscription:manage" | "notifications:read" | "notifications:update")[];
+                            rolePermissions: ("patients:create" | "patients:read" | "patients:update" | "patients:delete" | "dentists:create" | "dentists:read" | "dentists:update" | "dentists:delete" | "branches:create" | "branches:read" | "branches:update" | "branches:delete" | "appointments:create" | "appointments:read" | "appointments:update" | "appointments:delete" | "treatment_plans:create" | "treatment_plans:read" | "treatment_plans:update" | "treatment_plans:delete" | "invoices:create" | "invoices:read" | "invoices:update" | "invoices:delete" | "invoices:issue" | "invoices:cancel" | "payments:create" | "payments:read" | "payments:delete" | "uploads:create" | "uploads:read" | "uploads:delete" | "roles:create" | "roles:read" | "roles:update" | "roles:delete" | "staff:read" | "treasury:read" | "stock:create" | "stock:read" | "stock:update" | "stock:delete" | "expenses:create" | "expenses:read" | "expenses:delete" | "subscription:read" | "subscription:manage" | "notifications:read" | "notifications:update")[];
                         };
                     };
                 };
@@ -18102,6 +18426,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             success: boolean;
+                            removedUserId: string;
                         };
                     };
                 };
@@ -19420,6 +19745,14 @@ export interface paths {
                             /** @enum {string} */
                             theme: "light" | "dark" | "system";
                             starredColors: string[];
+                            tablePreferences: {
+                                [key: string]: {
+                                    columnOrder: {
+                                        columnId: string;
+                                        visible: boolean;
+                                    }[];
+                                };
+                            };
                             createdAt: string;
                             updatedAt: string;
                         };
@@ -19488,6 +19821,14 @@ export interface paths {
                         /** @enum {string} */
                         theme?: "light" | "dark" | "system";
                         starredColors?: string[];
+                        tablePreferences?: {
+                            [key: string]: {
+                                columnOrder: {
+                                    columnId: string;
+                                    visible: boolean;
+                                }[];
+                            };
+                        };
                     };
                 };
             };
@@ -19510,6 +19851,14 @@ export interface paths {
                             /** @enum {string} */
                             theme: "light" | "dark" | "system";
                             starredColors: string[];
+                            tablePreferences: {
+                                [key: string]: {
+                                    columnOrder: {
+                                        columnId: string;
+                                        visible: boolean;
+                                    }[];
+                                };
+                            };
                             createdAt: string;
                             updatedAt: string;
                         };
@@ -19816,7 +20165,7 @@ export interface paths {
         put?: never;
         /**
          * Bulk restock items
-         * @description Adds stock quantities for multiple items in a single branch (creates or increments)
+         * @description Adds stock quantities for multiple items to a specific branch
          */
         post: {
             parameters: {
@@ -23237,6 +23586,8 @@ export interface components {
             /** @default false */
             readonly twoFactorEnabled: boolean;
             stripeCustomerId?: string;
+            /** @default Generated at runtime */
+            readonly invitationCode: string;
         };
         Session: {
             id?: string;

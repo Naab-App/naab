@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { branches } from '@/api/branches';
-import { clinics, clinicsKeys } from '@/api/clinics';
-import { permissionsKeys } from '@/api/permissions';
+import { api } from '@/api';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -42,13 +40,15 @@ export function useSwitchClinicModal() {
   >(null);
   const [leavingIds, setLeavingIds] = useState<Set<string>>(new Set());
   const stableOrderRef = useRef<string[]>([]);
-  const getClinics = clinics.useGetClinicsWithOwner();
-  const getActiveClinic = clinics.useGetActiveClinic();
-  const getBranches = branches.useGetBranches();
-  const switchClinic = clinics.useSwitchClinic();
-  const userInvitationsQuery = clinics.useListUserInvitations();
-  const acceptInvitationMutation = clinics.useAcceptClinicInvitation();
-  const rejectInvitationMutation = clinics.useRejectClinicInvitation();
+  const getClinics = api.clinics.hooks.useGetClinicsWithOwner();
+  const getActiveClinic = api.clinics.hooks.useGetActiveClinic();
+  const getBranches = api.branches.hooks.useGetBranches();
+  const switchClinic = api.clinics.hooks.useSwitchClinic();
+  const userInvitationsQuery = api.clinics.hooks.useListUserInvitations();
+  const acceptInvitationMutation =
+    api.clinics.hooks.useAcceptClinicInvitation();
+  const rejectInvitationMutation =
+    api.clinics.hooks.useRejectClinicInvitation();
   const activeClinicId = getActiveClinic.data?.id ?? null;
 
   useEffect(() => {
@@ -85,16 +85,14 @@ export function useSwitchClinicModal() {
           void (async () => {
             await clearQueryCacheExceptAuth(queryClient);
             await queryClient.invalidateQueries({
-              queryKey: permissionsKeys.all
+              queryKey: api.permissions.keys.all
             });
             router.clearCache();
             await router.invalidate({ sync: true, forcePending: true });
           })();
         },
         onError: (error) => {
-          handleApiError(error, {
-            endpoint: '/api/auth/organization/set-active'
-          });
+          handleApiError(error);
         }
       }
     );
@@ -144,12 +142,10 @@ export function useSwitchClinicModal() {
     try {
       await acceptInvitationMutation.mutateAsync({ invitationId });
       toast.success(t('switchClinic.invitations.invitationAccepted'));
-      await queryClient.invalidateQueries({ queryKey: clinicsKeys.all });
+      await queryClient.invalidateQueries({ queryKey: api.clinics.keys.all });
       closeModal();
     } catch (error) {
-      handleApiError(error, {
-        endpoint: '/api/auth/organization/accept-invitation'
-      });
+      handleApiError(error);
       setLeavingIds((prev) => {
         const next = new Set(prev);
         next.delete(invitationId);
@@ -170,11 +166,9 @@ export function useSwitchClinicModal() {
     try {
       await rejectInvitationMutation.mutateAsync({ invitationId });
       toast.success(t('switchClinic.invitations.invitationRejected'));
-      await queryClient.invalidateQueries({ queryKey: clinicsKeys.all });
+      await queryClient.invalidateQueries({ queryKey: api.clinics.keys.all });
     } catch (error) {
-      handleApiError(error, {
-        endpoint: '/api/auth/organization/reject-invitation'
-      });
+      handleApiError(error);
       setLeavingIds((prev) => {
         const next = new Set(prev);
         next.delete(invitationId);

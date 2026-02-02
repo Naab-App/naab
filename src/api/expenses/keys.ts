@@ -1,12 +1,14 @@
 import type { ExpenseQueryParams } from './types';
 
-export const expenseKeys = {
+export const keys = {
   all: ['expenses'] as const,
-  lists: () => [...expenseKeys.all, 'list'] as const,
-  list: (params?: ExpenseQueryParams) => [...expenseKeys.lists(), params] as const,
-  details: () => [...expenseKeys.all, 'detail'] as const,
-  detail: (id: string) => [...expenseKeys.details(), id] as const,
+  lists: () => [...keys.all, 'list'] as const,
+  list: (params?: ExpenseQueryParams) => [...keys.lists(), params] as const,
+  details: () => [...keys.all, 'detail'] as const,
+  detail: (id: string) => [...keys.details(), id] as const,
 
   create: ['expenses', 'create'] as const,
   delete: ['expenses', 'delete'] as const,
 };
+
+export const expenseKeys = keys;

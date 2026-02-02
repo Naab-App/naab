@@ -1,12 +1,13 @@
 import { useState } from 'react';
 
-import { clinics } from '@/api/clinics';
+import { api } from '@/api';
 import type { StaffRole } from '@/schemas/pages/_app/staff/edit-staff-dialog';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
-import { PERMISSIONS } from '@/constants/core/route-permissions';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common';
+import { useSession } from '@/hooks/common/use-session';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 export type UseDeleteStaffDialogHook = ReturnType<typeof useDeleteStaffDialog>;
@@ -25,12 +26,12 @@ export function useDeleteStaffDialog() {
   const [selectedStaff, setSelectedStaff] = useState<DeleteStaffData | null>(
     null
   );
-  const memberRoleQuery = clinics.useGetActiveClinicMemberRole();
-  const activeClinicQuery = clinics.useGetActiveClinic();
+  const session = useSession();
+  const activeClinicQuery = api.clinics.hooks.useGetActiveClinic();
   const { hasPermission, role: currentUserRole } = usePermissions();
-  const currentUserId = memberRoleQuery.data?.userId;
+  const currentUserId = session.data?.user?.id;
   const canManageStaff = hasPermission(PERMISSIONS.ROLES_DELETE);
-  const deleteStaffMemberMutation = clinics.useDeleteStaffMember({
+  const deleteStaffMemberMutation = api.clinics.hooks.useDeleteStaffMember({
     onSuccess: () => {
       toast.success(t('staff.editStaffDialog.removeSuccess'));
       closeDialog(true);

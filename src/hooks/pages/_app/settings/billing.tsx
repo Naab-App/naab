@@ -3,8 +3,8 @@ import { useCallback, useEffect, useState } from 'react';
 
 import type { DataTableAction } from '@/@types/common/data-table';
 import type { BillingPlan, BillingPlanId } from '@/@types/pages/_app/settings';
-import { clinics } from '@/api/clinics';
-import { onSettledSubscription, subscriptions } from '@/api/subscriptions';
+import { api } from '@/api';
+import { onSettledSubscription } from '@/api/subscriptions';
 import {
   CheckCircleIcon,
   ClockIcon,
@@ -44,11 +44,11 @@ export function useBilling() {
   );
   const [isOpeningPortal, setIsOpeningPortal] = useState(false);
 
-  const { data: activeClinic } = clinics.useGetActiveClinic();
+  const { data: activeClinic } = api.clinics.hooks.useGetActiveClinic();
   const organizationId = activeClinic?.id;
   const subscriptionData = useSubscription(organizationId);
-  const upgradeMutation = subscriptions.useUpgradeSubscription();
-  const billingPortalMutation = subscriptions.useCreateBillingPortal();
+  const upgradeMutation = api.subscriptions.hooks.useUpgradeSubscription();
+  const billingPortalMutation = api.subscriptions.hooks.useCreateBillingPortal();
   const currentPlanId = subscriptionData.plan;
   const isTrialing = subscriptionData.isTrialing;
   const isActive = subscriptionData.isActive;
@@ -68,7 +68,7 @@ export function useBilling() {
 
     navigate({
       to: '/settings',
-      search: { tab: search.tab },
+      search: { tab: search.tab ?? 'billing' },
       replace: true
     });
   }, [navigate, queryClient, search.tab]);
@@ -106,7 +106,7 @@ export function useBilling() {
           referenceId: organizationId,
           successUrl: `${window.location.origin}/dashboard?subscription=success`,
           cancelUrl: `${window.location.origin}/dashboard?subscription=cancelled`,
-          disableRedirect: false,
+          disableRedirect: 'false',
           ...(hasExistingSubscription && stripeSubscriptionId
             ? { subscriptionId: stripeSubscriptionId }
             : {})

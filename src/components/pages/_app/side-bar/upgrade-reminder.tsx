@@ -1,11 +1,7 @@
 import { Suspense, lazy } from 'react';
 
-import { clinics } from '@/api/clinics';
-import {
-  CaretRightIcon,
-  CheckCircleIcon,
-  LightningIcon
-} from '@phosphor-icons/react';
+import { api } from '@/api';
+import { CaretRightIcon, LightningIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 
@@ -32,15 +28,10 @@ interface UpgradeReminderProps {
 }
 
 const TRIAL_DURATION_DAYS = 14;
-const PLAN_LABEL_KEYS = {
-  starter: 'pricingDialog.plans.starter.name',
-  professional: 'pricingDialog.plans.professional.name',
-  enterprise: 'pricingDialog.plans.enterprise.name'
-} as const;
 
 export function UpgradeReminder(props: UpgradeReminderProps) {
   const { t } = useTranslation();
-  const { data: activeClinic } = clinics.useGetActiveClinic();
+  const { data: activeClinic } = api.clinics.hooks.useGetActiveClinic();
   const organizationId = activeClinic?.id;
   const pricingDialog = usePricingDialog();
   const subscription = useSubscription(organizationId);
@@ -54,44 +45,7 @@ export function UpgradeReminder(props: UpgradeReminderProps) {
   };
 
   if (subscription.isActive && !subscription.cancelAtPeriodEnd) {
-    const planLabelKey = subscription.plan
-      ? PLAN_LABEL_KEYS[subscription.plan]
-      : null;
-
-    return (
-      <>
-        <AnimatePresence>
-          {props.sidebar.isOpen && (
-            <motion.div
-              className="shrink-0 overflow-hidden mb-2"
-              variants={cardAnimationVariants}
-              initial={false}
-              animate="visible"
-              exit="exit"
-              transition={{ duration: 0.3, ease: 'easeOut' }}
-            >
-              <Card className="flex items-start px-4 w-[255px] gap-y-2 overflow-hidden bg-background-base relative">
-                <CardHeader className="flex gap-x-2 w-full">
-                  <CheckCircleIcon
-                    className="size-7 text-success"
-                    weight="duotone"
-                  />
-                </CardHeader>
-                <CardContent className="flex flex-col gap-y-2 w-full">
-                  <p className="text-md font-bold z-0 text-text-primary">
-                    {t('sidebar.upgradeReminder.activePlan')}
-                  </p>
-                  <p className="text-text-secondary text-sm">
-                    {planLabelKey ? t(planLabelKey) : ''}
-                  </p>
-                </CardContent>
-              </Card>
-            </motion.div>
-          )}
-        </AnimatePresence>
-        <PricingDialog pricingDialog={pricingDialog} />
-      </>
-    );
+    return null;
   }
 
   const trialDays = subscription.trialDaysRemaining ?? 0;

@@ -13,7 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { useAddPatientDialog } from './patients/add-patient-dialog';
 import { CopyableText } from '@/components/common';
 import { UserAvatar } from '@/components/ui/avatar';
-import { PERMISSIONS } from '@/constants/core/route-permissions';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common';
 import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
 import { formatCurrency } from '@/utils/common';
@@ -22,6 +22,7 @@ export type PatientStatus = 'active' | 'inactive';
 
 export interface Patient {
   id: string;
+  customId?: string;
   name: string;
   phone: string;
   email: string;
@@ -63,7 +64,8 @@ export function usePatients(params: UsePatientsParams) {
       const createdAt = p.createdAt;
 
       return {
-        id: p.customId ?? p.id,
+        id: p.id,
+        customId: p.customId ?? undefined,
         name,
         phone: p.phone ?? '',
         email: p.email ?? '',

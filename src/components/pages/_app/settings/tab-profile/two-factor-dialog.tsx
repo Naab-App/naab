@@ -1,11 +1,10 @@
 import { useEffect, useRef } from 'react';
 
-import { ShieldCheckIcon, WarningIcon } from '@phosphor-icons/react';
+import { ShieldCheckIcon } from '@phosphor-icons/react';
 import { REGEXP_ONLY_DIGITS } from 'input-otp';
 import { useTranslation } from 'react-i18next';
 
 import { CountDown, DialogWrapper, Form } from '@/components/common';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { DialogFooter } from '@/components/ui/dialog';
 import {

@@ -1,8 +1,6 @@
 import { useState } from 'react';
 
-import { clinics } from '@/api/clinics';
-import { dentistsListQueryOptions } from '@/api/dentists';
-import { permissions } from '@/api/permissions';
+import { api } from '@/api';
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from '@tanstack/react-router';
 
@@ -17,10 +15,10 @@ export function StaffDetailPage() {
   const { memberId } = useParams({ from: '/_app/staff_/$memberId' });
   const [searchQuery, setSearchQuery] = useState('');
   const debouncedSearch = useDebounce(searchQuery, SEARCH_DEBOUNCE_MS);
-  const staffQuery = clinics.useListClinicStaff(debouncedSearch || undefined);
-  const { data: dentistsData } = useQuery(dentistsListQueryOptions());
-  const groupedPermissionsQuery = permissions.useGetGroupedPermissions();
-  const memberPermissionsQuery = permissions.useGetMemberPermissions(memberId);
+  const staffQuery = api.clinics.hooks.useListClinicStaff(debouncedSearch || undefined);
+  const { data: dentistsData } = useQuery(api.dentists.queryOptions.list());
+  const groupedPermissionsQuery = api.permissions.hooks.useGetGroupedPermissions();
+  const memberPermissionsQuery = api.permissions.hooks.useGetMemberPermissions(memberId);
 
   const staffDetail = useStaffDetail({
     memberId,

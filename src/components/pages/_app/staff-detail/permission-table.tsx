@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import type { PermissionGroup, PermissionItem } from '@/api/permissions';
+import type { PermissionGroup, PermissionItem } from '@/api/permissions/types';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   Table,

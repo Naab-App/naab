@@ -23,9 +23,12 @@ export type InvoiceTreatmentPlan = NonNullable<
   InvoiceResponse['treatmentPlan']
 >;
 
-export type InvoiceProcedure = NonNullable<
-  InvoiceResponse['procedures']
->[number];
+export type InvoiceProcedure = {
+  id: string;
+  name: string;
+  cost: number;
+  dentistId?: string | null;
+};
 
 export type CreateInvoiceRequest = NonNullable<
   paths['/api/v1/invoices']['post']['requestBody']

@@ -97,9 +97,32 @@ function updateCashFlowWithExpense(
     return { ...cashFlow, data: updatedData };
   }
 
+  const isMonthly = dateLabel.match(/^\d{4}-\d{2}$/);
+  let periodStart: string;
+  let periodEnd: string;
+
+  if (isMonthly) {
+    const [year, month] = dateLabel.split('-').map(Number);
+    periodStart = `${year}-${String(month).padStart(2, '0')}-01`;
+    const lastDay = new Date(year, month, 0).getDate();
+    periodEnd = `${year}-${String(month).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+  } else {
+    periodStart = dateLabel;
+    periodEnd = dateLabel;
+  }
+
   return {
     ...cashFlow,
-    data: [...cashFlow.data, { label: dateLabel, amount: 0, expense: expenseAmount }]
+    data: [
+      ...cashFlow.data,
+      {
+        periodStart,
+        periodEnd,
+        label: dateLabel,
+        amount: 0,
+        expense: expenseAmount
+      }
+    ]
   };
 }
 
@@ -127,7 +150,8 @@ export async function onMutateBulkRestock(
           if (addedQuantity !== undefined) {
             return {
               ...item,
-              totalQuantity: item.totalQuantity + addedQuantity
+              quantity: (item.quantity ?? 0) + addedQuantity,
+              totalQuantity: (item.totalQuantity ?? 0) + addedQuantity
             };
           }
           return item;

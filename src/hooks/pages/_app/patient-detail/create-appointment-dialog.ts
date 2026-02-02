@@ -1,26 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { branches as branchesApi } from '@/api/branches';
-import { dentists as dentistsApi } from '@/api/dentists';
-import { patients as patientsApi, patientsKeys } from '@/api/patients';
-import type {
-  PatientAppointmentsResponse,
-  PatientSummaryListResponse
-} from '@/api/patients/types';
-import { treatmentPlans as treatmentPlansApi } from '@/api/treatment-plans';
+import { api } from '@/api';
+import type { PatientSummaryListResponse } from '@/api/patients';
 import {
   type CreateAppointmentDialogFormSchema,
   createAppointmentFormSchema
 } from '@/schemas/pages/_app/patient-detail/create-appointment-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { addMinutes, format } from 'date-fns';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
-import { PERMISSIONS } from '@/constants/core/route-permissions';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common';
 import { useSession } from '@/hooks/common/use-session';
 import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
@@ -38,13 +31,6 @@ type OpenDialogOptions = CreateAppointmentDialogOpenOptions;
 interface UseCreateAppointmentDialogOptions {
   defaultPatientId?: string;
   defaultPatient?: CreateAppointmentDialogPatient | null;
-}
-
-interface OptimisticAppointmentContext {
-  previousQueries: Array<
-    [readonly unknown[], PatientAppointmentsResponse | undefined]
-  >;
-  tempId: string;
 }
 
 const buildDateTime = (dateValue: string, timeValue: string) => {
@@ -122,7 +108,6 @@ export function useCreateAppointmentDialog(
   const { t } = useTranslation();
   const navigate = useNavigate();
   const formSchema = useMemo(() => createAppointmentFormSchema(t), [t]);
-  const queryClient = useQueryClient();
   const sessionQuery = useSession();
   const appointmentLimit = useSubscriptionLimit('appointments');
   const { hasPermission } = usePermissions();
@@ -153,17 +138,17 @@ export function useCreateAppointmentDialog(
   const [isDateTimePickerOpen, setIsDateTimePickerOpen] = useState(false);
   const dateTimePickerTriggerRef = useRef<HTMLButtonElement>(null);
 
-  const dentistsSummaryQuery = dentistsApi.useGetDentistsSummary(
+  const dentistsSummaryQuery = api.dentists.hooks.useGetDentistsSummary(
     { page: 1, limit: 100 },
     { enabled: isOpen }
   );
 
-  const branchesQuery = branchesApi.useGetBranches(
+  const branchesQuery = api.branches.hooks.useGetBranches(
     { limit: 100, isActive: true },
     { enabled: isOpen }
   );
 
-  const createDentistMutation = dentistsApi.useCreateDentist();
+  const createDentistMutation = api.dentists.hooks.useCreateDentist();
 
   const branchOptions = useMemo(() => {
     return branchesQuery.data?.data ?? [];
@@ -238,7 +223,7 @@ export function useCreateAppointmentDialog(
     name: 'patientId'
   });
 
-  const treatmentPlansQuery = treatmentPlansApi.useGetTreatmentPlans(
+  const treatmentPlansQuery = api.treatmentPlans.hooks.useGetTreatmentPlans(
     { patientId: selectedPatientId ?? undefined, limit: 100 },
     { enabled: isOpen && !!selectedPatientId }
   );
@@ -276,12 +261,12 @@ export function useCreateAppointmentDialog(
 
   const shouldFetchSelectedPatient = isOpen && !!selectedPatientId;
 
-  const patientsSummaryQuery = patientsApi.useGetPatientsSummary(
+  const patientsSummaryQuery = api.patients.hooks.useGetPatientsSummary(
     { page: 1, limit: 100 },
     { enabled: isOpen }
   );
 
-  const selectedPatientQuery = patientsApi.useGetPatient(
+  const selectedPatientQuery = api.patients.hooks.useGetPatient(
     selectedPatientId ?? '',
     { enabled: shouldFetchSelectedPatient }
   );
@@ -350,67 +335,8 @@ export function useCreateAppointmentDialog(
     t
   ]);
 
-  const createAppointmentMutation = patientsApi.useCreatePatientAppointment({
-    onMutate: async (variables) => {
-      const tempId = `temp-${Date.now()}`;
-      const nowIso = new Date().toISOString();
-      const optimisticAppointment: PatientAppointmentsResponse['data'][number] =
-        {
-          id: tempId,
-          patientId: variables.patientId,
-          dentistId: variables.dentistId,
-          organizationId: selectedPatient?.organizationId ?? '',
-          startTime: variables.startTime ?? nowIso,
-          endTime: variables.endTime ?? nowIso,
-          status: variables.status ?? 'scheduled',
-          notes: variables.notes ?? null,
-          createdAt: nowIso,
-          updatedAt: nowIso
-        };
-
-      const baseKey = patientsKeys.appointmentLists();
-      await queryClient.cancelQueries({ queryKey: baseKey });
-
-      const previousQueries =
-        queryClient.getQueriesData<PatientAppointmentsResponse>({
-          queryKey: baseKey
-        });
-
-      previousQueries.forEach(([queryKey, data]) => {
-        const patientId = queryKey[baseKey.length];
-        if (patientId !== variables.patientId || !data) return;
-        queryClient.setQueryData<PatientAppointmentsResponse>(queryKey, {
-          ...data,
-          data: [optimisticAppointment, ...data.data],
-          meta: data.meta
-            ? { ...data.meta, total: data.meta.total + 1 }
-            : data.meta
-        });
-      });
-
-      return { previousQueries, tempId } satisfies OptimisticAppointmentContext;
-    },
-    onError: (_error, _variables, context) => {
-      if (!context?.previousQueries) return;
-      context.previousQueries.forEach(([queryKey, data]) => {
-        queryClient.setQueryData(queryKey, data);
-      });
-    },
-    onSuccess: (data, _variables, context) => {
-      if (context?.tempId) {
-        const baseKey = patientsKeys.appointmentLists();
-        queryClient.setQueriesData<PatientAppointmentsResponse>(
-          { queryKey: baseKey },
-          (old) => {
-            if (!old) return old;
-            const nextData = old.data.map((item) =>
-              item.id === context.tempId ? data : item
-            );
-            return nextData === old.data ? old : { ...old, data: nextData };
-          }
-        );
-      }
-
+  const createAppointmentMutation = api.patients.hooks.useCreatePatientAppointment({
+    onSuccess: () => {
       closeDialogState();
       setTimeout(
         () =>
@@ -427,7 +353,7 @@ export function useCreateAppointmentDialog(
     }
   });
 
-  const updateAppointmentMutation = patientsApi.useUpdatePatientAppointment({
+  const updateAppointmentMutation = api.patients.hooks.useUpdatePatientAppointment({
     onSuccess: () => {
       closeDialogState();
       setTimeout(
@@ -526,7 +452,7 @@ export function useCreateAppointmentDialog(
     const patientId = form.getValues('patientId');
     const treatmentPlanId = form.getValues('treatmentPlanId');
     const scheduledDateTime = form.getValues('scheduledDateTime');
-    const durationMinutes = form.getValues('duration');
+    const durationMinutes = form.getValues('duration') ?? DEFAULT_DURATION_MINUTES;
     if (!patientId) return;
     closeDialogState();
 
@@ -537,7 +463,7 @@ export function useCreateAppointmentDialog(
         : `${durationMinutes}m`;
 
     if (!treatmentPlanId) {
-      navigate({
+      void navigate({
         to: '/treatment-plan/$patientId/$treatmentPlanId',
         params: { patientId, treatmentPlanId: 'new' },
         search: { addVisit: true, visitDateTime, visitDuration }
@@ -545,7 +471,7 @@ export function useCreateAppointmentDialog(
       return;
     }
 
-    navigate({
+    void navigate({
       to: '/treatment-plan/$patientId/$treatmentPlanId',
       params: { patientId, treatmentPlanId },
       search: { addVisit: true, visitDateTime, visitDuration }

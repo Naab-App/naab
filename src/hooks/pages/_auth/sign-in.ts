@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 
-import { authKeys } from '@/api/auth';
+import { api } from '@/api';
 import { setLoggingOutGlobal } from '@/api/openapi-instance';
 import { authClient } from '@/lib/auth-client';
 import {
@@ -16,6 +16,7 @@ import { toast } from 'sonner';
 
 import { useInvitationData } from './use-invitation-data';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/sign-in';
+import { useAuthStore } from '@/stores/auth';
 import {
   getOAuthErrorMessage,
   handleApiError,
@@ -40,6 +41,7 @@ export function useSignIn() {
 
   useEffect(() => {
     setLoggingOutGlobal(false);
+    useAuthStore.getState().setLoggingOut(false);
   }, []);
 
   useEffect(() => {
@@ -117,7 +119,9 @@ export function useSignIn() {
         setIsEmailLoading(false);
         return;
       }
-      if (response.data?.twoFactorRedirect) {
+      if (
+        (response.data as { twoFactorRedirect?: boolean })?.twoFactorRedirect
+      ) {
         router.navigate({
           to: '/verify-otp',
           search: { email: values.email, type: 'two-factor', invitationId },
@@ -125,7 +129,7 @@ export function useSignIn() {
         });
         return;
       }
-      queryClient.removeQueries({ queryKey: authKeys.getSession });
+      queryClient.removeQueries({ queryKey: api.auth.keys.getSession });
 
       router.navigate({
         to: '/select-clinic',
@@ -151,12 +155,10 @@ export function useSignIn() {
         errorCallbackURL: errorCallbackUrl
       });
       if (response?.error) {
-        handleApiError(response.error, {
-          endpoint: '/api/auth/sign-in/social'
-        });
+        handleApiError(response.error);
       }
     } catch (error) {
-      handleApiError(error, { endpoint: '/api/auth/sign-in/social' });
+      handleApiError(error);
     } finally {
       setIsGoogleLoading(false);
     }

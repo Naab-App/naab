@@ -9,7 +9,7 @@ export function useStockFilters() {
   const navigate = useNavigate();
   const { branchId } = useSearch({ from: '/_app/stock' });
 
-  const { data: branchesData } = api.branches.useGetBranches(
+  const { data: branchesData } = api.branches.hooks.useGetBranches(
     { isActive: true },
     { staleTime: 5 * 60 * 1000 }
   );
@@ -28,7 +28,7 @@ export function useStockFilters() {
     if (!branchId && defaultBranchId) {
       navigate({
         to: '/stock',
-        search: (prev) => ({ ...prev, branchId: defaultBranchId }),
+        search: { branchId: defaultBranchId },
         replace: true
       });
     }
@@ -37,7 +37,7 @@ export function useStockFilters() {
   const handleBranchChange = (value: string) => {
     navigate({
       to: '/stock',
-      search: (prev) => ({ ...prev, branchId: value })
+      search: { branchId: value }
     });
   };
 

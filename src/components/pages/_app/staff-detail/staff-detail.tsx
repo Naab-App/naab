@@ -1,7 +1,3 @@
-import { UsersIcon } from '@phosphor-icons/react';
-import { useTranslation } from 'react-i18next';
-
-import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb';
 import type { UseStaffDetailHook } from '@/hooks/pages/_app/staff-detail';
 
 import { PermissionPanel } from './permission-panel';
@@ -12,7 +8,6 @@ interface StaffDetailProps {
 }
 
 export function StaffDetail(props: StaffDetailProps) {
-  const { t } = useTranslation();
 
   return (
     <div className="flex flex-col h-full overflow-hidden">

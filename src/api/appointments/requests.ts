@@ -10,7 +10,7 @@ import type {
   UpdateAppointmentResponse
 } from './types';
 
-export async function getAppointmentsFn(params?: GetAppointmentsQueryParams) {
+async function getAppointmentsFn(params?: GetAppointmentsQueryParams) {
   const response = await apiClient.GET('/api/v1/appointments', {
     params: { query: params }
   });
@@ -22,7 +22,7 @@ export async function getAppointmentsFn(params?: GetAppointmentsQueryParams) {
   return response.data;
 }
 
-export async function getAppointmentFn(appointmentId: string) {
+async function getAppointmentFn(appointmentId: string) {
   const response = await apiClient.GET('/api/v1/appointments/{appointmentId}', {
     params: { path: { appointmentId } }
   });
@@ -34,7 +34,7 @@ export async function getAppointmentFn(appointmentId: string) {
   return response.data;
 }
 
-export async function createAppointmentFn(body: CreateAppointmentRequest) {
+async function createAppointmentFn(body: CreateAppointmentRequest) {
   const response = await apiClient.POST('/api/v1/appointments', { body });
 
   if (response.data === undefined) {
@@ -44,7 +44,7 @@ export async function createAppointmentFn(body: CreateAppointmentRequest) {
   return response.data as CreateAppointmentResponse;
 }
 
-export async function updateAppointmentFn(
+async function updateAppointmentFn(
   appointmentId: string,
   body: UpdateAppointmentRequest
 ) {
@@ -63,7 +63,7 @@ export async function updateAppointmentFn(
   return response.data as UpdateAppointmentResponse;
 }
 
-export async function deleteAppointmentFn(appointmentId: string) {
+async function deleteAppointmentFn(appointmentId: string) {
   const response = await apiClient.DELETE(
     '/api/v1/appointments/{appointmentId}',
     {
@@ -74,7 +74,7 @@ export async function deleteAppointmentFn(appointmentId: string) {
   return response;
 }
 
-export async function checkAppointmentConflictFn(
+async function checkAppointmentConflictFn(
   body: CheckConflictRequest
 ): Promise<CheckConflictResponse> {
   const response = await apiClient.POST('/api/v1/appointments/check-conflict', {
@@ -87,3 +87,21 @@ export async function checkAppointmentConflictFn(
 
   return response.data as CheckConflictResponse;
 }
+
+export const functions = {
+  getAppointments: getAppointmentsFn,
+  getAppointment: getAppointmentFn,
+  createAppointment: createAppointmentFn,
+  updateAppointment: updateAppointmentFn,
+  deleteAppointment: deleteAppointmentFn,
+  checkAppointmentConflict: checkAppointmentConflictFn
+};
+
+export {
+  getAppointmentsFn,
+  getAppointmentFn,
+  createAppointmentFn,
+  updateAppointmentFn,
+  deleteAppointmentFn,
+  checkAppointmentConflictFn
+};

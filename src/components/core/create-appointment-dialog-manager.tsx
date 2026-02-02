@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 
-import { patients as patientsApi } from '@/api/patients';
+import { api } from '@/api';
 import { useRouterState } from '@tanstack/react-router';
 
 import { CreateAppointmentDialog } from '@/components/pages/_app/patient-detail/create-appointment-dialog';
@@ -16,7 +16,7 @@ export function CreateAppointmentDialogManager() {
     const match = pathname.match(/^\/patients\/([^/]+)\/?$/);
     return match?.[1];
   }, [pathname]);
-  const cachedPatientQuery = patientsApi.useGetPatient(routePatientId ?? '', {
+  const cachedPatientQuery = api.patients.hooks.useGetPatient(routePatientId ?? '', {
     enabled: false
   });
   const patientData = cachedPatientQuery.data ?? null;

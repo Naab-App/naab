@@ -41,7 +41,7 @@ export function ExpenseDetailDialog(props: ExpenseDetailDialogProps) {
       icon={ShoppingCartIcon}
       isLoading={props.isLoading}
       maxWidth="sm:max-w-[500px]"
-      showFooter={false}
+      hideFooter
     >
       {props.expense && (
         <div className="flex flex-col gap-4 px-6 pb-6">

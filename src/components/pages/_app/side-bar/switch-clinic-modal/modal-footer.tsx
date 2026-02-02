@@ -20,7 +20,7 @@ export function ModalFooter(props: ModalFooterProps) {
         className="font-medium w-full"
         size="xl"
         onClick={props.switchClinicModal.handleCreateClinic}
-        iconLeft={PlusIcon}
+        prefixIcon={PlusIcon}
       >
         {t('switchClinic.modal.createButton')}
       </Button>

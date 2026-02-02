@@ -1,6 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
 
-import { authKeys } from '../auth';
+import { auth } from '../auth';
 import { subscriptionsKeys } from './keys';
 import type { ListSubscriptionsResponse } from './types';
 
@@ -31,5 +31,5 @@ export function onErrorSubscription(
 
 export function onSettledSubscription(queryClient: QueryClient): void {
   queryClient.invalidateQueries({ queryKey: subscriptionsKeys.all });
-  queryClient.invalidateQueries({ queryKey: authKeys.getSession });
+  queryClient.invalidateQueries({ queryKey: auth.keys.getSession });
 }

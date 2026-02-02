@@ -1,8 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { z } from 'zod';
 
-import { expensesQueryOptions } from '@/api/expenses';
-import { treasurySummaryQueryOptions } from '@/api/treasury';
+import { api } from '@/api';
+import { queryClient } from '@/integrations/tanstack-query/root-provider';
 import { ClinicPage } from '@/pages/_app/clinic';
 import { withRouteErrorHandling } from '@/utils/common';
 
@@ -12,10 +12,10 @@ const clinicSearchSchema = z.object({
 
 export const Route = createFileRoute('/_app/clinic')({
   validateSearch: clinicSearchSchema,
-  loader: withRouteErrorHandling(async ({ context }) => {
+  loader: withRouteErrorHandling(async () => {
     await Promise.all([
-      context.queryClient.ensureQueryData(treasurySummaryQueryOptions()),
-      context.queryClient.ensureQueryData(expensesQueryOptions({ limit: 50 }))
+      queryClient.ensureQueryData(api.treasury.queryOptions.summary()),
+      queryClient.ensureQueryData(api.expenses.queryOptions.list({ limit: 50 }))
     ]);
   }),
   component: ClinicPage

@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 
-import { branches as branchesApi } from '@/api/branches';
+import { api } from '@/api';
 import type { BranchListResponse } from '@/api/branches';
 import {
   type AddBranchDialogFormSchema,
@@ -40,7 +40,7 @@ export function useAddBranchDialog() {
     reValidateMode: 'onChange'
   });
 
-  const createBranchMutation = branchesApi.useCreateBranch({
+  const createBranchMutation = api.branches.hooks.useCreateBranch({
     onSuccess: () => {
       toast.success(t('toast.success.branchCreated'));
     },
@@ -49,7 +49,7 @@ export function useAddBranchDialog() {
     }
   });
 
-  const updateBranchMutation = branchesApi.useUpdateBranch({
+  const updateBranchMutation = api.branches.hooks.useUpdateBranch({
     onSuccess: () => {
       toast.success(t('toast.success.branchUpdated'));
     },

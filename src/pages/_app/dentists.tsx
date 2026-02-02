@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
 
 import { api } from '@/api';
-import { clinics } from '@/api/clinics';
 import { createEmptyPaginatedResponse } from '@/api/common';
 import type { GetDentistsQueryParams } from '@/api/dentists';
-import { PERMISSIONS } from '@/constants/core/route-permissions';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { SortingState } from '@tanstack/react-table';
 
@@ -60,12 +59,12 @@ export function DentistsPage() {
       : {})
   };
 
-  const { data: dentistsData } = api.dentists.useGetDentists(
+  const { data: dentistsData } = api.dentists.hooks.useGetDentists(
     buildQueryParams(queryParams),
     { enabled: canReadDentists }
   );
 
-  const staffQuery = clinics.useListClinicStaff(undefined, {
+  const staffQuery = api.clinics.hooks.useListClinicStaff(undefined, {
     enabled: canReadDentists
   });
 

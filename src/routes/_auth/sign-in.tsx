@@ -5,8 +5,5 @@ import { SignInPage } from '@/pages/_auth';
 
 export const Route = createFileRoute('/_auth/sign-in')({
   component: SignInPage,
-  validateSearch: signInSearchSchema,
-  staticData: {
-    isAuthRoute: true
-  }
+  validateSearch: signInSearchSchema
 });

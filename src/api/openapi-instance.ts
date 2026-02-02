@@ -1,7 +1,7 @@
+import { navigateTo } from '@/lib/router';
 import createClient from 'openapi-fetch';
 
 import type { paths } from '../@types/generated/api';
-import { navigateTo } from '@/lib/router';
 import { useHealthCheckStore } from '@/stores/health-check';
 
 interface HttpError extends Error {
@@ -14,6 +14,7 @@ interface HttpError extends Error {
   code?: string;
   endpoint?: string;
   isNetworkError?: boolean;
+  isPermissionError?: boolean;
 }
 
 const commonHeaders = {
@@ -78,6 +79,14 @@ export function setLoggingOutGlobal(value: boolean): void {
 
 export function isLoggingOut(): boolean {
   return isLoggingOutGlobal;
+}
+
+export function isPermissionError(error: unknown): boolean {
+  if (error && typeof error === 'object') {
+    const httpError = error as HttpError;
+    return httpError.isPermissionError === true || httpError.status === 403;
+  }
+  return false;
 }
 
 function handleUnauthorized(): void {
@@ -211,9 +220,14 @@ const customFetch = async (
 
     const text = await res.text();
     const { message, code, data } = parseErrorResponse(text);
-    const errorMessage =
-      message || `HTTP error! status: ${res.status}`;
-    throw createHttpError(res, errorMessage, code, data, input);
+    const errorMessage = message || `HTTP error! status: ${res.status}`;
+    const httpError = createHttpError(res, errorMessage, code, data, input);
+
+    if (res.status === 403) {
+      httpError.isPermissionError = true;
+    }
+
+    throw httpError;
   }
 
   return res;

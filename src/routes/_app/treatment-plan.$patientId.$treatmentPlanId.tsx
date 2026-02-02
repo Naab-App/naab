@@ -1,5 +1,5 @@
-import { patientDetailQueryOptions } from '@/api/patients';
-import { treatmentPlanDetailQueryOptions } from '@/api/treatment-plans';
+import { api } from '@/api';
+import { queryClient } from '@/integrations/tanstack-query/root-provider';
 import { createFileRoute } from '@tanstack/react-router';
 
 import { TreatmentPlanPage } from '@/pages/_app/treatment-plan';
@@ -19,15 +19,13 @@ export const Route = createFileRoute(
         ? search.visitDuration
         : undefined
   }),
-  loader: async ({ context, params }) => {
+  loader: async ({ params }) => {
     const { patientId, treatmentPlanId } = params;
     const isNewPlan = treatmentPlanId === 'new';
 
     const patientData = await handleResourceNotFound(
       () =>
-        context.queryClient.ensureQueryData(
-          patientDetailQueryOptions(patientId)
-        ),
+        queryClient.ensureQueryData(api.patients.queryOptions.detail(patientId)),
       'patient'
     );
 
@@ -35,8 +33,8 @@ export const Route = createFileRoute(
     if (!isNewPlan) {
       treatmentPlanData = await handleResourceNotFound(
         () =>
-          context.queryClient.fetchQuery(
-            treatmentPlanDetailQueryOptions(treatmentPlanId)
+          queryClient.fetchQuery(
+            api.treatmentPlans.queryOptions.detail(treatmentPlanId)
           ),
         'treatment-plan'
       );

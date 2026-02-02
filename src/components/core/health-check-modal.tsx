@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 
-import { CloudSlashIcon, GearIcon, WifiSlashIcon } from '@phosphor-icons/react';
+import { CloudSlashIcon, GearIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 

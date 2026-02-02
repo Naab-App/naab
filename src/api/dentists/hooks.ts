@@ -14,18 +14,8 @@ import {
   onMutateUpdateDentist,
   onSettledDentist
 } from './cache-utils';
-import { dentistsKeys } from './keys';
-import {
-  createDentistFn,
-  deleteDentistFn,
-  getDentistFn,
-  getDentistScheduleFn,
-  getDentistsFn,
-  getDentistsSummaryFn,
-  getEligibleMembersFn,
-  promoteMemberFn,
-  updateDentistFn
-} from './requests';
+import { keys } from './keys';
+import { functions } from './requests';
 import type {
   CreateDentistRequest,
   CreateDentistResponse,
@@ -61,14 +51,14 @@ interface MutationCallbacks<TData, TVariables, TContext> {
   ) => void;
 }
 
-export const dentists = {
+export const hooks = {
   useGetDentists: (
     params?: GetDentistsQueryParams,
-    options?: DentistsQueryOptions<Awaited<ReturnType<typeof getDentistsFn>>>
+    options?: DentistsQueryOptions<Awaited<ReturnType<typeof functions.getDentists>>>
   ) => {
     return useQuery({
-      queryKey: dentistsKeys.list(params),
-      queryFn: () => getDentistsFn(params),
+      queryKey: keys.list(params),
+      queryFn: () => functions.getDentists(params),
       ...options
     });
   },
@@ -76,12 +66,12 @@ export const dentists = {
   useGetDentistsSummary: (
     params?: GetDentistsSummaryQueryParams,
     options?: DentistsQueryOptions<
-      Awaited<ReturnType<typeof getDentistsSummaryFn>>
+      Awaited<ReturnType<typeof functions.getDentistsSummary>>
     >
   ) => {
     return useQuery({
-      queryKey: dentistsKeys.summary(params),
-      queryFn: () => getDentistsSummaryFn(params),
+      queryKey: keys.summary(params),
+      queryFn: () => functions.getDentistsSummary(params),
       ...options
     });
   },
@@ -91,9 +81,9 @@ export const dentists = {
     options?: { enabled?: boolean }
   ) => {
     return useInfiniteQuery({
-      queryKey: dentistsKeys.infiniteSummary(search),
+      queryKey: keys.infiniteSummary(search),
       queryFn: ({ pageParam }) =>
-        getDentistsSummaryFn({ search, page: pageParam, limit: 10 }),
+        functions.getDentistsSummary({ search, page: pageParam, limit: 10 }),
       initialPageParam: 1,
       getNextPageParam: (lastPage) =>
         lastPage.meta.hasNextPage ? lastPage.meta.page + 1 : undefined,
@@ -103,11 +93,11 @@ export const dentists = {
 
   useGetDentist: (
     dentistId: string,
-    options?: DentistsQueryOptions<Awaited<ReturnType<typeof getDentistFn>>>
+    options?: DentistsQueryOptions<Awaited<ReturnType<typeof functions.getDentist>>>
   ) => {
     return useQuery({
-      queryKey: dentistsKeys.detail(dentistId),
-      queryFn: () => getDentistFn(dentistId),
+      queryKey: keys.detail(dentistId),
+      queryFn: () => functions.getDentist(dentistId),
       enabled: !!dentistId,
       ...options
     });
@@ -117,12 +107,12 @@ export const dentists = {
     dentistId: string,
     params?: GetDentistScheduleQueryParams,
     options?: DentistsQueryOptions<
-      Awaited<ReturnType<typeof getDentistScheduleFn>>
+      Awaited<ReturnType<typeof functions.getDentistSchedule>>
     >
   ) => {
     return useQuery({
-      queryKey: dentistsKeys.schedule(dentistId, params),
-      queryFn: () => getDentistScheduleFn(dentistId, params),
+      queryKey: keys.schedule(dentistId, params),
+      queryFn: () => functions.getDentistSchedule(dentistId, params),
       enabled: !!dentistId,
       ...options
     });
@@ -137,8 +127,8 @@ export const dentists = {
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
-      mutationKey: dentistsKeys.create,
-      mutationFn: createDentistFn,
+      mutationKey: keys.create,
+      mutationFn: functions.createDentist,
       onMutate: async (newDentist) => {
         const context = await onMutateCreateDentist(queryClient, newDentist);
         await options?.onMutate?.(newDentist);
@@ -168,9 +158,9 @@ export const dentists = {
     const queryClient = useQueryClient();
     type Variables = { dentistId: string; body: UpdateDentistRequest };
     return useMutation({
-      mutationKey: dentistsKeys.update,
+      mutationKey: keys.update,
       mutationFn: ({ dentistId, body }: Variables) =>
-        updateDentistFn(dentistId, body),
+        functions.updateDentist(dentistId, body),
       onMutate: async (variables: Variables) => {
         const context = await onMutateUpdateDentist(
           queryClient,
@@ -199,9 +189,9 @@ export const dentists = {
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
-      mutationKey: dentistsKeys.delete,
+      mutationKey: keys.delete,
       mutationFn: async (dentistId: string) => {
-        await deleteDentistFn(dentistId);
+        await functions.deleteDentist(dentistId);
       },
       onMutate: async (dentistId) => {
         const context = await onMutateDeleteDentist(queryClient, dentistId);
@@ -214,7 +204,7 @@ export const dentists = {
       },
       onSettled: (data, error, dentistId, context) => {
         onSettledDentist(queryClient, dentistId);
-        queryClient.removeQueries({ queryKey: dentistsKeys.detail(dentistId) });
+        queryClient.removeQueries({ queryKey: keys.detail(dentistId) });
         queryClient.invalidateQueries({ queryKey: treatmentPlansKeys.all });
         options?.onSettled?.(data, error, dentistId, context);
       },
@@ -226,12 +216,12 @@ export const dentists = {
 
   useGetEligibleMembers: (
     options?: DentistsQueryOptions<
-      Awaited<ReturnType<typeof getEligibleMembersFn>>
+      Awaited<ReturnType<typeof functions.getEligibleMembers>>
     >
   ) => {
     return useQuery({
-      queryKey: dentistsKeys.eligibleMembers(),
-      queryFn: () => getEligibleMembersFn(),
+      queryKey: keys.eligibleMembers(),
+      queryFn: () => functions.getEligibleMembers(),
       ...options
     });
   },
@@ -240,17 +230,22 @@ export const dentists = {
     options?: MutationCallbacks<
       PromoteMemberResponse,
       PromoteMemberRequest,
-      void
+      undefined
     >
   ) => {
     const queryClient = useQueryClient();
-    return useMutation({
-      mutationKey: dentistsKeys.promote,
-      mutationFn: promoteMemberFn,
+    return useMutation<
+      PromoteMemberResponse,
+      Error,
+      PromoteMemberRequest,
+      undefined
+    >({
+      mutationKey: keys.promote,
+      mutationFn: functions.promoteMember,
       onSettled: (data, error, variables, context) => {
         onSettledDentist(queryClient);
         queryClient.invalidateQueries({
-          queryKey: dentistsKeys.eligibleMembers()
+          queryKey: keys.eligibleMembers()
         });
         options?.onSettled?.(data, error, variables, context);
       },
@@ -263,3 +258,5 @@ export const dentists = {
     });
   }
 };
+
+export const dentists = hooks;

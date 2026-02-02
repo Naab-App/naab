@@ -6,7 +6,7 @@ import type {
   Table
 } from '@tanstack/react-table';
 
-import type { Permission } from '@/constants/core/route-permissions';
+import type { Permission } from '@/constants/core/permissions';
 
 export interface DataTableTab {
   label: string;

@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
-import { clinics } from '@/api/clinics';
+import { api } from '@/api';
 import {
   type CreateClinicFormSchema,
   createClinicFormSchema
@@ -33,7 +33,7 @@ export function useCreateClinic() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const session = useSession();
-  const createClinicMutation = clinics.useCreateClinic();
+  const createClinicMutation = api.clinics.hooks.useCreateClinic();
   const [isNavigating, setIsNavigating] = useState(false);
   const fallbackSlugId = useId();
 
@@ -48,8 +48,8 @@ export function useCreateClinic() {
 
   const inputRef = useRef<HTMLInputElement | null>(null);
 
-  const getClinics = clinics.useGetClinics();
-  const userInvitations = clinics.useListUserInvitations();
+  const getClinics = api.clinics.hooks.useGetClinics();
+  const userInvitations = api.clinics.hooks.useListUserInvitations();
 
   useEffect(() => {
     const pendingId = sessionStorage.getItem('pendingInvitationId');

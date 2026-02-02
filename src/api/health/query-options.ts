@@ -1,23 +1,26 @@
-import { queryOptions } from '@tanstack/react-query';
+import { queryOptions as tanstackQueryOptions } from '@tanstack/react-query';
 
 import { GC_TIME, STALE_TIME } from '../common';
-import { healthKeys } from './keys';
-import { getDetailedHealthFn, getHealthFn } from './requests';
+import { keys } from './keys';
+import { functions } from './requests';
 
-export function healthQueryOptions() {
-  return queryOptions({
-    queryKey: healthKeys.basic,
-    queryFn: getHealthFn,
-    staleTime: STALE_TIME.SHORT,
-    gcTime: GC_TIME.SHORT
-  });
-}
+export const queryOptions = {
+  health: () =>
+    tanstackQueryOptions({
+      queryKey: keys.basic,
+      queryFn: functions.getHealth,
+      staleTime: STALE_TIME.SHORT,
+      gcTime: GC_TIME.SHORT
+    }),
 
-export function detailedHealthQueryOptions() {
-  return queryOptions({
-    queryKey: healthKeys.detailed,
-    queryFn: getDetailedHealthFn,
-    staleTime: STALE_TIME.SHORT,
-    gcTime: GC_TIME.SHORT
-  });
-}
+  detailedHealth: () =>
+    tanstackQueryOptions({
+      queryKey: keys.detailed,
+      queryFn: functions.getDetailedHealth,
+      staleTime: STALE_TIME.SHORT,
+      gcTime: GC_TIME.SHORT
+    })
+};
+
+export const healthQueryOptions = queryOptions.health;
+export const detailedHealthQueryOptions = queryOptions.detailedHealth;

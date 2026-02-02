@@ -1,21 +1,23 @@
-import { queryOptions } from '@tanstack/react-query';
+import { queryOptions as tanstackQueryOptions } from '@tanstack/react-query';
 
-import { patientAttachmentsKeys } from './keys';
-import { getPatientAttachmentFn, getPatientAttachmentsFn } from './requests';
+import { keys } from './keys';
+import { functions } from './requests';
 import type { GetPatientAttachmentsQueryParams } from './types';
 
-export const patientAttachmentsQueryOptions = (
-  params: GetPatientAttachmentsQueryParams
-) =>
-  queryOptions({
-    queryKey: patientAttachmentsKeys.list(params),
-    queryFn: () => getPatientAttachmentsFn(params),
-    enabled: !!params.patientId
-  });
+export const queryOptions = {
+  list: (params: GetPatientAttachmentsQueryParams) =>
+    tanstackQueryOptions({
+      queryKey: keys.list(params),
+      queryFn: () => functions.getPatientAttachments(params),
+      enabled: !!params.patientId
+    }),
+  detail: (attachmentId: string) =>
+    tanstackQueryOptions({
+      queryKey: keys.detail(attachmentId),
+      queryFn: () => functions.getPatientAttachment(attachmentId),
+      enabled: !!attachmentId
+    })
+};
 
-export const patientAttachmentQueryOptions = (attachmentId: string) =>
-  queryOptions({
-    queryKey: patientAttachmentsKeys.detail(attachmentId),
-    queryFn: () => getPatientAttachmentFn(attachmentId),
-    enabled: !!attachmentId
-  });
+export const patientAttachmentsQueryOptions = queryOptions.list;
+export const patientAttachmentQueryOptions = queryOptions.detail;

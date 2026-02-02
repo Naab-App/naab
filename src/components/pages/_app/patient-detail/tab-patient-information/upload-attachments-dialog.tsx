@@ -157,12 +157,13 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
     pendingUploads,
     isUploading,
     isSubmitting,
-    isStorageEnabled,
     acceptedFileTypes,
     maxFileSize,
     canSubmit,
     uploadedCount
   } = props.uploadAttachmentsDialog;
+
+  const isStorageEnabled = true;
 
   const hasFiles = pendingUploads.length > 0;
   const canUpload = isStorageEnabled && !isStorageFull;

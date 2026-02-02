@@ -1,18 +1,20 @@
-import { queryOptions } from '@tanstack/react-query';
+import { queryOptions as tanstackQueryOptions } from '@tanstack/react-query';
 
-import { accountDeletionKeys } from './keys';
-import { getEligibleOwnersFn, getOwnedClinicsFn } from './requests';
+import { keys } from './keys';
+import { functions } from './requests';
 
-export function ownedClinicsQueryOptions() {
-  return queryOptions({
-    queryKey: accountDeletionKeys.ownedClinics,
-    queryFn: getOwnedClinicsFn
-  });
-}
+export const queryOptions = {
+  ownedClinics: () =>
+    tanstackQueryOptions({
+      queryKey: keys.ownedClinics,
+      queryFn: functions.getOwnedClinics
+    }),
+  eligibleOwners: () =>
+    tanstackQueryOptions({
+      queryKey: keys.eligibleOwners,
+      queryFn: functions.getEligibleOwners
+    })
+};
 
-export function eligibleOwnersQueryOptions() {
-  return queryOptions({
-    queryKey: accountDeletionKeys.eligibleOwners,
-    queryFn: getEligibleOwnersFn
-  });
-}
+export const ownedClinicsQueryOptions = queryOptions.ownedClinics;
+export const eligibleOwnersQueryOptions = queryOptions.eligibleOwners;

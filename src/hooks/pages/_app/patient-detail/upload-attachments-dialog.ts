@@ -8,14 +8,13 @@ import type {
 } from '@/api/patient-attachments/types';
 import {
   getPresignedUploadUrlFn,
-  uploadToPresignedUrlFn,
-  uploads
+  uploadToPresignedUrlFn
 } from '@/api/uploads';
+import { UPLOAD_CONFIG } from '@/constants/common/upload-config';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
-const FALLBACK_MAX_FILE_SIZE = 10 * 1024 * 1024;
 
 const EXTENSION_MIME_MAP: Record<string, string> = {
   jpg: 'image/jpeg',
@@ -64,16 +63,12 @@ export function useUploadAttachmentsDialog(
 ) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const uploadConfigQuery = uploads.useUploadConfig();
 
   const [pendingUploads, setPendingUploads] = useState<PendingUpload[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const maxFileSize = useMemo(
-    () => uploadConfigQuery.data?.maxFileSize ?? FALLBACK_MAX_FILE_SIZE,
-    [uploadConfigQuery.data?.maxFileSize]
-  );
+  const maxFileSize = UPLOAD_CONFIG.MAX_FILE_SIZE;
 
   const formatMaxSize = useCallback((bytes: number) => {
     const sizeMb = bytes / 1024 / 1024;
@@ -82,13 +77,6 @@ export function useUploadAttachmentsDialog(
 
   const validateFile = useCallback(
     (file: File): { message: string; code: string } | null => {
-      if (uploadConfigQuery.data && !uploadConfigQuery.data.enabled) {
-        return {
-          message: t('patientDetail.uploadAttachmentsDialog.uploadDisabled'),
-          code: 'UPLOAD_DISABLED'
-        };
-      }
-
       if (file.size > maxFileSize) {
         return {
           message: t('patientDetail.uploadAttachmentsDialog.fileTooLarge', {
@@ -100,7 +88,7 @@ export function useUploadAttachmentsDialog(
 
       return null;
     },
-    [uploadConfigQuery.data, maxFileSize, formatMaxSize, t]
+    [maxFileSize, formatMaxSize, t]
   );
 
   const uploadFileToS3 = useCallback(
@@ -321,7 +309,6 @@ export function useUploadAttachmentsDialog(
     [options, handleCancel]
   );
 
-  const isStorageEnabled = uploadConfigQuery.data?.enabled ?? true;
 
   const acceptedFileTypes = useMemo(() => {
     return [
@@ -353,7 +340,6 @@ export function useUploadAttachmentsDialog(
     pendingUploads,
     isUploading,
     isSubmitting,
-    isStorageEnabled,
     acceptedFileTypes,
     maxFileSize,
     hasUploadedFiles,

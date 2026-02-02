@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { authKeys } from '@/api/auth';
+import { api } from '@/api';
 import { authClient } from '@/lib/auth-client';
 import {
   type TwoFactorPasswordFormSchema,
@@ -131,9 +131,7 @@ export function useTwoFactorDialog(props: UseTwoFactorDialogProps) {
         }
         const sendOtpResponse = await authClient.twoFactor.sendOtp();
         if (sendOtpResponse.error) {
-          handleApiError(sendOtpResponse.error, {
-            endpoint: '/api/auth/two-factor/send-otp'
-          });
+          handleApiError(sendOtpResponse.error);
           setIsSendingCode(false);
           return false;
         }
@@ -142,9 +140,7 @@ export function useTwoFactorDialog(props: UseTwoFactorDialogProps) {
         setResendAvailableAt(new Date(nextAvailableAt));
         return true;
       } catch (error) {
-        handleApiError(error, {
-          endpoint: '/api/auth/two-factor/enable'
-        });
+        handleApiError(error);
         return false;
       } finally {
         setIsSendingCode(false);
@@ -159,9 +155,7 @@ export function useTwoFactorDialog(props: UseTwoFactorDialogProps) {
         setStoredPassword(password);
         const sendOtpResponse = await authClient.twoFactor.sendOtp();
         if (sendOtpResponse.error) {
-          handleApiError(sendOtpResponse.error, {
-            endpoint: '/api/auth/two-factor/send-otp'
-          });
+          handleApiError(sendOtpResponse.error);
           setStoredPassword(null);
           setIsSendingCode(false);
           return false;
@@ -171,9 +165,7 @@ export function useTwoFactorDialog(props: UseTwoFactorDialogProps) {
         setResendAvailableAt(new Date(nextAvailableAt));
         return true;
       } catch (error) {
-        handleApiError(error, {
-          endpoint: '/api/auth/two-factor/send-otp'
-        });
+        handleApiError(error);
         setStoredPassword(null);
         return false;
       } finally {
@@ -194,17 +186,13 @@ export function useTwoFactorDialog(props: UseTwoFactorDialogProps) {
     try {
       const response = await authClient.twoFactor.sendOtp();
       if (response.error) {
-        handleApiError(response.error, {
-          endpoint: '/api/auth/two-factor/send-otp'
-        });
+        handleApiError(response.error);
         return;
       }
       const nextAvailableAt = Date.now() + RESEND_COOLDOWN_MS;
       setResendAvailableAt(new Date(nextAvailableAt));
     } catch (error) {
-      handleApiError(error, {
-        endpoint: '/api/auth/two-factor/send-otp'
-      });
+      handleApiError(error);
     } finally {
       setIsSendingCode(false);
     }
@@ -225,7 +213,7 @@ export function useTwoFactorDialog(props: UseTwoFactorDialogProps) {
           return;
         }
         toast.success(t('settings.twoFactor.enableDialog.success'));
-        await queryClient.invalidateQueries({ queryKey: authKeys.getSession });
+        await queryClient.invalidateQueries({ queryKey: api.auth.keys.getSession });
         onClose();
       } catch (error) {
         handleFormApiError(error, otpForm, { code: 'code', otp: 'code' });
@@ -265,7 +253,7 @@ export function useTwoFactorDialog(props: UseTwoFactorDialogProps) {
           return;
         }
         toast.success(t('settings.twoFactor.disableDialog.success'));
-        await queryClient.invalidateQueries({ queryKey: authKeys.getSession });
+        await queryClient.invalidateQueries({ queryKey: api.auth.keys.getSession });
         onClose();
       } catch (error) {
         handleFormApiError(error, otpForm, { code: 'code', otp: 'code' });

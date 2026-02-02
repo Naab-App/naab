@@ -1,7 +1,6 @@
 import { useState } from 'react';
 
-import { branchesListQueryOptions } from '@/api/branches';
-import { dentistsListQueryOptions } from '@/api/dentists';
+import { api } from '@/api';
 import {
   DotsThreeVerticalIcon,
   NoteIcon,
@@ -21,7 +20,7 @@ import { AvatarUpload } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from '@/components/ui/menu';
 import { Tooltip, TooltipPopup, TooltipTrigger } from '@/components/ui/tooltip';
-import { PERMISSIONS } from '@/constants/core/route-permissions';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { usePatientAvatarUpload } from '@/hooks/pages/_app/patient-detail/avatar-upload';
@@ -49,13 +48,21 @@ export function PatientHeader(props: PatientHeaderProps) {
     patientGender: patient?.gender ?? null,
     patientDateOfBirth: patient?.dateOfBirth ?? null
   });
-  const dentistsQuery = useQuery(dentistsListQueryOptions());
-  const branchesQuery = useQuery(branchesListQueryOptions());
+  const { hasPermission } = usePermissions();
+  const canReadDentists = hasPermission(PERMISSIONS.DENTISTS_READ);
+  const canReadBranches = hasPermission(PERMISSIONS.BRANCHES_READ);
+  const dentistsQuery = useQuery({
+    ...api.dentists.queryOptions.list(),
+    enabled: canReadDentists
+  });
+  const branchesQuery = useQuery({
+    ...api.branches.queryOptions.list(),
+    enabled: canReadBranches
+  });
   const hasDoctors =
     dentistsQuery.data?.data && dentistsQuery.data.data.length > 0;
   const hasBranches =
     branchesQuery.data?.data && branchesQuery.data.data.length > 0;
-  const { hasPermission } = usePermissions();
   const canCreateTreatmentPlanPermission = hasPermission(
     PERMISSIONS.TREATMENT_PLANS_CREATE
   );
@@ -82,15 +89,14 @@ export function PatientHeader(props: PatientHeaderProps) {
           initialsClassName="text-xl md:text-2xl font-semibold text-primary"
           actionLabel={t('patientDetail.avatar.changePhoto')}
           accept={avatarUpload.accept}
-          disabled={!avatarUpload.isStorageEnabled || avatarUpload.isDeleting}
-          disabledReason={avatarUpload.disabledReason}
+          disabled={avatarUpload.isDeleting}
           isUploading={avatarUpload.isUploading}
           isDeleting={avatarUpload.isDeleting}
           onValidate={avatarUpload.validateFile}
           onUpload={avatarUpload.uploadAvatar}
           onDelete={avatarUpload.deleteAvatar}
           onError={(error) =>
-            handleApiError(error, t('patientDetail.avatar.uploadFailed'))
+            handleApiError(error)
           }
         />
         <div className="flex flex-col gap-1 items-start min-w-0">
@@ -144,15 +150,20 @@ export function PatientHeader(props: PatientHeaderProps) {
             variant="primary"
             size="equal"
             className="sm:w-auto sm:px-4"
-            onClick={() =>
+            onClick={() => {
               navigate({
                 to: '/treatment-plan/$patientId/$treatmentPlanId',
                 params: {
                   patientId: patientDetail.patientId,
                   treatmentPlanId: 'new'
+                },
+                search: {
+                  addVisit: false,
+                  visitDateTime: undefined,
+                  visitDuration: undefined
                 }
-              })
-            }
+              });
+            }}
           >
             <PlusIcon className="size-5 sm:hidden" weight="bold" />
             <span className="hidden sm:inline">

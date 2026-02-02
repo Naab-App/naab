@@ -45,7 +45,6 @@ export function EditStaffDialog(props: EditStaffDialogProps) {
         confirmLabel={t('staff.editStaffDialog.removeDentistButton')}
         confirmVariant="destructive"
         onConfirm={editStaffDialog.handleRemoveFromDentists}
-        onCancel={editStaffDialog.closeRemoveDentistConfirm}
         confirmDisabled={editStaffDialog.isSubmitting}
       >
         <div className="px-6">

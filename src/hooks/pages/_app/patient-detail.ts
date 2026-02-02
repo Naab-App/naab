@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 
-import { type PatientResponse, patients as patientsApi } from '@/api/patients';
+import { api } from '@/api';
+import type { PatientResponse } from '@/api/patients';
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -56,9 +57,9 @@ export function usePatientDetail(params: UsePatientDetailParams) {
   const [isEditNotesOpen, setIsEditNotesOpen] = useState(false);
   const [isFullScreen, setIsFullScreen] = useState(false);
 
-  const patientQuery = patientsApi.useGetPatient(patientId);
+  const patientQuery = api.patients.hooks.useGetPatient(patientId);
 
-  const deletePatientMutation = patientsApi.useDeletePatient({
+  const deletePatientMutation = api.patients.hooks.useDeletePatient({
     onSuccess: () => {
       toast.success(
         t('patientDetail.deleteSuccess', 'Patient deleted successfully')

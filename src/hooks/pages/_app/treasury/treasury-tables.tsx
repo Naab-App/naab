@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
 
 import type { DataTableTabsConfig } from '@/@types/common/data-table';
-import { treasurySummaryQueryOptions } from '@/api/treasury';
+import { api } from '@/api';
 import type { DentistEarning, RecentTransaction } from '@/api/treasury/types';
 import { ReceiptIcon, UsersIcon } from '@phosphor-icons/react';
 import { useSuspenseQuery } from '@tanstack/react-query';
@@ -31,7 +31,7 @@ export function useTreasuryTables() {
     });
   }, [navigate, tab]);
 
-  const { data: summary } = useSuspenseQuery(treasurySummaryQueryOptions());
+  const { data: summary } = useSuspenseQuery(api.treasury.queryOptions.summary());
 
   const dentistColumns: ColumnDef<DentistEarning>[] = useMemo(
     () => [

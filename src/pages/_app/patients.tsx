@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { api } from '@/api';
 import { createEmptyPaginatedResponse } from '@/api/common';
 import type { GetPatientsQueryParams } from '@/api/patients';
-import { PERMISSIONS } from '@/constants/core/route-permissions';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import type { SortingState } from '@tanstack/react-table';
 
 import { PageLayout } from '@/components/common/page-layout';
@@ -44,7 +44,7 @@ export function PatientsPage() {
       : {})
   };
 
-  const { data: patientsData } = api.patients.useGetPatients(
+  const { data: patientsData } = api.patients.hooks.useGetPatients(
     buildQueryParams(queryParams),
     { enabled: canReadPatients }
   );

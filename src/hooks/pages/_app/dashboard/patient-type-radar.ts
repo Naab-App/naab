@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 
-import { dashboard } from '@/api/dashboard';
+import { api } from '@/api';
 
 export interface PopularTreatmentData {
   title: string;
@@ -9,7 +9,7 @@ export interface PopularTreatmentData {
 }
 
 export function usePopularTreatments() {
-  const query = dashboard.useGetPopularTreatments();
+  const query = api.dashboard.hooks.useGetPopularTreatments();
 
   const data = useMemo<PopularTreatmentData[]>(() => {
     if (!query.data?.data || query.data.data.length === 0) {

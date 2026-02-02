@@ -1,10 +1,10 @@
+import { isPermissionError } from '@/api/openapi-instance';
 import { i18n } from '@/integrations/i18n';
 import { redirect } from '@tanstack/react-router';
 import { toast } from 'sonner';
 
 interface RouteLoaderErrorOptions {
   message?: string;
-
   redirectTo?: string;
 }
 
@@ -15,6 +15,11 @@ export async function handleRouteLoaderError<T>(
   try {
     return await fn();
   } catch (error) {
+    if (isPermissionError(error)) {
+      toast.error(i18n.t('errors.permissionDenied'));
+      throw redirect({ to: '/dashboard', replace: true });
+    }
+
     const message = options?.message || i18n.t('errors.default');
     toast.error(message);
 
@@ -26,7 +31,7 @@ export async function handleRouteLoaderError<T>(
   }
 }
 
-export function withRouteErrorHandling<TArgs, TReturn>(
+export function withRouteErrorHandling<TArgs = unknown, TReturn = void>(
   loaderFn: (args: TArgs) => Promise<TReturn>,
   options?: RouteLoaderErrorOptions
 ): (args: TArgs) => Promise<TReturn> {
@@ -34,6 +39,11 @@ export function withRouteErrorHandling<TArgs, TReturn>(
     try {
       return await loaderFn(args);
     } catch (error) {
+      if (isPermissionError(error)) {
+        toast.error(i18n.t('errors.permissionDenied'));
+        throw redirect({ to: '/dashboard', replace: true });
+      }
+
       const message = options?.message || i18n.t('errors.default');
       toast.error(message);
 

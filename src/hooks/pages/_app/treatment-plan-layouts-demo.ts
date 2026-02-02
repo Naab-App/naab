@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { api } from '@/api';
-import { branches as branchesApi } from '@/api/branches';
 import {
   type AddTreatmentPlanFormSchema,
   createAddTreatmentPlanFormSchema,
@@ -13,7 +12,7 @@ import { type Resolver, useFieldArray, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
-import { usePermissions } from '@/hooks/common';
+import { usePermissions, useSession } from '@/hooks/common';
 
 export type UseTreatmentPlanLayoutsDemoHook = ReturnType<
   typeof useTreatmentPlanLayoutsDemo
@@ -58,7 +57,7 @@ export function useTreatmentPlanLayoutsDemo() {
     reValidateMode: 'onChange'
   });
 
-  const dentistsSummaryQuery = api.dentists.useGetDentistsSummary(
+  const dentistsSummaryQuery = api.dentists.hooks.useGetDentistsSummary(
     { page: 1, limit: 100 },
     { enabled: true }
   );
@@ -66,7 +65,7 @@ export function useTreatmentPlanLayoutsDemo() {
     return dentistsSummaryQuery.data?.data ?? [];
   }, [dentistsSummaryQuery.data?.data]);
 
-  const branchesQuery = branchesApi.useGetBranches(
+  const branchesQuery = api.branches.hooks.useGetBranches(
     { limit: 100, isActive: true },
     { enabled: true }
   );
@@ -160,7 +159,7 @@ export function useTreatmentPlanLayoutsDemo() {
   }, []);
 
   const goBack = useCallback(() => {
-    navigate({ to: '/demo/treatment-plan-layouts/layout-a' });
+    navigate({ to: '/demo/treatment-plan-layouts/$layout', params: { layout: 'layout-a' } });
   }, [navigate]);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -182,9 +181,9 @@ export function useTreatmentPlanLayoutsDemo() {
   const { isDentist } = usePermissions();
 
   const totalCost = useMemo(() => {
-    return visits.reduce((sum, visit, index) => {
+    return visits.reduce((sum, _, index) => {
       const price = form.watch(`visits.${index}.price`) ?? 0;
-      return sum + price;
+      return sum + (price ?? 0);
     }, 0);
   }, [form, visits]);
 

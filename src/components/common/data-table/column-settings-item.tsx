@@ -66,23 +66,25 @@ export function ColumnSettingsItem(props: ColumnSettingsItemProps) {
       </span>
       <TooltipProvider>
         <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="ghost"
-              size="equal"
-              className="size-8 shrink-0"
-              onClick={props.onToggleVisibility}
-            >
-              {props.visible ? (
-                <Eye className="size-5 text-text-secondary" weight="bold" />
-              ) : (
-                <EyeSlash
-                  className="size-5 text-text-tertiary"
-                  weight="bold"
-                />
-              )}
-            </Button>
-          </TooltipTrigger>
+          <TooltipTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="equal"
+                className="size-8 shrink-0"
+                onClick={props.onToggleVisibility}
+              >
+                {props.visible ? (
+                  <Eye className="size-5 text-text-secondary" weight="bold" />
+                ) : (
+                  <EyeSlash
+                    className="size-5 text-text-tertiary"
+                    weight="bold"
+                  />
+                )}
+              </Button>
+            }
+          />
           <TooltipContent>
             {props.visible
               ? t('common.dataTable.hideColumn')

@@ -6,7 +6,6 @@ import { AnimatePresence, motion, useMotionValue } from 'framer-motion';
 
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import {
-  DragHandle,
   useBreakpoint,
   useDirection,
   useSwipeToDismiss
@@ -64,8 +63,8 @@ const DialogContext = React.createContext<DialogContextValue | null>(null);
 const INPUT_AUTOFOCUS_SELECTOR = 'input:not([type="hidden"]), textarea';
 
 const getFirstFocusableInput = (container: HTMLElement) => {
-  const candidates = container.querySelectorAll<HTMLElement>(
-    INPUT_AUTOFOCUS_SELECTOR
+  const candidates = Array.from(
+    container.querySelectorAll<HTMLElement>(INPUT_AUTOFOCUS_SELECTOR)
   );
 
   for (const candidate of candidates) {
@@ -258,8 +257,6 @@ function DialogContent({
   const transitionState = showEnterPressAnimation
     ? ENTER_PRESS_SPRING
     : animation.transition;
-
-  const shouldShowDragHandle = showDragHandle ?? isMobile;
 
   return (
     <DialogPortal>

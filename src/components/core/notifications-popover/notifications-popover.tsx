@@ -25,7 +25,7 @@ import {
   TooltipProvider,
   TooltipTrigger
 } from '@/components/ui/tooltip';
-import { DragHandle, useBreakpoint } from '@/hooks/common';
+import { useBreakpoint } from '@/hooks/common';
 import { useNotificationsStore } from '@/stores/notifications';
 
 export function NotificationsPopover() {
@@ -34,12 +34,12 @@ export function NotificationsPopover() {
   const isOpen = useNotificationsStore((state) => state.isOpen);
   const toggle = useNotificationsStore((state) => state.toggle);
   const close = useNotificationsStore((state) => state.close);
-  const { data: notificationsData } = api.notifications.useGetNotifications({
+  const { data: notificationsData } = api.notifications.hooks.useGetNotifications({
     limit: 20
   });
-  const { data: unreadCountData } = api.notifications.useGetUnreadCount();
-  const markAsReadMutation = api.notifications.useMarkAsRead();
-  const markAllAsReadMutation = api.notifications.useMarkAllAsRead();
+  const { data: unreadCountData } = api.notifications.hooks.useGetUnreadCount();
+  const markAsReadMutation = api.notifications.hooks.useMarkAsRead();
+  const markAllAsReadMutation = api.notifications.hooks.useMarkAllAsRead();
   const notifications = notificationsData?.data ?? [];
   const unreadCount = unreadCountData?.count ?? 0;
   const handleMarkAsRead = (id: string) => {
@@ -97,12 +97,12 @@ export function NotificationsPopover() {
             ))}
           </div>
         ) : (
-          <Empty className="border-0 py-8">
+          <Empty>
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <BellIcon className="size-5" weight="duotone" />
               </EmptyMedia>
-              <EmptyTitle className="text-base">
+              <EmptyTitle>
                 {t('notifications.empty')}
               </EmptyTitle>
               <EmptyDescription>

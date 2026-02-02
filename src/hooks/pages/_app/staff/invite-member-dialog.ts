@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 
-import { clinics } from '@/api/clinics';
+import { api } from '@/api';
 import {
   INVITABLE_STAFF_ROLES,
   type InviteMemberDialogFormSchema,
@@ -27,9 +27,9 @@ export function useInviteMemberDialog() {
   const teamMemberLimit = useSubscriptionLimit('teamMembers');
   const isLimitReached = !teamMemberLimit.allowed;
 
-  const { data: activeClinic } = clinics.useGetActiveClinic();
-  const inviteMutation = clinics.useInviteClinicMember();
-  const inviteByCodeMutation = clinics.useInviteByCode();
+  const { data: activeClinic } = api.clinics.hooks.useGetActiveClinic();
+  const inviteMutation = api.clinics.hooks.useInviteClinicMember();
+  const inviteByCodeMutation = api.clinics.hooks.useInviteByCode();
 
   const formSchema = useMemo(() => createInviteMemberFormSchema(t), [t]);
 

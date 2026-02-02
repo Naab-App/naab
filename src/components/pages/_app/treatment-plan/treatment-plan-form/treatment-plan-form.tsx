@@ -11,7 +11,8 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
-import { stock, stockKeys, type StockItemListResponse } from '@/api/stock';
+import { api } from '@/api';
+import type { StockItemListResponse } from '@/api/stock';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import {
@@ -40,6 +41,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import type { UseTreatmentPlanHook } from '@/hooks/pages/_app/treatment-plan';
 
+import { CannotDeleteVisitDialog } from './cannot-delete-visit-dialog';
 import { SectionHeader } from './section-header';
 import { TeethSchemaDialog } from './teeth-schema-dialog';
 import { VisitStockDialog } from './visit-stock-dialog';
@@ -86,13 +88,13 @@ export function TreatmentPlanForm(props: TreatmentPlanFormProps) {
   const branchId = tp.form.watch('branchId');
   const currentStockItems = tp.form.watch(`visits.${stockDialogVisitIndex}.stockItems`) ?? [];
 
-  const stockItemsQuery = stock.useGetStockItems(
+  const stockItemsQuery = api.stock.hooks.useGetStockItems(
     { branchId: branchId || undefined, limit: 1 },
     {
       enabled: !!branchId,
       placeholderData: () => {
         const cachedQueries = queryClient.getQueriesData<StockItemListResponse>({
-          queryKey: stockKeys.lists()
+          queryKey: api.stock.keys.lists()
         });
         for (const [queryKey, data] of cachedQueries) {
           const params = queryKey[2] as { branchId?: string } | undefined;
@@ -271,7 +273,7 @@ export function TreatmentPlanForm(props: TreatmentPlanFormProps) {
               </Button>
             </div>
             {tp.visits.length === 0 ? (
-              <Empty className="mt-6 border border-dashed min-h-[280px]">
+              <Empty>
                 <EmptyHeader>
                   <EmptyMedia variant="icon">
                     <CalendarCheckIcon size={20} weight="duotone" />
@@ -334,6 +336,15 @@ export function TreatmentPlanForm(props: TreatmentPlanFormProps) {
         items={currentStockItems}
         onSave={handleSaveStockItems}
       />
+      {tp.cannotDeleteDialogState.paymentStatus && (
+        <CannotDeleteVisitDialog
+          open={tp.cannotDeleteDialogState.open}
+          onOpenChange={(open) => {
+            if (!open) tp.closeCannotDeleteDialog();
+          }}
+          paymentStatus={tp.cannotDeleteDialogState.paymentStatus}
+        />
+      )}
       {tp.unsavedChangesDialog}
     </div>
   );

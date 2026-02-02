@@ -335,16 +335,46 @@ export async function deleteStaffMemberFn(
 export async function inviteByCodeFn(
   body: InviteByCodeRequest
 ): Promise<InviteByCodeResponse> {
-  const response = await apiClient.POST(
-    '/api/v1/organizations/invite-by-code',
-    {
-      body
+  const response = await (
+    apiClient as {
+      POST: (
+        path: string,
+        options: { body: InviteByCodeRequest }
+      ) => Promise<{ data?: InviteByCodeResponse }>;
     }
-  );
+  ).POST('/api/v1/organizations/invite-by-code', { body });
 
   if (response.data === undefined) {
     throw new Error('No data returned from invite by code');
   }
 
-  return response.data as InviteByCodeResponse;
+  return response.data;
 }
+
+export const functions = {
+  getClinics: getClinicsFn,
+  getClinicsWithOwner: getClinicsWithOwnerFn,
+  createClinic: createClinicFn,
+  updateClinic: updateClinicFn,
+  deleteClinic: deleteClinicFn,
+  switchClinic: switchClinicFn,
+  getActiveClinic: getActiveClinicFn,
+  inviteClinicMember: inviteClinicMemberFn,
+  cancelClinicInvitation: cancelClinicInvitationFn,
+  acceptClinicInvitation: acceptClinicInvitationFn,
+  rejectClinicInvitation: rejectClinicInvitationFn,
+  getClinicInvitation: getClinicInvitationFn,
+  listClinicInvitations: listClinicInvitationsFn,
+  getActiveClinicMember: getActiveClinicMemberFn,
+  getActiveClinicMemberRole: getActiveClinicMemberRoleFn,
+  listUserInvitations: listUserInvitationsFn,
+  listClinicMembers: listClinicMembersFn,
+  listClinicStaff: listClinicStaffFn,
+  removeClinicMember: removeClinicMemberFn,
+  updateClinicMemberRole: updateClinicMemberRoleFn,
+  leaveClinic: leaveClinicFn,
+  checkClinicSlug: checkClinicSlugFn,
+  hasClinicPermission: hasClinicPermissionFn,
+  deleteStaffMember: deleteStaffMemberFn,
+  inviteByCode: inviteByCodeFn
+};

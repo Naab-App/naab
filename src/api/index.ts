@@ -1,6 +1,6 @@
 import { accountDeletion } from './account-deletion';
 import { appointments } from './appointments';
-import { authClient } from './auth';
+import { auth } from './auth';
 import { branches } from './branches';
 import { clinics } from './clinics';
 import { dashboard } from './dashboard';
@@ -23,7 +23,7 @@ import { users } from './users';
 export const api = {
   accountDeletion,
   appointments,
-  auth: authClient,
+  auth,
   branches,
   clinics,
   dashboard,
@@ -43,26 +43,4 @@ export const api = {
   userPreferences,
   users
 };
-
-export * from './account-deletion';
-export * from './appointments';
-export * from './auth';
-export * from './branches';
-export * from './clinics';
-export * from './dashboard';
-export * from './dentists';
-export * from './expenses';
-export * from './health';
-export * from './invoices';
-export * from './notifications';
-export * from './patient-attachments';
-export * from './patients';
-export * from './permissions';
-export * from './stock';
-export * from './subscriptions';
-export * from './treatment-plans';
-export * from './treasury';
-export * from './uploads';
-export * from './user-preferences';
-export * from './users';
 export { apiClient } from './openapi-instance';

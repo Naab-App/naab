@@ -91,9 +91,9 @@ export function ContentSection(props: ContentSectionProps) {
         ))}
       {!props.commandPalette.hasResults && !props.commandPalette.isFetching && (
         <Command.Empty className="h-full flex flex-col items-center justify-center">
-          <Empty className="border-0 p-0 h-auto">
+          <Empty>
             <EmptyHeader>
-              <EmptyMedia variant="icon" className="mx-auto">
+              <EmptyMedia variant="icon">
                 <MagnifyingGlassIcon className="size-5" />
               </EmptyMedia>
               <EmptyTitle>{translation.t('commandPalette.empty')}</EmptyTitle>

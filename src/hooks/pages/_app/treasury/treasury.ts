@@ -1,4 +1,4 @@
-import { treasurySummaryQueryOptions } from '@/api/treasury';
+import { api } from '@/api';
 import type { TreasurySummaryResponse } from '@/api/treasury/types';
 import { BankIcon, ChartLineUpIcon, UsersIcon } from '@phosphor-icons/react';
 import { useSuspenseQuery } from '@tanstack/react-query';
@@ -37,7 +37,9 @@ function mapStatsToCards(
 
 export function useTreasury() {
   const { t } = useTranslation();
-  const { data: summary } = useSuspenseQuery(treasurySummaryQueryOptions());
+  const { data: summary } = useSuspenseQuery(
+    api.treasury.queryOptions.summary()
+  );
 
   const cards = mapStatsToCards(summary, t);
 

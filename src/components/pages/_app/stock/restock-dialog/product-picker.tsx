@@ -1,15 +1,9 @@
-import { MagnifyingGlassIcon, PackageIcon } from '@phosphor-icons/react';
+import { MagnifyingGlassIcon, SpinnerIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { ProductPickerItem } from './product-picker-item';
 import type { StockItemListItem } from '@/api/stock/types';
 import { Button } from '@/components/ui/button';
-import {
-  Empty,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle
-} from '@/components/ui/empty';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useProductPicker } from '@/hooks/pages/_app/stock';
 
@@ -68,40 +62,39 @@ export function ProductPicker(props: ProductPickerProps) {
           onWheel={(e) => e.stopPropagation()}
           className="max-h-64 overflow-auto overscroll-contain"
         >
-          <div
-            className="relative w-full"
-            style={{ height: `${productPicker.virtualizer.getTotalSize()}px` }}
-          >
-            {productPicker.virtualizer.getVirtualItems().map((virtualItem) => {
-              const item = productPicker.filteredItems[virtualItem.index];
-              return (
-                <ProductPickerItem
-                  key={item.id}
-                  item={item}
-                  isHighlighted={virtualItem.index === productPicker.highlightedIndex}
-                  isSelected={productPicker.selectedIds.has(item.id)}
-                  onSelect={productPicker.handleSelect}
-                  style={{
-                    height: `${virtualItem.size}px`,
-                    transform: `translateY(${virtualItem.start}px)`
-                  }}
-                />
-              );
-            })}
-          </div>
+          {productPicker.isLoading ? (
+            <div className="flex items-center justify-center gap-2 py-6 text-sm text-text-secondary">
+              <SpinnerIcon className="size-4 animate-spin" />
+              <span>{t('common.loading')}</span>
+            </div>
+          ) : productPicker.filteredItems.length === 0 ? (
+            <div className="py-6 text-center text-sm text-text-secondary">
+              {t('stock.restockDialog.noProducts')}
+            </div>
+          ) : (
+            <div
+              className="relative w-full"
+              style={{ height: `${productPicker.virtualizer.getTotalSize()}px` }}
+            >
+              {productPicker.virtualizer.getVirtualItems().map((virtualItem) => {
+                const item = productPicker.filteredItems[virtualItem.index];
+                return (
+                  <ProductPickerItem
+                    key={item.id}
+                    item={item}
+                    isHighlighted={virtualItem.index === productPicker.highlightedIndex}
+                    isSelected={productPicker.selectedIds.has(item.id)}
+                    onSelect={productPicker.handleSelect}
+                    style={{
+                      height: `${virtualItem.size}px`,
+                      transform: `translateY(${virtualItem.start}px)`
+                    }}
+                  />
+                );
+              })}
+            </div>
+          )}
         </div>
-        {productPicker.filteredItems.length === 0 && !productPicker.isLoading && (
-          <div className="px-3 py-2">
-            <Empty className="h-32 border-0 p-0">
-              <EmptyHeader>
-                <EmptyMedia variant="icon" className="mx-auto">
-                  <PackageIcon className="size-5" />
-                </EmptyMedia>
-                <EmptyTitle>{t('stock.restockDialog.noProducts')}</EmptyTitle>
-              </EmptyHeader>
-            </Empty>
-          </div>
-        )}
       </PopoverContent>
     </Popover>
   );

@@ -4,7 +4,7 @@ import { api } from '@/api';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
-import { PERMISSIONS } from '@/constants/core/route-permissions';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
@@ -27,7 +27,7 @@ export function useDeleteTreatmentPlanDialog() {
   const canDeleteTreatmentPlans = hasPermission(
     PERMISSIONS.TREATMENT_PLANS_DELETE
   );
-  const deleteTreatmentPlanMutation = api.treatmentPlans.useDeleteTreatmentPlan(
+  const deleteTreatmentPlanMutation = api.treatmentPlans.hooks.useDeleteTreatmentPlan(
     {
       onSuccess: () => {
         toast.success(

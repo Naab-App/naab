@@ -17,6 +17,7 @@ export function createStockFormSchema(t: TFunction) {
       .refine((val) => val !== null, {
         message: t('stock.form.validation.priceRequired')
       }),
+    lowStockThreshold: z.number().nullable(),
     branchStocks: z.array(
       z.object({
         branchId: z.string(),

@@ -16,15 +16,8 @@ import {
   updateTreatmentPlanAppointmentCache
 } from './cache-utils';
 import { treatmentPlansKeys } from '@/api/treatment-plans/keys';
-import { appointmentsKeys } from './keys';
-import {
-  checkAppointmentConflictFn,
-  createAppointmentFn,
-  deleteAppointmentFn,
-  getAppointmentFn,
-  getAppointmentsFn,
-  updateAppointmentFn
-} from './requests';
+import { keys, appointmentsKeys } from './keys';
+import { functions } from './requests';
 import type {
   AppointmentListResponse,
   AppointmentResponse,
@@ -219,16 +212,16 @@ function addPatientDentistToCache(
   );
 }
 
-export const appointments = {
+export const hooks = {
   useGetAppointments: (
     params?: GetAppointmentsQueryParams,
     options?: AppointmentsQueryOptions<
-      Awaited<ReturnType<typeof getAppointmentsFn>>
+      Awaited<ReturnType<typeof functions.getAppointments>>
     >
   ) => {
     return useQuery({
-      queryKey: appointmentsKeys.list(params),
-      queryFn: () => getAppointmentsFn(params),
+      queryKey: keys.list(params),
+      queryFn: () => functions.getAppointments(params),
       ...options
     });
   },
@@ -236,12 +229,12 @@ export const appointments = {
   useGetAppointment: (
     appointmentId: string,
     options?: AppointmentsQueryOptions<
-      Awaited<ReturnType<typeof getAppointmentFn>>
+      Awaited<ReturnType<typeof functions.getAppointment>>
     >
   ) => {
     return useQuery({
-      queryKey: appointmentsKeys.detail(appointmentId),
-      queryFn: () => getAppointmentFn(appointmentId),
+      queryKey: keys.detail(appointmentId),
+      queryFn: () => functions.getAppointment(appointmentId),
       enabled: !!appointmentId,
       ...options
     });
@@ -262,7 +255,7 @@ export const appointments = {
       AppointmentOptimisticContext
     >({
       mutationKey: appointmentsKeys.create,
-      mutationFn: createAppointmentFn,
+      mutationFn: functions.createAppointment,
       onMutate: async (variables) => {
         await queryClient.cancelQueries({ queryKey: appointmentsKeys.lists() });
         await queryClient.cancelQueries({
@@ -355,7 +348,7 @@ export const appointments = {
     >({
       mutationKey: appointmentsKeys.update,
       mutationFn: ({ appointmentId, body }) =>
-        updateAppointmentFn(appointmentId, body),
+        functions.updateAppointment(appointmentId, body),
       onMutate: async ({ appointmentId, body }) => {
         await queryClient.cancelQueries({
           queryKey: appointmentsKeys.detail(appointmentId)
@@ -474,7 +467,7 @@ export const appointments = {
     return useMutation<void, Error, string, AppointmentOptimisticContext>({
       mutationKey: appointmentsKeys.delete,
       mutationFn: async (appointmentId: string) => {
-        await deleteAppointmentFn(appointmentId);
+        await functions.deleteAppointment(appointmentId);
       },
       onMutate: async (appointmentId) => {
         await queryClient.cancelQueries({
@@ -535,7 +528,9 @@ export const appointments = {
   useCheckConflict: () => {
     return useMutation<CheckConflictResponse, Error, CheckConflictRequest>({
       mutationKey: ['appointments', 'check-conflict'],
-      mutationFn: checkAppointmentConflictFn
+      mutationFn: functions.checkAppointmentConflict
     });
   }
 };
+
+export const appointments = hooks;

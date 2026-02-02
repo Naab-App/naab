@@ -1,7 +1,9 @@
 import * as React from 'react';
 
-import { stock } from '@/api/stock';
+import { api } from '@/api';
 import type { BulkRestockItem, StockItemListItem } from '@/api/stock/types';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 
 interface RestockItem extends BulkRestockItem {
   name: string;
@@ -15,6 +17,7 @@ interface MinimalStockItem {
 }
 
 export function useRestockDialog() {
+  const { t } = useTranslation();
   const [isOpen, setIsOpen] = React.useState(false);
   const [selectedBranchId, setSelectedBranchId] = React.useState<string>('');
   const [items, setItems] = React.useState<Map<string, RestockItem>>(new Map());
@@ -22,9 +25,9 @@ export function useRestockDialog() {
   const [recordExpense, setRecordExpense] = React.useState(true);
   const [hasAttemptedSubmit, setHasAttemptedSubmit] = React.useState(false);
 
-  const bulkRestockMutation = stock.useBulkRestock({
-    onSuccess: () => {
-      handleClose();
+  const bulkRestockMutation = api.stock.hooks.useBulkRestock({
+    onError: () => {
+      toast.error(t('stock.restockDialog.error'));
     }
   });
 
@@ -122,7 +125,18 @@ export function useRestockDialog() {
       notes: notes || undefined,
       recordExpense
     });
-  }, [selectedBranchId, items, notes, recordExpense, bulkRestockMutation]);
+
+    toast.success(t('stock.restockDialog.success'));
+    handleClose();
+  }, [
+    selectedBranchId,
+    items,
+    notes,
+    recordExpense,
+    bulkRestockMutation,
+    t,
+    handleClose
+  ]);
 
   const itemsArray = React.useMemo(() => Array.from(items.values()), [items]);
 

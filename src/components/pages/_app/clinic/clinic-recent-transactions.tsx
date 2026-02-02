@@ -13,7 +13,7 @@ import { useClinic } from '@/hooks/pages/_app/clinic';
 import { formatCurrency, formatDate } from '@/utils/common';
 
 export function ClinicRecentTransactions() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const clinic = useClinic();
   const transactions = clinic.summary.recentTransactions;
 
@@ -65,7 +65,7 @@ export function ClinicRecentTransactions() {
                     {formatCurrency(transaction.dentistShare)}
                   </TableCell>
                   <TableCell className="text-end text-text-secondary text-sm">
-                    {formatDate(new Date(transaction.receivedAt), 'short')}
+                    {formatDate(i18n.language, transaction.receivedAt)}
                   </TableCell>
                 </TableRow>
               ))}

@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 
-import { clinics } from '@/api/clinics';
-import { type DentistListResponse, dentists } from '@/api/dentists';
+import { api } from '@/api';
+import { type DentistListResponse } from '@/api/dentists';
 import {
   type EditStaffDialogFormSchema,
   type StaffRole,
@@ -12,8 +12,9 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
-import { PERMISSIONS } from '@/constants/core/route-permissions';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common';
+import { useSession } from '@/hooks/common/use-session';
 import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
 import { handleFormApiError } from '@/utils/common/handle-api-error';
 
@@ -45,8 +46,8 @@ export function useEditStaffDialog(params: UseEditStaffDialogParams) {
     useState(false);
   const [pendingDentistRemoval, setPendingDentistRemoval] = useState(false);
 
-  const memberRoleQuery = clinics.useGetActiveClinicMemberRole();
-  const activeClinicQuery = clinics.useGetActiveClinic();
+  const session = useSession();
+  const activeClinicQuery = api.clinics.hooks.useGetActiveClinic();
   const { hasPermission } = usePermissions();
   const dentistLimit = useSubscriptionLimit('dentists');
 
@@ -65,26 +66,26 @@ export function useEditStaffDialog(params: UseEditStaffDialogParams) {
     reValidateMode: 'onChange'
   });
 
-  const updateMemberRoleMutation = clinics.useUpdateClinicMemberRole({
+  const updateMemberRoleMutation = api.clinics.hooks.useUpdateClinicMemberRole({
     onSuccess: () => {
       toast.success(t('staff.editStaffDialog.updateSuccess'));
     }
   });
 
-  const removeClinicMemberMutation = clinics.useRemoveClinicMember({
+  const removeClinicMemberMutation = api.clinics.hooks.useRemoveClinicMember({
     onSuccess: () => {
       toast.success(t('staff.editStaffDialog.removeSuccess'));
       closeDialog();
     }
   });
 
-  const promoteMemberMutation = dentists.usePromoteMember({
+  const promoteMemberMutation = api.dentists.hooks.usePromoteMember({
     onSuccess: () => {
       toast.success(t('staff.editStaffDialog.addDentistSuccess'));
     }
   });
 
-  const deleteDentistMutation = dentists.useDeleteDentist({
+  const deleteDentistMutation = api.dentists.hooks.useDeleteDentist({
     onSuccess: () => {
       toast.success(t('staff.editStaffDialog.removeDentistSuccess'));
       setShowRemoveDentistConfirm(false);
@@ -236,7 +237,7 @@ export function useEditStaffDialog(params: UseEditStaffDialogParams) {
     promoteMemberMutation.isPending || deleteDentistMutation.isPending;
 
   const isCurrentUserSelected =
-    selectedStaff?.userId === memberRoleQuery.data?.userId;
+    selectedStaff?.userId === session.data?.user?.id;
 
   return {
     isOpen,

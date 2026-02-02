@@ -43,9 +43,9 @@ export function StockFormPage(props: StockFormPageProps) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
 
-  const { data: categoriesData } = api.stock.useGetStockCategories();
-  const { data: vendorsData } = api.stock.useGetStockVendors();
-  const { data: branchesData } = api.branches.useGetBranches();
+  const { data: categoriesData } = api.stock.hooks.useGetStockCategories();
+  const { data: vendorsData } = api.stock.hooks.useGetStockVendors();
+  const { data: branchesData } = api.branches.hooks.useGetBranches();
 
   const categories: string[] =
     (categoriesData as { data: string[] } | undefined)?.data ?? [];
@@ -53,7 +53,7 @@ export function StockFormPage(props: StockFormPageProps) {
     (vendorsData as { data: string[] } | undefined)?.data ?? [];
   const branches = branchesData?.data ?? [];
 
-  const createMutation = api.stock.useCreateStockItem({
+  const createMutation = api.stock.hooks.useCreateStockItem({
     onSuccess: () => {
       toast.success(t('stock.form.createSuccess'));
       navigate({ to: '/stock' });
@@ -63,11 +63,19 @@ export function StockFormPage(props: StockFormPageProps) {
     }
   });
 
-  const updateMutation = api.stock.useUpdateStockItem({
-    onSuccess: () => {
-      toast.success(t('stock.form.updateSuccess'));
-      navigate({ to: '/stock' });
-    },
+  const updateMutation = api.stock.hooks.useUpdateStockItem({
+    onError: () => {
+      toast.error(t('stock.form.updateError'));
+    }
+  });
+
+  const addBranchStockMutation = api.stock.hooks.useAddBranchStock({
+    onError: () => {
+      toast.error(t('stock.form.updateError'));
+    }
+  });
+
+  const updateBranchStockMutation = api.stock.hooks.useUpdateBranchStock({
     onError: () => {
       toast.error(t('stock.form.updateError'));
     }
@@ -98,6 +106,9 @@ export function StockFormPage(props: StockFormPageProps) {
       vendor: props.stockItem?.vendor ?? '',
       description: props.stockItem?.description ?? '',
       assetValue: props.stockItem?.assetValue ?? null,
+      lowStockThreshold:
+        (props.stockItem as StockItemResponse & { lowStockThreshold?: number })
+          ?.lowStockThreshold ?? 5,
       branchStocks: getDefaultBranchStocks()
     },
     resolver: zodResolver(formSchema),
@@ -118,7 +129,8 @@ export function StockFormPage(props: StockFormPageProps) {
       sku: data.sku || null,
       vendor: data.vendor || null,
       description: data.description || null,
-      assetValue: data.assetValue ?? 0
+      assetValue: data.assetValue ?? 0,
+      lowStockThreshold: data.lowStockThreshold ?? 5
     };
 
     if (props.mode === 'create') {
@@ -126,8 +138,7 @@ export function StockFormPage(props: StockFormPageProps) {
         .filter((bs) => bs.quantity !== null && bs.quantity > 0)
         .map((bs) => ({
           branchId: bs.branchId,
-          quantity: bs.quantity ?? 0,
-          lowStockThreshold: 5
+          quantity: bs.quantity ?? 0
         }));
 
       createMutation.mutate({
@@ -140,10 +151,42 @@ export function StockFormPage(props: StockFormPageProps) {
         stockItemId: props.stockItem.id,
         body: basePayload
       });
+
+      for (const branchStock of data.branchStocks) {
+        const existing = existingBranchStocks.find(
+          (bs) => bs.branchId === branchStock.branchId
+        );
+        const newQuantity = branchStock.quantity ?? 0;
+
+        if (existing) {
+          if (existing.quantity !== newQuantity) {
+            updateBranchStockMutation.mutate({
+              stockItemId: props.stockItem.id,
+              branchId: branchStock.branchId,
+              body: { quantity: newQuantity }
+            });
+          }
+        } else if (newQuantity > 0) {
+          addBranchStockMutation.mutate({
+            stockItemId: props.stockItem.id,
+            body: {
+              branchId: branchStock.branchId,
+              quantity: newQuantity
+            }
+          });
+        }
+      }
+
+      toast.success(t('stock.form.updateSuccess'));
+      navigate({ to: '/stock' });
     }
   });
 
-  const isLoading = createMutation.isPending || updateMutation.isPending;
+  const isLoading =
+    createMutation.isPending ||
+    updateMutation.isPending ||
+    addBranchStockMutation.isPending ||
+    updateBranchStockMutation.isPending;
   const hasChanges = form.formState.isDirty;
 
   const pageTitle =
@@ -315,33 +358,62 @@ export function StockFormPage(props: StockFormPageProps) {
                         )}
                       />
 
-                      <FormField
-                        control={form.control}
-                        name="assetValue"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel className="text-sm font-medium">
-                              {t('stock.form.price')} *
-                            </FormLabel>
-                            <FormControl>
-                              <Input
-                                type="number"
-                                placeholder="0"
-                                className="h-11"
-                                {...field}
-                                value={field.value ?? ''}
-                                onChange={(e) => {
-                                  const value = e.target.value;
-                                  field.onChange(
-                                    value === '' ? null : parseFloat(value)
-                                  );
-                                }}
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
+                      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                        <FormField
+                          control={form.control}
+                          name="assetValue"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className="text-sm font-medium">
+                                {t('stock.form.price')} *
+                              </FormLabel>
+                              <FormControl>
+                                <Input
+                                  type="number"
+                                  placeholder="0"
+                                  className="h-11"
+                                  {...field}
+                                  value={field.value ?? ''}
+                                  onChange={(e) => {
+                                    const value = e.target.value;
+                                    field.onChange(
+                                      value === '' ? null : parseFloat(value)
+                                    );
+                                  }}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={form.control}
+                          name="lowStockThreshold"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className="text-sm font-medium">
+                                {t('stock.form.lowStockThreshold')}
+                              </FormLabel>
+                              <FormControl>
+                                <Input
+                                  type="number"
+                                  placeholder="5"
+                                  className="h-11"
+                                  {...field}
+                                  value={field.value ?? ''}
+                                  onChange={(e) => {
+                                    const value = e.target.value;
+                                    field.onChange(
+                                      value === '' ? null : parseInt(value)
+                                    );
+                                  }}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
                     </CardContent>
                   </Card>
                 </section>
@@ -360,27 +432,26 @@ export function StockFormPage(props: StockFormPageProps) {
                   isUploading={imageUpload.isUploading}
                 />
 
-                {props.mode === 'create' && branches.length > 0 && (
+                {branches.length > 0 && (
                   <Card>
                     <CardContent className="space-y-3">
                       <h3 className="text-sm font-medium text-text-primary">
                         {t('stock.form.branchStockSimple')}
                       </h3>
-                      <div className="space-y-2">
+                      <div className="space-y-3">
                         {branches.map((branch, index) => (
-                          <FormField
-                            key={branch.id}
-                            control={form.control}
-                            name={`branchStocks.${index}.quantity`}
-                            render={({ field }) => (
-                              <div className="flex items-center gap-3">
-                                <span className="min-w-0 flex-1 truncate text-sm text-text-secondary">
-                                  {branch.name}
-                                </span>
+                          <div key={branch.id} className="space-y-2">
+                            <span className="text-sm font-medium text-text-secondary">
+                              {branch.name}
+                            </span>
+                            <FormField
+                              control={form.control}
+                              name={`branchStocks.${index}.quantity`}
+                              render={({ field }) => (
                                 <Input
                                   type="number"
-                                  placeholder="0"
-                                  className="h-9 w-24"
+                                  placeholder={t('stock.form.quantity')}
+                                  className="h-9"
                                   value={field.value ?? ''}
                                   onChange={(e) => {
                                     const value = e.target.value;
@@ -389,9 +460,9 @@ export function StockFormPage(props: StockFormPageProps) {
                                     );
                                   }}
                                 />
-                              </div>
-                            )}
-                          />
+                              )}
+                            />
+                          </div>
                         ))}
                       </div>
                     </CardContent>

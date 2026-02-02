@@ -1,9 +1,11 @@
 import type { UseQueryOptions } from '@tanstack/react-query';
 
+import type { Permission } from '@/@types/generated/permissions';
+
 export interface MyPermissionsResponse {
   isOwner: boolean;
   role: string;
-  permissions: string[];
+  permissions: Permission[];
   dentistId: string | null;
 }
 
@@ -29,8 +31,8 @@ export interface MemberPermissionsResponse {
   memberId: string;
   role: string;
   hasCustomPermissions: boolean;
-  permissions: string[];
-  rolePermissions: string[];
+  permissions: Permission[];
+  rolePermissions: Permission[];
 }
 
 export interface SetMemberPermissionsRequest {

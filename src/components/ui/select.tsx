@@ -19,7 +19,6 @@ import * as SelectPrimitive from '@radix-ui/react-select';
 import { AnimatePresence, motion, useMotionValue } from 'motion/react';
 
 import {
-  DragHandle,
   useBreakpoint,
   useDirection,
   useSwipeToDismiss
@@ -516,7 +515,6 @@ function SelectItem({
           className
         )}
         onClick={() => mobileContext.onValueChange?.(value, labelText)}
-        {...props}
       >
         <span className="flex-1 text-start">{children}</span>
         {isSelected && <CheckIcon className="size-5 shrink-0" weight="bold" />}

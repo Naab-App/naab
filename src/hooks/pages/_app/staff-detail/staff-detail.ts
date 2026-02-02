@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
+import { api } from '@/api';
 import type { DentistListResponse } from '@/api/dentists';
 import type {
   GroupedPermissionsResponse,
   MemberPermissionsResponse,
   PermissionGroup
-} from '@/api/permissions';
-import { permissions } from '@/api/permissions';
+} from '@/api/permissions/types';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -65,7 +65,7 @@ export function useStaffDetail(params: UseStaffDetailParams) {
   const [pendingPermissions, setPendingPermissions] =
     useState<Set<string> | null>(null);
 
-  const setMemberPermissionsMutation = permissions.useSetMemberPermissions({
+  const setMemberPermissionsMutation = api.permissions.hooks.useSetMemberPermissions({
     onSuccess: () => {
       setPendingPermissions(null);
       toast.success(t('staffPermissions.permissionsUpdated'));
@@ -127,7 +127,7 @@ export function useStaffDetail(params: UseStaffDetailParams) {
   const selectMember = useCallback(
     (memberId: string) => {
       navigate({
-        to: '/staff_/$memberId',
+        to: '/staff/$memberId',
         params: { memberId }
       });
     },

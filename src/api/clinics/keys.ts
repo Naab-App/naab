@@ -1,23 +1,23 @@
-export const clinicsKeys = {
+export const keys = {
   all: ['clinics'] as const,
 
-  lists: () => [...clinicsKeys.all, 'list'] as const,
-  list: () => [...clinicsKeys.lists()] as const,
-  listWithOwner: () => [...clinicsKeys.all, 'list-with-owner'] as const,
+  lists: () => [...keys.all, 'list'] as const,
+  list: () => [...keys.lists()] as const,
+  listWithOwner: () => [...keys.all, 'list-with-owner'] as const,
   active: ['clinics', 'active'] as const,
 
   staffList: (search?: string) =>
-    [...clinicsKeys.all, 'staff', search] as const,
+    [...keys.all, 'staff', search] as const,
 
-  members: () => [...clinicsKeys.all, 'members'] as const,
-  membersList: () => [...clinicsKeys.members()] as const,
+  members: () => [...keys.all, 'members'] as const,
+  membersList: () => [...keys.members()] as const,
   activeMember: ['clinics', 'members', 'active'] as const,
   activeMemberRole: ['clinics', 'members', 'active-role'] as const,
 
-  invitations: () => [...clinicsKeys.all, 'invitations'] as const,
-  invitationsList: () => [...clinicsKeys.invitations()] as const,
+  invitations: () => [...keys.all, 'invitations'] as const,
+  invitationsList: () => [...keys.invitations()] as const,
   invitationDetail: (id?: string) =>
-    [...clinicsKeys.invitations(), 'detail', id] as const,
+    [...keys.invitations(), 'detail', id] as const,
   userInvitations: ['clinics', 'invitations', 'user'] as const,
 
   create: ['clinics', 'create'] as const,
@@ -37,3 +37,5 @@ export const clinicsKeys = {
   checkSlug: ['clinics', 'check-slug'] as const,
   hasPermission: ['clinics', 'has-permission'] as const
 };
+
+export const clinicsKeys = keys;

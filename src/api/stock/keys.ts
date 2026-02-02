@@ -1,22 +1,22 @@
 import type { GetStockItemsQueryParams } from './types';
 
-export const stockKeys = {
+export const keys = {
   all: ['stock'] as const,
 
-  lists: () => [...stockKeys.all, 'list'] as const,
+  lists: () => [...keys.all, 'list'] as const,
   list: (params?: GetStockItemsQueryParams) =>
-    [...stockKeys.lists(), params] as const,
+    [...keys.lists(), params] as const,
 
-  details: () => [...stockKeys.all, 'detail'] as const,
+  details: () => [...keys.all, 'detail'] as const,
   detail: (stockItemId: string) =>
-    [...stockKeys.details(), stockItemId] as const,
+    [...keys.details(), stockItemId] as const,
 
-  branchStocks: () => [...stockKeys.all, 'branchStock'] as const,
+  branchStocks: () => [...keys.all, 'branchStock'] as const,
   branchStockList: (stockItemId: string) =>
-    [...stockKeys.branchStocks(), stockItemId] as const,
+    [...keys.branchStocks(), stockItemId] as const,
 
-  categories: () => [...stockKeys.all, 'categories'] as const,
-  vendors: () => [...stockKeys.all, 'vendors'] as const,
+  categories: () => [...keys.all, 'categories'] as const,
+  vendors: () => [...keys.all, 'vendors'] as const,
 
   create: ['stock', 'create'] as const,
   update: ['stock', 'update'] as const,
@@ -25,3 +25,5 @@ export const stockKeys = {
   updateBranchStock: ['stock', 'branchStock', 'update'] as const,
   bulkRestock: ['stock', 'bulkRestock'] as const
 };
+
+export const stockKeys = keys;

@@ -32,10 +32,3 @@ export interface DeleteFileInput {
   key: string;
 }
 
-export interface StorageConfigResponse {
-  enabled: boolean;
-  maxFileSize: number;
-  maxImageSize: number;
-  allowedImageTypes: string[];
-  imageSizes: Record<string, { width: number; height: number }>;
-}

@@ -2,7 +2,7 @@ import { PermissionGate } from '@/components/common/permission-gate';
 import { PageLayout } from '@/components/common/page-layout';
 import { SalesStatsSection } from '@/components/pages/_app/sales/sales-stats-section/sales-stats-section';
 import { SalesTableSection } from '@/components/pages/_app/sales/sales-table-section/sales-table-section';
-import { PERMISSIONS } from '@/constants/core/route-permissions';
+import { PERMISSIONS } from '@/constants/core/permissions';
 
 export function SalesPage() {
   return (

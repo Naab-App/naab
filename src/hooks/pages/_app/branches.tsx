@@ -13,7 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { useAddBranchDialog } from './branches/add-branch-dialog';
 import { CopyableText } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
-import { PERMISSIONS } from '@/constants/core/route-permissions';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common';
 import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
 import { formatDate } from '@/utils/common';

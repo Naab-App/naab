@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 
-import { patients as patientsApi } from '@/api/patients';
+import { api } from '@/api';
 import {
   type EditPatientDialogFormSchema,
   createEditPatientFormSchema
@@ -59,8 +59,7 @@ export function useEditPatientDialog(options: EditPatientDialogOptions) {
     defaultValues: {
       name: options.patientName,
       phone: options.patientPhone ?? '',
-      gender: options.patientGender === 'other' ? null : options.patientGender,
-      dateOfBirth: parseISODate(options.patientDateOfBirth)
+      gender: options.patientGender === 'other' ? null : options.patientGender
     },
     resolver: zodResolver(formSchema),
     mode: 'onSubmit',
@@ -71,18 +70,16 @@ export function useEditPatientDialog(options: EditPatientDialogOptions) {
     form.reset({
       name: options.patientName,
       phone: options.patientPhone ?? '',
-      gender: options.patientGender === 'other' ? null : options.patientGender,
-      dateOfBirth: parseISODate(options.patientDateOfBirth)
+      gender: options.patientGender === 'other' ? null : options.patientGender
     });
   }, [
     options.patientName,
     options.patientPhone,
     options.patientGender,
-    options.patientDateOfBirth,
     form
   ]);
 
-  const updatePatientMutation = patientsApi.useUpdatePatient({
+  const updatePatientMutation = api.patients.hooks.useUpdatePatient({
     onSuccess: () => {
       setIsOpen(false);
       options.onSuccess?.();
@@ -98,8 +95,7 @@ export function useEditPatientDialog(options: EditPatientDialogOptions) {
         name: options.patientName,
         phone: options.patientPhone ?? '',
         gender:
-          options.patientGender === 'other' ? null : options.patientGender,
-        dateOfBirth: parseISODate(options.patientDateOfBirth)
+          options.patientGender === 'other' ? null : options.patientGender
       });
     }, 300);
   };
@@ -122,7 +118,7 @@ export function useEditPatientDialog(options: EditPatientDialogOptions) {
           lastName: names.lastName,
           phone: values.phone?.trim() || null,
           gender: values.gender ?? null,
-          dateOfBirth: formatDateToISO(values.dateOfBirth) ?? null
+          dateOfBirth: formatDateToISO(options.patientDateOfBirth ? parseISODate(options.patientDateOfBirth) : null) ?? null
         }
       });
     } catch (error) {

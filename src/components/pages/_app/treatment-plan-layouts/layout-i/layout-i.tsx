@@ -105,7 +105,7 @@ export function LayoutI(props: LayoutIProps) {
 
 
   const allTeethByVisit = useMemo(() => {
-    return tp.visits.map((visit, index) => {
+    return tp.visits.map((_, index) => {
       const visitTeethData = (tp.form.watch(`visits.${index}.teethData`) ??
         {}) as Record<string, { toothNumber: number }>;
       const visitName = tp.form.watch(`visits.${index}.name`) ?? '';
@@ -183,7 +183,7 @@ export function LayoutI(props: LayoutIProps) {
         <Button
           type="button"
           variant="ghost"
-          size="icon"
+          size="sm"
           onClick={tp.goBack}
           className="shrink-0"
         >

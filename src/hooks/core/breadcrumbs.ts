@@ -146,9 +146,10 @@ export function useBreadcrumbs(): BreadcrumbsHook {
   const patientsMetadata = ROUTE_METADATA['/patients'];
 
   const getPatientName = (): string | null => {
-    const loaderData = location.state?.loaderData as
-      | { patientData?: { firstName?: string; lastName?: string } }
+    const state = location.state as
+      | { loaderData?: { patientData?: { firstName?: string; lastName?: string } } }
       | undefined;
+    const loaderData = state?.loaderData;
     if (loaderData?.patientData?.firstName || loaderData?.patientData?.lastName) {
       return `${loaderData.patientData.firstName || ''} ${loaderData.patientData.lastName || ''}`.trim();
     }
@@ -166,12 +167,15 @@ export function useBreadcrumbs(): BreadcrumbsHook {
   };
 
   const getTreatmentPlanTitle = (): string | null => {
-    const loaderData = location.state?.loaderData as
+    const state = location.state as
       | {
-          treatmentPlanData?: { title?: string };
-          isNewPlan?: boolean;
+          loaderData?: {
+            treatmentPlanData?: { title?: string };
+            isNewPlan?: boolean;
+          };
         }
       | undefined;
+    const loaderData = state?.loaderData;
     if (loaderData?.isNewPlan) {
       return translation.t('treatmentPlanPage.createTitle');
     }

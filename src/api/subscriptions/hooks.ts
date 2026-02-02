@@ -11,15 +11,8 @@ import {
   onMutateSubscriptionAction,
   onSettledSubscription
 } from './cache-utils';
-import { subscriptionsKeys } from './keys';
-import {
-  cancelSubscriptionFn,
-  createBillingPortalFn,
-  getSubscriptionUsageFn,
-  listSubscriptionsFn,
-  restoreSubscriptionFn,
-  upgradeSubscriptionFn
-} from './requests';
+import { keys } from './keys';
+import { functions } from './requests';
 import type {
   CancelSubscriptionRequest,
   CancelSubscriptionResponse,
@@ -55,7 +48,7 @@ interface MutationCallbacks<TData, TVariables, TContext> {
   ) => void;
 }
 
-export const subscriptions = {
+export const hooks = {
   useSubscriptionUsage: (
     options?: Omit<
       UseQueryOptions<SubscriptionUsageResponse, Error>,
@@ -63,8 +56,8 @@ export const subscriptions = {
     >
   ) => {
     return useQuery({
-      queryKey: subscriptionsKeys.usage,
-      queryFn: getSubscriptionUsageFn,
+      queryKey: keys.usage,
+      queryFn: functions.getSubscriptionUsage,
       ...options
     });
   },
@@ -77,8 +70,8 @@ export const subscriptions = {
     >
   ) => {
     return useQuery({
-      queryKey: [...subscriptionsKeys.list, referenceId],
-      queryFn: () => listSubscriptionsFn(referenceId),
+      queryKey: [...keys.list, referenceId],
+      queryFn: () => functions.listSubscriptions(referenceId),
       enabled: !!referenceId && options?.enabled !== false,
       ...options
     });
@@ -93,8 +86,8 @@ export const subscriptions = {
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
-      mutationKey: subscriptionsKeys.upgrade,
-      mutationFn: upgradeSubscriptionFn,
+      mutationKey: keys.upgrade,
+      mutationFn: functions.upgradeSubscription,
       onMutate: async (request) => {
         const context = await onMutateSubscriptionAction(queryClient);
         await options?.onMutate?.(request);
@@ -123,8 +116,8 @@ export const subscriptions = {
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
-      mutationKey: subscriptionsKeys.cancel,
-      mutationFn: cancelSubscriptionFn,
+      mutationKey: keys.cancel,
+      mutationFn: functions.cancelSubscription,
       onMutate: async (request) => {
         const context = await onMutateSubscriptionAction(queryClient);
         await options?.onMutate?.(request);
@@ -153,8 +146,8 @@ export const subscriptions = {
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
-      mutationKey: subscriptionsKeys.restore,
-      mutationFn: restoreSubscriptionFn,
+      mutationKey: keys.restore,
+      mutationFn: functions.restoreSubscription,
       onMutate: async (request) => {
         const context = await onMutateSubscriptionAction(queryClient);
         await options?.onMutate?.(request);
@@ -182,11 +175,13 @@ export const subscriptions = {
     >
   ) => {
     return useMutation({
-      mutationKey: subscriptionsKeys.billingPortal,
-      mutationFn: createBillingPortalFn,
+      mutationKey: keys.billingPortal,
+      mutationFn: functions.createBillingPortal,
       onSuccess: options?.onSuccess,
       onError: options?.onError,
       onSettled: options?.onSettled
     });
   }
 };
+
+export const subscriptions = hooks;

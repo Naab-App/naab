@@ -6,7 +6,7 @@ import type {
   UnreadCountResponse
 } from './types';
 
-export async function getNotificationsFn(params?: GetNotificationsQueryParams) {
+async function getNotificationsFn(params?: GetNotificationsQueryParams) {
   const response = await apiClient.GET('/api/v1/notifications', {
     params: { query: params }
   });
@@ -18,7 +18,7 @@ export async function getNotificationsFn(params?: GetNotificationsQueryParams) {
   return response.data;
 }
 
-export async function getUnreadCountFn(): Promise<UnreadCountResponse> {
+async function getUnreadCountFn(): Promise<UnreadCountResponse> {
   const response = await apiClient.GET('/api/v1/notifications/unread-count');
 
   if (response.data === undefined) {
@@ -28,7 +28,7 @@ export async function getUnreadCountFn(): Promise<UnreadCountResponse> {
   return response.data;
 }
 
-export async function markAsReadFn(
+async function markAsReadFn(
   notificationId: string
 ): Promise<MarkAsReadResponse> {
   const response = await apiClient.PATCH(
@@ -45,7 +45,7 @@ export async function markAsReadFn(
   return response.data;
 }
 
-export async function markAllAsReadFn(): Promise<MarkAsReadResponse> {
+async function markAllAsReadFn(): Promise<MarkAsReadResponse> {
   const response = await apiClient.POST('/api/v1/notifications/mark-all-read');
 
   if (response.data === undefined) {
@@ -54,3 +54,12 @@ export async function markAllAsReadFn(): Promise<MarkAsReadResponse> {
 
   return response.data;
 }
+
+export const functions = {
+  getNotifications: getNotificationsFn,
+  getUnreadCount: getUnreadCountFn,
+  markAsRead: markAsReadFn,
+  markAllAsRead: markAllAsReadFn
+};
+
+export { getNotificationsFn, getUnreadCountFn, markAsReadFn, markAllAsReadFn };

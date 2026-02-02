@@ -1,9 +1,7 @@
 import {
   CaretDoubleLeftIcon,
   CaretDoubleRightIcon,
-  ToothIcon
 } from '@phosphor-icons/react';
-import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
 import type { SidebarHook } from '@/hooks/pages/_app';
@@ -16,8 +14,6 @@ interface SideBarHeaderProps {
 }
 
 export function SideBarHeader(props: SideBarHeaderProps) {
-  const { t } = useTranslation();
-
   return (
     <div
       className="flex justify-between items-center p-1 overflow-hidden cursor-pointer w-full"
@@ -29,13 +25,13 @@ export function SideBarHeader(props: SideBarHeaderProps) {
             weight="bold"
             className={cn(
               'absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 transition-all duration-300',
-              props.sidebar.isOpen ? 'opacity-0' : 'opacity-100'
+              props.sidebar.isOpen || props.sidebar.isTablet ? 'opacity-0' : 'opacity-100'
             )}
           />
-          <NaabLogo size={30}  containerClassName={cn(
-          'transition-all duration-300',
-          props.sidebar.isOpen ? 'opacity-100' : 'opacity-0'
-        )} />
+          <NaabLogo size={30} containerClassName={cn(
+            'transition-all duration-300',
+            props.sidebar.isOpen || props.sidebar.isTablet ? 'opacity-100' : 'opacity-0'
+          )} />
         </div>
         <NaabTypographyLogo size={63} />
       </div>

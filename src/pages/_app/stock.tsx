@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { api } from '@/api';
 import { createEmptyPaginatedResponse } from '@/api/common';
 import type { GetStockItemsQueryParams, StockStatus } from '@/api/stock';
-import { PERMISSIONS } from '@/constants/core/route-permissions';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import { useSearch } from '@tanstack/react-router';
 import type { SortingState } from '@tanstack/react-table';
 
@@ -37,7 +37,7 @@ type StockSortField =
 export function StockPage() {
   const [search, setSearch] = useState('');
   const [sorting, setSorting] = useState<SortingState>([]);
-  const { tab, category, vendor, branchId } = useSearch({ from: '/_app/stock' });
+  const { tab, category, vendor } = useSearch({ from: '/_app/stock' });
   const { hasPermission } = usePermissions();
   const canReadStock = hasPermission(PERMISSIONS.STOCK_READ);
 
@@ -48,25 +48,26 @@ export function StockPage() {
 
   const statusFilter = tab && tab !== 'all' ? (tab as StockStatus) : undefined;
 
+  const restockDialog = useRestockDialog();
+  const stockFilters = useStockFilters();
+
   const queryParams: GetStockItemsQueryParams = {
     ...(search ? { search } : {}),
     ...(statusFilter ? { status: statusFilter } : {}),
     ...(category ? { category } : {}),
     ...(vendor ? { vendor } : {}),
-    // TODO: Temporarily disabled branchId filtering until backend fix is deployed
-    // ...(branchId ? { branchId } : {}),
+    ...(stockFilters.selectedBranchId
+      ? { branchId: stockFilters.selectedBranchId }
+      : {}),
     ...(sortingParams.sortBy
       ? { sortBy: sortingParams.sortBy, sortOrder: sortingParams.sortOrder }
       : {})
   };
 
-  const { data: stockData } = api.stock.useGetStockItems(
+  const { data: stockData } = api.stock.hooks.useGetStockItems(
     buildQueryParams(queryParams),
     { enabled: canReadStock }
   );
-
-  const restockDialog = useRestockDialog();
-  const stockFilters = useStockFilters();
 
   const stock = useStock({
     stockData: stockData ?? createEmptyPaginatedResponse({ limit: 100 }),

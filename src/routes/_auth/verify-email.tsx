@@ -12,8 +12,5 @@ export const Route = createFileRoute('/_auth/verify-email')({
         invitationId: search.invitationId
       }
     });
-  },
-  staticData: {
-    noProtection: true
   }
 });

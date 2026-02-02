@@ -1,7 +1,6 @@
 import { useCallback, useState } from 'react';
 
-import { clinics } from '@/api/clinics';
-import { subscriptions } from '@/api/subscriptions';
+import { api } from '@/api';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
@@ -114,10 +113,10 @@ export function usePricingDialog(initialOpen = false): PricingDialogHook {
   const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
   const [isUpgrading, setIsUpgrading] = useState(false);
 
-  const { data: activeClinic } = clinics.useGetActiveClinic();
+  const { data: activeClinic } = api.clinics.hooks.useGetActiveClinic();
   const organizationId = activeClinic?.id;
   const subscriptionData = useSubscription(organizationId);
-  const upgradeMutation = subscriptions.useUpgradeSubscription();
+  const upgradeMutation = api.subscriptions.hooks.useUpgradeSubscription();
   const currentPlanId = subscriptionData.plan;
   const isTrialing = subscriptionData.isTrialing;
   const isActive = subscriptionData.isActive;
@@ -148,7 +147,7 @@ export function usePricingDialog(initialOpen = false): PricingDialogHook {
           referenceId: organizationId,
           successUrl: `${window.location.origin}/dashboard?subscription=success`,
           cancelUrl: `${window.location.origin}/dashboard?subscription=cancelled`,
-          disableRedirect: false,
+          disableRedirect: 'false',
           ...(hasExistingSubscription && stripeSubscriptionId
             ? { subscriptionId: stripeSubscriptionId }
             : {})

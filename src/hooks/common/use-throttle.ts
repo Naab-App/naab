@@ -27,7 +27,7 @@ export function useThrottledCallback<T extends (...args: Parameters<T>) => void>
       timeoutRef.current = setTimeout(() => {
         if (latestArgsRef.current) {
           lastCallRef.current = Date.now();
-          callback(...latestArgsRef.current);
+          callback(...(latestArgsRef.current as Parameters<T>));
         }
         timeoutRef.current = null;
       }, remaining);

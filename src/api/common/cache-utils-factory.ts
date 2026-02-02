@@ -1,6 +1,10 @@
 import type { QueryClient } from '@tanstack/react-query';
 
-export interface OptimisticContext<TDetail, TList, TSummaryList = unknown> {
+export interface OptimisticContext<
+  TDetail,
+  TList,
+  TSummaryList = SummaryListResponse<unknown>
+> {
   previousDetail: TDetail | undefined;
   previousLists: Map<string, TList>;
   previousSummaries?: Map<string, TSummaryList>;

@@ -34,13 +34,10 @@ export function ProfileAvatar(props: ProfileAvatarProps) {
         actionLabel={t('settings.profile.changePhoto')}
         accept={props.avatarUpload.accept}
         disabled={isUploadDisabled}
-        disabledReason={props.avatarUpload.disabledReason}
         isUploading={props.avatarUpload.isUploading}
         onValidate={props.avatarUpload.validateFile}
         onUpload={props.avatarUpload.uploadAvatar}
-        onError={(error) =>
-          handleApiError(error, t('settings.profile.avatar.uploadFailed'))
-        }
+        onError={(error) => handleApiError(error)}
       />
       <div className="flex flex-col">
         <span className="text-sm md:text-base font-medium text-text-primary">

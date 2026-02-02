@@ -1,13 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { invalidateExpenses, onSettledExpenses } from './cache-utils';
-import { expenseKeys } from './keys';
-import {
-  createExpenseFn,
-  deleteExpenseFn,
-  getExpenseFn,
-  getExpensesFn
-} from './requests';
+import { keys } from './keys';
+import { functions } from './requests';
 import type {
   CreateExpenseRequest,
   Expense,
@@ -20,25 +15,25 @@ interface MutationCallbacks<TData, TVariables> {
   onError?: (error: Error, variables: TVariables) => void;
 }
 
-export const expenses = {
+export const hooks = {
   useGetExpenses: (
     params?: ExpenseQueryParams,
-    options?: ExpenseQueryOptions<Awaited<ReturnType<typeof getExpensesFn>>>
+    options?: ExpenseQueryOptions<Awaited<ReturnType<typeof functions.getExpenses>>>
   ) => {
     return useQuery({
-      queryKey: expenseKeys.list(params),
-      queryFn: () => getExpensesFn(params),
+      queryKey: keys.list(params),
+      queryFn: () => functions.getExpenses(params),
       ...options
     });
   },
 
   useGetExpense: (
     expenseId: string,
-    options?: ExpenseQueryOptions<Awaited<ReturnType<typeof getExpenseFn>>>
+    options?: ExpenseQueryOptions<Awaited<ReturnType<typeof functions.getExpense>>>
   ) => {
     return useQuery({
-      queryKey: expenseKeys.detail(expenseId),
-      queryFn: () => getExpenseFn(expenseId),
+      queryKey: keys.detail(expenseId),
+      queryFn: () => functions.getExpense(expenseId),
       enabled: !!expenseId,
       ...options
     });
@@ -47,8 +42,8 @@ export const expenses = {
   useCreateExpense: (options?: MutationCallbacks<Expense, CreateExpenseRequest>) => {
     const queryClient = useQueryClient();
     return useMutation({
-      mutationKey: expenseKeys.create,
-      mutationFn: createExpenseFn,
+      mutationKey: keys.create,
+      mutationFn: functions.createExpense,
       onSuccess: (data, variables) => {
         invalidateExpenses(queryClient);
         options?.onSuccess?.(data, variables);
@@ -62,8 +57,8 @@ export const expenses = {
   useDeleteExpense: (options?: MutationCallbacks<void, string>) => {
     const queryClient = useQueryClient();
     return useMutation({
-      mutationKey: expenseKeys.delete,
-      mutationFn: deleteExpenseFn,
+      mutationKey: keys.delete,
+      mutationFn: functions.deleteExpense,
       onSuccess: (data, expenseId) => {
         onSettledExpenses(queryClient, expenseId);
         options?.onSuccess?.(data, expenseId);
@@ -74,3 +69,5 @@ export const expenses = {
     });
   }
 };
+
+export const expenses = hooks;

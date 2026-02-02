@@ -5,12 +5,8 @@ import {
   useQueryClient
 } from '@tanstack/react-query';
 
-import { accountDeletionKeys } from './keys';
-import {
-  getEligibleOwnersFn,
-  getOwnedClinicsFn,
-  initiateAccountDeletionFn
-} from './requests';
+import { keys } from './keys';
+import { functions } from './requests';
 import type {
   AccountDeletionQueryOptions,
   EligibleOwnersResponse,
@@ -19,13 +15,13 @@ import type {
   OwnedClinicsResponse
 } from './types';
 
-export const accountDeletion = {
+export const hooks = {
   useGetOwnedClinics: (
     options?: AccountDeletionQueryOptions<OwnedClinicsResponse>
   ) => {
     return useQuery({
-      queryKey: accountDeletionKeys.ownedClinics,
-      queryFn: getOwnedClinicsFn,
+      queryKey: keys.ownedClinics,
+      queryFn: functions.getOwnedClinics,
       ...options
     });
   },
@@ -33,8 +29,8 @@ export const accountDeletion = {
     options?: AccountDeletionQueryOptions<EligibleOwnersResponse>
   ) => {
     return useQuery({
-      queryKey: accountDeletionKeys.eligibleOwners,
-      queryFn: getEligibleOwnersFn,
+      queryKey: keys.eligibleOwners,
+      queryFn: functions.getEligibleOwners,
       ...options
     });
   },
@@ -42,18 +38,21 @@ export const accountDeletion = {
     options?: UseMutationOptions<
       InitiateAccountDeletionResponse,
       Error,
-      InitiateAccountDeletionRequest
+      InitiateAccountDeletionRequest,
+      unknown
     >
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
-      mutationKey: accountDeletionKeys.initiate,
-      mutationFn: initiateAccountDeletionFn,
+      mutationKey: keys.initiate,
+      mutationFn: functions.initiateAccountDeletion,
       ...options,
       onSuccess: (data, variables, context) => {
-        queryClient.invalidateQueries({ queryKey: accountDeletionKeys.all });
-        options?.onSuccess?.(data, variables, context);
+        queryClient.invalidateQueries({ queryKey: keys.all });
+        options?.onSuccess?.(data, variables, context, undefined as never);
       }
     });
   }
 };
+
+export const accountDeletion = hooks;

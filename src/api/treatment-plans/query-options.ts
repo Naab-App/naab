@@ -1,26 +1,26 @@
-import { queryOptions } from '@tanstack/react-query';
+import { queryOptions as tanstackQueryOptions } from '@tanstack/react-query';
 
 import { GC_TIME, STALE_TIME } from '../common';
-import { treatmentPlansKeys } from './keys';
-import { getTreatmentPlanFn, getTreatmentPlansFn } from './requests';
+import { keys } from './keys';
+import { functions } from './requests';
 import type { GetTreatmentPlansQueryParams } from './types';
 
-export function treatmentPlansListQueryOptions(
-  params?: GetTreatmentPlansQueryParams
-) {
-  return queryOptions({
-    queryKey: treatmentPlansKeys.list(params),
-    queryFn: () => getTreatmentPlansFn(params),
-    staleTime: STALE_TIME.DEFAULT,
-    gcTime: GC_TIME.DEFAULT
-  });
-}
+export const queryOptions = {
+  list: (params?: GetTreatmentPlansQueryParams) =>
+    tanstackQueryOptions({
+      queryKey: keys.list(params),
+      queryFn: () => functions.getTreatmentPlans(params),
+      staleTime: STALE_TIME.DEFAULT,
+      gcTime: GC_TIME.DEFAULT
+    }),
+  detail: (treatmentPlanId: string) =>
+    tanstackQueryOptions({
+      queryKey: keys.detail(treatmentPlanId),
+      queryFn: () => functions.getTreatmentPlan(treatmentPlanId),
+      staleTime: STALE_TIME.DEFAULT,
+      gcTime: GC_TIME.DEFAULT
+    })
+};
 
-export function treatmentPlanDetailQueryOptions(treatmentPlanId: string) {
-  return queryOptions({
-    queryKey: treatmentPlansKeys.detail(treatmentPlanId),
-    queryFn: () => getTreatmentPlanFn(treatmentPlanId),
-    staleTime: STALE_TIME.DEFAULT,
-    gcTime: GC_TIME.DEFAULT
-  });
-}
+export const treatmentPlansListQueryOptions = queryOptions.list;
+export const treatmentPlanDetailQueryOptions = queryOptions.detail;

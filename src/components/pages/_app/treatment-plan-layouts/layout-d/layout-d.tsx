@@ -87,7 +87,7 @@ export function LayoutD(props: LayoutDProps) {
         <Button
           type="button"
           variant="ghost"
-          size="icon"
+          size="sm"
           onClick={tp.goBack}
           className="shrink-0"
         >

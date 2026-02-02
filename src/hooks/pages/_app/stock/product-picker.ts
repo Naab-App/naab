@@ -2,7 +2,7 @@ import * as React from 'react';
 
 import { useVirtualizer } from '@tanstack/react-virtual';
 
-import { stock } from '@/api/stock';
+import { api } from '@/api';
 import type { StockItemListItem } from '@/api/stock/types';
 
 interface UseProductPickerOptions {
@@ -21,7 +21,7 @@ export function useProductPicker(options: UseProductPickerOptions) {
 
   const searchInputRef = React.useRef<HTMLInputElement>(null);
 
-  const stockItemsQuery = stock.useGetStockItems(
+  const stockItemsQuery = api.stock.hooks.useGetStockItems(
     {
       search: searchQuery || undefined,
       branchId: options.branchId || undefined,

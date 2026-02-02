@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { authKeys } from '@/api/auth';
+import { api } from '@/api';
 import { authClient } from '@/lib/auth-client';
 import {
   OTP_LENGTH,
@@ -81,19 +81,17 @@ export function useVerifyEmail() {
           otp
         });
         if (response.error) {
-          handleApiError(response.error, {
-            endpoint: '/api/auth/email-otp/verify-email'
-          });
+          handleApiError(response.error);
           setIsVerifying(false);
           return;
         }
-        await queryClient.invalidateQueries({ queryKey: authKeys.getSession });
+        await queryClient.invalidateQueries({ queryKey: api.auth.keys.getSession });
         router.navigate({
           to: '/select-clinic',
           replace: true
         });
       } catch (error) {
-        handleApiError(error, { endpoint: '/api/auth/email-otp/verify-email' });
+        handleApiError(error);
         setIsVerifying(false);
       }
     },
@@ -115,17 +113,13 @@ export function useVerifyEmail() {
         type: 'email-verification'
       });
       if (response.error) {
-        handleApiError(response.error, {
-          endpoint: '/api/auth/email-otp/send-verification-otp'
-        });
+        handleApiError(response.error);
         return;
       }
       const nextAvailableAt = Date.now() + RESEND_COOLDOWN_MS;
       setResendAvailableAt(new Date(nextAvailableAt));
     } catch (error) {
-      handleApiError(error, {
-        endpoint: '/api/auth/email-otp/send-verification-otp'
-      });
+      handleApiError(error);
     } finally {
       setIsResending(false);
     }

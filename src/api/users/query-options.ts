@@ -1,11 +1,14 @@
-import { queryOptions } from '@tanstack/react-query';
+import { queryOptions as tanstackQueryOptions } from '@tanstack/react-query';
 
-import { usersKeys } from './keys';
-import { getAccountInfoFn } from './requests';
+import { keys } from './keys';
+import { functions } from './requests';
 
-export function accountInfoQueryOptions() {
-  return queryOptions({
-    queryKey: usersKeys.accountInfo,
-    queryFn: getAccountInfoFn
-  });
-}
+export const queryOptions = {
+  accountInfo: () =>
+    tanstackQueryOptions({
+      queryKey: keys.accountInfo,
+      queryFn: functions.getAccountInfo
+    })
+};
+
+export const accountInfoQueryOptions = queryOptions.accountInfo;

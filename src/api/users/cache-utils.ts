@@ -1,6 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
 
-import { authKeys } from '../auth';
+import { auth } from '../auth';
 import { usersKeys } from './keys';
 import type { AccountInfoResponse } from './types';
 
@@ -33,6 +33,6 @@ export function onErrorUser(
 }
 
 export function onSettledUser(queryClient: QueryClient): void {
-  queryClient.invalidateQueries({ queryKey: authKeys.getSession });
+  queryClient.invalidateQueries({ queryKey: auth.keys.getSession });
   queryClient.invalidateQueries({ queryKey: usersKeys.all });
 }

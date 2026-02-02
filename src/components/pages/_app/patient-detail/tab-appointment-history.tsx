@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { BigCalendar } from '@/components/common/big-calendar';
 import { NavigateToAppointmentDialog } from '@/components/common/navigate-to-appointment-dialog';
 import { TransferAppointmentDialog } from '@/components/common/transfer-appointment-dialog';
-import { PERMISSIONS } from '@/constants/core/route-permissions';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import { useBreakpoint, usePermissions } from '@/hooks/common';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { useTabAppointmentHistory } from '@/hooks/pages/_app/patient-detail/tab-appointment-history';

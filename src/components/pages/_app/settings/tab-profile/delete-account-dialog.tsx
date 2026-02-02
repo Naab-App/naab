@@ -98,7 +98,7 @@ export function DeleteAccountDialog(props: DeleteAccountDialogProps) {
                       />
                     </SelectTrigger>
                     <SelectContent>
-                      {deleteAccountDialog.eligibleOwners.map((owner) => (
+                      {deleteAccountDialog.eligibleOwners.map((owner: { id: string; userId: string; name: string }) => (
                         <SelectItem key={owner.id} value={owner.userId}>
                           {owner.name}
                         </SelectItem>

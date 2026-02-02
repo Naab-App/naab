@@ -1,11 +1,13 @@
-export const dashboardKeys = {
+export const keys = {
   all: ['dashboard'] as const,
-  stats: () => [...dashboardKeys.all, 'stats'] as const,
+  stats: () => [...keys.all, 'stats'] as const,
   popularTreatments: () =>
-    [...dashboardKeys.all, 'popular-treatments'] as const,
+    [...keys.all, 'popular-treatments'] as const,
   visitorStats: (days: number) =>
-    [...dashboardKeys.all, 'visitor-stats', days] as const,
+    [...keys.all, 'visitor-stats', days] as const,
   cashFlow: (period: 'weekly' | 'monthly') =>
-    [...dashboardKeys.all, 'cash-flow', period] as const,
-  salesStats: () => [...dashboardKeys.all, 'sales-stats'] as const
+    [...keys.all, 'cash-flow', period] as const,
+  salesStats: () => [...keys.all, 'sales-stats'] as const
 };
+
+export const dashboardKeys = keys;

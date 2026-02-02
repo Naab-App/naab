@@ -5,7 +5,7 @@ import * as SheetPrimitive from '@radix-ui/react-dialog';
 import { type VariantProps, cva } from 'class-variance-authority';
 import { AnimatePresence, motion, useMotionValue } from 'framer-motion';
 
-import { DragHandle, useSwipeToDismiss } from '@/hooks/common';
+import { useSwipeToDismiss } from '@/hooks/common';
 import { useDialogsStore } from '@/stores/dialogs';
 import { cn } from '@/utils/common';
 
@@ -160,8 +160,6 @@ const SheetContent = React.forwardRef<
       direction: swipeDirection,
       onDismiss: onClose
     });
-
-    const shouldShowDragHandle = showDragHandle ?? (side === 'bottom');
 
     return (
       <SheetPortal forceMount>

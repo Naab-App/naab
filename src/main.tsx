@@ -4,11 +4,7 @@ import ReactDOM from 'react-dom/client';
 
 import { getDirection, i18n, resolveLocale } from '@/integrations/i18n';
 import { setRouterInstance } from '@/lib/router';
-import {
-  RootProviders,
-  RouteErrorFallback,
-  getContext
-} from './components/core';
+import { RootProviders, RouteErrorFallback } from './components/core';
 import { routeTree } from './routeTree.gen';
 import './styles.css';
 
@@ -27,9 +23,6 @@ if (typeof document !== 'undefined') {
 
 const router = createRouter({
   routeTree,
-  context: {
-    ...getContext()
-  },
   defaultPreload: 'intent',
   scrollRestoration: true,
   defaultStructuralSharing: true,
@@ -46,7 +39,7 @@ declare module '@tanstack/react-router' {
   }
 }
 
-function loadFonts(): Promise<void> {
+function loadFonts() {
   const fontPromises = Promise.all([
     document.fonts.load('400 1em Tajawal'),
     document.fonts.load('500 1em Tajawal'),

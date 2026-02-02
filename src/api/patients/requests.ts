@@ -130,3 +130,18 @@ export async function getToothHistoryFn(
     `/api/v1/patients/${patientId}/tooth-history`
   ) as ToothHistoryResponse;
 }
+
+export const functions = {
+  getPatients: getPatientsFn,
+  getPatientsSummary: getPatientsSummaryFn,
+  getPatient: getPatientFn,
+  getPatientDentists: getPatientDentistsFn,
+  createPatient: createPatientFn,
+  updatePatient: updatePatientFn,
+  deletePatient: deletePatientFn,
+  getPatientAppointments: getPatientAppointmentsFn,
+  createPatientAppointment: createPatientAppointmentFn,
+  updatePatientAppointment: updatePatientAppointmentFn,
+  deletePatientAppointment: deletePatientAppointmentFn,
+  getToothHistory: getToothHistoryFn
+};

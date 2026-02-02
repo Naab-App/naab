@@ -28,15 +28,15 @@ export function AIReservationsSection() {
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col flex-1 items-center justify-center py-2 md:py-0 p-0 md:p-0">
-        <Empty className="border-none">
+        <Empty>
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <WhatsappLogoIcon className="size-4 md:size-5" />
             </EmptyMedia>
-            <EmptyTitle className="text-sm md:text-base">
+            <EmptyTitle>
               {t('dashboard.aiReservations.empty.title')}
             </EmptyTitle>
-            <EmptyDescription className="text-xs md:text-sm">
+            <EmptyDescription>
               {t('dashboard.aiReservations.empty.description')}
             </EmptyDescription>
           </EmptyHeader>

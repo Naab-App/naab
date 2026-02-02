@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 
-import { appointmentsListQueryOptions } from '@/api/appointments';
-import { patients as patientsApi } from '@/api/patients';
+import { api } from '@/api';
 import { useQueries } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -59,7 +58,7 @@ export function useAllCustomersTable() {
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [page, setPage] = useState(1);
 
-  const patientsQuery = patientsApi.useGetPatients();
+  const patientsQuery = api.patients.hooks.useGetPatients();
 
   const patients = useMemo<PatientBase[]>(() => {
     if (!patientsQuery.data?.data) return [];
@@ -106,7 +105,7 @@ export function useAllCustomersTable() {
 
   const lastVisitQueries = useQueries({
     queries: paginatedPatients.map((patient) => ({
-      ...appointmentsListQueryOptions({
+      ...api.appointments.queryOptions.list({
         patientId: patient.id,
         status: 'completed',
         past: true,

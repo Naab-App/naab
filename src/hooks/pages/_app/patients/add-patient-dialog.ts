@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 
+import { api } from '@/api';
 import { refetchNotifications } from '@/api/notifications';
-import { patients as patientsApi } from '@/api/patients';
 import {
   type AddPatientDialogFormSchema,
   createAddPatientFormSchema
@@ -49,7 +49,7 @@ export function useAddPatientDialog() {
     reValidateMode: 'onChange'
   });
 
-  const createPatientMutation = patientsApi.useCreatePatient({
+  const createPatientMutation = api.patients.hooks.useCreatePatient({
     onSuccess: () => {
       refetchNotifications(queryClient);
     },

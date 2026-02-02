@@ -16,7 +16,7 @@ import {
 } from '@/components/pages/_app/dashboard';
 import { StockAvailabilitySection } from '@/components/pages/_app/dashboard/stock-availability-section/stock-availability-section';
 import { TodayAppointmentsSection } from '@/components/pages/_app/dashboard/today-appointments-section/today-appointments-section';
-import { PERMISSIONS } from '@/constants/core/route-permissions';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePricingDialog } from '@/hooks/common/pricing-dialog';
 
 export function DashboardPage() {

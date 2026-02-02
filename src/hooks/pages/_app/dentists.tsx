@@ -3,8 +3,7 @@ import { useCallback, useMemo } from 'react';
 import type { DataTableFiltersConfig } from '@/@types/common/data-table-filters';
 import type { DataTableTabsConfig } from '@/@types/common/data-table';
 import type { DentistListResponse } from '@/api/dentists';
-import type { StaffRole } from '@/schemas/pages/_app/staff/edit-staff-dialog';
-import { PencilSimpleIcon, UserIcon } from '@phosphor-icons/react';
+import { UserIcon } from '@phosphor-icons/react';
 import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 
@@ -12,19 +11,10 @@ import {
   type EditDentistData,
   useEditDentistDialog
 } from './dentists/edit-dentist-dialog';
-import {
-  type EditStaffData,
-  useEditStaffDialog
-} from './staff/edit-staff-dialog';
+import { useEditStaffDialog } from './staff/edit-staff-dialog';
 import { CopyableText } from '@/components/common';
 import { UserAvatar } from '@/components/ui/avatar';
-import { Button } from '@/components/ui/button';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger
-} from '@/components/ui/tooltip';
-import { PERMISSIONS } from '@/constants/core/route-permissions';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common';
 import type { DentistTabFilter } from '@/schemas/routes/_app/dentists';
 import { cn } from '@/utils/common';
@@ -73,19 +63,6 @@ export function useDentists(params: UseDentistsParams) {
   const { hasPermission } = usePermissions();
 
   const canUpdateDentist = hasPermission(PERMISSIONS.DENTISTS_UPDATE);
-  const canUpdateRoles = hasPermission(PERMISSIONS.ROLES_UPDATE);
-
-  const membersArray = useMemo(
-    () =>
-      Array.isArray(params.membersData)
-        ? (params.membersData as MemberData[])
-        : [],
-    [params.membersData]
-  );
-
-  const memberByUserId = useMemo(() => {
-    return new Map(membersArray.map((member) => [member.userId, member]));
-  }, [membersArray]);
 
   const data: Dentist[] =
     params.dentistsData.data?.map((dentist) => {
@@ -214,26 +191,6 @@ export function useDentists(params: UseDentistsParams) {
       filters: []
     }),
     [t]
-  );
-
-  const handleEditStaffClick = useCallback(
-    (e: React.MouseEvent, dentist: Dentist) => {
-      e.stopPropagation();
-      const member = memberByUserId.get(dentist.odataUserId);
-      if (!member) return;
-      const editData: EditStaffData = {
-        memberId: member.id,
-        userId: member.userId,
-        name: dentist.name,
-        email: dentist.email,
-        image: dentist.avatar,
-        currentRole: (member.role as StaffRole) ?? 'dentist',
-        isDentist: true,
-        dentistId: dentist.odataId
-      };
-      editStaffDialog.openDialog(editData);
-    },
-    [memberByUserId, editStaffDialog]
   );
 
   const handleRowClick = useCallback(

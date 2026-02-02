@@ -8,14 +8,8 @@ import {
   onMutateUpdateBranch,
   onSettledBranch
 } from './cache-utils';
-import { branchesKeys } from './keys';
-import {
-  createBranchFn,
-  deleteBranchFn,
-  getBranchFn,
-  getBranchesFn,
-  updateBranchFn
-} from './requests';
+import { keys } from './keys';
+import { functions } from './requests';
 import type {
   BranchesQueryOptions,
   CreateBranchRequest,
@@ -47,25 +41,25 @@ interface MutationCallbacks<TData, TVariables, TContext> {
   ) => void;
 }
 
-export const branches = {
+export const hooks = {
   useGetBranches: (
     params?: GetBranchesQueryParams,
-    options?: BranchesQueryOptions<Awaited<ReturnType<typeof getBranchesFn>>>
+    options?: BranchesQueryOptions<Awaited<ReturnType<typeof functions.getBranches>>>
   ) => {
     return useQuery({
-      queryKey: branchesKeys.list(params),
-      queryFn: () => getBranchesFn(params),
+      queryKey: keys.list(params),
+      queryFn: () => functions.getBranches(params),
       ...options
     });
   },
 
   useGetBranch: (
     branchId: string,
-    options?: BranchesQueryOptions<Awaited<ReturnType<typeof getBranchFn>>>
+    options?: BranchesQueryOptions<Awaited<ReturnType<typeof functions.getBranch>>>
   ) => {
     return useQuery({
-      queryKey: branchesKeys.detail(branchId),
-      queryFn: () => getBranchFn(branchId),
+      queryKey: keys.detail(branchId),
+      queryFn: () => functions.getBranch(branchId),
       enabled: !!branchId,
       ...options
     });
@@ -80,8 +74,8 @@ export const branches = {
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
-      mutationKey: branchesKeys.create,
-      mutationFn: createBranchFn,
+      mutationKey: keys.create,
+      mutationFn: functions.createBranch,
       onMutate: async (newBranch) => {
         const context = await onMutateCreateBranch(queryClient, newBranch);
         await options?.onMutate?.(newBranch);
@@ -111,9 +105,9 @@ export const branches = {
     const queryClient = useQueryClient();
     type Variables = { branchId: string; body: UpdateBranchRequest };
     return useMutation({
-      mutationKey: branchesKeys.update,
+      mutationKey: keys.update,
       mutationFn: ({ branchId, body }: Variables) =>
-        updateBranchFn(branchId, body),
+        functions.updateBranch(branchId, body),
       onMutate: async (variables: Variables) => {
         const context = await onMutateUpdateBranch(
           queryClient,
@@ -142,9 +136,9 @@ export const branches = {
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
-      mutationKey: branchesKeys.delete,
+      mutationKey: keys.delete,
       mutationFn: async (branchId: string) => {
-        await deleteBranchFn(branchId);
+        await functions.deleteBranch(branchId);
       },
       onMutate: async (branchId) => {
         const context = await onMutateDeleteBranch(queryClient, branchId);
@@ -157,7 +151,7 @@ export const branches = {
       },
       onSettled: (data, error, branchId, context) => {
         onSettledBranch(queryClient, branchId);
-        queryClient.removeQueries({ queryKey: branchesKeys.detail(branchId) });
+        queryClient.removeQueries({ queryKey: keys.detail(branchId) });
         options?.onSettled?.(data, error, branchId, context);
       },
       onSuccess: (data, branchId, context) => {
@@ -166,3 +160,5 @@ export const branches = {
     });
   }
 };
+
+export const branches = hooks;

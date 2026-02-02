@@ -1,51 +1,67 @@
 import {
-  type UseMutationOptions,
   useMutation,
   useQuery,
   useQueryClient
 } from '@tanstack/react-query';
 
 import { STALE_TIME } from '../common';
-import { permissionsKeys } from './keys';
-import {
-  getGroupedPermissionsFn,
-  getMemberPermissionsFn,
-  getMyPermissionsFn,
-  resetMemberPermissionsFn,
-  setMemberPermissionsFn
-} from './requests';
+import { keys } from './keys';
+import { functions } from './requests';
 import type {
   MemberPermissionsResponse,
   PermissionsQueryOptions,
   SetMemberPermissionsRequest
 } from './types';
 
-export const permissions = {
+interface MutationCallbacks<TData, TVariables, TContext> {
+  onMutate?: (
+    variables: TVariables
+  ) => Promise<TContext | undefined> | TContext | undefined;
+  onSuccess?: (
+    data: TData,
+    variables: TVariables,
+    context: TContext | undefined
+  ) => void;
+  onError?: (
+    error: Error,
+    variables: TVariables,
+    context: TContext | undefined
+  ) => void;
+  onSettled?: (
+    data: TData | undefined,
+    error: Error | null,
+    variables: TVariables,
+    context: TContext | undefined
+  ) => void;
+}
+
+export const hooks = {
   useGetMyPermissions: (
     options?: PermissionsQueryOptions<
-      Awaited<ReturnType<typeof getMyPermissionsFn>>
+      Awaited<ReturnType<typeof functions.getMyPermissions>>
     >,
     params?: { organizationId?: string | null; userId?: string | null }
   ) => {
     return useQuery({
-      queryKey: permissionsKeys.my({
+      queryKey: keys.my({
         organizationId: params?.organizationId,
         userId: params?.userId
       }),
-      queryFn: getMyPermissionsFn,
+      queryFn: functions.getMyPermissions,
+      staleTime: options?.staleTime,
       ...options
     });
   },
 
   useGetGroupedPermissions: (
     options?: PermissionsQueryOptions<
-      Awaited<ReturnType<typeof getGroupedPermissionsFn>>
+      Awaited<ReturnType<typeof functions.getGroupedPermissions>>
     >
   ) => {
     return useQuery({
-      queryKey: permissionsKeys.grouped(),
-      queryFn: getGroupedPermissionsFn,
-      staleTime: STALE_TIME.LONG,
+      queryKey: keys.grouped(),
+      queryFn: functions.getGroupedPermissions,
+      staleTime: options?.staleTime ?? STALE_TIME.LONG,
       ...options
     });
   },
@@ -53,55 +69,69 @@ export const permissions = {
   useGetMemberPermissions: (
     memberId: string,
     options?: PermissionsQueryOptions<
-      Awaited<ReturnType<typeof getMemberPermissionsFn>>
+      Awaited<ReturnType<typeof functions.getMemberPermissions>>
     >
   ) => {
     return useQuery({
-      queryKey: permissionsKeys.member(memberId),
-      queryFn: () => getMemberPermissionsFn(memberId),
+      queryKey: keys.member(memberId),
+      queryFn: () => functions.getMemberPermissions(memberId),
       enabled: !!memberId,
-      staleTime: STALE_TIME.DEFAULT,
+      staleTime: options?.staleTime ?? STALE_TIME.DEFAULT,
       ...options
     });
   },
 
   useSetMemberPermissions: (
-    options?: UseMutationOptions<
+    options?: MutationCallbacks<
       MemberPermissionsResponse,
-      Error,
-      { memberId: string; body: SetMemberPermissionsRequest }
+      { memberId: string; body: SetMemberPermissionsRequest },
+      undefined
     >
   ) => {
     const queryClient = useQueryClient();
+    type Variables = { memberId: string; body: SetMemberPermissionsRequest };
 
-    return useMutation({
-      mutationKey: permissionsKeys.setMember,
-      mutationFn: ({ memberId, body }) => setMemberPermissionsFn(memberId, body),
-      ...options,
+    return useMutation<MemberPermissionsResponse, Error, Variables, undefined>({
+      mutationKey: keys.setMember,
+      mutationFn: ({ memberId, body }: Variables) =>
+        functions.setMemberPermissions(memberId, body),
       onSuccess: (data, variables, context) => {
         queryClient.invalidateQueries({
-          queryKey: permissionsKeys.member(variables.memberId)
+          queryKey: keys.member(variables.memberId)
         });
         options?.onSuccess?.(data, variables, context);
+      },
+      onError: (error, variables, context) => {
+        options?.onError?.(error, variables, context);
+      },
+      onSettled: (data, error, variables, context) => {
+        options?.onSettled?.(data, error, variables, context);
       }
     });
   },
 
   useResetMemberPermissions: (
-    options?: UseMutationOptions<MemberPermissionsResponse, Error, string>
+    options?: MutationCallbacks<MemberPermissionsResponse, string, undefined>
   ) => {
     const queryClient = useQueryClient();
 
-    return useMutation({
-      mutationKey: permissionsKeys.resetMember,
-      mutationFn: resetMemberPermissionsFn,
-      ...options,
+    return useMutation<MemberPermissionsResponse, Error, string, undefined>({
+      mutationKey: keys.resetMember,
+      mutationFn: functions.resetMemberPermissions,
       onSuccess: (data, memberId, context) => {
         queryClient.invalidateQueries({
-          queryKey: permissionsKeys.member(memberId)
+          queryKey: keys.member(memberId)
         });
         options?.onSuccess?.(data, memberId, context);
+      },
+      onError: (error, variables, context) => {
+        options?.onError?.(error, variables, context);
+      },
+      onSettled: (data, error, variables, context) => {
+        options?.onSettled?.(data, error, variables, context);
       }
     });
   }
 };
+
+export const permissions = hooks;

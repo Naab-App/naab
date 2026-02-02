@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { appointments, appointmentsKeys } from '@/api/appointments';
+import { api } from '@/api';
 import {
   CalendarIcon,
   CaretRightIcon,
@@ -38,7 +38,7 @@ function NotesPopover(props: NotesPopoverProps) {
   const queryClient = useQueryClient();
   const [notes, setNotes] = useState(props.initialNotes);
   const [open, setOpen] = useState(false);
-  const updateAppointment = appointments.useUpdateAppointment();
+  const updateAppointment = api.appointments.hooks.useUpdateAppointment();
 
   useEffect(() => {
     if (!open) return;
@@ -56,7 +56,7 @@ function NotesPopover(props: NotesPopoverProps) {
       },
       {
         onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: appointmentsKeys.all });
+          queryClient.invalidateQueries({ queryKey: api.appointments.keys.all });
           props.onNotesUpdated?.(notes);
           setOpen(false);
         }

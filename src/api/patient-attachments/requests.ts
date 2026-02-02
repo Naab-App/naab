@@ -10,7 +10,7 @@ import type {
   UpdatePatientAttachmentResponse
 } from './types';
 
-export async function getPatientAttachmentsFn(
+async function getPatientAttachmentsFn(
   params: GetPatientAttachmentsQueryParams
 ): Promise<PatientAttachmentListResponse> {
   const response = await apiClient.GET('/api/v1/patient-attachments', {
@@ -26,7 +26,7 @@ export async function getPatientAttachmentsFn(
   return response.data;
 }
 
-export async function getPatientAttachmentFn(
+async function getPatientAttachmentFn(
   attachmentId: string
 ): Promise<PatientAttachmentResponse> {
   const response = await apiClient.GET(
@@ -43,7 +43,7 @@ export async function getPatientAttachmentFn(
   return response.data;
 }
 
-export async function createPatientAttachmentFn(
+async function createPatientAttachmentFn(
   body: CreatePatientAttachmentRequest
 ): Promise<CreatePatientAttachmentResponse> {
   const response = await apiClient.POST('/api/v1/patient-attachments', {
@@ -57,7 +57,7 @@ export async function createPatientAttachmentFn(
   return response.data;
 }
 
-export async function updatePatientAttachmentFn(
+async function updatePatientAttachmentFn(
   attachmentId: string,
   body: UpdatePatientAttachmentRequest
 ): Promise<UpdatePatientAttachmentResponse> {
@@ -76,10 +76,26 @@ export async function updatePatientAttachmentFn(
   return response.data;
 }
 
-export async function deletePatientAttachmentFn(
+async function deletePatientAttachmentFn(
   attachmentId: string
 ): Promise<void> {
   await apiClient.DELETE('/api/v1/patient-attachments/{attachmentId}', {
     params: { path: { attachmentId } }
   });
 }
+
+export const functions = {
+  getPatientAttachments: getPatientAttachmentsFn,
+  getPatientAttachment: getPatientAttachmentFn,
+  createPatientAttachment: createPatientAttachmentFn,
+  updatePatientAttachment: updatePatientAttachmentFn,
+  deletePatientAttachment: deletePatientAttachmentFn
+};
+
+export {
+  getPatientAttachmentsFn,
+  getPatientAttachmentFn,
+  createPatientAttachmentFn,
+  updatePatientAttachmentFn,
+  deletePatientAttachmentFn
+};

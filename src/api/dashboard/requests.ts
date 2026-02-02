@@ -1,6 +1,6 @@
 import { apiClient } from '@/api/openapi-instance';
 
-export async function getDashboardStatsFn() {
+async function getDashboardStatsFn() {
   const response = await apiClient.GET('/api/v1/dashboard/stats');
 
   if (response.data === undefined) {
@@ -10,7 +10,7 @@ export async function getDashboardStatsFn() {
   return response.data;
 }
 
-export async function getPopularTreatmentsFn() {
+async function getPopularTreatmentsFn() {
   const response = await apiClient.GET('/api/v1/dashboard/popular-treatments');
 
   if (response.data === undefined) {
@@ -20,7 +20,7 @@ export async function getPopularTreatmentsFn() {
   return response.data;
 }
 
-export async function getVisitorStatsFn(days: number = 90) {
+async function getVisitorStatsFn(days: number = 90) {
   const response = await apiClient.GET('/api/v1/dashboard/visitor-stats', {
     params: { query: { days } }
   });
@@ -32,7 +32,7 @@ export async function getVisitorStatsFn(days: number = 90) {
   return response.data;
 }
 
-export async function getCashFlowFn(period: 'weekly' | 'monthly' = 'weekly') {
+async function getCashFlowFn(period: 'weekly' | 'monthly' = 'weekly') {
   const response = await apiClient.GET('/api/v1/dashboard/cash-flow', {
     params: { query: { period } }
   });
@@ -44,7 +44,7 @@ export async function getCashFlowFn(period: 'weekly' | 'monthly' = 'weekly') {
   return response.data;
 }
 
-export async function getSalesStatsFn() {
+async function getSalesStatsFn() {
   const response = await apiClient.GET('/api/v1/dashboard/sales-stats');
 
   if (response.data === undefined) {
@@ -53,3 +53,19 @@ export async function getSalesStatsFn() {
 
   return response.data;
 }
+
+export const functions = {
+  getDashboardStats: getDashboardStatsFn,
+  getPopularTreatments: getPopularTreatmentsFn,
+  getVisitorStats: getVisitorStatsFn,
+  getCashFlow: getCashFlowFn,
+  getSalesStats: getSalesStatsFn
+};
+
+export {
+  getDashboardStatsFn,
+  getPopularTreatmentsFn,
+  getVisitorStatsFn,
+  getCashFlowFn,
+  getSalesStatsFn
+};

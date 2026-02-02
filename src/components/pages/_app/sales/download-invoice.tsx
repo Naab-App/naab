@@ -1,5 +1,4 @@
-import { getActiveClinicFn } from '@/api/clinics';
-import { getInvoiceFn } from '@/api/invoices/requests';
+import { api } from '@/api';
 import type { InvoiceListItem } from '@/api/invoices/types';
 
 import type { InvoiceData } from '@/components/pages/_app/sales/invoice-pdf';
@@ -9,7 +8,7 @@ function getPatientFullName(patient: InvoiceListItem['patient']): string {
   return `${patient.firstName} ${patient.lastName}`;
 }
 
-export async function downloadInvoice(invoice: InvoiceListItem): Promise<void> {
+export async function downloadInvoice(invoice: InvoiceListItem) {
   const [
     { pdf },
     { InvoicePDF, registerInvoiceFonts },
@@ -18,8 +17,8 @@ export async function downloadInvoice(invoice: InvoiceListItem): Promise<void> {
   ] = await Promise.all([
     import('@react-pdf/renderer'),
     import('@/components/pages/_app/sales/invoice-pdf'),
-    getActiveClinicFn().catch(() => null),
-    getInvoiceFn(invoice.id).catch(() => null)
+    api.clinics.functions.getActiveClinic().catch(() => null),
+    api.invoices.functions.getInvoice(invoice.id).catch(() => null)
   ]);
   registerInvoiceFonts();
   const patientName = getPatientFullName(invoice.patient);

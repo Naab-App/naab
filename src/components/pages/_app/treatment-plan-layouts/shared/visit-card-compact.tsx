@@ -74,7 +74,7 @@ export function VisitCardCompact(props: VisitCardCompactProps) {
                 {teethCount}
               </span>
             )}
-            {price !== undefined && price > 0 && (
+            {price !== undefined && price !== null && price > 0 && (
               <span className="font-medium">₪{price.toLocaleString()}</span>
             )}
           </div>

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { authKeys } from '../auth';
+import { auth } from '../auth';
 import {
   type ClinicOptimisticContext,
   type InvitationOptimisticContext,
@@ -18,34 +18,8 @@ import {
   onSettledInvitation,
   onSettledMember
 } from './cache-utils';
-import { clinicsKeys } from './keys';
-import {
-  acceptClinicInvitationFn,
-  cancelClinicInvitationFn,
-  checkClinicSlugFn,
-  createClinicFn,
-  deleteClinicFn,
-  deleteStaffMemberFn,
-  getActiveClinicFn,
-  getActiveClinicMemberFn,
-  getActiveClinicMemberRoleFn,
-  getClinicInvitationFn,
-  getClinicsFn,
-  getClinicsWithOwnerFn,
-  hasClinicPermissionFn,
-  inviteByCodeFn,
-  inviteClinicMemberFn,
-  leaveClinicFn,
-  listClinicInvitationsFn,
-  listClinicMembersFn,
-  listClinicStaffFn,
-  listUserInvitationsFn,
-  rejectClinicInvitationFn,
-  removeClinicMemberFn,
-  switchClinicFn,
-  updateClinicFn,
-  updateClinicMemberRoleFn
-} from './requests';
+import { clinicsKeys, keys } from './keys';
+import { functions } from './requests';
 import {
   type AcceptClinicInvitationRequest,
   type AcceptClinicInvitationResponse,
@@ -108,13 +82,15 @@ interface MutationCallbacks<TData, TVariables, TContext> {
   ) => void;
 }
 
-export const clinics = {
+export const hooks = {
   useGetClinics: (
-    options?: ClinicsQueryOptions<Awaited<ReturnType<typeof getClinicsFn>>>
+    options?: ClinicsQueryOptions<
+      Awaited<ReturnType<typeof functions.getClinics>>
+    >
   ) => {
     return useQuery({
-      queryKey: clinicsKeys.list(),
-      queryFn: () => getClinicsFn(),
+      queryKey: keys.list(),
+      queryFn: () => functions.getClinics(),
       ...options
     });
   },
@@ -122,8 +98,8 @@ export const clinics = {
     options?: ClinicsQueryOptions<ClinicListWithOwnerResponse>
   ) => {
     return useQuery({
-      queryKey: clinicsKeys.listWithOwner(),
-      queryFn: () => getClinicsWithOwnerFn(),
+      queryKey: keys.listWithOwner(),
+      queryFn: () => functions.getClinicsWithOwner(),
       ...options
     });
   },
@@ -136,8 +112,8 @@ export const clinics = {
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
-      mutationKey: clinicsKeys.create,
-      mutationFn: createClinicFn,
+      mutationKey: keys.create,
+      mutationFn: functions.createClinic,
       onMutate: async (newClinic) => {
         const context = await onMutateClinicAction(queryClient);
         await options?.onMutate?.(newClinic);
@@ -165,8 +141,8 @@ export const clinics = {
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
-      mutationKey: clinicsKeys.update,
-      mutationFn: updateClinicFn,
+      mutationKey: keys.update,
+      mutationFn: functions.updateClinic,
       onMutate: async (updates) => {
         const context = await onMutateClinicAction(queryClient);
         await options?.onMutate?.(updates);
@@ -194,8 +170,8 @@ export const clinics = {
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
-      mutationKey: clinicsKeys.delete,
-      mutationFn: deleteClinicFn,
+      mutationKey: keys.delete,
+      mutationFn: functions.deleteClinic,
       onMutate: async (clinicId) => {
         const context = await onMutateClinicAction(queryClient);
         await options?.onMutate?.(clinicId);
@@ -223,8 +199,8 @@ export const clinics = {
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
-      mutationKey: clinicsKeys.switch,
-      mutationFn: switchClinicFn,
+      mutationKey: keys.switch,
+      mutationFn: functions.switchClinic,
       onMutate: async (request) => {
         const context = await onMutateClinicAction(queryClient);
         await options?.onMutate?.(request);
@@ -247,8 +223,8 @@ export const clinics = {
     options?: ClinicsQueryOptions<GetActiveClinicResponse>
   ) => {
     return useQuery({
-      queryKey: clinicsKeys.active,
-      queryFn: getActiveClinicFn,
+      queryKey: keys.active,
+      queryFn: functions.getActiveClinic,
       ...options
     });
   },
@@ -261,8 +237,8 @@ export const clinics = {
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
-      mutationKey: clinicsKeys.inviteMember,
-      mutationFn: inviteClinicMemberFn,
+      mutationKey: keys.inviteMember,
+      mutationFn: functions.inviteClinicMember,
       onMutate: async (request) => {
         await onMutateInvitationAction(queryClient);
 
@@ -272,7 +248,7 @@ export const clinics = {
           role: request.role,
           status: 'pending',
           expiresAt: new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString(),
-          organizationId: request.organizationId,
+          organizationId: request.organizationId ?? '',
           inviterId: ''
         };
 
@@ -305,8 +281,8 @@ export const clinics = {
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
-      mutationKey: clinicsKeys.cancelInvitation,
-      mutationFn: cancelClinicInvitationFn,
+      mutationKey: keys.cancelInvitation,
+      mutationFn: functions.cancelClinicInvitation,
       onMutate: async (request) => {
         const context = await onMutateInvitationAction(queryClient);
         await options?.onMutate?.(request);
@@ -334,8 +310,8 @@ export const clinics = {
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
-      mutationKey: clinicsKeys.acceptInvitation,
-      mutationFn: acceptClinicInvitationFn,
+      mutationKey: keys.acceptInvitation,
+      mutationFn: functions.acceptClinicInvitation,
       onMutate: async (request) => {
         await onMutateInvitationAction(queryClient);
         const context = await onMutateClinicAction(queryClient);
@@ -357,7 +333,7 @@ export const clinics = {
         queryClient.invalidateQueries({
           queryKey: clinicsKeys.userInvitations
         });
-        queryClient.invalidateQueries({ queryKey: authKeys.getSession });
+        queryClient.invalidateQueries({ queryKey: auth.keys.getSession });
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
@@ -374,8 +350,8 @@ export const clinics = {
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
-      mutationKey: clinicsKeys.rejectInvitation,
-      mutationFn: rejectClinicInvitationFn,
+      mutationKey: keys.rejectInvitation,
+      mutationFn: functions.rejectClinicInvitation,
       onMutate: async (request) => {
         const context = await onMutateInvitationAction(queryClient);
         await options?.onMutate?.(request);
@@ -398,8 +374,8 @@ export const clinics = {
     options?: ClinicsQueryOptions<ListClinicInvitationsResponse>
   ) => {
     return useQuery({
-      queryKey: clinicsKeys.invitationsList(),
-      queryFn: listClinicInvitationsFn,
+      queryKey: keys.invitationsList(),
+      queryFn: functions.listClinicInvitations,
       ...options
     });
   },
@@ -408,8 +384,8 @@ export const clinics = {
     options?: ClinicsQueryOptions<GetClinicInvitationResponse>
   ) => {
     return useQuery({
-      queryKey: clinicsKeys.invitationDetail(invitationId),
-      queryFn: () => getClinicInvitationFn({ id: invitationId }),
+      queryKey: keys.invitationDetail(invitationId),
+      queryFn: () => functions.getClinicInvitation({ id: invitationId }),
       enabled: !!invitationId,
       ...options
     });
@@ -418,8 +394,8 @@ export const clinics = {
     options?: ClinicsQueryOptions<ListUserInvitationsResponse>
   ) => {
     return useQuery({
-      queryKey: clinicsKeys.userInvitations,
-      queryFn: listUserInvitationsFn,
+      queryKey: keys.userInvitations,
+      queryFn: functions.listUserInvitations,
       ...options
     });
   },
@@ -427,8 +403,8 @@ export const clinics = {
     options?: ClinicsQueryOptions<GetActiveClinicMemberResponse>
   ) => {
     return useQuery({
-      queryKey: clinicsKeys.activeMember,
-      queryFn: getActiveClinicMemberFn,
+      queryKey: keys.activeMember,
+      queryFn: functions.getActiveClinicMember,
       ...options
     });
   },
@@ -436,8 +412,8 @@ export const clinics = {
     options?: ClinicsQueryOptions<GetActiveClinicMemberRoleResponse>
   ) => {
     return useQuery({
-      queryKey: clinicsKeys.activeMemberRole,
-      queryFn: getActiveClinicMemberRoleFn,
+      queryKey: keys.activeMemberRole,
+      queryFn: functions.getActiveClinicMemberRole,
       ...options
     });
   },
@@ -445,8 +421,8 @@ export const clinics = {
     options?: ClinicsQueryOptions<ListClinicMembersResponse>
   ) => {
     return useQuery({
-      queryKey: clinicsKeys.membersList(),
-      queryFn: listClinicMembersFn,
+      queryKey: keys.membersList(),
+      queryFn: functions.listClinicMembers,
       ...options
     });
   },
@@ -455,8 +431,8 @@ export const clinics = {
     options?: ClinicsQueryOptions<ListClinicStaffResponse>
   ) => {
     return useQuery({
-      queryKey: clinicsKeys.staffList(search),
-      queryFn: () => listClinicStaffFn({ search }),
+      queryKey: keys.staffList(search),
+      queryFn: () => functions.listClinicStaff({ search }),
       ...options
     });
   },
@@ -469,8 +445,8 @@ export const clinics = {
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
-      mutationKey: clinicsKeys.removeMember,
-      mutationFn: removeClinicMemberFn,
+      mutationKey: keys.removeMember,
+      mutationFn: functions.removeClinicMember,
       onMutate: async (request) => {
         const context = await onMutateMemberAction(queryClient);
         await options?.onMutate?.(request);
@@ -497,10 +473,15 @@ export const clinics = {
     >
   ) => {
     const queryClient = useQueryClient();
-    return useMutation({
-      mutationKey: clinicsKeys.deleteStaffMember,
+    return useMutation<
+      void,
+      Error,
+      { organizationId: string; memberId: string },
+      MemberOptimisticContext
+    >({
+      mutationKey: keys.deleteStaffMember,
       mutationFn: async ({ organizationId, memberId }) => {
-        await deleteStaffMemberFn(organizationId, memberId);
+        await functions.deleteStaffMember(organizationId, memberId);
       },
       onMutate: async (variables) => {
         const context = await onMutateMemberAction(queryClient);
@@ -529,8 +510,8 @@ export const clinics = {
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
-      mutationKey: clinicsKeys.updateMemberRole,
-      mutationFn: updateClinicMemberRoleFn,
+      mutationKey: keys.updateMemberRole,
+      mutationFn: functions.updateClinicMemberRole,
       onMutate: async (request) => {
         const context = await onMutateMemberAction(queryClient);
         await options?.onMutate?.(request);
@@ -558,8 +539,8 @@ export const clinics = {
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
-      mutationKey: clinicsKeys.leave,
-      mutationFn: leaveClinicFn,
+      mutationKey: keys.leave,
+      mutationFn: functions.leaveClinic,
       onMutate: async (request) => {
         await onMutateInvitationAction(queryClient);
         await onMutateMemberAction(queryClient);
@@ -578,7 +559,7 @@ export const clinics = {
         queryClient.invalidateQueries({ queryKey: clinicsKeys.all });
         queryClient.invalidateQueries({ queryKey: clinicsKeys.active });
         queryClient.invalidateQueries({ queryKey: clinicsKeys.membersList() });
-        queryClient.invalidateQueries({ queryKey: authKeys.getSession });
+        queryClient.invalidateQueries({ queryKey: auth.keys.getSession });
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
@@ -594,8 +575,8 @@ export const clinics = {
     >
   ) => {
     return useMutation({
-      mutationKey: clinicsKeys.checkSlug,
-      mutationFn: checkClinicSlugFn,
+      mutationKey: keys.checkSlug,
+      mutationFn: functions.checkClinicSlug,
       onSuccess: options?.onSuccess,
       onError: options?.onError,
       onSettled: options?.onSettled
@@ -609,8 +590,8 @@ export const clinics = {
     >
   ) => {
     return useMutation({
-      mutationKey: clinicsKeys.hasPermission,
-      mutationFn: hasClinicPermissionFn,
+      mutationKey: keys.hasPermission,
+      mutationFn: functions.hasClinicPermission,
       onSuccess: options?.onSuccess,
       onError: options?.onError,
       onSettled: options?.onSettled
@@ -625,8 +606,8 @@ export const clinics = {
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
-      mutationKey: clinicsKeys.inviteByCode,
-      mutationFn: inviteByCodeFn,
+      mutationKey: keys.inviteByCode,
+      mutationFn: functions.inviteByCode,
       onMutate: async (request) => {
         const context = await onMutateInvitationAction(queryClient);
         await options?.onMutate?.(request);
@@ -646,3 +627,5 @@ export const clinics = {
     });
   }
 };
+
+export const clinics = hooks;

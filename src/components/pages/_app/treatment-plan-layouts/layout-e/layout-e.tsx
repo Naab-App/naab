@@ -35,7 +35,7 @@ interface VisitGroup {
   label: string;
   visits: {
     index: number;
-    visit: (typeof props.treatmentPlan.visits)[number];
+    visit: UseTreatmentPlanLayoutsDemoHook['visits'][number];
   }[];
 }
 
@@ -95,7 +95,7 @@ export function LayoutE(props: LayoutEProps) {
         <Button
           type="button"
           variant="ghost"
-          size="icon"
+          size="sm"
           onClick={tp.goBack}
           className="shrink-0"
         >

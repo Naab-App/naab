@@ -135,9 +135,9 @@ function InvitationCard(props: InvitationCardProps) {
           </div>
           <div className="flex items-center gap-x-2">
             <Tooltip>
-              <TooltipTrigger asChild>
+              <TooltipTrigger>
                 <Button
-                  size="icon"
+                  size="equal"
                   variant="ghost"
                   className="size-8 text-destructive hover:bg-destructive/10 hover:text-destructive"
                   onClick={() => props.onReject(props.item.id)}
@@ -155,9 +155,9 @@ function InvitationCard(props: InvitationCardProps) {
               </TooltipContent>
             </Tooltip>
             <Tooltip>
-              <TooltipTrigger asChild>
+              <TooltipTrigger>
                 <Button
-                  size="icon"
+                  size="equal"
                   className="size-8 bg-purple hover:bg-purple-hover text-purple-foreground"
                   onClick={() => props.onAccept(props.item.id)}
                   disabled={isDisabled}
@@ -189,9 +189,9 @@ export function ClinicList(props: ClinicListProps) {
   if (isEmpty) {
     return (
       <div className="px-6">
-        <Empty className="border-0 p-0 py-8">
+        <Empty>
           <EmptyHeader>
-            <EmptyMedia variant="icon" className="mx-auto">
+            <EmptyMedia variant="icon">
               <Buildings className="size-5" />
             </EmptyMedia>
             <EmptyTitle>{t('createClinic.profileCard.noClinics')}</EmptyTitle>

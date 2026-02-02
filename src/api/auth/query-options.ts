@@ -1,14 +1,17 @@
-import { queryOptions } from '@tanstack/react-query';
+import { queryOptions as tanstackQueryOptions } from '@tanstack/react-query';
 
 import { GC_TIME, STALE_TIME } from '../common';
-import { authKeys } from './keys';
-import { getSessionFn } from './requests';
+import { keys } from './keys';
+import { functions } from './requests';
 
-export function sessionQueryOptions() {
-  return queryOptions({
-    queryKey: authKeys.session,
-    queryFn: getSessionFn,
-    staleTime: STALE_TIME.STATIC,
-    gcTime: GC_TIME.LONG
-  });
-}
+export const queryOptions = {
+  session: () =>
+    tanstackQueryOptions({
+      queryKey: keys.session,
+      queryFn: functions.getSession,
+      staleTime: STALE_TIME.STATIC,
+      gcTime: GC_TIME.LONG
+    })
+};
+
+export const sessionQueryOptions = queryOptions.session;

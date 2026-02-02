@@ -1,4 +1,4 @@
-export const usersKeys = {
+export const keys = {
   all: ['users'] as const,
   accountInfo: ['users', 'account-info'] as const,
 
@@ -10,3 +10,5 @@ export const usersKeys = {
   requestPasswordReset: ['users', 'request-password-reset'] as const,
   resetPassword: ['users', 'reset-password'] as const
 };
+
+export const usersKeys = keys;

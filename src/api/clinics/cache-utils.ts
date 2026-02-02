@@ -1,6 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
 
-import { authKeys } from '../auth';
+import { auth } from '../auth';
 import { dentistsKeys } from '../dentists/keys';
 import { clinicsKeys } from './keys';
 import type {
@@ -46,7 +46,7 @@ export function onErrorClinic(
 export function onSettledClinic(queryClient: QueryClient): void {
   queryClient.invalidateQueries({ queryKey: clinicsKeys.all });
   queryClient.invalidateQueries({ queryKey: clinicsKeys.active });
-  queryClient.invalidateQueries({ queryKey: authKeys.getSession });
+  queryClient.invalidateQueries({ queryKey: auth.keys.getSession });
 }
 
 export interface InvitationOptimisticContext {

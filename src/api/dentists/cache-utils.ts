@@ -39,6 +39,7 @@ const cacheUtils = createCacheUtils<
     specialization: newDentist.specialization ?? null,
     phone: newDentist.phone ?? null,
     bio: newDentist.bio ?? null,
+    commissionRate: 0,
     user: {
       id: newDentist.userId,
       name: '',

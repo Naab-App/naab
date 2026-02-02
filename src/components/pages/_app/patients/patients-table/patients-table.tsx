@@ -16,7 +16,6 @@ export function PatientsTable(props: PatientsTableProps) {
     labels: props.patients.labels,
     pageSize: 10,
     onRowClick: props.patients.handleRowClick,
-    onRowHover: props.patients.handleRowHover,
     tabFilter: props.patients.tabFilter,
     onTabFilterChange: props.patients.handleTabFilterChange,
     onSearchChange: props.patients.onSearchChange,

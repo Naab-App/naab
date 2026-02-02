@@ -1,28 +1,21 @@
 import { useCallback, useMemo } from 'react';
 
-import { patientsKeys, updatePatientFn } from '@/api/patients';
+import { api } from '@/api';
+import type { PatientOptimisticContext } from '@/api/patients';
 import {
-  type PatientOptimisticContext,
-  optimisticUpdatePatient,
-  rollbackPatient
+  onMutateUpdatePatient,
+  onErrorPatient
 } from '@/api/patients/cache-utils';
 import {
   deleteFileFn,
   getPresignedUploadUrlFn,
   getPublicUrlFromPresignedUrl,
-  uploadToPresignedUrlFn,
-  uploads
+  uploadToPresignedUrlFn
 } from '@/api/uploads';
+import { UPLOAD_CONFIG } from '@/constants/common/upload-config';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
-const FALLBACK_ALLOWED_TYPES = [
-  'image/jpeg',
-  'image/png',
-  'image/webp',
-  'image/gif'
-];
-const FALLBACK_MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 
 interface UsePatientAvatarUploadOptions {
   patientId: string;
@@ -41,7 +34,6 @@ interface DeleteAvatarVariables {
 export function usePatientAvatarUpload(options: UsePatientAvatarUploadOptions) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const uploadConfigQuery = uploads.useUploadConfig();
 
   const uploadMutation = useMutation({
     mutationKey: ['patients', 'avatar', options.patientId],
@@ -61,7 +53,7 @@ export function usePatientAvatarUpload(options: UsePatientAvatarUploadOptions) {
       const photoUrl = getPublicUrlFromPresignedUrl(presigned.uploadUrl);
 
       try {
-        await updatePatientFn(options.patientId, { photoUrl });
+        await api.patients.functions.updatePatient(options.patientId, { photoUrl });
       } catch (error) {
         await deleteFileFn({ key: presigned.key }).catch(() => undefined);
         throw error;
@@ -70,33 +62,33 @@ export function usePatientAvatarUpload(options: UsePatientAvatarUploadOptions) {
       return { photoUrl };
     },
     onMutate: async (variables) => {
-      return optimisticUpdatePatient(queryClient, options.patientId, {
+      return onMutateUpdatePatient(queryClient, options.patientId, {
         photoUrl: variables.previewUrl
       });
     },
     onError: (_error, _variables, context) => {
-      rollbackPatient(
+      onErrorPatient(
         queryClient,
         options.patientId,
         context as PatientOptimisticContext
       );
     },
     onSuccess: (data) => {
-      queryClient.setQueryData(patientsKeys.detail(options.patientId), (old) =>
+      queryClient.setQueryData(api.patients.keys.detail(options.patientId), (old) =>
         old ? { ...old, photoUrl: data.photoUrl } : old
       );
-      queryClient.invalidateQueries({ queryKey: patientsKeys.all });
+      queryClient.invalidateQueries({ queryKey: api.patients.keys.all });
       queryClient.invalidateQueries({
-        queryKey: patientsKeys.detail(options.patientId)
+        queryKey: api.patients.keys.detail(options.patientId)
       });
-      queryClient.invalidateQueries({ queryKey: patientsKeys.summaries() });
+      queryClient.invalidateQueries({ queryKey: api.patients.keys.summaries() });
     }
   });
 
   const deleteMutation = useMutation({
     mutationKey: ['patients', 'avatar', 'delete', options.patientId],
     mutationFn: async ({ currentPhotoUrl }: DeleteAvatarVariables) => {
-      await updatePatientFn(options.patientId, { photoUrl: null });
+      await api.patients.functions.updatePatient(options.patientId, { photoUrl: null });
       if (currentPhotoUrl) {
         const url = new URL(currentPhotoUrl);
         const key = url.pathname.startsWith('/')
@@ -106,37 +98,31 @@ export function usePatientAvatarUpload(options: UsePatientAvatarUploadOptions) {
       }
     },
     onMutate: async () => {
-      return optimisticUpdatePatient(queryClient, options.patientId, {
+      return onMutateUpdatePatient(queryClient, options.patientId, {
         photoUrl: null
       });
     },
     onError: (_error, _variables, context) => {
-      rollbackPatient(
+      onErrorPatient(
         queryClient,
         options.patientId,
         context as PatientOptimisticContext
       );
     },
     onSuccess: () => {
-      queryClient.setQueryData(patientsKeys.detail(options.patientId), (old) =>
+      queryClient.setQueryData(api.patients.keys.detail(options.patientId), (old) =>
         old ? { ...old, photoUrl: null } : old
       );
-      queryClient.invalidateQueries({ queryKey: patientsKeys.all });
+      queryClient.invalidateQueries({ queryKey: api.patients.keys.all });
       queryClient.invalidateQueries({
-        queryKey: patientsKeys.detail(options.patientId)
+        queryKey: api.patients.keys.detail(options.patientId)
       });
-      queryClient.invalidateQueries({ queryKey: patientsKeys.summaries() });
+      queryClient.invalidateQueries({ queryKey: api.patients.keys.summaries() });
     }
   });
 
-  const allowedTypes = useMemo(
-    () => uploadConfigQuery.data?.allowedImageTypes ?? FALLBACK_ALLOWED_TYPES,
-    [uploadConfigQuery.data?.allowedImageTypes]
-  );
-  const maxImageSize = useMemo(
-    () => uploadConfigQuery.data?.maxImageSize ?? FALLBACK_MAX_IMAGE_SIZE,
-    [uploadConfigQuery.data?.maxImageSize]
-  );
+  const allowedTypes = UPLOAD_CONFIG.ALLOWED_IMAGE_TYPES;
+  const maxImageSize = UPLOAD_CONFIG.MAX_IMAGE_SIZE;
 
   const formatMaxSize = useCallback((bytes: number) => {
     const sizeMb = bytes / 1024 / 1024;
@@ -145,13 +131,9 @@ export function usePatientAvatarUpload(options: UsePatientAvatarUploadOptions) {
 
   const validateFile = useCallback(
     (file: File) => {
-      if (uploadConfigQuery.data && !uploadConfigQuery.data.enabled) {
-        return t('patientDetail.avatar.uploadDisabled');
-      }
-
-      if (!file.type || !allowedTypes.includes(file.type)) {
+      if (!file.type || !(allowedTypes as readonly string[]).includes(file.type)) {
         return t('patientDetail.avatar.invalidType', {
-          types: allowedTypes.join(', ')
+          types: [...allowedTypes].join(', ')
         });
       }
 
@@ -163,7 +145,7 @@ export function usePatientAvatarUpload(options: UsePatientAvatarUploadOptions) {
 
       return null;
     },
-    [uploadConfigQuery.data, allowedTypes, maxImageSize, formatMaxSize, t]
+    [allowedTypes, maxImageSize, formatMaxSize, t]
   );
 
   const { mutateAsync: uploadMutateAsync } = uploadMutation;
@@ -187,16 +169,7 @@ export function usePatientAvatarUpload(options: UsePatientAvatarUploadOptions) {
     });
   }, [deleteMutateAsync, options.currentPhotoUrl]);
 
-  const isStorageEnabled = uploadConfigQuery.data?.enabled ?? true;
-  const disabledReason = useMemo(
-    () =>
-      uploadConfigQuery.data && !uploadConfigQuery.data.enabled
-        ? t('patientDetail.avatar.uploadDisabled')
-        : undefined,
-    [uploadConfigQuery.data, t]
-  );
-
-  const accept = useMemo(() => allowedTypes.join(','), [allowedTypes]);
+  const accept = useMemo(() => [...allowedTypes].join(','), [allowedTypes]);
 
   return {
     accept,
@@ -204,8 +177,6 @@ export function usePatientAvatarUpload(options: UsePatientAvatarUploadOptions) {
     deleteAvatar,
     validateFile,
     isUploading: uploadMutation.isPending,
-    isDeleting: deleteMutation.isPending,
-    isStorageEnabled,
-    disabledReason
+    isDeleting: deleteMutation.isPending
   };
 }

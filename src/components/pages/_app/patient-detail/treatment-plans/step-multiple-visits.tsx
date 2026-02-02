@@ -171,7 +171,7 @@ export function StepMultipleVisits(props: StepMultipleVisitsProps) {
   if (visits.length === 0) {
     return (
       <div className="px-4! py-4 ps-10 h-[470px] flex items-center justify-center">
-        <Empty className="border-none">
+        <Empty>
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <CalendarBlankIcon size={18} weight="duotone" />

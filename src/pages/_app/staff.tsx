@@ -1,6 +1,5 @@
-import { clinics } from '@/api/clinics';
-import { dentistsListQueryOptions } from '@/api/dentists';
-import { PERMISSIONS } from '@/constants/core/route-permissions';
+import { api } from '@/api';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common';
 import { useQuery } from '@tanstack/react-query';
 
@@ -12,11 +11,11 @@ export function StaffPage() {
   const { hasPermission } = usePermissions();
   const canReadStaff = hasPermission(PERMISSIONS.STAFF_READ);
 
-  const staffQuery = clinics.useListClinicStaff(undefined, {
+  const staffQuery = api.clinics.hooks.useListClinicStaff(undefined, {
     enabled: canReadStaff
   });
   const { data: dentistsData } = useQuery({
-    ...dentistsListQueryOptions(),
+    ...api.dentists.queryOptions.list(),
     enabled: canReadStaff
   });
 

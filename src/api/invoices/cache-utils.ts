@@ -18,11 +18,14 @@ export type InvoiceOptimisticContext = OptimisticContext<
   InvoiceListResponse
 >;
 
+type InvoiceListItem = InvoiceListResponse['data'][number];
+
 const cacheUtils = createCacheUtils<
   InvoiceResponse,
   InvoiceListResponse,
   CreateInvoiceRequest,
-  UpdateInvoiceRequest
+  UpdateInvoiceRequest,
+  InvoiceListItem
 >({
   keys: {
     all: invoicesKeys.all,

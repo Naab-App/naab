@@ -75,18 +75,21 @@ export function usePaymentDialog() {
     null
   );
 
-  const addPaymentMutation = api.invoices.useAddInvoicePayment();
+  const addPaymentMutation = api.invoices.hooks.useAddInvoicePayment();
 
   const shouldFetchInvoiceDetail = isOpen && !!invoice?.id;
-  const invoiceDetailQuery = api.invoices.useGetInvoice(invoice?.id ?? '', {
-    enabled: shouldFetchInvoiceDetail
-  });
+  const invoiceDetailQuery = api.invoices.hooks.useGetInvoice(
+    invoice?.id ?? '',
+    {
+      enabled: shouldFetchInvoiceDetail
+    }
+  );
 
   const treatmentPlanId = invoice?.treatmentPlanId ?? null;
   const hasAppointments = (invoice?.appointments?.length ?? 0) > 0;
   const shouldFetchTreatmentPlan =
     isOpen && !!treatmentPlanId && !hasAppointments;
-  const treatmentPlanQuery = api.treatmentPlans.useGetTreatmentPlan(
+  const treatmentPlanQuery = api.treatmentPlans.hooks.useGetTreatmentPlan(
     treatmentPlanId ?? '',
     { enabled: shouldFetchTreatmentPlan }
   );
@@ -305,7 +308,7 @@ export function usePaymentDialog() {
       return procedures.map((proc) => ({
         id: proc.id,
         title: proc.name,
-        startTime: proc.scheduledAt ?? proc.createdAt
+        startTime: proc.scheduledAt && typeof proc.scheduledAt === 'string' ? proc.scheduledAt : proc.createdAt
       }));
     }
     return fetchedAppointments.map((appointment) => ({

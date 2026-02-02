@@ -1,30 +1,21 @@
-export { treasury } from './hooks';
+import { hooks } from './hooks';
+import { keys } from './keys';
+import { queryOptions } from './query-options';
+import { functions } from './requests';
+
+export * from './types';
+export * from './cache-utils';
+
+export const treasury = {
+  hooks,
+  keys,
+  queryOptions,
+  functions
+};
+
 export { treasuryKeys } from './keys';
+export { getTreasuryBalanceFn, getTreasurySummaryFn } from './requests';
 export {
   treasuryBalanceQueryOptions,
   treasurySummaryQueryOptions
 } from './query-options';
-export { getTreasuryBalanceFn, getTreasurySummaryFn } from './requests';
-export type {
-  DentistEarning,
-  RecentTransaction,
-  TreasuryBalanceResponse,
-  TreasuryQueryOptions,
-  TreasuryQueryParams,
-  TreasurySummaryResponse
-} from './types';
-export {
-  invalidateTreasuryQueries,
-  saveTreasuryQueries,
-  restoreTreasuryQueries,
-  optimisticallyUpdateTreasury,
-  calculatePaymentDistribution,
-  createSimpleDistribution
-} from './cache-utils';
-export type {
-  PaymentDistributionItem,
-  OptimisticPaymentData,
-  TreasuryOptimisticContext,
-  ProcedureForDistribution,
-  DentistCommission
-} from './cache-utils';

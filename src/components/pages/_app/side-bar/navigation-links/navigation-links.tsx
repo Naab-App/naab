@@ -17,20 +17,23 @@ import { useTranslation } from 'react-i18next';
 
 import { NavigationLink } from './navigation-link';
 import { Separator } from '@/components/ui/separator';
-import { getRoutePermission } from '@/constants/core/route-permissions';
+import { getRoutePermission } from '@/constants/core/route-config';
 import { usePermissions } from '@/hooks/common';
 import type { SidebarHook } from '@/hooks/pages/_app';
+import type { FileRouteTypes } from '@/routeTree.gen';
+
+type Route = FileRouteTypes['fullPaths'];
 
 interface NavigationLinkChild {
   icon: Icon;
   labelKey: string;
-  href: string;
+  href: Route;
 }
 
 interface NavigationLinkConfig {
   icon: Icon;
   labelKey: string;
-  href: string;
+  href: Route;
   children?: NavigationLinkChild[];
 }
 

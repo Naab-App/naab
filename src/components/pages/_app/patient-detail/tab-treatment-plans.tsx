@@ -22,11 +22,16 @@ export function TabTreatmentPlans(props: TabTreatmentPlansProps) {
   const deleteTreatmentPlanDialog = useDeleteTreatmentPlanDialog();
 
   const handleNavigateToTreatmentPlan = (treatmentPlan?: TreatmentPlanRow) => {
-    navigate({
+    void navigate({
       to: '/treatment-plan/$patientId/$treatmentPlanId',
       params: {
         patientId: patientDetail.patientId,
         treatmentPlanId: treatmentPlan?.id ?? 'new'
+      },
+      search: {
+        addVisit: false,
+        visitDateTime: undefined,
+        visitDuration: undefined
       }
     });
   };
@@ -37,8 +42,8 @@ export function TabTreatmentPlans(props: TabTreatmentPlansProps) {
     const appointments = procedures.map((proc) => ({
       id: proc.id,
       title: proc.name,
-      startTime: proc.scheduledAt ?? proc.createdAt,
-      endTime: proc.scheduledAt ?? proc.createdAt
+      startTime: String(proc.scheduledAt ?? proc.createdAt),
+      endTime: String(proc.scheduledAt ?? proc.createdAt)
     }));
     const optimisticInvoice: InvoiceListItem = {
       id: row.invoiceId,

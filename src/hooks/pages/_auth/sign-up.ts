@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 
-import { authKeys } from '@/api/auth';
+import { api } from '@/api';
 import { authClient } from '@/lib/auth-client';
 import {
   type SignUpFormSchema,
@@ -93,7 +93,7 @@ export function useSignUp() {
       }
       const emailVerified = response.data?.user?.emailVerified ?? false;
       if (emailVerified) {
-        queryClient.removeQueries({ queryKey: authKeys.getSession });
+        queryClient.removeQueries({ queryKey: api.auth.keys.getSession });
         router.navigate({
           to: '/select-clinic',
           replace: true
@@ -108,7 +108,7 @@ export function useSignUp() {
           setIsEmailLoading(false);
           return;
         }
-        await queryClient.invalidateQueries({ queryKey: authKeys.getSession });
+        await queryClient.invalidateQueries({ queryKey: api.auth.keys.getSession });
         router.navigate({
           to: '/verify-otp',
           search: {
@@ -139,12 +139,10 @@ export function useSignUp() {
         errorCallbackURL: errorCallbackUrl
       });
       if (response?.error) {
-        handleApiError(response.error, {
-          endpoint: '/api/auth/sign-in/social'
-        });
+        handleApiError(response.error);
       }
     } catch (error) {
-      handleApiError(error, { endpoint: '/api/auth/sign-in/social' });
+      handleApiError(error);
     } finally {
       setIsGoogleLoading(false);
     }

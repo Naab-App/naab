@@ -12,7 +12,7 @@ import type {
   UpdateInvoiceResponse
 } from './types';
 
-export async function getInvoicesFn(params?: GetInvoicesQueryParams) {
+async function getInvoicesFn(params?: GetInvoicesQueryParams) {
   const response = await apiClient.GET('/api/v1/invoices', {
     params: { query: params }
   });
@@ -24,7 +24,7 @@ export async function getInvoicesFn(params?: GetInvoicesQueryParams) {
   return response.data;
 }
 
-export async function getInvoiceFn(invoiceId: string) {
+async function getInvoiceFn(invoiceId: string) {
   const response = await apiClient.GET('/api/v1/invoices/{invoiceId}', {
     params: { path: { invoiceId } }
   });
@@ -36,7 +36,7 @@ export async function getInvoiceFn(invoiceId: string) {
   return response.data;
 }
 
-export async function createInvoiceFn(body: CreateInvoiceRequest) {
+async function createInvoiceFn(body: CreateInvoiceRequest) {
   const response = await apiClient.POST('/api/v1/invoices', { body });
 
   if (response.data === undefined) {
@@ -46,7 +46,7 @@ export async function createInvoiceFn(body: CreateInvoiceRequest) {
   return response.data as CreateInvoiceResponse;
 }
 
-export async function updateInvoiceFn(
+async function updateInvoiceFn(
   invoiceId: string,
   body: UpdateInvoiceRequest
 ) {
@@ -62,7 +62,7 @@ export async function updateInvoiceFn(
   return response.data as UpdateInvoiceResponse;
 }
 
-export async function issueInvoiceFn(invoiceId: string) {
+async function issueInvoiceFn(invoiceId: string) {
   const response = await apiClient.POST('/api/v1/invoices/{invoiceId}/issue', {
     params: { path: { invoiceId } }
   });
@@ -74,7 +74,7 @@ export async function issueInvoiceFn(invoiceId: string) {
   return response.data as IssueInvoiceResponse;
 }
 
-export async function cancelInvoiceFn(invoiceId: string) {
+async function cancelInvoiceFn(invoiceId: string) {
   const response = await apiClient.POST('/api/v1/invoices/{invoiceId}/cancel', {
     params: { path: { invoiceId } }
   });
@@ -86,7 +86,7 @@ export async function cancelInvoiceFn(invoiceId: string) {
   return response.data as CancelInvoiceResponse;
 }
 
-export async function addInvoicePaymentFn(
+async function addInvoicePaymentFn(
   invoiceId: string,
   body: AddInvoicePaymentRequest
 ) {
@@ -105,7 +105,7 @@ export async function addInvoicePaymentFn(
   return response.data as AddInvoicePaymentResponse;
 }
 
-export async function deleteInvoicePaymentFn(
+async function deleteInvoicePaymentFn(
   invoiceId: string,
   paymentId: string
 ) {
@@ -119,10 +119,34 @@ export async function deleteInvoicePaymentFn(
   return response;
 }
 
-export async function deleteInvoiceFn(invoiceId: string) {
+async function deleteInvoiceFn(invoiceId: string) {
   const response = await apiClient.DELETE('/api/v1/invoices/{invoiceId}', {
     params: { path: { invoiceId } }
   });
 
   return response;
 }
+
+export const functions = {
+  getInvoices: getInvoicesFn,
+  getInvoice: getInvoiceFn,
+  createInvoice: createInvoiceFn,
+  updateInvoice: updateInvoiceFn,
+  issueInvoice: issueInvoiceFn,
+  cancelInvoice: cancelInvoiceFn,
+  addInvoicePayment: addInvoicePaymentFn,
+  deleteInvoicePayment: deleteInvoicePaymentFn,
+  deleteInvoice: deleteInvoiceFn
+};
+
+export {
+  getInvoicesFn,
+  getInvoiceFn,
+  createInvoiceFn,
+  updateInvoiceFn,
+  issueInvoiceFn,
+  cancelInvoiceFn,
+  addInvoicePaymentFn,
+  deleteInvoicePaymentFn,
+  deleteInvoiceFn
+};

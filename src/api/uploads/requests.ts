@@ -2,8 +2,7 @@ import { isLoggingOut } from '../openapi-instance';
 import type {
   DeleteFileInput,
   PresignedUploadInput,
-  PresignedUploadResult,
-  StorageConfigResponse
+  PresignedUploadResult
 } from './types';
 
 interface HttpError extends Error {
@@ -70,23 +69,7 @@ async function parseJsonResponse<T>(
   throw error;
 }
 
-export async function getUploadConfigFn(): Promise<StorageConfigResponse> {
-  if (isLoggingOut()) {
-    throw new Error('Request blocked: logging out');
-  }
-  const response = await fetch(`${baseUrl}/api/v1/uploads/config`, {
-    method: 'GET',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' }
-  });
-
-  return parseJsonResponse<StorageConfigResponse>(
-    response,
-    'Failed to load upload configuration'
-  );
-}
-
-export async function getPresignedUploadUrlFn(
+async function getPresignedUploadUrlFn(
   body: PresignedUploadInput
 ): Promise<PresignedUploadResult> {
   if (isLoggingOut()) {
@@ -105,7 +88,7 @@ export async function getPresignedUploadUrlFn(
   );
 }
 
-export async function uploadToPresignedUrlFn(
+async function uploadToPresignedUrlFn(
   uploadUrl: string,
   file: File
 ): Promise<void> {
@@ -122,7 +105,7 @@ export async function uploadToPresignedUrlFn(
   }
 }
 
-export async function deleteFileFn(input: DeleteFileInput): Promise<void> {
+async function deleteFileFn(input: DeleteFileInput): Promise<void> {
   if (isLoggingOut()) {
     throw new Error('Request blocked: logging out');
   }
@@ -136,7 +119,7 @@ export async function deleteFileFn(input: DeleteFileInput): Promise<void> {
   await parseJsonResponse<void>(response, 'Failed to delete uploaded file');
 }
 
-export function getPublicUrlFromPresignedUrl(uploadUrl: string): string {
+function getPublicUrlFromPresignedUrl(uploadUrl: string): string {
   try {
     const url = new URL(uploadUrl);
     url.search = '';
@@ -146,3 +129,17 @@ export function getPublicUrlFromPresignedUrl(uploadUrl: string): string {
     return uploadUrl.split('?')[0] ?? uploadUrl;
   }
 }
+
+export const functions = {
+  getPresignedUploadUrl: getPresignedUploadUrlFn,
+  uploadToPresignedUrl: uploadToPresignedUrlFn,
+  deleteFile: deleteFileFn,
+  getPublicUrlFromPresignedUrl
+};
+
+export {
+  getPresignedUploadUrlFn,
+  uploadToPresignedUrlFn,
+  deleteFileFn,
+  getPublicUrlFromPresignedUrl
+};

@@ -313,7 +313,35 @@ export function SignIn(props: SignInProps) {}
 
 ## 9. TanStack Patterns
 
-### 9.1 Query Hooks
+### 9.1 Typed Routes (STRICT)
+
+Never use `string` for route paths. Always use `FileRouteTypes['fullPaths']` from TanStack Router:
+
+```ts
+import type { FileRouteTypes } from '@/routeTree.gen';
+
+type Route = FileRouteTypes['fullPaths'];
+
+// ✅ Correct - typed route
+interface NavigationLinkConfig {
+  href: Route;
+}
+
+function navigateTo(path: Route) {
+  router.navigate({ to: path });
+}
+
+// ❌ Wrong - string type loses type safety
+interface NavigationLinkConfig {
+  href: string;
+}
+
+function navigateTo(path: string) {
+  router.navigate({ to: path });
+}
+```
+
+### 9.2 Query Hooks
 
 ```ts
 // Always use queryOptions factory
@@ -327,7 +355,7 @@ export const patientQueryOptions = (id: string) =>
 const { data } = useSuspenseQuery(patientQueryOptions(id));
 ```
 
-### 9.2 Mutations
+### 9.3 Mutations
 
 ```ts
 // Mutations live in hooks.ts
@@ -343,7 +371,7 @@ export function useCreatePatient() {
 }
 ```
 
-### 9.3 Forms (TanStack Form + Zod)
+### 9.4 Forms (TanStack Form + Zod)
 
 ```ts
 const form = useForm({
@@ -403,14 +431,14 @@ When adding ANY user-facing text:
 
 Arabic has 6 plural forms based on CLDR rules. i18next supports this via key suffixes:
 
-| Form    | Rule               | Example Numbers         |
-| ------- | ------------------ | ----------------------- |
-| `_zero` | n = 0              | 0                       |
-| `_one`  | n = 1              | 1                       |
-| `_two`  | n = 2              | 2                       |
-| `_few`  | n % 100 = 3..10    | 3, 4, 5, 6, 7, 8, 9, 10 |
-| `_many` | n % 100 = 11..99   | 11, 12, 50, 99          |
-| `_other`| Everything else    | 100, 200, 1000          |
+| Form     | Rule             | Example Numbers         |
+| -------- | ---------------- | ----------------------- |
+| `_zero`  | n = 0            | 0                       |
+| `_one`   | n = 1            | 1                       |
+| `_two`   | n = 2            | 2                       |
+| `_few`   | n % 100 = 3..10  | 3, 4, 5, 6, 7, 8, 9, 10 |
+| `_many`  | n % 100 = 11..99 | 11, 12, 50, 99          |
+| `_other` | Everything else  | 100, 200, 1000          |
 
 **English only needs `_one` and `_other` forms.**
 
@@ -420,10 +448,10 @@ Always use the `count` parameter when the translation depends on a number:
 
 ```tsx
 // ✅ Correct - uses i18next plural resolution
-t('patientDetail.attachments.count', { count: fileCount })
+t('patientDetail.attachments.count', { count: fileCount });
 
 // ❌ Wrong - manual plural logic
-count === 1 ? t('file') : t('files')
+count === 1 ? t('file') : t('files');
 ```
 
 ### 11.3 Key Naming Convention
@@ -450,23 +478,23 @@ Use the base key name without suffix when calling `t()`. i18next automatically s
 
 ```tsx
 // Usage - same for both languages
-t('treatmentPlanPage.visitCount', { count: visits })
+t('treatmentPlanPage.visitCount', { count: visits });
 ```
 
 ### 11.4 Common Arabic Plural Patterns
 
-| Singular | Plural   | English     |
-| -------- | -------- | ----------- |
-| طبيب     | أطباء    | doctor(s)   |
-| مريض     | مرضى     | patient(s)  |
-| فرع      | فروع     | branch(es)  |
-| زيارة    | زيارات   | visit(s)    |
-| ملف      | ملفات    | file(s)     |
-| سن       | أسنان    | tooth/teeth |
-| عيادة    | عيادات   | clinic(s)   |
-| دعوة     | دعوات    | invitation(s)|
-| مستند    | مستندات  | document(s) |
-| معاملة   | معاملات  | transaction(s)|
+| Singular | Plural  | English        |
+| -------- | ------- | -------------- |
+| طبيب     | أطباء   | doctor(s)      |
+| مريض     | مرضى    | patient(s)     |
+| فرع      | فروع    | branch(es)     |
+| زيارة    | زيارات  | visit(s)       |
+| ملف      | ملفات   | file(s)        |
+| سن       | أسنان   | tooth/teeth    |
+| عيادة    | عيادات  | clinic(s)      |
+| دعوة     | دعوات   | invitation(s)  |
+| مستند    | مستندات | document(s)    |
+| معاملة   | معاملات | transaction(s) |
 
 ### 11.5 Plural Form Templates
 
@@ -558,21 +586,21 @@ hasPermission('patients:create');
 
 ### 15.2 Available Resources & Actions
 
-| Resource         | Actions                                    |
-| ---------------- | ------------------------------------------ |
-| `patients`       | `create`, `read`, `update`, `delete`       |
-| `dentists`       | `create`, `read`, `update`, `delete`       |
-| `branches`       | `create`, `read`, `update`, `delete`       |
-| `appointments`   | `create`, `read`, `update`, `delete`       |
-| `treatment_plans`| `create`, `read`, `update`, `delete`       |
-| `invoices`       | `create`, `read`, `update`, `delete`, `issue`, `cancel` |
-| `payments`       | `create`, `read`, `delete`                 |
-| `uploads`        | `create`, `read`, `delete`                 |
-| `subscription`   | `read`, `manage`                           |
-| `notifications`  | `read`, `update`                           |
-| `staff`          | `read`                                     |
-| `treasury`       | `read`                                     |
-| `roles`          | `create`, `read`, `update`, `delete`       |
+| Resource          | Actions                                                 |
+| ----------------- | ------------------------------------------------------- |
+| `patients`        | `create`, `read`, `update`, `delete`                    |
+| `dentists`        | `create`, `read`, `update`, `delete`                    |
+| `branches`        | `create`, `read`, `update`, `delete`                    |
+| `appointments`    | `create`, `read`, `update`, `delete`                    |
+| `treatment_plans` | `create`, `read`, `update`, `delete`                    |
+| `invoices`        | `create`, `read`, `update`, `delete`, `issue`, `cancel` |
+| `payments`        | `create`, `read`, `delete`                              |
+| `uploads`         | `create`, `read`, `delete`                              |
+| `subscription`    | `read`, `manage`                                        |
+| `notifications`   | `read`, `update`                                        |
+| `staff`           | `read`                                                  |
+| `treasury`        | `read`                                                  |
+| `roles`           | `create`, `read`, `update`, `delete`                    |
 
 ### 15.3 usePermissions Hook
 
@@ -605,15 +633,15 @@ function PatientActions() {
 
 ### 15.4 Hook Return Values
 
-| Property           | Type                              | Description                          |
-| ------------------ | --------------------------------- | ------------------------------------ |
-| `hasPermission`    | `(permission: string) => boolean` | Check single permission              |
-| `hasAnyPermission` | `(permissions: string[]) => boolean` | True if ANY permission matches    |
-| `hasAllPermissions`| `(permissions: string[]) => boolean` | True if ALL permissions match     |
-| `isOwner`          | `boolean`                         | Organization owner (has all perms)   |
-| `role`             | `string`                          | Current role name                    |
-| `isDentist`        | `boolean`                         | User is linked to a dentist profile  |
-| `dentistId`        | `string \| null`                  | Linked dentist ID if applicable      |
+| Property            | Type                                 | Description                         |
+| ------------------- | ------------------------------------ | ----------------------------------- |
+| `hasPermission`     | `(permission: string) => boolean`    | Check single permission             |
+| `hasAnyPermission`  | `(permissions: string[]) => boolean` | True if ANY permission matches      |
+| `hasAllPermissions` | `(permissions: string[]) => boolean` | True if ALL permissions match       |
+| `isOwner`           | `boolean`                            | Organization owner (has all perms)  |
+| `role`              | `string`                             | Current role name                   |
+| `isDentist`         | `boolean`                            | User is linked to a dentist profile |
+| `dentistId`         | `string \| null`                     | Linked dentist ID if applicable     |
 
 ### 15.5 Route-Level Permissions
 
@@ -621,9 +649,9 @@ Routes are protected via `ROUTE_PERMISSIONS` mapping in `@/constants/core/route-
 
 ```ts
 export const ROUTE_PERMISSIONS: Record<string, Permission | null> = {
-  '/dashboard': null,           // No permission required
+  '/dashboard': null, // No permission required
   '/patients': PERMISSIONS.PATIENTS_READ,
-  '/dentists': PERMISSIONS.DENTISTS_READ,
+  '/dentists': PERMISSIONS.DENTISTS_READ
   // ...
 };
 ```
@@ -632,20 +660,22 @@ export const ROUTE_PERMISSIONS: Record<string, Permission | null> = {
 
 ```tsx
 // ✅ Conditional rendering
-{hasPermission(PERMISSIONS.INVOICES_ISSUE) && <IssueInvoiceButton />}
+{
+  hasPermission(PERMISSIONS.INVOICES_ISSUE) && <IssueInvoiceButton />;
+}
 
 // ✅ Disable instead of hide (better UX sometimes)
 <Button disabled={!hasPermission(PERMISSIONS.PAYMENTS_CREATE)}>
   Add Payment
-</Button>
+</Button>;
 
 // ✅ Early return in hooks
 function useInvoiceActions() {
   const { hasPermission } = usePermissions();
-  
+
   const canIssue = hasPermission(PERMISSIONS.INVOICES_ISSUE);
   const canCancel = hasPermission(PERMISSIONS.INVOICES_CANCEL);
-  
+
   return { canIssue, canCancel };
 }
 

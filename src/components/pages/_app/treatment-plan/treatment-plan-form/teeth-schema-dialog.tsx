@@ -68,8 +68,7 @@ export function TeethSchemaDialog({
     return normalized;
   }, [rawTeethData]);
 
-  const setTeethData = (next: typeof rawTeethData) => {
-
+  const setTeethData = (next: Record<string, { toothNumber: number; status: ToothStatus; comment?: string }>) => {
     tp.form.setValue(`visits.${visitIndex}.teethData`, next, {
       shouldDirty: true,
       shouldValidate: true
@@ -86,45 +85,51 @@ export function TeethSchemaDialog({
       return;
     }
     const existing = rawTeethData[toothNumber];
-    const next = {
-      ...rawTeethData,
-      [toothNumber]: {
-        toothNumber,
-        status,
-        comment: existing?.comment
-      }
+    const next: Record<string, { toothNumber: number; status: ToothStatus; comment?: string }> = {};
+    for (const [key, value] of Object.entries(rawTeethData)) {
+      next[key] = {
+        toothNumber: value.toothNumber,
+        status: value.status ?? 'warning',
+        comment: value.comment
+      };
+    }
+    next[toothNumber] = {
+      toothNumber,
+      status,
+      comment: existing?.comment
     };
     setTeethData(next);
   };
 
   const handleCommentChange = (toothNumber: number, comment: string) => {
     const existing = rawTeethData[toothNumber];
-
-    if (!existing) {
-      const next = {
-        ...rawTeethData,
-        [toothNumber]: {
-          toothNumber,
-          status: 'warning' as ToothStatus,
-          comment: comment.trim().length > 0 ? comment : undefined
-        }
+    const next: Record<string, { toothNumber: number; status: ToothStatus; comment?: string }> = {};
+    for (const [key, value] of Object.entries(rawTeethData)) {
+      next[key] = {
+        toothNumber: value.toothNumber,
+        status: value.status ?? 'warning',
+        comment: value.comment
       };
-      setTeethData(next);
-      return;
     }
-    const next = {
-      ...rawTeethData,
-      [toothNumber]: {
-        ...existing,
-        comment: comment.trim().length > 0 ? comment : undefined
-      }
+    next[toothNumber] = {
+      toothNumber,
+      status: existing?.status ?? 'warning',
+      comment: comment.trim().length > 0 ? comment : undefined
     };
     setTeethData(next);
   };
 
   const handleRemoveTooth = (toothNumber: number) => {
-    const next = { ...rawTeethData };
-    delete next[toothNumber];
+    const next: Record<string, { toothNumber: number; status: ToothStatus; comment?: string }> = {};
+    for (const [key, value] of Object.entries(rawTeethData)) {
+      if (key !== String(toothNumber)) {
+        next[key] = {
+          toothNumber: value.toothNumber,
+          status: value.status ?? 'warning',
+          comment: value.comment
+        };
+      }
+    }
     setTeethData(next);
   };
 

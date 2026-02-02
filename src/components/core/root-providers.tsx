@@ -1,23 +1,16 @@
 import { type ReactNode, useState } from 'react';
 
 import { I18nProvider } from '@/integrations/i18n';
-import {
-  Provider as TanstackQueryProvider,
-  getContext as getTanstackQueryContext
-} from '@/integrations/tanstack-query/root-provider';
+import { Provider as TanstackQueryProvider } from '@/integrations/tanstack-query/root-provider';
 import { ThemeProvider } from 'next-themes';
 
 import { SignOutConfirmationDialog } from '@/components/common/sign-out-confirmation-dialog';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { GlobalInitializer } from '@/stores/global';
 
-export const getContext = getTanstackQueryContext;
-
 interface RootProvidersProps {
   children: ReactNode;
 }
-
-const { queryClient } = getContext();
 
 export function RootProviders(props: RootProvidersProps) {
   const [themeStorageKey] = useState(() => {
@@ -37,7 +30,7 @@ export function RootProviders(props: RootProvidersProps) {
         storageKey={themeStorageKey}
       >
         <I18nProvider>
-          <TanstackQueryProvider queryClient={queryClient}>
+          <TanstackQueryProvider>
             <GlobalInitializer />
             <SignOutConfirmationDialog />
             {props.children}

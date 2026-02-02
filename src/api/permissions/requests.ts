@@ -7,7 +7,7 @@ import type {
   SetMemberPermissionsRequest
 } from './types';
 
-export async function getMyPermissionsFn() {
+async function getMyPermissionsFn() {
   const response = await apiClient.GET('/api/v1/roles/me/permissions');
 
   if (response.data === undefined) {
@@ -17,7 +17,7 @@ export async function getMyPermissionsFn() {
   return response.data as MyPermissionsResponse;
 }
 
-export async function getGroupedPermissionsFn() {
+async function getGroupedPermissionsFn() {
   const response = await apiClient.GET('/api/v1/roles/permissions/grouped');
 
   if (response.data === undefined) {
@@ -27,7 +27,7 @@ export async function getGroupedPermissionsFn() {
   return response.data as GroupedPermissionsResponse;
 }
 
-export async function getMemberPermissionsFn(memberId: string) {
+async function getMemberPermissionsFn(memberId: string) {
   const response = await apiClient.GET('/api/v1/roles/members/{memberId}/permissions', {
     params: { path: { memberId } }
   });
@@ -39,7 +39,7 @@ export async function getMemberPermissionsFn(memberId: string) {
   return response.data as MemberPermissionsResponse;
 }
 
-export async function setMemberPermissionsFn(
+async function setMemberPermissionsFn(
   memberId: string,
   body: SetMemberPermissionsRequest
 ) {
@@ -55,7 +55,7 @@ export async function setMemberPermissionsFn(
   return response.data as MemberPermissionsResponse;
 }
 
-export async function resetMemberPermissionsFn(memberId: string) {
+async function resetMemberPermissionsFn(memberId: string) {
   const response = await apiClient.DELETE('/api/v1/roles/members/{memberId}/permissions', {
     params: { path: { memberId } }
   });
@@ -66,3 +66,19 @@ export async function resetMemberPermissionsFn(memberId: string) {
 
   return response.data as MemberPermissionsResponse;
 }
+
+export const functions = {
+  getMyPermissions: getMyPermissionsFn,
+  getGroupedPermissions: getGroupedPermissionsFn,
+  getMemberPermissions: getMemberPermissionsFn,
+  setMemberPermissions: setMemberPermissionsFn,
+  resetMemberPermissions: resetMemberPermissionsFn
+};
+
+export {
+  getMyPermissionsFn,
+  getGroupedPermissionsFn,
+  getMemberPermissionsFn,
+  setMemberPermissionsFn,
+  resetMemberPermissionsFn
+};

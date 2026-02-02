@@ -1,28 +1,20 @@
 import { createFileRoute } from '@tanstack/react-router';
 
-import { appointmentsByDateQueryOptions } from '@/api/appointments';
-import { authKeys, getSessionFn } from '@/api/auth';
-import {
-  cashFlowQueryOptions,
-  dashboardStatsQueryOptions,
-  popularTreatmentsQueryOptions
-} from '@/api/dashboard';
-import { dentistsListQueryOptions } from '@/api/dentists';
-import { patientsListQueryOptions } from '@/api/patients';
+import { api } from '@/api';
+import type { DentistListResponse } from '@/api/dentists';
 import type { MyPermissionsResponse } from '@/api/permissions';
-import { permissionsKeys } from '@/api/permissions';
-import { stockListQueryOptions } from '@/api/stock';
-import { PERMISSIONS } from '@/constants/core/route-permissions';
-import { prefetchIfAllowed } from '@/lib/route-guards';
+import { PERMISSIONS } from '@/constants/core/permissions';
+import { queryClient } from '@/integrations/tanstack-query/root-provider';
+import { prefetchIfAllowed } from '@/utils/core';
 import { DashboardPage } from '@/pages/_app/dashboard';
 import { dashboardSearchSchema } from '@/schemas/routes/_app/dashboard';
 import { withRouteErrorHandling } from '@/utils/common';
 
 export const Route = createFileRoute('/_app/dashboard')({
   validateSearch: dashboardSearchSchema,
-  loader: withRouteErrorHandling(async ({ context }) => {
-    const session = context.queryClient.getQueryData(authKeys.getSession) as
-      | Awaited<ReturnType<typeof getSessionFn>>
+  loader: withRouteErrorHandling(async () => {
+    const session = queryClient.getQueryData(api.auth.keys.getSession) as
+      | Awaited<ReturnType<typeof api.auth.functions.getSession>>
       | undefined;
     const sessionData = session?.data?.session as
       | { activeOrganizationId?: string | null }
@@ -30,59 +22,56 @@ export const Route = createFileRoute('/_app/dashboard')({
     const organizationId = sessionData?.activeOrganizationId ?? null;
     const userId = session?.data?.user?.id ?? null;
 
-    const permissionsData = context.queryClient.getQueryData(
-      permissionsKeys.my({ organizationId, userId })
+    const permissionsData = queryClient.getQueryData(
+      api.permissions.keys.my({ organizationId, userId })
     ) as MyPermissionsResponse | null;
 
-    const [dentistsData] = await Promise.all([
-      context.queryClient.ensureQueryData(dentistsListQueryOptions()),
+    const [dentistsData] = (await Promise.all([
       prefetchIfAllowed(
-        context.queryClient,
         permissionsData,
-        PERMISSIONS.INVOICES_READ,
-        dashboardStatsQueryOptions()
-      ),
-      context.queryClient.ensureQueryData(popularTreatmentsQueryOptions()),
-      prefetchIfAllowed(
-        context.queryClient,
-        permissionsData,
-        PERMISSIONS.INVOICES_READ,
-        cashFlowQueryOptions('weekly')
+        PERMISSIONS.DENTISTS_READ,
+        api.dentists.queryOptions.list()
       ),
       prefetchIfAllowed(
-        context.queryClient,
+        permissionsData,
+        PERMISSIONS.INVOICES_READ,
+        api.dashboard.queryOptions.stats()
+      ),
+      queryClient.ensureQueryData(api.dashboard.queryOptions.popularTreatments()),
+      prefetchIfAllowed(
+        permissionsData,
+        PERMISSIONS.INVOICES_READ,
+        api.dashboard.queryOptions.cashFlow('weekly')
+      ),
+      prefetchIfAllowed(
         permissionsData,
         PERMISSIONS.PATIENTS_READ,
-        patientsListQueryOptions()
+        api.patients.queryOptions.list()
       ),
       prefetchIfAllowed(
-        context.queryClient,
         permissionsData,
         PERMISSIONS.STOCK_READ,
-        stockListQueryOptions({ status: 'low_stock', limit: 5 })
+        api.stock.queryOptions.list({ status: 'low_stock', limit: 5 })
       ),
       prefetchIfAllowed(
-        context.queryClient,
         permissionsData,
         PERMISSIONS.STOCK_READ,
-        stockListQueryOptions({ status: 'out_of_stock', limit: 5 })
+        api.stock.queryOptions.list({ status: 'out_of_stock', limit: 5 })
       ),
       prefetchIfAllowed(
-        context.queryClient,
         permissionsData,
         PERMISSIONS.STOCK_READ,
-        stockListQueryOptions({ limit: 1 })
+        api.stock.queryOptions.list({ limit: 1 })
       )
-    ]);
+    ])) as [DentistListResponse | undefined, ...unknown[]];
 
     const myDentist = dentistsData?.data?.find((d) => d.userId === userId);
 
     if (myDentist) {
       await prefetchIfAllowed(
-        context.queryClient,
         permissionsData,
         PERMISSIONS.APPOINTMENTS_READ,
-        appointmentsByDateQueryOptions(new Date(), {
+        api.appointments.queryOptions.byDate(new Date(), {
           excludeFinished: true,
           dentistId: myDentist.id
         })

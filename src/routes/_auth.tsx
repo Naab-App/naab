@@ -22,9 +22,6 @@ import { useAuth } from '@/hooks/_auth';
 import { useAuthStore } from '@/stores/auth';
 
 export const Route = createFileRoute('/_auth')({
-  staticData: {
-    isAuthRoute: true
-  },
   component: RouteComponent
 });
 

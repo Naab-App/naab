@@ -1,37 +1,42 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { api } from '@/api';
-import { appointments as appointmentsApi, appointmentsKeys } from '@/api/appointments';
-import { branches as branchesApi } from '@/api/branches';
 import type { InvoiceProcedure } from '@/api/invoices/types';
 import { refetchNotifications } from '@/api/notifications';
 import type { PatientResponse } from '@/api/patients/types';
-import { stockKeys } from '@/api/stock';
 import {
   assignProcedureStockItemsFn,
   getProcedureStockItemsFn,
   removeProcedureStockItemFn
 } from '@/api/treatment-plans/requests';
-import type { ProcedureStockItemsResponse, TreatmentPlanResponse } from '@/api/treatment-plans/types';
+import type {
+  ProcedureStockItemsResponse,
+  TreatmentPlanResponse
+} from '@/api/treatment-plans/types';
+import { ApiError } from '@/lib/errors/api-error';
+import { ERROR_CODE_TO_I18N_KEY } from '@/lib/errors/constants';
 import {
   type AddTreatmentPlanFormSchema,
-  type Visit,
   VISIT_DURATION_OPTIONS,
+  type Visit,
   createAddTreatmentPlanFormSchema,
   createEmptyVisit
 } from '@/schemas/pages/_app/patient-detail/add-treatment-plan-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { type FieldErrors, type Resolver, useFieldArray, useForm } from 'react-hook-form';
+import {
+  type FieldErrors,
+  type Resolver,
+  useFieldArray,
+  useForm
+} from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
-import { PERMISSIONS } from '@/constants/core/route-permissions';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions, useUnsavedChanges } from '@/hooks/common';
 import { useSession } from '@/hooks/common/use-session';
-import { ApiError } from '@/lib/errors/api-error';
-import { ERROR_CODE_TO_I18N_KEY } from '@/lib/errors/constants';
 
 export type UseTreatmentPlanHook = ReturnType<typeof useTreatmentPlan>;
 
@@ -172,11 +177,10 @@ function mapProceduresToVisits(
           appointmentData.startTime instanceof Date
             ? appointmentData.startTime
             : new Date(appointmentData.startTime);
-      } else if (proc.scheduledAt) {
-        scheduledDateTime =
-          proc.scheduledAt instanceof Date
-            ? proc.scheduledAt
-            : new Date(proc.scheduledAt);
+      } else if (proc.scheduledAt && typeof proc.scheduledAt === 'string') {
+        scheduledDateTime = new Date(proc.scheduledAt);
+      } else if (proc.scheduledAt instanceof Date) {
+        scheduledDateTime = proc.scheduledAt;
       }
 
       return {
@@ -297,7 +301,8 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
     number | null
   >(null);
   const [shouldScrollToNewVisit, setShouldScrollToNewVisit] = useState(false);
-  const [shouldScrollToVisitError, setShouldScrollToVisitError] = useState(false);
+  const [shouldScrollToVisitError, setShouldScrollToVisitError] =
+    useState(false);
   const hasAutoAddedVisitRef = useRef(false);
   const hasInitializedNewPlanRef = useRef(false);
 
@@ -323,7 +328,7 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
     reValidateMode: 'onChange'
   });
 
-  const dentistsSummaryQuery = api.dentists.useGetDentistsSummary(
+  const dentistsSummaryQuery = api.dentists.hooks.useGetDentistsSummary(
     { page: 1, limit: 100 },
     { enabled: true }
   );
@@ -331,7 +336,7 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
     return dentistsSummaryQuery.data?.data ?? [];
   }, [dentistsSummaryQuery.data?.data]);
 
-  const branchesQuery = branchesApi.useGetBranches(
+  const branchesQuery = api.branches.hooks.useGetBranches(
     { limit: 100, isActive: true },
     { enabled: true }
   );
@@ -379,7 +384,9 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
   });
 
   const proceduresToUseRef = useRef<ProcedureItem[]>([]);
-  const originalStockItemsRef = useRef<Map<string, StockItemForVisit[]>>(new Map());
+  const originalStockItemsRef = useRef<Map<string, StockItemForVisit[]>>(
+    new Map()
+  );
   const hasLoadedStockItemsRef = useRef(false);
 
   useEffect(() => {
@@ -402,10 +409,8 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
 
         const stockPromises = procedures.map(async (proc) => {
           try {
-            const response: ProcedureStockItemsResponse = await getProcedureStockItemsFn(
-              treatmentPlanId,
-              proc.id
-            );
+            const response: ProcedureStockItemsResponse =
+              await getProcedureStockItemsFn(treatmentPlanId, proc.id);
             const items: StockItemForVisit[] = response.data.map((item) => ({
               stockItemId: item.stockItem.id,
               name: item.stockItem.name,
@@ -426,9 +431,12 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
 
         const mappedVisits = mapProceduresToVisits(procedures, stockItemsMap);
         if (mappedVisits.length > 0) {
-          replace(mappedVisits, { shouldDirty: false });
+          replace(mappedVisits);
           setTimeout(() => {
-            form.reset(form.getValues(), { keepValues: true, keepDirty: false });
+            form.reset(form.getValues(), {
+              keepValues: true,
+              keepDirty: false
+            });
           }, 0);
           setExpandedVisitIndex(0);
         }
@@ -439,7 +447,12 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
   }, [isEditMode, props.treatmentPlanData, visits.length, replace, form]);
 
   useEffect(() => {
-    if (!isEditMode || !props.treatmentPlanData?.procedures || visits.length === 0) return;
+    if (
+      !isEditMode ||
+      !props.treatmentPlanData?.procedures ||
+      visits.length === 0
+    )
+      return;
     if (!hasLoadedStockItemsRef.current) return;
 
     const procedures = props.treatmentPlanData.procedures;
@@ -458,12 +471,14 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
         | undefined;
       if (!appointmentData?.startTime) continue;
 
-      const isScheduledDateTimeDirty = dirtyFields.visits?.[i]?.scheduledDateTime;
+      const isScheduledDateTimeDirty =
+        dirtyFields.visits?.[i]?.scheduledDateTime;
       if (isScheduledDateTimeDirty) continue;
 
-      const serverTime = appointmentData.startTime instanceof Date
-        ? appointmentData.startTime
-        : new Date(appointmentData.startTime);
+      const serverTime =
+        appointmentData.startTime instanceof Date
+          ? appointmentData.startTime
+          : new Date(appointmentData.startTime);
 
       const currentFormValue = form.getValues(`visits.${i}.scheduledDateTime`);
       const currentTime = currentFormValue?.getTime();
@@ -498,7 +513,9 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
         visitDefaults.duration =
           props.visitDuration as (typeof VISIT_DURATION_OPTIONS)[number];
       }
-      append(createEmptyVisit(visitDefaults), { shouldFocus: false, shouldDirty: false });
+      append(createEmptyVisit(visitDefaults), {
+        shouldFocus: false
+      });
       setTimeout(() => {
         form.reset(form.getValues(), { keepValues: true, keepDirty: false });
       }, 0);
@@ -507,7 +524,14 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
         setShouldScrollToNewVisit(true);
       }
     }
-  }, [isEditMode, visits.length, append, form, props.visitDateTime, props.visitDuration]);
+  }, [
+    isEditMode,
+    visits.length,
+    append,
+    form,
+    props.visitDateTime,
+    props.visitDuration
+  ]);
 
   useEffect(() => {
     if (
@@ -536,17 +560,24 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
       setHighlightedVisitIndex(newIndex);
       setShouldScrollToNewVisit(true);
     }
-  }, [props.addVisit, props.visitDateTime, props.visitDuration, isEditMode, visits.length, append]);
+  }, [
+    props.addVisit,
+    props.visitDateTime,
+    props.visitDuration,
+    isEditMode,
+    visits.length,
+    append
+  ]);
 
   const createTreatmentPlanMutation =
-    api.treatmentPlans.useCreateTreatmentPlan();
+    api.treatmentPlans.hooks.useCreateTreatmentPlan();
   const updateTreatmentPlanMutation =
-    api.treatmentPlans.useUpdateTreatmentPlan();
-  const addProcedureMutation = api.treatmentPlans.useAddProcedure();
-  const updateProcedureMutation = api.treatmentPlans.useUpdateProcedure();
-  const deleteProcedureMutation = api.treatmentPlans.useDeleteProcedure();
-  const createInvoiceMutation = api.invoices.useCreateInvoice();
-  const checkConflictMutation = appointmentsApi.useCheckConflict();
+    api.treatmentPlans.hooks.useUpdateTreatmentPlan();
+  const addProcedureMutation = api.treatmentPlans.hooks.useAddProcedure();
+  const updateProcedureMutation = api.treatmentPlans.hooks.useUpdateProcedure();
+  const deleteProcedureMutation = api.treatmentPlans.hooks.useDeleteProcedure();
+  const createInvoiceMutation = api.invoices.hooks.useCreateInvoice();
+  const checkConflictMutation = api.appointments.hooks.useCheckConflict();
 
   const durationToMinutes: Record<string, number> = {
     '15m': 15,
@@ -573,7 +604,9 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
 
       const durationMinutes = durationToMinutes[duration] ?? 30;
       const startTime = scheduledDateTime;
-      const endTime = new Date(startTime.getTime() + durationMinutes * 60 * 1000);
+      const endTime = new Date(
+        startTime.getTime() + durationMinutes * 60 * 1000
+      );
 
       try {
         await checkConflictMutation.mutateAsync({
@@ -584,9 +617,11 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
         });
         form.clearErrors(fieldPath);
       } catch (error) {
-        const apiError = ApiError.fromUnknown(error);
+        const apiError = ApiError.from(error);
         const errorCode = apiError.code;
-        const i18nKey = errorCode ? ERROR_CODE_TO_I18N_KEY[errorCode] : undefined;
+        const i18nKey = errorCode
+          ? ERROR_CODE_TO_I18N_KEY[errorCode]
+          : undefined;
         const message = i18nKey ? t(i18nKey) : apiError.message;
         form.setError(fieldPath, { type: 'server', message });
       }
@@ -596,11 +631,16 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
 
   const createConflictChecker = useCallback(
     (visitIndex: number) => {
-      return async (params: { date: Date; durationMinutes: number }): Promise<string | null> => {
+      return async (params: {
+        date: Date;
+        durationMinutes: number;
+      }): Promise<string | null> => {
         const { date, durationMinutes } = params;
         const dentistId = form.getValues(`visits.${visitIndex}.dentistId`);
         const startTime = date;
-        const endTime = new Date(startTime.getTime() + durationMinutes * 60 * 1000);
+        const endTime = new Date(
+          startTime.getTime() + durationMinutes * 60 * 1000
+        );
 
         try {
           await checkConflictMutation.mutateAsync({
@@ -611,9 +651,11 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
           });
           return null;
         } catch (error) {
-          const apiError = ApiError.fromUnknown(error);
+          const apiError = ApiError.from(error);
           const errorCode = apiError.code;
-          const i18nKey = errorCode ? ERROR_CODE_TO_I18N_KEY[errorCode] : undefined;
+          const i18nKey = errorCode
+            ? ERROR_CODE_TO_I18N_KEY[errorCode]
+            : undefined;
           return i18nKey ? t(i18nKey) : apiError.message;
         }
       };
@@ -630,8 +672,28 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
     setShouldScrollToNewVisit(true);
   }, [append, visits.length]);
 
-  const removeVisit = useCallback(
+  const [cannotDeleteDialogState, setCannotDeleteDialogState] = useState<{
+    open: boolean;
+    paymentStatus: 'paid' | 'partial' | null;
+  }>({ open: false, paymentStatus: null });
+
+  const tryRemoveVisit = useCallback(
     (index: number) => {
+      const visit = visits[index];
+      if (!visit) return;
+
+      const paymentInfo = props.treatmentPlanData?.procedures?.find(
+        (p) => p.id === visit.id
+      );
+      const paidAmount = paymentInfo?.paidAmount ?? 0;
+      const cost = paymentInfo?.cost ?? 0;
+
+      if (paidAmount > 0) {
+        const status = paidAmount >= cost && cost > 0 ? 'paid' : 'partial';
+        setCannotDeleteDialogState({ open: true, paymentStatus: status });
+        return;
+      }
+
       remove(index);
       if (expandedVisitIndex === index) {
         setExpandedVisitIndex(null);
@@ -639,8 +701,12 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
         setExpandedVisitIndex(expandedVisitIndex - 1);
       }
     },
-    [remove, expandedVisitIndex]
+    [visits, props.treatmentPlanData?.procedures, remove, expandedVisitIndex]
   );
+
+  const closeCannotDeleteDialog = useCallback(() => {
+    setCannotDeleteDialogState({ open: false, paymentStatus: null });
+  }, []);
 
   const resetVisit = useCallback(
     (index: number) => {
@@ -772,11 +838,16 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
           const stockSyncPromises: Promise<unknown>[] = [];
 
           for (const updatedProc of changes.updated) {
-            const originalItems = originalStockItemsRef.current.get(updatedProc.id) ?? [];
+            const originalItems =
+              originalStockItemsRef.current.get(updatedProc.id) ?? [];
             const newItems = updatedProc.stockItems;
 
-            const originalItemIds = new Set(originalItems.map((item) => item.stockItemId));
-            const newItemIds = new Set(newItems.map((item) => item.stockItemId));
+            const originalItemIds = new Set(
+              originalItems.map((item) => item.stockItemId)
+            );
+            const newItemIds = new Set(
+              newItems.map((item) => item.stockItemId)
+            );
 
             for (const originalItem of originalItems) {
               if (!newItemIds.has(originalItem.stockItemId)) {
@@ -829,15 +900,21 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
           if (stockSyncPromises.length > 0) {
             try {
               await Promise.all(stockSyncPromises);
-              queryClient.invalidateQueries({ queryKey: stockKeys.lists() });
-              queryClient.invalidateQueries({ queryKey: stockKeys.branchStocks() });
+              queryClient.invalidateQueries({
+                queryKey: api.stock.keys.lists()
+              });
+              queryClient.invalidateQueries({
+                queryKey: api.stock.keys.branchStocks()
+              });
             } catch {
               void 0;
             }
           }
         }
 
-        queryClient.invalidateQueries({ queryKey: appointmentsKeys.lists() });
+        queryClient.invalidateQueries({
+          queryKey: api.appointments.keys.lists()
+        });
         toast.success(t('treatmentPlanPage.updateSuccess'));
         skipBlockingAndNavigate(goBack);
         return;
@@ -877,8 +954,10 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
         if (stockAssignmentPromises.length > 0) {
           try {
             await Promise.all(stockAssignmentPromises);
-            queryClient.invalidateQueries({ queryKey: stockKeys.lists() });
-            queryClient.invalidateQueries({ queryKey: stockKeys.branchStocks() });
+            queryClient.invalidateQueries({ queryKey: api.stock.keys.lists() });
+            queryClient.invalidateQueries({
+              queryKey: api.stock.keys.branchStocks()
+            });
           } catch {
             void 0;
           }
@@ -930,14 +1009,18 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
     createInvoiceMutation.isPending;
 
   const { isDentist, hasPermission } = usePermissions();
-  const canCreateTreatmentPlan = hasPermission(PERMISSIONS.TREATMENT_PLANS_CREATE);
-  const canUpdateTreatmentPlan = hasPermission(PERMISSIONS.TREATMENT_PLANS_UPDATE);
+  const canCreateTreatmentPlan = hasPermission(
+    PERMISSIONS.TREATMENT_PLANS_CREATE
+  );
+  const canUpdateTreatmentPlan = hasPermission(
+    PERMISSIONS.TREATMENT_PLANS_UPDATE
+  );
   const canModifyTreatmentPlan = isEditMode
     ? canUpdateTreatmentPlan
     : canCreateTreatmentPlan;
 
   const totalCost = useMemo(() => {
-    return visits.reduce((sum, visit, index) => {
+    return visits.reduce((sum, _visit, index) => {
       const price = form.watch(`visits.${index}.price`) ?? 0;
       return sum + price;
     }, 0);
@@ -949,10 +1032,42 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
     form.reset();
   }, [form]);
 
-  const { dialog: unsavedChangesDialog, skipBlockingAndNavigate } = useUnsavedChanges({
-    isDirty: hasChanges,
-    onLeave: resetForm
-  });
+  const { dialog: unsavedChangesDialog, skipBlockingAndNavigate } =
+    useUnsavedChanges({
+      isDirty: hasChanges,
+      onLeave: resetForm
+    });
+
+  const procedurePaymentMap = useMemo(() => {
+    const map = new Map<string, { paidAmount: number; cost: number }>();
+    if (!props.treatmentPlanData?.procedures) return map;
+    for (const proc of props.treatmentPlanData.procedures) {
+      map.set(proc.id, {
+        paidAmount: proc.paidAmount ?? 0,
+        cost: proc.cost
+      });
+    }
+    return map;
+  }, [props.treatmentPlanData?.procedures]);
+
+  const getVisitPaymentStatus = useCallback(
+    (visitId: string): 'paid' | 'partial' | 'unpaid' | null => {
+      if (!isEditMode) return null;
+      const payment = procedurePaymentMap.get(visitId);
+      if (!payment) return null;
+      if (payment.paidAmount >= payment.cost && payment.cost > 0) return 'paid';
+      if (payment.paidAmount > 0) return 'partial';
+      return 'unpaid';
+    },
+    [isEditMode, procedurePaymentMap]
+  );
+
+  const getVisitPaidAmount = useCallback(
+    (visitId: string): number => {
+      return procedurePaymentMap.get(visitId)?.paidAmount ?? 0;
+    },
+    [procedurePaymentMap]
+  );
 
   return {
     form,
@@ -964,7 +1079,7 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
     treatmentPlanData: props.treatmentPlanData,
     visits,
     addVisit: canModifyTreatmentPlan ? addVisit : undefined,
-    removeVisit: canModifyTreatmentPlan ? removeVisit : undefined,
+    removeVisit: canModifyTreatmentPlan ? tryRemoveVisit : undefined,
     resetVisit: canModifyTreatmentPlan ? resetVisit : undefined,
     moveVisit: canModifyTreatmentPlan ? moveVisit : undefined,
     expandedVisitIndex,
@@ -988,6 +1103,10 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
     canModifyTreatmentPlan,
     checkVisitConflict,
     createConflictChecker,
-    isCheckingConflict: checkConflictMutation.isPending
+    isCheckingConflict: checkConflictMutation.isPending,
+    getVisitPaymentStatus,
+    getVisitPaidAmount,
+    cannotDeleteDialogState,
+    closeCannotDeleteDialog
   };
 }

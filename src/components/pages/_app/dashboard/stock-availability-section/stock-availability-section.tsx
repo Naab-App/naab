@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 
 import { useTranslation } from 'react-i18next';
 
-import { stock, type StockItemListResponse } from '@/api/stock';
+import { api } from '@/api';
+import type { StockItemListResponse } from '@/api/stock';
 import { RestockDialog } from '@/components/pages/_app/stock';
 import { Card, CardContent } from '@/components/ui/card';
 import { STOCK_COLORS } from '@/constants/pages/_app/dashboard';
@@ -34,9 +35,9 @@ export function StockAvailabilitySection() {
 
   const showQuantity = containerWidth === 0 || containerWidth >= 270;
 
-  const { data: lowStockData } = stock.useGetStockItems({ status: 'low_stock', limit: 5 });
-  const { data: outOfStockData } = stock.useGetStockItems({ status: 'out_of_stock', limit: 5 });
-  const { data: allStockData } = stock.useGetStockItems({ limit: 1 });
+  const { data: lowStockData } = api.stock.hooks.useGetStockItems({ status: 'low_stock', limit: 5 });
+  const { data: outOfStockData } = api.stock.hooks.useGetStockItems({ status: 'out_of_stock', limit: 5 });
+  const { data: allStockData } = api.stock.hooks.useGetStockItems({ limit: 1 });
 
   const lowStockItems = (lowStockData as StockItemListResponse | undefined)?.data ?? [];
   const outOfStockItems = (outOfStockData as StockItemListResponse | undefined)?.data ?? [];

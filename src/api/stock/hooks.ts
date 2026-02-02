@@ -12,20 +12,8 @@ import {
   onSettledBulkRestock,
   onSettledStock
 } from './cache-utils';
-import { stockKeys } from './keys';
-import {
-  addBranchStockFn,
-  bulkRestockFn,
-  createStockItemFn,
-  deleteStockItemFn,
-  getBranchStocksFn,
-  getStockCategoriesFn,
-  getStockItemFn,
-  getStockItemsFn,
-  getStockVendorsFn,
-  updateBranchStockFn,
-  updateStockItemFn
-} from './requests';
+import { keys } from './keys';
+import { functions } from './requests';
 import type {
   AddBranchStockRequest,
   AddBranchStockResponse,
@@ -63,25 +51,25 @@ interface MutationCallbacks<TData, TVariables, TContext> {
   ) => void;
 }
 
-export const stock = {
+export const hooks = {
   useGetStockItems: (
     params?: GetStockItemsQueryParams,
-    options?: StockQueryOptions<Awaited<ReturnType<typeof getStockItemsFn>>>
+    options?: StockQueryOptions<Awaited<ReturnType<typeof functions.getStockItems>>>
   ) => {
     return useQuery({
-      queryKey: stockKeys.list(params),
-      queryFn: () => getStockItemsFn(params),
+      queryKey: keys.list(params),
+      queryFn: () => functions.getStockItems(params),
       ...options
     });
   },
 
   useGetStockItem: (
     stockItemId: string,
-    options?: StockQueryOptions<Awaited<ReturnType<typeof getStockItemFn>>>
+    options?: StockQueryOptions<Awaited<ReturnType<typeof functions.getStockItem>>>
   ) => {
     return useQuery({
-      queryKey: stockKeys.detail(stockItemId),
-      queryFn: () => getStockItemFn(stockItemId),
+      queryKey: keys.detail(stockItemId),
+      queryFn: () => functions.getStockItem(stockItemId),
       enabled: !!stockItemId,
       ...options
     });
@@ -96,8 +84,8 @@ export const stock = {
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
-      mutationKey: stockKeys.create,
-      mutationFn: createStockItemFn,
+      mutationKey: keys.create,
+      mutationFn: functions.createStockItem,
       onMutate: async (newStock) => {
         const context = await onMutateCreateStock(queryClient, newStock);
         await options?.onMutate?.(newStock);
@@ -127,9 +115,9 @@ export const stock = {
     const queryClient = useQueryClient();
     type Variables = { stockItemId: string; body: UpdateStockItemRequest };
     return useMutation({
-      mutationKey: stockKeys.update,
+      mutationKey: keys.update,
       mutationFn: ({ stockItemId, body }: Variables) =>
-        updateStockItemFn(stockItemId, body),
+        functions.updateStockItem(stockItemId, body),
       onMutate: async (variables: Variables) => {
         const context = await onMutateUpdateStock(
           queryClient,
@@ -158,9 +146,9 @@ export const stock = {
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
-      mutationKey: stockKeys.delete,
+      mutationKey: keys.delete,
       mutationFn: async (stockItemId: string) => {
-        await deleteStockItemFn(stockItemId);
+        await functions.deleteStockItem(stockItemId);
       },
       onMutate: async (stockItemId) => {
         const context = await onMutateDeleteStock(queryClient, stockItemId);
@@ -173,7 +161,7 @@ export const stock = {
       },
       onSettled: (data, error, stockItemId, context) => {
         onSettledStock(queryClient, stockItemId);
-        queryClient.removeQueries({ queryKey: stockKeys.detail(stockItemId) });
+        queryClient.removeQueries({ queryKey: keys.detail(stockItemId) });
         options?.onSettled?.(data, error, stockItemId, context);
       },
       onSuccess: (data, stockItemId, context) => {
@@ -184,11 +172,11 @@ export const stock = {
 
   useGetBranchStocks: (
     stockItemId: string,
-    options?: StockQueryOptions<Awaited<ReturnType<typeof getBranchStocksFn>>>
+    options?: StockQueryOptions<Awaited<ReturnType<typeof functions.getBranchStocks>>>
   ) => {
     return useQuery({
-      queryKey: stockKeys.branchStockList(stockItemId),
-      queryFn: () => getBranchStocksFn(stockItemId),
+      queryKey: keys.branchStockList(stockItemId),
+      queryFn: () => functions.getBranchStocks(stockItemId),
       enabled: !!stockItemId,
       ...options
     });
@@ -204,15 +192,15 @@ export const stock = {
     const queryClient = useQueryClient();
     type Variables = { stockItemId: string; body: AddBranchStockRequest };
     return useMutation({
-      mutationKey: stockKeys.addBranchStock,
+      mutationKey: keys.addBranchStock,
       mutationFn: ({ stockItemId, body }: Variables) =>
-        addBranchStockFn(stockItemId, body),
+        functions.addBranchStock(stockItemId, body),
       onSuccess: (data, variables, context) => {
         queryClient.invalidateQueries({
-          queryKey: stockKeys.branchStockList(variables.stockItemId)
+          queryKey: keys.branchStockList(variables.stockItemId)
         });
         queryClient.invalidateQueries({
-          queryKey: stockKeys.detail(variables.stockItemId)
+          queryKey: keys.detail(variables.stockItemId)
         });
         options?.onSuccess?.(data, variables, context);
       },
@@ -236,17 +224,17 @@ export const stock = {
       body: UpdateBranchStockRequest;
     };
     return useMutation({
-      mutationKey: stockKeys.updateBranchStock,
+      mutationKey: keys.updateBranchStock,
       mutationFn: ({ stockItemId, branchId, body }: Variables) =>
-        updateBranchStockFn(stockItemId, branchId, body),
+        functions.updateBranchStock(stockItemId, branchId, body),
       onSuccess: (data, variables, context) => {
         queryClient.invalidateQueries({
-          queryKey: stockKeys.branchStockList(variables.stockItemId)
+          queryKey: keys.branchStockList(variables.stockItemId)
         });
         queryClient.invalidateQueries({
-          queryKey: stockKeys.detail(variables.stockItemId)
+          queryKey: keys.detail(variables.stockItemId)
         });
-        queryClient.invalidateQueries({ queryKey: stockKeys.lists() });
+        queryClient.invalidateQueries({ queryKey: keys.lists() });
         options?.onSuccess?.(data, variables, context);
       },
       onError: (error, variables, context) => {
@@ -264,8 +252,8 @@ export const stock = {
   ) => {
     const queryClient = useQueryClient();
     return useMutation({
-      mutationKey: stockKeys.bulkRestock,
-      mutationFn: bulkRestockFn,
+      mutationKey: keys.bulkRestock,
+      mutationFn: functions.bulkRestock,
       onMutate: async (variables) => {
         const context = await onMutateBulkRestock(queryClient, variables);
         await options?.onMutate?.(variables);
@@ -287,23 +275,25 @@ export const stock = {
 
   useGetStockCategories: (
     options?: StockQueryOptions<
-      Awaited<ReturnType<typeof getStockCategoriesFn>>
+      Awaited<ReturnType<typeof functions.getStockCategories>>
     >
   ) => {
     return useQuery({
-      queryKey: stockKeys.categories(),
-      queryFn: () => getStockCategoriesFn(),
+      queryKey: keys.categories(),
+      queryFn: () => functions.getStockCategories(),
       ...options
     });
   },
 
   useGetStockVendors: (
-    options?: StockQueryOptions<Awaited<ReturnType<typeof getStockVendorsFn>>>
+    options?: StockQueryOptions<Awaited<ReturnType<typeof functions.getStockVendors>>>
   ) => {
     return useQuery({
-      queryKey: stockKeys.vendors(),
-      queryFn: () => getStockVendorsFn(),
+      queryKey: keys.vendors(),
+      queryFn: () => functions.getStockVendors(),
       ...options
     });
   }
 };
+
+export const stock = hooks;

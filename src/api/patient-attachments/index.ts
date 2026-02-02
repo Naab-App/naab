@@ -1,32 +1,27 @@
-export {
-  type PatientAttachmentOptimisticContext,
-  onErrorPatientAttachment,
-  onMutateCreatePatientAttachment,
-  onMutateDeletePatientAttachment,
-  onMutateUpdatePatientAttachment,
-  onSettledPatientAttachment
-} from './cache-utils';
-export { patientAttachments } from './hooks';
+import { hooks } from './hooks';
+import { keys } from './keys';
+import { queryOptions } from './query-options';
+import { functions } from './requests';
+
+export * from './types';
+export * from './cache-utils';
+
+export const patientAttachments = {
+  hooks,
+  keys,
+  queryOptions,
+  functions
+};
+
 export { patientAttachmentsKeys } from './keys';
 export {
-  patientAttachmentQueryOptions,
-  patientAttachmentsQueryOptions
-} from './query-options';
-export {
-  createPatientAttachmentFn,
-  deletePatientAttachmentFn,
-  getPatientAttachmentFn,
   getPatientAttachmentsFn,
-  updatePatientAttachmentFn
+  getPatientAttachmentFn,
+  createPatientAttachmentFn,
+  updatePatientAttachmentFn,
+  deletePatientAttachmentFn
 } from './requests';
-export type {
-  CreatePatientAttachmentRequest,
-  CreatePatientAttachmentResponse,
-  GetPatientAttachmentsQueryParams,
-  PatientAttachment,
-  PatientAttachmentListResponse,
-  PatientAttachmentResponse,
-  PatientAttachmentsQueryOptions,
-  UpdatePatientAttachmentRequest,
-  UpdatePatientAttachmentResponse
-} from './types';
+export {
+  patientAttachmentsQueryOptions,
+  patientAttachmentQueryOptions
+} from './query-options';

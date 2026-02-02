@@ -68,7 +68,6 @@ export function AllCustomersTableDataTable(
               key={patient.id}
               className="h-12 md:h-14 cursor-pointer"
               onClick={() => table.handleRowClick(patient.id)}
-              onMouseEnter={() => table.handleRowHover(patient.id)}
             >
               <TableCell className="text-start xl:text-center text-sm md:text-sm text-text-primary px-3 md:px-4 max-w-[120px] xl:max-w-none">
                 <span className="block truncate xl:overflow-visible xl:whitespace-normal">{patient.name}</span>
@@ -97,15 +96,15 @@ export function AllCustomersTableDataTable(
           {!table.patients.length && (
             <tr className="hover:bg-transparent">
               <TableCell colSpan={4} className="py-8 md:py-12">
-                <Empty className="border-0 p-0 min-h-[150px] md:min-h-[400px] flex items-center justify-center">
-                  <EmptyHeader className="text-center">
-                    <EmptyMedia variant="icon" className="mx-auto mb-2">
+                <Empty>
+                  <EmptyHeader>
+                    <EmptyMedia variant="icon">
                       <UsersIcon className="size-5 md:size-5" />
                     </EmptyMedia>
-                    <EmptyTitle className="text-base md:text-base">
+                    <EmptyTitle>
                       {t('dashboard.allCustomers.table.emptyMessage')}
                     </EmptyTitle>
-                    <EmptyDescription className="text-sm md:text-sm">
+                    <EmptyDescription>
                       {t('dashboard.allCustomers.table.emptyDescription')}
                     </EmptyDescription>
                   </EmptyHeader>

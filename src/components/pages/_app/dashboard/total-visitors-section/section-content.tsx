@@ -1,9 +1,10 @@
 import { useMemo, useRef } from 'react';
 
-import { dashboard } from '@/api/dashboard';
+import { api } from '@/api';
 import type { CashFlowPeriod } from '@/api/dashboard/types';
 import { ChartLineIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import type { TooltipProps } from 'recharts';
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 
 import { CardContent } from '@/components/ui/card';
@@ -38,7 +39,7 @@ export function SectionContent(props: SectionContentProps) {
   const period = props.period;
   const mousePosition = useRef({ x: 0, y: 0 });
 
-  const { data: cashFlowData, isLoading } = dashboard.useGetCashFlow(period);
+  const { data: cashFlowData, isLoading } = api.dashboard.hooks.useGetCashFlow(period);
 
   const chartConfig: ChartConfig = useMemo(
     () => ({
@@ -151,12 +152,12 @@ export function SectionContent(props: SectionContentProps) {
     return isRTL ? [...data].reverse() : data;
   }, [cashFlowData?.data, dailyDateFormatter, monthlyDateFormatter, isRTL]);
 
-  const yAxisDomain = useMemo(() => {
-    if (chartData.length === 0) return [0, 'auto'] as const;
+  const yAxisDomain = useMemo((): [number, number | 'auto'] => {
+    if (chartData.length === 0) return [0, 'auto'];
     const maxProfit = Math.max(...chartData.map((d) => d.profit));
     const maxExpense = Math.max(...chartData.map((d) => d.expense));
     const maxValue = Math.max(maxProfit, maxExpense);
-    return [0, maxValue > 0 ? maxValue : 'auto'] as [number, number | 'auto'];
+    return [0, maxValue > 0 ? maxValue : 'auto'];
   }, [chartData]);
 
   if (isLoading) {
@@ -177,15 +178,15 @@ export function SectionContent(props: SectionContentProps) {
 
     return (
       <CardContent className="mt-2 md:mt-4 flex w-full flex-col items-center justify-center gap-4 p-0">
-        <Empty className="h-[200px] md:h-[280px] border-0">
-          <EmptyHeader className="text-center">
-            <EmptyMedia variant="icon" className="mx-auto mb-2">
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
               <ChartLineIcon className="size-5 md:size-5" weight="duotone" />
             </EmptyMedia>
-            <EmptyTitle className="text-base md:text-base">
+            <EmptyTitle>
               {t('dashboard.cashFlow.noDataTitle')}
             </EmptyTitle>
-            <EmptyDescription className="text-sm md:text-sm">
+            <EmptyDescription>
               {t(emptyMessageKey)}
             </EmptyDescription>
           </EmptyHeader>
@@ -277,8 +278,13 @@ export function SectionContent(props: SectionContentProps) {
               content={(tooltipProps) => (
                 <CursorFollowingChartTooltip
                   active={tooltipProps.active}
-                  payload={tooltipProps.payload}
-                  label={tooltipProps.label}
+                  payload={
+                    tooltipProps.payload as TooltipProps<
+                      number,
+                      string
+                    >['payload']
+                  }
+                  label={tooltipProps.label as string}
                   coordinate={mousePosition.current}
                   config={chartConfig}
                   indicator="dot"

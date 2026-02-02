@@ -1,12 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { api } from '@/api';
-import { appointmentsListQueryOptions } from '@/api/appointments';
-import { branches as branchesApi } from '@/api/branches';
 import type { InvoiceProcedure } from '@/api/invoices/types';
 import { refetchNotifications } from '@/api/notifications';
-import { patients as patientsApi } from '@/api/patients';
-import type { PatientSummaryListResponse } from '@/api/patients/types';
+import type { PatientSummaryListResponse } from '@/api/patients';
 import type {
   TreatmentPlanListResponse,
   TreatmentPlanResponse
@@ -147,7 +144,7 @@ function buildTeethDataFromProcedure(proc: ProcedureItem): Visit['teethData'] {
 function mapProceduresToVisits(procedures: ProcedureItem[]): Visit[] {
   return procedures
     .sort((a, b) => a.stepOrder - b.stepOrder)
-    .map((proc) => {
+    .map((proc): Visit => {
       const teethData = buildTeethDataFromProcedure(proc);
       let scheduledDateTime: Date | undefined;
 
@@ -164,7 +161,7 @@ function mapProceduresToVisits(procedures: ProcedureItem[]): Visit[] {
         scheduledDateTime =
           proc.scheduledAt instanceof Date
             ? proc.scheduledAt
-            : new Date(proc.scheduledAt);
+            : new Date(String(proc.scheduledAt));
       }
 
       return {
@@ -176,8 +173,9 @@ function mapProceduresToVisits(procedures: ProcedureItem[]): Visit[] {
         price: proc.cost,
         dentistId: proc.dentistId ?? undefined,
         intervalValue: 1,
-        intervalUnit: 'day' as const,
-        teethData
+        intervalUnit: 'day',
+        teethData,
+        stockItems: []
       };
     });
 }
@@ -341,7 +339,7 @@ export function useAddTreatmentPlanDialog(
     form
   ]);
 
-  const patientsSummaryQuery = patientsApi.useGetPatientsSummary(
+  const patientsSummaryQuery = api.patients.hooks.useGetPatientsSummary(
     { page: 1, limit: 100 },
     { enabled: false }
   );
@@ -380,7 +378,7 @@ export function useAddTreatmentPlanDialog(
   ]);
 
   const appointmentsPrefetchQuery = useQuery({
-    ...appointmentsListQueryOptions({
+    ...api.appointments.queryOptions.list({
       patientId: effectivePatientId,
       limit: 100
     }),
@@ -391,25 +389,25 @@ export function useAddTreatmentPlanDialog(
     appointmentsPrefetchQuery.isSuccess || appointmentsPrefetchQuery.isError;
 
   const createTreatmentPlanMutation =
-    api.treatmentPlans.useCreateTreatmentPlan();
+    api.treatmentPlans.hooks.useCreateTreatmentPlan();
   const updateTreatmentPlanMutation =
-    api.treatmentPlans.useUpdateTreatmentPlan();
-  const addProcedureMutation = api.treatmentPlans.useAddProcedure();
-  const updateProcedureMutation = api.treatmentPlans.useUpdateProcedure();
-  const deleteProcedureMutation = api.treatmentPlans.useDeleteProcedure();
-  const createInvoiceMutation = api.invoices.useCreateInvoice();
+    api.treatmentPlans.hooks.useUpdateTreatmentPlan();
+  const addProcedureMutation = api.treatmentPlans.hooks.useAddProcedure();
+  const updateProcedureMutation = api.treatmentPlans.hooks.useUpdateProcedure();
+  const deleteProcedureMutation = api.treatmentPlans.hooks.useDeleteProcedure();
+  const createInvoiceMutation = api.invoices.hooks.useCreateInvoice();
 
   const hasProceduresFromList =
     editingTreatmentPlan?.procedures &&
     editingTreatmentPlan.procedures.length > 0;
   const shouldFetchTreatmentPlanDetail =
     isOpen && isEditMode && !!editingTreatmentPlan && !hasProceduresFromList;
-  const treatmentPlanDetailQuery = api.treatmentPlans.useGetTreatmentPlan(
+  const treatmentPlanDetailQuery = api.treatmentPlans.hooks.useGetTreatmentPlan(
     editingTreatmentPlan?.id ?? '',
     { enabled: shouldFetchTreatmentPlanDetail }
   );
 
-  const invoiceForTreatmentPlanQuery = api.invoices.useGetInvoices(
+  const invoiceForTreatmentPlanQuery = api.invoices.hooks.useGetInvoices(
     { treatmentPlanId: editingTreatmentPlan?.id, limit: 1 },
     { enabled: isOpen && isEditMode && !!editingTreatmentPlan?.id }
   );
@@ -423,7 +421,7 @@ export function useAddTreatmentPlanDialog(
 
   const appointmentsQuery = appointmentsPrefetchQuery;
 
-  const dentistsSummaryQuery = api.dentists.useGetDentistsSummary(
+  const dentistsSummaryQuery = api.dentists.hooks.useGetDentistsSummary(
     { page: 1, limit: 100 },
     { enabled: isOpen }
   );
@@ -431,7 +429,7 @@ export function useAddTreatmentPlanDialog(
     return dentistsSummaryQuery.data?.data ?? [];
   }, [dentistsSummaryQuery.data?.data]);
 
-  const branchesQuery = branchesApi.useGetBranches(
+  const branchesQuery = api.branches.hooks.useGetBranches(
     { limit: 100, isActive: true },
     { enabled: isOpen }
   );

@@ -1,4 +1,4 @@
-import type { PermissionGroup } from '@/api/permissions';
+import type { PermissionGroup } from '@/api/permissions/types';
 
 import { PERMISSION_CATEGORIES } from './permission-constants';
 import { PermissionTable } from './permission-table';

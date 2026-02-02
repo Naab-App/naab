@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import { authKeys } from '@/api/auth';
-import { clinics, getClinicInvitationFn } from '@/api/clinics';
+import { api } from '@/api';
 import type { GetClinicInvitationResponse } from '@/api/clinics/types';
 import { useQueryClient } from '@tanstack/react-query';
 import { useParams, useRouter } from '@tanstack/react-router';
@@ -28,8 +27,8 @@ export function useAcceptInvitation() {
   const [isAccepting, setIsAccepting] = useState(false);
   const [isRejecting, setIsRejecting] = useState(false);
 
-  const acceptMutation = clinics.useAcceptClinicInvitation();
-  const rejectMutation = clinics.useRejectClinicInvitation();
+  const acceptMutation = api.clinics.hooks.useAcceptClinicInvitation();
+  const rejectMutation = api.clinics.hooks.useRejectClinicInvitation();
 
   const invitationId = params.invitationId;
   const isAuthenticated = !!session.data?.user;
@@ -51,7 +50,7 @@ export function useAcceptInvitation() {
       }
 
       try {
-        const data = await getClinicInvitationFn({ id: invitationId });
+        const data = await api.clinics.functions.getClinicInvitation({ id: invitationId });
 
         if (!data) {
           setStatus('not-found');
@@ -77,9 +76,7 @@ export function useAcceptInvitation() {
         setStatus('valid');
       } catch (error) {
         setStatus('error');
-        handleApiError(error, {
-          endpoint: '/api/auth/organization/get-invitation'
-        });
+        handleApiError(error);
       }
     },
     [invitationId]
@@ -110,13 +107,11 @@ export function useAcceptInvitation() {
     try {
       await acceptMutation.mutateAsync({ invitationId });
       toast.success(t('toasts.invitationAccepted'));
-      await queryClient.invalidateQueries({ queryKey: authKeys.getSession });
+      await queryClient.invalidateQueries({ queryKey: api.auth.keys.getSession });
 
       router.navigate({ to: '/dashboard', replace: true });
     } catch (error) {
-      handleApiError(error, {
-        endpoint: '/api/auth/organization/accept-invitation'
-      });
+      handleApiError(error);
       setIsAccepting(false);
     }
   }, [invitationId, isAuthenticated, acceptMutation, t, queryClient, router]);
@@ -132,9 +127,7 @@ export function useAcceptInvitation() {
       toast.success(t('toast.success.invitationRejected'));
       router.navigate({ to: '/select-clinic', replace: true });
     } catch (error) {
-      handleApiError(error, {
-        endpoint: '/api/auth/organization/reject-invitation'
-      });
+      handleApiError(error);
       setIsRejecting(false);
     }
   }, [invitationId, isAuthenticated, rejectMutation, t, router]);

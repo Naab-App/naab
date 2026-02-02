@@ -73,9 +73,8 @@ function TreatmentCard(props: TreatmentCardProps) {
           </div>
         </div>
         <div
-          className={`flex items-center gap-1 text-sm font-medium ${
-            isDone ? 'text-green-600' : 'text-amber-500'
-          }`}
+          className={`flex items-center gap-1 text-sm font-medium ${isDone ? 'text-green-600' : 'text-amber-500'
+            }`}
         >
           {isDone ? (
             <Check weight="bold" className="h-4 w-4" />
@@ -162,7 +161,7 @@ export function TabMedicalRecord(_props: TabMedicalRecordProps) {
             ))}
           </div>
         ) : (
-          <Empty className="border-0 h-full">
+          <Empty>
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <Tooth weight="duotone" className="size-5" />

@@ -26,7 +26,7 @@ import {
   TooltipContent,
   TooltipTrigger
 } from '@/components/ui/tooltip';
-import { PERMISSIONS } from '@/constants/core/route-permissions';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions, type LimitCheckResult } from '@/hooks/common';
 import type {
   AttachmentType,
@@ -245,42 +245,46 @@ function AttachmentCard(cardProps: {
       </div>
       <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
         <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="size-8 p-0"
-              onClick={(e) => {
-                e.stopPropagation();
-                cardProps.patientAttachments.handleDownload(
-                  cardProps.attachment
-                );
-              }}
-            >
-              <DownloadSimpleIcon className="size-4" />
-            </Button>
-          </TooltipTrigger>
+          <TooltipTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="sm"
+                className="size-8 p-0"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  cardProps.patientAttachments.handleDownload(
+                    cardProps.attachment
+                  );
+                }}
+              >
+                <DownloadSimpleIcon className="size-4" />
+              </Button>
+            }
+          />
           <TooltipContent side="top">
             {t('common.download' as never)}
           </TooltipContent>
         </Tooltip>
         {cardProps.canDelete && (
           <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="size-8 p-0 text-error hover:text-error hover:bg-error/10"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  cardProps.patientAttachments.requestDelete(
-                    cardProps.attachment
-                  );
-                }}
-              >
-                <TrashIcon className="size-4" />
-              </Button>
-            </TooltipTrigger>
+            <TooltipTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="size-8 p-0 text-error hover:text-error hover:bg-error/10"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    cardProps.patientAttachments.requestDelete(
+                      cardProps.attachment
+                    );
+                  }}
+                >
+                  <TrashIcon className="size-4" />
+                </Button>
+              }
+            />
             <TooltipContent side="top">
               {t('common.delete' as never)}
             </TooltipContent>
@@ -316,11 +320,13 @@ function EmptyState(emptyProps: {
   if (emptyProps.isStorageFull) {
     return (
       <Tooltip>
-        <TooltipTrigger asChild>
-          <div className="flex flex-col items-center justify-center py-12 px-4 cursor-not-allowed opacity-60">
-            {content}
-          </div>
-        </TooltipTrigger>
+        <TooltipTrigger
+          render={
+            <div className="flex flex-col items-center justify-center py-12 px-4 cursor-not-allowed opacity-60">
+              {content}
+            </div>
+          }
+        />
         <TooltipContent variant="error" className="max-w-xs">
           {emptyProps.storageMessage}
         </TooltipContent>
@@ -368,19 +374,21 @@ function AttachmentsList(listProps: {
         </div>
         {listProps.isStorageFull ? (
           <Tooltip>
-            <TooltipTrigger asChild>
-              <span>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled
-                  className="gap-1.5"
-                >
-                  <PlusIcon className="size-4" weight="bold" />
-                  {t('patientDetail.attachments.uploadButton' as never)}
-                </Button>
-              </span>
-            </TooltipTrigger>
+            <TooltipTrigger
+              render={
+                <span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled
+                    className="gap-1.5"
+                  >
+                    <PlusIcon className="size-4" weight="bold" />
+                    {t('patientDetail.attachments.uploadButton' as never)}
+                  </Button>
+                </span>
+              }
+            />
             <TooltipContent variant="error" className="max-w-xs">
               {listProps.storageMessage}
             </TooltipContent>

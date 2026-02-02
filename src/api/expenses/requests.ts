@@ -8,7 +8,7 @@ import type {
   ExpenseQueryParams
 } from './types';
 
-export async function getExpensesFn(
+async function getExpensesFn(
   params?: ExpenseQueryParams
 ): Promise<ExpenseListResponse> {
   const response = await apiClient.GET('/api/v1/expenses', {
@@ -18,7 +18,7 @@ export async function getExpensesFn(
   return ensureData(response.data, '/api/v1/expenses') as ExpenseListResponse;
 }
 
-export async function getExpenseFn(expenseId: string): Promise<Expense> {
+async function getExpenseFn(expenseId: string): Promise<Expense> {
   const response = await apiClient.GET('/api/v1/expenses/{expenseId}', {
     params: { path: { expenseId } }
   });
@@ -26,14 +26,23 @@ export async function getExpenseFn(expenseId: string): Promise<Expense> {
   return ensureData(response.data, `/api/v1/expenses/${expenseId}`) as Expense;
 }
 
-export async function createExpenseFn(body: CreateExpenseRequest): Promise<Expense> {
+async function createExpenseFn(body: CreateExpenseRequest): Promise<Expense> {
   const response = await apiClient.POST('/api/v1/expenses', { body });
 
   return ensureData(response.data, '/api/v1/expenses') as Expense;
 }
 
-export async function deleteExpenseFn(expenseId: string): Promise<void> {
+async function deleteExpenseFn(expenseId: string): Promise<void> {
   await apiClient.DELETE('/api/v1/expenses/{expenseId}', {
     params: { path: { expenseId } }
   });
 }
+
+export const functions = {
+  getExpenses: getExpensesFn,
+  getExpense: getExpenseFn,
+  createExpense: createExpenseFn,
+  deleteExpense: deleteExpenseFn
+};
+
+export { getExpensesFn, getExpenseFn, createExpenseFn, deleteExpenseFn };

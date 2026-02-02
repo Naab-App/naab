@@ -10,8 +10,5 @@ export const Route = createFileRoute('/_auth/set-new-password')({
     if (!search.email || !search.otp) {
       throw redirect({ to: '/forgot-password' });
     }
-  },
-  staticData: {
-    noProtection: true
   }
 });

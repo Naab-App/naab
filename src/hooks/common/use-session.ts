@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 
-import { sessionQueryOptions } from '@/api/auth';
+import { api } from '@/api';
 
 export function useSession() {
-  const query = useQuery(sessionQueryOptions());
+  const query = useQuery(api.auth.queryOptions.session());
 
   return {
     data: query.data?.data ?? null,

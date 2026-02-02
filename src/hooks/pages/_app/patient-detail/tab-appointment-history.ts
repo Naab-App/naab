@@ -7,8 +7,8 @@ import type {
   CalendarView,
   RangeDays
 } from '@/@types/common/big-calendar';
-import { patients as patientsApi } from '@/api/patients';
-import type { PatientAppointmentsResponse } from '@/api/patients/types';
+import { api } from '@/api';
+import type { PatientAppointmentsResponse } from '@/api/patients';
 import { useQueryClient } from '@tanstack/react-query';
 import { endOfMonth, startOfMonth } from 'date-fns';
 import { useTranslation } from 'react-i18next';
@@ -105,15 +105,15 @@ export function useTabAppointmentHistory(
     return params;
   }, [rangeStart, rangeEnd, isDentist, dentistId]);
 
-  const appointmentsQuery = patientsApi.useGetPatientAppointments(
+  const appointmentsQuery = api.patients.hooks.useGetPatientAppointments(
     patientId,
     appointmentParams
   );
-  const patientDentistsQuery = patientsApi.useGetPatientDentists(patientId, {
+  const patientDentistsQuery = api.patients.hooks.useGetPatientDentists(patientId, {
     placeholderData: (previousData) => previousData
   });
 
-  const updateAppointmentMutation = patientsApi.useUpdatePatientAppointment({
+  const updateAppointmentMutation = api.patients.hooks.useUpdatePatientAppointment({
     onError: (error) => {
       handleApiError(error);
     }

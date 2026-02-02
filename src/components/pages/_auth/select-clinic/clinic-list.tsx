@@ -188,9 +188,9 @@ export function ClinicList(props: ClinicListProps) {
 
   if (isEmpty) {
     return (
-      <Empty className="border-0 p-0 py-8">
+      <Empty>
         <EmptyHeader>
-          <EmptyMedia variant="icon" className="mx-auto">
+          <EmptyMedia variant="icon">
             <Buildings className="size-5" />
           </EmptyMedia>
           <EmptyTitle>{t('createClinic.profileCard.noClinics')}</EmptyTitle>

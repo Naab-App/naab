@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 
-import { subscriptions } from '@/api/subscriptions';
+import { api } from '@/api';
 import type {
   Subscription,
   SubscriptionPlan,
@@ -38,7 +38,7 @@ export function useSubscription(
   organizationId?: string
 ): UseSubscriptionResult {
   const { data, isLoading, isError, refetch } =
-    subscriptions.useListSubscriptions(organizationId);
+    api.subscriptions.hooks.useListSubscriptions(organizationId);
 
   return useMemo(() => {
     const subscriptionList = data as Subscription[] | undefined;

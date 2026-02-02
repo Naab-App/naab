@@ -1,14 +1,14 @@
-import { useQuery } from '@tanstack/react-query';
 import * as React from 'react';
 
-import { expenseQueryOptions } from '@/api/expenses';
+import { api } from '@/api';
+import { useQuery } from '@tanstack/react-query';
 
 export function useExpenseDetailDialog() {
   const [isOpen, setIsOpen] = React.useState(false);
   const [expenseId, setExpenseId] = React.useState<string | null>(null);
 
   const { data: expense, isLoading } = useQuery({
-    ...expenseQueryOptions(expenseId ?? ''),
+    ...api.expenses.queryOptions.detail(expenseId ?? ''),
     enabled: !!expenseId && isOpen
   });
 
