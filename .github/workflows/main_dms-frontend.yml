@@ -9,6 +9,7 @@ on:
 env:
   IMAGE_NAME: dms-frontend
   VITE_API_BASE_URL: https://naab-app-be.azurewebsites.net
+  VITE_WHATSAPP_NUMBER: "971506789000"
 
 jobs:
   build-and-push:
@@ -37,6 +38,7 @@ jobs:
           no-cache: true
           build-args: |
             VITE_API_BASE_URL=${{ env.VITE_API_BASE_URL }}
+            VITE_WHATSAPP_NUMBER=${{ env.VITE_WHATSAPP_NUMBER }}
           tags: |
             ${{ secrets.ACR_LOGIN_SERVER }}/${{ env.IMAGE_NAME }}:latest
             ${{ secrets.ACR_LOGIN_SERVER }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
