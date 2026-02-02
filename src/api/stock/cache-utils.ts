@@ -141,21 +141,34 @@ export async function onMutateBulkRestock(
   );
 
   for (const [queryKey] of listsQueries) {
+    const params = queryKey[2] as { branchId?: string } | undefined;
+    if (params?.branchId !== variables.branchId) {
+      continue;
+    }
+
     queryClient.setQueryData<StockItemListResponse>(queryKey, (old) => {
       if (!old) return old;
+      const newData = old.data.map((item) => {
+        const addedQuantity = quantityMap.get(item.id);
+        if (addedQuantity !== undefined) {
+          const newQuantity = (item.quantity ?? 0) + addedQuantity;
+          const newTotalQuantity =
+            item.totalQuantity !== undefined
+              ? item.totalQuantity + addedQuantity
+              : undefined;
+          return {
+            ...item,
+            quantity: newQuantity,
+            ...(newTotalQuantity !== undefined && {
+              totalQuantity: newTotalQuantity
+            })
+          };
+        }
+        return item;
+      });
       return {
         ...old,
-        data: old.data.map((item) => {
-          const addedQuantity = quantityMap.get(item.id);
-          if (addedQuantity !== undefined) {
-            return {
-              ...item,
-              quantity: (item.quantity ?? 0) + addedQuantity,
-              totalQuantity: (item.totalQuantity ?? 0) + addedQuantity
-            };
-          }
-          return item;
-        })
+        data: newData
       };
     });
   }
@@ -268,8 +281,6 @@ export function onSettledBulkRestock(
   queryClient: QueryClient,
   recordExpense?: boolean
 ): void {
-  queryClient.invalidateQueries({ queryKey: stockKeys.lists() });
-  queryClient.invalidateQueries({ queryKey: stockKeys.branchStocks() });
   if (recordExpense) {
     queryClient.invalidateQueries({ queryKey: expenseKeys.lists() });
     queryClient.invalidateQueries({ queryKey: dashboardKeys.all });

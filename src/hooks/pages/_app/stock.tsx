@@ -160,26 +160,26 @@ export function useStock(params: UseStockParams) {
     },
     ...(canUpdateStock
       ? [
-          {
-            id: 'actions',
-            header: t('stock.columns.actions'),
-            meta: { align: 'center' },
-            cell: (info: { row: { original: StockItem } }) => (
-              <div className="flex justify-center">
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    params.onRestockClick?.(info.row.original);
-                  }}
-                >
-                  {t('stock.actions.restock')}
-                </Button>
-              </div>
-            )
-          }
-        ]
+        {
+          id: 'actions',
+          header: t('stock.columns.actions'),
+          meta: { align: 'center' },
+          cell: (info: { row: { original: StockItem } }) => (
+            <div className="flex justify-center">
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  params.onRestockClick?.(info.row.original);
+                }}
+              >
+                {t('stock.actions.restock')}
+              </Button>
+            </div>
+          )
+        }
+      ]
       : [])
   ];
 
