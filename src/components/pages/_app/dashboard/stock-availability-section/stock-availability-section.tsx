@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { useTranslation } from 'react-i18next';
 
+import type { LowStockBranchItem } from './stock-item';
 import { api } from '@/api';
 import type { StockItemListResponse } from '@/api/stock';
 import { RestockDialog } from '@/components/pages/_app/stock';
@@ -66,9 +67,11 @@ export function StockAvailabilitySection() {
     },
   ];
 
-  const handleRestock = (item: StockItemListResponse['data'][number]) => {
-    restockDialog.addItem(item);
-    restockDialog.handleOpen();
+  const handleRestock = (item: LowStockBranchItem) => {
+    restockDialog.handleOpenWithItem(
+      { id: item.stockItemId, name: item.stockItemName, assetValue: item.assetValue },
+      item.branchId
+    );
   };
 
   return (

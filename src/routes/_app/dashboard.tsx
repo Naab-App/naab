@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 
 import { api } from '@/api';
 import type { DentistListResponse } from '@/api/dentists';
-import type { MyPermissionsResponse } from '@/api/permissions';
+import type { StockItemListResponse } from '@/api/stock';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { queryClient } from '@/integrations/tanstack-query/root-provider';
 import { prefetchIfAllowed } from '@/utils/core';
@@ -22,11 +22,14 @@ export const Route = createFileRoute('/_app/dashboard')({
     const organizationId = sessionData?.activeOrganizationId ?? null;
     const userId = session?.data?.user?.id ?? null;
 
-    const permissionsData = queryClient.getQueryData(
-      api.permissions.keys.my({ organizationId, userId })
-    ) as MyPermissionsResponse | null;
+    const permissionsData = await queryClient.ensureQueryData(
+      api.permissions.queryOptions.my({
+        organizationId: organizationId!,
+        userId
+      })
+    );
 
-    const [dentistsData] = (await Promise.all([
+    const [dentistsData, , , , , lowStockData, outOfStockData] = (await Promise.all([
       prefetchIfAllowed(
         permissionsData,
         PERMISSIONS.DENTISTS_READ,
@@ -63,7 +66,16 @@ export const Route = createFileRoute('/_app/dashboard')({
         PERMISSIONS.STOCK_READ,
         api.stock.queryOptions.list({ limit: 1 })
       )
-    ])) as [DentistListResponse | undefined, ...unknown[]];
+    ])) as [
+        DentistListResponse | undefined,
+        unknown,
+        unknown,
+        unknown,
+        unknown,
+        StockItemListResponse | undefined,
+        StockItemListResponse | undefined,
+        unknown
+      ];
 
     const myDentist = dentistsData?.data?.find((d) => d.userId === userId);
 
@@ -75,6 +87,22 @@ export const Route = createFileRoute('/_app/dashboard')({
           excludeFinished: true,
           dentistId: myDentist.id
         })
+      );
+    }
+
+    const lowStockItems = lowStockData?.data ?? [];
+    const outOfStockItems = outOfStockData?.data ?? [];
+    const criticalStockItems = [...outOfStockItems, ...lowStockItems].slice(0, 5);
+
+    if (criticalStockItems.length > 0) {
+      await Promise.all(
+        criticalStockItems.map((item) =>
+          prefetchIfAllowed(
+            permissionsData,
+            PERMISSIONS.STOCK_READ,
+            api.stock.queryOptions.branchStocks(item.id)
+          )
+        )
       );
     }
   }),

@@ -91,7 +91,6 @@ export function TabTreatmentPlans(props: TabTreatmentPlansProps) {
     columns: treatmentPlansTable.columns,
     data: treatmentPlansTable.data,
     labels: treatmentPlansTable.labels,
-    pageSize: 10,
     onRowClick: treatmentPlansTable.handleRowClick,
     containerClassName: 'px-0 pb-0',
     onSortingChange: treatmentPlansTable.onSortingChange,

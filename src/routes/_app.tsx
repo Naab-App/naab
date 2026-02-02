@@ -7,8 +7,18 @@ import { useNotificationsStream } from '@/hooks/core/notifications-stream';
 import { queryClient } from '@/integrations/tanstack-query/root-provider';
 
 export const Route = createFileRoute('/_app')({
-  loader: () => {
+  loader: async () => {
     queryClient.prefetchQuery(api.subscriptions.queryOptions.usage());
+
+    const activeClinic = await queryClient.ensureQueryData(
+      api.clinics.queryOptions.active()
+    );
+
+    if (activeClinic?.id) {
+      queryClient.prefetchQuery(
+        api.subscriptions.queryOptions.list(activeClinic.id)
+      );
+    }
   },
   component: RouteComponent
 });

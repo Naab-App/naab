@@ -59,7 +59,7 @@ export function DataTablePagination<TData>(
   const { t } = useTranslation();
   const direction = useDirection();
   const isRtl = direction === 'rtl';
-  const pageSizeOptions = props.pageSizeOptions || [10, 20, 30, 50, 100];
+  const pageSizeOptions = props.pageSizeOptions || [8, 20, 30, 50, 100];
   const documentsKey = props.documentsKey || 'common.dataTable.documents';
 
   const PreviousIcon = isRtl ? CaretRightIcon : CaretLeftIcon;

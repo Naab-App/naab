@@ -29,7 +29,7 @@ export function KeyboardShortcutsButton() {
               {...props}
               variant="outline"
               size="equal"
-              className="hidden md:inline-flex md:fixed end-4 bottom-4 z-40 size-10 rounded-full shadow-lg hover:shadow-xl transition-shadow"
+              className="hidden md:inline-flex xl:fixed end-4 bottom-4 z-40 size-10 rounded-full shadow-lg hover:shadow-xl transition-shadow"
               onClick={open}
             >
               <KeyboardIcon className="size-5" weight="duotone" />

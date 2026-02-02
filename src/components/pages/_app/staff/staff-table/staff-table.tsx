@@ -18,7 +18,6 @@ export function StaffTable(props: StaffTableProps) {
         tabs={props.staff.tabs}
         action={props.staff.action}
         labels={props.staff.labels}
-        pageSize={10}
         tabFilter={props.staff.tabFilter}
         onTabFilterChange={props.staff.handleTabFilterChange}
         onRowClick={props.staff.handleRowClick}

@@ -9,14 +9,12 @@ export function TreasuryTableSection() {
 
   const dentistsDataTable = useDataTable({
     columns: treasuryTables.dentistColumns,
-    data: treasuryTables.dentistsData,
-    pageSize: 10
+    data: treasuryTables.dentistsData
   });
 
   const transactionsDataTable = useDataTable({
     columns: treasuryTables.transactionColumns,
-    data: treasuryTables.transactionsData,
-    pageSize: 10
+    data: treasuryTables.transactionsData
   });
 
   const currentLabels = isTopDoctorsTab

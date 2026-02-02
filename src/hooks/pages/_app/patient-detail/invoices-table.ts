@@ -37,7 +37,6 @@ export function usePatientInvoicesTable(props: UsePatientInvoicesTableProps) {
   const dataTable = useDataTable({
     columns: invoicesTable.columns,
     data: filteredData,
-    pageSize: 10,
     autoResetPageIndex: false,
     searchFields: invoicesTable.searchFields,
     initialSorting: invoicesTable.initialSorting,

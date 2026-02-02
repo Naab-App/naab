@@ -31,7 +31,8 @@ const TRIAL_DURATION_DAYS = 14;
 
 export function UpgradeReminder(props: UpgradeReminderProps) {
   const { t } = useTranslation();
-  const { data: activeClinic } = api.clinics.hooks.useGetActiveClinic();
+  const { data: activeClinic, isLoading: isClinicLoading } =
+    api.clinics.hooks.useGetActiveClinic();
   const organizationId = activeClinic?.id;
   const pricingDialog = usePricingDialog();
   const subscription = useSubscription(organizationId);
@@ -44,19 +45,30 @@ export function UpgradeReminder(props: UpgradeReminderProps) {
     pricingDialog.setOpen(true);
   };
 
+  if (isClinicLoading || subscription.isLoading || !organizationId) {
+    return null;
+  }
+
   if (subscription.isActive && !subscription.cancelAtPeriodEnd) {
     return null;
   }
 
   const trialDays = subscription.trialDaysRemaining ?? 0;
-  const trialProgress = subscription.isTrialing
-    ? (trialDays / TRIAL_DURATION_DAYS) * 100
-    : 0;
-
   const showTrialInfo = subscription.isTrialing && trialDays > 0;
   const showExpiredTrial = subscription.isTrialing && trialDays === 0;
   const showNoSubscription = !subscription.subscription;
   const showCanceledNotice = subscription.cancelAtPeriodEnd;
+
+  const shouldShow =
+    showTrialInfo || showExpiredTrial || showNoSubscription || showCanceledNotice;
+
+  if (!shouldShow) {
+    return null;
+  }
+
+  const trialProgress = subscription.isTrialing
+    ? (trialDays / TRIAL_DURATION_DAYS) * 100
+    : 0;
 
   return (
     <>

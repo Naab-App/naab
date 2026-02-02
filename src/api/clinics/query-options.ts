@@ -4,6 +4,11 @@ import { keys } from './keys';
 import { functions } from './requests';
 
 export const queryOptions = {
+  active: () =>
+    tanstackQueryOptions({
+      queryKey: keys.active,
+      queryFn: functions.getActiveClinic
+    }),
   activeMemberRole: () =>
     tanstackQueryOptions({
       queryKey: keys.activeMemberRole,
@@ -31,6 +36,7 @@ export const queryOptions = {
     })
 };
 
+export const activeClinicQueryOptions = queryOptions.active;
 export const activeClinicMemberRoleQueryOptions = queryOptions.activeMemberRole;
 export const clinicMembersListQueryOptions = queryOptions.membersList;
 export const clinicsWithOwnerQueryOptions = queryOptions.withOwner;

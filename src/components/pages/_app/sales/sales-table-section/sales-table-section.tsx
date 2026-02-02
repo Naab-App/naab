@@ -27,7 +27,6 @@ export function SalesTableSection() {
     columns: salesTable.columns,
     data: salesTable.data,
     tabs: salesTable.tabs,
-    pageSize: 10,
     initialTabFilter: salesTable.tabFilter,
     autoResetPageIndex: false,
     searchFields: salesTable.searchFields,

@@ -15,7 +15,6 @@ export function ClinicTableSection() {
   const dentistsDataTable = useDataTable({
     columns: clinicTables.dentistColumns,
     data: clinicTables.dentistsData,
-    pageSize: 10,
     initialSorting: clinicTables.dentistSorting,
     onSortingChange: clinicTables.onDentistSortingChange
   });
@@ -23,15 +22,13 @@ export function ClinicTableSection() {
   const transactionsDataTable = useDataTable({
     columns: clinicTables.transactionColumns,
     data: clinicTables.transactionsData,
-    pageSize: 10,
     initialSorting: clinicTables.transactionSorting,
     onSortingChange: clinicTables.onTransactionSortingChange
   });
 
   const expensesDataTable = useDataTable({
     columns: clinicTables.expenseColumns,
-    data: clinicTables.expensesData,
-    pageSize: 10
+    data: clinicTables.expensesData
   });
 
   if (clinicTables.isLoading) {
