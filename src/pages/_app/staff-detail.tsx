@@ -15,7 +15,9 @@ export function StaffDetailPage() {
   const { memberId } = useParams({ from: '/_app/staff_/$memberId' });
   const [searchQuery, setSearchQuery] = useState('');
   const debouncedSearch = useDebounce(searchQuery, SEARCH_DEBOUNCE_MS);
-  const staffQuery = api.clinics.hooks.useListClinicStaff(debouncedSearch || undefined);
+  const staffQuery = api.clinics.hooks.useListClinicStaff(
+    debouncedSearch ? { search: debouncedSearch } : undefined
+  );
   const { data: dentistsData } = useQuery(api.dentists.queryOptions.list());
   const groupedPermissionsQuery = api.permissions.hooks.useGetGroupedPermissions();
   const memberPermissionsQuery = api.permissions.hooks.useGetMemberPermissions(memberId);
