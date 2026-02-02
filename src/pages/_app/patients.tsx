@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { api } from '@/api';
 import { createEmptyPaginatedResponse } from '@/api/common';
 import type { GetPatientsQueryParams } from '@/api/patients';
+import { useSearch } from '@tanstack/react-router';
 import type { SortingState } from '@tanstack/react-table';
 
 import { PageLayout } from '@/components/common/page-layout';
@@ -33,6 +34,7 @@ type PatientSortField =
 export function PatientsPage() {
   const [search, setSearch] = useState('');
   const [sorting, setSorting] = useState<SortingState>([]);
+  const { tab } = useSearch({ from: '/_app/patients' });
   const { hasPermission } = usePermissions();
   const canReadPatients = hasPermission(PERMISSIONS.PATIENTS_READ);
 
@@ -41,8 +43,14 @@ export function PatientsPage() {
     patientSortFieldMap
   );
 
+  const isActiveFilter =
+    tab === 'active' ? true : tab === 'inactive' ? false : undefined;
+
   const queryParams: GetPatientsQueryParams = {
     ...(search ? { search } : {}),
+    ...(typeof isActiveFilter === 'boolean'
+      ? { isActive: isActiveFilter }
+      : {}),
     ...(sortingParams.sortBy
       ? { sortBy: sortingParams.sortBy, sortOrder: sortingParams.sortOrder }
       : {})

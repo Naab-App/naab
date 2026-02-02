@@ -19,7 +19,7 @@ export function SubscriptionPlans(props: SubscriptionPlansProps) {
       {props.billing.plans.map((plan, index) => (
         <div
           key={plan.id}
-          className="min-w-[160px] md:min-w-0 flex-shrink-0 md:flex-shrink"
+          className="min-w-[160px] md:min-w-0 flex-shrink-0 md:flex-shrink pe-1"
         >
           <PlanCardCompact
             plan={plan}

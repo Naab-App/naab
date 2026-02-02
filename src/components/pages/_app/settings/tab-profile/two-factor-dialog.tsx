@@ -20,8 +20,8 @@ import {
   InputOTPGroup,
   InputOTPSlot
 } from '@/components/ui/input-otp';
+import { useBreakpoint } from '@/hooks/common';
 import { useTwoFactorDialog } from '@/hooks/pages/_app/settings';
-
 
 function OtpInputField(props: {
   field: {
@@ -35,18 +35,20 @@ function OtpInputField(props: {
   otpLength: number;
   onComplete: () => void;
   isVerifying: boolean;
+  shouldAutoFocus: boolean;
 }) {
   const localRef = useRef<HTMLInputElement | null>(null);
 
-
   useEffect(() => {
+    if (!props.shouldAutoFocus) {
+      return;
+    }
     const focusInput = () => {
       const input = localRef.current;
       if (input) {
         input.focus();
       }
     };
-
 
     const timeoutId = setTimeout(() => {
       requestAnimationFrame(() => {
@@ -57,8 +59,7 @@ function OtpInputField(props: {
     }, 50);
 
     return () => clearTimeout(timeoutId);
-  }, []);
-
+  }, [props.shouldAutoFocus]);
 
   useEffect(() => {
     const handleClick = () => {
@@ -111,6 +112,8 @@ interface TwoFactorDialogProps {
 
 export function TwoFactorDialog(props: TwoFactorDialogProps) {
   const { t } = useTranslation();
+  const { isMobile, isTablet } = useBreakpoint();
+  const shouldAutoFocus = !isMobile && !isTablet;
   const twoFactorDialog = useTwoFactorDialog({
     isOpen: props.isOpen,
     onClose: props.onClose,
@@ -150,7 +153,7 @@ export function TwoFactorDialog(props: TwoFactorDialogProps) {
                         `settings.twoFactor.${dialogKey}.passwordPlaceholder`
                       )}
                       autoComplete="current-password"
-                      autoFocus
+                      autoFocus={shouldAutoFocus}
                     />
                   </FormControl>
                   <FormMessage />
@@ -208,6 +211,7 @@ export function TwoFactorDialog(props: TwoFactorDialogProps) {
                     otpLength={twoFactorDialog.otpLength}
                     onComplete={() => twoFactorDialog.onOtpSubmit()}
                     isVerifying={twoFactorDialog.isVerifying}
+                    shouldAutoFocus={shouldAutoFocus}
                   />
                 </FormControl>
               </FormItem>
@@ -215,7 +219,7 @@ export function TwoFactorDialog(props: TwoFactorDialogProps) {
           />
           <div className="flex items-center justify-center text-sm text-text-tertiary">
             {twoFactorDialog.isResendCooldownActive &&
-              twoFactorDialog.resendAvailableAt ? (
+            twoFactorDialog.resendAvailableAt ? (
               <span className="flex items-center gap-x-1">
                 {t('verifyOtp.pageFooter.resendIn')}
                 <CountDown

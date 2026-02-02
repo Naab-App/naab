@@ -11,7 +11,7 @@ export function ProfileCard(props: ProfileCardProps) {
   const { t } = useTranslation();
 
   return (
-    <div className="flex items-center outline-none justify-between bg-background-surface/50 rounded-2xl px-5 border py-4 min-w-90 transition-colors duration-150 text-start">
+    <div className="flex items-center outline-none justify-between bg-background-surface/50 rounded-2xl px-5 border py-4 w-full transition-colors duration-150 text-start">
       <div className="flex items-center gap-x-3">
         <div className="flex size-11 rounded-full bg-background-elevated full-center">
           <UserIcon className="size-6 text-text-secondary" weight="duotone" />

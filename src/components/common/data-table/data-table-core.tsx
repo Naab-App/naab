@@ -105,9 +105,12 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
     return leafColumns.filter((col) => !isHiddenOnMobile(col.columnDef.meta));
   }, [isMobile, table]);
 
-  const columnWidths = useMemo(() => {
+  const columnSizing = useMemo(() => {
     if (renderedLeafColumns.length === 0) {
-      return {} as Record<string, string>;
+      return {
+        widths: {} as Record<string, string>,
+        minWidths: {} as Record<string, string>
+      };
     }
 
     const hasExplicitSizes = renderedLeafColumns.some((col) => {
@@ -161,6 +164,36 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
       return index === 0 ? base + 0.5 : base;
     };
 
+    const getMinWidth = (col: (typeof renderedLeafColumns)[number]) => {
+      const metaMinWidth = (
+        col.columnDef.meta as { minWidth?: number } | undefined
+      )?.minWidth;
+      if (
+        typeof metaMinWidth === 'number' &&
+        Number.isFinite(metaMinWidth) &&
+        metaMinWidth > 0
+      ) {
+        return metaMinWidth;
+      }
+
+      const explicitSize = (col.columnDef as { size?: number }).size;
+      if (
+        typeof explicitSize === 'number' &&
+        Number.isFinite(explicitSize) &&
+        explicitSize > 0
+      ) {
+        return explicitSize;
+      }
+
+      const align = getColumnAlign(col.columnDef.meta);
+
+      if (col.id === 'actions') {
+        return 100;
+      }
+
+      return align === 'left' ? 120 : 100;
+    };
+
     const weights = renderedLeafColumns.map(getWeight);
     const totalWeight = weights.reduce((sum, w) => sum + w, 0) || 1;
 
@@ -198,12 +231,14 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
     }
 
     const widths: Record<string, string> = {};
+    const minWidths: Record<string, string> = {};
     for (let i = 0; i < renderedLeafColumns.length; i += 1) {
       const col = renderedLeafColumns[i];
       widths[col.id] = `${(percents[i] ?? 0).toFixed(3)}%`;
+      minWidths[col.id] = `${getMinWidth(col)}px`;
     }
 
-    return widths;
+    return { widths, minWidths };
   }, [renderedLeafColumns]);
 
   const visibleColumnsCount = renderedLeafColumns.length;
@@ -215,7 +250,13 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
     >
       <colgroup>
         {renderedLeafColumns.map((col) => (
-          <col key={col.id} style={{ width: columnWidths[col.id] }} />
+          <col
+            key={col.id}
+            style={{
+              width: columnSizing.widths[col.id],
+              minWidth: columnSizing.minWidths[col.id]
+            }}
+          />
         ))}
       </colgroup>
       <TableHeader className="[&_tr]:border-0 sticky top-0 z-10 bg-background-table-header">
@@ -227,7 +268,8 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
             {filterHeaders(headerGroup.headers).map((header) => {
               const align = getColumnAlign(header.column.columnDef.meta);
               const alignClasses = getAlignClasses(align);
-              const width = columnWidths[header.column.id];
+              const width = columnSizing.widths[header.column.id];
+              const minWidth = columnSizing.minWidths[header.column.id];
 
               return (
                 <TableHead
@@ -235,13 +277,13 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
                   className={cn(
                     'font-medium text-text-table-header uppercase tracking-wider py-3 h-12.5',
                     alignClasses.text,
-                    'max-w-none'
+                    'max-w-none min-w-0 overflow-hidden text-ellipsis'
                   )}
-                  style={width ? { width } : undefined}
+                  style={{ width, minWidth }}
                 >
                   <div
                     className={cn(
-                      'flex items-center gap-1.5 text-sm',
+                      'flex items-center gap-1.5 text-sm min-w-0 overflow-hidden text-ellipsis',
                       alignClasses.justify
                     )}
                   >
@@ -273,7 +315,8 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
               {filterCells(row.getVisibleCells()).map((cell) => {
                 const align = getColumnAlign(cell.column.columnDef.meta);
                 const alignClasses = getAlignClasses(align);
-                const width = columnWidths[cell.column.id];
+                const width = columnSizing.widths[cell.column.id];
+                const minWidth = columnSizing.minWidths[cell.column.id];
 
                 return (
                   <TableCell
@@ -281,9 +324,12 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
                     className={cn(
                       'text-[15px] py-3',
                       alignClasses.text,
-                      'max-w-none'
+                      'max-w-none min-w-0 overflow-hidden text-ellipsis',
+                      '[&>*]:min-w-0 [&>*]:max-w-full',
+                      '[&_*]:min-w-0 [&_*]:max-w-full',
+                      '[&_span]:truncate [&_p]:truncate [&_a]:truncate [&_button]:truncate'
                     )}
-                    style={width ? { width } : undefined}
+                    style={{ width, minWidth }}
                   >
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </TableCell>

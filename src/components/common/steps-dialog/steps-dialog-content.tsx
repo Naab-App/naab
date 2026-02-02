@@ -8,9 +8,9 @@ import { AnimatePresence, motion } from 'framer-motion';
 
 import {
   LOADING_ANIMATION,
+  type StepConfig,
   StepsDialogContext,
-  getFirstFocusableInput,
-  type StepConfig
+  getFirstFocusableInput
 } from './context';
 import {
   StepsDialogOverlay,
@@ -44,8 +44,9 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
   const context = React.useContext(StepsDialogContext);
   const open = context?.open ?? false;
   const visualOpen = context?.visualOpen ?? false;
-  const { isMobile } = useBreakpoint();
+  const { isMobile, isTablet } = useBreakpoint();
   const direction = useDirection();
+  const shouldAutoFocus = !isMobile && !isTablet;
   const activeStep = context?.activeStep ?? 0;
   const isFirstStep = context?.isFirstStep ?? true;
   const stepConfigs = context?.stepConfigs ?? new Map();
@@ -121,14 +122,19 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
         return;
       }
 
-      const firstInput = getFirstFocusableInput(content);
       event.preventDefault();
+
+      if (!shouldAutoFocus) {
+        return;
+      }
+
+      const firstInput = getFirstFocusableInput(content);
 
       if (firstInput) {
         firstInput.focus({ preventScroll: true });
       }
     },
-    [onOpenAutoFocus]
+    [onOpenAutoFocus, shouldAutoFocus]
   );
 
   const handleBack = () => {
@@ -138,17 +144,17 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
 
   const animation = isMobile
     ? {
-      initial: { opacity: 0, y: '100%' },
-      animate: { opacity: 1, y: 0 },
-      exit: { opacity: 0, y: '100%' },
-      transition: { duration: 0.2, ease: 'easeOut' as const }
-    }
+        initial: { opacity: 0, y: '100%' },
+        animate: { opacity: 1, y: 0 },
+        exit: { opacity: 0, y: '100%' },
+        transition: { duration: 0.2, ease: 'easeOut' as const }
+      }
     : {
-      initial: { opacity: 0, scale: 0.99, x: '-50%', y: '-50%' },
-      animate: { opacity: 1, scale: 1, x: '-50%', y: '-50%' },
-      exit: { opacity: 0, scale: 0.95, x: '-50%', y: '-50%' },
-      transition: { duration: 0.15, ease: 'easeInOut' as const }
-    };
+        initial: { opacity: 0, scale: 0.99, x: '-50%', y: '-50%' },
+        animate: { opacity: 1, scale: 1, x: '-50%', y: '-50%' },
+        exit: { opacity: 0, scale: 0.95, x: '-50%', y: '-50%' },
+        transition: { duration: 0.15, ease: 'easeInOut' as const }
+      };
 
   return (
     <StepsDialogPortal>
@@ -185,7 +191,7 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
                       className={cn(
                         'relative rounded-xl bg-background-base p-2 border flex items-center justify-center overflow-hidden transition-colors size-10',
                         !shouldShowIcon &&
-                        'cursor-pointer hover:bg-secondary-hover/50',
+                          'cursor-pointer hover:bg-secondary-hover/50',
                         shouldShowIcon && 'cursor-default'
                       )}
                       onClick={handleBack}
@@ -277,32 +283,32 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
                 {effectiveConfig?.footer
                   ? effectiveConfig.footer
                   : effectiveConfig &&
-                  !hideFooter && (
-                    <div className="flex flex-row gap-2 px-6 py-5 border-t border-border-subtle">
-                      {showBackButton && !shouldShowIcon && (
+                    !hideFooter && (
+                      <div className="flex flex-row gap-2 px-6 py-5 border-t border-border-subtle">
+                        {showBackButton && !shouldShowIcon && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="xl"
+                            className="flex-1 text-base font-medium"
+                            disabled={isLoading}
+                            onClick={handleBack}
+                          >
+                            {backLabel}
+                          </Button>
+                        )}
                         <Button
                           type="button"
-                          variant="outline"
+                          variant="primary"
                           size="xl"
                           className="flex-1 text-base font-medium"
-                          disabled={isLoading}
-                          onClick={handleBack}
+                          disabled={nextDisabled || isLoading}
+                          onClick={handleNext}
                         >
-                          {backLabel}
+                          {nextLabel}
                         </Button>
-                      )}
-                      <Button
-                        type="button"
-                        variant="primary"
-                        size="xl"
-                        className="flex-1 text-base font-medium"
-                        disabled={nextDisabled || isLoading}
-                        onClick={handleNext}
-                      >
-                        {nextLabel}
-                      </Button>
-                    </div>
-                  )}
+                      </div>
+                    )}
               </motion.div>
             </DialogPrimitive.Content>
           </div>

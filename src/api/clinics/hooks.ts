@@ -46,6 +46,7 @@ import {
   type LeaveClinicResponse,
   type ListClinicInvitationsResponse,
   type ListClinicMembersResponse,
+  type ListClinicStaffParams,
   type ListClinicStaffResponse,
   type ListUserInvitationsResponse,
   type RejectClinicInvitationRequest,
@@ -427,12 +428,12 @@ export const hooks = {
     });
   },
   useListClinicStaff: (
-    search?: string,
+    params?: ListClinicStaffParams,
     options?: ClinicsQueryOptions<ListClinicStaffResponse>
   ) => {
     return useQuery({
-      queryKey: keys.staffList(search),
-      queryFn: () => functions.listClinicStaff({ search }),
+      queryKey: keys.staffList(params),
+      queryFn: () => functions.listClinicStaff(params),
       ...options
     });
   },

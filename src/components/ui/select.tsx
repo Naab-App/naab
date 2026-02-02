@@ -330,7 +330,7 @@ function SelectTrigger({
         onClick={() => mobileContext.setOpen(true)}
         {...props}
       >
-        <span className="flex-1 min-w-0 text-start truncate">{children}</span>
+        <span className="flex-1 min-w-0 text-start truncate flex justify-center">{children}</span>
         <CaretDownIcon className="size-4 opacity-50 shrink-0" weight="regular" />
       </button>
     );

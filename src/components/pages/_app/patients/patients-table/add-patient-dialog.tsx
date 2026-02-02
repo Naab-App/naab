@@ -17,6 +17,7 @@ import {
   FormMessage
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { useBreakpoint } from '@/hooks/common';
 import type { UseAddPatientDialogHook } from '@/hooks/pages/_app/patients/add-patient-dialog';
 
 interface AddPatientDialogProps {
@@ -25,6 +26,8 @@ interface AddPatientDialogProps {
 
 export function AddPatientDialog(props: AddPatientDialogProps) {
   const { t } = useTranslation();
+  const { isMobile, isTablet } = useBreakpoint();
+  const shouldAutoFocus = !isMobile && !isTablet;
 
   return (
     <DialogWrapper
@@ -53,7 +56,7 @@ export function AddPatientDialog(props: AddPatientDialogProps) {
                 </FormLabel>
                 <FormControl>
                   <Input
-                    autoFocus
+                    autoFocus={shouldAutoFocus}
                     placeholder={t('patients.addPatientDialog.namePlaceholder')}
                     disabled={props.addPatientDialog.isSubmitting}
                     {...field}

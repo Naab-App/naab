@@ -20,6 +20,7 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select';
+import { useBreakpoint } from '@/hooks/common';
 import type { UseInviteMemberDialogHook } from '@/hooks/pages/_app/staff/invite-member-dialog';
 
 interface RoleDescriptionNoteProps {
@@ -29,7 +30,9 @@ interface RoleDescriptionNoteProps {
 function RoleDescriptionNote(props: RoleDescriptionNoteProps) {
   const { t } = useTranslation();
   if (!props.role) return null;
-  const description = t(`staff.inviteMemberDialog.roleDescriptions.${props.role}`);
+  const description = t(
+    `staff.inviteMemberDialog.roleDescriptions.${props.role}`
+  );
   return (
     <div className="flex items-start gap-2.5 rounded-lg bg-primary/10 px-3.5 py-3 text-start">
       <InfoIcon
@@ -48,6 +51,8 @@ interface InviteMemberDialogProps {
 export function InviteMemberDialog(props: InviteMemberDialogProps) {
   const { t } = useTranslation();
   const selectedRole = props.inviteMemberDialog.form.watch('role');
+  const { isMobile, isTablet } = useBreakpoint();
+  const shouldAutoFocus = !isMobile && !isTablet;
 
   return (
     <DialogWrapper
@@ -77,7 +82,7 @@ export function InviteMemberDialog(props: InviteMemberDialogProps) {
                 <FormControl>
                   <Input
                     type="text"
-                    autoFocus
+                    autoFocus={shouldAutoFocus}
                     placeholder={t(
                       'staff.inviteMemberDialog.emailOrCodePlaceholder'
                     )}

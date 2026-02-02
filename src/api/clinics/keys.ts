@@ -1,3 +1,5 @@
+import type { ListClinicStaffParams } from './types';
+
 export const keys = {
   all: ['clinics'] as const,
 
@@ -6,8 +8,9 @@ export const keys = {
   listWithOwner: () => [...keys.all, 'list-with-owner'] as const,
   active: ['clinics', 'active'] as const,
 
-  staffList: (search?: string) =>
-    [...keys.all, 'staff', search] as const,
+  staff: () => [...keys.all, 'staff'] as const,
+  staffList: (params?: ListClinicStaffParams) =>
+    [...keys.staff(), params] as const,
 
   members: () => [...keys.all, 'members'] as const,
   membersList: () => [...keys.members()] as const,

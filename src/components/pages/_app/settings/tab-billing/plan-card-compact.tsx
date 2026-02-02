@@ -63,8 +63,7 @@ export function PlanCardCompact(props: PlanCardCompactProps) {
       >
         {props.isCompactMobile ? (
           <>
-            <span className="md:hidden">{buttonLabelShort}</span>
-            <span className="hidden md:inline">{buttonLabel}</span>
+            <span className="inline">{buttonLabel}</span>
           </>
         ) : (
           buttonLabel

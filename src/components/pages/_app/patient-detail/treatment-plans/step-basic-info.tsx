@@ -21,6 +21,7 @@ import {
 import { Separator } from '@/components/ui/separator';
 import { Textarea } from '@/components/ui/textarea';
 import { DialogStackNext } from '@/components/vendor/kibo-ui/dialog-stack';
+import { useBreakpoint } from '@/hooks/common';
 import type { UseAddTreatmentPlanDialogHook } from '@/hooks/pages/_app/patient-detail/add-treatment-plan-dialog';
 import { cn } from '@/utils/common';
 
@@ -50,6 +51,8 @@ interface StepBasicInfoProps {
 
 export function StepBasicInfo(props: StepBasicInfoProps) {
   const { t } = useTranslation();
+  const { isMobile, isTablet } = useBreakpoint();
+  const shouldAutoFocus = !isMobile && !isTablet;
   const description = props.form.watch('description') ?? '';
   const charCount = description?.length;
   const visits = props.form.watch('visits');
@@ -123,7 +126,7 @@ export function StepBasicInfo(props: StepBasicInfoProps) {
             </FormLabel>
             <FormControl>
               <Input
-                autoFocus={!props.showPatientSelect}
+                autoFocus={shouldAutoFocus && !props.showPatientSelect}
                 placeholder={t(
                   'patientDetail.treatmentPlanDialog.treatmentNamePlaceholder'
                 )}

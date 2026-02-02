@@ -1,4 +1,4 @@
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 
 import { api } from '@/api';
 import { CaretRightIcon, LightningIcon } from '@phosphor-icons/react';
@@ -9,6 +9,7 @@ import { PricingDialog } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
+import { useBreakpoint } from '@/hooks/common';
 import { usePricingDialog } from '@/hooks/common/pricing-dialog';
 import { useSubscription } from '@/hooks/common/use-subscription';
 import type { SidebarHook } from '@/hooks/pages/_app';
@@ -28,6 +29,26 @@ interface UpgradeReminderProps {
 }
 
 const TRIAL_DURATION_DAYS = 14;
+const MIN_VIEWPORT_HEIGHT = 700;
+
+function useShortViewportHeight(minHeight: number) {
+  const [isShort, setIsShort] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return window.innerHeight < minHeight;
+  });
+
+  useEffect(() => {
+    const handleResize = () => {
+      setIsShort(window.innerHeight < minHeight);
+    };
+
+    handleResize();
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, [minHeight]);
+
+  return isShort;
+}
 
 export function UpgradeReminder(props: UpgradeReminderProps) {
   const { t } = useTranslation();
@@ -36,6 +57,8 @@ export function UpgradeReminder(props: UpgradeReminderProps) {
   const organizationId = activeClinic?.id;
   const pricingDialog = usePricingDialog();
   const subscription = useSubscription(organizationId);
+  const { isMobile } = useBreakpoint();
+  const isShortViewport = useShortViewportHeight(MIN_VIEWPORT_HEIGHT);
 
   const sparkleColor = getComputedStyle(document.documentElement)
     .getPropertyValue('--text-secondary')
@@ -46,6 +69,10 @@ export function UpgradeReminder(props: UpgradeReminderProps) {
   };
 
   if (isClinicLoading || subscription.isLoading || !organizationId) {
+    return null;
+  }
+
+  if (isMobile || isShortViewport) {
     return null;
   }
 
@@ -60,7 +87,10 @@ export function UpgradeReminder(props: UpgradeReminderProps) {
   const showCanceledNotice = subscription.cancelAtPeriodEnd;
 
   const shouldShow =
-    showTrialInfo || showExpiredTrial || showNoSubscription || showCanceledNotice;
+    showTrialInfo ||
+    showExpiredTrial ||
+    showNoSubscription ||
+    showCanceledNotice;
 
   if (!shouldShow) {
     return null;

@@ -271,7 +271,7 @@ export function DataTablePage<
         className={cn(
           'shrink-0 mt-auto',
           (shouldHoldData || shouldShowLoadingState) &&
-            'pointer-events-none opacity-50'
+          'pointer-events-none opacity-50'
         )}
       >
         <DataTablePagination

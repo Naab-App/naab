@@ -5,11 +5,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { AnimatePresence, motion, useMotionValue } from 'framer-motion';
 
 import { LoadingSpinner } from '@/components/common/loading-spinner';
-import {
-  useBreakpoint,
-  useDirection,
-  useSwipeToDismiss
-} from '@/hooks/common';
+import { useBreakpoint, useDirection, useSwipeToDismiss } from '@/hooks/common';
 import { useDialogSubmit } from '@/hooks/common/use-dialog-submit';
 import { useDialogsStore } from '@/stores/dialogs';
 import { cn } from '@/utils/common';
@@ -121,7 +117,13 @@ function Dialog({
 
   return (
     <DialogContext.Provider
-      value={{ open, isMobile, onClose: closeDialog, onEnterSubmit, isEnterDisabled }}
+      value={{
+        open,
+        isMobile,
+        onClose: closeDialog,
+        onEnterSubmit,
+        isEnterDisabled
+      }}
     >
       <DialogPrimitive.Root
         data-slot="dialog"
@@ -191,9 +193,10 @@ function DialogContent({
 }) {
   const dialog = React.useContext(DialogContext);
   const open = dialog?.open ?? false;
-  const onClose = dialog?.onClose ?? (() => { });
-  const { isMobile } = useBreakpoint();
+  const onClose = dialog?.onClose ?? (() => {});
+  const { isMobile, isTablet } = useBreakpoint();
   const direction = useDirection();
+  const shouldAutoFocus = !isMobile && !isTablet;
   const animation = isMobile
     ? CONTENT_ANIMATION_MOBILE
     : CONTENT_ANIMATION_DESKTOP;
@@ -224,14 +227,19 @@ function DialogContent({
         return;
       }
 
-      const firstInput = getFirstFocusableInput(content);
       event.preventDefault();
+
+      if (!shouldAutoFocus) {
+        return;
+      }
+
+      const firstInput = getFirstFocusableInput(content);
 
       if (firstInput) {
         firstInput.focus({ preventScroll: true });
       }
     },
-    [onOpenAutoFocus]
+    [onOpenAutoFocus, shouldAutoFocus]
   );
 
   return (
@@ -354,7 +362,6 @@ function useDialog() {
   return context;
 }
 
-
 function DialogCancelButton(
   props: React.ComponentProps<'button'> & {
     variant?: 'outline' | 'ghost';
@@ -375,9 +382,9 @@ function DialogCancelButton(
       className={cn(
         'flex full-center gap-x-2 group rounded-lg outline-none focus-visible:ring-0.4 cursor-pointer transition-all border duration-100 py-2 px-4 text-sm h-9',
         variant === 'outline' &&
-        'bg-background-base border-border-default active:bg-background-elevated hover:bg-background-surface',
+          'bg-background-base border-border-default active:bg-background-elevated hover:bg-background-surface',
         variant === 'ghost' &&
-        'border-transparent hover:text-secondary-foreground hover:bg-secondary active:bg-secondary-active focus-visible:bg-secondary',
+          'border-transparent hover:text-secondary-foreground hover:bg-secondary active:bg-secondary-active focus-visible:bg-secondary',
         className
       )}
       {...buttonProps}

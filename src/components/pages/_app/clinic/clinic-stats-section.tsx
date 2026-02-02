@@ -6,11 +6,14 @@ export function ClinicStatsSection() {
   const clinic = useClinic();
 
   return (
-    <div className="grid grid-cols-2 md:flex md:flex-row gap-2 md:gap-4 md:flex-wrap">
+    <div className="hidden md:flex md:flex-row md:flex-wrap md:gap-4">
       {clinic.cards.map((card, index) => (
         <div
           key={card.title}
-          className={cn('contents', index === clinic.cards.length - 1 && 'hidden md:contents')}
+          className={cn(
+            'contents',
+            index === clinic.cards.length - 1 && 'hidden md:contents'
+          )}
         >
           <ClinicStatCard
             title={card.title}

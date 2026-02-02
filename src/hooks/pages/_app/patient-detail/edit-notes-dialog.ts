@@ -9,6 +9,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
+import { useBreakpoint } from '@/hooks/common';
 import { handleFormApiError } from '@/utils/common/handle-api-error';
 
 export type EditNotesDialogHook = ReturnType<typeof useEditNotesDialog>;
@@ -22,6 +23,8 @@ interface EditNotesDialogOptions {
 
 export function useEditNotesDialog(options: EditNotesDialogOptions) {
   const { t } = useTranslation();
+  const { isMobile, isTablet } = useBreakpoint();
+  const shouldAutoFocus = !isMobile && !isTablet;
   const notesInputRef = useRef<HTMLTextAreaElement | null>(null);
 
   const formSchema = useMemo(() => createEditNotesFormSchema(t), [t]);
@@ -42,7 +45,7 @@ export function useEditNotesDialog(options: EditNotesDialogOptions) {
   }, [options.isOpen, options.currentNotes, form]);
 
   useEffect(() => {
-    if (!options.isOpen) {
+    if (!options.isOpen || !shouldAutoFocus) {
       return;
     }
     const textarea = notesInputRef.current;
@@ -52,7 +55,7 @@ export function useEditNotesDialog(options: EditNotesDialogOptions) {
     const valueLength = textarea.value.length;
     textarea.focus();
     textarea.setSelectionRange(valueLength, valueLength);
-  }, [options.isOpen, options.currentNotes]);
+  }, [options.isOpen, options.currentNotes, shouldAutoFocus]);
 
   const updatePatientMutation = api.patients.hooks.useUpdatePatient({
     onSuccess: () => {

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { api } from '@/api';
 import type { GetBranchesQueryParams } from '@/api/branches';
 import { createEmptyPaginatedResponse } from '@/api/common';
+import { useSearch } from '@tanstack/react-router';
 import type { SortingState } from '@tanstack/react-table';
 
 import { PageLayout } from '@/components/common/page-layout';
@@ -28,6 +29,7 @@ type BranchSortField = 'createdAt' | 'name' | 'phone' | 'address' | 'isActive';
 export function BranchesPage() {
   const [search, setSearch] = useState('');
   const [sorting, setSorting] = useState<SortingState>([]);
+  const { tab } = useSearch({ from: '/_app/branches' });
   const { hasPermission } = usePermissions();
   const canReadBranches = hasPermission(PERMISSIONS.BRANCHES_READ);
 
@@ -36,8 +38,14 @@ export function BranchesPage() {
     branchSortFieldMap
   );
 
+  const isActiveFilter =
+    tab === 'active' ? true : tab === 'inactive' ? false : undefined;
+
   const queryParams: GetBranchesQueryParams = {
     ...(search ? { search } : {}),
+    ...(typeof isActiveFilter === 'boolean'
+      ? { isActive: isActiveFilter }
+      : {}),
     ...(sortingParams.sortBy
       ? { sortBy: sortingParams.sortBy, sortOrder: sortingParams.sortOrder }
       : {})

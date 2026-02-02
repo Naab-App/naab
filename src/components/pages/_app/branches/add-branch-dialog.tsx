@@ -12,6 +12,7 @@ import {
   FormMessage
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { useBreakpoint } from '@/hooks/common';
 import type { UseAddBranchDialogHook } from '@/hooks/pages/_app/branches/add-branch-dialog';
 
 interface AddBranchDialogProps {
@@ -20,6 +21,8 @@ interface AddBranchDialogProps {
 
 export function AddBranchDialog(props: AddBranchDialogProps) {
   const { t } = useTranslation();
+  const { isMobile, isTablet } = useBreakpoint();
+  const shouldAutoFocus = !isMobile && !isTablet;
 
   const dialogTitle = props.addBranchDialog.isEditMode
     ? t('branches.addBranchDialog.editTitle')
@@ -58,7 +61,7 @@ export function AddBranchDialog(props: AddBranchDialogProps) {
                 <FormLabel>{t('branches.addBranchDialog.nameLabel')}</FormLabel>
                 <FormControl>
                   <Input
-                    autoFocus
+                    autoFocus={shouldAutoFocus}
                     placeholder={t('branches.addBranchDialog.namePlaceholder')}
                     disabled={props.addBranchDialog.isSubmitting}
                     {...field}

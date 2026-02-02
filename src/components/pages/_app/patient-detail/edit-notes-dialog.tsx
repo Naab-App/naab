@@ -12,6 +12,7 @@ import {
   FormMessage
 } from '@/components/ui/form';
 import { Textarea } from '@/components/ui/textarea';
+import { useBreakpoint } from '@/hooks/common';
 import { useEditNotesDialog } from '@/hooks/pages/_app/patient-detail/edit-notes-dialog';
 
 interface EditNotesDialogProps {
@@ -23,6 +24,8 @@ interface EditNotesDialogProps {
 
 export function EditNotesDialog(props: EditNotesDialogProps) {
   const { t } = useTranslation();
+  const { isMobile, isTablet } = useBreakpoint();
+  const shouldAutoFocus = !isMobile && !isTablet;
   const editNotesDialog = useEditNotesDialog({
     patientId: props.patientId,
     currentNotes: props.currentNotes,
@@ -55,7 +58,7 @@ export function EditNotesDialog(props: EditNotesDialogProps) {
                 </FormLabel>
                 <FormControl>
                   <Textarea
-                    autoFocus
+                    autoFocus={shouldAutoFocus}
                     placeholder={t(
                       'patientDetail.editNotesDialog.notesPlaceholder'
                     )}

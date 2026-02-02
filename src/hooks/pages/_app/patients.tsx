@@ -63,6 +63,7 @@ export function usePatients(params: UsePatientsParams) {
       const name = `${p.firstName} ${p.lastName}`.trim();
       const address = p.address ?? '';
       const createdAt = p.createdAt;
+      const isActive = p.isActive ?? true;
 
       return {
         id: p.id,
@@ -74,7 +75,7 @@ export function usePatients(params: UsePatientsParams) {
         registered: createdAt,
         totalPaid: p.totalPaid ?? 0,
         totalUnpaid: p.totalUnpaid ?? 0,
-        status: 'active',
+        status: isActive ? 'active' : 'inactive',
         avatar: p.photoUrl ?? undefined
       };
     }) ?? [];

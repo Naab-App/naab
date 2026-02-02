@@ -1,14 +1,22 @@
 import type { paths } from '@/@types/generated/api';
 import type { UseQueryOptions } from '@tanstack/react-query';
 
-export type PatientListResponse =
+type PatientBaseResponse =
+  paths['/api/v1/patients/{patientId}']['get']['responses']['200']['content']['application/json'] & {
+    isActive: boolean;
+  };
+
+type RawPatientListResponse =
   paths['/api/v1/patients']['get']['responses']['200']['content']['application/json'];
+
+export type PatientListResponse = Omit<RawPatientListResponse, 'data'> & {
+  data: PatientBaseResponse[];
+};
 
 export type PatientSummaryListResponse =
   paths['/api/v1/patients/summary']['get']['responses']['200']['content']['application/json'];
 
-export type PatientResponse =
-  paths['/api/v1/patients/{patientId}']['get']['responses']['200']['content']['application/json'];
+export type PatientResponse = PatientBaseResponse;
 
 export type PatientDentistsResponse =
   paths['/api/v1/patients/{patientId}/dentists']['get']['responses']['200']['content']['application/json'];
@@ -16,14 +24,12 @@ export type PatientDentistsResponse =
 export type CreatePatientRequest = NonNullable<
   paths['/api/v1/patients']['post']['requestBody']
 >['content']['application/json'];
-export type CreatePatientResponse =
-  paths['/api/v1/patients']['post']['responses']['201']['content']['application/json'];
+export type CreatePatientResponse = PatientBaseResponse;
 
 export type UpdatePatientRequest = NonNullable<
   paths['/api/v1/patients/{patientId}']['patch']['requestBody']
 >['content']['application/json'];
-export type UpdatePatientResponse =
-  paths['/api/v1/patients/{patientId}']['patch']['responses']['200']['content']['application/json'];
+export type UpdatePatientResponse = PatientBaseResponse;
 
 export type PatientAppointmentsResponse =
   paths['/api/v1/appointments']['get']['responses']['200']['content']['application/json'];
@@ -41,7 +47,9 @@ export type UpdatePatientAppointmentResponse =
   paths['/api/v1/appointments/{appointmentId}']['patch']['responses']['200']['content']['application/json'];
 
 export type GetPatientsQueryParams =
-  paths['/api/v1/patients']['get']['parameters']['query'];
+  paths['/api/v1/patients']['get']['parameters']['query'] & {
+    isActive?: boolean;
+  };
 
 export type GetPatientsSummaryQueryParams =
   paths['/api/v1/patients/summary']['get']['parameters']['query'];

@@ -195,6 +195,7 @@ export interface ListClinicStaffResponse {
 
 export interface ListClinicStaffParams {
   search?: string;
+  role?: string;
 }
 
 export interface InviteByCodeRequest {

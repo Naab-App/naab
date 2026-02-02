@@ -2,6 +2,7 @@ import { queryOptions as tanstackQueryOptions } from '@tanstack/react-query';
 
 import { keys } from './keys';
 import { functions } from './requests';
+import type { ListClinicStaffParams } from './types';
 
 export const queryOptions = {
   active: () =>
@@ -29,10 +30,10 @@ export const queryOptions = {
       queryKey: keys.userInvitations,
       queryFn: functions.listUserInvitations
     }),
-  staffList: (search?: string) =>
+  staffList: (params?: ListClinicStaffParams) =>
     tanstackQueryOptions({
-      queryKey: keys.staffList(search),
-      queryFn: () => functions.listClinicStaff(search ? { search } : undefined)
+      queryKey: keys.staffList(params),
+      queryFn: () => functions.listClinicStaff(params)
     })
 };
 

@@ -12,6 +12,7 @@ import {
   FormMessage
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { useBreakpoint } from '@/hooks/common';
 import { useEditNameDialog } from '@/hooks/pages/_app/settings/edit-name-dialog';
 
 interface EditNameDialogProps {
@@ -22,6 +23,8 @@ interface EditNameDialogProps {
 
 export function EditNameDialog(props: EditNameDialogProps) {
   const { t } = useTranslation();
+  const { isMobile, isTablet } = useBreakpoint();
+  const shouldAutoFocus = !isMobile && !isTablet;
   const editNameDialog = useEditNameDialog({
     currentName: props.currentName,
     isOpen: props.isOpen,
@@ -53,7 +56,7 @@ export function EditNameDialog(props: EditNameDialogProps) {
                 <FormLabel>{t('settings.editNameDialog.nameLabel')}</FormLabel>
                 <FormControl>
                   <Input
-                    autoFocus
+                    autoFocus={shouldAutoFocus}
                     placeholder={t('settings.editNameDialog.namePlaceholder')}
                     disabled={editNameDialog.isSubmitting}
                     {...field}

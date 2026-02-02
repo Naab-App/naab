@@ -1,10 +1,14 @@
-import { useQueries } from '@tanstack/react-query';
 import { useMemo } from 'react';
+
+import { api } from '@/api';
+import type {
+  BranchStockListResponse,
+  StockItemListItem
+} from '@/api/stock/types';
+import { useQueries } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
 import { type LowStockBranchItem, StockItem } from './stock-item';
-import { api } from '@/api';
-import type { BranchStockListResponse, StockItemListItem } from '@/api/stock/types';
 import { Skeleton } from '@/components/ui/skeleton';
 
 interface LowStockListProps {
@@ -16,6 +20,13 @@ interface LowStockListProps {
 export function LowStockList(props: LowStockListProps) {
   const { t } = useTranslation();
 
+  const { data: branchesData, isLoading: isBranchesLoading } =
+    api.branches.hooks.useGetBranches({ limit: 100 }, { staleTime: 30000 });
+  const branchNameById = useMemo(() => {
+    const branches = branchesData?.data ?? [];
+    return new Map(branches.map((b) => [b.id, b.name] as const));
+  }, [branchesData]);
+
   const branchStockQueries = useQueries({
     queries: props.items.map((item) => ({
       ...api.stock.queryOptions.branchStocks(item.id),
@@ -23,8 +34,11 @@ export function LowStockList(props: LowStockListProps) {
     }))
   });
 
-  const isLoading = branchStockQueries.some((query) => query.isLoading);
-  const branchStockDataList = branchStockQueries.map((query) => query.data as BranchStockListResponse | undefined);
+  const isLoading =
+    isBranchesLoading || branchStockQueries.some((query) => query.isLoading);
+  const branchStockDataList = branchStockQueries.map(
+    (query) => query.data as BranchStockListResponse | undefined
+  );
 
   const expandedItems = useMemo(() => {
     const result: LowStockBranchItem[] = [];
@@ -42,7 +56,7 @@ export function LowStockList(props: LowStockListProps) {
           stockItemId: stockItem.id,
           stockItemName: stockItem.name,
           branchId: bs.branchId,
-          branchName: bs.branchName ?? '',
+          branchName: branchNameById.get(bs.branchId) ?? bs.branchName ?? '',
           quantity: bs.quantity,
           assetValue: stockItem.assetValue
         });
@@ -50,7 +64,7 @@ export function LowStockList(props: LowStockListProps) {
     });
 
     return result.slice(0, 5);
-  }, [props.items, branchStockDataList]);
+  }, [props.items, branchStockDataList, branchNameById]);
 
   if (props.items.length === 0) return null;
 

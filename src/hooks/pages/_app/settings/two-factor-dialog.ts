@@ -17,6 +17,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
+import { useBreakpoint } from '@/hooks/common';
 import {
   handleApiError,
   handleFormApiError
@@ -38,6 +39,8 @@ export type TwoFactorDialogHook = ReturnType<typeof useTwoFactorDialog>;
 export function useTwoFactorDialog(props: UseTwoFactorDialogProps) {
   const { isOpen, onClose, isEnabled } = props;
   const { t } = useTranslation();
+  const { isMobile, isTablet } = useBreakpoint();
+  const shouldAutoFocus = !isMobile && !isTablet;
   const queryClient = useQueryClient();
   const otpFormSchema = useMemo(
     () => createVerifyOtpFormSchema(t, TWO_FACTOR_OTP_LENGTH),
@@ -82,13 +85,13 @@ export function useTwoFactorDialog(props: UseTwoFactorDialogProps) {
   }, [isOpen, otpForm, passwordForm]);
 
   useEffect(() => {
-    if (step === 'password') {
+    if (step === 'password' && shouldAutoFocus) {
       const timeoutId = setTimeout(() => {
         passwordInputRef.current?.focus();
       }, 100);
       return () => clearTimeout(timeoutId);
     }
-  }, [step]);
+  }, [shouldAutoFocus, step]);
 
   useEffect(() => {
     if (!isVerifying && step === 'verify') {
@@ -148,32 +151,29 @@ export function useTwoFactorDialog(props: UseTwoFactorDialogProps) {
     },
     [passwordForm]
   );
-  const sendCodeForDisable = useCallback(
-    async (password: string) => {
-      setIsSendingCode(true);
-      try {
-        setStoredPassword(password);
-        const sendOtpResponse = await authClient.twoFactor.sendOtp();
-        if (sendOtpResponse.error) {
-          handleApiError(sendOtpResponse.error);
-          setStoredPassword(null);
-          setIsSendingCode(false);
-          return false;
-        }
-        setStep('verify');
-        const nextAvailableAt = Date.now() + RESEND_COOLDOWN_MS;
-        setResendAvailableAt(new Date(nextAvailableAt));
-        return true;
-      } catch (error) {
-        handleApiError(error);
+  const sendCodeForDisable = useCallback(async (password: string) => {
+    setIsSendingCode(true);
+    try {
+      setStoredPassword(password);
+      const sendOtpResponse = await authClient.twoFactor.sendOtp();
+      if (sendOtpResponse.error) {
+        handleApiError(sendOtpResponse.error);
         setStoredPassword(null);
-        return false;
-      } finally {
         setIsSendingCode(false);
+        return false;
       }
-    },
-    []
-  );
+      setStep('verify');
+      const nextAvailableAt = Date.now() + RESEND_COOLDOWN_MS;
+      setResendAvailableAt(new Date(nextAvailableAt));
+      return true;
+    } catch (error) {
+      handleApiError(error);
+      setStoredPassword(null);
+      return false;
+    } finally {
+      setIsSendingCode(false);
+    }
+  }, []);
   const onPasswordSubmit = passwordForm.handleSubmit(async (values) => {
     if (isEnabled) {
       await sendCodeForDisable(values.password);
@@ -213,7 +213,9 @@ export function useTwoFactorDialog(props: UseTwoFactorDialogProps) {
           return;
         }
         toast.success(t('settings.twoFactor.enableDialog.success'));
-        await queryClient.invalidateQueries({ queryKey: api.auth.keys.getSession });
+        await queryClient.invalidateQueries({
+          queryKey: api.auth.keys.getSession
+        });
         onClose();
       } catch (error) {
         handleFormApiError(error, otpForm, { code: 'code', otp: 'code' });
@@ -253,7 +255,9 @@ export function useTwoFactorDialog(props: UseTwoFactorDialogProps) {
           return;
         }
         toast.success(t('settings.twoFactor.disableDialog.success'));
-        await queryClient.invalidateQueries({ queryKey: api.auth.keys.getSession });
+        await queryClient.invalidateQueries({
+          queryKey: api.auth.keys.getSession
+        });
         onClose();
       } catch (error) {
         handleFormApiError(error, otpForm, { code: 'code', otp: 'code' });
