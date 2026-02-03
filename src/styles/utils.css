@@ -122,6 +122,19 @@ div:has(> input:-webkit-autofill) {
 }
 
 /* =============================================================================
+   SAFARI/iOS INPUT FIX
+   
+   Safari on iOS/iPad can have rendering issues with password inputs.
+   This transform fix forces GPU acceleration and proper text rendering.
+   ============================================================================= */
+@supports (-webkit-touch-callout: none) {
+  input,
+  textarea {
+    transform: translateZ(0);
+  }
+}
+
+/* =============================================================================
    HIDE NATIVE BROWSER PASSWORD REVEAL BUTTONS - BULLETPROOF FIX
    
    Targets: Microsoft Edge, IE, Chrome, Safari, Firefox
