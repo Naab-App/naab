@@ -114,9 +114,9 @@ export function CommandPaletteLayout(props: PropsWithChildren) {
     return (
       <AnimatePresence>
         {isOpen && (
-          <div className="fixed inset-0 z-50">
+          <div className="fixed inset-0 z-50 pointer-events-none">
             <motion.div
-              className="fixed inset-0 bg-black/40 backdrop-blur-[2px]"
+              className="fixed inset-0 bg-black/40 backdrop-blur-[2px] pointer-events-auto"
               onClick={close}
               initial={OVERLAY_ANIMATION.initial}
               animate={OVERLAY_ANIMATION.animate}
@@ -124,7 +124,7 @@ export function CommandPaletteLayout(props: PropsWithChildren) {
               transition={OVERLAY_ANIMATION.transition}
             />
             <motion.div
-              className="fixed inset-x-0 bottom-0 bg-background-base max-h-[85dvh] overflow-hidden rounded-t-2xl border-t border-border-default shadow-2xl"
+              className="fixed inset-x-0 bottom-0 bg-background-base max-h-[85dvh] overflow-hidden rounded-t-2xl border-t border-border-default shadow-2xl pointer-events-auto"
               initial={CONTENT_ANIMATION_MOBILE.initial}
               animate={CONTENT_ANIMATION_MOBILE.animate}
               exit={CONTENT_ANIMATION_MOBILE.exit}
@@ -144,22 +144,21 @@ export function CommandPaletteLayout(props: PropsWithChildren) {
     );
   }
 
-
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-50">
+        <div className="fixed inset-0 z-50 pointer-events-none">
           <motion.div
-            className="fixed inset-0 bg-black/40 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-black/40 backdrop-blur-[2px] pointer-events-auto"
             onClick={close}
             initial={OVERLAY_ANIMATION.initial}
             animate={OVERLAY_ANIMATION.animate}
             exit={OVERLAY_ANIMATION.exit}
             transition={OVERLAY_ANIMATION.transition}
           />
-          <div className="fixed inset-0 flex items-start justify-center pt-[20vh]">
+          <div className="fixed inset-0 flex items-start justify-center pt-[20vh] pointer-events-none">
             <motion.div
-              className="bg-background-base w-full max-w-2xl overflow-hidden rounded-3xl border border-border-default shadow-2xl"
+              className="bg-background-base w-full max-w-2xl overflow-hidden rounded-3xl border border-border-default shadow-2xl pointer-events-auto"
               initial={CONTENT_ANIMATION.initial}
               animate={CONTENT_ANIMATION.animate}
               exit={CONTENT_ANIMATION.exit}

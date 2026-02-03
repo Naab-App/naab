@@ -2076,10 +2076,10 @@
       },
       "sidebar": {
         "title": "Sidebar",
-        "description": "Default",
+        "description": "On refresh",
         "open": "Open",
         "closed": "Closed",
-        "remember": "Remember"
+        "remember": "Last state"
       }
     },
     "billing": {
@@ -3128,7 +3128,13 @@
       "cancel": "Cancel"
     },
     "editTeethSubtitle": "Select teeth and set their status",
-    "selectToothToEdit": "Select a tooth from the chart to view details and edit",
+    "dragSelectHint": "Tip: click and drag to select multiple teeth",
+    "bulkEditAppliesToAll": "Changes apply to all selected teeth",
+    "multipleStatusesSelected": "Multiple statuses selected",
+    "multiCommentPlaceholderMixed": "Multiple notes — typing will overwrite all",
+    "multiCommentOverwriteHint": "Notes differ across selected teeth. Editing will overwrite them all.",
+    "multiSelectTip": "Tip: click a single tooth to view its details and history.",
+    "selectToothToEdit": "Select one or more teeth from the chart to view details and edit",
     "noToothSelected": "No tooth selected",
     "toothDescription": "Description",
     "previousTreatments": "Previous Treatments",

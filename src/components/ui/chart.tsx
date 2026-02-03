@@ -1,8 +1,9 @@
-import NumberFlow, { type Format } from '@number-flow/react';
-import { motion } from 'framer-motion';
 import * as React from 'react';
+
 import { createPortal } from 'react-dom';
 
+import NumberFlow, { type Format } from '@number-flow/react';
+import { motion } from 'framer-motion';
 import * as RechartsPrimitive from 'recharts';
 
 import { cn } from '@/utils/common';
@@ -84,13 +85,13 @@ function ChartStyle(props: { id: string; config: ChartConfig }) {
             ([theme, prefix]) => `
 ${prefix} [data-chart=${props.id}] {
 ${colorConfig
-                .map(([key, itemConfig]) => {
-                  const color =
-                    itemConfig.theme?.[theme as keyof typeof itemConfig.theme] ||
-                    itemConfig.color;
-                  return color ? `  --color-${key}: ${color};` : null;
-                })
-                .join('\n')}
+  .map(([key, itemConfig]) => {
+    const color =
+      itemConfig.theme?.[theme as keyof typeof itemConfig.theme] ||
+      itemConfig.color;
+    return color ? `  --color-${key}: ${color};` : null;
+  })
+  .join('\n')}
 }
 `
           )
@@ -392,6 +393,7 @@ function CursorFollowingChartTooltip(props: CursorFollowingChartTooltipProps) {
                     <NumberFlow
                       value={payloadItem.value as number}
                       format={numberFormat}
+                      animated={false}
                       className="text-foreground font-mono font-medium tabular-nums"
                     />
                   )}
@@ -478,8 +480,8 @@ function getPayloadConfigFromPayload(
 
   const payloadPayload =
     'payload' in payload &&
-      typeof payload.payload === 'object' &&
-      payload.payload !== null
+    typeof payload.payload === 'object' &&
+    payload.payload !== null
       ? payload.payload
       : undefined;
 

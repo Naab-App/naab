@@ -11,6 +11,17 @@ import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
+function areStringSetsEqual(a: Set<string>, b: Set<string>) {
+  if (a === b) return true;
+  if (a.size !== b.size) return false;
+
+  for (const value of a) {
+    if (!b.has(value)) return false;
+  }
+
+  return true;
+}
+
 interface UseMembersData {
   id: string;
   userId: string;
@@ -65,15 +76,16 @@ export function useStaffDetail(params: UseStaffDetailParams) {
   const [pendingPermissions, setPendingPermissions] =
     useState<Set<string> | null>(null);
 
-  const setMemberPermissionsMutation = api.permissions.hooks.useSetMemberPermissions({
-    onSuccess: () => {
-      setPendingPermissions(null);
-      toast.success(t('staffPermissions.permissionsUpdated'));
-    },
-    onError: () => {
-      toast.error(t('staffPermissions.permissionsUpdateError'));
-    }
-  });
+  const setMemberPermissionsMutation =
+    api.permissions.hooks.useSetMemberPermissions({
+      onSuccess: () => {
+        setPendingPermissions(null);
+        toast.success(t('staffPermissions.permissionsUpdated'));
+      },
+      onError: () => {
+        toast.error(t('staffPermissions.permissionsUpdateError'));
+      }
+    });
 
   const dentistUserIdSet = useMemo(() => {
     const dentistsArray = Array.isArray(params.dentistsData?.data)
@@ -94,7 +106,9 @@ export function useStaffDetail(params: UseStaffDetailParams) {
     }));
   }, [params.membersData, dentistUserIdSet]);
 
-  const filteredMembers = allMembers.filter((member) => member.role !== 'owner');
+  const filteredMembers = allMembers.filter(
+    (member) => member.role !== 'owner'
+  );
 
   const selectedMemberId = params.memberId;
 
@@ -115,7 +129,10 @@ export function useStaffDetail(params: UseStaffDetailParams) {
     return pendingPermissions ?? serverPermissions;
   }, [pendingPermissions, serverPermissions]);
 
-  const hasUnsavedChanges = pendingPermissions !== null;
+  const hasUnsavedChanges = useMemo(() => {
+    if (!pendingPermissions) return false;
+    return !areStringSetsEqual(pendingPermissions, serverPermissions);
+  }, [pendingPermissions, serverPermissions]);
 
   const hasCustomPermissions =
     params.memberPermissions?.hasCustomPermissions ?? false;
@@ -123,6 +140,13 @@ export function useStaffDetail(params: UseStaffDetailParams) {
   useEffect(() => {
     setPendingPermissions(null);
   }, [selectedMemberId]);
+
+  useEffect(() => {
+    if (!pendingPermissions) return;
+    if (areStringSetsEqual(pendingPermissions, serverPermissions)) {
+      setPendingPermissions(null);
+    }
+  }, [pendingPermissions, serverPermissions]);
 
   const selectMember = useCallback(
     (memberId: string) => {
@@ -146,7 +170,11 @@ export function useStaffDetail(params: UseStaffDetailParams) {
         currentPermissions.add(permissionName);
       }
 
-      setPendingPermissions(currentPermissions);
+      setPendingPermissions(
+        areStringSetsEqual(currentPermissions, serverPermissions)
+          ? null
+          : currentPermissions
+      );
     },
     [pendingPermissions, serverPermissions]
   );

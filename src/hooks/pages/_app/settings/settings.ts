@@ -119,7 +119,16 @@ export function useSettings() {
   const handleSave = useCallback(async () => {
     setIsSaving(true);
 
-    store.setAppearance(formState);
+    const nextAppearance: Parameters<typeof store.setAppearance>[0] = {
+      ...formState
+    };
+    if (formState.sidebar === 'open') {
+      nextAppearance.sidebarLastOpen = true;
+    } else if (formState.sidebar === 'closed') {
+      nextAppearance.sidebarLastOpen = false;
+    }
+
+    store.setAppearance(nextAppearance);
 
     if (formState.language !== i18n.language) {
       await i18n.changeLanguage(formState.language);

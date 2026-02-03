@@ -42,18 +42,12 @@ export function useSidebar() {
   useEffect(() => {
     if (sidebarPreference === 'open') {
       setIsOpen(true);
-      if (sidebarLastOpen !== true) {
-        setAppearance({ sidebarLastOpen: true });
-      }
       return;
     }
     if (sidebarPreference === 'closed') {
       setIsOpen(false);
-      if (sidebarLastOpen !== false) {
-        setAppearance({ sidebarLastOpen: false });
-      }
     }
-  }, [sidebarPreference, sidebarLastOpen, setAppearance]);
+  }, [sidebarPreference]);
 
   useEffect(() => {
     if (sidebarPreference === 'remember') {

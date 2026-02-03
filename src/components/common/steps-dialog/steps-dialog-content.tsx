@@ -160,7 +160,10 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
     <StepsDialogPortal>
       <AnimatePresence>
         {visualOpen && (
-          <div className="fixed inset-0 z-50" dir={direction}>
+          <div
+            className="fixed inset-0 z-50 pointer-events-none"
+            dir={direction}
+          >
             <StepsDialogOverlay />
             <DialogPrimitive.Content
               forceMount
@@ -170,7 +173,7 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
               <motion.div
                 data-slot="steps-dialog-content"
                 className={cn(
-                  'bg-background fixed w-full border shadow-lg overflow-hidden p-0 outline-none',
+                  'bg-background fixed w-full border shadow-lg overflow-hidden p-0 outline-none pointer-events-auto',
                   'inset-x-0 bottom-0 top-auto rounded-t-2xl max-h-[95dvh] overflow-y-auto hide-scrollbar',
                   'md:inset-auto md:top-[50%] md:left-[50%] md:rounded-3xl md:max-h-[85dvh]',
                   maxWidth,

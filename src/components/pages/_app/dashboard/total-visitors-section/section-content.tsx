@@ -39,7 +39,8 @@ export function SectionContent(props: SectionContentProps) {
   const period = props.period;
   const mousePosition = useRef({ x: 0, y: 0 });
 
-  const { data: cashFlowData, isLoading } = api.dashboard.hooks.useGetCashFlow(period);
+  const { data: cashFlowData, isLoading } =
+    api.dashboard.hooks.useGetCashFlow(period);
 
   const chartConfig: ChartConfig = useMemo(
     () => ({
@@ -64,16 +65,28 @@ export function SectionContent(props: SectionContentProps) {
     []
   );
 
-  const compactCurrencyFormatter = useMemo(
+  const compactNumberFormatter = useMemo(
     () =>
-      new Intl.NumberFormat(i18n.language, {
-        style: 'currency',
-        currency: 'ILS',
+      // Always keep Y-axis ticks short/English (e.g. 16.5k) even in Arabic UI.
+      // Keep it as a plain number (no currency symbol) to avoid long/variable labels.
+      new Intl.NumberFormat('en', {
         notation: 'compact',
         maximumFractionDigits: 1
       }),
-    [i18n.language]
+    []
   );
+
+  const formatCompactNumber = useMemo(() => {
+    return (value: number) => {
+      // Intl outputs uppercase suffixes (K/M/B); keep it shorter/consistent.
+      return compactNumberFormatter
+        .formatToParts(value)
+        .map((part) =>
+          part.type === 'compact' ? part.value.toLowerCase() : part.value
+        )
+        .join('');
+    };
+  }, [compactNumberFormatter]);
 
   const dailyDateFormatter = useMemo(
     () =>
@@ -183,12 +196,8 @@ export function SectionContent(props: SectionContentProps) {
             <EmptyMedia variant="icon">
               <ChartLineIcon className="size-5 md:size-5" weight="duotone" />
             </EmptyMedia>
-            <EmptyTitle>
-              {t('dashboard.cashFlow.noDataTitle')}
-            </EmptyTitle>
-            <EmptyDescription>
-              {t(emptyMessageKey)}
-            </EmptyDescription>
+            <EmptyTitle>{t('dashboard.cashFlow.noDataTitle')}</EmptyTitle>
+            <EmptyDescription>{t(emptyMessageKey)}</EmptyDescription>
           </EmptyHeader>
         </Empty>
       </CardContent>
@@ -204,7 +213,7 @@ export function SectionContent(props: SectionContentProps) {
       >
         <ChartContainer
           config={chartConfig}
-          className="aspect-auto h-[200px] md:h-[280px] w-full"
+          className="aspect-auto h-[200px] md:h-[280px] w-[104%] -mx-[21px] md:-mx-[33px]"
           dir="ltr"
         >
           <AreaChart
@@ -268,7 +277,7 @@ export function SectionContent(props: SectionContentProps) {
                 fontSize: isMobile ? 9 : 11,
                 fill: 'var(--text-tertiary)'
               }}
-              tickFormatter={(value) => compactCurrencyFormatter.format(value)}
+              tickFormatter={(value) => formatCompactNumber(Number(value))}
               width={isMobile ? 45 : 60}
               orientation={isRTL ? 'right' : 'left'}
               domain={yAxisDomain}

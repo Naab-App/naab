@@ -2214,10 +2214,10 @@
       },
       "sidebar": {
         "title": "الشريط الجانبي",
-        "description": "افتراضي",
+        "description": "عند التحديث",
         "open": "مفتوح",
         "closed": "مغلق",
-        "remember": "تذكر"
+        "remember": "آخر حالة"
       }
     },
     "billing": {
@@ -3337,7 +3337,13 @@
       "cancel": "إلغاء"
     },
     "editTeethSubtitle": "حدد الأسنان وعيّن حالتها",
-    "selectToothToEdit": "حدد سنًا من المخطط لعرض التفاصيل والتعديل",
+    "dragSelectHint": "تلميح: انقر واسحب لتحديد عدة أسنان",
+    "bulkEditAppliesToAll": "سيتم تطبيق التغييرات على جميع الأسنان المحددة",
+    "multipleStatusesSelected": "تم تحديد حالات متعددة",
+    "multiCommentPlaceholderMixed": "ملاحظات متعددة — الكتابة ستستبدل الجميع",
+    "multiCommentOverwriteHint": "تختلف الملاحظات بين الأسنان المحددة. سيؤدي التعديل إلى استبدالها جميعاً.",
+    "multiSelectTip": "تلميح: انقر على سن واحد لعرض التفاصيل والسجل.",
+    "selectToothToEdit": "حدد سناً أو أكثر من المخطط لعرض التفاصيل والتعديل",
     "noToothSelected": "لم يتم تحديد سن",
     "toothDescription": "الوصف",
     "previousTreatments": "العلاجات السابقة",

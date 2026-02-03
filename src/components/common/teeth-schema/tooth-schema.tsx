@@ -1,3 +1,4 @@
+import type { KeyboardEvent, MouseEvent } from 'react';
 import { forwardRef } from 'react';
 
 import type { ToothStatus } from './types';
@@ -9,7 +10,10 @@ interface ToothSchemaProps {
   size?: number;
   status?: ToothStatus;
   isSelected?: boolean;
-  onClick?: (toothNumber: number) => void;
+  onClick?: (
+    toothNumber: number,
+    event?: MouseEvent<HTMLDivElement> | KeyboardEvent<HTMLDivElement>
+  ) => void;
 }
 
 const svgStyle = {
@@ -981,8 +985,10 @@ function Tooth(props: ToothSchemaProps) {
 
 export const ToothSchema = forwardRef<HTMLDivElement, ToothSchemaProps>(
   function ToothSchema(props, ref) {
-    const handleClick = () => {
-      props.onClick?.(props.tooth);
+    const handleClick = (
+      event?: MouseEvent<HTMLDivElement> | KeyboardEvent<HTMLDivElement>
+    ) => {
+      props.onClick?.(props.tooth, event);
     };
 
     return (
@@ -990,17 +996,19 @@ export const ToothSchema = forwardRef<HTMLDivElement, ToothSchemaProps>(
         ref={ref}
         role="button"
         tabIndex={0}
+        data-tooth={props.tooth}
+        aria-pressed={props.isSelected}
         className={cn(
-          'relative h-fit w-fit',
-          'cursor-pointer transition-transform hover:scale-110',
-          props.isSelected && 'scale-110',
+          'relative h-fit w-fit rounded-xl',
+          'cursor-pointer transition-transform duration-150 hover:scale-110 group-data-[dragging=true]/teeth:hover:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/35',
+          props.isSelected && 'scale-110 ring-2 ring-primary/35 shadow-sm',
           props.className
         )}
-        onClick={handleClick}
+        onClick={(e) => handleClick(e)}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
-            handleClick();
+            handleClick(e);
           }
         }}
       >

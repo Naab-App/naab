@@ -58,16 +58,25 @@ export function useAllCustomersTable() {
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [page, setPage] = useState(1);
 
-  const patientsQuery = api.patients.hooks.useGetPatients();
+  const normalizedSearchTerm = searchTerm.trim();
+  const patientsQuery = api.patients.hooks.useGetPatients({
+    page,
+    limit: rowsPerPage,
+    ...(normalizedSearchTerm ? { search: normalizedSearchTerm } : {}),
+    ...(statusFilter !== 'all' ? { status: statusFilter } : {})
+  });
 
   const patients = useMemo<PatientBase[]>(() => {
     if (!patientsQuery.data?.data) return [];
-    return patientsQuery.data.data.map((patient) => ({
-      id: patient.id,
-      name: `${patient.firstName} ${patient.lastName}`.trim(),
-      phone: patient.phone ?? '',
-      status: 'active' as PatientStatus
-    }));
+    return patientsQuery.data.data.map((patient) => {
+      const status = patient.status ?? (patient.isActive ? 'active' : 'inactive');
+      return {
+        id: patient.id,
+        name: `${patient.firstName} ${patient.lastName}`.trim(),
+        phone: patient.phone ?? '',
+        status: status as PatientStatus
+      };
+    });
   }, [patientsQuery.data]);
 
   const statusMeta = useMemo(() => {
@@ -81,30 +90,8 @@ export function useAllCustomersTable() {
     );
   }, [t]);
 
-  const filteredPatients = useMemo(() => {
-    const normalizedQuery = searchTerm.trim().toLowerCase();
-    return patients.filter((patient) => {
-      const matchesStatus =
-        statusFilter === 'all' || patient.status === statusFilter;
-      if (!matchesStatus) {
-        return false;
-      }
-      if (!normalizedQuery.length) {
-        return true;
-      }
-      return [patient.name, patient.phone].some((field) =>
-        field.toLowerCase().includes(normalizedQuery)
-      );
-    });
-  }, [patients, searchTerm, statusFilter]);
-
-  const paginatedPatients = useMemo<PatientBase[]>(() => {
-    const startIndex = (page - 1) * rowsPerPage;
-    return filteredPatients.slice(startIndex, startIndex + rowsPerPage);
-  }, [filteredPatients, page, rowsPerPage]);
-
   const lastVisitQueries = useQueries({
-    queries: paginatedPatients.map((patient) => ({
+    queries: patients.map((patient) => ({
       ...api.appointments.queryOptions.list({
         patientId: patient.id,
         status: 'completed',
@@ -119,7 +106,7 @@ export function useAllCustomersTable() {
   const lastVisitData = lastVisitQueries.map((query) => query.data);
 
   const patientsWithLastVisit = useMemo<PatientRow[]>(() => {
-    return paginatedPatients.map((patient, index) => {
+    return patients.map((patient, index) => {
       const lastAppointmentStartTime =
         lastVisitData[index]?.data?.[0]?.startTime ?? null;
       const formattedLastVisit =
@@ -131,18 +118,19 @@ export function useAllCustomersTable() {
         : '-';
       return { ...patient, lastVisit };
     });
-  }, [i18n.language, lastVisitData, paginatedPatients]);
+  }, [i18n.language, lastVisitData, patients]);
 
-  const hasResults = filteredPatients.length > 0;
-  const totalPages = hasResults
-    ? Math.ceil(filteredPatients.length / rowsPerPage)
-    : 1;
-  const startEntry = hasResults ? (page - 1) * rowsPerPage + 1 : 0;
+  const patientsMeta = patientsQuery.data?.meta;
+  const totalEntries = patientsMeta?.total ?? 0;
+  const currentPage = patientsMeta?.page ?? page;
+  const pageSize = patientsMeta?.limit ?? rowsPerPage;
+  const hasResults = totalEntries > 0;
+  const totalPages = Math.max(patientsMeta?.totalPages ?? 1, 1);
+  const startEntry = hasResults ? (currentPage - 1) * pageSize + 1 : 0;
   const endEntry = hasResults
-    ? Math.min(page * rowsPerPage, filteredPatients.length)
+    ? Math.min(currentPage * pageSize, totalEntries)
     : 0;
-  const filtersAreActive =
-    searchTerm.trim().length > 0 || statusFilter !== 'all';
+  const filtersAreActive = normalizedSearchTerm.length > 0 || statusFilter !== 'all';
 
   const handleSearchChange = (value: string) => {
     setSearchTerm(value);
@@ -196,7 +184,7 @@ export function useAllCustomersTable() {
     goToNextPage,
     startEntry,
     endEntry,
-    filteredCount: filteredPatients.length,
+    filteredCount: totalEntries,
     isLoading: patientsQuery.isLoading,
     handleRowClick
   };

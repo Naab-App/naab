@@ -3,6 +3,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { ToothIcon, XIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
+import { MultiTeethDetailsPanel } from './multi-teeth-details-panel';
+import { ToothDetailsPanel } from './tooth-details-panel';
 import { DialogWrapper } from '@/components/common/dialog-wrapper';
 import {
   type TeethData,
@@ -18,8 +20,6 @@ import {
 } from '@/components/ui/sheet';
 import { useBreakpoint } from '@/hooks/common';
 import type { UseTreatmentPlanHook } from '@/hooks/pages/_app/treatment-plan';
-
-import { ToothDetailsPanel } from './tooth-details-panel';
 
 interface TeethSchemaDialogProps {
   open: boolean;
@@ -38,11 +38,11 @@ export function TeethSchemaDialog({
 }: TeethSchemaDialogProps) {
   const { t } = useTranslation();
   const { isMobile } = useBreakpoint();
-  const [selectedTooth, setSelectedTooth] = useState<number | null>(null);
+  const [selectedTeeth, setSelectedTeeth] = useState<number[]>([]);
 
   useEffect(() => {
     if (!open) {
-      setSelectedTooth(null);
+      setSelectedTeeth([]);
     }
   }, [open]);
 
@@ -68,24 +68,20 @@ export function TeethSchemaDialog({
     return normalized;
   }, [rawTeethData]);
 
-  const setTeethData = (next: Record<string, { toothNumber: number; status: ToothStatus; comment?: string }>) => {
+  type FormTeethData = Record<
+    string,
+    { toothNumber: number; status: ToothStatus; comment?: string }
+  >;
+
+  const setTeethData = (next: FormTeethData) => {
     tp.form.setValue(`visits.${visitIndex}.teethData`, next, {
       shouldDirty: true,
       shouldValidate: true
     });
   };
 
-  const handleToothSelect = (toothNumber: number) => {
-    setSelectedTooth(toothNumber);
-  };
-
-  const handleStatusChange = (toothNumber: number, status: ToothStatus) => {
-    if (status === 'healthy') {
-      handleRemoveTooth(toothNumber);
-      return;
-    }
-    const existing = rawTeethData[toothNumber];
-    const next: Record<string, { toothNumber: number; status: ToothStatus; comment?: string }> = {};
+  const cloneRawTeethData = (): FormTeethData => {
+    const next: FormTeethData = {};
     for (const [key, value] of Object.entries(rawTeethData)) {
       next[key] = {
         toothNumber: value.toothNumber,
@@ -93,6 +89,20 @@ export function TeethSchemaDialog({
         comment: value.comment
       };
     }
+    return next;
+  };
+
+  const handleSelectionChange = (teeth: number[]) => {
+    setSelectedTeeth(teeth);
+  };
+
+  const handleStatusChange = (toothNumber: number, status: ToothStatus) => {
+    if (status === 'healthy') {
+      handleRemoveTeeth([toothNumber]);
+      return;
+    }
+    const existing = rawTeethData[toothNumber];
+    const next = cloneRawTeethData();
     next[toothNumber] = {
       toothNumber,
       status,
@@ -103,14 +113,7 @@ export function TeethSchemaDialog({
 
   const handleCommentChange = (toothNumber: number, comment: string) => {
     const existing = rawTeethData[toothNumber];
-    const next: Record<string, { toothNumber: number; status: ToothStatus; comment?: string }> = {};
-    for (const [key, value] of Object.entries(rawTeethData)) {
-      next[key] = {
-        toothNumber: value.toothNumber,
-        status: value.status ?? 'warning',
-        comment: value.comment
-      };
-    }
+    const next = cloneRawTeethData();
     next[toothNumber] = {
       toothNumber,
       status: existing?.status ?? 'warning',
@@ -119,10 +122,11 @@ export function TeethSchemaDialog({
     setTeethData(next);
   };
 
-  const handleRemoveTooth = (toothNumber: number) => {
-    const next: Record<string, { toothNumber: number; status: ToothStatus; comment?: string }> = {};
+  const handleRemoveTeeth = (teethToRemove: number[]) => {
+    const removeSet = new Set(teethToRemove.map(String));
+    const next: FormTeethData = {};
     for (const [key, value] of Object.entries(rawTeethData)) {
-      if (key !== String(toothNumber)) {
+      if (!removeSet.has(key)) {
         next[key] = {
           toothNumber: value.toothNumber,
           status: value.status ?? 'warning',
@@ -133,17 +137,54 @@ export function TeethSchemaDialog({
     setTeethData(next);
   };
 
+  const handleBulkStatusChange = (status: ToothStatus) => {
+    if (selectedTeeth.length === 0) return;
+
+    if (status === 'healthy') {
+      handleRemoveTeeth(selectedTeeth);
+      return;
+    }
+
+    const next = cloneRawTeethData();
+    for (const toothNumber of selectedTeeth) {
+      const existing = rawTeethData[toothNumber];
+      next[toothNumber] = {
+        toothNumber,
+        status,
+        comment: existing?.comment
+      };
+    }
+    setTeethData(next);
+  };
+
+  const handleBulkCommentChange = (comment: string) => {
+    if (selectedTeeth.length === 0) return;
+
+    const trimmed = comment.trim();
+    const next = cloneRawTeethData();
+    for (const toothNumber of selectedTeeth) {
+      const existing = rawTeethData[toothNumber];
+      next[toothNumber] = {
+        toothNumber,
+        status: existing?.status ?? 'warning',
+        comment: trimmed.length > 0 ? comment : undefined
+      };
+    }
+    setTeethData(next);
+  };
+
   const dialogTitle =
     visitTitle.trim() ||
     t('treatmentPlanPage.visitNumber', { number: visitIndex + 1 });
 
-  const selectedToothStatus = selectedTooth
-    ? (teethData[selectedTooth]?.status ?? 'healthy')
-    : 'healthy';
-  const selectedToothComment = selectedTooth
-    ? (teethData[selectedTooth]?.comment ?? '')
-    : '';
+  const focusedTooth = selectedTeeth.length === 1 ? selectedTeeth[0] : null;
 
+  const focusedToothStatus = focusedTooth
+    ? (teethData[focusedTooth]?.status ?? 'healthy')
+    : 'healthy';
+  const focusedToothComment = focusedTooth
+    ? (teethData[focusedTooth]?.comment ?? '')
+    : '';
 
   if (isMobile) {
     return (
@@ -178,8 +219,8 @@ export function TeethSchemaDialog({
                 <div className="flex items-center justify-center w-full">
                   <TeethSchema
                     teethData={teethData}
-                    selectedTooth={selectedTooth}
-                    onToothSelect={handleToothSelect}
+                    selectedTeeth={selectedTeeth}
+                    onSelectionChange={handleSelectionChange}
                     orientation="horizontal"
                   />
                 </div>
@@ -188,21 +229,30 @@ export function TeethSchemaDialog({
 
             <div className="p-3 pt-0 bg-background-base">
               <div className="bg-background-surface rounded-2xl border border-border-subtle overflow-hidden">
-                {selectedTooth ? (
-                  <ToothDetailsPanel
-                    toothNumber={selectedTooth}
-                    status={selectedToothStatus}
-                    comment={selectedToothComment}
-                    onStatusChange={(status) =>
-                      handleStatusChange(selectedTooth, status)
-                    }
-                    onCommentChange={(comment) =>
-                      handleCommentChange(selectedTooth, comment)
-                    }
-                    patientId={patientId}
-                    treatmentPlan={tp}
-                    currentVisitIndex={visitIndex}
-                  />
+                {selectedTeeth.length > 0 ? (
+                  focusedTooth ? (
+                    <ToothDetailsPanel
+                      toothNumber={focusedTooth}
+                      status={focusedToothStatus}
+                      comment={focusedToothComment}
+                      onStatusChange={(status) =>
+                        handleStatusChange(focusedTooth, status)
+                      }
+                      onCommentChange={(comment) =>
+                        handleCommentChange(focusedTooth, comment)
+                      }
+                      patientId={patientId}
+                      treatmentPlan={tp}
+                      currentVisitIndex={visitIndex}
+                    />
+                  ) : (
+                    <MultiTeethDetailsPanel
+                      teethNumbers={selectedTeeth}
+                      teethData={teethData}
+                      onStatusChange={handleBulkStatusChange}
+                      onCommentChange={handleBulkCommentChange}
+                    />
+                  )
                 ) : (
                   <div className="flex items-center justify-center p-8">
                     <div className="text-center max-w-[240px]">
@@ -214,7 +264,7 @@ export function TeethSchemaDialog({
                         />
                       </div>
                       <h3 className="text-sm font-semibold text-text-primary mb-1">
-                        {t('treatmentPlanPage.noToothSelected')}
+                        {t('treatmentPlanPage.noTeethSelected')}
                       </h3>
                       <p className="text-xs text-text-secondary leading-relaxed">
                         {t('treatmentPlanPage.selectToothToEdit')}
@@ -230,7 +280,6 @@ export function TeethSchemaDialog({
     );
   }
 
-
   return (
     <DialogWrapper
       open={open}
@@ -245,30 +294,42 @@ export function TeethSchemaDialog({
           <div className="bg-background-surface rounded-2xl p-5 border border-border-subtle">
             <TeethSchema
               teethData={teethData}
-              selectedTooth={selectedTooth}
-              onToothSelect={handleToothSelect}
+              selectedTeeth={selectedTeeth}
+              onSelectionChange={handleSelectionChange}
               orientation="vertical"
             />
+            <p className="mt-3 text-center text-xs text-text-tertiary">
+              {t('treatmentPlanPage.dragSelectHint')}
+            </p>
           </div>
         </div>
 
         <div className="flex-1 bg-background-base p-6 ps-0 overflow-y-auto">
           <div className="bg-background-surface rounded-2xl border border-border-subtle h-full overflow-hidden flex flex-col">
-            {selectedTooth ? (
-              <ToothDetailsPanel
-                toothNumber={selectedTooth}
-                status={selectedToothStatus}
-                comment={selectedToothComment}
-                onStatusChange={(status) =>
-                  handleStatusChange(selectedTooth, status)
-                }
-                onCommentChange={(comment) =>
-                  handleCommentChange(selectedTooth, comment)
-                }
-                patientId={patientId}
-                treatmentPlan={tp}
-                currentVisitIndex={visitIndex}
-              />
+            {selectedTeeth.length > 0 ? (
+              focusedTooth ? (
+                <ToothDetailsPanel
+                  toothNumber={focusedTooth}
+                  status={focusedToothStatus}
+                  comment={focusedToothComment}
+                  onStatusChange={(status) =>
+                    handleStatusChange(focusedTooth, status)
+                  }
+                  onCommentChange={(comment) =>
+                    handleCommentChange(focusedTooth, comment)
+                  }
+                  patientId={patientId}
+                  treatmentPlan={tp}
+                  currentVisitIndex={visitIndex}
+                />
+              ) : (
+                <MultiTeethDetailsPanel
+                  teethNumbers={selectedTeeth}
+                  teethData={teethData}
+                  onStatusChange={handleBulkStatusChange}
+                  onCommentChange={handleBulkCommentChange}
+                />
+              )
             ) : (
               <div className="flex-1 flex items-center justify-center p-8">
                 <div className="text-center max-w-[280px]">
@@ -280,7 +341,7 @@ export function TeethSchemaDialog({
                     />
                   </div>
                   <h3 className="text-base font-semibold text-text-primary mb-2">
-                    {t('treatmentPlanPage.noToothSelected')}
+                    {t('treatmentPlanPage.noTeethSelected')}
                   </h3>
                   <p className="text-sm text-text-secondary leading-relaxed">
                     {t('treatmentPlanPage.selectToothToEdit')}

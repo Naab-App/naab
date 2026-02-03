@@ -1,7 +1,7 @@
 import {
-  ArrowsInSimpleIcon,
-  ArrowsOutSimpleIcon,
-  ClockCounterClockwiseIcon
+  ClockCounterClockwiseIcon,
+  RectangleIcon,
+  SidebarSimpleIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
@@ -18,12 +18,12 @@ const SIDEBAR_OPTIONS = [
   {
     value: 'open',
     labelKey: 'settings.appearance.sidebar.open',
-    Icon: ArrowsOutSimpleIcon
+    Icon: SidebarSimpleIcon
   },
   {
     value: 'closed',
     labelKey: 'settings.appearance.sidebar.closed',
-    Icon: ArrowsInSimpleIcon
+    Icon: RectangleIcon
   },
   {
     value: 'remember',
@@ -49,7 +49,7 @@ export function SidebarSection(props: SidebarSectionProps) {
         <TabsList>
           {SIDEBAR_OPTIONS.map((option) => (
             <TabsTab key={option.value} value={option.value}>
-              <option.Icon className="size-4" weight="bold" />
+              <option.Icon className="size-4" weight="duotone" />
               <span>{t(option.labelKey as never)}</span>
             </TabsTab>
           ))}

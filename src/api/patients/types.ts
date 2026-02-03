@@ -1,9 +1,16 @@
 import type { paths } from '@/@types/generated/api';
 import type { UseQueryOptions } from '@tanstack/react-query';
 
+export type PatientDashboardStatus =
+  | 'active'
+  | 'followUp'
+  | 'completed'
+  | 'inactive';
+
 type PatientBaseResponse =
   paths['/api/v1/patients/{patientId}']['get']['responses']['200']['content']['application/json'] & {
     isActive: boolean;
+    status?: PatientDashboardStatus;
   };
 
 type RawPatientListResponse =
@@ -49,6 +56,7 @@ export type UpdatePatientAppointmentResponse =
 export type GetPatientsQueryParams =
   paths['/api/v1/patients']['get']['parameters']['query'] & {
     isActive?: boolean;
+    status?: PatientDashboardStatus;
   };
 
 export type GetPatientsSummaryQueryParams =

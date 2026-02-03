@@ -24,15 +24,15 @@ export function TimelineDateGroup(props: TimelineDateGroupProps) {
   return (
     <div className={cn('relative', !props.isLast && 'pb-5')}>
       {!props.isLast && (
-        <div className="absolute start-4 top-0 bottom-0 w-px bg-primary/35 pointer-events-none" />
+        <div className="absolute start-5 top-0 bottom-0 w-1 bg-primary/25 -translate-x-1/2 rtl:translate-x-1/2 pointer-events-none" />
       )}
 
       <div className="flex items-start gap-3">
-        <div className="relative z-10 w-8 h-8 rounded-full bg-primary text-primary-foreground flex flex-col items-center justify-center leading-none shadow-xs">
-          <span className="text-[9px] font-semibold tracking-wide">
+        <div className="relative z-10 w-10 h-10 rounded-lg bg-primary text-primary-foreground flex flex-col items-center justify-center leading-none shadow-xs">
+          <span className="text-[10px] font-semibold tracking-wide">
             {monthLabel}
           </span>
-          <span className="text-sm font-bold -mt-0.5">{day}</span>
+          <span className="text-base font-bold -mt-0.5">{day}</span>
         </div>
 
         <div className="flex-1 min-w-0">

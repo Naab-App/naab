@@ -165,7 +165,7 @@ function DialogOverlay({
       <motion.div
         data-slot="dialog-overlay"
         className={cn(
-          'fixed inset-0 bg-black/40 transition-all duration-200 backdrop-blur-[2px]',
+          'fixed inset-0 bg-black/40 transition-all duration-200 backdrop-blur-[2px] pointer-events-auto',
           className
         )}
         initial={OVERLAY_ANIMATION.initial}
@@ -246,7 +246,10 @@ function DialogContent({
     <DialogPortal>
       <AnimatePresence>
         {open && (
-          <div className="fixed inset-0 z-50" dir={direction}>
+          <div
+            className="fixed inset-0 z-50 pointer-events-none"
+            dir={direction}
+          >
             <DialogOverlay />
             <DialogPrimitive.Content
               forceMount
@@ -257,7 +260,7 @@ function DialogContent({
               <motion.div
                 data-slot="dialog-content"
                 className={cn(
-                  'bg-background fixed grid w-full gap-3.5 md:gap-6 border shadow-lg',
+                  'bg-background fixed pointer-events-auto grid w-full gap-3.5 md:gap-6 border shadow-lg',
                   'inset-x-0 bottom-0 top-auto rounded-t-2xl max-h-[95dvh] overflow-y-auto',
                   'md:inset-auto md:top-[50%] md:left-[50%] md:rounded-3xl md:max-h-[85dvh]',
                   className
