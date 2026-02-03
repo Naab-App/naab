@@ -165,7 +165,7 @@ function DialogOverlay({
       <motion.div
         data-slot="dialog-overlay"
         className={cn(
-          'fixed inset-0 bg-black/40 transition-all duration-200 backdrop-blur-[2px] pointer-events-auto',
+          'fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] pointer-events-auto backface-hidden [-webkit-backface-visibility:hidden]',
           className
         )}
         initial={OVERLAY_ANIMATION.initial}
@@ -193,7 +193,7 @@ function DialogContent({
 }) {
   const dialog = React.useContext(DialogContext);
   const open = dialog?.open ?? false;
-  const onClose = dialog?.onClose ?? (() => {});
+  const onClose = dialog?.onClose ?? (() => { });
   const { isMobile, isTablet } = useBreakpoint();
   const direction = useDirection();
   const shouldAutoFocus = !isMobile && !isTablet;
@@ -385,9 +385,9 @@ function DialogCancelButton(
       className={cn(
         'flex full-center gap-x-2 group rounded-lg outline-none focus-visible:ring-0.4 cursor-pointer transition-all border duration-100 py-2 px-4 text-sm h-9',
         variant === 'outline' &&
-          'bg-background-base border-border-default active:bg-background-elevated hover:bg-background-surface',
+        'bg-background-base border-border-default active:bg-background-elevated hover:bg-background-surface',
         variant === 'ghost' &&
-          'border-transparent hover:text-secondary-foreground hover:bg-secondary active:bg-secondary-active focus-visible:bg-secondary',
+        'border-transparent hover:text-secondary-foreground hover:bg-secondary active:bg-secondary-active focus-visible:bg-secondary',
         className
       )}
       {...buttonProps}

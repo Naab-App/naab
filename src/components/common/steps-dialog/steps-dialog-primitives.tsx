@@ -35,7 +35,7 @@ export function StepsDialogClose(
 }
 
 interface StepsDialogOverlayProps
-  extends React.ComponentProps<typeof DialogPrimitive.Overlay> {}
+  extends React.ComponentProps<typeof DialogPrimitive.Overlay> { }
 
 export function StepsDialogOverlay(props: StepsDialogOverlayProps) {
   return (
@@ -43,7 +43,7 @@ export function StepsDialogOverlay(props: StepsDialogOverlayProps) {
       <motion.div
         data-slot="steps-dialog-overlay"
         className={cn(
-          'fixed inset-0 bg-black/40 transition-all duration-200 backdrop-blur-[2px] pointer-events-auto',
+          'fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] pointer-events-auto backface-hidden [-webkit-backface-visibility:hidden]',
           props.className
         )}
         initial={OVERLAY_ANIMATION.initial}

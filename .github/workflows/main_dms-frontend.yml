@@ -8,7 +8,7 @@ on:
 
 env:
   IMAGE_NAME: dms-frontend
-  VITE_API_BASE_URL: https://api.naab-app.com
+  VITE_API_BASE_URL: ''
   VITE_WHATSAPP_NUMBER: '971506789000'
 
 jobs:
