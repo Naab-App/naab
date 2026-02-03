@@ -10,7 +10,7 @@ export function PageLayout(props: PageLayoutProps) {
   return (
     <div className="flex flex-col h-full w-full overflow-hidden">
       <AppHeader />
-      <div className="flex-1 min-h-0 overscroll-contain">
+      <div className="flex-1 min-h-0 overflow-y-auto overflow-y-auto">
         {props.children}
       </div>
     </div>
