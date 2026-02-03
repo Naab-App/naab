@@ -165,7 +165,7 @@ function DialogOverlay({
       <motion.div
         data-slot="dialog-overlay"
         className={cn(
-          'fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] pointer-events-auto backface-hidden [-webkit-backface-visibility:hidden]',
+          'fixed inset-0 bg-black/40 backdrop-blur-[2px] pointer-events-auto backface-hidden [-webkit-backface-visibility:hidden]',
           className
         )}
         initial={OVERLAY_ANIMATION.initial}
