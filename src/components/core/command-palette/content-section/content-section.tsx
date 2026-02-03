@@ -60,7 +60,7 @@ export function ContentSection(props: ContentSectionProps) {
     <Command.List
       ref={listRef}
       onScroll={handleScroll}
-      className="overflow-y-auto py-2 px-3"
+      className="overflow-y-auto py-2 px-3 h-[42vh]"
       style={{ maxHeight: '507px' }}
     >
       {props.commandPalette.hasResults &&

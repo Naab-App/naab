@@ -17,7 +17,7 @@ export function GlobalSearch(props: GlobalSearchProps) {
   const openCommandPalette = () => openFn('commandPalette');
 
   return (
-    <div onClick={openCommandPalette} className="hidden xl:block cursor-pointer">
+    <div onClick={openCommandPalette} className="cursor-pointer">
       <Input
         size="lg"
         className={cn(

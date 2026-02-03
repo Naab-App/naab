@@ -1000,8 +1000,8 @@ export const ToothSchema = forwardRef<HTMLDivElement, ToothSchemaProps>(
         aria-pressed={props.isSelected}
         className={cn(
           'relative h-fit w-fit rounded-xl',
-          'cursor-pointer transition-transform duration-150 hover:scale-110 group-data-[dragging=true]/teeth:hover:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/35',
-          props.isSelected && 'scale-110 ring-2 ring-primary/35 shadow-sm',
+          'cursor-pointer transition-transform duration-150 hover:scale-110 group-data-[dragging=true]/teeth:hover:scale-100 focus-visible:outline-none',
+          props.isSelected && 'scale-110 shadow-sm',
           props.className
         )}
         onClick={(e) => handleClick(e)}

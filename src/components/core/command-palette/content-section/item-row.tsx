@@ -35,7 +35,7 @@ export function ItemRow(props: ItemRowProps) {
         </span>
       </span>
       {props.item.onOpenSubLevel && (
-        <span className="flex shrink-0 text-text-tertiary group-data-[selected=true]:text-secondary-foreground">
+        <span className="hidden md:flex shrink-0 text-text-tertiary group-data-[selected=true]:text-secondary-foreground">
           <ChevronIcon className="size-4.5" weight="bold" />
         </span>
       )}
