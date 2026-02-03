@@ -1,10 +1,4 @@
-import type {
-  KeyboardEvent,
-  MouseEvent,
-  ReactNode,
-  PointerEvent as ReactPointerEvent
-} from 'react';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 
 import { ToothSchema } from './tooth-schema';
 import type { TeethData, ToothStatus } from './types';
@@ -13,10 +7,6 @@ import { cn } from '@/utils/common';
 interface TeethSchemaProps {
   selectedTooth?: number | null;
   onToothSelect?: (toothNumber: number) => void;
-
-  selectedTeeth?: number[];
-  onSelectionChange?: (teeth: number[]) => void;
-  enableDragSelect?: boolean;
 
   getToothStatus?: (toothNumber: number) => ToothStatus;
   teethData?: TeethData;
@@ -69,9 +59,6 @@ export function TeethSchema(props: TeethSchemaProps) {
     orientation: orientationProp,
     selectedTooth,
     onToothSelect,
-    selectedTeeth: selectedTeethProp,
-    onSelectionChange,
-    enableDragSelect: enableDragSelectProp,
     getToothStatus,
     teethData,
     renderToothWrapper
@@ -80,18 +67,6 @@ export function TeethSchema(props: TeethSchemaProps) {
   const orientation = orientationProp ?? 'vertical';
   const isHorizontal = orientation === 'horizontal';
 
-  const isMultiSelect = typeof onSelectionChange === 'function';
-  const enableDragSelect = enableDragSelectProp ?? isMultiSelect;
-
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const ignoreNextClickRef = useRef(false);
-  const dragSessionRef = useRef<DragSession | null>(null);
-
-  const [isDragSelecting, setIsDragSelecting] = useState(false);
-  const [dragPreviewTeeth, setDragPreviewTeeth] = useState<number[] | null>(
-    null
-  );
-
   const getStatus = (toothNumber: number): ToothStatus => {
     if (teethData && teethData[toothNumber]) {
       return teethData[toothNumber].status;
@@ -99,244 +74,18 @@ export function TeethSchema(props: TeethSchemaProps) {
     return getToothStatus ? getToothStatus(toothNumber) : 'healthy';
   };
 
-  const selectedTeeth = useMemo(() => {
-    if (isMultiSelect) return selectedTeethProp ?? [];
-    return selectedTooth != null ? [selectedTooth] : [];
-  }, [isMultiSelect, selectedTeethProp, selectedTooth]);
-
-  const effectiveSelectedTeeth = dragPreviewTeeth ?? selectedTeeth;
-  const effectiveSelectedSet = useMemo(
-    () => new Set(effectiveSelectedTeeth),
-    [effectiveSelectedTeeth]
-  );
-
-  const getToothAtPoint = useCallback((clientX: number, clientY: number) => {
-    if (typeof document === 'undefined') return null;
-
-    const el = document.elementFromPoint(
-      clientX,
-      clientY
-    ) as HTMLElement | null;
-    const toothEl = el?.closest?.('[data-tooth]') as HTMLElement | null;
-    if (!toothEl) return null;
-    if (!containerRef.current?.contains(toothEl)) return null;
-
-    const toothNumber = Number(toothEl.dataset.tooth);
-    return Number.isFinite(toothNumber) ? toothNumber : null;
-  }, []);
-
-  const computePreviewSelection = useCallback((session: DragSession) => {
-    const touched = Array.from(session.touched).sort((a, b) => a - b);
-
-    if (session.mode === 'replace') return touched;
-
-    const baseSet = new Set(session.baseSelection);
-    if (session.mode === 'add') {
-      for (const tooth of touched) baseSet.add(tooth);
-    } else {
-      for (const tooth of touched) {
-        if (baseSet.has(tooth)) baseSet.delete(tooth);
-        else baseSet.add(tooth);
-      }
-    }
-    return Array.from(baseSet).sort((a, b) => a - b);
-  }, []);
-
-  const handleToothClick = useCallback(
-    (
-      toothNumber: number,
-      event?: MouseEvent<HTMLDivElement> | KeyboardEvent<HTMLDivElement>
-    ) => {
-      if (!isMultiSelect) {
-        onToothSelect?.(toothNumber);
-        return;
-      }
-
-      if (ignoreNextClickRef.current) {
-        ignoreNextClickRef.current = false;
-        return;
-      }
-
-      event?.stopPropagation();
-
-      const isToggle = !!event && (event.metaKey || event.ctrlKey);
-      const isAdd = !!event && event.shiftKey;
-
-      if (!isToggle && !isAdd) {
-        onSelectionChange?.([toothNumber]);
-        return;
-      }
-
-      const nextSet = new Set(selectedTeethProp ?? []);
-      if (isToggle) {
-        if (nextSet.has(toothNumber)) nextSet.delete(toothNumber);
-        else nextSet.add(toothNumber);
-      } else {
-        nextSet.add(toothNumber);
-      }
-      onSelectionChange?.(Array.from(nextSet).sort((a, b) => a - b));
-    },
-    [isMultiSelect, onSelectionChange, onToothSelect, selectedTeethProp]
-  );
-
-  const handleBackgroundClick = useCallback(
-    (event: MouseEvent<HTMLDivElement>) => {
-      if (!isMultiSelect) return;
-      if (isDragSelecting) return;
-
-      if (ignoreNextClickRef.current) {
-        ignoreNextClickRef.current = false;
-        return;
-      }
-
-      const target = event.target as HTMLElement;
-      const toothEl = target.closest?.('[data-tooth]');
-      if (toothEl && containerRef.current?.contains(toothEl)) return;
-
-      onSelectionChange?.([]);
-    },
-    [isMultiSelect, isDragSelecting, onSelectionChange]
-  );
-
-  const handlePointerDown = useCallback(
-    (event: ReactPointerEvent<HTMLDivElement>) => {
-      if (!isMultiSelect || !enableDragSelect) return;
-      if (event.button !== 0) return;
-      if (event.pointerType === 'touch') return;
-
-      const container = containerRef.current;
-      if (!container) return;
-
-      const rect = container.getBoundingClientRect();
-      const maxX = Math.max(rect.left, rect.right - 1);
-      const maxY = Math.max(rect.top, rect.bottom - 1);
-      const startX = Math.min(Math.max(event.clientX, rect.left), maxX);
-      const startY = Math.min(Math.max(event.clientY, rect.top), maxY);
-
-      const mode: DragMode = event.shiftKey
-        ? 'add'
-        : event.metaKey || event.ctrlKey
-          ? 'toggle'
-          : 'replace';
-
-      dragSessionRef.current = {
-        pointerId: event.pointerId,
-        startX,
-        startY,
-        mode,
-        baseSelection: selectedTeeth,
-        touched: new Set<number>(),
-        isDragging: false
-      };
-
-      container.setPointerCapture(event.pointerId);
-    },
-    [enableDragSelect, isMultiSelect, selectedTeeth]
-  );
-
-  const handlePointerMove = useCallback(
-    (event: ReactPointerEvent<HTMLDivElement>) => {
-      const session = dragSessionRef.current;
-      if (!session || session.pointerId !== event.pointerId) return;
-
-      const container = containerRef.current;
-      if (!container) return;
-
-      const rect = container.getBoundingClientRect();
-      const maxX = Math.max(rect.left, rect.right - 1);
-      const maxY = Math.max(rect.top, rect.bottom - 1);
-      const x = Math.min(Math.max(event.clientX, rect.left), maxX);
-      const y = Math.min(Math.max(event.clientY, rect.top), maxY);
-
-      const distance = Math.hypot(x - session.startX, y - session.startY);
-      const DRAG_THRESHOLD_PX = 6;
-
-      if (!session.isDragging) {
-        if (distance < DRAG_THRESHOLD_PX) return;
-        session.isDragging = true;
-        setIsDragSelecting(true);
-
-        const startTooth = getToothAtPoint(session.startX, session.startY);
-        if (startTooth !== null) session.touched.add(startTooth);
-      }
-
-      const tooth = getToothAtPoint(x, y);
-      if (tooth !== null) session.touched.add(tooth);
-
-      setDragPreviewTeeth(computePreviewSelection(session));
-    },
-    [computePreviewSelection, getToothAtPoint]
-  );
-
-  const handlePointerUp = useCallback(
-    (event: ReactPointerEvent<HTMLDivElement>) => {
-      const session = dragSessionRef.current;
-      if (!session || session.pointerId !== event.pointerId) return;
-
-      const container = containerRef.current;
-      if (container?.hasPointerCapture(event.pointerId)) {
-        container.releasePointerCapture(event.pointerId);
-      }
-
-      if (session.isDragging) {
-        onSelectionChange?.(computePreviewSelection(session));
-        ignoreNextClickRef.current = true;
-      }
-
-      dragSessionRef.current = null;
-      setIsDragSelecting(false);
-      setDragPreviewTeeth(null);
-    },
-    [computePreviewSelection, onSelectionChange]
-  );
-
-  const handlePointerCancel = useCallback(
-    (event: ReactPointerEvent<HTMLDivElement>) => {
-      const session = dragSessionRef.current;
-      if (!session || session.pointerId !== event.pointerId) return;
-
-      const container = containerRef.current;
-      if (container?.hasPointerCapture(event.pointerId)) {
-        container.releasePointerCapture(event.pointerId);
-      }
-
-      dragSessionRef.current = null;
-      setIsDragSelecting(false);
-      setDragPreviewTeeth(null);
-    },
-    []
-  );
-
   return (
     <div
-      ref={containerRef}
-      data-dragging={isDragSelecting}
       className={cn(
-        'group/teeth relative flex items-center justify-center overflow-hidden select-none',
-        isDragSelecting && 'cursor-crosshair',
+        'relative flex items-center justify-center overflow-hidden select-none',
         isHorizontal ? 'h-44 sm:h-52 md:h-64 w-full' : 'h-vw w-68'
       )}
-      onClick={handleBackgroundClick}
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      onPointerCancel={handlePointerCancel}
     >
-      {isMultiSelect && isDragSelecting && (
-        <div className="pointer-events-none absolute top-3 right-3 z-10">
-          <div className="flex items-center gap-2 rounded-full border border-border-subtle bg-background-surface/90 px-3 py-1.5 shadow-sm">
-            <span className="inline-flex h-2 w-2 rounded-full bg-primary" />
-            <span className="text-xs font-semibold text-text-primary tabular-nums">
-              {effectiveSelectedTeeth.length}
-            </span>
-          </div>
-        </div>
-      )}
       <div
         className={cn(
           'relative h-114 w-68',
           isHorizontal &&
-            'rotate-90 origin-center scale-[0.55] sm:scale-[0.70] md:scale-[0.85] relative left-0 top-0.5'
+          'rotate-90 origin-center scale-[0.55] sm:scale-[0.70] md:scale-[0.85] relative left-0 top-0.5'
         )}
       >
         {TEETH_CONFIG.map((config) => {
@@ -347,8 +96,8 @@ export function TeethSchema(props: TeethSchemaProps) {
               size={config.size}
               className={config.className}
               status={getStatus(config.tooth)}
-              isSelected={effectiveSelectedSet.has(config.tooth)}
-              onClick={isMultiSelect ? handleToothClick : onToothSelect}
+              isSelected={selectedTooth === config.tooth}
+              onClick={onToothSelect}
             />
           );
           if (renderToothWrapper) {
@@ -359,18 +108,6 @@ export function TeethSchema(props: TeethSchemaProps) {
       </div>
     </div>
   );
-}
-
-type DragMode = 'replace' | 'add' | 'toggle';
-
-interface DragSession {
-  pointerId: number;
-  startX: number;
-  startY: number;
-  mode: DragMode;
-  baseSelection: number[];
-  touched: Set<number>;
-  isDragging: boolean;
 }
 
 export { TEETH_CONFIG };
