@@ -20,6 +20,7 @@ export interface Visit {
   id: string;
   title: string | null | undefined;
   startTime: Date | string | null;
+  dentistName?: string | null;
 }
 
 export interface BillItem {
@@ -376,14 +377,32 @@ export function usePaymentDialog() {
   };
 
   const visits: Visit[] = useMemo(() => {
-    const passedAppointments = invoice?.appointments ?? [];
-    const fetchedAppointments = invoiceDetailQuery.data?.appointments ?? [];
-    const procedures = treatmentPlanQuery.data?.procedures ?? [];
+    const passedAppointments = (invoice?.appointments ?? []) as Array<{
+      id: string;
+      title?: string | null;
+      startTime: string;
+      dentistName?: string | null;
+    }>;
+    const fetchedAppointments = (invoiceDetailQuery.data?.appointments ??
+      []) as Array<{
+      id: string;
+      title?: string | null;
+      startTime: string;
+      dentistName?: string | null;
+    }>;
+    const procedures = (treatmentPlanQuery.data?.procedures ?? []) as Array<{
+      id: string;
+      name: string;
+      scheduledAt?: string | null;
+      createdAt: string;
+      dentistName?: string | null;
+    }>;
     if (passedAppointments.length > 0) {
       return passedAppointments.map((appointment) => ({
         id: appointment.id,
         title: appointment.title,
-        startTime: appointment.startTime
+        startTime: appointment.startTime,
+        dentistName: appointment.dentistName
       }));
     }
     if (procedures.length > 0) {
@@ -393,13 +412,15 @@ export function usePaymentDialog() {
         startTime:
           proc.scheduledAt && typeof proc.scheduledAt === 'string'
             ? proc.scheduledAt
-            : proc.createdAt
+            : proc.createdAt,
+        dentistName: proc.dentistName
       }));
     }
     return fetchedAppointments.map((appointment) => ({
       id: appointment.id,
       title: appointment.title,
-      startTime: appointment.startTime
+      startTime: appointment.startTime,
+      dentistName: appointment.dentistName
     }));
   }, [
     invoice?.appointments,

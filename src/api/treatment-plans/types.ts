@@ -4,8 +4,23 @@ import type { UseQueryOptions } from '@tanstack/react-query';
 export type TreatmentPlanListResponse =
   paths['/api/v1/treatment-plans']['get']['responses']['200']['content']['application/json'];
 
-export type TreatmentPlanResponse =
+type BaseTreatmentPlanResponse =
   paths['/api/v1/treatment-plans/{treatmentPlanId}']['get']['responses']['200']['content']['application/json'];
+
+type BaseProcedure = NonNullable<
+  BaseTreatmentPlanResponse['procedures']
+>[number];
+
+export type TreatmentPlanProcedure = BaseProcedure & {
+  dentistName?: string | null;
+};
+
+export type TreatmentPlanResponse = Omit<
+  BaseTreatmentPlanResponse,
+  'procedures'
+> & {
+  procedures?: TreatmentPlanProcedure[];
+};
 
 export type CreateTreatmentPlanRequest = NonNullable<
   paths['/api/v1/treatment-plans']['post']['requestBody']

@@ -15,7 +15,9 @@ export type InvoicePayment = NonNullable<InvoiceResponse['payments']>[number];
 
 export type InvoiceAppointment = NonNullable<
   InvoiceResponse['appointments']
->[number];
+>[number] & {
+  dentistName?: string | null;
+};
 
 export type InvoicePatient = NonNullable<InvoiceResponse['patient']>;
 

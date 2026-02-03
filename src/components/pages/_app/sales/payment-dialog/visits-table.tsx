@@ -30,9 +30,12 @@ export function VisitsTable(props: VisitsTableProps) {
 
   return (
     <div className="border rounded-xl overflow-hidden">
-      <div className="flex items-center justify-between px-4 py-3 bg-background-surface border-b text-sm text-text-secondary">
+      <div className="grid grid-cols-[1fr_auto_auto] gap-4 px-4 py-3 bg-background-surface border-b text-sm text-text-secondary">
         <span>{t('sales.paymentDialog.visits.title' as never)}</span>
-        <span className="w-25 text-start">
+        <span className="w-24 text-start">
+          {t('sales.paymentDialog.visits.dentist' as never)}
+        </span>
+        <span className="w-24 text-start">
           {t('sales.paymentDialog.visits.date' as never)}
         </span>
       </div>
@@ -40,18 +43,21 @@ export function VisitsTable(props: VisitsTableProps) {
         {props.visits.map((visit) => (
           <div
             key={visit.id}
-            className="flex items-center justify-between px-4 py-3 hover:bg-background-surface/50 transition-colors border-b border-border-subtle last:border-b-0"
+            className="grid grid-cols-[1fr_auto_auto] gap-4 items-center px-4 py-3 hover:bg-background-surface/50 transition-colors border-b border-border-subtle last:border-b-0"
           >
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 min-w-0">
               <CalendarDotsIcon
-                className="size-5 text-text-secondary"
+                className="size-5 text-text-secondary shrink-0"
                 weight="duotone"
               />
-              <span className="text-text-primary text-sm">
+              <span className="text-text-primary text-sm truncate">
                 {visit.title ?? '-'}
               </span>
             </div>
-            <span className="text-text-secondary text-sm w-25 text-start">
+            <span className="text-text-secondary text-sm w-24 text-start truncate">
+              {visit.dentistName ?? '-'}
+            </span>
+            <span className="text-text-secondary text-sm w-24 text-start">
               {formatDate(visit.startTime, i18n.language)}
             </span>
           </div>

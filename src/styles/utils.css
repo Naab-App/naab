@@ -202,17 +202,6 @@ input[type='password']::-webkit-credentials-auto-fill-button {
   clip: rect(0, 0, 0, 0) !important;
 }
 
-/* Webkit - Textfield Decoration Container (wraps internal UI elements) */
-input[type='password']::-webkit-textfield-decoration-container {
-  display: none !important;
-  visibility: hidden !important;
-  opacity: 0 !important;
-  pointer-events: none !important;
-  width: 0 !important;
-  height: 0 !important;
-  overflow: hidden !important;
-}
-
 /* Webkit - Contacts Autofill Button */
 input[type='password']::-webkit-contacts-auto-fill-button {
   display: none !important;
@@ -247,8 +236,7 @@ input[type='password']::-webkit-outer-spin-button {
 /* Legacy class-based selectors (backwards compatibility) */
 .password-input-hide-reveal::-ms-reveal,
 .password-input-hide-reveal::-ms-clear,
-.password-input-hide-reveal::-webkit-credentials-auto-fill-button,
-.password-input-hide-reveal::-webkit-textfield-decoration-container {
+.password-input-hide-reveal::-webkit-credentials-auto-fill-button {
   display: none !important;
   visibility: hidden !important;
   opacity: 0 !important;
