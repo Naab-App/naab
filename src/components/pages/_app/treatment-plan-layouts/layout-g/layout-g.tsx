@@ -253,7 +253,7 @@ function TabSummary(props: { treatmentPlan: UseTreatmentPlanLayoutsDemoHook }) {
                           t('treatmentPlanPage.visitNumber', {
                             number: index + 1
                           })}
-                      </p>
+                      </TruncateText>
                       <p className="text-xs text-text-secondary">
                         {scheduledDateTime
                           ? scheduledDateTime.toLocaleDateString(

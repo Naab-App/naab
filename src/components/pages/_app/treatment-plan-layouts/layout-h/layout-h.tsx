@@ -378,7 +378,7 @@ function VisitAccordion(props: VisitAccordionProps) {
                           i18n.language === 'ar' ? 'ar-SA' : 'en-US',
                           { hour: 'numeric', minute: '2-digit', hour12: true }
                         )}
-                      </span>
+                      </TruncateText>
                     ) : (
                       <span className="text-text-tertiary">
                         {t('treatmentPlanPage.selectDateTime')}
