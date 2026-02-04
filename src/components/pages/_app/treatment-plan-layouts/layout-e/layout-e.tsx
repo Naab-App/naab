@@ -12,6 +12,7 @@ import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
 
 import { VisitCardExpanded, VisitsSummaryFooter } from '../shared';
+import { TruncateText } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { FormControl, FormField, FormItem } from '@/components/ui/form';
@@ -102,10 +103,18 @@ export function LayoutE(props: LayoutEProps) {
           <ArrowLeftIcon size={20} weight="regular" />
         </Button>
         <div className="flex-1 min-w-0">
-          <h1 className="text-lg font-semibold text-text-primary truncate">
+          <TruncateText
+            as="h1"
+            className="text-lg font-semibold text-text-primary"
+          >
             {pageTitle}
-          </h1>
-          <p className="text-sm text-text-secondary truncate">{patientName}</p>
+          </TruncateText>
+          <TruncateText
+            as="p"
+            className="text-sm text-text-secondary"
+          >
+            {patientName}
+          </TruncateText>
         </div>
         <Button type="submit" disabled={tp.isSubmitting} className="shrink-0">
           {tp.isSubmitting
@@ -316,9 +325,12 @@ function TimelineVisitCard(props: TimelineVisitCardProps) {
       <CardContent className="p-4">
         <div className="flex items-start justify-between gap-3">
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-text-primary truncate">
+            <TruncateText
+              as="p"
+              className="text-sm font-medium text-text-primary"
+            >
               {cardTitle}
-            </p>
+            </TruncateText>
             <div className="flex items-center gap-3 mt-1 text-xs text-text-secondary">
               {scheduledDateTime && (
                 <span>

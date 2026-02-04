@@ -12,7 +12,10 @@ import { DataTableCore } from './data-table-core';
 import { DataTablePagination } from './data-table-pagination';
 import { DataTableTabs } from './data-table-tabs';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
-import { useDataTable } from '@/hooks/common/data-table';
+import {
+  type ServerPaginationConfig,
+  useDataTable
+} from '@/hooks/common/data-table';
 import { useColumnSettings } from '@/hooks/common/use-column-settings';
 import { cn } from '@/utils/common';
 
@@ -51,6 +54,7 @@ interface DataTablePageProps<TData, TValue, TTab extends string = string> {
   searchFields?: (keyof TData)[];
   initialSorting?: SortingState;
   onSortingChange?: (sorting: SortingState) => void;
+  serverPagination?: ServerPaginationConfig;
 }
 
 function getColumnId<TData, TValue>(column: ColumnDef<TData, TValue>): string {
@@ -157,7 +161,8 @@ export function DataTablePage<
     customFilterFn: props.customFilterFn,
     searchFields: props.searchFields,
     initialSorting: props.initialSorting,
-    onSortingChange: props.onSortingChange
+    onSortingChange: props.onSortingChange,
+    serverPagination: props.serverPagination
   });
   const {
     tabFilter: dataTableTabFilter,
@@ -240,8 +245,8 @@ export function DataTablePage<
       </div>
       <div className="mt-3 md:mt-6 flex-1 min-h-0 relative">
         {shouldShowLoadingState ? (
-          <div className="flex h-full items-center justify-center rounded-xl bg-background/60 backdrop-blur-sm">
-            <LoadingSpinner color="primary" size="sm" removePadding />
+          <div className="flex h-full items-center justify-center rounded-xl bg-background/40 animate-in fade-in duration-200">
+            <LoadingSpinner color="primary" size="xs" removePadding />
             <span className="sr-only">Loading</span>
           </div>
         ) : (
@@ -254,22 +259,25 @@ export function DataTablePage<
               onRowClick={shouldHoldData ? undefined : props.onRowClick}
               onRowHover={shouldHoldData ? undefined : props.onRowHover}
             />
-            {shouldHoldData && (
-              <div
-                className="absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-background/60 backdrop-blur-sm"
-                role="status"
-                aria-live="polite"
-              >
-                <LoadingSpinner color="primary" size="sm" removePadding />
-                <span className="sr-only">Loading</span>
-              </div>
-            )}
+            <div
+              className={cn(
+                'absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-background/40 transition-all duration-200 ease-out',
+                shouldHoldData
+                  ? 'opacity-100 visible'
+                  : 'opacity-0 invisible pointer-events-none'
+              )}
+              role="status"
+              aria-live="polite"
+            >
+              <LoadingSpinner color="primary" size="xs" removePadding />
+              <span className="sr-only">Loading</span>
+            </div>
           </>
         )}
       </div>
       <div
         className={cn(
-          'shrink-0 mt-auto',
+          'shrink-0 mt-auto transition-opacity duration-200',
           (shouldHoldData || shouldShowLoadingState) &&
           'pointer-events-none opacity-50'
         )}

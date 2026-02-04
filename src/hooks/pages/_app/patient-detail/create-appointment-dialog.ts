@@ -125,13 +125,69 @@ export function useCreateAppointmentDialog(
   const isEditMode = extras?.isEditMode ?? false;
   const openDialog = (options?: CreateAppointmentDialogOpenOptions) =>
     openFn('createAppointment', options);
-  const closeDialogState = useCallback(
-    () => closeFn('createAppointment'),
-    [closeFn]
-  );
   const editData = openOptions?.editData ?? null;
   const defaultPatientId =
     options.defaultPatientId ?? options.defaultPatient?.id;
+
+  const getScrollSnapshot = useCallback(() => {
+    if (typeof window === 'undefined' || typeof document === 'undefined') {
+      return null;
+    }
+    const pageContainer = document.querySelector(
+      '.flex-1.min-h-0.overflow-y-auto.overflow-x-hidden'
+    ) as HTMLElement | null;
+    const scrollingElement = document.scrollingElement as HTMLElement | null;
+    const toMetrics = (element: HTMLElement | null) => {
+      if (!element) return null;
+      const scrollTop = element.scrollTop;
+      const scrollHeight = element.scrollHeight;
+      const clientHeight = element.clientHeight;
+      const maxScrollTop = Math.max(0, scrollHeight - clientHeight);
+      const overscrollBy = scrollTop - maxScrollTop;
+      return {
+        scrollTop,
+        scrollHeight,
+        clientHeight,
+        maxScrollTop,
+        overscrollBy,
+        isOverscrolled: overscrollBy > 1
+      };
+    };
+    return {
+      window: {
+        scrollY: window.scrollY,
+        innerHeight: window.innerHeight
+      },
+      document: toMetrics(scrollingElement),
+      pageContainer: toMetrics(pageContainer)
+    };
+  }, []);
+
+  const getActiveElementInfo = useCallback(() => {
+    if (typeof document === 'undefined') return null;
+    const element = document.activeElement as HTMLElement | null;
+    if (!element) return null;
+    const className =
+      typeof element.className === 'string'
+        ? element.className.slice(0, 120)
+        : null;
+    return {
+      tagName: element.tagName,
+      id: element.id || null,
+      role: element.getAttribute('role'),
+      className
+    };
+  }, []);
+
+  const closeDialogState = useCallback(
+    (source?: string) => {
+      closeFn('createAppointment');
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {});
+      });
+    },
+    [closeFn, getActiveElementInfo, getScrollSnapshot]
+  );
 
   const currentUserId = sessionQuery.data?.user?.id;
 
@@ -215,7 +271,10 @@ export function useCreateAppointmentDialog(
     openOptions,
     defaultPatientId,
     currentUserDentist?.id,
-    defaultBranchId
+    defaultBranchId,
+    getActiveElementInfo,
+    getScrollSnapshot,
+    isEditMode
   ]);
 
   const selectedPatientId = useWatch({
@@ -335,11 +394,11 @@ export function useCreateAppointmentDialog(
     t
   ]);
 
-  const createAppointmentMutation = api.patients.hooks.useCreatePatientAppointment({
-    onSuccess: () => {
-      closeDialogState();
-      setTimeout(
-        () =>
+  const createAppointmentMutation =
+    api.patients.hooks.useCreatePatientAppointment({
+      onSuccess: () => {
+        closeDialogState('create-success');
+        setTimeout(() => {
           form.reset(
             getDefaultValues(
               undefined,
@@ -347,17 +406,16 @@ export function useCreateAppointmentDialog(
               currentUserDentist?.id,
               defaultBranchId
             )
-          ),
-        300
-      );
-    }
-  });
+          );
+        }, 300);
+      }
+    });
 
-  const updateAppointmentMutation = api.patients.hooks.useUpdatePatientAppointment({
-    onSuccess: () => {
-      closeDialogState();
-      setTimeout(
-        () =>
+  const updateAppointmentMutation =
+    api.patients.hooks.useUpdatePatientAppointment({
+      onSuccess: () => {
+        closeDialogState('update-success');
+        setTimeout(() => {
           form.reset(
             getDefaultValues(
               undefined,
@@ -365,26 +423,23 @@ export function useCreateAppointmentDialog(
               currentUserDentist?.id,
               defaultBranchId
             )
-          ),
-        300
-      );
-    }
-  });
+          );
+        }, 300);
+      }
+    });
 
   const closeDialog = () => {
-    closeDialogState();
-    setTimeout(
-      () =>
-        form.reset(
-          getDefaultValues(
-            undefined,
-            defaultPatientId,
-            currentUserDentist?.id,
-            defaultBranchId
-          )
-        ),
-      300
-    );
+    closeDialogState('manual-close');
+    setTimeout(() => {
+      form.reset(
+        getDefaultValues(
+          undefined,
+          defaultPatientId,
+          currentUserDentist?.id,
+          defaultBranchId
+        )
+      );
+    }, 300);
   };
 
   const onSubmit = form.handleSubmit(async (values) => {
@@ -452,9 +507,10 @@ export function useCreateAppointmentDialog(
     const patientId = form.getValues('patientId');
     const treatmentPlanId = form.getValues('treatmentPlanId');
     const scheduledDateTime = form.getValues('scheduledDateTime');
-    const durationMinutes = form.getValues('duration') ?? DEFAULT_DURATION_MINUTES;
+    const durationMinutes =
+      form.getValues('duration') ?? DEFAULT_DURATION_MINUTES;
     if (!patientId) return;
-    closeDialogState();
+    closeDialogState('continue-to-treatment-plan');
 
     const visitDateTime = scheduledDateTime?.toISOString();
     const visitDuration =

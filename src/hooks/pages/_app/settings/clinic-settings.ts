@@ -1,0 +1,82 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+import { api } from '@/api';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
+
+import { useClinicLogoUpload } from './clinic-logo-upload';
+
+export type ClinicSettingsHook = ReturnType<typeof useClinicSettings>;
+
+export function useClinicSettings() {
+  const { t } = useTranslation();
+  const [isEditingName, setIsEditingName] = useState(false);
+  const [isTransferringOwnership, setIsTransferringOwnership] = useState(false);
+  const [isIdCopied, setIsIdCopied] = useState(false);
+  const copyIdTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const activeClinicQuery = api.clinics.hooks.useGetActiveClinic();
+  const clinic = activeClinicQuery.data;
+
+  const clinicData = {
+    id: clinic?.id ?? '',
+    name: clinic?.name ?? '',
+    slug: clinic?.slug ?? '',
+    logo: clinic?.logo ?? null
+  };
+
+  const logoUpload = useClinicLogoUpload({
+    clinicId: clinicData.id
+  });
+
+  useEffect(() => {
+    return () => {
+      if (copyIdTimeoutRef.current) {
+        clearTimeout(copyIdTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  const handleCopyId = useCallback(() => {
+    if (clinicData.id) {
+      navigator.clipboard.writeText(clinicData.id);
+      toast.success(t('settings.clinic.idCopied'));
+      setIsIdCopied(true);
+      if (copyIdTimeoutRef.current) {
+        clearTimeout(copyIdTimeoutRef.current);
+      }
+      copyIdTimeoutRef.current = setTimeout(() => {
+        setIsIdCopied(false);
+      }, 2000);
+    }
+  }, [clinicData.id, t]);
+
+  const handleEditName = useCallback(() => {
+    setIsEditingName(true);
+  }, []);
+
+  const handleCloseEditName = useCallback(() => {
+    setIsEditingName(false);
+  }, []);
+
+  const handleTransferOwnership = useCallback(() => {
+    setIsTransferringOwnership(true);
+  }, []);
+
+  const handleCloseTransferOwnership = useCallback(() => {
+    setIsTransferringOwnership(false);
+  }, []);
+
+  return {
+    clinicData,
+    logoUpload,
+    isEditingName,
+    isTransferringOwnership,
+    isIdCopied,
+    handleCopyId,
+    handleEditName,
+    handleCloseEditName,
+    handleTransferOwnership,
+    handleCloseTransferOwnership
+  };
+}

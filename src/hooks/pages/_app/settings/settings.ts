@@ -39,6 +39,13 @@ export function useSettings() {
   const [isSaving, setIsSaving] = useState(false);
   const shouldWarnOnLeave = isDirty && activeTab === 'appearance';
 
+  const [originalSidebar, setOriginalSidebar] = useState<SidebarPreference>(
+    store.appearance.sidebar
+  );
+  const [originalSidebarLastOpen, setOriginalSidebarLastOpen] = useState(
+    store.appearance.sidebarLastOpen
+  );
+
   const [formState, setFormState] = useState<AppearanceSettings>({
     primaryColor: store.appearance.primaryColor,
     fontSize: store.appearance.fontSize,
@@ -80,9 +87,9 @@ export function useSettings() {
       formState.fontSize !== store.appearance.fontSize ||
       formState.theme !== store.appearance.theme ||
       formState.language !== store.appearance.language ||
-      formState.sidebar !== store.appearance.sidebar;
+      formState.sidebar !== originalSidebar;
     setIsDirty(hasChanges);
-  }, [formState, store.appearance]);
+  }, [formState, store.appearance, originalSidebar]);
 
   const handlePrimaryColorChange = useCallback(
     (color: string, coords?: ColorTransitionCoords) => {
@@ -112,9 +119,23 @@ export function useSettings() {
     [i18n]
   );
 
-  const handleSidebarChange = useCallback((sidebar: SidebarPreference) => {
-    setFormState((prev) => ({ ...prev, sidebar }));
-  }, []);
+  const handleSidebarChange = useCallback(
+    (sidebar: SidebarPreference) => {
+      setFormState((prev) => ({ ...prev, sidebar }));
+      const nextAppearance: Parameters<typeof store.setAppearance>[0] = {
+        sidebar
+      };
+      if (sidebar === 'open') {
+        nextAppearance.sidebarLastOpen = true;
+      } else if (sidebar === 'closed') {
+        nextAppearance.sidebarLastOpen = false;
+      } else if (sidebar === 'remember') {
+        nextAppearance.sidebarLastOpen = originalSidebarLastOpen;
+      }
+      store.setAppearance(nextAppearance);
+    },
+    [store, originalSidebarLastOpen]
+  );
 
   const handleSave = useCallback(async () => {
     setIsSaving(true);
@@ -140,6 +161,8 @@ export function useSettings() {
     applyPrimaryColor(formState.primaryColor);
     applyFontSize(formState.fontSize);
 
+    setOriginalSidebar(formState.sidebar);
+    setOriginalSidebarLastOpen(store.appearance.sidebarLastOpen);
     setIsDirty(false);
     setIsSaving(false);
     toast.success(t('settings.saveSuccess'));
@@ -151,7 +174,7 @@ export function useSettings() {
       fontSize: store.appearance.fontSize,
       theme: store.appearance.theme,
       language: store.appearance.language,
-      sidebar: store.appearance.sidebar
+      sidebar: originalSidebar
     });
     applyPrimaryColor(store.appearance.primaryColor);
     applyFontSize(store.appearance.fontSize);
@@ -161,8 +184,12 @@ export function useSettings() {
       document.documentElement.dir = getDirection(store.appearance.language);
       document.documentElement.lang = store.appearance.language;
     }
+    store.setAppearance({
+      sidebar: originalSidebar,
+      sidebarLastOpen: originalSidebarLastOpen
+    });
     setIsDirty(false);
-  }, [store.appearance, i18n]);
+  }, [store, originalSidebar, originalSidebarLastOpen, i18n]);
 
   const { dialog: unsavedChangesDialog } = useUnsavedChanges({
     isDirty: shouldWarnOnLeave,

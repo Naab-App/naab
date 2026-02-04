@@ -29,9 +29,12 @@ import {
   type CheckClinicSlugResponse,
   type ClinicListWithOwnerResponse,
   type ClinicsQueryOptions,
+  type ConfirmTransferRequest,
+  type ConfirmTransferResponse,
   type CreateClinicRequest,
   type CreateClinicResponse,
   type DeleteClinicResponse,
+  type EligibleOwnersResponse,
   type GetActiveClinicMemberResponse,
   type GetActiveClinicMemberRoleResponse,
   type GetActiveClinicResponse,
@@ -53,6 +56,8 @@ import {
   type RejectClinicInvitationResponse,
   type RemoveClinicMemberRequest,
   type RemoveClinicMemberResponse,
+  type RequestTransferOtpRequest,
+  type RequestTransferOtpResponse,
   type SwitchClinicRequest,
   type SwitchClinicResponse,
   type UpdateClinicMemberRoleRequest,
@@ -625,6 +630,54 @@ export const hooks = {
         onErrorInvitation(queryClient, context);
         options?.onError?.(error, variables, context);
       }
+    });
+  },
+  useGetEligibleOwners: (
+    options?: ClinicsQueryOptions<EligibleOwnersResponse>
+  ) => {
+    return useQuery({
+      queryKey: keys.eligibleOwners(),
+      queryFn: functions.getEligibleOwners,
+      ...options
+    });
+  },
+  useRequestTransferOtp: (
+    options?: MutationCallbacks<
+      RequestTransferOtpResponse,
+      RequestTransferOtpRequest,
+      void
+    >
+  ) => {
+    return useMutation({
+      mutationKey: keys.requestTransferOtp,
+      mutationFn: functions.requestTransferOtp,
+      onSuccess: options?.onSuccess,
+      onError: options?.onError,
+      onSettled: options?.onSettled
+    });
+  },
+  useConfirmTransfer: (
+    options?: MutationCallbacks<
+      ConfirmTransferResponse,
+      ConfirmTransferRequest,
+      void
+    >
+  ) => {
+    const queryClient = useQueryClient();
+    return useMutation({
+      mutationKey: keys.confirmTransfer,
+      mutationFn: functions.confirmTransfer,
+      onSuccess: (data, variables, context) => {
+        queryClient.invalidateQueries({ queryKey: clinicsKeys.all });
+        queryClient.invalidateQueries({ queryKey: clinicsKeys.active });
+        queryClient.invalidateQueries({
+          queryKey: clinicsKeys.activeMemberRole
+        });
+        queryClient.invalidateQueries({ queryKey: auth.keys.getSession });
+        options?.onSuccess?.(data, variables, context);
+      },
+      onError: options?.onError,
+      onSettled: options?.onSettled
     });
   }
 };

@@ -38,7 +38,13 @@ export const keys = {
   updateMemberRole: ['clinics', 'update-member-role'] as const,
   leave: ['clinics', 'leave'] as const,
   checkSlug: ['clinics', 'check-slug'] as const,
-  hasPermission: ['clinics', 'has-permission'] as const
+  hasPermission: ['clinics', 'has-permission'] as const,
+
+  transferOwnership: () => [...keys.all, 'transfer-ownership'] as const,
+  eligibleOwners: () =>
+    [...keys.transferOwnership(), 'eligible-owners'] as const,
+  requestTransferOtp: ['clinics', 'transfer-ownership', 'request-otp'] as const,
+  confirmTransfer: ['clinics', 'transfer-ownership', 'confirm'] as const
 };
 
 export const clinicsKeys = keys;

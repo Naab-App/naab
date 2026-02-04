@@ -1,14 +1,5 @@
 import type { ReactNode } from 'react';
 import { useEffect, useMemo, useState } from 'react';
-
-import type { DataTableTabsConfig } from '@/@types/common/data-table';
-import { api } from '@/api';
-import type {
-  GetInvoicesQueryParams,
-  InvoiceListItem,
-  InvoicePayment,
-  InvoiceStatus
-} from '@/api/invoices/types';
 import {
   CaretDownIcon,
   CaretRightIcon,
@@ -27,12 +18,18 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 
-import { getSortingParams, usePermissions } from '@/hooks/common';
-
+import type { DataTableTabsConfig } from '@/@types/common/data-table';
+import { api } from '@/api';
+import type {
+  GetInvoicesQueryParams,
+  InvoiceListItem,
+  InvoicePayment,
+  InvoiceStatus
+} from '@/api/invoices/types';
 import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { PERMISSIONS } from '@/constants/core/permissions';
-
+import { getSortingParams, usePermissions } from '@/hooks/common';
 import { cn, formatCurrency, formatDate } from '@/utils/common';
 import { downloadInvoice } from '@/utils/pages/sales';
 
@@ -79,6 +76,7 @@ function isNewInvoice(createdAt: string): boolean {
 }
 
 const DEFAULT_TAB_FILTER: InvoiceTabFilter = 'all';
+const DEFAULT_PAGE_SIZE = 10;
 
 const invoiceSortFieldMap = {
   invoiceNumber: 'invoiceNumber',
@@ -108,20 +106,33 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
   const { t, i18n } = useTranslation();
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
   const [sorting, setSorting] = useState<SortingState>([]);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const { hasPermission } = usePermissions();
   const canCancelInvoice = hasPermission(PERMISSIONS.INVOICES_CANCEL);
 
   const sortingParams = getSortingParams<InvoiceSortField>(sorting, invoiceSortFieldMap);
   const statusFilter = options?.statusFilter;
+  const normalizedSearchTerm = searchTerm.trim();
+
+  useEffect(() => {
+    setPage(1);
+  }, [statusFilter, options?.patientId]);
   const queryParams = useMemo(() => {
     const params: GetInvoicesQueryParams = {
-      include: 'payments,appointments'
+      include: 'payments,appointments',
+      page,
+      limit: pageSize
     };
     if (statusFilter) {
       params.status = statusFilter;
     }
     if (options?.patientId) {
       params.patientId = options.patientId;
+    }
+    if (normalizedSearchTerm) {
+      params.search = normalizedSearchTerm;
     }
     if (sortingParams.sortBy) {
       params.sortBy = sortingParams.sortBy;
@@ -132,7 +143,10 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     statusFilter,
     options?.patientId,
     sortingParams.sortBy,
-    sortingParams.sortOrder
+    sortingParams.sortOrder,
+    normalizedSearchTerm,
+    page,
+    pageSize
   ]);
   const shouldFetch = options?.patientId ? Boolean(options.patientId) : true;
   const invoicesQuery = api.invoices.hooks.useGetInvoices(queryParams, {
@@ -188,6 +202,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     {
       accessorKey: 'patient',
       header: t('sales.table.columns.patientName' as never),
+      enableSorting: false,
       cell: (info) => {
         const invoice = info.row.original;
         const patientName = getPatientFullName(invoice.patient);
@@ -204,6 +219,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     {
       accessorKey: 'title',
       header: t('sales.table.columns.title' as never),
+      enableSorting: false,
       meta: { hideOnMobile: true },
       cell: (info) => (
         <span className="text-text-secondary">{info.getValue<string>()}</span>
@@ -279,6 +295,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     {
       id: 'actions',
       header: '',
+      enableSorting: false,
       cell: (info) => {
         const invoice = info.row.original;
         const canExpandRow = canExpand(invoice);
@@ -357,6 +374,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
   const labels = {
     allTabLabel: t('sales.table.tabs.all' as never),
     entriesKey: 'sales.table.labels.entries',
+    documentsKey: 'sales.table.labels.documents',
     entriesIcon: ReceiptIcon,
     previousLabel: t('sales.table.labels.previous' as never),
     nextLabel: t('sales.table.labels.next' as never),
@@ -368,6 +386,21 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
   const searchFields: (keyof InvoiceListItem)[] = ['invoiceNumber', 'title'];
 
   const invoices = invoicesQuery.data?.data ?? [];
+  const handleSortingChange = (newSorting: SortingState) => {
+    setSorting(newSorting);
+    setPage(1);
+  };
+  const handleSearchChange = (value: string) => {
+    setSearchTerm(value);
+    setPage(1);
+  };
+  const handlePageChange = (nextPage: number) => {
+    setPage(nextPage);
+  };
+  const handlePageSizeChange = (nextSize: number) => {
+    setPageSize(nextSize);
+    setPage(1);
+  };
 
   return {
     columns,
@@ -383,8 +416,16 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     isError: invoicesQuery.isError,
     error: invoicesQuery.error,
     refetch: invoicesQuery.refetch,
-    onSortingChange: setSorting,
-    initialSorting: sorting
+    onSortingChange: handleSortingChange,
+    initialSorting: sorting,
+    onSearchChange: handleSearchChange,
+    serverPagination: {
+      page,
+      pageSize,
+      total: invoicesQuery.data?.meta?.total,
+      onPageChange: handlePageChange,
+      onPageSizeChange: handlePageSizeChange
+    }
   };
 }
 

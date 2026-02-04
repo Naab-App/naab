@@ -16,6 +16,7 @@ import { useEditStaffDialog } from './staff/edit-staff-dialog';
 import { CopyableText } from '@/components/common';
 import { UserAvatar } from '@/components/ui/avatar';
 import { PERMISSIONS } from '@/constants/core/permissions';
+import type { ServerPaginationConfig } from '@/hooks/common/data-table';
 import { usePermissions } from '@/hooks/common';
 import { cn } from '@/utils/common';
 
@@ -52,6 +53,7 @@ interface UseDentistsParams {
   initialSorting?: SortingState;
   tabFilter?: DentistTabFilter;
   onTabFilterChange?: (value: DentistTabFilter) => void;
+  serverPagination?: ServerPaginationConfig;
 }
 
 export type DentistsHook = ReturnType<typeof useDentists>;
@@ -140,18 +142,18 @@ export function useDentists(params: UseDentistsParams) {
     },
     ...(canViewCommission
       ? [
-          {
-            accessorKey: 'commissionRate',
-            header: t('dentists.columns.commissionRate'),
-            meta: { align: 'center', hideOnMobile: true },
-            cell: (info: { getValue: <T>() => T }) => {
-              const rate = info.getValue<number>();
-              return (
-                <span className="text-text-primary font-medium">{rate}%</span>
-              );
-            }
-          } as ColumnDef<Dentist>
-        ]
+        {
+          accessorKey: 'commissionRate',
+          header: t('dentists.columns.commissionRate'),
+          meta: { align: 'center', hideOnMobile: true },
+          cell: (info: { getValue: <T>() => T }) => {
+            const rate = info.getValue<number>();
+            return (
+              <span className="text-text-primary font-medium">{rate}%</span>
+            );
+          }
+        } as ColumnDef<Dentist>
+      ]
       : [])
   ];
 
@@ -179,6 +181,7 @@ export function useDentists(params: UseDentistsParams) {
   const labels = {
     allTabLabel: t('dentists.tabs.all'),
     entriesKey: 'dentists.labels.entries',
+    documentsKey: 'dentists.labels.documents',
     entriesIcon: UserIcon,
     previousLabel: t('dentists.labels.previous'),
     nextLabel: t('dentists.labels.next'),
@@ -236,6 +239,7 @@ export function useDentists(params: UseDentistsParams) {
     onSearchChange: params.onSearchChange,
     onSortingChange: params.onSortingChange,
     initialSorting: params.initialSorting,
-    customFilterFn
+    customFilterFn,
+    serverPagination: params.serverPagination
   };
 }

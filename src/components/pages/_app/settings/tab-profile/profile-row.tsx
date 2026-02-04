@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { TruncateText } from '@/components/common';
 import { Button, type ButtonProps } from '@/components/ui/button';
 
 interface ProfileRowProps {
@@ -20,9 +21,15 @@ export function ProfileRow(props: ProfileRowProps) {
         <span className="text-xs md:text-sm text-text-secondary">
           {props.label}
         </span>
-        <div className="text-sm md:text-base text-text-primary truncate">
-          {props.value}
-        </div>
+        {typeof props.value === 'string' || typeof props.value === 'number' ? (
+          <TruncateText className="text-sm md:text-base text-text-primary w-fit">
+            {String(props.value)}
+          </TruncateText>
+        ) : (
+          <div className="text-sm md:text-base text-text-primary w-fit">
+            {props.value}
+          </div>
+        )}
       </div>
       {props.action && (
         <Button

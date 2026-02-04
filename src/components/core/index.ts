@@ -4,7 +4,6 @@ export { CommandPalette } from './command-palette/command-palette';
 export * from './app-header';
 export * from './navigation-progress';
 export * from './route-pending';
-export * from './health-check-modal';
-export * from './health-check-provider';
+export * from './connection-check-overlay/index';
 export * from './notifications-popover';
 export * from './route-error-fallback';

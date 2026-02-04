@@ -1,5 +1,7 @@
 import { AddPatientDialog } from './add-patient-dialog';
 import { DataTablePage } from '@/components/common/data-table';
+import { DeletePatientDialog } from '@/components/pages/_app/patient-detail/delete-patient-dialog';
+import { EditPatientDialog } from '@/components/pages/_app/patient-detail/edit-patient-dialog';
 import type { PatientsHook } from '@/hooks/pages/_app/patients';
 
 interface PatientsTableProps {
@@ -20,13 +22,22 @@ export function PatientsTable(props: PatientsTableProps) {
     onTabFilterChange: props.patients.handleTabFilterChange,
     onSearchChange: props.patients.onSearchChange,
     onSortingChange: props.patients.onSortingChange,
-    initialSorting: props.patients.initialSorting
+    initialSorting: props.patients.initialSorting,
+    serverPagination: props.patients.serverPagination
   };
 
   return (
     <>
       <DataTablePage {...dataTableProps} />
       <AddPatientDialog addPatientDialog={props.patients.addPatientDialog} />
+      <DeletePatientDialog
+        isOpen={props.patients.deletePatientDialog.isOpen}
+        onClose={props.patients.deletePatientDialog.closeDialog}
+        onConfirm={props.patients.deletePatientDialog.confirmDelete}
+        patientName={props.patients.deletePatientDialog.patientName}
+        isDeleting={props.patients.deletePatientDialog.isDeleting}
+      />
+      <EditPatientDialog editPatientDialog={props.patients.editPatientDialog} />
     </>
   );
 }

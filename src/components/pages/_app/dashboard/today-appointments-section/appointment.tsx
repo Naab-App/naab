@@ -5,7 +5,7 @@ import { differenceInHours, format } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
 
-import { CountDown, type CountDownSegment } from '@/components/common';
+import { CountDown, type CountDownSegment, TruncateText } from '@/components/common';
 import { Card, CardContent } from '@/components/ui/card';
 import type { TodayAppointment } from '@/hooks/pages/_app/dashboard';
 import { cn } from '@/utils/common';
@@ -78,12 +78,15 @@ export function Appointment(props: AppointmentProps) {
           )}
         </div>
         <div className="flex flex-col ms-0.5 md:ms-1 min-w-0 flex-1">
-          <p className="text-text-primary text-xs md:text-base truncate">
+          <TruncateText
+            as="p"
+            className="text-text-primary text-xs md:text-base"
+          >
             {appointment.patientName}
-          </p>
+          </TruncateText>
           <p className="flex gap-x-1 items-center text-text-tertiary text-[10px] md:text-sm">
             <UserIcon className="size-3 md:size-4 shrink-0" />
-            <span className="truncate">{dentistLabel}</span>
+            <TruncateText>{dentistLabel}</TruncateText>
           </p>
         </div>
         <div className="ms-auto shrink-0">

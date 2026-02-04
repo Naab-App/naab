@@ -1,6 +1,7 @@
 import { CalendarDotsIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
+import { TruncateText } from '@/components/common';
 import type { Visit } from '@/hooks/pages/_app/sales/payment-dialog';
 
 interface VisitsTableProps {
@@ -50,13 +51,13 @@ export function VisitsTable(props: VisitsTableProps) {
                 className="size-5 text-text-secondary shrink-0"
                 weight="duotone"
               />
-              <span className="text-text-primary text-sm truncate">
+              <TruncateText className="text-text-primary text-sm">
                 {visit.title ?? '-'}
-              </span>
+              </TruncateText>
             </div>
-            <span className="text-text-secondary text-sm w-24 text-start truncate">
+            <TruncateText className="text-text-secondary text-sm w-24 text-start">
               {visit.dentistName ?? '-'}
-            </span>
+            </TruncateText>
             <span className="text-text-secondary text-sm w-24 text-start">
               {formatDate(visit.startTime, i18n.language)}
             </span>

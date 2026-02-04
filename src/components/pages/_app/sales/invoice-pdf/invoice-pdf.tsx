@@ -1,21 +1,28 @@
-import type { InvoiceAppointment, InvoiceListItem } from '@/api/invoices/types';
 import {
   Document,
   Font,
   Page,
+  Path,
   StyleSheet,
+  Svg,
   Text,
   View
 } from '@react-pdf/renderer';
 
+import type { InvoiceListItem } from '@/api/invoices/types';
+import type { BillItem } from '@/hooks/pages/_app/sales/payment-dialog';
+
+let areInvoiceFontsRegistered = false;
+
 export interface InvoiceData {
   invoice: InvoiceListItem;
-  appointments: InvoiceAppointment[];
+  billItems: BillItem[];
   patientName: string;
+  patientAddress: string;
   clinicName: string;
-  clinicEmail?: string;
-  clinicPhone?: string;
-  clinicAddress?: string;
+  clinicAddress: string;
+  clinicPhone: string;
+  clinicEmail: string;
   subtotal: number;
   tax: number;
   total: number;
@@ -24,292 +31,231 @@ export interface InvoiceData {
   isPaid?: boolean;
   isPartiallyPaid?: boolean;
   paidAmount?: number;
-  bankName?: string;
-  bankAccount?: string;
-  bankHolder?: string;
+  paymentMethod?: string;
+  paidAt?: Date;
+  summaryValueWidth?: number;
 }
 
-let fontsRegistered = false;
-
-export function registerInvoiceFonts(): void {
-  if (fontsRegistered) return;
-
-  const baseUrl =
-    typeof window !== 'undefined' ? window.location.origin : '';
+export function registerInvoiceFonts() {
+  if (areInvoiceFontsRegistered) {
+    return;
+  }
   Font.register({
     family: 'Tajawal',
     fonts: [
       {
-        src: `${baseUrl}/fonts/Tajawal-Regular.ttf`,
+        src: '/fonts/Tajawal-Regular.ttf',
         fontWeight: 400
       },
       {
-        src: `${baseUrl}/fonts/Tajawal-Medium.ttf`,
+        src: '/fonts/Tajawal-Medium.ttf',
         fontWeight: 500
       },
       {
-        src: `${baseUrl}/fonts/Tajawal-Bold.ttf`,
+        src: '/fonts/Tajawal-Bold.ttf',
         fontWeight: 700
       }
     ]
   });
-  fontsRegistered = true;
+  areInvoiceFontsRegistered = true;
 }
 
-const colors = {
-  background: '#ffffff',
-  text: '#000000',
-  label: '#000000',
-  light: '#000000',
-  white: '#ffffff',
-  border: '#000000'
-};
+registerInvoiceFonts();
 
 const styles = StyleSheet.create({
   page: {
     fontFamily: 'Tajawal',
     fontSize: 10,
-    paddingTop: 50,
-    paddingLeft: 50,
-    paddingRight: 50,
-    paddingBottom: 80,
-    backgroundColor: colors.background,
-    color: colors.text
+    padding: 40,
+    backgroundColor: '#ffffff',
+    color: '#000000'
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    marginBottom: 20,
-    paddingBottom: 20,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border
+    marginBottom: 16
   },
   headerLeft: {
-    flex: 1
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12
   },
-  invoiceTitle: {
-    fontSize: 32,
-    fontWeight: 400,
-    color: colors.text,
-    marginBottom: 4
+  logoBox: {
+    width: 48,
+    height: 48,
+    backgroundColor: '#1a1a2e',
+    borderRadius: 8,
+    justifyContent: 'center',
+    alignItems: 'center'
+  },
+  clinicInfo: {
+    justifyContent: 'center',
+    alignItems: 'flex-start'
   },
   clinicName: {
-    fontSize: 14,
-    fontWeight: 400,
-    color: colors.text
-  },
-  logo: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: colors.text,
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
-  logoText: {
-    fontSize: 20,
+    fontSize: 16,
     fontWeight: 700,
-    color: colors.white
+    color: '#000000',
+    marginBottom: 2,
+    textAlign: 'left'
+  },
+  clinicContact: {
+    fontSize: 9,
+    color: '#333333',
+    textAlign: 'left'
+  },
+  headerRight: {
+    alignItems: 'flex-end'
+  },
+  invoiceNumberLabel: {
+    fontSize: 12,
+    fontWeight: 700,
+    color: '#000000',
+    textAlign: 'right'
+  },
+  issueDateLabel: {
+    fontSize: 9,
+    color: '#333333',
+    marginTop: 8,
+    textAlign: 'right'
+  },
+  issueDateValue: {
+    fontSize: 10,
+    color: '#000000',
+    textAlign: 'right'
+  },
+  divider: {
+    height: 3,
+    backgroundColor: '#000000',
+    marginBottom: 24
   },
   infoSection: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: 50,
-    gap: 40
+    marginBottom: 32,
+    borderBottomWidth: 1,
+    borderBottomColor: '#cccccc',
+    paddingBottom: 16
   },
   infoColumn: {
-    flex: 1
+    width: '32%',
+    paddingLeft: 16
   },
-  infoRow: {
-    flexDirection: 'row',
-    marginBottom: 4
+  infoColumnBorder: {
+    borderLeftWidth: 1,
+    borderLeftColor: '#cccccc',
+    paddingLeft: 16
   },
   infoLabel: {
     fontSize: 10,
     fontWeight: 700,
-    color: colors.text,
-    width: 90
+    color: '#000000',
+    marginBottom: 8,
+    textAlign: 'left'
   },
-  infoValue: {
+  infoText: {
+    fontSize: 9,
+    color: '#333333',
+    marginBottom: 2,
+    textAlign: 'left'
+  },
+  infoTextBold: {
     fontSize: 10,
-    fontWeight: 400,
-    color: colors.text,
-    flex: 1
+    fontWeight: 500,
+    color: '#000000',
+    marginBottom: 2,
+    textAlign: 'left'
   },
   table: {
-    marginBottom: 30
+    marginBottom: 24
   },
   tableHeader: {
     flexDirection: 'row',
-    paddingBottom: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomWidth: 2,
+    borderBottomColor: '#000000',
+    paddingBottom: 8,
     marginBottom: 8
   },
   tableHeaderText: {
-    fontSize: 9,
-    fontWeight: 500,
-    color: colors.text
+    fontSize: 10,
+    fontWeight: 700,
+    color: '#000000'
   },
   tableRow: {
     flexDirection: 'row',
     paddingVertical: 10
   },
-  colDescription: {
-    width: '40%'
+  tableRowBorder: {
+    borderBottomWidth: 1,
+    borderBottomColor: '#cccccc'
   },
-  colQuantity: {
+  tableCol1: {
+    width: '60%',
+    textAlign: 'left'
+  },
+  tableCol2: {
     width: '20%',
     textAlign: 'center'
   },
-  colUnitPrice: {
+  tableCol3: {
     width: '20%',
     textAlign: 'center'
   },
-  colTotal: {
-    width: '20%',
-    textAlign: 'right'
-  },
-  itemDescription: {
+  itemName: {
     fontSize: 10,
-    fontWeight: 400,
-    color: colors.text
+    color: '#000000',
+    textAlign: 'left'
   },
   tableText: {
     fontSize: 10,
-    fontWeight: 400,
-    color: colors.text
-  },
-  paidInfo: {
-    marginTop: 12,
-    alignItems: 'flex-end'
-  },
-  paidRow: {
-    flexDirection: 'row',
-    marginBottom: 4,
-    width: 200
-  },
-  paidLabel: {
-    fontSize: 10,
-    fontWeight: 400,
-    color: colors.text,
-    width: 100
-  },
-  paidValue: {
-    fontSize: 10,
-    fontWeight: 500,
-    color: colors.text,
-    textAlign: 'right',
-    flex: 1
-  },
-  balanceLabel: {
-    fontSize: 10,
-    fontWeight: 700,
-    color: colors.text,
-    width: 100
-  },
-  balanceValue: {
-    fontSize: 10,
-    fontWeight: 700,
-    color: colors.text,
-    textAlign: 'right',
-    flex: 1
-  },
-  bankSection: {
-    marginTop: 'auto',
-    paddingTop: 30
-  },
-  bankTitle: {
-    fontSize: 10,
-    fontWeight: 700,
-    color: colors.text,
-    marginBottom: 8
-  },
-  bankRow: {
-    flexDirection: 'row',
-    marginBottom: 2
-  },
-  bankLabel: {
-    fontSize: 9,
-    fontWeight: 400,
-    color: colors.label,
-    width: 100
-  },
-  bankValue: {
-    fontSize: 9,
-    fontWeight: 400,
-    color: colors.text
+    color: '#000000'
   },
   summarySection: {
-    alignItems: 'flex-end',
-    marginTop: 20,
-    paddingTop: 16,
+    marginTop: 32,
+    alignItems: 'flex-end'
+  },
+  summaryTable: {
+    minWidth: 200,
     borderTopWidth: 1,
-    borderTopColor: colors.border
+    borderTopColor: '#000000',
+    paddingTop: 12
   },
   summaryRow: {
     flexDirection: 'row',
-    justifyContent: 'flex-end',
-    marginBottom: 6,
-    width: 200
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingBottom: 10
   },
   summaryLabel: {
     fontSize: 10,
-    fontWeight: 400,
-    color: colors.text,
-    flex: 1
+    color: '#000000',
+    marginRight: 32
   },
   summaryValue: {
     fontSize: 10,
-    fontWeight: 400,
-    color: colors.text,
-    textAlign: 'right',
-    width: 80
+    color: '#000000',
+    textAlign: 'right'
   },
-  grandTotalRow: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    marginTop: 8,
-    paddingTop: 8,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    width: 200
-  },
-  grandTotalLabel: {
-    fontSize: 12,
-    fontWeight: 700,
-    color: colors.text,
-    flex: 1
-  },
-  grandTotalValue: {
-    fontSize: 12,
-    fontWeight: 700,
-    color: colors.text,
-    textAlign: 'right',
-    width: 80
-  },
-  footer: {
-    position: 'absolute',
-    bottom: 30,
-    left: 50,
-    right: 50,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    paddingTop: 15,
+  totalRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center'
+    alignItems: 'center',
+    paddingTop: 10,
+    borderTopWidth: 2,
+    borderTopColor: '#000000'
   },
-  footerText: {
-    fontSize: 9,
-    fontWeight: 400,
-    color: colors.text
+  totalLabel: {
+    fontSize: 12,
+    fontWeight: 700,
+    color: '#000000',
+    marginRight: 32
   },
-  pageNumber: {
-    fontSize: 9,
-    fontWeight: 400,
-    color: colors.text
+  totalValue: {
+    fontSize: 14,
+    fontWeight: 700,
+    color: '#000000',
+    textAlign: 'right'
   }
 });
 
@@ -318,44 +264,34 @@ function formatCurrency(amount: number): string {
 }
 
 function formatDate(date: Date): string {
-  const day = date.getDate().toString().padStart(2, '0');
-  const month = (date.getMonth() + 1).toString().padStart(2, '0');
-  const year = date.getFullYear();
-  return `${day}/${month}/${year}`;
+  const months = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December'
+  ];
+  return `${months[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;
 }
 
-function calculateDurationHours(startTime: string, endTime: string): number {
-  const start = new Date(startTime);
-  const end = new Date(endTime);
-  const durationMs = end.getTime() - start.getTime();
-  const hours = durationMs / (1000 * 60 * 60);
-  return Math.round(hours * 100) / 100;
-}
-
-function calculateAppointmentPrice(
-  total: number,
-  appointmentCount: number,
-  index: number,
-  appointmentDurations: number[]
-): number {
-  const totalDuration = appointmentDurations.reduce((sum, d) => sum + d, 0);
-  if (totalDuration === 0) {
-    return index === appointmentCount - 1
-      ? total - Math.floor(total / appointmentCount) * (appointmentCount - 1)
-      : Math.floor(total / appointmentCount);
-  }
-  const proportion = appointmentDurations[index] / totalDuration;
-  if (index === appointmentCount - 1) {
-    const previousTotal = appointmentDurations
-      .slice(0, -1)
-      .reduce(
-        (sum, d, _i) =>
-          sum + Math.round((d / totalDuration) * total * 100) / 100,
-        0
-      );
-    return Math.round((total - previousTotal) * 100) / 100;
-  }
-  return Math.round(proportion * total * 100) / 100;
+function ToothLogo() {
+  return (
+    <View style={styles.logoBox}>
+      <Svg width="28" height="28" viewBox="0 0 256 256">
+        <Path
+          d="M171.46,222.84a8,8,0,0,1-9.73-5.84L141.51,137.8a15.91,15.91,0,0,0-27,0L94.27,217a8,8,0,0,1-15.57-3.81l13.76-56.06A111.69,111.69,0,0,1,64,134.46V88a16,16,0,0,1,16-16h96a16,16,0,0,1,16,16v46.46a111.69,111.69,0,0,1-28.46,22.67l13.76,56.06A8,8,0,0,1,171.46,222.84ZM80,48a8,8,0,0,1,8-8,28,28,0,0,0,28-28,8,8,0,0,1,16,0,28,28,0,0,0,28,28,8,8,0,0,1,0,16H88A8,8,0,0,1,80,48Z"
+          fill="#ffffff"
+        />
+      </Svg>
+    </View>
+  );
 }
 
 interface InvoicePDFProps {
@@ -363,195 +299,90 @@ interface InvoicePDFProps {
 }
 
 export function InvoicePDF(props: InvoicePDFProps) {
-  const balance = props.data.total - (props.data.paidAmount ?? 0);
-  const appointmentCount = props.data.appointments.length;
-
-  const appointmentDurations = props.data.appointments.map((apt) =>
-    calculateDurationHours(apt.startTime, apt.endTime)
-  );
-
-  const clinicInitial = props.data.clinicName.charAt(0).toUpperCase();
-
+  const summaryValueWidth = props.data.summaryValueWidth ?? 80;
   return (
     <Document>
       <Page size="A4" style={styles.page}>
         <View style={styles.header}>
           <View style={styles.headerLeft}>
-            <Text style={styles.invoiceTitle}>Invoice</Text>
-            <Text style={styles.clinicName}>{props.data.clinicName}</Text>
+            <ToothLogo />
+            <View style={styles.clinicInfo}>
+              <Text style={styles.clinicName}>{props.data.clinicName}</Text>
+              {(props.data.clinicPhone !== '-' || props.data.clinicEmail !== '-') && (
+                <Text style={styles.clinicContact}>
+                  {[props.data.clinicPhone, props.data.clinicEmail]
+                    .filter((v) => v && v !== '-')
+                    .join(' | ')}
+                </Text>
+              )}
+            </View>
           </View>
-          <View style={styles.logo}>
-            <Text style={styles.logoText}>{clinicInitial}</Text>
+          <View style={styles.headerRight}>
+            <Text style={styles.invoiceNumberLabel}>{props.data.invoice.invoiceNumber}</Text>
+            <Text style={styles.issueDateLabel}>Issue Date</Text>
+            <Text style={styles.issueDateValue}>{formatDate(props.data.invoiceDate)}</Text>
           </View>
         </View>
-
+        <View style={styles.divider} />
         <View style={styles.infoSection}>
           <View style={styles.infoColumn}>
-            <View style={styles.infoRow}>
-              <Text style={styles.infoLabel}>Email:</Text>
-              <Text style={styles.infoValue}>
-                {props.data.clinicEmail || '-'}
-              </Text>
-            </View>
-            <View style={styles.infoRow}>
-              <Text style={styles.infoLabel}>Phone:</Text>
-              <Text style={styles.infoValue}>
-                {props.data.clinicPhone || '-'}
-              </Text>
-            </View>
-            <View style={styles.infoRow}>
-              <Text style={styles.infoLabel}>Address:</Text>
-              <Text style={styles.infoValue}>
-                {props.data.clinicAddress || '-'}
-              </Text>
-            </View>
+            <Text style={styles.infoLabel}>Customer</Text>
+            <Text style={styles.infoTextBold}>{props.data.patientName}</Text>
+            <Text style={styles.infoText}>{props.data.patientAddress}</Text>
           </View>
-
-          <View style={styles.infoColumn}>
-            <View style={styles.infoRow}>
-              <Text style={styles.infoLabel}>Invoice to:</Text>
-              <Text style={styles.infoValue}>{props.data.patientName}</Text>
-            </View>
-            <View style={styles.infoRow}>
-              <Text style={styles.infoLabel}>Invoice ID:</Text>
-              <Text style={styles.infoValue}>
-                {props.data.invoice.invoiceNumber}
-              </Text>
-            </View>
-            <View style={styles.infoRow}>
-              <Text style={styles.infoLabel}>Date of issue:</Text>
-              <Text style={styles.infoValue}>
-                {formatDate(props.data.invoiceDate)}
-              </Text>
-            </View>
+          <View style={[styles.infoColumn, styles.infoColumnBorder]}>
+            <Text style={styles.infoLabel}>Invoice Details</Text>
+            <Text style={styles.infoText}>Invoice No: {props.data.invoice.invoiceNumber}</Text>
+            <Text style={styles.infoText}>Invoice Date: {formatDate(props.data.invoiceDate)}</Text>
+            <Text style={styles.infoText}>Title: {props.data.invoice.title}</Text>
+          </View>
+          <View style={[styles.infoColumn, styles.infoColumnBorder]}>
+            <Text style={styles.infoLabel}>Payment</Text>
             {props.data.dueDate && (
-              <View style={styles.infoRow}>
-                <Text style={styles.infoLabel}>Payment due:</Text>
-                <Text style={styles.infoValue}>
-                  {formatDate(props.data.dueDate)}
-                </Text>
-              </View>
+              <Text style={styles.infoText}>Due Date: {formatDate(props.data.dueDate)}</Text>
             )}
+            <Text style={styles.infoTextBold}>{formatCurrency(props.data.total)}</Text>
           </View>
         </View>
-
         <View style={styles.table}>
           <View style={styles.tableHeader}>
-            <Text style={[styles.tableHeaderText, styles.colDescription]}>
-              Description
-            </Text>
-            <Text style={[styles.tableHeaderText, styles.colQuantity]}>
-              Quantity
-            </Text>
-            <Text style={[styles.tableHeaderText, styles.colUnitPrice]}>
-              Hourly price
-            </Text>
-            <Text style={[styles.tableHeaderText, styles.colTotal]}>Total</Text>
+            <Text style={[styles.tableHeaderText, styles.tableCol1]}>Description</Text>
+            <Text style={[styles.tableHeaderText, styles.tableCol2]}>Price</Text>
+            <Text style={[styles.tableHeaderText, styles.tableCol3]}>Amount</Text>
           </View>
-
-          {props.data.appointments.map((appointment, index) => {
-            const duration = appointmentDurations[index];
-            const itemTotal = calculateAppointmentPrice(
-              props.data.subtotal,
-              appointmentCount,
-              index,
-              appointmentDurations
-            );
-            const unitPrice = duration > 0 ? itemTotal / duration : itemTotal;
-
-            return (
-              <View key={appointment.id} style={styles.tableRow}>
-                <Text style={[styles.itemDescription, styles.colDescription]}>
-                  {appointment.title ?? 'Appointment'}
-                </Text>
-                <Text style={[styles.tableText, styles.colQuantity]}>
-                  {duration.toFixed(2)}
-                </Text>
-                <Text style={[styles.tableText, styles.colUnitPrice]}>
-                  {formatCurrency(unitPrice)}/hour
-                </Text>
-                <Text style={[styles.tableText, styles.colTotal]}>
-                  {formatCurrency(itemTotal)}
-                </Text>
-              </View>
-            );
-          })}
+          {props.data.billItems.map((item, index) => (
+            <View
+              key={item.id}
+              style={[
+                styles.tableRow,
+                index < props.data.billItems.length - 1 && styles.tableRowBorder
+              ]}
+            >
+              <Text style={[styles.itemName, styles.tableCol1]}>{item.name}</Text>
+              <Text style={[styles.tableText, styles.tableCol2]}>
+                {formatCurrency(item.amount)}
+              </Text>
+              <Text style={[styles.tableText, styles.tableCol3]}>
+                {formatCurrency(item.amount)}
+              </Text>
+            </View>
+          ))}
         </View>
-
         <View style={styles.summarySection}>
-          <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>Subtotal:</Text>
-            <Text style={styles.summaryValue}>
-              {formatCurrency(props.data.subtotal)}
-            </Text>
-          </View>
-          <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>Tax:</Text>
-            <Text style={styles.summaryValue}>
-              {formatCurrency(props.data.tax)}
-            </Text>
-          </View>
-          <View style={styles.grandTotalRow}>
-            <Text style={styles.grandTotalLabel}>Total:</Text>
-            <Text style={styles.grandTotalValue}>
-              {formatCurrency(props.data.total)}
-            </Text>
-          </View>
-
-          {(props.data.isPaid || props.data.isPartiallyPaid) && (
-            <View style={styles.paidInfo}>
-              <View style={styles.paidRow}>
-                <Text style={styles.paidLabel}>Amount paid:</Text>
-                <Text style={styles.paidValue}>
-                  {formatCurrency(props.data.paidAmount ?? 0)}
-                </Text>
-              </View>
-              {props.data.isPartiallyPaid && balance > 0 && (
-                <View style={styles.paidRow}>
-                  <Text style={styles.balanceLabel}>Balance due:</Text>
-                  <Text style={styles.balanceValue}>
-                    {formatCurrency(balance)}
-                  </Text>
-                </View>
-              )}
+          <View style={[styles.summaryTable, { minWidth: summaryValueWidth + 80 }]}>
+            <View style={styles.summaryRow}>
+              <Text style={styles.summaryLabel}>Subtotal</Text>
+              <Text style={[styles.summaryValue, { width: summaryValueWidth }]}>
+                {formatCurrency(props.data.subtotal)}
+              </Text>
             </View>
-          )}
-        </View>
-
-        {(props.data.bankName ||
-          props.data.bankAccount ||
-          props.data.bankHolder) && (
-            <View style={styles.bankSection}>
-              <Text style={styles.bankTitle}>Bank details for payment:</Text>
-              {props.data.bankName && (
-                <View style={styles.bankRow}>
-                  <Text style={styles.bankLabel}>Bank:</Text>
-                  <Text style={styles.bankValue}>{props.data.bankName}</Text>
-                </View>
-              )}
-              {props.data.bankAccount && (
-                <View style={styles.bankRow}>
-                  <Text style={styles.bankLabel}>Account number:</Text>
-                  <Text style={styles.bankValue}>{props.data.bankAccount}</Text>
-                </View>
-              )}
-              {props.data.bankHolder && (
-                <View style={styles.bankRow}>
-                  <Text style={styles.bankLabel}>Name:</Text>
-                  <Text style={styles.bankValue}>{props.data.bankHolder}</Text>
-                </View>
-              )}
+            <View style={styles.totalRow}>
+              <Text style={styles.totalLabel}>Total</Text>
+              <Text style={[styles.totalValue, { width: summaryValueWidth }]}>
+                {formatCurrency(props.data.total)}
+              </Text>
             </View>
-          )}
-
-        <View style={styles.footer} fixed>
-          <Text style={styles.footerText}>Thank you for your business</Text>
-          <Text
-            style={styles.pageNumber}
-            render={({ pageNumber, totalPages }) =>
-              `Page ${pageNumber} of ${totalPages}`
-            }
-          />
+          </View>
         </View>
       </Page>
     </Document>

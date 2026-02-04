@@ -6728,6 +6728,8 @@ export interface paths {
                     limit?: number;
                     search?: string;
                     primaryDentistId?: string;
+                    isActive?: boolean | null;
+                    status?: "active" | "followUp" | "completed" | "inactive";
                     /** @description Field to sort by: createdAt, firstName, lastName, phone, totalPaid, totalUnpaid */
                     sortBy?: "createdAt" | "firstName" | "lastName" | "phone" | "totalPaid" | "totalUnpaid";
                     /** @description Sort order (asc or desc, defaults to desc) */
@@ -6768,6 +6770,9 @@ export interface paths {
                                 /** Format: uuid */
                                 primaryDentistId?: string | null;
                                 organizationId: string;
+                                isActive: boolean;
+                                /** @enum {string} */
+                                status?: "active" | "followUp" | "completed" | "inactive";
                                 /** @default 0 */
                                 totalPaid: number;
                                 /** @default 0 */
@@ -6892,6 +6897,7 @@ export interface paths {
                         notes?: string | null;
                         /** Format: uuid */
                         primaryDentistId?: string | null;
+                        isActive?: boolean;
                     };
                 };
             };
@@ -6924,6 +6930,9 @@ export interface paths {
                             /** Format: uuid */
                             primaryDentistId?: string | null;
                             organizationId: string;
+                            isActive: boolean;
+                            /** @enum {string} */
+                            status?: "active" | "followUp" | "completed" | "inactive";
                             /** @default 0 */
                             totalPaid: number;
                             /** @default 0 */
@@ -7224,6 +7233,9 @@ export interface paths {
                             /** Format: uuid */
                             primaryDentistId?: string | null;
                             organizationId: string;
+                            isActive: boolean;
+                            /** @enum {string} */
+                            status?: "active" | "followUp" | "completed" | "inactive";
                             /** @default 0 */
                             totalPaid: number;
                             /** @default 0 */
@@ -7572,6 +7584,7 @@ export interface paths {
                         notes?: string | null;
                         /** Format: uuid */
                         primaryDentistId?: string | null;
+                        isActive?: boolean;
                     };
                 };
             };
@@ -7604,6 +7617,9 @@ export interface paths {
                             /** Format: uuid */
                             primaryDentistId?: string | null;
                             organizationId: string;
+                            isActive: boolean;
+                            /** @enum {string} */
+                            status?: "active" | "followUp" | "completed" | "inactive";
                             /** @default 0 */
                             totalPaid: number;
                             /** @default 0 */
@@ -18242,6 +18258,7 @@ export interface paths {
             parameters: {
                 query?: {
                     search?: string;
+                    role?: string;
                 };
                 header?: never;
                 path?: never;
@@ -20370,6 +20387,7 @@ export interface paths {
                                 description?: string | null;
                                 tags?: string[] | null;
                                 assetValue: number;
+                                lowStockThreshold: number;
                                 totalQuantity?: number;
                                 createdAt: string;
                                 updatedAt: string;
@@ -20483,12 +20501,12 @@ export interface paths {
                         tags?: string[] | null;
                         /** @default 0 */
                         assetValue?: number;
+                        /** @default 5 */
+                        lowStockThreshold?: number;
                         branchStocks?: {
                             /** Format: uuid */
                             branchId: string;
                             quantity: number;
-                            /** @default 5 */
-                            lowStockThreshold?: number;
                         }[];
                     };
                 };
@@ -20512,6 +20530,7 @@ export interface paths {
                             description?: string | null;
                             tags?: string[] | null;
                             assetValue: number;
+                            lowStockThreshold: number;
                             totalQuantity?: number;
                             branchStocks?: {
                                 /** Format: uuid */
@@ -20522,7 +20541,6 @@ export interface paths {
                                 branchId: string;
                                 branchName?: string;
                                 quantity: number;
-                                lowStockThreshold: number;
                                 /** @enum {string} */
                                 status: "in_stock" | "low_stock" | "out_of_stock";
                                 createdAt: string;
@@ -20649,6 +20667,7 @@ export interface paths {
                             description?: string | null;
                             tags?: string[] | null;
                             assetValue: number;
+                            lowStockThreshold: number;
                             totalQuantity?: number;
                             branchStocks?: {
                                 /** Format: uuid */
@@ -20659,7 +20678,6 @@ export interface paths {
                                 branchId: string;
                                 branchName?: string;
                                 quantity: number;
-                                lowStockThreshold: number;
                                 /** @enum {string} */
                                 status: "in_stock" | "low_stock" | "out_of_stock";
                                 createdAt: string;
@@ -20998,6 +21016,8 @@ export interface paths {
                         tags?: string[] | null;
                         /** @default 0 */
                         assetValue?: number;
+                        /** @default 5 */
+                        lowStockThreshold?: number;
                     };
                 };
             };
@@ -21020,6 +21040,7 @@ export interface paths {
                             description?: string | null;
                             tags?: string[] | null;
                             assetValue: number;
+                            lowStockThreshold: number;
                             totalQuantity?: number;
                             branchStocks?: {
                                 /** Format: uuid */
@@ -21030,7 +21051,6 @@ export interface paths {
                                 branchId: string;
                                 branchName?: string;
                                 quantity: number;
-                                lowStockThreshold: number;
                                 /** @enum {string} */
                                 status: "in_stock" | "low_stock" | "out_of_stock";
                                 createdAt: string;
@@ -21219,7 +21239,6 @@ export interface paths {
                                 branchId: string;
                                 branchName?: string;
                                 quantity: number;
-                                lowStockThreshold: number;
                                 /** @enum {string} */
                                 status: "in_stock" | "low_stock" | "out_of_stock";
                                 createdAt: string;
@@ -21387,8 +21406,6 @@ export interface paths {
                         branchId: string;
                         /** @default 0 */
                         quantity?: number;
-                        /** @default 5 */
-                        lowStockThreshold?: number;
                     };
                 };
             };
@@ -21408,7 +21425,6 @@ export interface paths {
                             branchId: string;
                             branchName?: string;
                             quantity: number;
-                            lowStockThreshold: number;
                             /** @enum {string} */
                             status: "in_stock" | "low_stock" | "out_of_stock";
                             createdAt: string;
@@ -21591,7 +21607,6 @@ export interface paths {
                 content: {
                     "application/json": {
                         quantity?: number;
-                        lowStockThreshold?: number;
                     };
                 };
             };
@@ -21611,7 +21626,6 @@ export interface paths {
                             branchId: string;
                             branchName?: string;
                             quantity: number;
-                            lowStockThreshold: number;
                             /** @enum {string} */
                             status: "in_stock" | "low_stock" | "out_of_stock";
                             createdAt: string;

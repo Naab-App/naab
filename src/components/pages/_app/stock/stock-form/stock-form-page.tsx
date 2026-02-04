@@ -15,6 +15,7 @@ import { api } from '@/api';
 import type { StockItemResponse } from '@/api/stock';
 import { Form } from '@/components/common/form-wrapper';
 import { ProductImageUpload } from '@/components/common/product-image-upload';
+import { TruncateText } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import {
@@ -210,9 +211,12 @@ export function StockFormPage(props: StockFormPageProps) {
             <BackIcon size={20} weight="regular" />
           </Button>
           <div className="min-w-0 flex-1">
-            <h1 className="truncate text-lg font-semibold text-text-primary">
+            <TruncateText
+              as="h1"
+              className="text-lg font-semibold text-text-primary"
+            >
               {pageTitle}
-            </h1>
+            </TruncateText>
           </div>
           <Button
             type="submit"

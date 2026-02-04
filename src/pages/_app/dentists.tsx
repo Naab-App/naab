@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { api } from '@/api';
 import { createEmptyPaginatedResponse } from '@/api/common';
@@ -26,6 +26,7 @@ const dentistSortFieldMap = {
 type DentistSortField = 'createdAt' | 'name' | 'phone' | 'commissionRate';
 
 const DEFAULT_TAB_FILTER: DentistTabFilter = 'all';
+const DEFAULT_PAGE_SIZE = 10;
 
 function getHasCommissionParam(
   tab: DentistTabFilter
@@ -45,6 +46,8 @@ export function DentistsPage() {
   const tabFilter = tab ?? DEFAULT_TAB_FILTER;
   const [search, setSearch] = useState('');
   const [sorting, setSorting] = useState<SortingState>([]);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const { hasPermission } = usePermissions();
   const canReadDentists = hasPermission(PERMISSIONS.DENTISTS_READ);
 
@@ -56,6 +59,8 @@ export function DentistsPage() {
   const hasCommission = getHasCommissionParam(tabFilter);
 
   const queryParams: GetDentistsQueryParams = {
+    page,
+    limit: pageSize,
     ...(search ? { search } : {}),
     ...(hasCommission ? { hasCommission } : {}),
     ...(sortingParams.sortBy
@@ -84,19 +89,49 @@ export function DentistsPage() {
     });
   }, [navigate, tab]);
 
-  const handleTabFilterChange = (value: DentistTabFilter) => {
-    navigate({ to: '/dentists', search: (prev) => ({ ...prev, tab: value }) });
-  };
+  const handleTabFilterChange = useCallback(
+    (value: DentistTabFilter) => {
+      navigate({ to: '/dentists', search: (prev) => ({ ...prev, tab: value }) });
+      setPage(1);
+    },
+    [navigate]
+  );
+
+  const handleSearchChange = useCallback((value: string) => {
+    setSearch(value);
+    setPage(1);
+  }, []);
+
+  const handleSortingChange = useCallback((newSorting: SortingState) => {
+    setSorting(newSorting);
+    setPage(1);
+  }, []);
+
+  const handlePageChange = useCallback((newPage: number) => {
+    setPage(newPage);
+  }, []);
+
+  const handlePageSizeChange = useCallback((newSize: number) => {
+    setPageSize(newSize);
+    setPage(1);
+  }, []);
 
   const dentists = useDentists({
-    dentistsData: dentistsData ?? createEmptyPaginatedResponse({ limit: 100 }),
+    dentistsData: dentistsData ?? createEmptyPaginatedResponse({ limit: pageSize }),
     membersData: staffQuery.data?.members ?? [],
     isFetching: dentistsQuery.isFetching,
-    onSearchChange: setSearch,
-    onSortingChange: setSorting,
+    onSearchChange: handleSearchChange,
+    onSortingChange: handleSortingChange,
     initialSorting: sorting,
     tabFilter,
-    onTabFilterChange: handleTabFilterChange
+    onTabFilterChange: handleTabFilterChange,
+    serverPagination: {
+      page,
+      pageSize,
+      total: dentistsData?.meta?.total,
+      onPageChange: handlePageChange,
+      onPageSizeChange: handlePageSizeChange
+    }
   });
 
   return (

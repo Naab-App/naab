@@ -18,12 +18,7 @@ const EXTENSION_MIME_MAP: Record<string, string> = {
   jpeg: 'image/jpeg',
   png: 'image/png',
   gif: 'image/gif',
-  webp: 'image/webp',
-  pdf: 'application/pdf',
-  doc: 'application/msword',
-  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  xls: 'application/vnd.ms-excel',
-  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  webp: 'image/webp'
 };
 
 function getContentType(file: File): string {
@@ -69,6 +64,10 @@ export function useUploadAttachmentsDialog(
 
   const maxFileSize = UPLOAD_CONFIG.MAX_FILE_SIZE;
 
+  const acceptedFileTypes = useMemo(() => {
+    return ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+  }, []);
+
   const formatMaxSize = useCallback((bytes: number) => {
     const sizeMb = bytes / 1024 / 1024;
     return sizeMb % 1 === 0 ? `${sizeMb}` : sizeMb.toFixed(1);
@@ -85,9 +84,19 @@ export function useUploadAttachmentsDialog(
         };
       }
 
+      const fileType = getContentType(file).toLowerCase();
+      if (
+        !acceptedFileTypes.some((type) => fileType.match(type.toLowerCase()))
+      ) {
+        return {
+          message: t('fileUpload.invalidFileType'),
+          code: 'INVALID_FILE_TYPE'
+        };
+      }
+
       return null;
     },
-    [maxFileSize, formatMaxSize, t]
+    [maxFileSize, formatMaxSize, t, acceptedFileTypes]
   );
 
   const uploadFileToS3 = useCallback(
@@ -315,18 +324,6 @@ export function useUploadAttachmentsDialog(
     },
     [options, handleCancel]
   );
-
-  const acceptedFileTypes = useMemo(() => {
-    return [
-      'image/jpeg',
-      'image/png',
-      'image/webp',
-      'image/gif',
-      'application/pdf',
-      'application/msword',
-      'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-    ];
-  }, []);
 
   const uploadedCount = pendingUploads.filter(
     (f) => f.status === 'uploaded'

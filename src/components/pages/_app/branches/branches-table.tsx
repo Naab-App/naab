@@ -23,6 +23,7 @@ export function BranchesTable(props: BranchesTableProps) {
         onSearchChange={props.branches.onSearchChange}
         onSortingChange={props.branches.onSortingChange}
         initialSorting={props.branches.initialSorting}
+        serverPagination={props.branches.serverPagination}
       />
       <AddBranchDialog addBranchDialog={props.branches.addBranchDialog} />
     </>

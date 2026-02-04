@@ -33,7 +33,7 @@ export function ClinicTableSection() {
 
   if (clinicTables.isLoading) {
     return (
-      <div className="flex flex-col flex-1 min-h-0 w-full px-4 md:px-6 md:pt-4 pb-4 md:pb-6 items-center justify-center">
+      <div className="flex flex-col flex-1 min-h-0 w-full px-4 md:pt-4 pb-4 md:pb-6 items-center justify-center">
         <LoadingSpinner size="lg" />
       </div>
     );
@@ -96,18 +96,33 @@ export function ClinicTableSection() {
   const renderPagination = () => {
     switch (clinicTables.tabFilter) {
       case 'top-doctors':
-        return <DataTablePagination dataTable={dentistsDataTable} />;
+        return (
+          <DataTablePagination
+            dataTable={dentistsDataTable}
+            documentsKey={currentLabels.documentsKey}
+          />
+        );
       case 'transactions':
-        return <DataTablePagination dataTable={transactionsDataTable} />;
+        return (
+          <DataTablePagination
+            dataTable={transactionsDataTable}
+            documentsKey={currentLabels.documentsKey}
+          />
+        );
       case 'expenses':
-        return <DataTablePagination dataTable={expensesDataTable} />;
+        return (
+          <DataTablePagination
+            dataTable={expensesDataTable}
+            documentsKey={currentLabels.documentsKey}
+          />
+        );
       default:
         return null;
     }
   };
 
   return (
-    <div className="flex flex-col flex-1 min-h-0 w-full px-4 md:px-6 md:pt-4 pb-4 md:pb-6">
+    <div className="flex flex-col flex-1 min-h-0 w-full px-4 md:pt-4 pb-4 md:pb-6">
       <Tabs
         tabs={clinicTables.tabs.tabs}
         activeTab={clinicTables.tabFilter}

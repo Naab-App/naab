@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { TabAppearance } from './tab-appearance';
 import { TabBilling } from './tab-billing';
+import { TabClinic } from './tab-clinic';
 import { TabProfile } from './tab-profile';
 import { type Tab, Tabs } from '@/components/common/custom-tabs';
 import type { SettingsHook } from '@/hooks/pages/_app/settings';
@@ -15,6 +16,7 @@ export function SettingsTabs(props: SettingsTabsProps) {
   const { t } = useTranslation();
   const tabs: Tab[] = [
     { label: t('settings.tabs.profile'), value: 'profile' },
+    { label: t('settings.tabs.clinic'), value: 'clinic' },
     { label: t('settings.tabs.appearance'), value: 'appearance' },
     { label: t('settings.tabs.billing'), value: 'billing' }
   ];
@@ -29,6 +31,8 @@ export function SettingsTabs(props: SettingsTabsProps) {
     switch (props.settings.activeTab) {
       case 'profile':
         return <TabProfile />;
+      case 'clinic':
+        return <TabClinic />;
       case 'appearance':
         return <TabAppearance settings={props.settings} />;
       case 'notifications':

@@ -1,12 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 
-import { api } from '@/api';
-import type { InvoiceStatus } from '@/api/invoices/types';
-import type {
-  GetTreatmentPlansQueryParams,
-  TreatmentPlanListResponse
-} from '@/api/treatment-plans/types';
 import {
+  DotsThreeVerticalIcon,
   PlusIcon,
   ReceiptIcon,
   StethoscopeIcon,
@@ -17,22 +12,38 @@ import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
+import { api } from '@/api';
+import type { InvoiceStatus } from '@/api/invoices/types';
+import type {
+  GetTreatmentPlansQueryParams,
+  TreatmentPlanListResponse
+} from '@/api/treatment-plans/types';
 import { Button } from '@/components/ui/button';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { Menu, MenuItem, MenuPopup, MenuTrigger } from '@/components/ui/menu';
 import { PERMISSIONS } from '@/constants/core/permissions';
+import type { ServerPaginationConfig } from '@/hooks/common/data-table';
 import { getSortingParams, usePermissions } from '@/hooks/common';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { formatCurrency, formatDate } from '@/utils/common';
 
 const treatmentPlanSortFieldMap = {
   title: 'title',
+  dentistName: 'dentistName',
   status: 'status',
   estimatedCost: 'estimatedCost',
   balance: 'balance',
   createdAt: 'createdAt'
 } as const;
 
-type TreatmentPlanSortField = 'createdAt' | 'title' | 'status' | 'estimatedCost' | 'balance';
+type TreatmentPlanSortField =
+  | 'createdAt'
+  | 'title'
+  | 'dentistName'
+  | 'status'
+  | 'estimatedCost'
+  | 'balance';
+
+const DEFAULT_PAGE_SIZE = 10;
 
 type TreatmentPlanItem = TreatmentPlanListResponse['data'][number];
 
@@ -69,6 +80,8 @@ export function useTreatmentPlansTable(props: UseTreatmentPlansTableProps) {
     string | null
   >(null);
   const [sorting, setSorting] = useState<SortingState>([]);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const { isDentist, dentistId, hasPermission } = usePermissions();
   const canDeleteTreatmentPlans = hasPermission(
     PERMISSIONS.TREATMENT_PLANS_DELETE
@@ -79,7 +92,9 @@ export function useTreatmentPlansTable(props: UseTreatmentPlansTableProps) {
   const queryParams = useMemo(() => {
     const params: GetTreatmentPlansQueryParams = {
       patientId,
-      include: 'procedures'
+      include: 'procedures',
+      page,
+      limit: pageSize
     };
     if (isDentist && dentistId) {
       params.dentistId = dentistId;
@@ -89,7 +104,7 @@ export function useTreatmentPlansTable(props: UseTreatmentPlansTableProps) {
       params.sortOrder = sortingParams.sortOrder;
     }
     return params;
-  }, [patientId, isDentist, dentistId, sortingParams.sortBy, sortingParams.sortOrder]);
+  }, [patientId, isDentist, dentistId, sortingParams.sortBy, sortingParams.sortOrder, page, pageSize]);
 
   const treatmentPlansQuery = api.treatmentPlans.hooks.useGetTreatmentPlans(
     queryParams,
@@ -311,37 +326,34 @@ export function useTreatmentPlansTable(props: UseTreatmentPlansTableProps) {
             cell: (info: { row: { original: TreatmentPlanRow } }) => {
               const row = info.row.original;
               const hasPayments = row.totalPaid > 0;
-              if (hasPayments) {
-                return (
-                  <Tooltip>
-                    <TooltipTrigger
-                      render={
-                        <button
-                          type="button"
-                          disabled
-                          className="p-2 rounded-lg text-text-tertiary/50 cursor-not-allowed"
-                        >
-                          <TrashIcon className="size-5" weight="bold" />
-                        </button>
-                      }
-                    />
-                    <TooltipContent>
-                      {t(
-                        'patientDetail.treatmentPlansTable.delete.hasPaymentsTooltip'
-                      )}
-                    </TooltipContent>
-                  </Tooltip>
-                );
-              }
               return (
-                <button
-                  type="button"
-                  onClick={(e) => handleDeleteClick(row, e)}
-                  className="p-2 rounded-lg hover:bg-destructive/10 transition-colors text-text-secondary hover:text-destructive cursor-pointer"
-                  title={t('common.delete')}
-                >
-                  <TrashIcon className="size-5" weight="bold" />
-                </button>
+                <Menu>
+                  <MenuTrigger
+                    render={
+                      <Button
+                        variant="ghost"
+                        size="equal"
+                        className="size-9"
+                        aria-label={t('common.menu')}
+                      />
+                    }
+                    onClick={(event) => event.stopPropagation()}
+                    onPointerDown={(event) => event.stopPropagation()}
+                  >
+                    <DotsThreeVerticalIcon className="size-5" />
+                  </MenuTrigger>
+                  <MenuPopup align="end" className="w-40">
+                    <MenuItem
+                      className="cursor-pointer"
+                      variant="destructive"
+                      disabled={hasPayments}
+                      onClick={(event) => handleDeleteClick(row, event)}
+                    >
+                      <TrashIcon className="size-4" />
+                      {t('common.delete')}
+                    </MenuItem>
+                  </MenuPopup>
+                </Menu>
               );
             }
           }
@@ -394,6 +406,28 @@ export function useTreatmentPlansTable(props: UseTreatmentPlansTableProps) {
     [openDialogIfReady]
   );
 
+  const handleSortingChange = useCallback((newSorting: SortingState) => {
+    setSorting(newSorting);
+    setPage(1);
+  }, []);
+
+  const handlePageChange = useCallback((newPage: number) => {
+    setPage(newPage);
+  }, []);
+
+  const handlePageSizeChange = useCallback((newSize: number) => {
+    setPageSize(newSize);
+    setPage(1);
+  }, []);
+
+  const serverPagination: ServerPaginationConfig = {
+    page,
+    pageSize,
+    total: treatmentPlansQuery.data?.meta?.total,
+    onPageChange: handlePageChange,
+    onPageSizeChange: handlePageSizeChange
+  };
+
   return {
     columns,
     data,
@@ -402,7 +436,8 @@ export function useTreatmentPlansTable(props: UseTreatmentPlansTableProps) {
     isLoading: treatmentPlansQuery.isLoading,
     isError: treatmentPlansQuery.isError,
     isAppointmentsReady,
-    onSortingChange: setSorting,
-    initialSorting: sorting
+    onSortingChange: handleSortingChange,
+    initialSorting: sorting,
+    serverPagination
   };
 }

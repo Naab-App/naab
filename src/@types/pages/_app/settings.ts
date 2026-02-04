@@ -11,7 +11,8 @@ export type SettingsTab =
   | 'appearance'
   | 'notifications'
   | 'security'
-  | 'billing';
+  | 'billing'
+  | 'clinic';
 
 export interface AppearanceSettings {
   primaryColor: string;

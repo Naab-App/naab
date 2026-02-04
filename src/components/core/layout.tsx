@@ -1,49 +1,37 @@
 import { useRouterState } from '@tanstack/react-router';
 
+import { getRouteType } from '@/constants/core/route-config';
 import { AddTreatmentPlanDialogManager } from './add-treatment-plan-dialog-manager';
 import { CommandPalette } from './command-palette/command-palette';
 import { CreateAppointmentDialogManager } from './create-appointment-dialog-manager';
-import { HealthCheckModal } from './health-check-modal';
-import { KeyboardShortcutsButton } from './keyboard-shortcuts-button';
+import { ConnectionCheckOverlay } from './connection-check-overlay';
 import { KeyboardShortcutsDialog } from './keyboard-shortcuts-dialog';
-import { KeyboardShortcutsManager } from './keyboard-shortcuts-manager';
 import { PaymentDialogManager } from './payment-dialog-manager';
 import { AppointmentDetailsDialog } from '@/components/common/appointment-details-dialog';
 import { Toaster } from '@/components/ui/sonner';
-
-const AUTH_ROUTES = [
-  '/sign-in',
-  '/sign-up',
-  '/verify-email',
-  '/verify-otp',
-  '/forgot-password',
-  '/set-new-password',
-  '/accept-invitation',
-  '/create-clinic',
-  '/select-clinic'
-];
+import { useKeyboardShortcutsManager } from '@/hooks/core/keyboard-shortcuts-manager';
 
 export function Layout() {
-  const pathname = useRouterState({
-    select: (state) => state.location.pathname
+  useKeyboardShortcutsManager();
+  const isAuthRoute = useRouterState({
+    select: (state) => {
+      const routeType = getRouteType(state.location.pathname);
+      return routeType === 'guest' || routeType === 'setup';
+    }
   });
-  const isAuthRoute = AUTH_ROUTES.some((route) => pathname.startsWith(route));
+
   return (
     <>
-      <Toaster />
-      {!isAuthRoute && (
-        <>
-          <HealthCheckModal />
-          <CommandPalette />
-          <CreateAppointmentDialogManager />
-          <AddTreatmentPlanDialogManager />
-          <PaymentDialogManager />
-          <KeyboardShortcutsManager />
-          <KeyboardShortcutsDialog />
-          <KeyboardShortcutsButton />
-          <AppointmentDetailsDialog />
-        </>
-      )}
+      <ConnectionCheckOverlay />
+      {!isAuthRoute && <>
+        <Toaster />
+        <CommandPalette />
+        <CreateAppointmentDialogManager />
+        <AddTreatmentPlanDialogManager />
+        <PaymentDialogManager />
+        <KeyboardShortcutsDialog />
+        <AppointmentDetailsDialog />
+      </>}
     </>
   );
 }

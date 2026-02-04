@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 
 import { flexRender } from '@tanstack/react-table';
+import { CaretDownIcon, CaretUpDownIcon, CaretUpIcon } from '@phosphor-icons/react';
 
 import {
   Empty,
@@ -268,8 +269,46 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
             {filterHeaders(headerGroup.headers).map((header) => {
               const align = getColumnAlign(header.column.columnDef.meta);
               const alignClasses = getAlignClasses(align);
+              const isPlaceholder = header.isPlaceholder;
+              const canSort = header.column.getCanSort();
+              const sortState = header.column.getIsSorted();
               const width = columnSizing.widths[header.column.id];
               const minWidth = columnSizing.minWidths[header.column.id];
+              const ariaSort =
+                sortState === 'asc'
+                  ? 'ascending'
+                  : sortState === 'desc'
+                    ? 'descending'
+                    : 'none';
+              const headerContent = flexRender(
+                header.column.columnDef.header,
+                header.getContext()
+              );
+              const sortIcon = sortState === 'asc'
+                ? (
+                  <CaretUpIcon className="size-4 text-text-primary" weight="bold" />
+                )
+                : sortState === 'desc'
+                  ? (
+                    <CaretDownIcon className="size-4 text-text-primary" weight="bold" />
+                  )
+                  : (
+                    <CaretUpDownIcon className="size-4 text-text-tertiary/70" weight="bold" />
+                  );
+
+              if (isPlaceholder) {
+                return (
+                  <TableHead
+                    key={header.id}
+                    className={cn(
+                      'font-medium text-text-table-header uppercase tracking-wider py-3 h-12.5',
+                      alignClasses.text,
+                      'max-w-none min-w-0 overflow-hidden text-ellipsis'
+                    )}
+                    style={{ width, minWidth }}
+                  />
+                );
+              }
 
               return (
                 <TableHead
@@ -280,20 +319,30 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
                     'max-w-none min-w-0 overflow-hidden text-ellipsis'
                   )}
                   style={{ width, minWidth }}
+                  aria-sort={canSort ? ariaSort : undefined}
                 >
-                  <div
-                    className={cn(
-                      'flex items-center gap-1.5 text-sm min-w-0 overflow-hidden text-ellipsis',
-                      alignClasses.justify
-                    )}
-                  >
-                    {header.isPlaceholder
-                      ? null
-                      : flexRender(
-                          header.column.columnDef.header,
-                          header.getContext()
-                        )}
-                  </div>
+                  {canSort ? (
+                    <button
+                      type="button"
+                      onClick={header.column.getToggleSortingHandler()}
+                      className={cn(
+                        'flex items-center gap-1.5 text-sm min-w-0 overflow-hidden text-ellipsis w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-sm cursor-pointer',
+                        alignClasses.justify
+                      )}
+                    >
+                      <span className="truncate">{headerContent}</span>
+                      {sortIcon}
+                    </button>
+                  ) : (
+                    <div
+                      className={cn(
+                        'flex items-center gap-1.5 text-sm min-w-0 overflow-hidden text-ellipsis',
+                        alignClasses.justify
+                      )}
+                    >
+                      {headerContent}
+                    </div>
+                  )}
                 </TableHead>
               );
             })}

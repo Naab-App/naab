@@ -9,7 +9,7 @@ import {
   UserPlusIcon
 } from '@phosphor-icons/react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import type { ColumnDef } from '@tanstack/react-table';
+import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import { formatDistanceToNow } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
@@ -25,6 +25,7 @@ import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { PERMISSIONS } from '@/constants/core/permissions';
+import type { ServerPaginationConfig } from '@/hooks/common/data-table';
 import { usePermissions } from '@/hooks/common';
 
 const DEFAULT_TAB_FILTER = 'all';
@@ -70,6 +71,10 @@ interface UseStaffParams {
   membersData: UseMembersData[] | unknown;
   invitationsData: UseInvitationsData[] | unknown;
   dentistsData?: DentistListResponse | null;
+  isFetching?: boolean;
+  onSortingChange?: (sorting: SortingState) => void;
+  initialSorting?: SortingState;
+  serverPagination?: ServerPaginationConfig;
 }
 
 export type StaffHook = ReturnType<typeof useStaff>;
@@ -328,6 +333,7 @@ export function useStaff(params: UseStaffParams) {
   const labels = {
     allTabLabel: t('staff.tabs.all'),
     entriesKey: 'staff.labels.entries',
+    documentsKey: 'staff.labels.documents',
     entriesIcon: IdentificationBadgeIcon,
     previousLabel: t('staff.labels.previous'),
     nextLabel: t('staff.labels.next'),
@@ -396,6 +402,10 @@ export function useStaff(params: UseStaffParams) {
     handleTabFilterChange,
     handleRowClick: canReadStaff ? handleRowClick : undefined,
     customFilterFn,
-    searchFields
+    searchFields,
+    isFetching: params.isFetching ?? false,
+    onSortingChange: params.onSortingChange,
+    initialSorting: params.initialSorting,
+    serverPagination: params.serverPagination
   };
 }

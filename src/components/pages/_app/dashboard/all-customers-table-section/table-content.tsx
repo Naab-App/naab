@@ -1,5 +1,8 @@
 import {
   ArrowClockwise,
+  CaretDownIcon,
+  CaretUpDownIcon,
+  CaretUpIcon,
   CheckCircle,
   CheckSquare,
   UsersIcon,
@@ -7,6 +10,7 @@ import {
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
+import { TruncateText } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
 import {
   Empty,
@@ -42,24 +46,75 @@ export function AllCustomersTableDataTable(
 ) {
   const { t } = useTranslation();
   const table = props.allCustomersTable;
+  const getSortDirection = (columnId: string) => {
+    const entry = table.sorting.find((item) => item.id === columnId);
+    if (!entry) return 'none';
+    return entry.desc ? 'desc' : 'asc';
+  };
+  const renderSortIcon = (direction: 'asc' | 'desc' | 'none') => {
+    if (direction === 'asc') {
+      return <CaretUpIcon className="size-4 text-text-primary" weight="bold" />;
+    }
+    if (direction === 'desc') {
+      return (
+        <CaretDownIcon className="size-4 text-text-primary" weight="bold" />
+      );
+    }
+    return (
+      <CaretUpDownIcon className="size-4 text-text-tertiary/70" weight="bold" />
+    );
+  };
+  const renderSortableHeader = (
+    columnId: string,
+    label: string,
+    className?: string
+  ) => {
+    const direction = getSortDirection(columnId);
+    const ariaSort =
+      direction === 'asc'
+        ? 'ascending'
+        : direction === 'desc'
+          ? 'descending'
+          : 'none';
+    return (
+      <TableHead className={className} aria-sort={ariaSort}>
+        <button
+          type="button"
+          onClick={() => table.handleSortingChange(columnId)}
+          className="inline-flex items-center gap-1.5 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-sm cursor-pointer"
+        >
+          <span className="truncate">{label}</span>
+          {renderSortIcon(direction)}
+        </button>
+      </TableHead>
+    );
+  };
 
   return (
     <div className="rounded-lg md:rounded-xl overflow-hidden">
       <Table containerClassName="hide-scrollbar">
         <TableHeader>
           <TableRow className="h-11 md:h-13 hover:bg-background-base">
-            <TableHead className="text-start xl:text-center text-sm md:text-sm font-semibold px-3 md:px-4 max-w-[120px] xl:max-w-none">
-              {t('dashboard.allCustomers.table.headers.name')}
-            </TableHead>
-            <TableHead className="text-start xl:text-center text-sm md:text-sm font-semibold px-3 md:px-4 hidden sm:table-cell">
-              {t('dashboard.allCustomers.table.headers.phone')}
-            </TableHead>
-            <TableHead className="text-start xl:text-center text-sm md:text-sm font-semibold px-3 md:px-4 hidden sm:table-cell">
-              {t('dashboard.allCustomers.table.headers.lastVisit')}
-            </TableHead>
-            <TableHead className="text-start xl:text-center text-sm md:text-sm font-semibold px-3 md:px-4">
-              {t('dashboard.allCustomers.table.headers.status')}
-            </TableHead>
+            {renderSortableHeader(
+              'name',
+              t('dashboard.allCustomers.table.headers.name'),
+              'text-start xl:text-center text-sm md:text-sm font-semibold px-3 md:px-4 max-w-[120px] xl:max-w-none'
+            )}
+            {renderSortableHeader(
+              'phone',
+              t('dashboard.allCustomers.table.headers.phone'),
+              'text-start xl:text-center text-sm md:text-sm font-semibold px-3 md:px-4 hidden sm:table-cell'
+            )}
+            {renderSortableHeader(
+              'lastVisit',
+              t('dashboard.allCustomers.table.headers.lastVisit'),
+              'text-start xl:text-center text-sm md:text-sm font-semibold px-3 md:px-4 hidden sm:table-cell'
+            )}
+            {renderSortableHeader(
+              'status',
+              t('dashboard.allCustomers.table.headers.status'),
+              'text-start xl:text-center text-sm md:text-sm font-semibold px-3 md:px-4'
+            )}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -70,7 +125,7 @@ export function AllCustomersTableDataTable(
               onClick={() => table.handleRowClick(patient.id)}
             >
               <TableCell className="text-start xl:text-center text-sm md:text-sm text-text-primary px-3 md:px-4 max-w-[120px] xl:max-w-none">
-                <span className="block truncate xl:overflow-visible xl:whitespace-normal">{patient.name}</span>
+                <TruncateText className="block xl:overflow-visible xl:whitespace-normal">{patient.name}</TruncateText>
               </TableCell>
               <TableCell className="text-start xl:text-center text-sm md:text-sm text-text-secondary px-3 md:px-4 hidden sm:table-cell">
                 <span dir="ltr">{patient.phone || '-'}</span>

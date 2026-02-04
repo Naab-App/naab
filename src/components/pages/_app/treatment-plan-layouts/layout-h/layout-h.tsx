@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 
 import { TeethSelectorSheet, VisitsSummaryFooter } from '../shared';
 import { DateTimePicker } from '@/components/common/date-time-picker';
+import { TruncateText } from '@/components/common';
 import {
   Accordion,
   AccordionItem,
@@ -84,10 +85,18 @@ export function LayoutH(props: LayoutHProps) {
           <ArrowLeftIcon size={20} weight="regular" />
         </Button>
         <div className="flex-1 min-w-0">
-          <h1 className="text-lg font-semibold text-text-primary truncate">
+          <TruncateText
+            as="h1"
+            className="text-lg font-semibold text-text-primary"
+          >
             {pageTitle}
-          </h1>
-          <p className="text-sm text-text-secondary truncate">{patientName}</p>
+          </TruncateText>
+          <TruncateText
+            as="p"
+            className="text-sm text-text-secondary"
+          >
+            {patientName}
+          </TruncateText>
         </div>
       </header>
 
@@ -359,7 +368,7 @@ function VisitAccordion(props: VisitAccordionProps) {
                   >
                     <CalendarIcon size={18} weight="regular" />
                     {field.value ? (
-                      <span className="truncate">
+                      <TruncateText>
                         {field.value.toLocaleDateString(
                           i18n.language === 'ar' ? 'ar-SA' : 'en-US',
                           { month: 'short', day: 'numeric' }

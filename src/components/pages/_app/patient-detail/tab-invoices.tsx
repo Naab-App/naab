@@ -26,6 +26,7 @@ export function TabInvoices(props: TabInvoicesProps) {
             dataTable={patientInvoicesTable.dataTable}
             entriesKey={patientInvoicesTable.invoicesTable.labels.entriesKey}
             entriesIcon={patientInvoicesTable.invoicesTable.labels.entriesIcon}
+            onSearchChange={patientInvoicesTable.invoicesTable.onSearchChange}
           />
         </div>
         <div className="mt-3 md:mt-6 flex-1 min-h-0">
@@ -46,6 +47,7 @@ export function TabInvoices(props: TabInvoicesProps) {
             dataTable={patientInvoicesTable.dataTable}
             previousLabel={patientInvoicesTable.invoicesTable.labels.previousLabel}
             nextLabel={patientInvoicesTable.invoicesTable.labels.nextLabel}
+            documentsKey={patientInvoicesTable.invoicesTable.labels.documentsKey}
           />
         </div>
       </div>

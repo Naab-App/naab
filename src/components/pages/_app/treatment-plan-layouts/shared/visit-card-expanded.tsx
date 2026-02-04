@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 
 import { TeethSelectorSheet } from './teeth-selector-sheet';
 import { DateTimePicker } from '@/components/common/date-time-picker';
+import { TruncateText } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import {
@@ -133,9 +134,9 @@ export function VisitCardExpanded(props: VisitCardExpandedProps) {
       className="flex items-center justify-between px-4 py-3 cursor-pointer hover:bg-background-surface transition-colors"
     >
       <div className="flex items-center gap-3 min-w-0 flex-1">
-        <span className="text-sm font-medium text-text-primary truncate">
+        <TruncateText className="text-sm font-medium text-text-primary">
           {cardTitle}
-        </span>
+        </TruncateText>
         {!isExpanded && scheduledDateTime && (
           <span className="text-xs text-text-tertiary bg-background-surface px-2 py-0.5 rounded">
             {scheduledDateTime.toLocaleDateString(
@@ -242,7 +243,7 @@ export function VisitCardExpanded(props: VisitCardExpandedProps) {
               >
                 <CalendarIcon size={18} weight="regular" />
                 {field.value ? (
-                  <span className="truncate">
+                  <TruncateText>
                     {field.value.toLocaleDateString(
                       i18n.language === 'ar' ? 'ar-SA' : 'en-US',
                       { month: 'short', day: 'numeric' }
@@ -252,7 +253,7 @@ export function VisitCardExpanded(props: VisitCardExpandedProps) {
                       i18n.language === 'ar' ? 'ar-SA' : 'en-US',
                       { hour: 'numeric', minute: '2-digit', hour12: true }
                     )}
-                  </span>
+                  </TruncateText>
                 ) : (
                   <span className="text-text-tertiary">
                     {t('treatmentPlanPage.selectDateTime')}

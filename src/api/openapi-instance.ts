@@ -2,7 +2,7 @@ import { navigateTo } from '@/lib/router';
 import createClient from 'openapi-fetch';
 
 import type { paths } from '../@types/generated/api';
-import { useHealthCheckStore } from '@/stores/health-check';
+import { useConnectionStore } from '@/stores/connection';
 
 interface HttpError extends Error {
   response: {
@@ -196,7 +196,10 @@ const customFetch = async (
     res = await fetch(input, requestInit);
   } catch (fetchError) {
     if (isNetworkError(fetchError)) {
-      useHealthCheckStore.getState().setBackendDown(true);
+      const { issue, setIssue } = useConnectionStore.getState();
+      if (issue !== 'offline') {
+        setIssue('backend-down');
+      }
       const error = new Error(
         'Network error: Unable to connect to server'
       ) as HttpError;
@@ -207,7 +210,10 @@ const customFetch = async (
     throw fetchError;
   }
 
-  useHealthCheckStore.getState().setBackendDown(false);
+  const { issue, setIssue } = useConnectionStore.getState();
+  if (issue === 'backend-down') {
+    setIssue(null);
+  }
 
   if (!res.ok) {
     if (res.status === 401 && !isRetry && !isOnAuthRoute()) {

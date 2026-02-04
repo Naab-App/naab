@@ -9,7 +9,7 @@ import {
 import { AttachmentsSection } from './attachments-section';
 import { GlobalDropOverlay } from './global-drop-overlay';
 import { InformationSection } from './information-section';
-import { UploadAttachmentsDialog } from './upload-attachments-dialog';
+import { UploadAttachmentsDialog } from './upload-attachements-dialog/upload-attachments-dialog';
 import {
   Accordion,
   AccordionItem,
@@ -53,10 +53,10 @@ export function TabPatientInformation(props: TabPatientInformationProps) {
   const isStorageFull = !storageLimit.allowed;
 
   const handleGlobalFileDrop = useCallback(
-    (file: File) => {
+    (files: File[]) => {
       if (!canUploadAttachments || isStorageFull) return;
       setIsUploadDialogOpen(true);
-      uploadAttachmentsDialog.handleFilesSelect([file]);
+      uploadAttachmentsDialog.handleFilesSelect(files);
     },
     [canUploadAttachments, isStorageFull, uploadAttachmentsDialog]
   );
@@ -68,7 +68,7 @@ export function TabPatientInformation(props: TabPatientInformationProps) {
   return (
     <>
       <GlobalDropOverlay
-        onFileDrop={handleGlobalFileDrop}
+        onFilesDrop={handleGlobalFileDrop}
         isEnabled={canUploadAttachments && !isUploadDialogOpen}
         isStorageFull={isStorageFull}
       />
@@ -121,13 +121,13 @@ export function TabPatientInformation(props: TabPatientInformationProps) {
                       href={item.href}
                       target={
                         item.href.startsWith('http://') ||
-                        item.href.startsWith('https://')
+                          item.href.startsWith('https://')
                           ? '_blank'
                           : undefined
                       }
                       rel={
                         item.href.startsWith('http://') ||
-                        item.href.startsWith('https://')
+                          item.href.startsWith('https://')
                           ? 'noreferrer'
                           : undefined
                       }

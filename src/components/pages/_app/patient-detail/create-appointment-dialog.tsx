@@ -5,7 +5,7 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import { DialogStackWrapper } from '@/components/common/dialog-wrapper';
-import { Form } from '@/components/common';
+import { Form, TruncateText } from '@/components/common';
 import {
   FormControl,
   FormField,
@@ -180,7 +180,7 @@ function SelectTreatmentPlanDialog(props: SelectTreatmentPlanDialogProps) {
                               weight="regular"
                               className="text-text-tertiary shrink-0"
                             />
-                            <span className={`truncate text-start flex-1 ${!field.value ? 'text-text-tertiary' : ''}`}>
+                            <TruncateText className={`text-start flex-1 ${!field.value ? 'text-text-tertiary' : ''}`}>
                               {field.value ? (
                                 <SelectValue
                                   placeholder={
@@ -202,7 +202,7 @@ function SelectTreatmentPlanDialog(props: SelectTreatmentPlanDialogProps) {
                                   'patientDetail.createAppointmentDialog.treatmentPlanPlaceholder'
                                 )
                               )}
-                            </span>
+                            </TruncateText>
                           </div>
                         </SelectTrigger>
                       </FormControl>

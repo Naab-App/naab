@@ -5,6 +5,7 @@ import { ImageIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { AppointmentDetailsStep } from '@/components/common/appointment-details-dialog/appointment-details-step';
+import { TruncateText } from '@/components/common';
 import {
   StepsDialog,
   StepsDialogBodyWithIndexProvider,
@@ -142,9 +143,9 @@ function AttachmentsStep() {
                   className="w-full h-full object-cover"
                 />
                 <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                  <span className="text-white text-xs font-medium truncate px-2">
+                  <TruncateText className="text-white text-xs font-medium px-2">
                     {attachment.filename}
-                  </span>
+                  </TruncateText>
                 </div>
               </div>
             ))}

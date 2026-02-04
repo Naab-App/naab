@@ -58,8 +58,21 @@ export type AddInvoicePaymentRequest = NonNullable<
 export type AddInvoicePaymentResponse =
   paths['/api/v1/invoices/{invoiceId}/payments']['post']['responses']['201']['content']['application/json'];
 
-export type GetInvoicesQueryParams =
-  paths['/api/v1/invoices']['get']['parameters']['query'];
+export type InvoiceSortBy =
+  | 'createdAt'
+  | 'invoiceNumber'
+  | 'totalAmount'
+  | 'balance'
+  | 'status';
+
+export type GetInvoicesQueryParams = Omit<
+  paths['/api/v1/invoices']['get']['parameters']['query'],
+  'sortBy' | 'sortOrder' | 'search'
+> & {
+  sortBy?: InvoiceSortBy;
+  sortOrder?: 'asc' | 'desc';
+  search?: string;
+};
 
 export type InvoicesQueryOptions<TData> = Omit<
   UseQueryOptions<TData, unknown>,

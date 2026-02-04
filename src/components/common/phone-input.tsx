@@ -8,6 +8,7 @@ import {
 import { type VariantProps, cva } from 'class-variance-authority';
 import { useTranslation } from 'react-i18next';
 
+import { TruncateText } from '@/components/common';
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '../ui/empty';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import type { Country } from '@/constants/common/countries';
@@ -86,9 +87,9 @@ function CountryItem(props: CountryItemProps) {
         />
       </div>
       <div className="flex flex-1 items-center gap-2 overflow-hidden">
-        <span className="truncate text-start text-sm text-text-primary">
+        <TruncateText className="text-start text-sm text-text-primary">
           {props.label}
-        </span>
+        </TruncateText>
         <span className="shrink-0 text-sm text-text-tertiary" dir="ltr">
           {props.country.dialCode}
         </span>

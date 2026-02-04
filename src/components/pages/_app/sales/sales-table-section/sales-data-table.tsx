@@ -1,9 +1,14 @@
 import { Fragment } from 'react';
 
-import type { InvoiceListItem } from '@/api/invoices/types';
+import {
+  CaretDownIcon,
+  CaretUpDownIcon,
+  CaretUpIcon
+} from '@phosphor-icons/react';
 import { flexRender } from '@tanstack/react-table';
 
 import { InvoicePaymentsExpansionRow } from './invoice-payments-expansion-row';
+import type { InvoiceListItem } from '@/api/invoices/types';
 import {
   Empty,
   EmptyDescription,
@@ -64,6 +69,19 @@ export function SalesDataTable(props: SalesDataTableProps) {
   const table = props.dataTable.table;
   const emptyTitle = props.emptyTitle || 'No results found';
   const EmptyIcon = props.emptyIcon;
+  const renderSortIcon = (direction: 'asc' | 'desc' | 'none') => {
+    if (direction === 'asc') {
+      return <CaretUpIcon className="size-4 text-text-primary" weight="bold" />;
+    }
+    if (direction === 'desc') {
+      return (
+        <CaretDownIcon className="size-4 text-text-primary" weight="bold" />
+      );
+    }
+    return (
+      <CaretUpDownIcon className="size-4 text-text-tertiary/70" weight="bold" />
+    );
+  };
 
   const handleRowClick = (row: InvoiceListItem, event: React.MouseEvent) => {
 
@@ -123,6 +141,37 @@ export function SalesDataTable(props: SalesDataTableProps) {
             {filterHeaders(headerGroup.headers).map((header) => {
               const align = getColumnAlign(header.column.columnDef.meta);
               const alignClasses = getAlignClasses(align);
+              const isPlaceholder = header.isPlaceholder;
+              const canSort = header.column.getCanSort();
+              const sortState = header.column.getIsSorted();
+              const sortDirection =
+                sortState === 'asc'
+                  ? 'asc'
+                  : sortState === 'desc'
+                    ? 'desc'
+                    : 'none';
+              const ariaSort =
+                sortDirection === 'asc'
+                  ? 'ascending'
+                  : sortDirection === 'desc'
+                    ? 'descending'
+                    : 'none';
+              const headerContent = flexRender(
+                header.column.columnDef.header,
+                header.getContext()
+              );
+
+              if (isPlaceholder) {
+                return (
+                  <TableHead
+                    key={header.id}
+                    className={cn(
+                      'font-medium text-text-table-header uppercase tracking-wider py-3 h-12.5',
+                      alignClasses.text
+                    )}
+                  />
+                );
+              }
 
               return (
                 <TableHead
@@ -131,20 +180,30 @@ export function SalesDataTable(props: SalesDataTableProps) {
                     'font-medium text-text-table-header uppercase tracking-wider py-3 h-12.5',
                     alignClasses.text
                   )}
+                  aria-sort={canSort ? ariaSort : undefined}
                 >
-                  <div
-                    className={cn(
-                      'flex items-center gap-1.5 text-sm',
-                      alignClasses.justify
-                    )}
-                  >
-                    {header.isPlaceholder
-                      ? null
-                      : flexRender(
-                        header.column.columnDef.header,
-                        header.getContext()
+                  {canSort ? (
+                    <button
+                      type="button"
+                      onClick={header.column.getToggleSortingHandler()}
+                      className={cn(
+                        'flex items-center gap-1.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-sm cursor-pointer',
+                        alignClasses.justify
                       )}
-                  </div>
+                    >
+                      <span className="truncate">{headerContent}</span>
+                      {renderSortIcon(sortDirection)}
+                    </button>
+                  ) : (
+                    <div
+                      className={cn(
+                        'flex items-center gap-1.5 text-sm',
+                        alignClasses.justify
+                      )}
+                    >
+                      {headerContent}
+                    </div>
+                  )}
                 </TableHead>
               );
             })}

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { PricingFeature } from './pricing-feature';
+import { TruncateText } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import type { PricingPlan } from '@/hooks/common/pricing-dialog';
 import { cn, openWhatsApp } from '@/utils/common';
@@ -53,9 +54,12 @@ export function PricingCard(props: PricingCardProps) {
               {props.plan.isPopular && !isCurrentPlan && (
                 <StarIcon weight="duotone" className="size-5 text-primary shrink-0" />
               )}
-              <h2 className="text-base font-medium text-text-primary truncate">
+              <TruncateText
+                as="h2"
+                className="text-base font-medium text-text-primary"
+              >
                 {t(props.plan.nameKey as never)}
-              </h2>
+              </TruncateText>
             </div>
             <div className="flex items-baseline gap-1.5">
               <span className="text-2xl font-medium tracking-tight text-text-primary">

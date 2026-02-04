@@ -1,21 +1,37 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+
+import {
+  CheckCircle,
+  DotsThreeVerticalIcon,
+  MinusCircle,
+  PencilSimpleIcon,
+  PlusIcon,
+  StethoscopeIcon,
+  TrashIcon
+} from '@phosphor-icons/react';
+import { useNavigate, useSearch } from '@tanstack/react-router';
+import type { ColumnDef, SortingState } from '@tanstack/react-table';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 
 import type {
   DataTableAction,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
+import { api } from '@/api';
 import type { PatientListResponse } from '@/api/patients';
-import { PlusIcon, StethoscopeIcon } from '@phosphor-icons/react';
-import { useNavigate, useSearch } from '@tanstack/react-router';
-import type { ColumnDef, SortingState } from '@tanstack/react-table';
-import { useTranslation } from 'react-i18next';
-
 import { useAddPatientDialog } from './patients/add-patient-dialog';
+import { useDeletePatientDialog } from './patients/delete-patient-dialog';
 import { CopyableText } from '@/components/common';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Menu, MenuItem, MenuPopup, MenuTrigger } from '@/components/ui/menu';
 import { UserAvatar } from '@/components/ui/avatar';
 import { PERMISSIONS } from '@/constants/core/permissions';
+import type { ServerPaginationConfig } from '@/hooks/common/data-table';
 import { usePermissions } from '@/hooks/common';
 import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
+import { useEditPatientDialog } from '@/hooks/pages/_app/patient-detail/edit-patient-dialog';
 import { formatCurrency } from '@/utils/common';
 
 export type PatientStatus = 'active' | 'inactive';
@@ -30,7 +46,10 @@ export interface Patient {
   registered: string;
   totalPaid: number;
   totalUnpaid: number;
+  isActive: boolean;
   status: PatientStatus;
+  gender: 'male' | 'female' | 'other' | null;
+  dateOfBirth: string | null;
   avatar?: string;
 }
 
@@ -42,6 +61,7 @@ interface UsePatientsParams {
   onSearchChange?: (value: string) => void;
   onSortingChange?: (sorting: SortingState) => void;
   initialSorting?: SortingState;
+  serverPagination?: ServerPaginationConfig;
 }
 
 export type PatientsHook = ReturnType<typeof usePatients>;
@@ -53,10 +73,32 @@ export function usePatients(params: UsePatientsParams) {
   const tabFilter = tab ?? DEFAULT_TAB_FILTER;
 
   const addPatientDialog = useAddPatientDialog();
+  const deletePatientDialog = useDeletePatientDialog();
   const patientLimit = useSubscriptionLimit('patients');
   const { hasPermission } = usePermissions();
   const canCreatePatient = hasPermission(PERMISSIONS.PATIENTS_CREATE);
   const canReadPatient = hasPermission(PERMISSIONS.PATIENTS_READ);
+  const canUpdatePatient = hasPermission(PERMISSIONS.PATIENTS_UPDATE);
+  const canDeletePatient = hasPermission(PERMISSIONS.PATIENTS_DELETE);
+  const [selectedPatient, setSelectedPatient] = useState<Patient | null>(null);
+  const editPatientDialog = useEditPatientDialog({
+    patientId: selectedPatient?.id ?? '',
+    patientName: selectedPatient?.name ?? '',
+    patientPhone: selectedPatient?.phone ?? null,
+    patientGender: selectedPatient?.gender ?? null,
+    patientDateOfBirth: selectedPatient?.dateOfBirth ?? null,
+    onSuccess: () => {
+      setSelectedPatient(null);
+    }
+  });
+  const deactivatePatientMutation = api.patients.hooks.useUpdatePatient({
+    onSuccess: () => {
+      toast.success(t('patients.deactivate.success'));
+    },
+    onError: () => {
+      toast.error(t('patients.deactivate.error'));
+    }
+  });
 
   const data: Patient[] =
     params.patientsData.data?.map((p) => {
@@ -75,12 +117,51 @@ export function usePatients(params: UsePatientsParams) {
         registered: createdAt,
         totalPaid: p.totalPaid ?? 0,
         totalUnpaid: p.totalUnpaid ?? 0,
+        isActive,
         status: isActive ? 'active' : 'inactive',
+        gender: p.gender ?? null,
+        dateOfBirth: p.dateOfBirth ?? null,
         avatar: p.photoUrl ?? undefined
       };
     }) ?? [];
 
-  const columns: ColumnDef<Patient>[] = [
+  const handleEditClick = useCallback(
+    (patient: Patient, event: React.MouseEvent) => {
+      event.stopPropagation();
+      setSelectedPatient(patient);
+      editPatientDialog.openDialog();
+    },
+    [editPatientDialog]
+  );
+
+  const handleDeleteClick = useCallback(
+    (patient: Patient, event: React.MouseEvent) => {
+      event.stopPropagation();
+      deletePatientDialog.openDialog({ id: patient.id, name: patient.name });
+    },
+    [deletePatientDialog]
+  );
+
+  const handleDeactivateClick = useCallback(
+    (patient: Patient, event: React.MouseEvent) => {
+      event.stopPropagation();
+      if (!patient.isActive || deactivatePatientMutation.isPending) {
+        return;
+      }
+      deactivatePatientMutation.mutate({
+        patientId: patient.id,
+        body: { isActive: false }
+      });
+    },
+    [deactivatePatientMutation]
+  );
+
+  const closeEditPatientDialog = useCallback(() => {
+    editPatientDialog.closeDialog();
+    setSelectedPatient(null);
+  }, [editPatientDialog]);
+
+  const baseColumns: ColumnDef<Patient>[] = [
     {
       accessorKey: 'name',
       header: t('patients.columns.name'),
@@ -109,6 +190,31 @@ export function usePatients(params: UsePatientsParams) {
           return <span className="text-text-primary">-</span>;
         }
         return <CopyableText value={phone} textClassName="text-text-primary" />;
+      }
+    },
+    {
+      accessorKey: 'status',
+      header: t('patients.columns.status'),
+      meta: { align: 'center' },
+      cell: (info) => {
+        const patient = info.row.original;
+        return (
+          <Badge
+            variant={patient.isActive ? 'success' : 'secondary'}
+            icon={
+              patient.isActive ? (
+                <CheckCircle weight="bold" />
+              ) : (
+                <MinusCircle weight="bold" />
+              )
+            }
+            className="uppercase tracking-wide"
+          >
+            {patient.isActive
+              ? t('patients.status.active')
+              : t('patients.status.inactive')}
+          </Badge>
+        );
       }
     },
     {
@@ -141,6 +247,72 @@ export function usePatients(params: UsePatientsParams) {
     }
   ];
 
+  const actionsColumn: ColumnDef<Patient> = {
+    id: 'actions',
+    header: '',
+    meta: { align: 'end' },
+    cell: (info) => {
+      const patient = info.row.original;
+      if (!canUpdatePatient && !canDeletePatient) {
+        return null;
+      }
+      return (
+        <Menu>
+          <MenuTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="equal"
+                className="size-9"
+                aria-label={t('common.menu')}
+              />
+            }
+            onClick={(event) => event.stopPropagation()}
+            onPointerDown={(event) => event.stopPropagation()}
+          >
+            <DotsThreeVerticalIcon className="size-5" />
+          </MenuTrigger>
+          <MenuPopup align="end" className="w-48">
+            {canUpdatePatient && (
+              <MenuItem
+                className="cursor-pointer"
+                onClick={(event) => handleEditClick(patient, event)}
+              >
+                <PencilSimpleIcon className="size-4" />
+                {t('common.edit')}
+              </MenuItem>
+            )}
+            {canUpdatePatient && (
+              <MenuItem
+                className="cursor-pointer"
+                disabled={!patient.isActive || deactivatePatientMutation.isPending}
+                onClick={(event) => handleDeactivateClick(patient, event)}
+              >
+                <MinusCircle className="size-4" />
+                {t('patients.deactivate.label')}
+              </MenuItem>
+            )}
+            {canDeletePatient && (
+              <MenuItem
+                className="cursor-pointer"
+                variant="destructive"
+                onClick={(event) => handleDeleteClick(patient, event)}
+              >
+                <TrashIcon className="size-4" />
+                {t('common.delete')}
+              </MenuItem>
+            )}
+          </MenuPopup>
+        </Menu>
+      );
+    }
+  };
+
+  const columns: ColumnDef<Patient>[] =
+    canUpdatePatient || canDeletePatient
+      ? [...baseColumns, actionsColumn]
+      : baseColumns;
+
   const tabs: DataTableTabsConfig<Patient> = {
     field: 'status',
     tabs: [
@@ -151,18 +323,19 @@ export function usePatients(params: UsePatientsParams) {
 
   const action: DataTableAction | null = canCreatePatient
     ? {
-        label: t('patients.action.addPatient'),
-        icon: PlusIcon,
-        onClick: addPatientDialog.openDialog,
-        disabled: !patientLimit.allowed,
-        disabledReason: patientLimit.message ?? undefined,
-        permission: PERMISSIONS.PATIENTS_CREATE
-      }
+      label: t('patients.action.addPatient'),
+      icon: PlusIcon,
+      onClick: addPatientDialog.openDialog,
+      disabled: !patientLimit.allowed,
+      disabledReason: patientLimit.message ?? undefined,
+      permission: PERMISSIONS.PATIENTS_CREATE
+    }
     : null;
 
   const labels = {
     allTabLabel: t('patients.tabs.all'),
     entriesKey: 'patients.labels.entries',
+    documentsKey: 'patients.labels.documents',
     entriesIcon: StethoscopeIcon,
     previousLabel: t('patients.labels.previous'),
     nextLabel: t('patients.labels.next'),
@@ -197,12 +370,18 @@ export function usePatients(params: UsePatientsParams) {
     action,
     labels,
     addPatientDialog,
+    deletePatientDialog,
+    editPatientDialog: {
+      ...editPatientDialog,
+      closeDialog: closeEditPatientDialog
+    },
     isFetching: params.isFetching ?? false,
     tabFilter,
     handleTabFilterChange,
     handleRowClick: canReadPatient ? handleRowClick : undefined,
     onSearchChange: params.onSearchChange,
     onSortingChange: params.onSortingChange,
-    initialSorting: params.initialSorting
+    initialSorting: params.initialSorting,
+    serverPagination: params.serverPagination
   };
 }

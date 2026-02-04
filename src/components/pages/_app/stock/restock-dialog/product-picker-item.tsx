@@ -2,6 +2,7 @@ import { CheckIcon } from '@phosphor-icons/react';
 
 import type { StockItemListItem } from '@/api/stock/types';
 import { ProductImage } from '@/components/common/product-image';
+import { TruncateText } from '@/components/common';
 
 interface ProductPickerItemProps {
   item: StockItemListItem;
@@ -24,9 +25,12 @@ export function ProductPickerItem(props: ProductPickerItemProps) {
         imageUrl={props.item.imageUrl}
         size="md"
       />
-      <p className="min-w-0 flex-1 truncate text-start text-sm font-medium text-text-primary">
+      <TruncateText
+        as="p"
+        className="min-w-0 flex-1 text-start text-sm font-medium text-text-primary"
+      >
         {props.item.name}
-      </p>
+      </TruncateText>
       {props.isSelected && (
         <CheckIcon className="size-4 shrink-0 text-primary" weight="bold" />
       )}

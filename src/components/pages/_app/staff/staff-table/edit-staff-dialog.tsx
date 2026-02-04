@@ -2,7 +2,7 @@ import { EDITABLE_STAFF_ROLES } from '@/schemas/pages/_app/staff/edit-staff-dial
 import { PencilSimpleIcon, TrashIcon, WarningIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
-import { DialogWrapper, Form } from '@/components/common';
+import { DialogWrapper, Form, TruncateText } from '@/components/common';
 import { UserAvatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { DialogCancelButton, DialogFooter } from '@/components/ui/dialog';
@@ -108,12 +108,18 @@ export function EditStaffDialog(props: EditStaffDialogProps) {
               size="md"
             />
             <div className="flex-1 min-w-0">
-              <p className="font-medium text-text-primary truncate">
+              <TruncateText
+                as="p"
+                className="font-medium text-text-primary"
+              >
                 {editStaffDialog.selectedStaff?.name}
-              </p>
-              <p className="text-sm text-text-secondary truncate">
+              </TruncateText>
+              <TruncateText
+                as="p"
+                className="text-sm text-text-secondary"
+              >
                 {editStaffDialog.selectedStaff?.email}
-              </p>
+              </TruncateText>
             </div>
             {!editStaffDialog.isCurrentUserSelected && !isOwner && (
               <Button

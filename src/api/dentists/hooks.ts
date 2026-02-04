@@ -1,3 +1,5 @@
+import { optimisticallyUpdateDentistCommission } from '@/api/treasury/cache-utils';
+import { treasuryKeys } from '@/api/treasury/keys';
 import { treatmentPlansKeys } from '@/api/treatment-plans/keys';
 import {
   useInfiniteQuery,
@@ -54,7 +56,9 @@ interface MutationCallbacks<TData, TVariables, TContext> {
 export const hooks = {
   useGetDentists: (
     params?: GetDentistsQueryParams,
-    options?: DentistsQueryOptions<Awaited<ReturnType<typeof functions.getDentists>>>
+    options?: DentistsQueryOptions<
+      Awaited<ReturnType<typeof functions.getDentists>>
+    >
   ) => {
     return useQuery({
       queryKey: keys.list(params),
@@ -93,7 +97,9 @@ export const hooks = {
 
   useGetDentist: (
     dentistId: string,
-    options?: DentistsQueryOptions<Awaited<ReturnType<typeof functions.getDentist>>>
+    options?: DentistsQueryOptions<
+      Awaited<ReturnType<typeof functions.getDentist>>
+    >
   ) => {
     return useQuery({
       queryKey: keys.detail(dentistId),
@@ -167,11 +173,23 @@ export const hooks = {
           variables.dentistId,
           variables.body
         );
+        if (variables.body.commissionRate !== undefined) {
+          optimisticallyUpdateDentistCommission(
+            queryClient,
+            variables.dentistId,
+            variables.body.commissionRate
+          );
+        }
         await options?.onMutate?.(variables);
         return context;
       },
       onError: (error, variables, context) => {
         onErrorDentist(queryClient, variables.dentistId, context);
+        if (variables.body.commissionRate !== undefined) {
+          queryClient.invalidateQueries({
+            queryKey: [...treasuryKeys.all, 'summary']
+          });
+        }
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {

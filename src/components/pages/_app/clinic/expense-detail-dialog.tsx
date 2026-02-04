@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { Expense } from '@/api/expenses/types';
 import { DialogWrapper } from '@/components/common/dialog-wrapper';
 import { ProductImage } from '@/components/common/product-image';
+import { TruncateText } from '@/components/common';
 import {
   Table,
   TableBody,
@@ -50,12 +51,18 @@ export function ExpenseDetailDialog(props: ExpenseDetailDialogProps) {
               <BuildingsIcon className="size-5 text-text-secondary" weight="duotone" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-text-primary">
+              <TruncateText
+                as="p"
+                className="text-sm font-medium text-text-primary"
+              >
                 {props.expense.branchName || t('clinic.expenseDetail.noBranch')}
-              </p>
-              <p className="truncate text-xs text-text-tertiary">
+              </TruncateText>
+              <TruncateText
+                as="p"
+                className="text-xs text-text-tertiary"
+              >
                 {categoryLabel}
-              </p>
+              </TruncateText>
             </div>
             <div className="text-end">
               <p className="text-sm font-semibold text-error">
@@ -103,9 +110,9 @@ export function ExpenseDetailDialog(props: ExpenseDetailDialogProps) {
                               name={item.stockItemName ?? ''}
                               size="xs"
                             />
-                            <span className="text-sm text-text-primary truncate">
+                            <TruncateText className="text-sm text-text-primary">
                               {item.stockItemName}
-                            </span>
+                            </TruncateText>
                           </div>
                         </TableCell>
                         <TableCell className="w-16 flex items-center justify-center">

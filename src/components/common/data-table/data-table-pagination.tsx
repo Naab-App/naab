@@ -85,11 +85,11 @@ export function DataTablePagination<TData>(
                   aria-label={t('common.tooltips.previousPage')}
                   disabled={!props.dataTable.canGoPrevious}
                   onClick={props.dataTable.goToPreviousPage}
-                />
+                >
+                  <PreviousIcon className="size-4 md:size-4" weight="bold" />
+                </Button>
               }
-            >
-              <PreviousIcon className="size-4 md:size-4" weight="bold" />
-            </TooltipTrigger>
+            />
             <TooltipContent>{t('common.tooltips.previousPage')}</TooltipContent>
           </Tooltip>
         </TooltipProvider>
@@ -130,11 +130,11 @@ export function DataTablePagination<TData>(
                   aria-label={t('common.tooltips.nextPage')}
                   disabled={!props.dataTable.canGoNext}
                   onClick={props.dataTable.goToNextPage}
-                />
+                >
+                  <NextIcon className="size-4 md:size-4" weight="bold" />
+                </Button>
               }
-            >
-              <NextIcon className="size-4 md:size-4" weight="bold" />
-            </TooltipTrigger>
+            />
             <TooltipContent>{t('common.tooltips.nextPage')}</TooltipContent>
           </Tooltip>
         </TooltipProvider>

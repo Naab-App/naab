@@ -2,6 +2,7 @@ import * as React from 'react';
 
 import { motion } from 'framer-motion';
 
+import { TruncateText } from '@/components/common';
 import { useTabIndicator } from '@/hooks/common/custom-tabs';
 import { cn } from '@/utils/common';
 
@@ -65,13 +66,13 @@ export function Tabs(props: TabsProps) {
                   : undefined
               }}
               className={cn(
-                'relative px-4 py-3.25 text-sm font-medium transition-colors cursor-pointer truncate text-start',
+                'relative px-4 py-3.25 text-sm font-medium transition-colors cursor-pointer text-start',
                 isSelected
                   ? 'text-primary'
                   : 'text-text-secondary hover:text-text-primary'
               )}
             >
-              {tab.label}
+              <TruncateText>{tab.label}</TruncateText>
             </button>
           );
         })}

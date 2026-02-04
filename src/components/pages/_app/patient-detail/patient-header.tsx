@@ -16,7 +16,7 @@ import { useTranslation } from 'react-i18next';
 import { DeletePatientDialog } from './delete-patient-dialog';
 import { EditNotesDialog } from './edit-notes-dialog';
 import { EditPatientDialog } from './edit-patient-dialog';
-import { AvatarUpload } from '@/components/common';
+import { AvatarUpload, TruncateText } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from '@/components/ui/menu';
 import { Tooltip, TooltipPopup, TooltipTrigger } from '@/components/ui/tooltip';
@@ -100,9 +100,12 @@ export function PatientHeader(props: PatientHeaderProps) {
           }
         />
         <div className="flex flex-col gap-1 items-start min-w-0">
-          <h1 className="text-lg md:text-xl font-semibold text-text-primary truncate max-w-[200px] sm:max-w-[280px] md:max-w-[400px]">
+          <TruncateText
+            as="h1"
+            className="text-lg md:text-xl font-semibold text-text-primary max-w-[200px] sm:max-w-[280px] md:max-w-[400px]"
+          >
             {patient.name}
-          </h1>
+          </TruncateText>
           <motion.div
             className="flex items-center gap-2 text-xs md:text-sm text-text-secondary bg-background-surface border border-border-default rounded-lg px-2 md:px-3 py-1 md:py-1.5 cursor-pointer"
             initial="initial"
@@ -138,9 +141,9 @@ export function PatientHeader(props: PatientHeaderProps) {
                 <PencilSimpleIcon className="size-4 text-primary" />
               </motion.div>
             </div>
-            <span className="truncate max-w-[150px] sm:max-w-[280px]">
+            <TruncateText className="max-w-[150px] sm:max-w-[280px]">
               {patient.notes || t('patientDetail.noNotes')}
-            </span>
+            </TruncateText>
           </motion.div>
         </div>
       </div>

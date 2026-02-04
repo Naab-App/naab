@@ -3,6 +3,7 @@ import type {
   CalendarEvent
 } from '@/@types/common/big-calendar';
 
+import { TruncateText } from '@/components/common';
 import { UserAvatar } from '@/components/ui/avatar';
 import { cn } from '@/utils/common';
 
@@ -41,12 +42,18 @@ export function DoctorHeaderRow(props: DoctorHeaderRowProps) {
                 style={{ backgroundColor: doctor.color }}
               />
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium text-text-primary truncate">
+                <TruncateText
+                  as="p"
+                  className="text-sm font-medium text-text-primary"
+                >
                   {doctor.name}
-                </p>
-                <p className="text-xs text-text-secondary truncate">
+                </TruncateText>
+                <TruncateText
+                  as="p"
+                  className="text-xs text-text-secondary"
+                >
                   {doctor.specialty}
-                </p>
+                </TruncateText>
               </div>
             </div>
           </div>

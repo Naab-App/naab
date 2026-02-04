@@ -5,7 +5,7 @@ import {
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
-import { DialogWrapper, Form } from '@/components/common';
+import { DialogWrapper, Form, TruncateText } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { DialogCancelButton, DialogFooter } from '@/components/ui/dialog';
 import {
@@ -71,12 +71,18 @@ export function EditDentistDialog(props: EditDentistDialogProps) {
         <div className="grid gap-5 px-6">
           <div className="flex items-center gap-3 p-3 bg-background-surface rounded-lg border border-border-subtle">
             <div className="flex-1 min-w-0">
-              <p className="font-medium text-text-primary truncate">
+              <TruncateText
+                as="p"
+                className="font-medium text-text-primary"
+              >
                 {editDentistDialog.selectedDentist?.name}
-              </p>
-              <p className="text-sm text-text-secondary truncate">
+              </TruncateText>
+              <TruncateText
+                as="p"
+                className="text-sm text-text-secondary"
+              >
                 {editDentistDialog.selectedDentist?.email}
-              </p>
+              </TruncateText>
             </div>
           </div>
           <FormField

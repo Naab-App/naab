@@ -1,5 +1,6 @@
 import { type Icon } from '@phosphor-icons/react';
 
+import { TruncateText } from '@/components/common';
 import { Card, CardContent } from '@/components/ui/card';
 
 export interface SalesStatCardProps {
@@ -18,9 +19,12 @@ export function SalesStatCard(props: SalesStatCardProps) {
           <IconComponent className="size-5 md:size-6 text-secondary-foreground" />
         </div>
         <div className="flex flex-col gap-y-0.5 md:gap-y-1 min-w-0">
-          <p className="text-text-secondary text-sm md:text-sm font-medium truncate">
+          <TruncateText
+            as="p"
+            className="text-text-secondary text-sm md:text-sm font-medium"
+          >
             {props.title}
-          </p>
+          </TruncateText>
           <p className="text-text-primary text-lg md:text-xl font-bold">
             {props.value}
           </p>

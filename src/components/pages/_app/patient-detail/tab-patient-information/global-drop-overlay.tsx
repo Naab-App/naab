@@ -4,11 +4,11 @@ import { WarningCircleIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 
-import { UploadIllustration } from '@/components/kokonutui/file-upload';
 import { cn } from '@/utils/common';
+import { UploadIllustration } from './upload-attachements-dialog/upload-illustration';
 
 interface GlobalDropOverlayProps {
-  onFileDrop: (file: File) => void;
+  onFilesDrop: (files: File[]) => void;
   isEnabled?: boolean;
   isStorageFull?: boolean;
 }
@@ -17,9 +17,14 @@ export function GlobalDropOverlay(props: GlobalDropOverlayProps) {
   const { t } = useTranslation();
   const [isDragging, setIsDragging] = useState(false);
   const dragCounter = useRef(0);
-  const { onFileDrop } = props;
+  const { onFilesDrop } = props;
   const isEnabled = props.isEnabled ?? true;
   const isStorageFull = props.isStorageFull ?? false;
+
+  const resetDragState = useCallback(() => {
+    dragCounter.current = 0;
+    setIsDragging(false);
+  }, []);
 
   const handleDragEnter = useCallback(
     (e: DragEvent) => {
@@ -42,11 +47,11 @@ export function GlobalDropOverlay(props: GlobalDropOverlayProps) {
       e.stopPropagation();
       if (!isEnabled) return;
       dragCounter.current -= 1;
-      if (dragCounter.current === 0) {
-        setIsDragging(false);
+      if (dragCounter.current <= 0) {
+        resetDragState();
       }
     },
-    [isEnabled]
+    [isEnabled, resetDragState]
   );
 
   const handleDragOver = useCallback((e: DragEvent) => {
@@ -54,40 +59,60 @@ export function GlobalDropOverlay(props: GlobalDropOverlayProps) {
     e.stopPropagation();
   }, []);
 
+  const handleDragEnd = useCallback(
+    (e: Event) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!isEnabled) return;
+      resetDragState();
+    },
+    [isEnabled, resetDragState]
+  );
+
   const handleDrop = useCallback(
     (e: DragEvent) => {
       e.preventDefault();
       e.stopPropagation();
+      resetDragState();
       if (!isEnabled || isStorageFull) return;
-      dragCounter.current = 0;
-      setIsDragging(false);
-      const files = e.dataTransfer?.files;
-      if (files && files.length > 0) {
-        onFileDrop(files[0]);
+      const files = Array.from(e.dataTransfer?.files ?? []);
+      if (files.length > 0) {
+        onFilesDrop(files);
       }
     },
-    [isEnabled, isStorageFull, onFileDrop]
+    [isEnabled, isStorageFull, onFilesDrop, resetDragState]
   );
 
   useEffect(() => {
     if (!isEnabled) {
-      setIsDragging(false);
-      dragCounter.current = 0;
+      resetDragState();
       return;
     }
 
     window.addEventListener('dragenter', handleDragEnter);
     window.addEventListener('dragleave', handleDragLeave);
     window.addEventListener('dragover', handleDragOver);
+    window.addEventListener('dragend', handleDragEnd);
+    window.addEventListener('dragexit', handleDragEnd);
     window.addEventListener('drop', handleDrop);
 
     return () => {
       window.removeEventListener('dragenter', handleDragEnter);
       window.removeEventListener('dragleave', handleDragLeave);
       window.removeEventListener('dragover', handleDragOver);
+      window.removeEventListener('dragend', handleDragEnd);
+      window.removeEventListener('dragexit', handleDragEnd);
       window.removeEventListener('drop', handleDrop);
     };
-  }, [isEnabled, handleDragEnter, handleDragLeave, handleDragOver, handleDrop]);
+  }, [
+    isEnabled,
+    resetDragState,
+    handleDragEnter,
+    handleDragLeave,
+    handleDragOver,
+    handleDragEnd,
+    handleDrop
+  ]);
 
   return (
     <AnimatePresence>
@@ -101,11 +126,18 @@ export function GlobalDropOverlay(props: GlobalDropOverlayProps) {
         >
           <div
             className={cn(
-              'absolute inset-0 backdrop-blur-md',
+              'absolute inset-0',
               isStorageFull ? 'bg-destructive/5' : 'bg-background-base/80'
             )}
           />
-
+          {!isStorageFull && (
+            <div className="pointer-events-none absolute inset-0">
+              <div className="absolute -top-12 -start-12 size-44 rounded-full bg-linear-to-br from-primary/40 via-primary/20 to-transparent" />
+              <div className="absolute -top-12 -end-12 size-44 rounded-full bg-linear-to-bl from-primary/40 via-primary/20 to-transparent" />
+              <div className="absolute -bottom-12 -start-12 size-44 rounded-full bg-linear-to-tr from-primary/40 via-primary/20 to-transparent" />
+              <div className="absolute -bottom-12 -end-12 size-44 rounded-full bg-linear-to-tl from-primary/40 via-primary/20 to-transparent" />
+            </div>
+          )}
           {isStorageFull ? (
             <>
               <motion.div

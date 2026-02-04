@@ -2,7 +2,14 @@ import { z } from 'zod';
 
 export const settingsSearchSchema = z.object({
   tab: z
-    .enum(['profile', 'appearance', 'notifications', 'security', 'billing'])
+    .enum([
+      'profile',
+      'clinic',
+      'appearance',
+      'notifications',
+      'security',
+      'billing'
+    ])
     .optional()
 });
 

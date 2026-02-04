@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import { api } from '@/api';
 import { createEmptyPaginatedResponse } from '@/api/common';
@@ -38,9 +38,13 @@ type StockSortField =
   | 'quantity'
   | 'assetValue';
 
+const DEFAULT_PAGE_SIZE = 10;
+
 export function StockPage() {
   const [search, setSearch] = useState('');
   const [sorting, setSorting] = useState<SortingState>([]);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const { tab, category, vendor } = useSearch({ from: '/_app/stock' });
   const { hasPermission } = usePermissions();
   const canReadStock = hasPermission(PERMISSIONS.STOCK_READ);
@@ -56,6 +60,8 @@ export function StockPage() {
   const stockFilters = useStockFilters();
 
   const queryParams: GetStockItemsQueryParams = {
+    page,
+    limit: pageSize,
     ...(search ? { search } : {}),
     ...(statusFilter ? { status: statusFilter } : {}),
     ...(category ? { category } : {}),
@@ -74,14 +80,40 @@ export function StockPage() {
   );
   const stockData = stockItemsQuery.data;
 
+  const handleSearchChange = useCallback((value: string) => {
+    setSearch(value);
+    setPage(1);
+  }, []);
+
+  const handleSortingChange = useCallback((newSorting: SortingState) => {
+    setSorting(newSorting);
+    setPage(1);
+  }, []);
+
+  const handlePageChange = useCallback((newPage: number) => {
+    setPage(newPage);
+  }, []);
+
+  const handlePageSizeChange = useCallback((newSize: number) => {
+    setPageSize(newSize);
+    setPage(1);
+  }, []);
+
   const stock = useStock({
-    stockData: stockData ?? createEmptyPaginatedResponse({ limit: 100 }),
+    stockData: stockData ?? createEmptyPaginatedResponse({ limit: pageSize }),
     isFetching: stockItemsQuery.isFetching,
-    onSearchChange: setSearch,
-    onSortingChange: setSorting,
+    onSearchChange: handleSearchChange,
+    onSortingChange: handleSortingChange,
     initialSorting: sorting,
     onRestockClick: (item) =>
-      restockDialog.handleOpenWithItem(item, stockFilters.selectedBranchId)
+      restockDialog.handleOpenWithItem(item, stockFilters.selectedBranchId),
+    serverPagination: {
+      page,
+      pageSize,
+      total: stockData?.meta?.total,
+      onPageChange: handlePageChange,
+      onPageSizeChange: handlePageSizeChange
+    }
   });
 
   return (

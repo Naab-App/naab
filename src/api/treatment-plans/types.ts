@@ -46,8 +46,21 @@ export type UpdateProcedureRequest = NonNullable<
 export type UpdateProcedureResponse =
   paths['/api/v1/treatment-plans/{treatmentPlanId}/procedures/{procedureId}']['patch']['responses']['200']['content']['application/json'];
 
-export type GetTreatmentPlansQueryParams =
-  paths['/api/v1/treatment-plans']['get']['parameters']['query'];
+export type TreatmentPlanSortBy =
+  | 'createdAt'
+  | 'title'
+  | 'status'
+  | 'estimatedCost'
+  | 'balance'
+  | 'dentistName';
+
+export type GetTreatmentPlansQueryParams = Omit<
+  paths['/api/v1/treatment-plans']['get']['parameters']['query'],
+  'sortBy' | 'sortOrder'
+> & {
+  sortBy?: TreatmentPlanSortBy;
+  sortOrder?: 'asc' | 'desc';
+};
 
 export type TreatmentPlansQueryOptions<TData> = Omit<
   UseQueryOptions<TData, unknown>,

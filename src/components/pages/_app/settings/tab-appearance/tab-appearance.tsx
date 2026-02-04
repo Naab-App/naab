@@ -17,7 +17,7 @@ interface TabAppearanceProps {
 export function TabAppearance(props: TabAppearanceProps) {
   const { t } = useTranslation();
   const { isAbove } = useBreakpoint();
-  const showSidebarPreference = isAbove('2xl');
+  const showSidebarPreference = isAbove('lg');
   return (
     <>
       <div className="flex flex-col max-md:ps-1.5 md:pe-1.5">

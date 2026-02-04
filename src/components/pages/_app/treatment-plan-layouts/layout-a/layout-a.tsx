@@ -2,6 +2,7 @@ import { ArrowLeftIcon, PlusIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { PlanDetailsCard, VisitCardExpanded } from '../shared';
+import { TruncateText } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -41,10 +42,18 @@ export function LayoutA(props: LayoutAProps) {
           <ArrowLeftIcon size={20} weight="regular" />
         </Button>
         <div className="flex-1 min-w-0">
-          <h1 className="text-lg font-semibold text-text-primary truncate">
+          <TruncateText
+            as="h1"
+            className="text-lg font-semibold text-text-primary"
+          >
             {pageTitle}
-          </h1>
-          <p className="text-sm text-text-secondary truncate">{patientName}</p>
+          </TruncateText>
+          <TruncateText
+            as="p"
+            className="text-sm text-text-secondary"
+          >
+            {patientName}
+          </TruncateText>
         </div>
         <Button type="submit" disabled={tp.isSubmitting} className="shrink-0">
           {tp.isSubmitting

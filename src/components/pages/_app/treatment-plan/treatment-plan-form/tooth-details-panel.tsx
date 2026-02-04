@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 
 import { api } from '@/api';
 import { ToothSchema, type ToothStatus } from '@/components/common/teeth-schema';
+import { TruncateText } from '@/components/common';
 import {
   Empty,
   EmptyHeader,
@@ -316,9 +317,9 @@ function HistoryItem({
         <div className={cn('w-2 h-2 rounded-full mt-1.5 shrink-0', statusColor)} />
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
-            <span className="text-sm font-medium text-text-primary truncate">
+            <TruncateText className="text-sm font-medium text-text-primary">
               {title}
-            </span>
+            </TruncateText>
             {isUnsaved && (
               <span className="text-[10px] px-1.5 py-0.5 rounded bg-primary/20 text-primary font-medium shrink-0">
                 {t('treatmentPlanPage.unsaved')}
@@ -326,7 +327,12 @@ function HistoryItem({
             )}
           </div>
           {subtitle && (
-            <p className="text-xs text-text-tertiary truncate">{subtitle}</p>
+            <TruncateText
+              as="p"
+              className="text-xs text-text-tertiary"
+            >
+              {subtitle}
+            </TruncateText>
           )}
           {comment && (
             <p className="text-xs text-text-secondary mt-1 line-clamp-2">

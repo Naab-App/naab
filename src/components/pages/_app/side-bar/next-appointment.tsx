@@ -28,7 +28,7 @@ export function NextAppointment(props: NextAppointmentProps) {
       className={cn(
         'flex items-center mt-auto rounded-xl bg-secondary p-3 overflow-hidden group/appointment transition-colors duration-300',
         !props.sidebar.isOpen &&
-          'cursor-pointer hover:bg-secondary-hover active:bg-secondary-active'
+        'cursor-pointer hover:bg-secondary-hover active:bg-secondary-active'
       )}
     >
       <div className="flex flex-1/4 items-center gap-x-1">
@@ -78,7 +78,7 @@ export function NextAppointment(props: NextAppointmentProps) {
   if (!props.sidebar.isOpen) {
     return (
       <Tooltip>
-        <TooltipTrigger render={<div />}>{card}</TooltipTrigger>
+        <TooltipTrigger render={<div>{card}</div>} />
         <TooltipContent side="left">{tooltipLabel}</TooltipContent>
       </Tooltip>
     );

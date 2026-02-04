@@ -1,5 +1,3 @@
-import { useMemo } from 'react';
-
 import type { InvoiceListItem } from '@/api/invoices/types';
 
 import { useDataTable } from '@/hooks/common/data-table';
@@ -26,21 +24,14 @@ export function usePatientInvoicesTable(props: UsePatientInvoicesTableProps) {
     patientId,
     onDeleteInvoice: deleteInvoiceDialog.openDialog
   });
-  const filteredData = useMemo(() => {
-    if (!patientId) {
-      return invoicesTable.data;
-    }
-    return invoicesTable.data.filter(
-      (invoice) => invoice.patientId === patientId
-    );
-  }, [invoicesTable.data, patientId]);
   const dataTable = useDataTable({
     columns: invoicesTable.columns,
-    data: filteredData,
+    data: invoicesTable.data,
     autoResetPageIndex: false,
     searchFields: invoicesTable.searchFields,
     initialSorting: invoicesTable.initialSorting,
-    onSortingChange: invoicesTable.onSortingChange
+    onSortingChange: invoicesTable.onSortingChange,
+    serverPagination: invoicesTable.serverPagination
   });
 
   const handleRowClick = (invoice: InvoiceListItem) => {

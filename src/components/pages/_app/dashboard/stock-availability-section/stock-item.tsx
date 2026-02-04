@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
+import { TruncateText } from '@/components/common';
 import { Button } from '@/components/ui/button';
 
 export interface LowStockBranchItem {
@@ -23,12 +24,12 @@ export function StockItem(props: StockItemProps) {
   return (
     <div className="flex items-center justify-between ps-3 pe-1 py-2 bg-background-surface rounded-lg">
       <div className="flex flex-col gap-y-0.5 min-w-0 flex-1">
-        <span className="text-text-primary text-sm font-medium truncate">
+        <TruncateText className="text-text-primary text-sm font-medium">
           {props.item.stockItemName}
-        </span>
-        <span className="text-text-tertiary text-xs truncate">
+        </TruncateText>
+        <TruncateText className="text-text-tertiary text-xs">
           {props.item.branchName}
-        </span>
+        </TruncateText>
       </div>
       <div className="flex items-center gap-x-4 h-full shrink-0">
         {props.showQuantity && (

@@ -188,14 +188,31 @@ export interface StaffInvitation {
   inviterId: string;
 }
 
+export interface StaffPaginationMeta {
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPrevPage: boolean;
+}
+
 export interface ListClinicStaffResponse {
   members: StaffMember[];
   invitations: StaffInvitation[];
+  meta?: StaffPaginationMeta;
 }
+
+export type StaffSortBy = 'createdAt' | 'email' | 'name' | 'role';
+export type SortOrder = 'asc' | 'desc';
 
 export interface ListClinicStaffParams {
   search?: string;
   role?: string;
+  page?: number;
+  limit?: number;
+  sortBy?: StaffSortBy;
+  sortOrder?: SortOrder;
 }
 
 export interface InviteByCodeRequest {
@@ -212,4 +229,36 @@ export interface InviteByCodeResponse {
   role: string;
   status: string;
   expiresAt: string;
+}
+
+export interface EligibleOwner {
+  id: string;
+  userId: string;
+  name: string;
+  email: string;
+  image: string | null;
+  role: string;
+}
+
+export interface EligibleOwnersResponse {
+  owners: EligibleOwner[];
+}
+
+export interface RequestTransferOtpRequest {
+  newOwnerId: string;
+  password: string;
+}
+
+export interface RequestTransferOtpResponse {
+  success: boolean;
+  message: string;
+}
+
+export interface ConfirmTransferRequest {
+  otp: string;
+}
+
+export interface ConfirmTransferResponse {
+  success: boolean;
+  message: string;
 }

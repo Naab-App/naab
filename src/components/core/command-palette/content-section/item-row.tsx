@@ -2,6 +2,7 @@ import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
 import { Command } from 'cmdk';
 
 import type { CommandPaletteItem } from '@/constants/core/command-palette';
+import { TruncateText } from '@/components/common';
 import { useDirection } from '@/hooks/common/use-direction';
 
 interface ItemRowProps {
@@ -30,9 +31,9 @@ export function ItemRow(props: ItemRowProps) {
             weight="duotone"
           />
         </span>
-        <span className="truncate text-text-secondary group-data-[selected=true]:text-secondary-foreground">
+        <TruncateText className="text-text-secondary group-data-[selected=true]:text-secondary-foreground">
           {props.label}
-        </span>
+        </TruncateText>
       </span>
       {props.item.onOpenSubLevel && (
         <span className="hidden md:flex shrink-0 text-text-tertiary group-data-[selected=true]:text-secondary-foreground">

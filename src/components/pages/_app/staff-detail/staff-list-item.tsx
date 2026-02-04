@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
+import { TruncateText } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
 import { UserAvatar } from '@/components/ui/avatar';
 import { cn } from '@/utils/common';
@@ -36,14 +37,15 @@ export function StaffListItem(props: StaffListItemProps) {
         variant={props.isSelected ? 'default' : 'soft'}
       />
       <div className="flex-1 min-w-0">
-        <p
+        <TruncateText
+          as="p"
           className={cn(
-            'font-medium truncate text-sm',
+            'font-medium text-sm',
             props.isSelected ? 'text-primary' : 'text-text-primary'
           )}
         >
           {props.name}
-        </p>
+        </TruncateText>
         <div className="flex items-center gap-1.5 mt-0.5">
           <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4">
             {t(`staff.roles.${props.role}`)}

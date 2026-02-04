@@ -95,7 +95,8 @@ export function TabTreatmentPlans(props: TabTreatmentPlansProps) {
     onRowClick: treatmentPlansTable.handleRowClick,
     containerClassName: 'px-0 pb-0',
     onSortingChange: treatmentPlansTable.onSortingChange,
-    initialSorting: treatmentPlansTable.initialSorting
+    initialSorting: treatmentPlansTable.initialSorting,
+    serverPagination: treatmentPlansTable.serverPagination
   };
 
   return (

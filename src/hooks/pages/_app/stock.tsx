@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { PERMISSIONS } from '@/constants/core/permissions';
+import type { ServerPaginationConfig } from '@/hooks/common/data-table';
 import { usePermissions } from '@/hooks/common';
 import { formatCurrency } from '@/utils/common';
 
@@ -41,6 +42,7 @@ interface UseStockParams {
   onSortingChange?: (sorting: SortingState) => void;
   initialSorting?: SortingState;
   onRestockClick?: (item: StockItem) => void;
+  serverPagination?: ServerPaginationConfig;
 }
 
 export type StockHook = ReturnType<typeof useStock>;
@@ -70,11 +72,11 @@ export function useStock(params: UseStockParams) {
 
   const getStatusBadge = (status: StockStatus) => {
     const variants: Record<StockStatus, 'success' | 'warning' | 'destructive'> =
-      {
-        in_stock: 'success',
-        low_stock: 'warning',
-        out_of_stock: 'destructive'
-      };
+    {
+      in_stock: 'success',
+      low_stock: 'warning',
+      out_of_stock: 'destructive'
+    };
 
     return (
       <Badge variant={variants[status]}>{t(`stock.status.${status}`)}</Badge>
@@ -157,26 +159,26 @@ export function useStock(params: UseStockParams) {
     },
     ...(canUpdateStock
       ? [
-          {
-            id: 'actions',
-            header: t('stock.columns.actions'),
-            meta: { align: 'center' },
-            cell: (info: { row: { original: StockItem } }) => (
-              <div className="flex justify-center">
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    params.onRestockClick?.(info.row.original);
-                  }}
-                >
-                  {t('stock.actions.restock')}
-                </Button>
-              </div>
-            )
-          }
-        ]
+        {
+          id: 'actions',
+          header: t('stock.columns.actions'),
+          meta: { align: 'center' },
+          cell: (info: { row: { original: StockItem } }) => (
+            <div className="flex justify-center">
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  params.onRestockClick?.(info.row.original);
+                }}
+              >
+                {t('stock.actions.restock')}
+              </Button>
+            </div>
+          )
+        }
+      ]
       : [])
   ];
 
@@ -191,16 +193,17 @@ export function useStock(params: UseStockParams) {
 
   const action: DataTableAction | null = canCreateStock
     ? {
-        label: t('stock.action.addStock'),
-        icon: PlusIcon,
-        onClick: () => navigate({ to: '/stock/new' }),
-        permission: PERMISSIONS.STOCK_CREATE
-      }
+      label: t('stock.action.addStock'),
+      icon: PlusIcon,
+      onClick: () => navigate({ to: '/stock/new' }),
+      permission: PERMISSIONS.STOCK_CREATE
+    }
     : null;
 
   const labels = {
     allTabLabel: t('stock.tabs.all'),
     entriesKey: 'stock.labels.entries',
+    documentsKey: 'stock.labels.documents',
     entriesIcon: PackageIcon,
     previousLabel: t('stock.labels.previous'),
     nextLabel: t('stock.labels.next'),
@@ -240,6 +243,7 @@ export function useStock(params: UseStockParams) {
     handleRowClick: canUpdateStock ? handleRowClick : undefined,
     onSearchChange: params.onSearchChange,
     onSortingChange: params.onSortingChange,
-    initialSorting: params.initialSorting
+    initialSorting: params.initialSorting,
+    serverPagination: params.serverPagination
   };
 }

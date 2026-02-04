@@ -1,5 +1,5 @@
 import type { UseQueryOptions } from '@tanstack/react-query';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 
 import { keys } from './keys';
 import { functions } from './requests';
@@ -20,6 +20,11 @@ export const hooks = {
       queryKey: keys.detailed,
       queryFn: functions.getDetailedHealth,
       ...options
+    });
+  },
+  useCheckHealth: () => {
+    return useMutation({
+      mutationFn: functions.getHealth
     });
   }
 };

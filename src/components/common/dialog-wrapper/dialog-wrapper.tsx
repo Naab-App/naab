@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 
 import type { Icon } from '@phosphor-icons/react';
 
+import { TruncateText } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -64,7 +65,9 @@ export function DialogWrapper(props: DialogWrapperProps) {
           <div className="rounded-xl bg-background-base p-2 border shrink-0">
             <IconComponent size={24} weight="duotone" />
           </div>
-          <DialogTitle className="truncate">{props.title}</DialogTitle>
+          <DialogTitle>
+            <TruncateText>{props.title}</TruncateText>
+          </DialogTitle>
         </DialogHeader>
         {props.description && (
           <div className="grid gap-2 px-6">

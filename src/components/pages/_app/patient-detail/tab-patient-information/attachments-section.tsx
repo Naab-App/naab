@@ -17,7 +17,7 @@ import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
 
 import { DeleteAttachmentDialog } from './delete-attachment-dialog';
-import { UploadIllustration } from '@/components/kokonutui/file-upload';
+import { TruncateText } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogContent } from '@/components/ui/dialog';
@@ -34,6 +34,7 @@ import type {
   PatientAttachmentsHook
 } from '@/hooks/pages/_app/patient-detail/patient-attachments';
 import { cn } from '@/utils/common';
+import { UploadIllustration } from './upload-attachements-dialog/upload-illustration';
 
 interface AttachmentsSectionProps {
   patientAttachments: PatientAttachmentsHook;
@@ -148,9 +149,12 @@ function ImagePreviewDialog(dialogProps: {
             />
           </div>
           <div className="absolute bottom-0 inset-x-0 bg-linear-to-t from-black/70 to-transparent p-4 pt-12 rounded-b-2xl">
-            <p className="text-white text-sm font-medium truncate">
+            <TruncateText
+              as="p"
+              className="text-white text-sm font-medium"
+            >
               {dialogProps.attachment.name}
-            </p>
+            </TruncateText>
             <p className="text-white/70 text-xs">
               {dialogProps.patientAttachments.formatFileSize(
                 dialogProps.attachment.size
@@ -221,9 +225,12 @@ function AttachmentCard(cardProps: {
         </div>
       )}
       <div className="flex-1 min-w-0 space-y-1">
-        <p className="text-sm font-medium text-text-primary truncate">
+        <TruncateText
+          as="p"
+          className="text-sm font-medium text-text-primary"
+        >
           {cardProps.attachment.name}
-        </p>
+        </TruncateText>
         <div className="flex items-center gap-2 flex-wrap">
           <Badge
             variant="outline"

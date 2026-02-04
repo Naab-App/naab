@@ -27,3 +27,5 @@ export * from './tags-input';
 export * from './product-image';
 export * from './product-image-upload';
 export * from './sign-out-confirmation-dialog';
+export * from './quick-actions';
+export * from './truncate-text';

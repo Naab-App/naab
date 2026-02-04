@@ -9,6 +9,7 @@ import {
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
+import { TruncateText } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import type { UseTreatmentPlanLayoutsDemoHook } from '@/hooks/pages/_app/treatment-plan-layouts-demo';
@@ -55,9 +56,12 @@ export function VisitCardCompact(props: VisitCardCompactProps) {
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-medium text-text-primary truncate">
+          <TruncateText
+            as="p"
+            className="text-sm font-medium text-text-primary"
+          >
             {cardTitle}
-          </p>
+          </TruncateText>
           <div className="flex items-center gap-2 mt-1 text-xs text-text-secondary">
             {scheduledDateTime && (
               <span className="flex items-center gap-1">

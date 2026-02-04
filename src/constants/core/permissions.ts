@@ -7,31 +7,62 @@ export const PERMISSIONS = {
   PATIENTS_READ: 'patients:read',
   PATIENTS_UPDATE: 'patients:update',
   PATIENTS_DELETE: 'patients:delete',
+
   DENTISTS_CREATE: 'dentists:create',
   DENTISTS_READ: 'dentists:read',
   DENTISTS_UPDATE: 'dentists:update',
   DENTISTS_DELETE: 'dentists:delete',
+
   BRANCHES_CREATE: 'branches:create',
   BRANCHES_READ: 'branches:read',
   BRANCHES_UPDATE: 'branches:update',
+  BRANCHES_DELETE: 'branches:delete',
+
   APPOINTMENTS_CREATE: 'appointments:create',
   APPOINTMENTS_READ: 'appointments:read',
   APPOINTMENTS_UPDATE: 'appointments:update',
+  APPOINTMENTS_DELETE: 'appointments:delete',
+
   TREATMENT_PLANS_CREATE: 'treatment_plans:create',
+  TREATMENT_PLANS_READ: 'treatment_plans:read',
   TREATMENT_PLANS_UPDATE: 'treatment_plans:update',
   TREATMENT_PLANS_DELETE: 'treatment_plans:delete',
+
+  INVOICES_CREATE: 'invoices:create',
   INVOICES_READ: 'invoices:read',
+  INVOICES_UPDATE: 'invoices:update',
+  INVOICES_DELETE: 'invoices:delete',
+  INVOICES_ISSUE: 'invoices:issue',
   INVOICES_CANCEL: 'invoices:cancel',
+
+  PAYMENTS_CREATE: 'payments:create',
+  PAYMENTS_READ: 'payments:read',
   PAYMENTS_DELETE: 'payments:delete',
+
   UPLOADS_CREATE: 'uploads:create',
   UPLOADS_READ: 'uploads:read',
   UPLOADS_DELETE: 'uploads:delete',
-  STAFF_READ: 'staff:read',
+
   ROLES_CREATE: 'roles:create',
+  ROLES_READ: 'roles:read',
   ROLES_UPDATE: 'roles:update',
   ROLES_DELETE: 'roles:delete',
+
+  STAFF_READ: 'staff:read',
+  TREASURY_READ: 'treasury:read',
+
   STOCK_CREATE: 'stock:create',
   STOCK_READ: 'stock:read',
   STOCK_UPDATE: 'stock:update',
-  TREASURY_READ: 'treasury:read'
+  STOCK_DELETE: 'stock:delete',
+
+  EXPENSES_CREATE: 'expenses:create',
+  EXPENSES_READ: 'expenses:read',
+  EXPENSES_DELETE: 'expenses:delete',
+
+  SUBSCRIPTION_READ: 'subscription:read',
+  SUBSCRIPTION_MANAGE: 'subscription:manage',
+
+  NOTIFICATIONS_READ: 'notifications:read',
+  NOTIFICATIONS_UPDATE: 'notifications:update'
 } as const satisfies Record<string, Permission>;

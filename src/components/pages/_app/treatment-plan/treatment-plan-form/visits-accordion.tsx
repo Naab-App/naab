@@ -16,6 +16,7 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import { type ConflictCheckParams, DateTimePicker } from '@/components/common/date-time-picker';
+import { TruncateText } from '@/components/common';
 import { type TeethData, ToothSchema, type ToothStatus } from '@/components/common/teeth-schema';
 import {
   Accordion,
@@ -279,9 +280,9 @@ const VisitAccordionItem = forwardRef<HTMLDivElement, VisitAccordionItemProps>(
                 >
                   {props.index + 1}
                 </div>
-                <span className="font-medium text-text-primary truncate text-[15px]">
+                <TruncateText className="font-medium text-text-primary text-[15px]">
                   {cardTitle}
-                </span>
+                </TruncateText>
               </div>
               <div className="flex flex-wrap items-center gap-2 xl:ps-11">
                 <VisitMetaBadge
@@ -373,7 +374,7 @@ const VisitAccordionItem = forwardRef<HTMLDivElement, VisitAccordionItemProps>(
                       >
                         <CalendarIcon size={18} weight="regular" className="text-text-tertiary" />
                         {field.value ? (
-                          <span className="truncate">
+                          <TruncateText>
                             {field.value.toLocaleDateString(
                               props.i18n.language === 'ar' ? 'ar-SA' : 'en-US',
                               { month: 'short', day: 'numeric' }
@@ -387,7 +388,7 @@ const VisitAccordionItem = forwardRef<HTMLDivElement, VisitAccordionItemProps>(
                                 hour12: true
                               }
                             )}
-                          </span>
+                          </TruncateText>
                         ) : (
                           <span className="text-text-tertiary">
                             {props.t('treatmentPlanPage.selectDateTime')}

@@ -15,6 +15,7 @@ export function StaffTable(props: StaffTableProps) {
         tableId="staff"
         columns={props.staff.columns}
         data={props.staff.data}
+        isFetching={props.staff.isFetching}
         tabs={props.staff.tabs}
         action={props.staff.action}
         labels={props.staff.labels}
@@ -23,6 +24,9 @@ export function StaffTable(props: StaffTableProps) {
         onRowClick={props.staff.handleRowClick}
         customFilterFn={props.staff.customFilterFn}
         searchFields={props.staff.searchFields}
+        onSortingChange={props.staff.onSortingChange}
+        initialSorting={props.staff.initialSorting}
+        serverPagination={props.staff.serverPagination}
       />
       <EditStaffDialog editStaffDialog={props.staff.editStaffDialog} />
       <DeleteStaffDialog deleteStaffDialog={props.staff.deleteStaffDialog} />

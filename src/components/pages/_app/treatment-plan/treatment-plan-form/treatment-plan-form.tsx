@@ -41,6 +41,8 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import type { UseTreatmentPlanHook } from '@/hooks/pages/_app/treatment-plan';
 
+import { TruncateText } from '@/components/common';
+
 import { CannotDeleteVisitDialog } from './cannot-delete-visit-dialog';
 import { SectionHeader } from './section-header';
 import { TeethSchemaDialog } from './teeth-schema-dialog';
@@ -135,9 +137,12 @@ export function TreatmentPlanForm(props: TreatmentPlanFormProps) {
             <BackIcon size={20} weight="regular" />
           </Button>
           <div className="flex-1 min-w-0">
-            <h1 className="text-lg font-medium text-text-primary truncate">
+            <TruncateText
+              as="h1"
+              className="text-lg font-medium text-text-primary"
+            >
               {pageTitle}
-            </h1>
+            </TruncateText>
           </div>
           <Button
             type="submit"

@@ -8,6 +8,7 @@ import {
 
 import { LimitedButton } from '../limited-button';
 import { LoadingSpinner } from '../loading-spinner';
+import { TruncateText } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import {
   DialogStackContent,
@@ -88,7 +89,9 @@ export function DialogStackWrapper(props: DialogStackWrapperProps) {
             />
           </DialogStackPrevious>
         )}
-        <DialogStackTitle className="flex-1 truncate">{props.title}</DialogStackTitle>
+        <DialogStackTitle className="flex-1">
+          <TruncateText>{props.title}</TruncateText>
+        </DialogStackTitle>
         {props.headerAction}
       </DialogStackHeader>
       <div className="relative overflow-hidden">

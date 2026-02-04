@@ -18,6 +18,7 @@ import {
 import * as SelectPrimitive from '@radix-ui/react-select';
 import { AnimatePresence, motion, useMotionValue } from 'motion/react';
 
+import { TruncateText } from '@/components/common';
 import { useBreakpoint, useDirection, useSwipeToDismiss } from '@/hooks/common';
 import { cn } from '@/utils/common';
 
@@ -292,9 +293,13 @@ function SelectValue({
   if (mobileContext) {
     const displayValue = mobileContext.selectedLabel || children || placeholder;
     return (
-      <span data-slot="select-value" className="truncate text-start" {...props}>
-        {displayValue}
-      </span>
+      <TruncateText
+        data-slot="select-value"
+        className="text-start"
+        {...props}
+      >
+        {typeof displayValue === 'string' ? displayValue : String(displayValue ?? '')}
+      </TruncateText>
     );
   }
 
@@ -302,10 +307,14 @@ function SelectValue({
     <SelectPrimitive.Value
       data-slot="select-value"
       placeholder={placeholder}
-      className="truncate text-start"
+      className="text-start"
       {...props}
     >
-      {children}
+      {typeof children === 'string' ? (
+        <TruncateText>{children}</TruncateText>
+      ) : (
+        children
+      )}
     </SelectPrimitive.Value>
   );
 }
@@ -335,9 +344,15 @@ function SelectTrigger({
         onClick={() => mobileContext.setOpen(true)}
         {...props}
       >
-        <span className="flex-1 min-w-0 text-start truncate flex justify-center">
-          {children}
-        </span>
+        {typeof children === 'string' ? (
+          <TruncateText className="flex-1 min-w-0 text-start flex justify-center">
+            {children}
+          </TruncateText>
+        ) : (
+          <span className="flex-1 min-w-0 text-start flex justify-center">
+            {children}
+          </span>
+        )}
         <CaretDownIcon
           className="size-4 opacity-50 shrink-0"
           weight="regular"
@@ -357,7 +372,13 @@ function SelectTrigger({
       )}
       {...props}
     >
-      <span className="flex-1 min-w-0 text-start truncate">{children}</span>
+      {typeof children === 'string' ? (
+        <TruncateText className="flex-1 min-w-0 text-start">
+          {children}
+        </TruncateText>
+      ) : (
+        <span className="flex-1 min-w-0 text-start">{children}</span>
+      )}
       <SelectPrimitive.Icon asChild>
         <CaretDownIcon
           className="size-4 opacity-50 shrink-0"
@@ -414,7 +435,7 @@ function SelectContent({
           className={cn(
             'bg-background-base text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 relative z-50 max-h-(--radix-select-content-available-height) min-w-32 origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-lg border shadow-md',
             position === 'popper' &&
-              'data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1',
+            'data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1',
             className
           )}
           position={position}
@@ -427,7 +448,7 @@ function SelectContent({
             className={cn(
               'relative p-1',
               position === 'popper' &&
-                'h-(--radix-select-trigger-height) w-full min-w-(--radix-select-trigger-width) scroll-my-1'
+              'h-(--radix-select-trigger-height) w-full min-w-(--radix-select-trigger-width) scroll-my-1'
             )}
             onMouseLeave={() => setHighlightRect(null)}
           >

@@ -1,13 +1,23 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import { api } from '@/api';
 import { useQueries } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
+import type { SortingState } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 
+import { getSortingParams } from '@/hooks/common';
 import { formatDate } from '@/utils/common';
 
 const ROWS_PER_PAGE_OPTIONS = [5, 8, 10, 15];
+const allCustomersSortFieldMap = {
+  name: 'firstName',
+  phone: 'phone',
+  lastVisit: 'lastVisitAt',
+  status: 'status'
+} as const;
+
+type AllCustomersSortField = 'firstName' | 'lastVisitAt' | 'phone' | 'status';
 
 export type PatientStatus = 'active' | 'followUp' | 'completed' | 'inactive';
 
@@ -57,19 +67,28 @@ export function useAllCustomersTable() {
   const [statusFilter, setStatusFilter] = useState<FilterStatus>('all');
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [page, setPage] = useState(1);
+  const [sorting, setSorting] = useState<SortingState>([]);
 
   const normalizedSearchTerm = searchTerm.trim();
+  const sortingParams = getSortingParams<AllCustomersSortField>(
+    sorting,
+    allCustomersSortFieldMap
+  );
   const patientsQuery = api.patients.hooks.useGetPatients({
     page,
     limit: rowsPerPage,
     ...(normalizedSearchTerm ? { search: normalizedSearchTerm } : {}),
-    ...(statusFilter !== 'all' ? { status: statusFilter } : {})
+    ...(statusFilter !== 'all' ? { status: statusFilter } : {}),
+    ...(sortingParams.sortBy
+      ? { sortBy: sortingParams.sortBy, sortOrder: sortingParams.sortOrder }
+      : {})
   });
 
   const patients = useMemo<PatientBase[]>(() => {
     if (!patientsQuery.data?.data) return [];
     return patientsQuery.data.data.map((patient) => {
-      const status = patient.status ?? (patient.isActive ? 'active' : 'inactive');
+      const status =
+        patient.status ?? (patient.isActive ? 'active' : 'inactive');
       return {
         id: patient.id,
         name: `${patient.firstName} ${patient.lastName}`.trim(),
@@ -130,7 +149,8 @@ export function useAllCustomersTable() {
   const endEntry = hasResults
     ? Math.min(currentPage * pageSize, totalEntries)
     : 0;
-  const filtersAreActive = normalizedSearchTerm.length > 0 || statusFilter !== 'all';
+  const filtersAreActive =
+    normalizedSearchTerm.length > 0 || statusFilter !== 'all';
 
   const handleSearchChange = (value: string) => {
     setSearchTerm(value);
@@ -153,6 +173,20 @@ export function useAllCustomersTable() {
     setPage(1);
   };
 
+  const handleSortingChange = useCallback((columnId: string) => {
+    setSorting((prev) => {
+      const current = prev.find((entry) => entry.id === columnId);
+      if (!current) {
+        return [{ id: columnId, desc: false }];
+      }
+      if (!current.desc) {
+        return [{ id: columnId, desc: true }];
+      }
+      return [];
+    });
+    setPage(1);
+  }, []);
+
   const goToPreviousPage = () => {
     setPage((current) => Math.max(1, current - 1));
   };
@@ -172,6 +206,8 @@ export function useAllCustomersTable() {
     statusFilter,
     rowsPerPage,
     rowsPerPageOptions: ROWS_PER_PAGE_OPTIONS,
+    sorting,
+    handleSortingChange,
     filtersAreActive,
     handleSearchChange,
     handleStatusFilterChange,

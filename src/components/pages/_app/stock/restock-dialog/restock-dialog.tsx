@@ -12,6 +12,7 @@ import { ProductPicker } from './product-picker';
 import { RestockTable } from './restock-table';
 import { api } from '@/api';
 import { DialogWrapper } from '@/components/common/dialog-wrapper';
+import { TruncateText } from '@/components/common';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import {
@@ -69,12 +70,18 @@ function BranchSelector(props: BranchSelectorProps) {
           <div className="flex-1 min-w-0">
             {selectedBranch ? (
               <>
-                <p className="text-sm font-medium text-text-primary truncate">
+                <TruncateText
+                  as="p"
+                  className="text-sm font-medium text-text-primary"
+                >
                   {selectedBranch.name}
-                </p>
-                <p className="text-xs text-text-tertiary truncate">
+                </TruncateText>
+                <TruncateText
+                  as="p"
+                  className="text-xs text-text-tertiary"
+                >
                   {selectedBranch.address || t('switchClinic.modal.noAddress')}
-                </p>
+                </TruncateText>
               </>
             ) : (
               <p className="text-sm text-text-tertiary">
@@ -110,12 +117,18 @@ function BranchSelector(props: BranchSelectorProps) {
                   <BuildingsIcon className="size-4 text-text-secondary" weight="duotone" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-text-primary truncate">
+                  <TruncateText
+                    as="p"
+                    className="text-sm font-medium text-text-primary"
+                  >
                     {branch.name}
-                  </p>
-                  <p className="text-xs text-text-tertiary truncate">
+                  </TruncateText>
+                  <TruncateText
+                    as="p"
+                    className="text-xs text-text-tertiary"
+                  >
                     {branch.address || t('switchClinic.modal.noAddress')}
-                  </p>
+                  </TruncateText>
                 </div>
                 {isSelected && (
                   <CheckIcon className="size-4 text-primary shrink-0" weight="bold" />

@@ -1,6 +1,7 @@
 import { ArrowCounterClockwiseIcon, FloppyDiskIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
+import { TruncateText } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { UserAvatar } from '@/components/ui/avatar';
@@ -37,9 +38,12 @@ export function PermissionHeader(props: PermissionHeaderProps) {
         />
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <h2 className="text-lg font-semibold text-text-primary truncate">
+            <TruncateText
+              as="h2"
+              className="text-lg font-semibold text-text-primary"
+            >
               {selectedMember.name}
-            </h2>
+            </TruncateText>
             <Badge variant="outline" className="hidden md:inline-flex">
               {t(`staff.roles.${selectedMember.role}`)}
             </Badge>
@@ -54,9 +58,12 @@ export function PermissionHeader(props: PermissionHeaderProps) {
               </Badge>
             )}
           </div>
-          <p className="text-sm text-text-secondary mt-0.5 truncate">
+          <TruncateText
+            as="p"
+            className="text-sm text-text-secondary mt-0.5"
+          >
             {selectedMember.email}
-          </p>
+          </TruncateText>
         </div>
       </div>
       <div className="flex items-center gap-2 shrink-0">

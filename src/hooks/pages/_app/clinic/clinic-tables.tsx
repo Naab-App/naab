@@ -13,6 +13,7 @@ import type { DataTableTabsConfig } from '@/@types/common/data-table';
 import { api } from '@/api';
 import type { Expense } from '@/api/expenses/types';
 import type { DentistEarning, RecentTransaction, TreasurySummaryResponse } from '@/api/treasury/types';
+import { TruncateText } from '@/components/common';
 import { formatCurrency, formatDate } from '@/utils/common';
 
 export type ClinicTabFilter = 'top-doctors' | 'transactions' | 'expenses';
@@ -206,9 +207,9 @@ export function useClinicTables() {
         header: t('clinic.tables.expenses.columns.notes'),
         size: 200,
         cell: (info) => (
-          <span className="text-text-secondary truncate">
+          <TruncateText className="text-text-secondary">
             {info.getValue<string>() || '-'}
-          </span>
+          </TruncateText>
         )
       },
       {
@@ -247,6 +248,7 @@ export function useClinicTables() {
   const labels = {
     topDoctors: {
       entriesKey: 'clinic.tables.topDoctors.entriesLabel',
+      documentsKey: 'clinic.tables.topDoctors.documentsLabel',
       entriesIcon: UsersIcon,
       previousLabel: t('common.dataTable.previous'),
       nextLabel: t('common.dataTable.next'),
@@ -256,6 +258,7 @@ export function useClinicTables() {
     },
     transactions: {
       entriesKey: 'clinic.tables.transactions.entriesLabel',
+      documentsKey: 'clinic.tables.transactions.documentsLabel',
       entriesIcon: ReceiptIcon,
       previousLabel: t('common.dataTable.previous'),
       nextLabel: t('common.dataTable.next'),
@@ -265,6 +268,7 @@ export function useClinicTables() {
     },
     expenses: {
       entriesKey: 'clinic.tables.expenses.entriesLabel',
+      documentsKey: 'clinic.tables.expenses.documentsLabel',
       entriesIcon: ShoppingCartIcon,
       previousLabel: t('common.dataTable.previous'),
       nextLabel: t('common.dataTable.next'),

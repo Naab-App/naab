@@ -13,6 +13,7 @@ import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
 
 import { useCalendarContext } from '../calendar-context';
+import { TruncateText } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/utils/common';
 
@@ -150,14 +151,14 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
   const isMinimal = layout === 'minimal';
 
   const timeText = (
-    <span
+    <TruncateText
       className={cn(
         'text-text-secondary',
-        (isCompact || isMinimal) && 'min-w-0 truncate'
+        (isCompact || isMinimal) && 'min-w-0'
       )}
     >
       {timeLabel}
-    </span>
+    </TruncateText>
   );
 
   const showDentistBadge = calendar.view !== 'doctor';
@@ -166,10 +167,10 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
       variant="outline"
       icon={<UserCircle weight="bold" />}
       className={cn(
-        (isCompact || isMinimal) && 'max-w-full min-w-0 truncate shrink'
+        (isCompact || isMinimal) && 'max-w-full min-w-0 shrink'
       )}
     >
-      {props.event.user.name}
+      <TruncateText>{props.event.user.name}</TruncateText>
     </Badge>
   );
 
@@ -195,9 +196,12 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
       >
         <div className="flex w-full items-start gap-x-1">
           <div className="flex-1 flex flex-row gap-x-1.5">
-            <p className="min-w-fit truncate font-semibold">
+            <TruncateText
+              as="p"
+              className="min-w-fit font-semibold"
+            >
               {props.event.patientName}
-            </p>
+            </TruncateText>
             {isMinimal && <p className="flex-1 mt-0.5">{timeText}</p>}
           </div>
           <div className="size-4.5 shrink-0 rounded-lg bg-primary/80 flex justify-center items-center">

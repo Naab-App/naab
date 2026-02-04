@@ -14,6 +14,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
 import { StepsDialogStep, useStepsDialog } from '@/components/common/steps-dialog';
+import { TruncateText } from '@/components/common';
 import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -168,9 +169,12 @@ export function AppointmentDetailsStep(props: AppointmentDetailsStepProps) {
           <div className="flex items-center gap-4">
             <UserAvatar name={props.appointment.patientName} size="xl" />
             <div className="flex-1 min-w-0">
-              <p className="text-lg font-semibold text-text-primary truncate">
+              <TruncateText
+                as="p"
+                className="text-lg font-semibold text-text-primary"
+              >
                 {props.appointment.patientName}
-              </p>
+              </TruncateText>
               <div className="flex items-center gap-2 mt-1">
                 <Badge variant={statusVariant} className="text-[10px]">
                   {statusLabel}
@@ -192,9 +196,12 @@ export function AppointmentDetailsStep(props: AppointmentDetailsStepProps) {
                 <p className="text-xs text-text-tertiary">
                   {t('appointmentDetails.dentist' as never)}
                 </p>
-                <p className="text-sm font-medium text-text-primary truncate">
+                <TruncateText
+                  as="p"
+                  className="text-sm font-medium text-text-primary"
+                >
                   {props.appointment.user.name}
-                </p>
+                </TruncateText>
               </div>
             </div>
             <div className="flex items-center gap-3">

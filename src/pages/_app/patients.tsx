@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
+
+import { useSearch } from '@tanstack/react-router';
+import type { SortingState } from '@tanstack/react-table';
 
 import { api } from '@/api';
 import { createEmptyPaginatedResponse } from '@/api/common';
 import type { GetPatientsQueryParams } from '@/api/patients';
-import { useSearch } from '@tanstack/react-router';
-import type { SortingState } from '@tanstack/react-table';
-
 import { PageLayout } from '@/components/common/page-layout';
 import { PatientsTable } from '@/components/pages/_app/patients';
 import { PERMISSIONS } from '@/constants/core/permissions';
@@ -20,7 +20,8 @@ const patientSortFieldMap = {
   name: 'firstName',
   phone: 'phone',
   totalPaid: 'totalPaid',
-  totalUnpaid: 'totalUnpaid'
+  totalUnpaid: 'totalUnpaid',
+  status: 'status'
 } as const;
 
 type PatientSortField =
@@ -29,11 +30,16 @@ type PatientSortField =
   | 'lastName'
   | 'phone'
   | 'totalPaid'
-  | 'totalUnpaid';
+  | 'totalUnpaid'
+  | 'status';
+
+const DEFAULT_PAGE_SIZE = 10;
 
 export function PatientsPage() {
   const [search, setSearch] = useState('');
   const [sorting, setSorting] = useState<SortingState>([]);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const { tab } = useSearch({ from: '/_app/patients' });
   const { hasPermission } = usePermissions();
   const canReadPatients = hasPermission(PERMISSIONS.PATIENTS_READ);
@@ -47,6 +53,8 @@ export function PatientsPage() {
     tab === 'active' ? true : tab === 'inactive' ? false : undefined;
 
   const queryParams: GetPatientsQueryParams = {
+    page,
+    limit: pageSize,
     ...(search ? { search } : {}),
     ...(typeof isActiveFilter === 'boolean'
       ? { isActive: isActiveFilter }
@@ -62,12 +70,38 @@ export function PatientsPage() {
   );
   const patientsData = patientsQuery.data;
 
+  const handleSearchChange = useCallback((value: string) => {
+    setSearch(value);
+    setPage(1);
+  }, []);
+
+  const handleSortingChange = useCallback((newSorting: SortingState) => {
+    setSorting(newSorting);
+    setPage(1);
+  }, []);
+
+  const handlePageChange = useCallback((newPage: number) => {
+    setPage(newPage);
+  }, []);
+
+  const handlePageSizeChange = useCallback((newSize: number) => {
+    setPageSize(newSize);
+    setPage(1);
+  }, []);
+
   const patients = usePatients({
-    patientsData: patientsData ?? createEmptyPaginatedResponse({ limit: 100 }),
+    patientsData: patientsData ?? createEmptyPaginatedResponse({ limit: pageSize }),
     isFetching: patientsQuery.isFetching,
-    onSearchChange: setSearch,
-    onSortingChange: setSorting,
-    initialSorting: sorting
+    onSearchChange: handleSearchChange,
+    onSortingChange: handleSortingChange,
+    initialSorting: sorting,
+    serverPagination: {
+      page,
+      pageSize,
+      total: patientsData?.meta?.total,
+      onPageChange: handlePageChange,
+      onPageSizeChange: handlePageSizeChange
+    }
   });
 
   return (

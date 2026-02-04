@@ -8,10 +8,13 @@ import {
   type CheckClinicSlugRequest,
   type CheckClinicSlugResponse,
   type ClinicListWithOwnerResponse,
+  type ConfirmTransferRequest,
+  type ConfirmTransferResponse,
   type CreateClinicRequest,
   type CreateClinicResponse,
   type DeleteClinicRequest,
   type DeleteClinicResponse,
+  type EligibleOwnersResponse,
   type GetActiveClinicMemberResponse,
   type GetActiveClinicMemberRoleResponse,
   type GetActiveClinicResponse,
@@ -34,6 +37,8 @@ import {
   type RejectClinicInvitationResponse,
   type RemoveClinicMemberRequest,
   type RemoveClinicMemberResponse,
+  type RequestTransferOtpRequest,
+  type RequestTransferOtpResponse,
   type SwitchClinicRequest,
   type SwitchClinicResponse,
   type UpdateClinicMemberRoleRequest,
@@ -351,6 +356,48 @@ export async function inviteByCodeFn(
   return response.data;
 }
 
+export async function getEligibleOwnersFn(): Promise<EligibleOwnersResponse> {
+  const response = await apiClient.GET(
+    '/api/v1/organizations/transfer-ownership/eligible-owners'
+  );
+
+  if (response.data === undefined) {
+    throw new Error('No data returned from get eligible owners');
+  }
+
+  return response.data as EligibleOwnersResponse;
+}
+
+export async function requestTransferOtpFn(
+  body: RequestTransferOtpRequest
+): Promise<RequestTransferOtpResponse> {
+  const response = await apiClient.POST(
+    '/api/v1/organizations/transfer-ownership/request-otp',
+    { body }
+  );
+
+  if (response.data === undefined) {
+    throw new Error('No data returned from request transfer OTP');
+  }
+
+  return response.data as RequestTransferOtpResponse;
+}
+
+export async function confirmTransferFn(
+  body: ConfirmTransferRequest
+): Promise<ConfirmTransferResponse> {
+  const response = await apiClient.POST(
+    '/api/v1/organizations/transfer-ownership/confirm',
+    { body }
+  );
+
+  if (response.data === undefined) {
+    throw new Error('No data returned from confirm transfer');
+  }
+
+  return response.data as ConfirmTransferResponse;
+}
+
 export const functions = {
   getClinics: getClinicsFn,
   getClinicsWithOwner: getClinicsWithOwnerFn,
@@ -376,5 +423,8 @@ export const functions = {
   checkClinicSlug: checkClinicSlugFn,
   hasClinicPermission: hasClinicPermissionFn,
   deleteStaffMember: deleteStaffMemberFn,
-  inviteByCode: inviteByCodeFn
+  inviteByCode: inviteByCodeFn,
+  getEligibleOwners: getEligibleOwnersFn,
+  requestTransferOtp: requestTransferOtpFn,
+  confirmTransfer: confirmTransferFn
 };

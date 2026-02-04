@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { BuildingsIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
+import { TruncateText } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { ScheduleAppointment } from '@/hooks/pages/_app/schedule';
@@ -58,9 +59,9 @@ export function AppointmentCard(props: AppointmentCardProps) {
       )}
     >
       <div className="flex items-center justify-between gap-3">
-        <span className="flex-1 min-w-0 text-xs font-medium text-text-secondary truncate">
+        <TruncateText className="flex-1 min-w-0 text-xs font-medium text-text-secondary">
           {timeRange}
-        </span>
+        </TruncateText>
         <span className="text-xs font-medium text-text-tertiary shrink-0">
           {reference}
         </span>
@@ -82,7 +83,7 @@ export function AppointmentCard(props: AppointmentCardProps) {
       {props.appointment.branchName && (
         <div className="flex items-center gap-2 mt-3 text-xs text-text-secondary">
           <BuildingsIcon size={14} weight="duotone" />
-          <span className="truncate">{props.appointment.branchName}</span>
+          <TruncateText>{props.appointment.branchName}</TruncateText>
         </div>
       )}
 

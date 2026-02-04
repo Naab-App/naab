@@ -46,18 +46,18 @@ const ROUTE_CONFIG: Partial<Record<Route, RouteConfig>> = {
   '/stock/$stockId/edit': { type: 'protected', permission: 'stock:update' }
 };
 
-export function getRouteConfig(path: Route): RouteConfig {
+export function getRouteConfig(path: string): RouteConfig {
   if (path in ROUTE_CONFIG) {
-    return ROUTE_CONFIG[path] ?? { type: 'protected' };
+    return ROUTE_CONFIG[path as Route] ?? { type: 'protected' };
   }
 
   return { type: 'protected' };
 }
 
-export function getRouteType(path: Route): RouteType {
+export function getRouteType(path: string): RouteType {
   return getRouteConfig(path).type;
 }
 
-export function getRoutePermission(path: Route): Permission | undefined {
+export function getRoutePermission(path: string): Permission | undefined {
   return getRouteConfig(path).permission;
 }

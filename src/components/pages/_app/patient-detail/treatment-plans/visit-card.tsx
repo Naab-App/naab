@@ -11,6 +11,7 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import { DateTimePicker } from '@/components/common/date-time-picker';
+import { TruncateText } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import {
   FormControl,
@@ -185,24 +186,28 @@ export function VisitCard(props: VisitCardProps) {
             <Tooltip>
               <TooltipTrigger
                 onClick={(e) => e.stopPropagation()}
-                className={cn(
-                  CARD_TITLE_BASE_CLASSES,
-                  'truncate block cursor-default max-w-[250px]'
-                )}
+                className="cursor-default"
               >
-                {cardTitle}
+                <TruncateText
+                  className={cn(
+                    CARD_TITLE_BASE_CLASSES,
+                    'block max-w-[250px]'
+                  )}
+                >
+                  {cardTitle}
+                </TruncateText>
               </TooltipTrigger>
               <TooltipContent>{cardTitle}</TooltipContent>
             </Tooltip>
           ) : (
-            <span
+            <TruncateText
               className={cn(
                 CARD_TITLE_BASE_CLASSES,
-                'truncate block max-w-[250px]'
+                'block max-w-[250px]'
               )}
             >
               {cardTitle}
-            </span>
+            </TruncateText>
           )}
         </div>
         <div className="flex items-center gap-x-2 shrink-0">

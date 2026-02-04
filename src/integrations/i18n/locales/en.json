@@ -75,10 +75,14 @@
       "resetColumns": "Reset to default"
     },
     "backendDown": {
-      "title": "Connection Lost",
-      "description": "We're having trouble connecting to our servers. Please check your internet connection and try again.",
+      "title": "Server Unavailable",
+      "description": "We're having trouble connecting to our servers. Please try again in a moment.",
       "tryAgain": "Try Again",
       "reconnecting": "Reconnecting..."
+    },
+    "offline": {
+      "title": "No Internet Connection",
+      "description": "You're currently offline. We'll automatically reconnect you as soon as your connection is restored."
     },
     "noDoctorsTooltip": "You must create a doctor before creating a treatment plan",
     "noBranchesTooltip": "You need to create a branch first",
@@ -663,8 +667,8 @@
       "entries_other": "dentists",
       "previous": "Previous",
       "next": "Next",
-      "documents_one": "{{count}} document",
-      "documents_other": "{{count}} documents",
+      "documents_one": "{{count}} dentist",
+      "documents_other": "{{count}} dentists",
       "emptyMessage": "No dentists found.",
       "emptyDescription": "Try adjusting your search or filters to find what you're looking for."
     },
@@ -767,6 +771,8 @@
     "labels": {
       "entries_one": "staff member",
       "entries_other": "staff members",
+      "documents_one": "{{count}} staff member",
+      "documents_other": "{{count}} staff members",
       "previous": "Previous",
       "next": "Next",
       "emptyMessage": "No staff members found.",
@@ -896,23 +902,33 @@
       "lastVisit": "Last Visit",
       "lastTreatment": "Last Treatment",
       "totalPaid": "Total Paid",
-      "totalUnpaid": "Unpaid"
+      "totalUnpaid": "Unpaid",
+      "status": "Status"
     },
     "tabs": {
       "all": "All Patients",
       "active": "Active",
       "inactive": "Inactive"
     },
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive"
+    },
     "action": {
       "addPatient": "Add Patient"
+    },
+    "deactivate": {
+      "label": "Deactivate",
+      "success": "Patient deactivated successfully",
+      "error": "Failed to deactivate patient"
     },
     "labels": {
       "entries_one": "patient",
       "entries_other": "patients",
       "previous": "Previous",
       "next": "Next",
-      "documents_one": "{{count}} document",
-      "documents_other": "{{count}} documents",
+      "documents_one": "{{count}} patient",
+      "documents_other": "{{count}} patients",
       "emptyMessage": "No patients found.",
       "emptyDescription": "Try adjusting your search or filters to find what you're looking for."
     },
@@ -967,6 +983,8 @@
     "labels": {
       "entries_one": "item",
       "entries_other": "items",
+      "documents_one": "{{count}} item",
+      "documents_other": "{{count}} items",
       "previous": "Previous",
       "next": "Next",
       "emptyMessage": "No stock items found.",
@@ -1276,6 +1294,9 @@
     "labels": {
       "entries_one": "branch",
       "entries_other": "branches",
+      "documents": "{{count}} branch",
+      "documents_one": "{{count}} branch",
+      "documents_other": "{{count}} branches",
       "previous": "Previous",
       "next": "Next",
       "emptyMessage": "No branches found.",
@@ -1799,8 +1820,8 @@
         "entries_other": "treatment plans",
         "previous": "Previous",
         "next": "Next",
-        "documents_one": "{{count}} document",
-        "documents_other": "{{count}} documents",
+        "documents_one": "{{count}} treatment plan",
+        "documents_other": "{{count}} treatment plans",
         "emptyMessage": "No treatment plans found.",
         "emptyDescription": "Create a treatment plan to get started."
       },
@@ -1967,10 +1988,57 @@
     },
     "tabs": {
       "profile": "Profile",
+      "clinic": "Clinic",
       "appearance": "Appearance",
       "notifications": "Notifications",
       "security": "Security",
       "billing": "Billing"
+    },
+    "clinic": {
+      "clinicName": "Clinic name",
+      "clinicId": "Clinic ID",
+      "slug": "Slug",
+      "change": "Change",
+      "copy": "Copy",
+      "copied": "Copied",
+      "idCopied": "Clinic ID copied to clipboard",
+      "noName": "No name set",
+      "changeLogo": "Change logo",
+      "logo": {
+        "invalidType": "Unsupported file type. Allowed: {{types}}",
+        "fileTooLarge": "Image is too large. Max size: {{size}} MB"
+      },
+      "editNameDialog": {
+        "title": "Edit Clinic Name",
+        "label": "Clinic Name",
+        "placeholder": "Enter clinic name",
+        "cancelButton": "Cancel",
+        "saveButton": "Save",
+        "success": "Clinic name updated successfully",
+        "validation": {
+          "minLength": "Name must be at least 2 characters",
+          "maxLength": "Name must be at most 100 characters"
+        }
+      },
+      "transferOwnership": {
+        "label": "Transfer Ownership",
+        "description": "Transfer clinic ownership to another staff member",
+        "action": "Transfer",
+        "title": "Transfer Ownership",
+        "selectOwnerDescription": "Select a staff member to transfer ownership to. Once transferred, you will be demoted to admin.",
+        "selectPlaceholder": "Select new owner",
+        "noEligibleOwners": "No eligible staff members to transfer ownership to. Invite or add staff members first.",
+        "passwordDescription": "Enter your password to confirm the ownership transfer.",
+        "passwordLabel": "Current Password",
+        "passwordPlaceholder": "Enter your password",
+        "passwordRequired": "Please enter your password",
+        "backButton": "Back",
+        "cancelButton": "Cancel",
+        "continueButton": "Continue",
+        "codeSent": "We sent a verification code to your email",
+        "verifyButton": "Transfer Ownership",
+        "success": "Ownership transferred successfully"
+      }
     },
     "profile": {
       "fullName": "Full name",
@@ -2458,6 +2526,8 @@
       "labels": {
         "entries_one": "transaction",
         "entries_other": "transactions",
+        "documents_one": "{{count}} transaction",
+        "documents_other": "{{count}} transactions",
         "previous": "Previous",
         "next": "Next",
         "emptyMessage": "No transactions found.",
@@ -2581,6 +2651,8 @@
         },
         "entriesLabel_one": "doctor",
         "entriesLabel_other": "doctors",
+        "documentsLabel_one": "{{count}} doctor",
+        "documentsLabel_other": "{{count}} doctors",
         "empty": "No earnings data available",
         "emptyDescription": "Dentist earnings will appear here once payments are recorded."
       },
@@ -2594,6 +2666,8 @@
         },
         "entriesLabel_one": "transaction",
         "entriesLabel_other": "transactions",
+        "documentsLabel_one": "{{count}} transaction",
+        "documentsLabel_other": "{{count}} transactions",
         "empty": "No transactions available",
         "emptyDescription": "Transactions will appear here once payments are recorded."
       },
@@ -2606,6 +2680,8 @@
         },
         "entriesLabel_one": "expense",
         "entriesLabel_other": "expenses",
+        "documentsLabel_one": "{{count}} expense",
+        "documentsLabel_other": "{{count}} expenses",
         "empty": "No expenses recorded",
         "emptyDescription": "Expenses will appear here once you record stock purchases.",
         "categoryStockPurchase": "Stock Purchase",

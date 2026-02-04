@@ -20,6 +20,7 @@ import { UserAvatar } from '../ui/avatar';
 import { Menu, MenuGroup, MenuItem, MenuPopup, MenuTrigger } from '../ui/menu';
 import { Separator } from '../ui/separator';
 import { NotificationsPopover } from './notifications-popover';
+import { TruncateText } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogContent } from '@/components/ui/dialog';
 import { useBreakpoint } from '@/hooks/common';
@@ -80,10 +81,18 @@ export function AppHeader() {
         size="lg"
       />
       <div className="flex flex-col min-w-0">
-        <p className="text-base font-medium text-text-primary truncate">
+        <TruncateText
+          as="p"
+          className="text-base font-medium text-text-primary"
+        >
           {profile.profileData.name || t('settings.profile.noName')}
-        </p>
-        <p className="text-sm text-text-tertiary truncate">{userEmail}</p>
+        </TruncateText>
+        <TruncateText
+          as="p"
+          className="text-sm text-text-tertiary"
+        >
+          {userEmail}
+        </TruncateText>
       </div>
     </div>
   );
@@ -204,9 +213,9 @@ export function AppHeader() {
           ))}
         </nav>
         {currentBreadcrumb && (
-          <span className="md:hidden text-sm font-medium text-text-primary truncate max-w-[150px]">
+          <TruncateText className="md:hidden text-sm font-medium text-text-primary max-w-[150px]">
             {currentBreadcrumb.label}
-          </span>
+          </TruncateText>
         )}
       </div>
       <div className="flex items-center">
@@ -245,15 +254,21 @@ export function AppHeader() {
                 size="md"
               />
               <div className="hidden md:flex flex-col items-start max-w-32">
-                <p className="text-sm group-hover:text-primary duration-200 transition-colors truncate w-full">
+                <TruncateText
+                  as="p"
+                  className="text-sm group-hover:text-primary duration-200 transition-colors w-full"
+                >
                   {profile.profileData.name || t('settings.profile.noName')}
-                </p>
-                <p className="text-xs text-text-tertiary group-hover:text-text-secondary duration-200 transition-colors truncate w-full">
+                </TruncateText>
+                <TruncateText
+                  as="p"
+                  className="text-xs text-text-tertiary group-hover:text-text-secondary duration-200 transition-colors w-full"
+                >
                   {t(
                     `settings.profile.roles.${profile.profileData.role}`,
                     profile.profileData.role
                   )}
-                </p>
+                </TruncateText>
               </div>
               <CaretDownIcon className="hidden md:block size-4.5 text-text-tertiary ms-1.5 group-hover:text-text-secondary duration-200 transition-colors" />
             </MenuTrigger>

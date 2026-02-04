@@ -2,6 +2,7 @@ import type { Visit } from '@/schemas/pages/_app/patient-detail/add-treatment-pl
 import { ArrowLeftIcon, ArrowRightIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
+import { TruncateText } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { DialogStackNext } from '@/components/vendor/kibo-ui/dialog-stack';
 import { cn } from '@/utils/common';
@@ -42,9 +43,8 @@ export function VisitsSummary(props: VisitsSummaryProps) {
               {index > 0 && (
                 <ArrowIcon size={10} className="text-text-tertiary" />
               )}
-              <span
+              <TruncateText
                 className={cn(
-                  'truncate',
                   index === 3 && props.visits.length > 4 && 'max-w-16'
                 )}
               >
@@ -52,7 +52,7 @@ export function VisitsSummary(props: VisitsSummaryProps) {
                   t('patientDetail.treatmentPlanDialog.visitNumber', {
                     number: index + 1
                   })}
-              </span>
+              </TruncateText>
             </span>
           ))}
           {props.visits.length > 4 && (

@@ -31,7 +31,8 @@ export function SalesTableSection() {
     autoResetPageIndex: false,
     searchFields: salesTable.searchFields,
     initialSorting: salesTable.initialSorting,
-    onSortingChange: salesTable.onSortingChange
+    onSortingChange: salesTable.onSortingChange,
+    serverPagination: salesTable.serverPagination
   });
 
   const { handleTabChange: dataTableHandleTabChange, tabFilter: dataTableTabFilter } = dataTable;
@@ -68,6 +69,7 @@ export function SalesTableSection() {
             dataTable={dataTable}
             entriesKey={salesTable.labels.entriesKey}
             entriesIcon={salesTable.labels.entriesIcon}
+            onSearchChange={salesTable.onSearchChange}
           />
         </div>
         <div className="mt-4 md:mt-6 flex-1 min-h-0">
@@ -86,6 +88,7 @@ export function SalesTableSection() {
             dataTable={dataTable}
             previousLabel={salesTable.labels.previousLabel}
             nextLabel={salesTable.labels.nextLabel}
+            documentsKey={salesTable.labels.documentsKey}
           />
         </div>
       </div>

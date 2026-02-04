@@ -41,7 +41,7 @@ export function PermissionPanel(props: PermissionPanelProps) {
               groups={staffDetail.permissionGroups}
               enabledPermissions={staffDetail.enabledPermissions}
               onTogglePermission={staffDetail.handleTogglePermission}
-              disabled={staffDetail.isSaving || isOwner}
+              disabled={isOwner}
             />
           )}
         </div>

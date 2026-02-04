@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import { api } from '@/api';
 import type { GetBranchesQueryParams } from '@/api/branches';
@@ -26,9 +26,13 @@ const branchSortFieldMap = {
 
 type BranchSortField = 'createdAt' | 'name' | 'phone' | 'address' | 'isActive';
 
+const DEFAULT_PAGE_SIZE = 10;
+
 export function BranchesPage() {
   const [search, setSearch] = useState('');
   const [sorting, setSorting] = useState<SortingState>([]);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const { tab } = useSearch({ from: '/_app/branches' });
   const { hasPermission } = usePermissions();
   const canReadBranches = hasPermission(PERMISSIONS.BRANCHES_READ);
@@ -42,6 +46,8 @@ export function BranchesPage() {
     tab === 'active' ? true : tab === 'inactive' ? false : undefined;
 
   const queryParams: GetBranchesQueryParams = {
+    page,
+    limit: pageSize,
     ...(search ? { search } : {}),
     ...(typeof isActiveFilter === 'boolean'
       ? { isActive: isActiveFilter }
@@ -57,12 +63,38 @@ export function BranchesPage() {
   );
   const branchesData = branchesQuery.data;
 
+  const handleSearchChange = useCallback((value: string) => {
+    setSearch(value);
+    setPage(1);
+  }, []);
+
+  const handleSortingChange = useCallback((newSorting: SortingState) => {
+    setSorting(newSorting);
+    setPage(1);
+  }, []);
+
+  const handlePageChange = useCallback((newPage: number) => {
+    setPage(newPage);
+  }, []);
+
+  const handlePageSizeChange = useCallback((newSize: number) => {
+    setPageSize(newSize);
+    setPage(1);
+  }, []);
+
   const branches = useBranches({
-    branchesData: branchesData ?? createEmptyPaginatedResponse({ limit: 100 }),
+    branchesData: branchesData ?? createEmptyPaginatedResponse({ limit: pageSize }),
     isFetching: branchesQuery.isFetching,
-    onSearchChange: setSearch,
-    onSortingChange: setSorting,
-    initialSorting: sorting
+    onSearchChange: handleSearchChange,
+    onSortingChange: handleSortingChange,
+    initialSorting: sorting,
+    serverPagination: {
+      page,
+      pageSize,
+      total: branchesData?.meta?.total,
+      onPageChange: handlePageChange,
+      onPageSizeChange: handlePageSizeChange
+    }
   });
 
   return (

@@ -1,5 +1,6 @@
 import { type Icon } from '@phosphor-icons/react';
 
+import { TruncateText } from '@/components/common';
 import { CardHeader } from '@/components/ui/card';
 import { cn } from '@/utils/common';
 
@@ -21,9 +22,12 @@ export function KpiCardHeader(props: KpiCardHeaderProps) {
           className="size-5 md:size-5 text-text-secondary group-hover:text-secondary-foreground transition-colors duration-300 shrink-0"
           weight="duotone"
         />
-        <p className="text-text-secondary text-sm md:text-sm font-medium truncate">
+        <TruncateText
+          as="p"
+          className="text-text-secondary text-sm md:text-sm font-medium"
+        >
           {props.title}
-        </p>
+        </TruncateText>
       </div>
       <p
         className={cn(

@@ -2,6 +2,7 @@ import { BuildingOfficeIcon, CaretUpDownIcon } from '@phosphor-icons/react';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
+import { TruncateText } from '@/components/common';
 import type { SidebarHook } from '@/hooks/pages/_app';
 import { useSwitchClinicModal } from '@/hooks/pages/_app/side-bar/switch-clinic-modal';
 import { cn } from '@/utils/common';
@@ -41,14 +42,20 @@ export function ClinicSwitcher(props: ClinicSwitcherProps) {
             props.sidebar.isOpen ? 'opacity-100' : 'opacity-0'
           )}
         >
-          <p className="text-sm max-w-40 truncate">
+          <TruncateText
+            as="p"
+            className="text-sm max-w-40"
+          >
             {switchClinicModal.activeClinic?.name ?? '...'}
-          </p>
-          <p className="text-xs text-text-tertiary max-w-40 truncate">
+          </TruncateText>
+          <TruncateText
+            as="p"
+            className="text-xs text-text-tertiary max-w-40"
+          >
             {t('settings.billing.limits.branches', {
               count: switchClinicModal.branchCount
             })}
-          </p>
+          </TruncateText>
         </div>
       </div>
       <div

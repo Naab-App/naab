@@ -50,12 +50,18 @@ export function saveTreasuryQueries(
     previousBalanceQueries: new Map(
       balanceQueries
         .filter(([, data]) => data !== undefined)
-        .map(([key, data]) => [JSON.stringify(key), data as TreasuryBalanceResponse])
+        .map(([key, data]) => [
+          JSON.stringify(key),
+          data as TreasuryBalanceResponse
+        ])
     ),
     previousSummaryQueries: new Map(
       summaryQueries
         .filter(([, data]) => data !== undefined)
-        .map(([key, data]) => [JSON.stringify(key), data as TreasurySummaryResponse])
+        .map(([key, data]) => [
+          JSON.stringify(key),
+          data as TreasurySummaryResponse
+        ])
     )
   };
 }
@@ -106,9 +112,15 @@ export function optimisticallyUpdateTreasury(
     (old) => {
       if (!old) return old;
 
-      const dentistSharesByDentist = new Map<string, { amount: number; count: number }>();
+      const dentistSharesByDentist = new Map<
+        string,
+        { amount: number; count: number }
+      >();
       for (const dist of paymentData.distributions) {
-        const existing = dentistSharesByDentist.get(dist.dentistId) || { amount: 0, count: 0 };
+        const existing = dentistSharesByDentist.get(dist.dentistId) || {
+          amount: 0,
+          count: 0
+        };
         dentistSharesByDentist.set(dist.dentistId, {
           amount: existing.amount + dist.dentistShare,
           count: existing.count + (dist.procedureId ? 1 : 0)
@@ -157,7 +169,10 @@ export function optimisticallyUpdateTreasury(
         clinicRevenue: old.clinicRevenue + totalClinicShare,
         dentistPayouts: old.dentistPayouts + totalDentistShare,
         byDentist: updatedByDentist,
-        recentTransactions: [newTransaction, ...old.recentTransactions.slice(0, 9)]
+        recentTransactions: [
+          newTransaction,
+          ...old.recentTransactions.slice(0, 9)
+        ]
       };
     }
   );
@@ -215,7 +230,9 @@ export function calculatePaymentDistribution(
 
     const dentist = dentistMap.get(procedure.dentistId);
     const commissionRate = dentist?.commissionRate ?? 0;
-    const dentistShare = Math.round((amountForProcedure * commissionRate) / 100);
+    const dentistShare = Math.round(
+      (amountForProcedure * commissionRate) / 100
+    );
     const clinicShare = amountForProcedure - dentistShare;
 
     distributions.push({
@@ -236,7 +253,9 @@ export function createSimpleDistribution(
   paymentAmount: number,
   dentist: DentistCommission
 ): PaymentDistributionItem[] {
-  const dentistShare = Math.round((paymentAmount * dentist.commissionRate) / 100);
+  const dentistShare = Math.round(
+    (paymentAmount * dentist.commissionRate) / 100
+  );
   const clinicShare = paymentAmount - dentistShare;
 
   return [
@@ -250,4 +269,30 @@ export function createSimpleDistribution(
       clinicShare
     }
   ];
+}
+
+export function optimisticallyUpdateDentistCommission(
+  queryClient: QueryClient,
+  dentistId: string,
+  newCommissionRate: number
+): void {
+  queryClient.setQueriesData<TreasurySummaryResponse>(
+    { queryKey: [...treasuryKeys.all, 'summary'] },
+    (old) => {
+      if (!old) return old;
+
+      const updatedByDentist = old.byDentist.map((dentist) => {
+        if (dentist.dentistId !== dentistId) return dentist;
+        return {
+          ...dentist,
+          commissionRate: newCommissionRate
+        };
+      });
+
+      return {
+        ...old,
+        byDentist: updatedByDentist
+      };
+    }
+  );
 }

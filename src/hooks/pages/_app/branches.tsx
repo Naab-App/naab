@@ -19,6 +19,7 @@ import { useAddBranchDialog } from './branches/add-branch-dialog';
 import { CopyableText } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
 import { PERMISSIONS } from '@/constants/core/permissions';
+import type { ServerPaginationConfig } from '@/hooks/common/data-table';
 import { usePermissions } from '@/hooks/common';
 import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
 import { formatDate } from '@/utils/common';
@@ -43,6 +44,7 @@ interface UseBranchesParams {
   onSearchChange?: (value: string) => void;
   onSortingChange?: (sorting: SortingState) => void;
   initialSorting?: SortingState;
+  serverPagination?: ServerPaginationConfig;
 }
 
 export type BranchesHook = ReturnType<typeof useBranches>;
@@ -162,18 +164,19 @@ export function useBranches(params: UseBranchesParams) {
 
   const action: DataTableAction | null = canCreateBranch
     ? {
-        label: t('branches.action.addBranch'),
-        icon: PlusIcon,
-        onClick: () => addBranchDialog.openDialog(),
-        disabled: !branchLimit.allowed,
-        disabledReason: branchLimit.message ?? undefined,
-        permission: PERMISSIONS.BRANCHES_CREATE
-      }
+      label: t('branches.action.addBranch'),
+      icon: PlusIcon,
+      onClick: () => addBranchDialog.openDialog(),
+      disabled: !branchLimit.allowed,
+      disabledReason: branchLimit.message ?? undefined,
+      permission: PERMISSIONS.BRANCHES_CREATE
+    }
     : null;
 
   const labels = {
     allTabLabel: t('branches.tabs.all'),
     entriesKey: 'branches.labels.entries',
+    documentsKey: 'branches.labels.documents',
     entriesIcon: BuildingsIcon,
     previousLabel: t('branches.labels.previous'),
     nextLabel: t('branches.labels.next'),
@@ -221,6 +224,7 @@ export function useBranches(params: UseBranchesParams) {
     handleRowClick,
     onSearchChange: params.onSearchChange,
     onSortingChange: params.onSortingChange,
-    initialSorting: params.initialSorting
+    initialSorting: params.initialSorting,
+    serverPagination: params.serverPagination
   };
 }

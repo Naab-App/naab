@@ -74,8 +74,7 @@ export function TeethSchemaDialog({
 
   const setTeethData = (next: FormTeethData) => {
     tp.form.setValue(`visits.${visitIndex}.teethData`, next, {
-      shouldDirty: true,
-      shouldValidate: true
+      shouldDirty: true
     });
   };
 

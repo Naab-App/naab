@@ -60,7 +60,16 @@ function loadFonts() {
   return Promise.race([fontPromises.then(() => undefined), timeout]);
 }
 
+async function unregisterServiceWorkers() {
+  if ('serviceWorker' in navigator) {
+    const registrations = await navigator.serviceWorker.getRegistrations();
+    await Promise.all(registrations.map((r) => r.unregister()));
+  }
+}
+
 async function initApp() {
+  unregisterServiceWorkers();
+
   await document.fonts.ready;
   await loadFonts();
 

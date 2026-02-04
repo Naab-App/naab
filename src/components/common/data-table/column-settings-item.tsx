@@ -3,6 +3,7 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useTranslation } from 'react-i18next';
 
+import { TruncateText } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import {
   Tooltip,
@@ -56,14 +57,14 @@ export function ColumnSettingsItem(props: ColumnSettingsItemProps) {
       >
         <DotsSixVertical className="size-5" weight="bold" />
       </div>
-      <span
+      <TruncateText
         className={cn(
-          'flex-1 text-sm font-medium truncate',
+          'flex-1 text-sm font-medium',
           props.visible ? 'text-text-primary' : 'text-text-tertiary'
         )}
       >
         {props.header}
-      </span>
+      </TruncateText>
       <TooltipProvider>
         <Tooltip>
           <TooltipTrigger

@@ -24,6 +24,7 @@ export function DentistsTable(props: DentistsTableProps) {
         onSortingChange={props.dentists.onSortingChange}
         initialSorting={props.dentists.initialSorting}
         customFilterFn={props.dentists.customFilterFn}
+        serverPagination={props.dentists.serverPagination}
       />
       <EditDentistDialog editDentistDialog={props.dentists.editDentistDialog} />
       <EditStaffDialog editStaffDialog={props.dentists.editStaffDialog} />

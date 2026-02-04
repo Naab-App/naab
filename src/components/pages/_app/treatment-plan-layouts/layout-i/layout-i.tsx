@@ -8,6 +8,7 @@ import {
   TeethSchema,
   type ToothStatus
 } from '@/components/common/teeth-schema';
+import { TruncateText } from '@/components/common';
 import {
   Accordion,
   AccordionItem,
@@ -190,10 +191,18 @@ export function LayoutI(props: LayoutIProps) {
           <ArrowLeftIcon size={20} weight="regular" />
         </Button>
         <div className="flex-1 min-w-0">
-          <h1 className="text-lg font-semibold text-text-primary truncate">
+          <TruncateText
+            as="h1"
+            className="text-lg font-semibold text-text-primary"
+          >
             {pageTitle}
-          </h1>
-          <p className="text-sm text-text-secondary truncate">{patientName}</p>
+          </TruncateText>
+          <TruncateText
+            as="p"
+            className="text-sm text-text-secondary"
+          >
+            {patientName}
+          </TruncateText>
         </div>
         <Button type="submit" disabled={tp.isSubmitting} className="shrink-0">
           {tp.isSubmitting
@@ -423,9 +432,9 @@ export function LayoutI(props: LayoutIProps) {
                           visitInfo.color.bg
                         )}
                       />
-                      <span className="text-xs text-text-primary flex-1 truncate">
+                      <TruncateText className="text-xs text-text-primary flex-1">
                         {visitInfo.name}
-                      </span>
+                      </TruncateText>
                       <span className="text-xs text-text-secondary">
                         {visitInfo.teeth.length > 0
                           ? visitInfo.teeth

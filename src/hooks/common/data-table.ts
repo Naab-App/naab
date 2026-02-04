@@ -15,6 +15,14 @@ import {
   useReactTable
 } from '@tanstack/react-table';
 
+export interface ServerPaginationConfig {
+  page: number;
+  pageSize: number;
+  total?: number;
+  onPageChange: (page: number) => void;
+  onPageSizeChange?: (size: number) => void;
+}
+
 interface UseDataTableOptions<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
   data: TData[];
@@ -30,6 +38,8 @@ interface UseDataTableOptions<TData, TValue> {
   initialSorting?: SortingState;
 
   onSortingChange?: (sorting: SortingState) => void;
+
+  serverPagination?: ServerPaginationConfig;
 }
 
 export type DataTableHook<TData> = ReturnType<typeof useDataTable<TData>>;
@@ -41,26 +51,56 @@ export function useDataTable<TData, TValue = unknown>(
     columns,
     data,
     tabs,
-    pageSize = 10,
+    pageSize: defaultPageSize = 10,
     initialTabFilter = 'all',
     onVisibleRowsChange,
     autoResetPageIndex = true,
     customFilterFn,
     searchFields,
     initialSorting = [],
-    onSortingChange: onSortingChangeProp
+    onSortingChange: onSortingChangeProp,
+    serverPagination
   } = options;
+
+  const isServerPaginated = Boolean(serverPagination);
 
   const [sorting, setSorting] = useState<SortingState>(initialSorting);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [pagination, setPagination] = useState<PaginationState>({
-    pageIndex: 0,
-    pageSize
+    pageIndex: serverPagination ? serverPagination.page - 1 : 0,
+    pageSize: serverPagination?.pageSize ?? defaultPageSize
   });
   const [tabFilter, setTabFilter] = useState<string>(initialTabFilter);
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [stableServerTotal, setStableServerTotal] = useState<number>(
+    serverPagination?.total ?? 0
+  );
+
+  useEffect(() => {
+    if (!serverPagination) {
+      return;
+    }
+    const newPageIndex = serverPagination.page - 1;
+    const newPageSize = serverPagination.pageSize;
+    setPagination((prev) => {
+      if (prev.pageIndex === newPageIndex && prev.pageSize === newPageSize) {
+        return prev;
+      }
+      return { pageIndex: newPageIndex, pageSize: newPageSize };
+    });
+  }, [serverPagination?.page, serverPagination?.pageSize]);
+
+  useEffect(() => {
+    if (typeof serverPagination?.total === 'number') {
+      setStableServerTotal(serverPagination.total);
+    }
+  }, [serverPagination?.total]);
 
   const filteredData = useMemo(() => {
+    if (isServerPaginated) {
+      return data;
+    }
+
     let result = data;
 
     if (tabFilter !== 'all') {
@@ -85,7 +125,15 @@ export function useDataTable<TData, TValue = unknown>(
     }
 
     return result;
-  }, [data, tabs, tabFilter, customFilterFn, searchQuery, searchFields]);
+  }, [
+    data,
+    tabs,
+    tabFilter,
+    customFilterFn,
+    searchQuery,
+    searchFields,
+    isServerPaginated
+  ]);
 
   const handleSortingChange = useCallback(
     (updater: SortingState | ((old: SortingState) => SortingState)) => {
@@ -96,6 +144,11 @@ export function useDataTable<TData, TValue = unknown>(
     },
     [sorting, onSortingChangeProp]
   );
+
+  const serverTotal = isServerPaginated ? stableServerTotal : 0;
+  const serverPageCount = isServerPaginated
+    ? Math.ceil(serverTotal / pagination.pageSize)
+    : undefined;
 
   const table = useReactTable({
     data: filteredData,
@@ -108,54 +161,101 @@ export function useDataTable<TData, TValue = unknown>(
     onSortingChange: handleSortingChange,
     onColumnFiltersChange: setColumnFilters,
     onPaginationChange: setPagination,
-    autoResetPageIndex,
+    autoResetPageIndex: isServerPaginated ? false : autoResetPageIndex,
+    manualPagination: isServerPaginated,
+    manualSorting: isServerPaginated,
+    pageCount: serverPageCount,
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
-    getPaginationRowModel: getPaginationRowModel()
+    ...(isServerPaginated
+      ? {}
+      : { getPaginationRowModel: getPaginationRowModel() })
   });
 
-  const totalRows = filteredData.length;
-  const pageCount = table.getPageCount();
+  const totalRows = isServerPaginated ? serverTotal : filteredData.length;
+  const pageCount = isServerPaginated
+    ? Math.max(1, Math.ceil(serverTotal / pagination.pageSize))
+    : table.getPageCount();
   const currentPage = pagination.pageIndex + 1;
-  const startEntry = totalRows > 0 ? pagination.pageIndex * pageSize + 1 : 0;
-  const endEntry = Math.min((pagination.pageIndex + 1) * pageSize, totalRows);
+  const startEntry =
+    totalRows > 0 ? pagination.pageIndex * pagination.pageSize + 1 : 0;
+  const endEntry = Math.min(
+    (pagination.pageIndex + 1) * pagination.pageSize,
+    totalRows
+  );
 
-  const setSearchQuery_ = useCallback((value: string) => {
-    setSearchQuery(value);
-    setPagination((prev) => ({ ...prev, pageIndex: 0 }));
-  }, []);
+  const setSearchQuery_ = useCallback(
+    (value: string) => {
+      setSearchQuery(value);
+      if (!isServerPaginated) {
+        setPagination((prev) => ({ ...prev, pageIndex: 0 }));
+      }
+    },
+    [isServerPaginated]
+  );
 
   const handleTabChange = useCallback(
     (value: string) => {
       setTabFilter(value);
-      setPagination((prev) => ({ ...prev, pageIndex: 0 }));
+      if (!isServerPaginated) {
+        setPagination((prev) => ({ ...prev, pageIndex: 0 }));
+      }
     },
-    [setPagination, setTabFilter]
+    [isServerPaginated]
   );
 
-  const goToNextPage = () => {
-    table.nextPage();
-  };
+  const goToNextPage = useCallback(() => {
+    if (isServerPaginated && serverPagination) {
+      const nextPage = Math.min(currentPage + 1, pageCount);
+      serverPagination.onPageChange(nextPage);
+    } else {
+      table.nextPage();
+    }
+  }, [isServerPaginated, serverPagination, currentPage, pageCount, table]);
 
-  const goToPreviousPage = () => {
-    table.previousPage();
-  };
+  const goToPreviousPage = useCallback(() => {
+    if (isServerPaginated && serverPagination) {
+      const prevPage = Math.max(currentPage - 1, 1);
+      serverPagination.onPageChange(prevPage);
+    } else {
+      table.previousPage();
+    }
+  }, [isServerPaginated, serverPagination, currentPage, table]);
 
-  const goToPage = (page: number) => {
-    const pageIndex = Math.max(0, Math.min(page - 1, pageCount - 1));
-    setPagination((prev) => ({ ...prev, pageIndex }));
-  };
+  const goToPage = useCallback(
+    (page: number) => {
+      if (isServerPaginated && serverPagination) {
+        const clampedPage = Math.max(1, Math.min(page, pageCount));
+        serverPagination.onPageChange(clampedPage);
+      } else {
+        const pageIndex = Math.max(0, Math.min(page - 1, pageCount - 1));
+        setPagination((prev) => ({ ...prev, pageIndex }));
+      }
+    },
+    [isServerPaginated, serverPagination, pageCount]
+  );
 
-  const setPageSize = (size: number) => {
-    setPagination({ pageIndex: 0, pageSize: size });
-  };
+  const setPageSize = useCallback(
+    (size: number) => {
+      if (isServerPaginated && serverPagination?.onPageSizeChange) {
+        serverPagination.onPageSizeChange(size);
+      } else {
+        setPagination({ pageIndex: 0, pageSize: size });
+      }
+    },
+    [isServerPaginated, serverPagination]
+  );
 
-  const canGoNext = table.getCanNextPage();
-  const canGoPrevious = table.getCanPreviousPage();
+  const canGoNext = isServerPaginated
+    ? currentPage < pageCount
+    : table.getCanNextPage();
+  const canGoPrevious = isServerPaginated
+    ? currentPage > 1
+    : table.getCanPreviousPage();
 
   useEffect(() => {
-    if (autoResetPageIndex) {
+    if (isServerPaginated || autoResetPageIndex) {
       return;
     }
 
@@ -171,7 +271,7 @@ export function useDataTable<TData, TValue = unknown>(
 
       return prev;
     });
-  }, [autoResetPageIndex, filteredData.length, setPagination]);
+  }, [autoResetPageIndex, filteredData.length, isServerPaginated]);
 
   useEffect(() => {
     if (!onVisibleRowsChange) {
@@ -207,6 +307,7 @@ export function useDataTable<TData, TValue = unknown>(
     setPageSize,
     canGoNext,
     canGoPrevious,
-    sorting
+    sorting,
+    isServerPaginated
   };
 }

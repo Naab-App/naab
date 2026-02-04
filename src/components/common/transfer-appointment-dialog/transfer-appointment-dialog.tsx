@@ -2,6 +2,7 @@ import { ArrowRightIcon, UserSwitchIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { DialogWrapper } from '@/components/common/dialog-wrapper';
+import { TruncateText } from '@/components/common';
 import { UserAvatar } from '@/components/ui/avatar';
 import { useDialogsStore } from '@/stores/dialogs';
 import { cn } from '@/utils/common';
@@ -120,12 +121,18 @@ function DoctorCard(props: DoctorCardProps) {
         />
       </div>
       <div className="flex flex-col items-center gap-0.5 text-center min-w-0 w-full">
-        <p className="text-sm font-medium text-text-primary truncate max-w-full">
+        <TruncateText
+          as="p"
+          className="text-sm font-medium text-text-primary max-w-full"
+        >
           {props.name}
-        </p>
-        <p className="text-xs text-text-tertiary truncate max-w-full">
+        </TruncateText>
+        <TruncateText
+          as="p"
+          className="text-xs text-text-tertiary max-w-full"
+        >
           {props.specialty}
-        </p>
+        </TruncateText>
       </div>
       <span
         className={cn(

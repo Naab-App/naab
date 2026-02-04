@@ -35,6 +35,18 @@
   direction: ltr;
 }
 
+/* LTR truncation - forces ellipsis on right side for LTR text in RTL documents */
+.truncate-ltr {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+/* RTL truncation - forces ellipsis on left side (default RTL behavior) */
+.truncate-rtl {
+  direction: rtl;
+  unicode-bidi: isolate;
+}
+
 .hide-scrollbar::-webkit-scrollbar {
   display: none;
 }

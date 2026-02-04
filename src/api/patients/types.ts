@@ -33,9 +33,13 @@ export type CreatePatientRequest = NonNullable<
 >['content']['application/json'];
 export type CreatePatientResponse = PatientBaseResponse;
 
-export type UpdatePatientRequest = NonNullable<
+type UpdatePatientRequestBase = NonNullable<
   paths['/api/v1/patients/{patientId}']['patch']['requestBody']
 >['content']['application/json'];
+
+export type UpdatePatientRequest = UpdatePatientRequestBase & {
+  isActive?: boolean;
+};
 export type UpdatePatientResponse = PatientBaseResponse;
 
 export type PatientAppointmentsResponse =
@@ -53,11 +57,25 @@ export type UpdatePatientAppointmentRequest = NonNullable<
 export type UpdatePatientAppointmentResponse =
   paths['/api/v1/appointments/{appointmentId}']['patch']['responses']['200']['content']['application/json'];
 
-export type GetPatientsQueryParams =
-  paths['/api/v1/patients']['get']['parameters']['query'] & {
-    isActive?: boolean;
-    status?: PatientDashboardStatus;
-  };
+export type PatientSortBy =
+  | 'createdAt'
+  | 'firstName'
+  | 'lastName'
+  | 'phone'
+  | 'totalPaid'
+  | 'totalUnpaid'
+  | 'status'
+  | 'lastVisitAt';
+
+export type GetPatientsQueryParams = Omit<
+  paths['/api/v1/patients']['get']['parameters']['query'],
+  'sortBy' | 'sortOrder'
+> & {
+  isActive?: boolean;
+  status?: PatientDashboardStatus;
+  sortBy?: PatientSortBy;
+  sortOrder?: 'asc' | 'desc';
+};
 
 export type GetPatientsSummaryQueryParams =
   paths['/api/v1/patients/summary']['get']['parameters']['query'];

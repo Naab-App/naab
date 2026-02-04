@@ -1,6 +1,6 @@
 import { setLoggingOutGlobal } from '@/api/openapi-instance';
+import { QuickActions } from '@/components/common';
 import { authClient } from '@/lib/auth-client';
-import { MoonIcon, SignOutIcon, TranslateIcon } from '@phosphor-icons/react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   Outlet,
@@ -8,17 +8,8 @@ import {
   useNavigate,
   useRouterState
 } from '@tanstack/react-router';
-import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
 
-import { Button } from '@/components/ui/button';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger
-} from '@/components/ui/tooltip';
-import { useAuth } from '@/hooks/_auth';
 import { useAuthStore } from '@/stores/auth';
 
 export const Route = createFileRoute('/_auth')({
@@ -26,8 +17,6 @@ export const Route = createFileRoute('/_auth')({
 });
 
 function RouteComponent() {
-  const auth = useAuth();
-  const { t } = useTranslation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const pathname = useRouterState({
@@ -58,74 +47,11 @@ function RouteComponent() {
 
   return (
     <main className="flex justify-center items-center min-h-dvh">
-      <div className="absolute top-3 start-3 flex gap-x-2 z-10">
-        {shouldShowSignOut && (
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Button
-                    variant="lightDestructive"
-                    size="equal"
-                    onClick={handleSignOut}
-                    prefixIcon={SignOutIcon}
-                    prefixIconProps={{
-                      weight: 'regular'
-                    }}
-                    aria-label={t('common.tooltips.signOut')}
-                    loading={isLoggingOut}
-                    disabled={isLoggingOut}
-                    loadingProps={{
-                      color: 'default'
-                    }}
-                  />
-                }
-              />
-              <TooltipContent>{t('common.tooltips.signOut')}</TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-        )}
-        <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  variant="ghost"
-                  size="equal"
-                  onClick={auth.toggleLanguage}
-                  prefixIcon={TranslateIcon}
-                  prefixIconProps={{
-                    weight: 'regular'
-                  }}
-                  aria-label={t('common.tooltips.changeLanguage')}
-                />
-              }
-            />
-            <TooltipContent>
-              {t('common.tooltips.changeLanguage')}
-            </TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
-        <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  variant="ghost"
-                  size="equal"
-                  onClick={auth.toggleTheme}
-                  prefixIcon={MoonIcon}
-                  prefixIconProps={{
-                    weight: 'regular'
-                  }}
-                  aria-label={t('common.tooltips.changeTheme')}
-                />
-              }
-            />
-            <TooltipContent>{t('common.tooltips.changeTheme')}</TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
-      </div>
+      <QuickActions
+        showSignOut={shouldShowSignOut}
+        onSignOut={handleSignOut}
+        isSigningOut={isLoggingOut}
+      />
       <div className="absolute inset-0 isolate overflow-hidden bg-background-base">
         <div className="absolute inset-y-0 left-1/2 w-[1200px] -translate-x-1/2 mask-intersect mask-[linear-gradient(black,transparent_320px),linear-gradient(90deg,transparent,black_5%,black_95%,transparent)]">
           <svg

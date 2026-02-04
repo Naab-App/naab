@@ -116,7 +116,6 @@ export function useSelectClinic() {
         | undefined;
       const activeOrganizationId = sessionData?.activeOrganizationId ?? null;
       const sessionUser = session?.data?.user ?? null;
-      // #region agent log
       fetch(
         'http://127.0.0.1:7242/ingest/403ae093-a17f-42d5-9617-aa54b1d6533e',
         {

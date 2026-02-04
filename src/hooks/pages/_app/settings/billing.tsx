@@ -227,6 +227,7 @@ export function useBilling() {
     {
       accessorKey: 'plan',
       header: t('settings.billing.history.columns.plan'),
+      enableSorting: false,
       cell: (info) => {
         const planId = info.getValue<BillingPlanId>();
         return (
@@ -244,6 +245,7 @@ export function useBilling() {
     {
       accessorKey: 'status',
       header: t('settings.billing.history.columns.status'),
+      enableSorting: false,
       cell: (info) => {
         const status = info.getValue<string>();
         const meta = statusMeta[status] ?? statusMeta.inactive;
@@ -257,6 +259,7 @@ export function useBilling() {
     {
       accessorKey: 'periodEnd',
       header: t('settings.billing.history.columns.renewalDate'),
+      enableSorting: false,
       cell: (info) => {
         const periodEnd = info.getValue<string>();
         if (!periodEnd) return <span className="text-text-secondary">-</span>;
