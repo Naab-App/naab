@@ -11,6 +11,7 @@ import {
 
 import type { InvoiceListItem } from '@/api/invoices/types';
 import type { BillItem } from '@/hooks/pages/_app/sales/payment-dialog';
+import { formatCurrency } from '@/utils/common';
 
 let areInvoiceFontsRegistered = false;
 
@@ -26,6 +27,7 @@ export interface InvoiceData {
   subtotal: number;
   tax: number;
   total: number;
+  remainingAmount?: number;
   invoiceDate: Date;
   dueDate?: Date;
   isPaid?: boolean;
@@ -259,10 +261,6 @@ const styles = StyleSheet.create({
   }
 });
 
-function formatCurrency(amount: number): string {
-  return amount.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + ' ILS';
-}
-
 function formatDate(date: Date): string {
   const months = [
     'January',
@@ -298,8 +296,25 @@ interface InvoicePDFProps {
   data: InvoiceData;
 }
 
+function getStatusLabel(status: InvoiceListItem['status']): string {
+  const labels: Record<InvoiceListItem['status'], string> = {
+    draft: 'Draft',
+    pending: 'Pending',
+    partial: 'Partially Paid',
+    paid: 'Paid',
+    overdue: 'Overdue',
+    cancelled: 'Cancelled'
+  };
+
+  return labels[status] ?? status;
+}
+
 export function InvoicePDF(props: InvoicePDFProps) {
   const summaryValueWidth = props.data.summaryValueWidth ?? 80;
+  const paidAmount = props.data.paidAmount ?? 0;
+  const remainingAmount =
+    props.data.remainingAmount ?? Math.max(props.data.total - paidAmount, 0);
+  const statusLabel = getStatusLabel(props.data.invoice.status);
   return (
     <Document>
       <Page size="A4" style={styles.page}>
@@ -338,8 +353,17 @@ export function InvoicePDF(props: InvoicePDFProps) {
           </View>
           <View style={[styles.infoColumn, styles.infoColumnBorder]}>
             <Text style={styles.infoLabel}>Payment</Text>
+            <Text style={styles.infoText}>Status: {statusLabel}</Text>
             {props.data.dueDate && (
               <Text style={styles.infoText}>Due Date: {formatDate(props.data.dueDate)}</Text>
+            )}
+            {props.data.paidAt && props.data.isPaid && (
+              <Text style={styles.infoText}>Paid At: {formatDate(props.data.paidAt)}</Text>
+            )}
+            {props.data.paymentMethod && (
+              <Text style={styles.infoText}>
+                Payment Method: {props.data.paymentMethod}
+              </Text>
             )}
             <Text style={styles.infoTextBold}>{formatCurrency(props.data.total)}</Text>
           </View>
@@ -353,10 +377,11 @@ export function InvoicePDF(props: InvoicePDFProps) {
           {props.data.billItems.map((item, index) => (
             <View
               key={item.id}
-              style={[
-                styles.tableRow,
-                index < props.data.billItems.length - 1 && styles.tableRowBorder
-              ]}
+              style={
+                index < props.data.billItems.length - 1
+                  ? [styles.tableRow, styles.tableRowBorder]
+                  : styles.tableRow
+              }
             >
               <Text style={[styles.itemName, styles.tableCol1]}>{item.name}</Text>
               <Text style={[styles.tableText, styles.tableCol2]}>
@@ -374,6 +399,26 @@ export function InvoicePDF(props: InvoicePDFProps) {
               <Text style={styles.summaryLabel}>Subtotal</Text>
               <Text style={[styles.summaryValue, { width: summaryValueWidth }]}>
                 {formatCurrency(props.data.subtotal)}
+              </Text>
+            </View>
+            {props.data.tax > 0 && (
+              <View style={styles.summaryRow}>
+                <Text style={styles.summaryLabel}>Tax</Text>
+                <Text style={[styles.summaryValue, { width: summaryValueWidth }]}>
+                  {formatCurrency(props.data.tax)}
+                </Text>
+              </View>
+            )}
+            <View style={styles.summaryRow}>
+              <Text style={styles.summaryLabel}>Paid</Text>
+              <Text style={[styles.summaryValue, { width: summaryValueWidth }]}>
+                {formatCurrency(paidAmount)}
+              </Text>
+            </View>
+            <View style={styles.summaryRow}>
+              <Text style={styles.summaryLabel}>Remaining</Text>
+              <Text style={[styles.summaryValue, { width: summaryValueWidth }]}>
+                {formatCurrency(remainingAmount)}
               </Text>
             </View>
             <View style={styles.totalRow}>

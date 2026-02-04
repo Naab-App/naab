@@ -1,15 +1,12 @@
 import { api } from '@/api';
-import type { InvoiceListItem } from '@/api/invoices/types';
+import type { InvoiceListItem, InvoicePayment } from '@/api/invoices/types';
 
 import type { InvoiceData } from '@/components/pages/_app/sales/invoice-pdf';
+import { formatCurrency } from '@/utils/common';
 
 function getPatientFullName(patient: InvoiceListItem['patient']): string {
   if (!patient) return '-';
   return `${patient.firstName} ${patient.lastName}`;
-}
-
-function formatInvoiceCurrency(amount: number): string {
-  return amount.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + ' ILS';
 }
 
 function measureTextWidth(text: string, fontSize: number, fontWeight: number): number {
@@ -42,25 +39,41 @@ export async function downloadInvoice(invoice: InvoiceListItem) {
   ]);
   registerInvoiceFonts();
   const patientName = getPatientFullName(invoice.patient);
-  const subtotal = invoice.totalAmount;
+  const effectiveInvoice = invoiceDetails ?? invoice;
+  const subtotal = effectiveInvoice.totalAmount ?? invoice.totalAmount;
   const tax = 0;
   const total = subtotal + tax;
-  const formattedSubtotal = formatInvoiceCurrency(subtotal);
-  const formattedTotal = formatInvoiceCurrency(total);
+  const paidAmount = effectiveInvoice.paidAmount ?? invoice.paidAmount ?? 0;
+  const remainingAmount = Math.max(
+    effectiveInvoice.balance ?? invoice.balance ?? total - paidAmount,
+    0
+  );
+  const formattedSubtotal = formatCurrency(subtotal);
+  const formattedPaid = formatCurrency(paidAmount);
+  const formattedRemaining = formatCurrency(remainingAmount);
+  const formattedTotal = formatCurrency(total);
   const summaryValueWidth = Math.max(
     measureTextWidth(formattedSubtotal, 10, 400),
+    measureTextWidth(formattedPaid, 10, 400),
+    measureTextWidth(formattedRemaining, 10, 400),
     measureTextWidth(formattedTotal, 18, 700)
   );
   const appointments = invoiceDetails?.appointments ?? [];
   const splitAmount =
     appointments.length > 0 ? subtotal / appointments.length : subtotal;
+  const roundedSplit = Number(splitAmount.toFixed(2));
+  const roundedTotal = roundedSplit * (appointments.length || 1);
+  const roundingDiff = Number((subtotal - roundedTotal).toFixed(2));
   const billItems: InvoiceData['billItems'] =
     appointments.length > 0
       ? appointments.map((appointment, index) => ({
         id: appointment.id,
         name: appointment.title ?? `Appointment ${index + 1}`,
         count: 1,
-        amount: Number(splitAmount.toFixed(2)),
+        amount:
+          index === appointments.length - 1
+            ? Number((roundedSplit + roundingDiff).toFixed(2))
+            : roundedSplit,
         icon: ''
       }))
       : [
@@ -73,14 +86,30 @@ export async function downloadInvoice(invoice: InvoiceListItem) {
         }
       ];
 
-  const effectiveStatus = invoiceDetails?.status ?? invoice.status;
-  const effectivePaidAmount = invoiceDetails?.paidAmount ?? invoice.paidAmount;
-  const effectiveDueDate = invoiceDetails?.dueDate ?? invoice.dueDate;
+  const effectiveStatus = effectiveInvoice.status ?? invoice.status;
+  const effectiveDueDate = effectiveInvoice.dueDate ?? invoice.dueDate;
+  const effectiveCreatedAt = effectiveInvoice.createdAt ?? invoice.createdAt;
+  const payments = invoiceDetails?.payments ?? [];
+  const latestPayment = payments.reduce<InvoicePayment | null>((latest, current) => {
+    if (!latest) return current;
+    return new Date(current.receivedAt).getTime() >
+      new Date(latest.receivedAt).getTime()
+      ? current
+      : latest;
+  }, null);
 
   const isPaid = effectiveStatus === 'paid';
   const isPartiallyPaid = effectiveStatus === 'partial';
+  const invoiceForPdf: InvoiceListItem = {
+    ...invoice,
+    status: effectiveStatus,
+    totalAmount: subtotal,
+    paidAmount,
+    balance: remainingAmount,
+    dueDate: effectiveDueDate ?? null
+  };
   const invoiceData: InvoiceData = {
-    invoice,
+    invoice: invoiceForPdf,
     billItems,
     patientName,
     patientAddress: '-',
@@ -91,14 +120,19 @@ export async function downloadInvoice(invoice: InvoiceListItem) {
     subtotal,
     tax,
     total,
+    remainingAmount,
     summaryValueWidth,
-    invoiceDate: new Date(invoice.createdAt),
+    invoiceDate: new Date(effectiveCreatedAt),
     dueDate: effectiveDueDate
       ? new Date(effectiveDueDate as string)
       : undefined,
     isPaid,
     isPartiallyPaid,
-    paidAmount: effectivePaidAmount
+    paidAmount,
+    paymentMethod: latestPayment?.paymentMethod ?? undefined,
+    paidAt: latestPayment?.receivedAt
+      ? new Date(latestPayment.receivedAt)
+      : undefined
   };
   const blob = await pdf(<InvoicePDF data={invoiceData} />).toBlob();
   const url = URL.createObjectURL(blob);

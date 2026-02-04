@@ -81,7 +81,7 @@ export function useDentists(params: UseDentistsParams) {
         phone: dentist.phone ?? '',
         email: dentist.user.email ?? '',
         commissionRate,
-        hasCommission: commissionRate < 100,
+        hasCommission: commissionRate > 0,
         avatar: dentist.user.image ?? undefined
       };
     }) ?? [];

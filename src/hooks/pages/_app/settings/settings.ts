@@ -55,6 +55,9 @@ export function useSettings() {
   });
 
   useEffect(() => {
+    if (isDirty) {
+      return;
+    }
     setFormState({
       primaryColor: store.appearance.primaryColor,
       fontSize: store.appearance.fontSize,
@@ -62,12 +65,16 @@ export function useSettings() {
       language: store.appearance.language,
       sidebar: store.appearance.sidebar
     });
+    setOriginalSidebar(store.appearance.sidebar);
+    setOriginalSidebarLastOpen(store.appearance.sidebarLastOpen);
   }, [
+    isDirty,
     store.appearance.primaryColor,
     store.appearance.fontSize,
     store.appearance.theme,
     store.appearance.language,
-    store.appearance.sidebar
+    store.appearance.sidebar,
+    store.appearance.sidebarLastOpen
   ]);
 
   useEffect(() => {
