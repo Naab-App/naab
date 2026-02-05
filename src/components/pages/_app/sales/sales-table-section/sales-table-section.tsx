@@ -58,7 +58,7 @@ export function SalesTableSection() {
 
   return (
     <>
-      <div className="flex flex-col h-full w-full overflow-hidden px-4 pb-4 md:pb-6">
+      <div className="flex flex-col h-full w-full overflow-hidden px-4 pb-4 md:pb-4">
         <DataTableTabs
           dataTable={{ ...dataTable, handleTabChange }}
           tabs={salesTable.tabs.tabs}

@@ -84,6 +84,25 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
     setLocalColor(value);
   }, [value]);
 
+  useEffect(() => {
+    const normalizedValue = value.toLowerCase();
+    const isVisible =
+      isPresetColor(value) ||
+      isStarredColor(value, starredColors) ||
+      tempCustomColors.some((color) => color.toLowerCase() === normalizedValue);
+
+    if (isVisible) {
+      return;
+    }
+
+    setTempCustomColors((prev) => {
+      if (prev.some((color) => color.toLowerCase() === normalizedValue)) {
+        return prev;
+      }
+      return [...prev, value];
+    });
+  }, [value, starredColors, tempCustomColors]);
+
   useLayoutEffect(() => {
     if (!activeAnchorKey || !containerRef.current) return;
 
@@ -186,25 +205,30 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
   const handleRemoveStarred = useCallback(
     (color: string, e: React.MouseEvent) => {
       e.stopPropagation();
-      if (color.toLowerCase() === value.toLowerCase()) {
-        onChange(COLOR_OPTIONS[0].value);
-      }
       toggleStarredColor(color);
+      if (color.toLowerCase() === value.toLowerCase()) {
+        setTempCustomColors((prev) => {
+          if (prev.some((item) => item.toLowerCase() === color.toLowerCase())) {
+            return prev;
+          }
+          return [...prev, color];
+        });
+      }
     },
-    [toggleStarredColor, value, onChange]
+    [toggleStarredColor, value]
   );
 
   const handleRemoveTempColor = useCallback(
     (color: string, e: React.MouseEvent) => {
       e.stopPropagation();
       if (color.toLowerCase() === value.toLowerCase()) {
-        onChange(COLOR_OPTIONS[0].value);
+        return;
       }
       setTempCustomColors((prev) =>
         prev.filter((c) => c.toLowerCase() !== color.toLowerCase())
       );
     },
-    [onChange, value]
+    [value]
   );
 
   return (
@@ -292,7 +316,17 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
             </div>
           );
         })}
-        {tempCustomColors.map((color) => {
+        {tempCustomColors
+          .filter((color, index, self) => {
+            const normalized = color.toLowerCase();
+            const isDuplicate =
+              self.findIndex((item) => item.toLowerCase() === normalized) !== index;
+            if (isDuplicate) return false;
+            if (isPresetColor(color)) return false;
+            if (isStarredColor(color, starredColors)) return false;
+            return true;
+          })
+          .map((color) => {
           const isSelected = value.toLowerCase() === color.toLowerCase();
           const anchorKey = `temp-${color}`;
           return (

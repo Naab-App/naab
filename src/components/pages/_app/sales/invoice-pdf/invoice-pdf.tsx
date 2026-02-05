@@ -11,7 +11,13 @@ import {
 
 import type { InvoiceListItem } from '@/api/invoices/types';
 import type { BillItem } from '@/hooks/pages/_app/sales/payment-dialog';
-import { formatCurrency } from '@/utils/common';
+
+function formatCurrency(amount: number): string {
+  return `${amount.toLocaleString('en-IL', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  })} ILS`;
+}
 
 let areInvoiceFontsRegistered = false;
 
