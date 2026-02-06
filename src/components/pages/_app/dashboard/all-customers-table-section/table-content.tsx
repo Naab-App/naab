@@ -85,7 +85,7 @@ export function AllCustomersTableDataTable(
           className="gap-1.5 px-0 font-semibold hover:bg-transparent"
           onClick={() => table.handleSortingChange(columnId)}
         >
-          <span className="truncate">{label}</span>
+          <TruncateText>{label}</TruncateText>
           {renderSortIcon(direction)}
         </Button>
       </TableHead>
@@ -127,7 +127,7 @@ export function AllCustomersTableDataTable(
               onClick={() => table.handleRowClick(patient.id)}
             >
               <TableCell className="text-start xl:text-center text-sm md:text-sm text-text-primary px-3 md:px-4 max-w-[120px] xl:max-w-none">
-                <TruncateText className="block xl:overflow-visible xl:whitespace-normal">{patient.name}</TruncateText>
+                <TruncateText className="max-w-[120px]">{patient.name}</TruncateText>
               </TableCell>
               <TableCell className="text-start xl:text-center text-sm md:text-sm text-text-secondary px-3 md:px-4 hidden sm:table-cell">
                 <span dir="ltr">{patient.phone || '-'}</span>

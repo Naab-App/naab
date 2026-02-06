@@ -1,80 +1,122 @@
-import { EyeIcon, EyeSlashIcon } from '@phosphor-icons/react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'motion/react';
 
-import { Button } from '@/components/ui/button';
 import { useHideNumbers } from '@/hooks/common';
-import { cn } from '@/utils/common';
+
+type HideNumbersState = ReturnType<typeof useHideNumbers>;
 
 interface SensitiveValueProps {
   value: string;
   className?: string;
-  maskClassName?: string;
   as?: 'span' | 'p';
+  hideNumbers?: HideNumbersState;
 }
 
-const MASK_CHARS = '\u2022\u2022\u2022\u2022';
+const STATIC_MASK = '●●●●●';
 
-const VALUE_VARIANTS = {
-  hidden: { opacity: 0, scale: 0.95, filter: 'blur(6px)' },
-  visible: { opacity: 1, scale: 1, filter: 'blur(0px)' }
+const SWAP_TRANSITION = {
+  type: 'spring' as const,
+  stiffness: 560,
+  damping: 42,
+  mass: 0.5
 };
 
-const SPRING_TRANSITION = {
-  type: 'spring' as const,
-  stiffness: 400,
-  damping: 30,
-  mass: 0.8
+const REDUCED_MOTION_TRANSITION = { duration: 0.12, ease: 'linear' as const };
+const VEIL_TRANSITION = {
+  duration: 0.28,
+  ease: [0.22, 1, 0.36, 1] as const
+};
+
+const VALUE_VARIANTS = {
+  revealed: { opacity: 1, y: 0, scale: 1, clipPath: 'inset(0% 0% 0% 0%)' },
+  obscured: { opacity: 0, y: 10, scale: 0.985, clipPath: 'inset(0% 0% 100% 0%)' }
+};
+
+const MASK_VARIANTS = {
+  obscured: { opacity: 1, y: 0, scale: 1, clipPath: 'inset(0% 0% 0% 0%)' },
+  revealed: { opacity: 0, y: -10, scale: 1.015, clipPath: 'inset(100% 0% 0% 0%)' }
+};
+
+const VEIL_VARIANTS = {
+  obscured: { opacity: 0.26, x: '0%', scaleX: 1 },
+  revealed: { opacity: 0, x: '18%', scaleX: 0.84 }
+};
+
+const REDUCED_VALUE_VARIANTS = {
+  revealed: { opacity: 1 },
+  obscured: { opacity: 0 }
+};
+
+const REDUCED_MASK_VARIANTS = {
+  obscured: { opacity: 1 },
+  revealed: { opacity: 0 }
+};
+
+const REDUCED_VEIL_VARIANTS = {
+  obscured: { opacity: 0.2 },
+  revealed: { opacity: 0 }
 };
 
 export function SensitiveValue(props: SensitiveValueProps) {
-  const hideNumbers = useHideNumbers();
+  const fallback = useHideNumbers();
+  const hideNumbers = props.hideNumbers ?? fallback;
   const Tag = props.as ?? 'span';
+  const prefersReducedMotion = useReducedMotion();
+  const phase = hideNumbers.isHidden ? 'obscured' : 'revealed';
 
   if (!hideNumbers.hideByDefault) {
     return <Tag className={props.className}>{props.value}</Tag>;
   }
 
+  const transition = prefersReducedMotion
+    ? REDUCED_MOTION_TRANSITION
+    : SWAP_TRANSITION;
+  const veilTransition = prefersReducedMotion
+    ? REDUCED_MOTION_TRANSITION
+    : VEIL_TRANSITION;
+  const valueVariants = prefersReducedMotion
+    ? REDUCED_VALUE_VARIANTS
+    : VALUE_VARIANTS;
+  const maskVariants = prefersReducedMotion
+    ? REDUCED_MASK_VARIANTS
+    : MASK_VARIANTS;
+  const veilVariants = prefersReducedMotion
+    ? REDUCED_VEIL_VARIANTS
+    : VEIL_VARIANTS;
+
   return (
-    <span className="inline-flex items-center gap-1">
-      <AnimatePresence mode="wait" initial={false}>
-        {hideNumbers.isHidden ? (
-          <motion.span
-            key="mask"
-            className={cn(
-              'inline-block tracking-wider select-none',
-              props.maskClassName ?? props.className
-            )}
-            variants={VALUE_VARIANTS}
-            initial="hidden"
-            animate="visible"
-            exit="hidden"
-            transition={SPRING_TRANSITION}
-          >
-            {MASK_CHARS}
-          </motion.span>
-        ) : (
-          <motion.span
-            key="value"
-            className={cn('inline-block', props.className)}
-            variants={VALUE_VARIANTS}
-            initial="hidden"
-            animate="visible"
-            exit="hidden"
-            transition={SPRING_TRANSITION}
-          >
-            {props.value}
-          </motion.span>
-        )}
-      </AnimatePresence>
-      <Button
-        variant="ghost"
-        size="equal"
-        roundness="full"
-        className="size-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
-        onClick={hideNumbers.toggle}
-        prefixIcon={hideNumbers.isHidden ? EyeIcon : EyeSlashIcon}
-        prefixIconProps={{ className: 'size-3.5 text-text-tertiary', weight: 'duotone' }}
-      />
-    </span>
+    <Tag className={props.className}>
+      <span className="relative inline-grid align-baseline [grid-template-areas:'stack'] [font-variant-numeric:tabular-nums]">
+        <motion.span
+          className={`relative z-0 col-start-1 row-start-1 [grid-area:stack] inline-block whitespace-pre${
+            hideNumbers.isHidden ? ' select-none' : ''
+          }`}
+          aria-hidden={hideNumbers.isHidden}
+          variants={valueVariants}
+          initial={false}
+          animate={phase}
+          transition={transition}
+        >
+          {props.value}
+        </motion.span>
+        <motion.span
+          className="pointer-events-none relative z-10 col-start-1 row-start-1 [grid-area:stack] inline-block select-none whitespace-pre tracking-[0.12em]"
+          aria-hidden={!hideNumbers.isHidden}
+          variants={maskVariants}
+          initial={false}
+          animate={phase}
+          transition={transition}
+        >
+          {STATIC_MASK}
+        </motion.span>
+        <motion.span
+          className="pointer-events-none relative z-20 col-start-1 row-start-1 [grid-area:stack] block min-h-[1em] rounded-[0.3em]"
+          aria-hidden
+          variants={veilVariants}
+          initial={false}
+          animate={phase}
+          transition={veilTransition}
+        />
+      </span>
+    </Tag>
   );
 }

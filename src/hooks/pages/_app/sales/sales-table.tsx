@@ -33,6 +33,7 @@ import { PERMISSIONS } from '@/constants/core/permissions';
 import { getSortingParams, usePermissions } from '@/hooks/common';
 import { cn, formatCurrency, formatDate } from '@/utils/common';
 import { downloadInvoice } from '@/utils/pages/sales';
+import { TruncateText } from '@/components/common';
 
 export type { InvoiceStatus, InvoicePayment };
 
@@ -226,12 +227,12 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
         const invoice = info.row.original;
         const address = invoice.patient?.address;
         return (
-          <span
-            className="text-text-secondary block max-w-48 truncate"
+          <TruncateText
+            className="text-text-secondary block max-w-48"
             title={address ?? undefined}
           >
             {address || '-'}
-          </span>
+          </TruncateText>
         );
       }
     },

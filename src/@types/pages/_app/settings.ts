@@ -1,12 +1,9 @@
 import type { Icon } from '@phosphor-icons/react';
 
 import type { LanguagePreference } from '@/integrations/i18n/config';
+import type { AppearanceFormSchema } from '@/schemas/pages/_app/settings';
 
-import type {
-  FontSize,
-  SidebarPreference,
-  ThemeMode
-} from '@/stores/user-preferences';
+import type { FontSize, ThemeMode } from '@/stores/user-preferences';
 
 export type SettingsTab =
   | 'profile'
@@ -16,14 +13,7 @@ export type SettingsTab =
   | 'billing'
   | 'clinic';
 
-export interface AppearanceSettings {
-  primaryColor: string;
-  fontSize: FontSize;
-  theme: ThemeMode;
-  language: LanguagePreference;
-  sidebar: SidebarPreference;
-  hideNumbers: boolean;
-}
+export type AppearanceSettings = AppearanceFormSchema;
 
 export interface ColorOption {
   value: string;

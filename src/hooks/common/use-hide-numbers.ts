@@ -1,4 +1,6 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+
+import { useRouterState } from '@tanstack/react-router';
 
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 
@@ -6,7 +8,14 @@ export function useHideNumbers() {
   const hideByDefault = useUserPreferencesStore(
     (state) => state.appearance.hideNumbers
   );
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname
+  });
   const [localVisible, setLocalVisible] = useState(false);
+
+  useEffect(() => {
+    setLocalVisible(false);
+  }, [pathname]);
 
   const isHidden = hideByDefault && !localVisible;
 

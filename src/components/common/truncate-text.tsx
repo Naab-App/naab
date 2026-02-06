@@ -38,7 +38,7 @@ export function TruncateText<T extends TruncateTextElement = 'span'>(
     <Component
       {...props}
       dir={dir}
-      className={cn('truncate w-fit', dir === 'ltr' && 'truncate-ltr', props.className)}
+      className={cn('block truncate w-fit', dir === 'ltr' && 'truncate-ltr', props.className)}
     >
       {props.children}
     </Component>

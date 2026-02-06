@@ -227,7 +227,7 @@ export function SectionContent(props: SectionContentProps) {
   }
 
   return (
-    <CardContent className="relative mt-2 md:mt-4 flex w-full flex-col gap-4 p-0 px-0 md:px-2">
+    <CardContent className="relative mt-2 md:mt-4 flex w-full flex-col gap-4 p-0 ps-2 pe-2 2xl:pe-5">
       <div
         onMouseMove={(e) => {
           mousePosition.current = { x: e.clientX, y: e.clientY };

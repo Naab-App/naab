@@ -82,7 +82,17 @@
       "hideColumn": "Hide column",
       "showColumn": "Show column",
       "dragToReorder": "Drag to reorder columns",
-      "resetColumns": "Reset to default"
+      "resetColumns": "Reset to default",
+      "columnSearchPlaceholder": "Search columns...",
+      "showAllColumns": "Show all",
+      "hideAllColumns": "Hide all",
+      "clearColumnSearch": "Clear search",
+      "noMatchingColumns": "No columns match your search",
+      "keepOneColumnVisible": "At least one column must stay visible",
+      "visibleColumnsSummary": "{{visible}} of {{total}} visible",
+      "autoSaveStatusSaving": "Saving changes...",
+      "autoSaveStatusSaved": "Changes saved",
+      "clearSearchToReorder": "Clear search to reorder columns"
     },
     "backendDown": {
       "title": "Server Unavailable",
@@ -294,6 +304,12 @@
       "confirm": "Confirm",
       "restockSuccess": "Stock updated successfully",
       "restockError": "Failed to update stock"
+    },
+    "patientMix": {
+      "title": "Patients",
+      "subtitle": "New vs returning patients",
+      "newPatients": "New patients",
+      "returningPatients": "Returning patients"
     },
     "todayAppointments": {
       "title": "Upcoming appointments",

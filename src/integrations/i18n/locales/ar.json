@@ -89,7 +89,17 @@
       "hideColumn": "إخفاء العمود",
       "showColumn": "إظهار العمود",
       "dragToReorder": "اسحب لإعادة ترتيب الأعمدة",
-      "resetColumns": "إعادة التعيين"
+      "resetColumns": "إعادة التعيين",
+      "columnSearchPlaceholder": "ابحث في الأعمدة...",
+      "showAllColumns": "إظهار الكل",
+      "hideAllColumns": "إخفاء الكل",
+      "clearColumnSearch": "مسح البحث",
+      "noMatchingColumns": "لا توجد أعمدة مطابقة للبحث",
+      "keepOneColumnVisible": "يجب إبقاء عمود واحد مرئياً على الأقل",
+      "visibleColumnsSummary": "{{visible}} من {{total}} مرئي",
+      "autoSaveStatusSaving": "جارٍ حفظ التغييرات...",
+      "autoSaveStatusSaved": "تم حفظ التغييرات",
+      "clearSearchToReorder": "امسح البحث لإعادة ترتيب الأعمدة"
     },
     "backendDown": {
       "title": "السيرفر غير متاح",
@@ -294,6 +304,12 @@
       "confirm": "تأكيد",
       "restockSuccess": "تم تحديث المخزون بنجاح",
       "restockError": "فشل تحديث المخزون"
+    },
+    "patientMix": {
+      "title": "المرضى",
+      "subtitle": "مقارنة المرضى الجدد والعائدين",
+      "newPatients": "المرضى الجدد",
+      "returningPatients": "المرضى العائدون"
     },
     "todayAppointments": {
       "title": "المواعيد القادمة",

@@ -1,0 +1,12 @@
+import z from 'zod';
+
+export const appearanceFormSchema = z.object({
+  primaryColor: z.string(),
+  fontSize: z.enum(['small', 'medium', 'large']),
+  theme: z.enum(['light', 'dark', 'system']),
+  language: z.enum(['en', 'ar', 'system']),
+  sidebar: z.enum(['open', 'closed', 'remember']),
+  hideNumbers: z.boolean()
+});
+
+export type AppearanceFormSchema = z.infer<typeof appearanceFormSchema>;

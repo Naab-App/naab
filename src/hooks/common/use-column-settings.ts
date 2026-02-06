@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import type { ColumnDef } from '@tanstack/react-table';
-import { useQueryClient } from '@tanstack/react-query';
-
-import { userPreferencesKeys } from '@/api/user-preferences/keys';
 import { hooks as userPreferencesHooks } from '@/api/user-preferences/hooks';
+import { userPreferencesKeys } from '@/api/user-preferences/keys';
 import type {
   TablePreferences,
   UserPreferencesResponse
 } from '@/api/user-preferences/types';
+import { useQueryClient } from '@tanstack/react-query';
+import type { ColumnDef } from '@tanstack/react-table';
 
 const DEBOUNCE_DELAY = 600;
 
@@ -25,8 +24,13 @@ interface UseColumnSettingsOptions<TData> {
 
 export interface UseColumnSettingsReturn {
   columns: ColumnInfo[];
+  visibleCount: number;
+  totalCount: number;
+  isDefaultLayout: boolean;
   isLoading: boolean;
   isSaving: boolean;
+  setColumnVisibility: (columnId: string, visible: boolean) => void;
+  setAllVisibility: (visible: boolean) => void;
   toggleVisibility: (columnId: string) => void;
   reorderColumns: (activeId: string, overId: string) => void;
   resetToDefaults: () => void;
@@ -95,6 +99,29 @@ function mergeWithSavedPreferences(
   return orderedColumns;
 }
 
+function areColumnLayoutsEqual(
+  left: ColumnInfo[],
+  right: ColumnInfo[]
+): boolean {
+  if (left.length !== right.length) {
+    return false;
+  }
+
+  for (let i = 0; i < left.length; i += 1) {
+    const leftColumn = left[i];
+    const rightColumn = right[i];
+
+    if (
+      leftColumn?.id !== rightColumn?.id ||
+      leftColumn?.visible !== rightColumn?.visible
+    ) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
 export function useColumnSettings<TData>(
   options: UseColumnSettingsOptions<TData>
 ): UseColumnSettingsReturn {
@@ -104,6 +131,7 @@ export function useColumnSettings<TData>(
   const [localColumns, setLocalColumns] = useState<ColumnInfo[]>([]);
   const [isInitialized, setIsInitialized] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const localColumnsRef = useRef<ColumnInfo[]>([]);
 
   const { data: preferencesData, isLoading: isPreferencesLoading } =
     userPreferencesHooks.useGetUserPreferences();
@@ -131,6 +159,10 @@ export function useColumnSettings<TData>(
     setLocalColumns(merged);
     setIsInitialized(true);
   }, [defaultColumns, tableId, isPreferencesLoading, preferencesData]);
+
+  useEffect(() => {
+    localColumnsRef.current = localColumns;
+  }, [localColumns]);
 
   const persistToServer = useCallback(
     (newColumns: ColumnInfo[]) => {
@@ -181,23 +213,75 @@ export function useColumnSettings<TData>(
     };
   }, []);
 
-  const toggleVisibility = useCallback(
-    (columnId: string) => {
+  const setColumnVisibility = useCallback(
+    (columnId: string, visible: boolean) => {
       setLocalColumns((prev) => {
-        const visibleCount = prev.filter((col) => col.visible).length;
         const target = prev.find((col) => col.id === columnId);
-        if (target?.visible && visibleCount <= 1) {
+        if (!target || target.visible === visible) {
           return prev;
         }
 
+        if (!visible) {
+          const visibleCount = prev.filter((col) => col.visible).length;
+          if (target.visible && visibleCount <= 1) {
+            return prev;
+          }
+        }
+
         const newColumns = prev.map((col) =>
-          col.id === columnId ? { ...col, visible: !col.visible } : col
+          col.id === columnId ? { ...col, visible } : col
         );
+
+        if (areColumnLayoutsEqual(prev, newColumns)) {
+          return prev;
+        }
+
         persistToServer(newColumns);
         return newColumns;
       });
     },
     [persistToServer]
+  );
+
+  const setAllVisibility = useCallback(
+    (visible: boolean) => {
+      setLocalColumns((prev) => {
+        if (prev.length === 0) {
+          return prev;
+        }
+
+        const keepVisibleId =
+          prev.find((col) => col.visible)?.id ?? prev[0]?.id;
+
+        const newColumns = prev.map((col) => {
+          const nextVisibility = visible ? true : col.id === keepVisibleId;
+
+          return col.visible === nextVisibility
+            ? col
+            : { ...col, visible: nextVisibility };
+        });
+
+        if (areColumnLayoutsEqual(prev, newColumns)) {
+          return prev;
+        }
+
+        persistToServer(newColumns);
+        return newColumns;
+      });
+    },
+    [persistToServer]
+  );
+
+  const toggleVisibility = useCallback(
+    (columnId: string) => {
+      const target = localColumnsRef.current.find((col) => col.id === columnId);
+      if (!target) {
+        return;
+      }
+
+      setColumnVisibility(columnId, !target.visible);
+    },
+    [setColumnVisibility]
   );
 
   const reorderColumns = useCallback(
@@ -216,6 +300,10 @@ export function useColumnSettings<TData>(
           newColumns.splice(newIndex, 0, removed);
         }
 
+        if (areColumnLayoutsEqual(prev, newColumns)) {
+          return prev;
+        }
+
         persistToServer(newColumns);
         return newColumns;
       });
@@ -224,14 +312,35 @@ export function useColumnSettings<TData>(
   );
 
   const resetToDefaults = useCallback(() => {
-    setLocalColumns(defaultColumns);
-    persistToServer(defaultColumns);
+    setLocalColumns((prev) => {
+      if (areColumnLayoutsEqual(prev, defaultColumns)) {
+        return prev;
+      }
+
+      persistToServer(defaultColumns);
+      return defaultColumns;
+    });
   }, [defaultColumns, persistToServer]);
+
+  const visibleCount = useMemo(
+    () => localColumns.filter((col) => col.visible).length,
+    [localColumns]
+  );
+  const totalCount = localColumns.length;
+  const isDefaultLayout = useMemo(
+    () => areColumnLayoutsEqual(localColumns, defaultColumns),
+    [localColumns, defaultColumns]
+  );
 
   return {
     columns: localColumns,
+    visibleCount,
+    totalCount,
+    isDefaultLayout,
     isLoading: !isInitialized,
     isSaving: updateMutation.isPending,
+    setColumnVisibility,
+    setAllVisibility,
     toggleVisibility,
     reorderColumns,
     resetToDefaults

@@ -16,14 +16,14 @@ interface SensitiveSectionProps {
   hideNumbers: HideNumbersState;
 }
 
-const BLUR_VARIANTS = {
-  hidden: { opacity: 0 },
-  visible: { opacity: 1 }
+const OVERLAY_VARIANTS = {
+  hidden: { opacity: 0, backdropFilter: 'blur(0px)' },
+  visible: { opacity: 1, backdropFilter: 'blur(12px)' }
 };
 
 const ICON_VARIANTS = {
-  hidden: { opacity: 0, scale: 0.8 },
-  visible: { opacity: 1, scale: 1 }
+  hidden: { opacity: 0 },
+  visible: { opacity: 1 }
 };
 
 const SPRING_TRANSITION = {
@@ -46,19 +46,18 @@ export function SensitiveSection(props: SensitiveSectionProps) {
       <AnimatePresence>
         {props.hideNumbers.isHidden && (
           <motion.div
-            className="absolute inset-0 z-10 flex items-center justify-center cursor-pointer rounded-xl"
-            variants={BLUR_VARIANTS}
-            initial="hidden"
+            className="absolute inset-0 z-10 flex items-center justify-center cursor-pointer rounded-xl bg-background-base/30"
+            variants={OVERLAY_VARIANTS}
+            initial="visible"
             animate="visible"
             exit="hidden"
             transition={SPRING_TRANSITION}
             onClick={props.hideNumbers.show}
           >
-            <div className="absolute inset-0 backdrop-blur-md bg-background-base/30 rounded-xl" />
             <motion.div
               className="relative z-20 flex flex-col items-center gap-2"
               variants={ICON_VARIANTS}
-              initial="hidden"
+              initial="visible"
               animate="visible"
               exit="hidden"
               transition={{ ...SPRING_TRANSITION, delay: 0.1 }}
@@ -91,11 +90,10 @@ export function SensitiveSectionToggle(props: SensitiveSectionToggleProps) {
     <Button
       variant="ghost"
       size="equal"
-      roundness="full"
-      className={cn('size-7 p-0', props.className)}
+      className='h-9'
       onClick={props.hideNumbers.toggle}
       prefixIcon={props.hideNumbers.isHidden ? EyeIcon : EyeSlashIcon}
-      prefixIconProps={{ className: 'size-4 text-text-tertiary', weight: 'duotone' }}
+      prefixIconProps={{ className: 'size-4.5 text-text-tertiary', weight: 'duotone' }}
     />
   );
 }

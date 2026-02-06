@@ -14,6 +14,7 @@ import {
   PatientTypeRadarSection,
   TotalVisitorsSection
 } from '@/components/pages/_app/dashboard';
+import { PatientMixSection } from '@/components/pages/_app/dashboard/patient-mix-section/patient-mix-section';
 import { StockAvailabilitySection } from '@/components/pages/_app/dashboard/stock-availability-section/stock-availability-section';
 import { TodayAppointmentsSection } from '@/components/pages/_app/dashboard/today-appointments-section/today-appointments-section';
 import { PERMISSIONS } from '@/constants/core/permissions';
@@ -68,6 +69,9 @@ export function DashboardPage() {
                 </PermissionGate>
               </div>
             </div>
+            <PermissionGate permission={PERMISSIONS.PATIENTS_READ}>
+              <PatientMixSection />
+            </PermissionGate>
             <PermissionGate permission={PERMISSIONS.PATIENTS_READ}>
               <PatientTypeRadarSection />
             </PermissionGate>

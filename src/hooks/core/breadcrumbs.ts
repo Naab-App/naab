@@ -181,6 +181,19 @@ function toTitleCase(value: string) {
   return spaced.charAt(0).toUpperCase() + spaced.slice(1);
 }
 
+function trimTrailingLoadingItems(items: BreadcrumbItem[]): BreadcrumbItem[] {
+  const nextItems = [...items];
+
+  while (nextItems.length > 1 && nextItems[nextItems.length - 1]?.isLoading) {
+    nextItems.pop();
+  }
+
+  return nextItems.map((item, index) => ({
+    ...item,
+    isCurrent: index === nextItems.length - 1
+  }));
+}
+
 export function useBreadcrumbs(): BreadcrumbsHook {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -361,7 +374,7 @@ export function useBreadcrumbs(): BreadcrumbsHook {
     return [{ ...primaryItem, isCurrent: true }];
   };
 
-  const items = buildItems();
+  const items = trimTrailingLoadingItems(buildItems());
   const navigate = (href: string) => router.navigate({ to: href });
 
   return {

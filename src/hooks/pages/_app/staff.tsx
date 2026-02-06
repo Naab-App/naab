@@ -4,6 +4,7 @@ import type { DataTableTabsConfig } from '@/@types/common/data-table';
 import type { DentistListResponse } from '@/api/dentists';
 import type { StaffRole } from '@/schemas/pages/_app/staff/edit-staff-dialog';
 import {
+  DotsThreeVerticalIcon,
   IdentificationBadgeIcon,
   TrashIcon,
   UserPlusIcon
@@ -13,7 +14,6 @@ import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import { formatDistanceToNow } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 
 import {
   type DeleteStaffData,
@@ -24,6 +24,7 @@ import { useInviteMemberDialog } from './staff/invite-member-dialog';
 import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Menu, MenuItem, MenuPopup, MenuTrigger } from '@/components/ui/menu';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import type { ServerPaginationConfig } from '@/hooks/common/data-table';
 import { usePermissions } from '@/hooks/common';
@@ -199,6 +200,20 @@ export function useStaff(params: UseStaffParams) {
     deleteStaffDialog.openDialog(deleteData);
   };
 
+  const handleOpenPermissionsClick = (
+    e: React.MouseEvent,
+    staff: StaffMember
+  ) => {
+    e.stopPropagation();
+    if (staff.status === 'pending' || staff.role === 'owner') {
+      return;
+    }
+    navigate({
+      to: '/staff/$memberId',
+      params: { memberId: staff.memberId }
+    });
+  };
+
   const baseColumns: ColumnDef<StaffMember>[] = [
     {
       accessorKey: 'name',
@@ -286,6 +301,8 @@ export function useStaff(params: UseStaffParams) {
     meta: { align: 'end' },
     cell: (info) => {
       const staff = info.row.original;
+      const canOpenPermissions =
+        canReadStaff && staff.status !== 'pending' && staff.role !== 'owner';
       const canDelete = deleteStaffDialog.canDeleteStaff({
         memberId: staff.memberId,
         odataUserId: staff.odataUserId,
@@ -293,25 +310,55 @@ export function useStaff(params: UseStaffParams) {
         email: staff.email,
         role: staff.role
       });
-      if (!canDelete) {
+      if (!canOpenPermissions && !canDelete) {
         return null;
       }
       return (
-        <Button
-          variant="lightDestructive"
-          size="equal"
-          className="size-9"
-          onClick={(e) => handleDeleteClick(e, staff)}
-        >
-          <TrashIcon className="size-5" weight="bold" />
-        </Button>
+        <Menu>
+          <MenuTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="equal"
+                className="size-9"
+                aria-label={t('common.menu')}
+              />
+            }
+            onClick={(event) => event.stopPropagation()}
+            onPointerDown={(event) => event.stopPropagation()}
+          >
+            <DotsThreeVerticalIcon className="size-5" />
+          </MenuTrigger>
+          <MenuPopup align="end" className="w-48">
+            {canOpenPermissions && (
+              <MenuItem
+                className="cursor-pointer"
+                onClick={(event) => handleOpenPermissionsClick(event, staff)}
+              >
+                <IdentificationBadgeIcon className="size-4" />
+                {t('staffPermissions.title')}
+              </MenuItem>
+            )}
+            {canDelete && (
+              <MenuItem
+                className="cursor-pointer"
+                variant="destructive"
+                onClick={(event) => handleDeleteClick(event, staff)}
+              >
+                <TrashIcon className="size-4" />
+                {t('common.delete')}
+              </MenuItem>
+            )}
+          </MenuPopup>
+        </Menu>
       );
     }
   };
 
-  const columns: ColumnDef<StaffMember>[] = deleteStaffDialog.canManageStaff
-    ? [...baseColumns, actionsColumn]
-    : baseColumns;
+  const columns: ColumnDef<StaffMember>[] =
+    canReadStaff || deleteStaffDialog.canManageStaff
+      ? [...baseColumns, actionsColumn]
+      : baseColumns;
 
   const tabs: DataTableTabsConfig<StaffMember> = {
     field: 'role',
@@ -372,23 +419,6 @@ export function useStaff(params: UseStaffParams) {
     []
   );
 
-  const handleRowClick = useCallback(
-    (staff: StaffMember) => {
-      if (staff.status === 'pending') {
-        return;
-      }
-      if (staff.role === 'owner') {
-        toast.error(t('staff.errors.cannotEditOwner'));
-        return;
-      }
-      navigate({
-        to: '/staff/$memberId',
-        params: { memberId: staff.memberId }
-      });
-    },
-    [navigate, t]
-  );
-
   return {
     columns,
     data,
@@ -400,7 +430,6 @@ export function useStaff(params: UseStaffParams) {
     inviteMemberDialog,
     tabFilter,
     handleTabFilterChange,
-    handleRowClick: canReadStaff ? handleRowClick : undefined,
     customFilterFn,
     searchFields,
     isFetching: params.isFetching ?? false,

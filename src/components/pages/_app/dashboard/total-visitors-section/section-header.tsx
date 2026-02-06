@@ -22,7 +22,7 @@ interface SectionHeaderProps {
 export function SectionHeader(props: SectionHeaderProps) {
   const { t } = useTranslation();
   return (
-    <CardHeader className="flex flex-row items-center justify-between gap-2 p-0 md:p-0">
+    <CardHeader className="flex flex-row items-center justify-between gap-2 p-0 md:p-0 !px-5">
       <CardTitle className="flex flex-col gap-y-0">
         <p className="text-text-primary text-base md:text-base font-semibold">
           {t('dashboard.cashFlow.title' as never)}
@@ -32,6 +32,7 @@ export function SectionHeader(props: SectionHeaderProps) {
         </p>
       </CardTitle>
       <div className="flex items-center gap-1.5">
+                {props.toggleSlot}
         <Select
           value={props.period}
           onValueChange={(value) => props.onPeriodChange(value as CashFlowPeriod)}
@@ -47,7 +48,6 @@ export function SectionHeader(props: SectionHeaderProps) {
             ))}
           </SelectContent>
         </Select>
-        {props.toggleSlot}
       </div>
     </CardHeader>
   );

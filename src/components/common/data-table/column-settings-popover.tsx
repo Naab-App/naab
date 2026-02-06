@@ -1,39 +1,34 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
-import { ArrowCounterClockwise, Columns } from '@phosphor-icons/react';
 import {
   DndContext,
-  DragOverlay,
-  closestCenter,
   KeyboardSensor,
   PointerSensor,
   TouchSensor,
+  closestCenter,
   useSensor,
   useSensors
 } from '@dnd-kit/core';
-import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
+import type { DragEndEvent } from '@dnd-kit/core';
+import { restrictToVerticalAxis } from '@dnd-kit/modifiers';
 import {
   SortableContext,
   sortableKeyboardCoordinates,
   verticalListSortingStrategy
 } from '@dnd-kit/sortable';
-import {
-  restrictToVerticalAxis,
-  restrictToWindowEdges
-} from '@dnd-kit/modifiers';
+import { Columns, MagnifyingGlassIcon, XIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
-import {
-  ColumnSettingsItem,
-  ColumnSettingsItemOverlay
-} from './column-settings-item';
+import { ColumnSettingsItem } from './column-settings-item';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import {
   Popover,
   PopoverContent,
   PopoverTrigger
 } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Skeleton } from '@/components/ui/skeleton';
 import {
   Tooltip,
   TooltipContent,
@@ -51,9 +46,26 @@ interface ColumnSettingsContentProps {
   columnSettings: UseColumnSettingsReturn;
 }
 
+function ColumnSettingsLoadingState() {
+  return (
+    <div className="flex flex-col">
+      {Array.from({ length: 6 }).map((_, index) => (
+        <div
+          key={`column-settings-loading-${index}`}
+          className="flex items-center gap-2 rounded-md px-2 py-1.5"
+        >
+          <Skeleton className="size-5 rounded-sm" />
+          <Skeleton className="h-3.5 flex-1 rounded-sm" />
+          <Skeleton className="size-7 rounded-sm" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function ColumnSettingsContent(props: ColumnSettingsContentProps) {
   const { t } = useTranslation();
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const [searchValue, setSearchValue] = useState('');
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -72,107 +84,121 @@ function ColumnSettingsContent(props: ColumnSettingsContentProps) {
     })
   );
 
-  const handleDragStart = (event: DragStartEvent) => {
-    setActiveId(String(event.active.id));
-  };
+  const normalizedSearch = searchValue.trim().toLowerCase();
+  const filteredColumns = useMemo(() => {
+    if (!normalizedSearch) {
+      return props.columnSettings.columns;
+    }
+
+    return props.columnSettings.columns.filter((column) => {
+      const normalizedHeader = column.header.toLowerCase();
+      return (
+        normalizedHeader.includes(normalizedSearch) ||
+        column.id.toLowerCase().includes(normalizedSearch)
+      );
+    });
+  }, [props.columnSettings.columns, normalizedSearch]);
+
+  const isReorderDisabled =
+    props.columnSettings.isLoading || normalizedSearch.length > 0;
 
   const handleDragEnd = (event: DragEndEvent) => {
-    setActiveId(null);
+    if (isReorderDisabled) {
+      return;
+    }
+
     const { active, over } = event;
     if (over && active.id !== over.id) {
-      props.columnSettings.reorderColumns(
-        String(active.id),
-        String(over.id)
-      );
+      props.columnSettings.reorderColumns(String(active.id), String(over.id));
     }
   };
 
-  const handleDragCancel = () => {
-    setActiveId(null);
-  };
-
-  const columnIds = props.columnSettings.columns.map((col) => col.id);
-  const activeColumn = activeId
-    ? props.columnSettings.columns.find((col) => col.id === activeId)
-    : null;
+  const columnIds = filteredColumns.map((col) => col.id);
 
   return (
-    <div className="flex flex-col h-full">
-      <div className="flex items-center justify-between border-b border-border-default px-3 py-2.5">
-        <span className="text-sm font-semibold text-text-primary">
-          {t('common.dataTable.columnSettings')}
-        </span>
-        <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  variant="ghost"
-                  size="equal"
-                  className="size-7"
-                  onClick={props.columnSettings.resetToDefaults}
-                >
-                  <ArrowCounterClockwise
-                    className="size-4 text-text-tertiary"
-                    weight="bold"
-                  />
-                </Button>
-              }
-            />
-            <TooltipContent>
-              {t('common.dataTable.resetColumns')}
-            </TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
+    <div className="flex h-full flex-col">
+      <div className="px-3 pt-3 pb-2">
+        <Input
+          value={searchValue}
+          onChange={(event) => setSearchValue(event.target.value)}
+          placeholder={t('common.dataTable.columnSearchPlaceholder')}
+          className="h-9 text-sm"
+          prefixIcon={
+            <MagnifyingGlassIcon className="size-4.5" weight="regular" />
+          }
+          suffixIcon={
+            searchValue ? (
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      variant="ghost"
+                      size="equal"
+                      className="size-7"
+                      onClick={() => setSearchValue('')}
+                      aria-label={t('common.dataTable.clearColumnSearch')}
+                    >
+                      <XIcon
+                        className="size-3.5 text-text-tertiary"
+                        weight="bold"
+                      />
+                    </Button>
+                  }
+                />
+                <TooltipContent>
+                  {t('common.dataTable.clearColumnSearch')}
+                </TooltipContent>
+              </Tooltip>
+            ) : undefined
+          }
+        />
       </div>
+
       <DndContext
         sensors={sensors}
         collisionDetection={closestCenter}
-        onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
-        onDragCancel={handleDragCancel}
         modifiers={[restrictToVerticalAxis]}
       >
-        <ScrollArea className="max-h-72 md:max-h-72 flex-1">
-          <div className="flex flex-col gap-1 p-2">
-            <SortableContext
-              items={columnIds}
-              strategy={verticalListSortingStrategy}
-            >
-              {props.columnSettings.columns.map((column) => (
-                <ColumnSettingsItem
-                  key={column.id}
-                  id={column.id}
-                  header={column.header}
-                  visible={column.visible}
-                  onToggleVisibility={() =>
-                    props.columnSettings.toggleVisibility(column.id)
-                  }
-                />
-              ))}
-            </SortableContext>
+        <ScrollArea className="max-h-96 flex-1">
+          <div className="px-1 pb-2">
+            {props.columnSettings.isLoading ? (
+              <ColumnSettingsLoadingState />
+            ) : filteredColumns.length === 0 ? (
+              <div className="px-2 py-6 text-center text-sm text-text-tertiary">
+                {t('common.dataTable.noMatchingColumns')}
+              </div>
+            ) : (
+              <div className="flex flex-col">
+                <SortableContext
+                  items={columnIds}
+                  strategy={verticalListSortingStrategy}
+                >
+                  {filteredColumns.map((column) => (
+                    <ColumnSettingsItem
+                      key={column.id}
+                      id={column.id}
+                      header={column.header}
+                      visible={column.visible}
+                      toggleDisabled={
+                        column.visible && props.columnSettings.visibleCount <= 1
+                      }
+                      sortableDisabled={isReorderDisabled}
+                      onToggleVisibility={() =>
+                        props.columnSettings.setColumnVisibility(
+                          column.id,
+                          !column.visible
+                        )
+                      }
+                    />
+                  ))}
+                </SortableContext>
+              </div>
+            )}
           </div>
         </ScrollArea>
-        <DragOverlay
-          modifiers={[restrictToWindowEdges]}
-          dropAnimation={{
-            duration: 200,
-            easing: 'cubic-bezier(0.18, 0.67, 0.6, 1.22)'
-          }}
-        >
-          {activeColumn ? (
-            <ColumnSettingsItemOverlay
-              header={activeColumn.header}
-              visible={activeColumn.visible}
-            />
-          ) : null}
-        </DragOverlay>
       </DndContext>
-      <div className="border-t border-border-default px-3 py-2">
-        <p className="text-xs text-text-tertiary">
-          {t('common.dataTable.dragToReorder')}
-        </p>
-      </div>
+
     </div>
   );
 }
@@ -182,33 +208,37 @@ export function ColumnSettingsPopover(props: ColumnSettingsPopoverProps) {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
-    <Popover open={isOpen} onOpenChange={setIsOpen}>
-      <TooltipProvider>
-        <Tooltip>
-          <PopoverTrigger asChild>
-            <TooltipTrigger
-              render={
-                <Button
-                  variant="secondary"
-                  size="equal"
-                  className={cn(
-                    'size-9',
-                    props.columnSettings.isSaving && 'animate-pulse'
-                  )}
-                >
-                  <Columns className="size-4.5" weight="bold" />
-                </Button>
-              }
+    <TooltipProvider>
+      <Popover open={isOpen} onOpenChange={setIsOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            variant="secondary"
+            size="equal"
+            className={cn(
+              'relative size-9 transition-all',
+              isOpen && 'ring-1 ring-primary/30 bg-secondary-hover'
+            )}
+            aria-label={t('common.dataTable.columnSettings')}
+          >
+            <Columns className="size-4.5" weight="bold" />
+            <span
+              className={cn(
+                'absolute end-1.5 top-1.5 size-1.5 rounded-full bg-primary transition-opacity',
+                props.columnSettings.isSaving
+                  ? 'animate-pulse opacity-100'
+                  : 'opacity-0'
+              )}
+              aria-hidden
             />
-          </PopoverTrigger>
-          <TooltipContent>
-            {t('common.dataTable.columnSettings')}
-          </TooltipContent>
-        </Tooltip>
-      </TooltipProvider>
-      <PopoverContent align="end" className="md:w-72 p-0">
-        <ColumnSettingsContent columnSettings={props.columnSettings} />
-      </PopoverContent>
-    </Popover>
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent
+          align="end"
+          className="w-[calc(100vw-2rem)] p-0 overflow-hidden md:w-70"
+        >
+          <ColumnSettingsContent columnSettings={props.columnSettings} />
+        </PopoverContent>
+      </Popover>
+    </TooltipProvider>
   );
 }

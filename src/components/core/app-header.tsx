@@ -20,7 +20,6 @@ import { useTranslation } from 'react-i18next';
 import { UserAvatar } from '../ui/avatar';
 import { Menu, MenuGroup, MenuItem, MenuPopup, MenuTrigger } from '../ui/menu';
 import { Separator } from '../ui/separator';
-import { Skeleton } from '../ui/skeleton';
 import { NotificationsPopover } from './notifications-popover';
 import { TruncateText } from '@/components/common';
 import { Button } from '@/components/ui/button';
@@ -217,13 +216,9 @@ export function AppHeader() {
                 onClick={() => breadcrumbs.navigate(item.href)}
                 aria-current={item.isCurrent ? 'page' : undefined}
               >
-                {item.isLoading ? (
-                  <Skeleton className="h-3.5 w-24 rounded-sm" />
-                ) : (
-                  <span className="max-w-48 truncate" title={item.label}>
-                    {item.label}
-                  </span>
-                )}
+                <TruncateText className="max-w-48" title={item.label}>
+                  {item.label}
+                </TruncateText>
               </Button>
               {index < breadcrumbs.items.length - 1 &&
                 (breadcrumbs.direction === 'rtl' ? (
@@ -234,14 +229,11 @@ export function AppHeader() {
             </div>
           ))}
         </nav>
-        {currentBreadcrumb &&
-          (currentBreadcrumb.isLoading ? (
-            <Skeleton className="md:hidden h-3.5 w-20 rounded-sm" />
-          ) : (
-            <TruncateText className="md:hidden text-sm font-medium text-text-primary max-w-[150px]">
-              {currentBreadcrumb.label}
-            </TruncateText>
-          ))}
+        {currentBreadcrumb && (
+          <TruncateText className="md:hidden text-sm font-medium text-text-primary max-w-[150px]">
+            {currentBreadcrumb.label}
+          </TruncateText>
+        )}
       </div>
       <div className="flex items-center">
         <NotificationsPopover />

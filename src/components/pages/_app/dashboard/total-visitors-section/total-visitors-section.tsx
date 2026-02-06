@@ -16,13 +16,13 @@ export function TotalVisitorsSection() {
     setPeriod(newPeriod);
   }, []);
   return (
-    <Card className="py-2 gap-0.5 md:gap-4">
+    <Card className="pt-2 !px-0 !pb-0 gap-0.5 md:gap-4">
       <SectionHeader
         period={period}
         onPeriodChange={handlePeriodChange}
         toggleSlot={<SensitiveSectionToggle hideNumbers={hideNumbers} />}
       />
-      <SensitiveSection hideNumbers={hideNumbers}>
+      <SensitiveSection hideNumbers={hideNumbers} className='px-5 pb-4'>
         <SectionContent period={period} />
       </SensitiveSection>
     </Card>

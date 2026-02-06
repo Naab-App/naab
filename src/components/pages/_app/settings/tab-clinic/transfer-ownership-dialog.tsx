@@ -4,7 +4,7 @@ import { CrownIcon, UserSwitchIcon } from '@phosphor-icons/react';
 import { REGEXP_ONLY_DIGITS } from 'input-otp';
 import { useTranslation } from 'react-i18next';
 
-import { CountDown, DialogWrapper, Form } from '@/components/common';
+import { CountDown, DialogWrapper, Form, TruncateText } from '@/components/common';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { DialogFooter } from '@/components/ui/dialog';
@@ -156,7 +156,7 @@ export function TransferOwnershipDialog(props: TransferOwnershipDialogProps) {
                       {owner.name?.charAt(0)?.toUpperCase() ?? '?'}
                     </AvatarFallback>
                   </Avatar>
-                  <span className="truncate">{owner.name}</span>
+                  <TruncateText>{owner.name}</TruncateText>
                   <span className="text-xs text-text-tertiary capitalize">
                     ({owner.role})
                   </span>
@@ -185,12 +185,12 @@ export function TransferOwnershipDialog(props: TransferOwnershipDialogProps) {
             </AvatarFallback>
           </Avatar>
           <div className="flex flex-col flex-1 min-w-0">
-            <span className="text-sm font-medium text-text-primary truncate">
+            <TruncateText className="text-sm font-medium text-text-primary">
               {dialog.selectedOwner?.name}
-            </span>
-            <span className="text-xs text-text-tertiary truncate">
+            </TruncateText>
+            <TruncateText className="text-xs text-text-tertiary">
               {dialog.selectedOwner?.email}
-            </span>
+            </TruncateText>
           </div>
           <CrownIcon className="size-5 text-amber-500" weight="duotone" />
         </div>

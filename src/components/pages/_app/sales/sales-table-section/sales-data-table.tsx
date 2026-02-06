@@ -28,6 +28,7 @@ import {
 import { useBreakpoint } from '@/hooks/common';
 import type { DataTableHook } from '@/hooks/common/data-table';
 import { cn } from '@/utils/common';
+import { TruncateText } from '@/components/common';
 
 function isHiddenOnMobile(meta?: unknown): boolean {
   return Boolean((meta as { hideOnMobile?: boolean })?.hideOnMobile);
@@ -193,7 +194,7 @@ export function SalesDataTable(props: SalesDataTableProps) {
                       )}
                       onClick={header.column.getToggleSortingHandler()}
                     >
-                      <span className="truncate">{headerContent}</span>
+                      <TruncateText>{headerContent}</TruncateText>
                       {renderSortIcon(sortDirection)}
                     </Button>
                   ) : (

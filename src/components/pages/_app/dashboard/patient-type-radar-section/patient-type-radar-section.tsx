@@ -17,7 +17,7 @@ export function PatientTypeRadarSection() {
   const popularTreatments = usePopularTreatments();
 
   return (
-    <Card className="hidden xl:flex flex-col gap-y-1.5 md:gap-y-4">
+    <Card className="hidden xl:flex flex-col gap-y-1.5 md:gap-y-4 flex-1">
       <CardHeader className="items-start p-0 md:p-0">
         <CardTitle className="flex flex-col gap-y-0 text-start">
           <p className="text-text-primary text-sm md:text-base font-semibold">

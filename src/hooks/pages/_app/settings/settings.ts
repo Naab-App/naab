@@ -1,15 +1,18 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
-import type {
-  AppearanceSettings,
-  SettingsTab
-} from '@/@types/pages/_app/settings';
+import type { SettingsTab } from '@/@types/pages/_app/settings';
+import { zodResolver } from '@hookform/resolvers/zod';
 import {
   type LanguagePreference,
   getDirection,
   resolveLanguagePreference
 } from '@/integrations/i18n/config';
+import {
+  type AppearanceFormSchema,
+  appearanceFormSchema
+} from '@/schemas/pages/_app/settings';
 import { useNavigate, useSearch } from '@tanstack/react-router';
+import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
@@ -32,6 +35,19 @@ const DEFAULT_SETTINGS_TAB: SettingsTab = 'profile';
 
 export type SettingsHook = ReturnType<typeof useSettings>;
 
+function getAppearanceDefaults(
+  appearance: ReturnType<typeof useUserPreferencesStore.getState>['appearance']
+): AppearanceFormSchema {
+  return {
+    primaryColor: appearance.primaryColor,
+    fontSize: appearance.fontSize,
+    theme: appearance.theme,
+    language: appearance.language,
+    sidebar: appearance.sidebar,
+    hideNumbers: appearance.hideNumbers
+  };
+}
+
 export function useSettings() {
   const { t, i18n } = useTranslation();
   const store = useUserPreferencesStore();
@@ -39,54 +55,19 @@ export function useSettings() {
   const { tab } = useSearch({ from: '/_app/settings' });
   const activeTab = tab ?? DEFAULT_SETTINGS_TAB;
 
-  const [isDirty, setIsDirty] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const shouldWarnOnLeave = isDirty && activeTab === 'appearance';
 
-  const [originalSidebar, setOriginalSidebar] = useState<SidebarPreference>(
-    store.appearance.sidebar
-  );
-  const [originalSidebarLastOpen, setOriginalSidebarLastOpen] = useState(
-    store.appearance.sidebarLastOpen
-  );
-  const [originalHideNumbers, setOriginalHideNumbers] = useState(
-    store.appearance.hideNumbers
-  );
+  const savedSidebarLastOpenRef = useRef(store.appearance.sidebarLastOpen);
 
-  const [formState, setFormState] = useState<AppearanceSettings>({
-    primaryColor: store.appearance.primaryColor,
-    fontSize: store.appearance.fontSize,
-    theme: store.appearance.theme,
-    language: store.appearance.language,
-    sidebar: store.appearance.sidebar,
-    hideNumbers: store.appearance.hideNumbers
+  const form = useForm<AppearanceFormSchema>({
+    defaultValues: getAppearanceDefaults(store.appearance),
+    resolver: zodResolver(appearanceFormSchema),
+    mode: 'onChange'
   });
 
-  useEffect(() => {
-    if (isDirty) {
-      return;
-    }
-    setFormState({
-      primaryColor: store.appearance.primaryColor,
-      fontSize: store.appearance.fontSize,
-      theme: store.appearance.theme,
-      language: store.appearance.language,
-      sidebar: store.appearance.sidebar,
-      hideNumbers: store.appearance.hideNumbers
-    });
-    setOriginalSidebar(store.appearance.sidebar);
-    setOriginalSidebarLastOpen(store.appearance.sidebarLastOpen);
-    setOriginalHideNumbers(store.appearance.hideNumbers);
-  }, [
-    isDirty,
-    store.appearance.primaryColor,
-    store.appearance.fontSize,
-    store.appearance.theme,
-    store.appearance.language,
-    store.appearance.sidebar,
-    store.appearance.sidebarLastOpen,
-    store.appearance.hideNumbers
-  ]);
+  const { isDirty } = form.formState;
+  const formState = form.watch();
+  const shouldWarnOnLeave = isDirty && activeTab === 'appearance';
 
   useEffect(() => {
     if (tab) {
@@ -99,49 +80,44 @@ export function useSettings() {
     });
   }, [navigate, tab]);
 
-  useEffect(() => {
-    const hasChanges =
-      formState.primaryColor !== store.appearance.primaryColor ||
-      formState.fontSize !== store.appearance.fontSize ||
-      formState.theme !== store.appearance.theme ||
-      formState.language !== store.appearance.language ||
-      formState.sidebar !== originalSidebar ||
-      formState.hideNumbers !== originalHideNumbers;
-    setIsDirty(hasChanges);
-  }, [formState, store.appearance, originalSidebar, originalHideNumbers]);
-
   const handlePrimaryColorChange = useCallback(
     (color: string, coords?: ColorTransitionCoords) => {
-      setFormState((prev) => ({ ...prev, primaryColor: color }));
+      form.setValue('primaryColor', color, { shouldDirty: true });
       applyPrimaryColorWithTransition(color, coords);
     },
-    []
+    [form]
   );
 
-  const handleFontSizeChange = useCallback((fontSize: FontSize) => {
-    setFormState((prev) => ({ ...prev, fontSize }));
-    applyFontSize(fontSize);
-  }, []);
+  const handleFontSizeChange = useCallback(
+    (fontSize: FontSize) => {
+      form.setValue('fontSize', fontSize, { shouldDirty: true });
+      applyFontSize(fontSize);
+    },
+    [form]
+  );
 
-  const handleThemeChange = useCallback((theme: ThemeMode) => {
-    setFormState((prev) => ({ ...prev, theme }));
-    applyThemeMode(theme);
-  }, []);
+  const handleThemeChange = useCallback(
+    (theme: ThemeMode) => {
+      form.setValue('theme', theme, { shouldDirty: true });
+      applyThemeMode(theme);
+    },
+    [form]
+  );
 
   const handleLanguageChange = useCallback(
     (language: LanguagePreference) => {
-      setFormState((prev) => ({ ...prev, language }));
+      form.setValue('language', language, { shouldDirty: true });
       const resolved = resolveLanguagePreference(language);
       i18n.changeLanguage(resolved);
       document.documentElement.dir = getDirection(resolved);
       document.documentElement.lang = resolved;
     },
-    [i18n]
+    [form, i18n]
   );
 
   const handleSidebarChange = useCallback(
     (sidebar: SidebarPreference) => {
-      setFormState((prev) => ({ ...prev, sidebar }));
+      form.setValue('sidebar', sidebar, { shouldDirty: true });
       const nextAppearance: Parameters<typeof store.setAppearance>[0] = {
         sidebar
       };
@@ -150,76 +126,76 @@ export function useSettings() {
       } else if (sidebar === 'closed') {
         nextAppearance.sidebarLastOpen = false;
       } else if (sidebar === 'remember') {
-        nextAppearance.sidebarLastOpen = originalSidebarLastOpen;
+        nextAppearance.sidebarLastOpen = savedSidebarLastOpenRef.current;
       }
       store.setAppearance(nextAppearance);
     },
-    [store, originalSidebarLastOpen]
+    [form, store]
   );
 
-  const handleHideNumbersChange = useCallback((hideNumbers: boolean) => {
-    setFormState((prev) => ({ ...prev, hideNumbers }));
-    store.setAppearance({ hideNumbers });
-  }, [store]);
+  const handleHideNumbersChange = useCallback(
+    (hideNumbers: boolean) => {
+      form.setValue('hideNumbers', hideNumbers, { shouldDirty: true });
+      store.setAppearance({ hideNumbers });
+    },
+    [form, store]
+  );
 
   const handleSave = useCallback(async () => {
     setIsSaving(true);
 
+    const values = form.getValues();
+
     const nextAppearance: Parameters<typeof store.setAppearance>[0] = {
-      ...formState
+      ...values
     };
-    if (formState.sidebar === 'open') {
+    if (values.sidebar === 'open') {
       nextAppearance.sidebarLastOpen = true;
-    } else if (formState.sidebar === 'closed') {
+    } else if (values.sidebar === 'closed') {
       nextAppearance.sidebarLastOpen = false;
     }
 
     store.setAppearance(nextAppearance);
 
-    const resolvedLanguage = resolveLanguagePreference(formState.language);
+    const resolvedLanguage = resolveLanguagePreference(values.language);
     if (resolvedLanguage !== i18n.language) {
       await i18n.changeLanguage(resolvedLanguage);
       document.documentElement.dir = getDirection(resolvedLanguage);
       document.documentElement.lang = resolvedLanguage;
     }
 
-    applyThemeMode(formState.theme);
-    applyPrimaryColor(formState.primaryColor);
-    applyFontSize(formState.fontSize);
+    applyThemeMode(values.theme);
+    applyPrimaryColor(values.primaryColor);
+    applyFontSize(values.fontSize);
 
-    setOriginalSidebar(formState.sidebar);
-    setOriginalSidebarLastOpen(store.appearance.sidebarLastOpen);
-    setOriginalHideNumbers(formState.hideNumbers);
-    setIsDirty(false);
+    savedSidebarLastOpenRef.current = store.appearance.sidebarLastOpen;
+    form.reset(values);
     setIsSaving(false);
     toast.success(t('settings.saveSuccess'));
-  }, [formState, store, i18n, t]);
+  }, [form, store, i18n, t]);
 
   const handleCancel = useCallback(async () => {
-    setFormState({
-      primaryColor: store.appearance.primaryColor,
-      fontSize: store.appearance.fontSize,
-      theme: store.appearance.theme,
-      language: store.appearance.language,
-      sidebar: originalSidebar,
-      hideNumbers: originalHideNumbers
-    });
-    applyPrimaryColor(store.appearance.primaryColor);
-    applyFontSize(store.appearance.fontSize);
-    applyThemeMode(store.appearance.theme);
-    const resolvedLanguage = resolveLanguagePreference(store.appearance.language);
+    const defaults = form.formState.defaultValues as AppearanceFormSchema;
+
+    applyPrimaryColor(defaults.primaryColor);
+    applyFontSize(defaults.fontSize);
+    applyThemeMode(defaults.theme);
+
+    const resolvedLanguage = resolveLanguagePreference(defaults.language);
     if (resolvedLanguage !== i18n.language) {
       await i18n.changeLanguage(resolvedLanguage);
       document.documentElement.dir = getDirection(resolvedLanguage);
       document.documentElement.lang = resolvedLanguage;
     }
+
     store.setAppearance({
-      sidebar: originalSidebar,
-      sidebarLastOpen: originalSidebarLastOpen,
-      hideNumbers: originalHideNumbers
+      sidebar: defaults.sidebar,
+      sidebarLastOpen: savedSidebarLastOpenRef.current,
+      hideNumbers: defaults.hideNumbers
     });
-    setIsDirty(false);
-  }, [store, originalSidebar, originalSidebarLastOpen, originalHideNumbers, i18n]);
+
+    form.reset();
+  }, [form, store, i18n]);
 
   const { dialog: unsavedChangesDialog } = useUnsavedChanges({
     isDirty: shouldWarnOnLeave,

@@ -2,6 +2,8 @@ import { type Icon } from '@phosphor-icons/react';
 
 import { SensitiveValue, TruncateText } from '@/components/common';
 import { Card, CardContent } from '@/components/ui/card';
+import { useHideNumbers } from '@/hooks/common';
+import { cn } from '@/utils/common';
 
 export interface SalesStatCardProps {
   title: string;
@@ -11,9 +13,16 @@ export interface SalesStatCardProps {
 
 export function SalesStatCard(props: SalesStatCardProps) {
   const IconComponent = props.icon;
+  const hideNumbers = useHideNumbers();
 
   return (
-    <Card className="group border flex-1 min-w-0 md:min-w-70 transition-transform duration-300 cursor-default p-3 md:p-4">
+    <Card
+      className={cn(
+        'group border flex-1 min-w-0 md:min-w-70 transition-transform duration-300 p-3 md:p-4',
+        hideNumbers.hideByDefault ? 'cursor-pointer' : 'cursor-default'
+      )}
+      onClick={hideNumbers.hideByDefault ? hideNumbers.toggle : undefined}
+    >
       <CardContent className="flex flex-row items-center gap-2.5 md:gap-x-4 p-0">
         <div className="flex items-center justify-center size-10 md:size-12 rounded-lg md:rounded-xl bg-secondary/50 shrink-0">
           <IconComponent className="size-5 md:size-6 text-secondary-foreground" />
@@ -29,6 +38,7 @@ export function SalesStatCard(props: SalesStatCardProps) {
             value={props.value}
             as="p"
             className="text-text-primary text-lg md:text-xl font-bold"
+            hideNumbers={hideNumbers}
           />
         </div>
       </CardContent>
