@@ -33,7 +33,7 @@ export function PatientMixSection() {
     returningPatientsPercentage.toFixed(2);
 
   return (
-    <Card className="gap-y-3 md:gap-y-4 flex-1 w-full">
+    <Card className="gap-y-3 md:gap-y-4 w-full">
       <CardHeader className="p-0 md:p-0">
         <CardTitle className="flex flex-col gap-y-0">
           <p className="text-text-primary text-sm md:text-base font-semibold">
@@ -48,32 +48,36 @@ export function PatientMixSection() {
         <div className="flex flex-col">
           <div className="flex w-full">
             <div
-              className="min-w-0 border-s border-border-default ps-3 md:ps-3 pe-3 md:pe-4 pb-3 pt-1"
+              className="min-w-0 border-s border-border-default ps-3 md:ps-3 pe-3 md:pe-4 pb-3 pt-1 flex flex-col justify-between gap-3.5"
               style={{ width: `${newPatientsWidth}%` }}
             >
-              <p className="text-text-primary text-base md:text-lg font-semibold leading-none pb-3">
+              <p className="text-text-primary text-base md:text-lg font-semibold leading-none">
                 {MOCK_PATIENT_MIX.newPatients.count}
               </p>
-              <p className="mt-2 text-text-secondary text-xs md:text-sm font-medium leading-none">
-                {formattedNewPatientsPercentage}%
-              </p>
-              <p className="mt-1 text-text-tertiary text-xs md:text-sm leading-tight">
-                {t('dashboard.patientMix.newPatients')}
-              </p>
+              <div className="flex flex-col gap-1">
+                <p className="text-text-secondary text-xs md:text-sm font-medium leading-none">
+                  {formattedNewPatientsPercentage}%
+                </p>
+                <p className="text-text-tertiary text-xs md:text-sm leading-tight">
+                  {t('dashboard.patientMix.newPatients')}
+                </p>
+              </div>
             </div>
             <div
-              className="min-w-0 ps-3 md:ps-3 border-s border-border-default"
+              className="min-w-0 ps-3 md:ps-3 border-s border-border-default pb-3 pt-1 flex flex-col justify-between gap-2"
               style={{ width: `${returningPatientsWidth}%` }}
             >
-              <p className="text-text-primary text-base md:text-lg font-semibold leading-none pb-3">
+              <p className="text-text-primary text-base md:text-lg font-semibold leading-none">
                 {MOCK_PATIENT_MIX.returningPatients.count}
               </p>
-              <p className="mt-2 text-text-secondary text-xs md:text-sm font-medium leading-none">
-                {formattedReturningPatientsPercentage}%
-              </p>
-              <p className="mt-1 text-text-tertiary text-xs md:text-sm leading-tight">
-                {t('dashboard.patientMix.returningPatients')}
-              </p>
+              <div className="flex flex-col gap-1">
+                <p className="text-text-secondary text-xs md:text-sm font-medium leading-none">
+                  {formattedReturningPatientsPercentage}%
+                </p>
+                <p className="text-text-tertiary text-xs md:text-sm leading-tight">
+                  {t('dashboard.patientMix.returningPatients')}
+                </p>
+              </div>
             </div>
           </div>
           <div className="flex w-full rounded-sm h-4 overflow-hidden">
