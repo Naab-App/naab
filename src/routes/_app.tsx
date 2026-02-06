@@ -1,10 +1,10 @@
 import { api } from '@/api';
+import { queryClient } from '@/integrations/tanstack-query/root-provider';
 import { Outlet, createFileRoute } from '@tanstack/react-router';
 
 import { Sidebar } from '@/components/pages/_app';
 import { useDocumentTitle } from '@/hooks/core/document-title';
 import { useNotificationsStream } from '@/hooks/core/notifications-stream';
-import { queryClient } from '@/integrations/tanstack-query/root-provider';
 
 export const Route = createFileRoute('/_app')({
   loader: async () => {
@@ -24,20 +24,21 @@ export const Route = createFileRoute('/_app')({
           organizationId: organizationId!,
           userId
         })
-      ),
-      queryClient.ensureQueryData(api.clinics.queryOptions.activeMemberRole()),
-      queryClient.ensureQueryData(
-        api.branches.queryOptions.list({ limit: 1 })
       )
     ]);
 
+    void queryClient.prefetchQuery(api.clinics.queryOptions.activeMemberRole());
+    void queryClient.prefetchQuery(
+      api.branches.queryOptions.list({ limit: 1 })
+    );
+
     if (activeClinic?.id) {
-      await queryClient.ensureQueryData(
+      void queryClient.prefetchQuery(
         api.subscriptions.queryOptions.list(activeClinic.id)
       );
     }
 
-    queryClient.prefetchQuery(api.subscriptions.queryOptions.usage());
+    void queryClient.prefetchQuery(api.subscriptions.queryOptions.usage());
   },
   component: RouteComponent
 });

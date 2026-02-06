@@ -11,7 +11,7 @@ import { Toaster as Sonner, type ToasterProps } from 'sonner';
 import { useDirection } from '@/hooks/common';
 
 const ICON_WRAPPER =
-  'flex items-center justify-center size-8 rounded-xl shrink-0';
+  'flex items-center justify-center size-8 rounded-lg shrink-0';
 
 const TOAST_ICONS = {
   success: (
@@ -45,7 +45,7 @@ const TOAST_ICONS = {
 };
 
 const TOAST_CLASS_NAMES = {
-  toast: '!items-start !gap-3 !py-3.5 !ps-4 !pe-11',
+  toast: '!items-center !gap-2 !py-3 !ps-3 !pe-11',
   title: '!font-medium !text-text-primary !leading-5',
   description: '!text-text-secondary !font-normal',
   actionButton:
@@ -58,7 +58,8 @@ const TOAST_STYLE = {
   '--normal-bg': 'var(--background-base)',
   '--normal-text': 'var(--text-primary)',
   '--normal-border': 'var(--border-default)',
-  '--border-radius': 'var(--radius-xl)'
+  '--border-radius': 'var(--radius-xl)',
+  fontFamily: 'inherit'
 } as React.CSSProperties;
 
 function Toaster(props: ToasterProps) {

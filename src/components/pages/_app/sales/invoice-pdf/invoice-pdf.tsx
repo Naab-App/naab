@@ -43,7 +43,6 @@ export interface InvoiceData {
   paidAmount?: number;
   paymentMethod?: string;
   paidAt?: Date;
-  summaryValueWidth?: number;
 }
 
 export function registerInvoiceFonts() {
@@ -71,6 +70,8 @@ export function registerInvoiceFonts() {
 }
 
 registerInvoiceFonts();
+
+const CLINIC_LOGO_SIZE = 56;
 
 const styles = StyleSheet.create({
   page: {
@@ -111,17 +112,16 @@ const styles = StyleSheet.create({
     textAlign: 'left'
   },
   logoBox: {
-    width: 48,
-    height: 48,
+    width: CLINIC_LOGO_SIZE,
+    height: CLINIC_LOGO_SIZE,
     backgroundColor: '#1a1a2e',
-    borderRadius: 8,
     justifyContent: 'center',
     alignItems: 'center'
   },
   logoImage: {
-    width: 100,
-    height: 48,
-    objectFit: 'contain'
+    width: CLINIC_LOGO_SIZE,
+    height: CLINIC_LOGO_SIZE,
+    objectFit: 'cover'
   },
   issueDateLabel: {
     fontSize: 9,
@@ -142,10 +142,7 @@ const styles = StyleSheet.create({
   infoSection: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: 32,
-    borderBottomWidth: 1,
-    borderBottomColor: '#cccccc',
-    paddingBottom: 16
+    marginBottom: 24
   },
   infoColumn: {
     width: '32%',
@@ -177,7 +174,10 @@ const styles = StyleSheet.create({
     textAlign: 'left'
   },
   table: {
-    marginBottom: 24
+    marginBottom: 24,
+    borderTopWidth: 2,
+    borderTopColor: '#000000',
+    paddingTop: 10
   },
   tableHeader: {
     flexDirection: 'row',
@@ -225,7 +225,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end'
   },
   summaryTable: {
-    minWidth: 200,
+    minWidth: 240,
     borderTopWidth: 1,
     borderTopColor: '#000000',
     paddingTop: 12
@@ -234,17 +234,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    flexWrap: 'nowrap',
     paddingBottom: 10
   },
   summaryLabel: {
     fontSize: 10,
     color: '#000000',
-    marginRight: 32
+    marginRight: 32,
+    flexShrink: 0
   },
   summaryValue: {
     fontSize: 10,
     color: '#000000',
-    textAlign: 'right'
+    textAlign: 'right',
+    flexShrink: 0
   },
   totalRow: {
     flexDirection: 'row',
@@ -258,13 +261,15 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: 700,
     color: '#000000',
-    marginRight: 32
+    marginRight: 32,
+    flexShrink: 0
   },
   totalValue: {
     fontSize: 14,
     fontWeight: 700,
     color: '#000000',
-    textAlign: 'right'
+    textAlign: 'right',
+    flexShrink: 0
   }
 });
 
@@ -317,7 +322,6 @@ function getStatusLabel(status: InvoiceListItem['status']): string {
 }
 
 export function InvoicePDF(props: InvoicePDFProps) {
-  const summaryValueWidth = props.data.summaryValueWidth ?? 80;
   const paidAmount = props.data.paidAmount ?? 0;
   const remainingAmount =
     props.data.remainingAmount ?? Math.max(props.data.total - paidAmount, 0);
@@ -398,36 +402,36 @@ export function InvoicePDF(props: InvoicePDFProps) {
           ))}
         </View>
         <View style={styles.summarySection}>
-          <View style={[styles.summaryTable, { minWidth: summaryValueWidth + 80 }]}>
+          <View style={styles.summaryTable}>
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabel}>Subtotal</Text>
-              <Text style={[styles.summaryValue, { width: summaryValueWidth }]}>
+              <Text style={styles.summaryValue}>
                 {formatCurrency(props.data.subtotal)}
               </Text>
             </View>
             {props.data.tax > 0 && (
               <View style={styles.summaryRow}>
                 <Text style={styles.summaryLabel}>Tax</Text>
-                <Text style={[styles.summaryValue, { width: summaryValueWidth }]}>
+                <Text style={styles.summaryValue}>
                   {formatCurrency(props.data.tax)}
                 </Text>
               </View>
             )}
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabel}>Paid</Text>
-              <Text style={[styles.summaryValue, { width: summaryValueWidth }]}>
+              <Text style={styles.summaryValue}>
                 {formatCurrency(paidAmount)}
               </Text>
             </View>
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabel}>Remaining</Text>
-              <Text style={[styles.summaryValue, { width: summaryValueWidth }]}>
+              <Text style={styles.summaryValue}>
                 {formatCurrency(remainingAmount)}
               </Text>
             </View>
             <View style={styles.totalRow}>
               <Text style={styles.totalLabel}>Total</Text>
-              <Text style={[styles.totalValue, { width: summaryValueWidth }]}>
+              <Text style={styles.totalValue}>
                 {formatCurrency(props.data.total)}
               </Text>
             </View>

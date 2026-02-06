@@ -1,6 +1,5 @@
 import { api } from '@/api';
 import { queryClient } from '@/integrations/tanstack-query/root-provider';
-import type { StockSearch } from '@/schemas/routes/_app/stock';
 import { stockSearchSchema } from '@/schemas/routes/_app/stock';
 import { createFileRoute } from '@tanstack/react-router';
 
@@ -8,8 +7,12 @@ import { StockPage } from '@/pages/_app/stock';
 import { withRouteErrorHandling } from '@/utils/common';
 
 export const Route = createFileRoute('/_app/stock')({
-  loader: withRouteErrorHandling(
-    async ({ search }: { search: StockSearch }) => {
+  validateSearch: stockSearchSchema,
+  loaderDeps: ({ search }) => ({
+    branchId: search.branchId
+  }),
+  loader: withRouteErrorHandling<{ deps: { branchId?: string } }>(
+    async ({ deps }) => {
       const branchesData = await queryClient.ensureQueryData(
         api.branches.queryOptions.list({ isActive: true })
       );
@@ -17,7 +20,7 @@ export const Route = createFileRoute('/_app/stock')({
       const branches = branchesData?.data ?? [];
       const mainBranch = branches.find((b) => b.isMain);
       const defaultBranchId =
-        search.branchId ?? mainBranch?.id ?? branches[0]?.id;
+        deps.branchId ?? mainBranch?.id ?? branches[0]?.id;
 
       if (defaultBranchId) {
         await queryClient.ensureQueryData(
@@ -30,6 +33,5 @@ export const Route = createFileRoute('/_app/stock')({
       }
     }
   ),
-  component: StockPage,
-  validateSearch: stockSearchSchema
+  component: StockPage
 });

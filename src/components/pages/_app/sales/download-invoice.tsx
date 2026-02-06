@@ -9,23 +9,92 @@ function getPatientFullName(patient: InvoiceListItem['patient']): string {
   return `${patient.firstName} ${patient.lastName}`;
 }
 
-async function fetchImageAsDataUri(url: string): Promise<string | null> {
+function normalizeClinicLogoUrl(url: string): string {
+  const trimmedUrl = url.trim();
+  if (!trimmedUrl) {
+    return '';
+  }
+
+  if (trimmedUrl.startsWith('data:') || trimmedUrl.startsWith('blob:')) {
+    return trimmedUrl;
+  }
+
   try {
-    const response = await fetch(url);
-    if (!response.ok) return null;
-    const blob = await response.blob();
-    return new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.onloadend = () => resolve(reader.result as string);
-      reader.onerror = () => resolve(null);
-      reader.readAsDataURL(blob);
-    });
+    return new URL(trimmedUrl).toString();
   } catch {
-    return null;
+    const apiBaseUrl = import.meta.env.VITE_API_BASE_URL;
+
+    if (apiBaseUrl) {
+      try {
+        return new URL(trimmedUrl, apiBaseUrl).toString();
+      } catch {
+        // fallback to current origin below
+      }
+    }
+
+    if (typeof window !== 'undefined') {
+      try {
+        return new URL(trimmedUrl, window.location.origin).toString();
+      } catch {
+        return trimmedUrl;
+      }
+    }
+
+    return trimmedUrl;
   }
 }
 
-function measureTextWidth(text: string, fontSize: number, fontWeight: number): number {
+async function fetchImageAsDataUri(url: string): Promise<string | null> {
+  const normalizedUrl = normalizeClinicLogoUrl(url);
+
+  if (!normalizedUrl) {
+    return null;
+  }
+
+  if (normalizedUrl.startsWith('data:') || normalizedUrl.startsWith('blob:')) {
+    return normalizedUrl;
+  }
+
+  const fetchers = [
+    () => fetch(normalizedUrl),
+    () => fetch(normalizedUrl, { credentials: 'include' })
+  ];
+
+  try {
+    for (const fetchLogo of fetchers) {
+      try {
+        const response = await fetchLogo();
+        if (!response.ok) {
+          continue;
+        }
+
+        const blob = await response.blob();
+        const dataUri = await new Promise<string | null>((resolve) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(reader.result as string);
+          reader.onerror = () => resolve(null);
+          reader.readAsDataURL(blob);
+        });
+
+        if (dataUri) {
+          return dataUri;
+        }
+      } catch {
+        // try next fetch strategy
+      }
+    }
+  } catch {
+    // keep original URL as fallback below
+  }
+
+  return normalizedUrl;
+}
+
+function measureTextWidth(
+  text: string,
+  fontSize: number,
+  fontWeight: number
+): number {
   const element = document.createElement('span');
   element.textContent = text;
   element.style.position = 'absolute';
@@ -86,36 +155,39 @@ export async function downloadInvoice(invoice: InvoiceListItem) {
   const billItems: InvoiceData['billItems'] =
     appointments.length > 0
       ? appointments.map((appointment, index) => ({
-        id: appointment.id,
-        name: appointment.title ?? `Appointment ${index + 1}`,
-        count: 1,
-        amount:
-          index === appointments.length - 1
-            ? Number((roundedSplit + roundingDiff).toFixed(2))
-            : roundedSplit,
-        icon: ''
-      }))
-      : [
-        {
-          id: invoice.id,
-          name: invoice.title || 'Invoice',
+          id: appointment.id,
+          name: appointment.title ?? `Appointment ${index + 1}`,
           count: 1,
-          amount: subtotal,
+          amount:
+            index === appointments.length - 1
+              ? Number((roundedSplit + roundingDiff).toFixed(2))
+              : roundedSplit,
           icon: ''
-        }
-      ];
+        }))
+      : [
+          {
+            id: invoice.id,
+            name: invoice.title || 'Invoice',
+            count: 1,
+            amount: subtotal,
+            icon: ''
+          }
+        ];
 
   const effectiveStatus = effectiveInvoice.status ?? invoice.status;
   const effectiveDueDate = effectiveInvoice.dueDate ?? invoice.dueDate;
   const effectiveCreatedAt = effectiveInvoice.createdAt ?? invoice.createdAt;
   const payments = invoiceDetails?.payments ?? [];
-  const latestPayment = payments.reduce<InvoicePayment | null>((latest, current) => {
-    if (!latest) return current;
-    return new Date(current.receivedAt).getTime() >
-      new Date(latest.receivedAt).getTime()
-      ? current
-      : latest;
-  }, null);
+  const latestPayment = payments.reduce<InvoicePayment | null>(
+    (latest, current) => {
+      if (!latest) return current;
+      return new Date(current.receivedAt).getTime() >
+        new Date(latest.receivedAt).getTime()
+        ? current
+        : latest;
+    },
+    null
+  );
 
   const isPaid = effectiveStatus === 'paid';
   const isPartiallyPaid = effectiveStatus === 'partial';
