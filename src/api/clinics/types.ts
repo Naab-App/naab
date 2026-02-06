@@ -47,7 +47,9 @@ export type SwitchClinicResponse =
   paths['/api/auth/organization/set-active']['post']['responses']['200']['content']['application/json'];
 
 export type GetActiveClinicResponse =
-  paths['/api/auth/organization/get-full-organization']['get']['responses']['200']['content']['application/json'];
+  paths['/api/auth/organization/get-full-organization']['get']['responses']['200']['content']['application/json'] & {
+    branchesCount?: number;
+  };
 
 export type InviteClinicMemberRequest = NonNullable<
   paths['/api/auth/organization/invite-member']['post']['requestBody']

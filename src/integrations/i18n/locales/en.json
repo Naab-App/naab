@@ -2027,6 +2027,41 @@
         "passwordRequired": "Please enter your password"
       }
     },
+    "password": {
+      "label": "Password",
+      "checking": "Checking...",
+      "statusSet": "Set",
+      "statusNotSet": "Not set",
+      "setAction": "Set password",
+      "changeAction": "Change password",
+      "cancelButton": "Cancel",
+      "passwordStepDescription": "Create a strong password for your account.",
+      "passwordLabel": "New Password",
+      "passwordPlaceholder": "Enter new password",
+      "confirmPasswordLabel": "Confirm Password",
+      "confirmPasswordPlaceholder": "Confirm new password",
+      "setDialog": {
+        "title": "Set Password",
+        "codeSent": "We sent a verification code to {{email}}",
+        "verifyButton": "Verify code",
+        "submitButton": "Set password",
+        "success": "Password set successfully"
+      },
+      "changeDialog": {
+        "title": "Change Password",
+        "codeSent": "We sent a verification code to {{email}}",
+        "verifyButton": "Verify code",
+        "submitButton": "Change password",
+        "success": "Password changed successfully"
+      },
+      "validation": {
+        "passwordRequired": "Please enter a password",
+        "passwordMin": "Password must be at least 8 characters",
+        "passwordMax": "Password must be at most 128 characters",
+        "confirmPasswordRequired": "Please confirm your password",
+        "passwordsMustMatch": "Passwords do not match"
+      }
+    },
     "tabs": {
       "profile": "Profile",
       "clinic": "Clinic",

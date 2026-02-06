@@ -5,6 +5,9 @@ import type { StockFiltersHook, StockHook } from '@/hooks/pages/_app/stock';
 interface StockTableProps {
   stock: StockHook;
   stockFilters: StockFiltersHook;
+  onTabPrefetch?: (
+    value: Parameters<StockHook['handleTabFilterChange']>[0]
+  ) => Promise<void>;
 }
 
 export function StockTable(props: StockTableProps) {
@@ -19,6 +22,7 @@ export function StockTable(props: StockTableProps) {
     onRowClick: props.stock.handleRowClick,
     tabFilter: props.stock.tabFilter,
     onTabFilterChange: props.stock.handleTabFilterChange,
+    onTabPrefetch: props.onTabPrefetch,
     onSearchChange: props.stock.onSearchChange,
     onSortingChange: props.stock.onSortingChange,
     initialSorting: props.stock.initialSorting,

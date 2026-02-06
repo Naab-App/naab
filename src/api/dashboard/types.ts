@@ -26,6 +26,38 @@ export type SalesStatsResponse =
 
 export type SalesStatItem = SalesStatsResponse;
 
+export interface DashboardStockOverviewCounts {
+  total: number;
+  available: number;
+  lowStock: number;
+  outOfStock: number;
+}
+
+export type DashboardStockStatus = 'low_stock' | 'out_of_stock';
+
+export interface DashboardStockOverviewCriticalItem {
+  stockItemId: string;
+  stockItemName: string;
+  branchId: string;
+  branchName: string;
+  quantity: number;
+  assetValue: number;
+  status: DashboardStockStatus;
+}
+
+export interface DashboardStockOverviewBranch {
+  id: string;
+  name: string;
+  code: string;
+  address: string | null;
+}
+
+export interface DashboardStockOverviewResponse {
+  counts: DashboardStockOverviewCounts;
+  criticalItems: DashboardStockOverviewCriticalItem[];
+  branches: DashboardStockOverviewBranch[];
+}
+
 export type DashboardQueryOptions<TData> = Omit<
   UseQueryOptions<TData, unknown>,
   'queryFn' | 'queryKey'

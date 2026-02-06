@@ -126,32 +126,8 @@ export function DataTableActionBar<TData>(
         value={inputValue}
         onChange={handleInputChange}
         onKeyDown={handleKeyDown}
+        size="lg"
         placeholder={placeholder}
-        prefixIcon={
-          <MagnifyingGlassIcon className="size-4.5" weight="regular" />
-        }
-        suffixIcon={
-          inputValue ? (
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <Button
-                      variant="ghost"
-                      size="equal"
-                      className="size-7"
-                      onClick={handleClearSearch}
-                      aria-label={t('common.tooltips.clear')}
-                    >
-                      <XIcon className="size-3.5 text-text-tertiary" weight="bold" />
-                    </Button>
-                  }
-                />
-                <TooltipContent>{t('common.tooltips.clear')}</TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-          ) : undefined
-        }
       />
     </div>
   );

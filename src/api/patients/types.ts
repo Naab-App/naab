@@ -11,6 +11,7 @@ type PatientBaseResponse =
   paths['/api/v1/patients/{patientId}']['get']['responses']['200']['content']['application/json'] & {
     isActive: boolean;
     status?: PatientDashboardStatus;
+    lastVisitAt?: string | null;
   };
 
 type RawPatientListResponse =

@@ -144,25 +144,30 @@ function BranchSelector(props: BranchSelectorProps) {
 
 interface RestockDialogProps {
   restockDialog: ReturnType<typeof useRestockDialog>;
+  branches?: Branch[];
 }
 
 export function RestockDialog(props: RestockDialogProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const restockDialog = props.restockDialog;
+  const hasPreloadedBranches = props.branches !== undefined;
 
-  const { data: branchesData } = api.branches.hooks.useGetBranches();
-  const branches = branchesData?.data ?? [];
+  const { data: branchesData } = api.branches.hooks.useGetBranches(
+    undefined,
+    { enabled: restockDialog.isOpen && !hasPreloadedBranches }
+  );
+  const branches = props.branches ?? branchesData?.data ?? [];
 
   const selectedIds = new Set(restockDialog.itemsMap.keys());
 
   useEffect(() => {
-    if (restockDialog.selectedBranchId) {
+    if (restockDialog.isOpen && restockDialog.selectedBranchId) {
       queryClient.prefetchQuery(
         api.stock.queryOptions.list({ branchId: restockDialog.selectedBranchId, limit: 100 })
       );
     }
-  }, [queryClient, restockDialog.selectedBranchId]);
+  }, [queryClient, restockDialog.isOpen, restockDialog.selectedBranchId]);
 
   return (
     <DialogWrapper

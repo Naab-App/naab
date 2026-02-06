@@ -1,7 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 
 import { api } from '@/api';
-import { useQueries } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import type { SortingState } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
@@ -28,6 +27,7 @@ interface PatientBase {
   name: string;
   phone: string;
   status: PatientStatus;
+  lastVisitAt: string | null;
 }
 
 interface PatientRow extends PatientBase {
@@ -98,7 +98,8 @@ export function useAllCustomersTable() {
         id: patient.id,
         name: `${patient.firstName} ${patient.lastName}`.trim(),
         phone: patient.phone ?? '',
-        status: status as PatientStatus
+        status: status as PatientStatus,
+        lastVisitAt: patient.lastVisitAt ?? null
       };
     });
   }, [patientsQuery.data]);
@@ -114,35 +115,18 @@ export function useAllCustomersTable() {
     );
   }, [t]);
 
-  const lastVisitQueries = useQueries({
-    queries: patients.map((patient) => ({
-      ...api.appointments.queryOptions.list({
-        patientId: patient.id,
-        status: 'completed',
-        past: true,
-        page: 1,
-        limit: 1
-      }),
-      enabled: !!patient.id
-    }))
-  });
-
-  const lastVisitData = lastVisitQueries.map((query) => query.data);
-
   const patientsWithLastVisit = useMemo<PatientRow[]>(() => {
-    return patients.map((patient, index) => {
-      const lastAppointmentStartTime =
-        lastVisitData[index]?.data?.[0]?.startTime ?? null;
+    return patients.map((patient) => {
       const formattedLastVisit =
-        lastAppointmentStartTime != null
-          ? formatDate(i18n.language, lastAppointmentStartTime)
+        patient.lastVisitAt != null
+          ? formatDate(i18n.language, patient.lastVisitAt)
           : '';
       const lastVisit = formattedLastVisit.trim().length
         ? formattedLastVisit
         : '-';
       return { ...patient, lastVisit };
     });
-  }, [i18n.language, lastVisitData, patients]);
+  }, [i18n.language, patients]);
 
   const patientsMeta = patientsQuery.data?.meta;
   const totalEntries = patientsMeta?.total ?? 0;

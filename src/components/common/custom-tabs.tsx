@@ -16,6 +16,7 @@ interface TabsProps {
   activeTab: string;
   onTabChange: (value: string) => void;
   onTabHover?: (value: string) => void;
+  isDisabled?: boolean;
   allLabel?: string;
   showAllTab?: boolean;
   tabMinWidth?: number;
@@ -57,6 +58,8 @@ export function Tabs(props: TabsProps) {
               title={hasWidthConstraints ? tab.label : undefined}
               onClick={() => props.onTabChange(tab.value)}
               onMouseEnter={() => props.onTabHover?.(tab.value)}
+              onFocus={() => props.onTabHover?.(tab.value)}
+              disabled={props.isDisabled}
               style={{
                 minWidth: props.tabMinWidth
                   ? `${props.tabMinWidth}px`
@@ -67,6 +70,7 @@ export function Tabs(props: TabsProps) {
               }}
               className={cn(
                 'relative px-4 py-3.25 text-sm font-medium transition-colors cursor-pointer text-start',
+                props.isDisabled && 'cursor-wait',
                 isSelected
                   ? 'text-primary'
                   : 'text-text-secondary hover:text-text-primary'

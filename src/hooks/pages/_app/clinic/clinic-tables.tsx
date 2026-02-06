@@ -86,7 +86,7 @@ export function useClinicTables() {
         accessorKey: 'totalEarnings',
         header: t('clinic.tables.topDoctors.columns.earnings'),
         size: 150,
-        meta: { align: 'end' },
+        meta: { align: 'left' },
         cell: (info) => (
           <span className="font-medium text-success">
             {formatCurrency(info.getValue<number>())}
@@ -154,7 +154,7 @@ export function useClinicTables() {
         accessorKey: 'receivedAt',
         header: t('clinic.tables.transactions.columns.date'),
         size: 150,
-        meta: { align: 'end' },
+        meta: { align: 'left' },
         cell: (info) => (
           <span className="text-text-secondary text-sm">
             {formatDate(i18n.language, info.getValue<string>())}
@@ -216,7 +216,7 @@ export function useClinicTables() {
         accessorKey: 'createdAt',
         header: t('clinic.tables.expenses.columns.date'),
         size: 150,
-        meta: { align: 'end' },
+        meta: { align: 'left' },
         cell: (info) => (
           <span className="text-text-secondary text-sm">
             {formatDate(i18n.language, info.getValue<string>())}

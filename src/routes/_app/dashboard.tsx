@@ -1,7 +1,5 @@
 import { api } from '@/api';
-import type { DentistListResponse } from '@/api/dentists';
 import type { MyPermissionsResponse } from '@/api/permissions';
-import type { StockItemListResponse } from '@/api/stock';
 import { queryClient } from '@/integrations/tanstack-query/root-provider';
 import { dashboardSearchSchema } from '@/schemas/routes/_app/dashboard';
 import { createFileRoute } from '@tanstack/react-router';
@@ -11,27 +9,12 @@ import { DashboardPage } from '@/pages/_app/dashboard';
 import { withRouteErrorHandling } from '@/utils/common';
 import { prefetchIfAllowed } from '@/utils/core';
 
-type DashboardPrefetchResults = [
-  DentistListResponse | undefined,
-  unknown,
-  unknown,
-  unknown,
-  unknown,
-  StockItemListResponse | undefined,
-  StockItemListResponse | undefined,
-  unknown
-];
-
 function prefetchDashboardDataInBackground(
-  permissionsData: MyPermissionsResponse | null,
-  userId: string | null
+  permissionsData: MyPermissionsResponse | null
 ) {
-  const initialPrefetch = Promise.all([
-    prefetchIfAllowed(
-      permissionsData,
-      PERMISSIONS.DENTISTS_READ,
-      api.dentists.queryOptions.list()
-    ),
+  const myDentistId = permissionsData?.dentistId ?? null;
+
+  void Promise.all([
     prefetchIfAllowed(
       permissionsData,
       PERMISSIONS.INVOICES_READ,
@@ -55,58 +38,19 @@ function prefetchDashboardDataInBackground(
     prefetchIfAllowed(
       permissionsData,
       PERMISSIONS.STOCK_READ,
-      api.stock.queryOptions.list({ status: 'low_stock', limit: 5 })
+      api.dashboard.queryOptions.stockOverview()
     ),
-    prefetchIfAllowed(
-      permissionsData,
-      PERMISSIONS.STOCK_READ,
-      api.stock.queryOptions.list({ status: 'out_of_stock', limit: 5 })
-    ),
-    prefetchIfAllowed(
-      permissionsData,
-      PERMISSIONS.STOCK_READ,
-      api.stock.queryOptions.list({ limit: 1 })
-    )
-  ]) as Promise<DashboardPrefetchResults>;
-
-  void initialPrefetch
-    .then(async ([dentistsData, , , , , lowStockData, outOfStockData]) => {
-      const myDentist = dentistsData?.data?.find(
-        (dentist) => dentist.userId === userId
-      );
-
-      if (myDentist) {
-        await prefetchIfAllowed(
+    myDentistId
+      ? prefetchIfAllowed(
           permissionsData,
           PERMISSIONS.APPOINTMENTS_READ,
           api.appointments.queryOptions.byDate(new Date(), {
             excludeFinished: true,
-            dentistId: myDentist.id
+            dentistId: myDentistId
           })
-        );
-      }
-
-      const lowStockItems = lowStockData?.data ?? [];
-      const outOfStockItems = outOfStockData?.data ?? [];
-      const criticalStockItems = [...outOfStockItems, ...lowStockItems].slice(
-        0,
-        5
-      );
-
-      if (criticalStockItems.length === 0) {
-        return;
-      }
-
-      await Promise.all(
-        criticalStockItems.map((item) =>
-          prefetchIfAllowed(
-            permissionsData,
-            PERMISSIONS.STOCK_READ,
-            api.stock.queryOptions.branchStocks(item.id)
-          )
         )
-      );
-    })
+      : Promise.resolve(undefined)
+  ])
     .catch(() => undefined);
 }
 
@@ -126,7 +70,7 @@ export const Route = createFileRoute('/_app/dashboard')({
       api.permissions.keys.my({ organizationId, userId })
     ) as MyPermissionsResponse | null;
 
-    prefetchDashboardDataInBackground(permissionsData, userId);
+    prefetchDashboardDataInBackground(permissionsData);
   }),
   component: DashboardPage
 });

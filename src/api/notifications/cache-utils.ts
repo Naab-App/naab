@@ -3,13 +3,19 @@ import type { QueryClient } from '@tanstack/react-query';
 import { notificationsKeys } from './keys';
 import type {
   NotificationListResponse,
-  NotificationResponse,
-  UnreadCountResponse
+  NotificationResponse
 } from './types';
 
 export interface NotificationOptimisticContext {
   previousLists: Map<string, NotificationListResponse>;
-  previousUnreadCount: UnreadCountResponse | undefined;
+}
+
+function getUnreadCountValue(response: NotificationListResponse): number {
+  if (typeof response.unreadCount === 'number') {
+    return response.unreadCount;
+  }
+
+  return response.data.filter((notification) => !notification.isRead).length;
 }
 
 function saveAllListQueries(
@@ -44,51 +50,33 @@ export async function onMutateMarkAsRead(
   notificationId: string
 ): Promise<NotificationOptimisticContext> {
   await queryClient.cancelQueries({ queryKey: notificationsKeys.lists() });
-  await queryClient.cancelQueries({
-    queryKey: notificationsKeys.unreadCount()
-  });
 
   const previousLists = saveAllListQueries(queryClient);
-  const previousUnreadCount = queryClient.getQueryData<UnreadCountResponse>(
-    notificationsKeys.unreadCount()
-  );
 
   queryClient.setQueriesData<NotificationListResponse>(
     { queryKey: notificationsKeys.lists() },
     (old) => {
       if (!old) return old;
+
       return {
         ...old,
         data: old.data.map((n) =>
           n.id === notificationId ? { ...n, isRead: true } : n
-        )
+        ),
+        unreadCount: Math.max(0, getUnreadCountValue(old) - 1)
       };
     }
   );
 
-  queryClient.setQueryData<UnreadCountResponse>(
-    notificationsKeys.unreadCount(),
-    (old) => {
-      if (!old) return old;
-      return { count: Math.max(0, old.count - 1) };
-    }
-  );
-
-  return { previousLists, previousUnreadCount };
+  return { previousLists };
 }
 
 export async function onMutateMarkAllAsRead(
   queryClient: QueryClient
 ): Promise<NotificationOptimisticContext> {
   await queryClient.cancelQueries({ queryKey: notificationsKeys.lists() });
-  await queryClient.cancelQueries({
-    queryKey: notificationsKeys.unreadCount()
-  });
 
   const previousLists = saveAllListQueries(queryClient);
-  const previousUnreadCount = queryClient.getQueryData<UnreadCountResponse>(
-    notificationsKeys.unreadCount()
-  );
 
   queryClient.setQueriesData<NotificationListResponse>(
     { queryKey: notificationsKeys.lists() },
@@ -96,17 +84,13 @@ export async function onMutateMarkAllAsRead(
       if (!old) return old;
       return {
         ...old,
-        data: old.data.map((n) => ({ ...n, isRead: true }))
+        data: old.data.map((n) => ({ ...n, isRead: true })),
+        unreadCount: 0
       };
     }
   );
 
-  queryClient.setQueryData<UnreadCountResponse>(
-    notificationsKeys.unreadCount(),
-    { count: 0 }
-  );
-
-  return { previousLists, previousUnreadCount };
+  return { previousLists };
 }
 
 export function onErrorNotification(
@@ -116,22 +100,14 @@ export function onErrorNotification(
   if (context?.previousLists) {
     restoreAllListQueries(queryClient, context.previousLists);
   }
-  if (context?.previousUnreadCount !== undefined) {
-    queryClient.setQueryData(
-      notificationsKeys.unreadCount(),
-      context.previousUnreadCount
-    );
-  }
 }
 
 export function onSettledNotification(queryClient: QueryClient): void {
   queryClient.invalidateQueries({ queryKey: notificationsKeys.lists() });
-  queryClient.invalidateQueries({ queryKey: notificationsKeys.unreadCount() });
 }
 
 export function refetchNotifications(queryClient: QueryClient): void {
   queryClient.refetchQueries({ queryKey: notificationsKeys.lists() });
-  queryClient.refetchQueries({ queryKey: notificationsKeys.unreadCount() });
 }
 
 export function addNotificationToCache(
@@ -148,16 +124,9 @@ export function addNotificationToCache(
         meta: {
           ...old.meta,
           total: old.meta.total + 1
-        }
+        },
+        unreadCount: getUnreadCountValue(old) + 1
       };
-    }
-  );
-
-  queryClient.setQueryData<UnreadCountResponse>(
-    notificationsKeys.unreadCount(),
-    (old) => {
-      if (!old) return { count: 1 };
-      return { count: old.count + 1 };
     }
   );
 }
@@ -174,16 +143,9 @@ export function markNotificationAsReadInCache(
         ...old,
         data: old.data.map((n) =>
           n.id === notificationId ? { ...n, isRead: true } : n
-        )
+        ),
+        unreadCount: Math.max(0, getUnreadCountValue(old) - 1)
       };
-    }
-  );
-
-  queryClient.setQueryData<UnreadCountResponse>(
-    notificationsKeys.unreadCount(),
-    (old) => {
-      if (!old) return old;
-      return { count: Math.max(0, old.count - 1) };
     }
   );
 }
@@ -197,13 +159,9 @@ export function markAllNotificationsAsReadInCache(
       if (!old) return old;
       return {
         ...old,
-        data: old.data.map((n) => ({ ...n, isRead: true }))
+        data: old.data.map((n) => ({ ...n, isRead: true })),
+        unreadCount: 0
       };
     }
-  );
-
-  queryClient.setQueryData<UnreadCountResponse>(
-    notificationsKeys.unreadCount(),
-    { count: 0 }
   );
 }

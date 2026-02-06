@@ -1,4 +1,7 @@
 import { apiClient } from '@/api/openapi-instance';
+import type { DashboardStockOverviewResponse } from './types';
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 async function getDashboardStatsFn() {
   const response = await apiClient.GET('/api/v1/dashboard/stats');
@@ -54,12 +57,27 @@ async function getSalesStatsFn() {
   return response.data;
 }
 
+async function getStockOverviewFn(): Promise<DashboardStockOverviewResponse> {
+  const response = await fetch(`${API_BASE_URL}/api/v1/dashboard/stock-overview`, {
+    method: 'GET',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' }
+  });
+
+  if (!response.ok) {
+    throw new Error('Failed to get stock overview');
+  }
+
+  return response.json() as Promise<DashboardStockOverviewResponse>;
+}
+
 export const functions = {
   getDashboardStats: getDashboardStatsFn,
   getPopularTreatments: getPopularTreatmentsFn,
   getVisitorStats: getVisitorStatsFn,
   getCashFlow: getCashFlowFn,
-  getSalesStats: getSalesStatsFn
+  getSalesStats: getSalesStatsFn,
+  getStockOverview: getStockOverviewFn
 };
 
 export {
@@ -67,5 +85,6 @@ export {
   getPopularTreatmentsFn,
   getVisitorStatsFn,
   getCashFlowFn,
-  getSalesStatsFn
+  getSalesStatsFn,
+  getStockOverviewFn
 };

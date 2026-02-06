@@ -54,30 +54,28 @@ export function useEditPatientDialog(options: EditPatientDialogOptions) {
   const [isOpen, setIsOpen] = useState(false);
 
   const formSchema = useMemo(() => createEditPatientFormSchema(t), [t]);
-
-  const form = useForm<EditPatientDialogFormSchema>({
-    defaultValues: {
+  const defaultFormValues = useMemo(
+    () => ({
       name: options.patientName,
       phone: options.patientPhone ?? '',
       gender: options.patientGender === 'other' ? null : options.patientGender
-    },
+    }),
+    [options.patientName, options.patientPhone, options.patientGender]
+  );
+
+  const form = useForm<EditPatientDialogFormSchema>({
+    defaultValues: defaultFormValues,
     resolver: zodResolver(formSchema),
     mode: 'onSubmit',
     reValidateMode: 'onChange'
   });
 
   useEffect(() => {
-    form.reset({
-      name: options.patientName,
-      phone: options.patientPhone ?? '',
-      gender: options.patientGender === 'other' ? null : options.patientGender
-    });
-  }, [
-    options.patientName,
-    options.patientPhone,
-    options.patientGender,
-    form
-  ]);
+    if (!isOpen) {
+      return;
+    }
+    form.reset(defaultFormValues);
+  }, [defaultFormValues, form, isOpen]);
 
   const updatePatientMutation = api.patients.hooks.useUpdatePatient({
     onSuccess: () => {
@@ -90,14 +88,6 @@ export function useEditPatientDialog(options: EditPatientDialogOptions) {
 
   const closeDialog = () => {
     setIsOpen(false);
-    setTimeout(() => {
-      form.reset({
-        name: options.patientName,
-        phone: options.patientPhone ?? '',
-        gender:
-          options.patientGender === 'other' ? null : options.patientGender
-      });
-    }, 300);
   };
 
   const onSubmit = form.handleSubmit(async (values) => {

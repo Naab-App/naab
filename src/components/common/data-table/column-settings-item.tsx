@@ -37,7 +37,7 @@ export function ColumnSettingsItem(props: ColumnSettingsItemProps) {
       className={cn(
         'group flex items-center gap-2 rounded-md px-2 py-1.5 touch-none transition-colors',
         sortable.isDragging
-          ? 'bg-background-surface border border-subtle'
+          ? 'bg-background-surface'
           : 'hover:bg-background-surface/80',
         !props.visible && !sortable.isDragging && 'opacity-60',
         props.sortableDisabled

@@ -7,7 +7,8 @@ export const keys = {
     [...keys.all, 'visitor-stats', days] as const,
   cashFlow: (period: 'weekly' | 'monthly') =>
     [...keys.all, 'cash-flow', period] as const,
-  salesStats: () => [...keys.all, 'sales-stats'] as const
+  salesStats: () => [...keys.all, 'sales-stats'] as const,
+  stockOverview: () => [...keys.all, 'stock-overview'] as const
 };
 
 export const dashboardKeys = keys;

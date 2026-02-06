@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 
 import {
   DndContext,
@@ -9,14 +9,26 @@ import {
   useSensor,
   useSensors
 } from '@dnd-kit/core';
-import type { DragEndEvent } from '@dnd-kit/core';
-import { restrictToVerticalAxis } from '@dnd-kit/modifiers';
+import type {
+  DragCancelEvent,
+  DragEndEvent,
+  DragMoveEvent,
+  DragStartEvent
+} from '@dnd-kit/core';
+import {
+  restrictToFirstScrollableAncestor,
+  restrictToVerticalAxis
+} from '@dnd-kit/modifiers';
 import {
   SortableContext,
   sortableKeyboardCoordinates,
   verticalListSortingStrategy
 } from '@dnd-kit/sortable';
-import { Columns, MagnifyingGlassIcon, XIcon } from '@phosphor-icons/react';
+import {
+  MagnifyingGlassIcon,
+  SlidersHorizontalIcon,
+  XIcon
+} from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { ColumnSettingsItem } from './column-settings-item';
@@ -66,6 +78,7 @@ function ColumnSettingsLoadingState() {
 function ColumnSettingsContent(props: ColumnSettingsContentProps) {
   const { t } = useTranslation();
   const [searchValue, setSearchValue] = useState('');
+  const scrollViewportRef = useRef<HTMLElement | null>(null);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -102,7 +115,60 @@ function ColumnSettingsContent(props: ColumnSettingsContentProps) {
   const isReorderDisabled =
     props.columnSettings.isLoading || normalizedSearch.length > 0;
 
+  const handleDragStart = (_event: DragStartEvent) => {
+    const scrollAreaElement = document.querySelector<HTMLElement>(
+      '[data-column-settings-scroll-area]'
+    );
+    scrollViewportRef.current =
+      scrollAreaElement?.querySelector<HTMLElement>(
+        '[data-slot="scroll-area-viewport"]'
+      ) ?? null;
+  };
+
+  const handleDragMove = (event: DragMoveEvent) => {
+    if (isReorderDisabled) {
+      return;
+    }
+
+    const viewport = scrollViewportRef.current;
+    if (!viewport) {
+      return;
+    }
+
+    const translatedRect = event.active.rect.current.translated;
+    if (!translatedRect) {
+      return;
+    }
+
+    const viewportRect = viewport.getBoundingClientRect();
+    const maxScrollTop = viewport.scrollHeight - viewport.clientHeight;
+    if (maxScrollTop <= 0) {
+      return;
+    }
+
+    const edgeThreshold = 36;
+    let nextScrollTop = viewport.scrollTop;
+    const distanceToBottom = viewportRect.bottom - translatedRect.bottom;
+    const distanceToTop = translatedRect.top - viewportRect.top;
+
+    if (distanceToBottom < edgeThreshold) {
+      const intensity = 1 - Math.max(distanceToBottom, 0) / edgeThreshold;
+      nextScrollTop += Math.ceil(4 + intensity * 14);
+    } else if (distanceToTop < edgeThreshold) {
+      const intensity = 1 - Math.max(distanceToTop, 0) / edgeThreshold;
+      nextScrollTop -= Math.ceil(4 + intensity * 14);
+    }
+
+    const clampedScrollTop = Math.max(0, Math.min(maxScrollTop, nextScrollTop));
+
+    if (clampedScrollTop !== viewport.scrollTop) {
+      viewport.scrollTop = clampedScrollTop;
+    }
+  };
+
   const handleDragEnd = (event: DragEndEvent) => {
+    scrollViewportRef.current = null;
+
     if (isReorderDisabled) {
       return;
     }
@@ -113,10 +179,14 @@ function ColumnSettingsContent(props: ColumnSettingsContentProps) {
     }
   };
 
+  const handleDragCancel = (_event: DragCancelEvent) => {
+    scrollViewportRef.current = null;
+  };
+
   const columnIds = filteredColumns.map((col) => col.id);
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full flex-col pb-2">
       <div className="px-3 pt-3 pb-2">
         <Input
           value={searchValue}
@@ -157,11 +227,18 @@ function ColumnSettingsContent(props: ColumnSettingsContentProps) {
       <DndContext
         sensors={sensors}
         collisionDetection={closestCenter}
+        onDragStart={handleDragStart}
+        onDragMove={handleDragMove}
         onDragEnd={handleDragEnd}
-        modifiers={[restrictToVerticalAxis]}
+        onDragCancel={handleDragCancel}
+        modifiers={[restrictToVerticalAxis, restrictToFirstScrollableAncestor]}
+        autoScroll={false}
       >
-        <ScrollArea className="max-h-96 flex-1">
-          <div className="px-1 pb-2">
+        <ScrollArea
+          data-column-settings-scroll-area
+          className="max-h-96 flex-1 overscroll-y-contain"
+        >
+          <div className="px-1">
             {props.columnSettings.isLoading ? (
               <ColumnSettingsLoadingState />
             ) : filteredColumns.length === 0 ? (
@@ -198,7 +275,6 @@ function ColumnSettingsContent(props: ColumnSettingsContentProps) {
           </div>
         </ScrollArea>
       </DndContext>
-
     </div>
   );
 }
@@ -212,23 +288,16 @@ export function ColumnSettingsPopover(props: ColumnSettingsPopoverProps) {
       <Popover open={isOpen} onOpenChange={setIsOpen}>
         <PopoverTrigger asChild>
           <Button
-            variant="secondary"
+            variant="outline"
             size="equal"
             className={cn(
-              'relative size-9 transition-all',
-              isOpen && 'ring-1 ring-primary/30 bg-secondary-hover'
+              'relative min-w-10 max-md:px-3 transition-colors size-9 md:size-10',
+              isOpen && 'border-primary/40 bg-background-elevated'
             )}
             aria-label={t('common.dataTable.columnSettings')}
           >
-            <Columns className="size-4.5" weight="bold" />
-            <span
-              className={cn(
-                'absolute end-1.5 top-1.5 size-1.5 rounded-full bg-primary transition-opacity',
-                props.columnSettings.isSaving
-                  ? 'animate-pulse opacity-100'
-                  : 'opacity-0'
-              )}
-              aria-hidden
+            <SlidersHorizontalIcon
+              className="size-4.5 shrink-0"
             />
           </Button>
         </PopoverTrigger>

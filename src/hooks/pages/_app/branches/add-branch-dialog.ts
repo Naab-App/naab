@@ -1,17 +1,18 @@
-import { useCallback, useMemo, useState } from 'react';
-
-import { api } from '@/api';
-import type { BranchListResponse } from '@/api/branches';
-import {
-  type AddBranchDialogFormSchema,
-  createAddBranchFormSchema
-} from '@/schemas/pages/_app/branches/add-branch-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useQueryClient } from '@tanstack/react-query';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
+import { api } from '@/api';
+import type { BranchListResponse } from '@/api/branches';
+import type { GetActiveClinicResponse } from '@/api/clinics';
 import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
+import {
+  type AddBranchDialogFormSchema,
+  createAddBranchFormSchema
+} from '@/schemas/pages/_app/branches/add-branch-dialog';
 import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 
 export type BranchToEdit = BranchListResponse['data'][number];
@@ -19,9 +20,11 @@ export type BranchToEdit = BranchListResponse['data'][number];
 export type UseAddBranchDialogHook = ReturnType<typeof useAddBranchDialog>;
 
 export function useAddBranchDialog() {
+  const queryClient = useQueryClient();
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [editingBranch, setEditingBranch] = useState<BranchToEdit | null>(null);
+  const previousActiveClinicRef = useRef<GetActiveClinicResponse | null>(null);
   const isEditMode = !!editingBranch;
   const branchLimit = useSubscriptionLimit('branches');
   const isLimitReached = !isEditMode && !branchLimit.allowed;
@@ -41,11 +44,46 @@ export function useAddBranchDialog() {
   });
 
   const createBranchMutation = api.branches.hooks.useCreateBranch({
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey: api.clinics.keys.active });
+      previousActiveClinicRef.current =
+        queryClient.getQueryData<GetActiveClinicResponse>(
+          api.clinics.keys.active
+        ) ?? null;
+
+      if (!previousActiveClinicRef.current) {
+        return undefined;
+      }
+
+      const currentBranchCount = previousActiveClinicRef.current.branchesCount;
+      queryClient.setQueryData<GetActiveClinicResponse>(
+        api.clinics.keys.active,
+        {
+          ...previousActiveClinicRef.current,
+          branchesCount:
+            (typeof currentBranchCount === 'number' ? currentBranchCount : 0) +
+            1
+        }
+      );
+      return undefined;
+    },
     onSuccess: () => {
       toast.success(t('toast.success.branchCreated'));
     },
     onError: (error) => {
+      if (previousActiveClinicRef.current) {
+        queryClient.setQueryData<GetActiveClinicResponse>(
+          api.clinics.keys.active,
+          previousActiveClinicRef.current
+        );
+      }
       toast.error(getApiErrorMessage(error));
+    },
+    onSettled: () => {
+      previousActiveClinicRef.current = null;
+      void queryClient.invalidateQueries({
+        queryKey: api.clinics.keys.active
+      });
     }
   });
 

@@ -50,6 +50,7 @@ interface DataTablePageProps<TData, TValue, TTab extends string = string> {
   containerClassName?: string;
   tabFilter?: TTab;
   onTabFilterChange?: (value: TTab) => void;
+  onTabPrefetch?: (value: TTab) => Promise<void>;
   customFilterFn?: (item: TData, filterValue: string) => boolean;
   customFilter?: React.ReactNode;
   searchFields?: (keyof TData)[];
@@ -78,20 +79,6 @@ export function DataTablePage<
 
   const hasTabs = Boolean(props.tabs);
   const hasControlledTabs = hasTabs && typeof props.tabFilter !== 'undefined';
-  const [uiTabFilter, setUiTabFilter] = useState<string>(
-    (props.tabFilter as string | undefined) ?? 'all'
-  );
-
-  useEffect(() => {
-    if (!hasControlledTabs) {
-      return;
-    }
-    const nextTab = (props.tabFilter as string | undefined) ?? 'all';
-    if (nextTab === uiTabFilter) {
-      return;
-    }
-    setUiTabFilter(nextTab);
-  }, [hasControlledTabs, props.tabFilter, uiTabFilter]);
 
   useEffect(() => {
     // Keep a stable snapshot so we can avoid flashing the empty state
@@ -171,15 +158,14 @@ export function DataTablePage<
   } = dataTable;
 
   const handleTabChange = (value: string) => {
-    const currentTab = hasControlledTabs ? uiTabFilter : dataTableTabFilter;
+    const currentTab = hasControlledTabs
+      ? ((props.tabFilter as string | undefined) ?? 'all')
+      : dataTableTabFilter;
     if (value === currentTab) {
       return;
     }
 
     if (hasControlledTabs) {
-      // Optimistically update the UI tab, but keep the existing table content
-      // until the new dataset arrives.
-      setUiTabFilter(value);
       props.onTabFilterChange?.(value as TTab);
       return;
     }
@@ -223,10 +209,17 @@ export function DataTablePage<
         <DataTableTabs
           dataTable={{
             ...dataTable,
-            tabFilter: hasControlledTabs ? uiTabFilter : dataTable.tabFilter,
+            tabFilter: hasControlledTabs
+              ? ((props.tabFilter as string | undefined) ?? 'all')
+              : dataTable.tabFilter,
             handleTabChange
           }}
           tabs={props.tabs.tabs}
+          onTabPrefetch={
+            props.onTabPrefetch
+              ? (value) => props.onTabPrefetch!(value as TTab)
+              : undefined
+          }
           allLabel={props.labels?.allTabLabel}
           tabMinWidth={props.tabs.tabMinWidth}
           tabMaxWidth={props.tabs.tabMaxWidth}

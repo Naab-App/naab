@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 
 import type { LowStockBranchItem } from './stock-item';
 import { api } from '@/api';
-import type { StockItemListResponse } from '@/api/stock';
 import { RestockDialog } from '@/components/pages/_app/stock';
 import { Card, CardContent } from '@/components/ui/card';
 import { STOCK_COLORS } from '@/constants/pages/_app/dashboard';
@@ -36,18 +35,13 @@ export function StockAvailabilitySection() {
 
   const showQuantity = containerWidth === 0 || containerWidth >= 270;
 
-  const { data: lowStockData } = api.stock.hooks.useGetStockItems({ status: 'low_stock', limit: 5 });
-  const { data: outOfStockData } = api.stock.hooks.useGetStockItems({ status: 'out_of_stock', limit: 5 });
-  const { data: allStockData } = api.stock.hooks.useGetStockItems({ limit: 1 });
+  const stockOverviewQuery = api.dashboard.hooks.useGetStockOverview();
+  const criticalItems = stockOverviewQuery.data?.criticalItems ?? [];
+  const branches = stockOverviewQuery.data?.branches;
 
-  const lowStockItems = (lowStockData as StockItemListResponse | undefined)?.data ?? [];
-  const outOfStockItems = (outOfStockData as StockItemListResponse | undefined)?.data ?? [];
-  const criticalItems = [...outOfStockItems, ...lowStockItems].slice(0, 5);
-
-  const totalProduct = (allStockData as StockItemListResponse | undefined)?.meta?.total ?? 0;
-  const lowStockCount = (lowStockData as StockItemListResponse | undefined)?.meta?.total ?? 0;
-  const outOfStockCount = (outOfStockData as StockItemListResponse | undefined)?.meta?.total ?? 0;
-  const availableCount = Math.max(0, totalProduct - lowStockCount - outOfStockCount);
+  const lowStockCount = stockOverviewQuery.data?.counts.lowStock ?? 0;
+  const outOfStockCount = stockOverviewQuery.data?.counts.outOfStock ?? 0;
+  const availableCount = stockOverviewQuery.data?.counts.available ?? 0;
 
   const segments = [
     {
@@ -79,9 +73,17 @@ export function StockAvailabilitySection() {
       <StockSectionHeader />
       <CardContent className="flex flex-col gap-y-5 p-0 md:p-0">
         <StockProgressWithLegend segments={segments} />
-        <LowStockList items={criticalItems} onRestock={handleRestock} showQuantity={showQuantity} />
+        <LowStockList
+          items={criticalItems}
+          onRestock={handleRestock}
+          showQuantity={showQuantity}
+          isLoading={stockOverviewQuery.isLoading}
+        />
       </CardContent>
-      <RestockDialog restockDialog={restockDialog} />
+      <RestockDialog
+        restockDialog={restockDialog}
+        branches={branches}
+      />
     </Card>
   );
 }

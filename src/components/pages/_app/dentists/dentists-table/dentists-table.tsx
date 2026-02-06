@@ -5,6 +5,9 @@ import type { DentistsHook } from '@/hooks/pages/_app/dentists';
 
 interface DentistsTableProps {
   dentists: DentistsHook;
+  onTabPrefetch?: (
+    value: Parameters<DentistsHook['handleTabFilterChange']>[0]
+  ) => Promise<void>;
 }
 
 export function DentistsTable(props: DentistsTableProps) {
@@ -19,6 +22,7 @@ export function DentistsTable(props: DentistsTableProps) {
         labels={props.dentists.labels}
         tabFilter={props.dentists.tabFilter}
         onTabFilterChange={props.dentists.handleTabFilterChange}
+        onTabPrefetch={props.onTabPrefetch}
         onRowClick={props.dentists.handleRowClick}
         onSearchChange={props.dentists.onSearchChange}
         onSortingChange={props.dentists.onSortingChange}

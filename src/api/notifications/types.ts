@@ -2,14 +2,13 @@ import type { paths } from '@/@types/generated/api';
 import type { UseQueryOptions } from '@tanstack/react-query';
 
 export type NotificationListResponse =
-  paths['/api/v1/notifications']['get']['responses']['200']['content']['application/json'];
+  paths['/api/v1/notifications']['get']['responses']['200']['content']['application/json'] & {
+    unreadCount: number;
+  };
 
 export type NotificationResponse = NotificationListResponse['data'][number];
 
 export type NotificationType = NotificationResponse['type'];
-
-export type UnreadCountResponse =
-  paths['/api/v1/notifications/unread-count']['get']['responses']['200']['content']['application/json'];
 
 export type MarkAsReadResponse =
   paths['/api/v1/notifications/{notificationId}/read']['patch']['responses']['200']['content']['application/json'];

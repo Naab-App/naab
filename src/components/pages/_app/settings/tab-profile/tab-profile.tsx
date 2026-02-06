@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import { DeleteAccountDialog } from './delete-account-dialog';
 import { EditNameDialog } from './edit-name-dialog';
+import { PasswordDialog } from './password-dialog';
 import { ProfileAvatar } from './profile-avatar';
 import { ProfileRow } from './profile-row';
 import { TwoFactorDialog } from './two-factor-dialog';
@@ -13,6 +14,16 @@ export function TabProfile() {
   const formatRole = (role: string) => {
     return t(`settings.profile.roles.${role}` as never, { defaultValue: role });
   };
+  const passwordActionLabel = profile.isPasswordStatusLoading
+    ? t('settings.password.checking')
+    : profile.hasPassword
+      ? t('settings.password.changeAction')
+      : t('settings.password.setAction');
+  const passwordStatus = profile.isPasswordStatusLoading
+    ? t('settings.password.checking')
+    : profile.hasPassword
+      ? t('settings.password.statusSet')
+      : t('settings.password.statusNotSet');
   return (
     <div className="flex flex-col">
       <ProfileAvatar
@@ -53,11 +64,11 @@ export function TabProfile() {
         action={
           profile.profileData.invitationCode
             ? {
-              label: profile.isCodeCopied
-                ? t('settings.profile.copied')
-                : t('settings.profile.copy'),
-              onClick: profile.handleCopyCode
-            }
+                label: profile.isCodeCopied
+                  ? t('settings.profile.copied')
+                  : t('settings.profile.copy'),
+                onClick: profile.handleCopyCode
+              }
             : undefined
         }
       />
@@ -68,8 +79,20 @@ export function TabProfile() {
       <ProfileRow
         label={t('settings.profile.role')}
         value={
-          <span className="capitalize">{formatRole(profile.profileData.role)}</span>
+          <span className="capitalize">
+            {formatRole(profile.profileData.role)}
+          </span>
         }
+      />
+      <ProfileRow
+        label={t('settings.password.label')}
+        value={passwordStatus}
+        action={{
+          label: passwordActionLabel,
+          onClick: profile.handleOpenPasswordDialog,
+          disabled: profile.isPasswordStatusLoading,
+          variant: profile.hasPassword ? 'outline' : 'primary'
+        }}
       />
       <ProfileRow
         label={t('settings.twoFactor.label')}
@@ -107,6 +130,12 @@ export function TabProfile() {
       <DeleteAccountDialog
         isOpen={profile.isDeletingAccount}
         onClose={profile.handleCloseDeleteAccount}
+      />
+      <PasswordDialog
+        isOpen={profile.isPasswordDialogOpen}
+        onClose={profile.handleClosePasswordDialog}
+        email={profile.profileData.email}
+        hasPassword={profile.hasPassword}
       />
       <TwoFactorDialog
         isOpen={profile.isTwoFactorDialogOpen}

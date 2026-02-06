@@ -1,5 +1,6 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+
 import { PlusCircleIcon } from '@phosphor-icons/react';
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -10,6 +11,7 @@ import {
   ComboboxItem,
   ComboboxList
 } from '@/components/ui/combobox';
+import { useDebounce } from '@/hooks/common';
 
 interface CreatableComboboxProps {
   options: string[];
@@ -17,13 +19,18 @@ interface CreatableComboboxProps {
   onChange: (value: string) => void;
   placeholder?: string;
   disabled?: boolean;
+  size?: 'sm' | 'default';
   className?: string;
+  onSearchQueryChange?: (query: string) => void;
+  searchDebounceMs?: number;
+  disableClientFiltering?: boolean;
 }
 
 export function CreatableCombobox(props: CreatableComboboxProps) {
   const { t } = useTranslation();
   const [query, setQuery] = useState(props.value);
   const ignoreNextChangeRef = useRef(false);
+  const onSearchQueryChange = props.onSearchQueryChange;
 
   useLayoutEffect(() => {
     setQuery(props.value);
@@ -38,6 +45,17 @@ export function CreatableCombobox(props: CreatableComboboxProps) {
   );
 
   const showCreate = trimmed.length > 0 && !exactExists;
+  const optionsWithCreate = useMemo(
+    () => (showCreate ? [...props.options, trimmed] : props.options),
+    [props.options, showCreate, trimmed]
+  );
+  const disableClientFiltering =
+    props.disableClientFiltering ?? Boolean(props.onSearchQueryChange);
+  const debouncedQuery = useDebounce(trimmed, props.searchDebounceMs ?? 300);
+
+  useEffect(() => {
+    onSearchQueryChange?.(debouncedQuery);
+  }, [debouncedQuery, onSearchQueryChange]);
 
   const handleValueChange = (newValue: string | null) => {
     const val = newValue ?? '';
@@ -66,6 +84,8 @@ export function CreatableCombobox(props: CreatableComboboxProps) {
 
   return (
     <Combobox
+      items={optionsWithCreate}
+      filter={disableClientFiltering ? null : undefined}
       value={props.value || null}
       onValueChange={handleValueChange}
       inputValue={query}
@@ -74,27 +94,29 @@ export function CreatableCombobox(props: CreatableComboboxProps) {
       <ComboboxInput
         placeholder={props.placeholder}
         disabled={props.disabled}
+        size={props.size}
         showTrigger
-        showClear={!!query}
         className={props.className}
         onBlur={handleBlur}
       />
       <ComboboxContent>
         <ComboboxList>
-          {props.options.map((option) => (
-            <ComboboxItem key={option} value={option}>
-              {option}
-            </ComboboxItem>
-          ))}
-          {showCreate && (
-            <ComboboxItem
-              key={`create:${trimmed}`}
-              value={trimmed}
-            >
-              <PlusCircleIcon size={16} weight="regular" />
-              {t('common.createValue', { value: trimmed })}
-            </ComboboxItem>
-          )}
+          {(item) => {
+            const option = String(item);
+            const isCreateOption = showCreate && option === trimmed;
+
+            return (
+              <ComboboxItem
+                key={isCreateOption ? `create:${option}` : option}
+                value={option}
+              >
+                {isCreateOption && <PlusCircleIcon size={16} weight="regular" />}
+                {isCreateOption
+                  ? t('common.createValue', { value: option })
+                  : option}
+              </ComboboxItem>
+            );
+          }}
         </ComboboxList>
         <ComboboxEmpty>{t('common.noResults')}</ComboboxEmpty>
       </ComboboxContent>

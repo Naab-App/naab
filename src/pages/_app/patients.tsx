@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 
+import { useQueryClient } from '@tanstack/react-query';
 import { useSearch } from '@tanstack/react-router';
 import type { SortingState } from '@tanstack/react-table';
 
@@ -15,6 +16,7 @@ import {
   usePermissions
 } from '@/hooks/common';
 import { usePatients } from '@/hooks/pages/_app/patients';
+import type { PatientsSearch } from '@/schemas/routes/_app/patients';
 
 const patientSortFieldMap = {
   name: 'firstName',
@@ -36,6 +38,7 @@ type PatientSortField =
 const DEFAULT_PAGE_SIZE = 10;
 
 export function PatientsPage() {
+  const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [sorting, setSorting] = useState<SortingState>([]);
   const [page, setPage] = useState(1);
@@ -49,20 +52,26 @@ export function PatientsPage() {
     patientSortFieldMap
   );
 
-  const isActiveFilter =
-    tab === 'active' ? true : tab === 'inactive' ? false : undefined;
+  const buildPatientsQueryParams = useCallback(
+    (tabValue: PatientsSearch['tab']): GetPatientsQueryParams => {
+      const isActiveFilter =
+        tabValue === 'active' ? true : tabValue === 'inactive' ? false : undefined;
+      return {
+        page,
+        limit: pageSize,
+        ...(search ? { search } : {}),
+        ...(typeof isActiveFilter === 'boolean'
+          ? { isActive: isActiveFilter }
+          : {}),
+        ...(sortingParams.sortBy
+          ? { sortBy: sortingParams.sortBy, sortOrder: sortingParams.sortOrder }
+          : {})
+      };
+    },
+    [page, pageSize, search, sortingParams.sortBy, sortingParams.sortOrder]
+  );
 
-  const queryParams: GetPatientsQueryParams = {
-    page,
-    limit: pageSize,
-    ...(search ? { search } : {}),
-    ...(typeof isActiveFilter === 'boolean'
-      ? { isActive: isActiveFilter }
-      : {}),
-    ...(sortingParams.sortBy
-      ? { sortBy: sortingParams.sortBy, sortOrder: sortingParams.sortOrder }
-      : {})
-  };
+  const queryParams = buildPatientsQueryParams(tab);
 
   const patientsQuery = api.patients.hooks.useGetPatients(
     buildQueryParams(queryParams),
@@ -89,6 +98,20 @@ export function PatientsPage() {
     setPage(1);
   }, []);
 
+  const prefetchTabData = useCallback(
+    async (value: NonNullable<PatientsSearch['tab']>) => {
+      if (!canReadPatients) {
+        return;
+      }
+      await queryClient.ensureQueryData(
+        api.patients.queryOptions.list(
+          buildQueryParams(buildPatientsQueryParams(value))
+        )
+      );
+    },
+    [buildPatientsQueryParams, canReadPatients, queryClient]
+  );
+
   const patients = usePatients({
     patientsData: patientsData ?? createEmptyPaginatedResponse({ limit: pageSize }),
     isFetching: patientsQuery.isFetching,
@@ -106,7 +129,7 @@ export function PatientsPage() {
 
   return (
     <PageLayout>
-      <PatientsTable patients={patients} />
+      <PatientsTable patients={patients} onTabPrefetch={prefetchTabData} />
     </PageLayout>
   );
 }

@@ -4,6 +4,9 @@ import type { BranchesHook } from '@/hooks/pages/_app/branches';
 
 interface BranchesTableProps {
   branches: BranchesHook;
+  onTabPrefetch?: (
+    value: Parameters<BranchesHook['handleTabFilterChange']>[0]
+  ) => Promise<void>;
 }
 
 export function BranchesTable(props: BranchesTableProps) {
@@ -19,6 +22,7 @@ export function BranchesTable(props: BranchesTableProps) {
         labels={props.branches.labels}
         tabFilter={props.branches.tabFilter}
         onTabFilterChange={props.branches.handleTabFilterChange}
+        onTabPrefetch={props.onTabPrefetch}
         onRowClick={props.branches.handleRowClick}
         onSearchChange={props.branches.onSearchChange}
         onSortingChange={props.branches.onSortingChange}

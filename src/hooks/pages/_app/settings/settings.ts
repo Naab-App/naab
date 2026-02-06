@@ -48,6 +48,21 @@ function getAppearanceDefaults(
   };
 }
 
+function resolveSidebarOpenState(
+  sidebar: SidebarPreference,
+  sidebarLastOpen: boolean
+) {
+  switch (sidebar) {
+    case 'closed':
+      return false;
+    case 'remember':
+      return sidebarLastOpen;
+    case 'open':
+    default:
+      return true;
+  }
+}
+
 export function useSettings() {
   const { t, i18n } = useTranslation();
   const store = useUserPreferencesStore();
@@ -58,6 +73,12 @@ export function useSettings() {
   const [isSaving, setIsSaving] = useState(false);
 
   const savedSidebarLastOpenRef = useRef(store.appearance.sidebarLastOpen);
+  const appearanceEntrySidebarOpenRef = useRef(
+    resolveSidebarOpenState(
+      store.appearance.sidebar,
+      store.appearance.sidebarLastOpen
+    )
+  );
 
   const form = useForm<AppearanceFormSchema>({
     defaultValues: getAppearanceDefaults(store.appearance),
@@ -79,6 +100,20 @@ export function useSettings() {
       replace: true
     });
   }, [navigate, tab]);
+
+  useEffect(() => {
+    if (activeTab !== 'appearance') {
+      return;
+    }
+
+    const { sidebar, sidebarLastOpen } =
+      useUserPreferencesStore.getState().appearance;
+    savedSidebarLastOpenRef.current = sidebarLastOpen;
+    appearanceEntrySidebarOpenRef.current = resolveSidebarOpenState(
+      sidebar,
+      sidebarLastOpen
+    );
+  }, [activeTab]);
 
   const handlePrimaryColorChange = useCallback(
     (color: string, coords?: ColorTransitionCoords) => {
@@ -126,7 +161,7 @@ export function useSettings() {
       } else if (sidebar === 'closed') {
         nextAppearance.sidebarLastOpen = false;
       } else if (sidebar === 'remember') {
-        nextAppearance.sidebarLastOpen = savedSidebarLastOpenRef.current;
+        nextAppearance.sidebarLastOpen = appearanceEntrySidebarOpenRef.current;
       }
       store.setAppearance(nextAppearance);
     },
@@ -168,7 +203,8 @@ export function useSettings() {
     applyPrimaryColor(values.primaryColor);
     applyFontSize(values.fontSize);
 
-    savedSidebarLastOpenRef.current = store.appearance.sidebarLastOpen;
+    savedSidebarLastOpenRef.current =
+      useUserPreferencesStore.getState().appearance.sidebarLastOpen;
     form.reset(values);
     setIsSaving(false);
     toast.success(t('settings.saveSuccess'));

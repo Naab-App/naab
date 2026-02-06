@@ -28,6 +28,11 @@ export const queryOptions = {
     tanstackQueryOptions({
       queryKey: keys.salesStats(),
       queryFn: () => functions.getSalesStats()
+    }),
+  stockOverview: () =>
+    tanstackQueryOptions({
+      queryKey: keys.stockOverview(),
+      queryFn: () => functions.getStockOverview()
     })
 };
 
@@ -36,3 +41,4 @@ export const popularTreatmentsQueryOptions = queryOptions.popularTreatments;
 export const visitorStatsQueryOptions = queryOptions.visitorStats;
 export const cashFlowQueryOptions = queryOptions.cashFlow;
 export const salesStatsQueryOptions = queryOptions.salesStats;
+export const stockOverviewQueryOptions = queryOptions.stockOverview;

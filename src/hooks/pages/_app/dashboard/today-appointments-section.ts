@@ -8,7 +8,6 @@ import { parseISO } from 'date-fns';
 
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common';
-import { useSession } from '@/hooks/common/use-session';
 import { useDialogsStore } from '@/stores/dialogs';
 
 type ApiAppointmentStatus =
@@ -97,28 +96,13 @@ export type TodayAppointmentsSectionHook = ReturnType<
 
 export function useTodayAppointmentsSection() {
   const openDialog = useDialogsStore((state) => state.open);
-  const sessionQuery = useSession();
-  const currentUserId = sessionQuery.data?.user?.id;
-  const { hasPermission } = usePermissions();
-  const canReadDentists = hasPermission(PERMISSIONS.DENTISTS_READ);
-  const dentistsQuery = useQuery({
-    ...api.dentists.queryOptions.list(),
-    staleTime: Infinity,
-    enabled: canReadDentists
-  });
-  const myDentistId = useMemo(() => {
-    if (!currentUserId || !dentistsQuery.data?.data) return undefined;
-    const myDentist = dentistsQuery.data.data.find(
-      (dentist) => dentist.userId === currentUserId
-    );
-    return myDentist?.id;
-  }, [currentUserId, dentistsQuery.data?.data]);
+  const { hasPermission, dentistId } = usePermissions();
   const appointmentsQuery = useQuery({
     ...api.appointments.queryOptions.byDate(new Date(), {
       excludeFinished: true,
-      dentistId: myDentistId
+      dentistId: dentistId ?? undefined
     }),
-    enabled: !!myDentistId,
+    enabled: !!dentistId && hasPermission(PERMISSIONS.APPOINTMENTS_READ),
     placeholderData: (previousData) => previousData
   });
 
@@ -151,7 +135,7 @@ export function useTodayAppointmentsSection() {
   );
 
   const isLoading =
-    dentistsQuery.isLoading || (!!myDentistId && appointmentsQuery.isLoading);
+    !!dentistId && appointmentsQuery.isLoading;
   return {
     appointments,
     isLoading,

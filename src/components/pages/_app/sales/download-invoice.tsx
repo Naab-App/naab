@@ -2,7 +2,6 @@ import { api } from '@/api';
 import type { InvoiceListItem, InvoicePayment } from '@/api/invoices/types';
 
 import type { InvoiceData } from '@/components/pages/_app/sales/invoice-pdf';
-import { formatCurrency } from '@/utils/common';
 
 function getPatientFullName(patient: InvoiceListItem['patient']): string {
   if (!patient) return '-';
@@ -44,15 +43,75 @@ function normalizeClinicLogoUrl(url: string): string {
   }
 }
 
+async function convertBlobToDataUri(blob: Blob): Promise<string | null> {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onloadend = () => resolve(reader.result as string);
+    reader.onerror = () => resolve(null);
+    reader.readAsDataURL(blob);
+  });
+}
+
+async function convertBlobToGrayscaleDataUri(
+  blob: Blob
+): Promise<string | null> {
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return convertBlobToDataUri(blob);
+  }
+
+  const imageUrl = URL.createObjectURL(blob);
+
+  try {
+    const image = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const element = new window.Image();
+      element.onload = () => resolve(element);
+      element.onerror = () => reject(new Error('Failed to load image'));
+      element.src = imageUrl;
+    });
+
+    const width = Math.max(1, image.naturalWidth || image.width || 1);
+    const height = Math.max(1, image.naturalHeight || image.height || 1);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+
+    const context = canvas.getContext('2d');
+    if (!context) {
+      return convertBlobToDataUri(blob);
+    }
+
+    context.drawImage(image, 0, 0, width, height);
+
+    const imageData = context.getImageData(0, 0, width, height);
+    const { data } = imageData;
+
+    for (let index = 0; index < data.length; index += 4) {
+      const red = data[index];
+      const green = data[index + 1];
+      const blue = data[index + 2];
+      const grayscale = Math.round(red * 0.299 + green * 0.587 + blue * 0.114);
+
+      data[index] = grayscale;
+      data[index + 1] = grayscale;
+      data[index + 2] = grayscale;
+    }
+
+    context.putImageData(imageData, 0, 0);
+
+    return canvas.toDataURL(blob.type || 'image/png');
+  } catch {
+    return convertBlobToDataUri(blob);
+  } finally {
+    URL.revokeObjectURL(imageUrl);
+  }
+}
+
 async function fetchImageAsDataUri(url: string): Promise<string | null> {
   const normalizedUrl = normalizeClinicLogoUrl(url);
 
   if (!normalizedUrl) {
     return null;
-  }
-
-  if (normalizedUrl.startsWith('data:') || normalizedUrl.startsWith('blob:')) {
-    return normalizedUrl;
   }
 
   const fetchers = [
@@ -69,12 +128,7 @@ async function fetchImageAsDataUri(url: string): Promise<string | null> {
         }
 
         const blob = await response.blob();
-        const dataUri = await new Promise<string | null>((resolve) => {
-          const reader = new FileReader();
-          reader.onloadend = () => resolve(reader.result as string);
-          reader.onerror = () => resolve(null);
-          reader.readAsDataURL(blob);
-        });
+        const dataUri = await convertBlobToGrayscaleDataUri(blob);
 
         if (dataUri) {
           return dataUri;
@@ -88,26 +142,6 @@ async function fetchImageAsDataUri(url: string): Promise<string | null> {
   }
 
   return normalizedUrl;
-}
-
-function measureTextWidth(
-  text: string,
-  fontSize: number,
-  fontWeight: number
-): number {
-  const element = document.createElement('span');
-  element.textContent = text;
-  element.style.position = 'absolute';
-  element.style.visibility = 'hidden';
-  element.style.whiteSpace = 'nowrap';
-  element.style.fontFamily = 'Tajawal, sans-serif';
-  element.style.fontSize = `${fontSize}px`;
-  element.style.fontWeight = `${fontWeight}`;
-  const container = document.body || document.documentElement;
-  container.appendChild(element);
-  const width = element.getBoundingClientRect().width;
-  container.removeChild(element);
-  return Math.ceil(width);
 }
 
 export async function downloadInvoice(invoice: InvoiceListItem) {
@@ -135,16 +169,6 @@ export async function downloadInvoice(invoice: InvoiceListItem) {
   const remainingAmount = Math.max(
     effectiveInvoice.balance ?? invoice.balance ?? total - paidAmount,
     0
-  );
-  const formattedSubtotal = formatCurrency(subtotal);
-  const formattedPaid = formatCurrency(paidAmount);
-  const formattedRemaining = formatCurrency(remainingAmount);
-  const formattedTotal = formatCurrency(total);
-  const summaryValueWidth = Math.max(
-    measureTextWidth(formattedSubtotal, 10, 400),
-    measureTextWidth(formattedPaid, 10, 400),
-    measureTextWidth(formattedRemaining, 10, 400),
-    measureTextWidth(formattedTotal, 18, 700)
   );
   const appointments = invoiceDetails?.appointments ?? [];
   const splitAmount =
@@ -213,7 +237,6 @@ export async function downloadInvoice(invoice: InvoiceListItem) {
     tax,
     total,
     remainingAmount,
-    summaryValueWidth,
     invoiceDate: new Date(effectiveCreatedAt),
     dueDate: effectiveDueDate
       ? new Date(effectiveDueDate as string)

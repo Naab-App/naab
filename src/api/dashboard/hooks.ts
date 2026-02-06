@@ -57,6 +57,15 @@ export const hooks = {
       queryFn: () => functions.getSalesStats(),
       ...options
     });
+  },
+  useGetStockOverview: (
+    options?: DashboardQueryOptions<Awaited<ReturnType<typeof functions.getStockOverview>>>
+  ) => {
+    return useQuery({
+      queryKey: keys.stockOverview(),
+      queryFn: () => functions.getStockOverview(),
+      ...options
+    });
   }
 };
 

@@ -11,7 +11,15 @@ export const queryOptions = {
       queryFn: functions.getSession,
       staleTime: STALE_TIME.STATIC,
       gcTime: GC_TIME.LONG
+    }),
+  listAccounts: () =>
+    tanstackQueryOptions({
+      queryKey: keys.listAccounts,
+      queryFn: functions.listAccounts,
+      staleTime: STALE_TIME.STATIC,
+      gcTime: GC_TIME.LONG
     })
 };
 
 export const sessionQueryOptions = queryOptions.session;
+export const listAccountsQueryOptions = queryOptions.listAccounts;

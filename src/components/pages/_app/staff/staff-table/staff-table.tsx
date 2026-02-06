@@ -6,6 +6,9 @@ import type { StaffHook } from '@/hooks/pages/_app/staff';
 
 interface StaffTableProps {
   staff: StaffHook;
+  onTabPrefetch?: (
+    value: Parameters<StaffHook['handleTabFilterChange']>[0]
+  ) => Promise<void>;
 }
 
 export function StaffTable(props: StaffTableProps) {
@@ -21,6 +24,7 @@ export function StaffTable(props: StaffTableProps) {
         labels={props.staff.labels}
         tabFilter={props.staff.tabFilter}
         onTabFilterChange={props.staff.handleTabFilterChange}
+        onTabPrefetch={props.onTabPrefetch}
         customFilterFn={props.staff.customFilterFn}
         searchFields={props.staff.searchFields}
         onSortingChange={props.staff.onSortingChange}

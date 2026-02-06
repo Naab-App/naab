@@ -289,7 +289,7 @@
     },
     "stockAvailability": {
       "title": "توفر المخزون",
-      "subtitle": "توفر المخزون بحسب الفترة الزمنية",
+      "subtitle": "توفر المخزون بحسب الفروع",
       "totalAsset": "إجمالي الأصول",
       "totalProduct": "إجمالي المنتجات",
       "quantity": "الكمية: {{count}}",
@@ -2181,6 +2181,41 @@
       },
       "validation": {
         "passwordRequired": "يرجى إدخال كلمة المرور"
+      }
+    },
+    "password": {
+      "label": "كلمة المرور",
+      "checking": "جارٍ التحقق...",
+      "statusSet": "مُعيّنة",
+      "statusNotSet": "غير مُعيّنة",
+      "setAction": "تعيين كلمة المرور",
+      "changeAction": "تغيير كلمة المرور",
+      "cancelButton": "إلغاء",
+      "passwordStepDescription": "أنشئ كلمة مرور قوية لحسابك.",
+      "passwordLabel": "كلمة المرور الجديدة",
+      "passwordPlaceholder": "أدخل كلمة المرور الجديدة",
+      "confirmPasswordLabel": "تأكيد كلمة المرور",
+      "confirmPasswordPlaceholder": "أكد كلمة المرور الجديدة",
+      "setDialog": {
+        "title": "تعيين كلمة المرور",
+        "codeSent": "أرسلنا رمز التحقق إلى {{email}}",
+        "verifyButton": "تحقق من الرمز",
+        "submitButton": "تعيين كلمة المرور",
+        "success": "تم تعيين كلمة المرور بنجاح"
+      },
+      "changeDialog": {
+        "title": "تغيير كلمة المرور",
+        "codeSent": "أرسلنا رمز التحقق إلى {{email}}",
+        "verifyButton": "تحقق من الرمز",
+        "submitButton": "تغيير كلمة المرور",
+        "success": "تم تغيير كلمة المرور بنجاح"
+      },
+      "validation": {
+        "passwordRequired": "الرجاء إدخال كلمة المرور",
+        "passwordMin": "يجب أن تكون كلمة المرور 8 أحرف على الأقل",
+        "passwordMax": "يجب ألا تتجاوز كلمة المرور 128 حرف",
+        "confirmPasswordRequired": "الرجاء تأكيد كلمة المرور",
+        "passwordsMustMatch": "كلمات المرور غير متطابقة"
       }
     },
     "tabs": {

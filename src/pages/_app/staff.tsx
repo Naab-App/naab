@@ -1,18 +1,20 @@
 import { useCallback, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearch } from '@tanstack/react-router';
 import type { SortingState } from '@tanstack/react-table';
 
 import { api } from '@/api';
+import type { ListClinicStaffParams } from '@/api/clinics';
 import { PageLayout } from '@/components/common/page-layout';
 import { StaffTable } from '@/components/pages/_app/staff';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import {
-  buildQueryParams,
   getSortingParams,
   usePermissions
 } from '@/hooks/common';
 import { useStaff } from '@/hooks/pages/_app/staff';
+import type { StaffSearch } from '@/schemas/routes/_app/staff';
 
 const DEFAULT_PAGE_SIZE = 10;
 const staffSortFieldMap = {
@@ -24,6 +26,7 @@ const staffSortFieldMap = {
 type StaffSortField = 'createdAt' | 'name' | 'role';
 
 export function StaffPage() {
+  const queryClient = useQueryClient();
   const { hasPermission } = usePermissions();
   const canReadStaff = hasPermission(PERMISSIONS.STAFF_READ);
   const { tab } = useSearch({ from: '/_app/staff' });
@@ -31,20 +34,27 @@ export function StaffPage() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
 
-  const roleFilter = tab && tab !== 'all' ? tab : undefined;
   const sortingParams = getSortingParams<StaffSortField>(
     sorting,
     staffSortFieldMap
   );
 
-  const staffQueryParams = buildQueryParams({
-    page,
-    limit: pageSize,
-    ...(roleFilter ? { role: roleFilter } : {}),
-    ...(sortingParams.sortBy
-      ? { sortBy: sortingParams.sortBy, sortOrder: sortingParams.sortOrder }
-      : {})
-  });
+  const buildStaffQueryParams = useCallback(
+    (tabValue: StaffSearch['tab']): ListClinicStaffParams => {
+      const roleFilter = tabValue && tabValue !== 'all' ? tabValue : undefined;
+      return {
+        page,
+        limit: pageSize,
+        ...(roleFilter ? { role: roleFilter } : {}),
+        ...(sortingParams.sortBy
+          ? { sortBy: sortingParams.sortBy, sortOrder: sortingParams.sortOrder }
+          : {})
+      };
+    },
+    [page, pageSize, sortingParams.sortBy, sortingParams.sortOrder]
+  );
+
+  const staffQueryParams = buildStaffQueryParams(tab);
   const staffQuery = api.clinics.hooks.useListClinicStaff(staffQueryParams, {
     enabled: canReadStaff
   });
@@ -67,6 +77,20 @@ export function StaffPage() {
     setPage(1);
   }, []);
 
+  const prefetchTabData = useCallback(
+    async (value: string) => {
+      if (!canReadStaff) {
+        return;
+      }
+      await queryClient.ensureQueryData(
+        api.clinics.queryOptions.staffList(
+          buildStaffQueryParams(value as StaffSearch['tab'])
+        )
+      );
+    },
+    [buildStaffQueryParams, canReadStaff, queryClient]
+  );
+
   const staff = useStaff({
     membersData: staffQuery.data?.members ?? [],
     invitationsData: staffQuery.data?.invitations ?? [],
@@ -85,7 +109,7 @@ export function StaffPage() {
 
   return (
     <PageLayout>
-      <StaffTable staff={staff} />
+      <StaffTable staff={staff} onTabPrefetch={prefetchTabData} />
     </PageLayout>
   );
 }

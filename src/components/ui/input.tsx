@@ -17,13 +17,20 @@ const inputVariants = cva(
         default: 'rounded-lg',
         full: 'rounded-full'
       },
+      size: {
+        lg: 'h-10',
+        xl: 'h-11',
+        '2xl': 'h-12.5',
+        '3xl': 'h-15'
+      },
       hasIcon: {
         true: 'flex items-center'
       }
     },
     defaultVariants: {
       variant: 'default',
-      roundness: 'default'
+      roundness: 'default',
+      size: 'lg'
     }
   }
 );
@@ -33,10 +40,10 @@ const inputInnerVariants = cva(
   {
     variants: {
       size: {
-        lg: 'h-10 px-3',
-        xl: 'h-11 px-3 py-3',
-        '2xl': 'h-12.5 px-4 py-3',
-        '3xl': 'h-15 px-4 py-2 text-lg'
+        lg: 'px-3',
+        xl: 'px-3 py-3',
+        '2xl': 'px-4 py-3',
+        '3xl': 'px-4 py-2 text-lg'
       }
     },
     defaultVariants: {
@@ -164,6 +171,7 @@ export const Input = ({
         inputVariants({
           variant: inputVariant,
           roundness,
+          size,
           hasIcon: !!(prefixIcon || suffixIcon)
         }),
         props.readOnly && 'pointer-events-none',

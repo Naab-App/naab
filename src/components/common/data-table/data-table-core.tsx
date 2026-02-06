@@ -100,13 +100,10 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
     );
   };
 
-  const renderedLeafColumns = useMemo(() => {
-    const leafColumns = table.getAllLeafColumns();
-    if (!isMobile) {
-      return leafColumns;
-    }
-    return leafColumns.filter((col) => !isHiddenOnMobile(col.columnDef.meta));
-  }, [isMobile, table]);
+  const allLeafColumns = table.getAllLeafColumns();
+  const renderedLeafColumns = isMobile
+    ? allLeafColumns.filter((col) => !isHiddenOnMobile(col.columnDef.meta))
+    : allLeafColumns;
 
   const columnSizing = useMemo(() => {
     if (renderedLeafColumns.length === 0) {
@@ -245,6 +242,10 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
   }, [renderedLeafColumns]);
 
   const visibleColumnsCount = renderedLeafColumns.length;
+  const fallbackColumnWidth =
+    visibleColumnsCount > 0
+      ? `${(100 / visibleColumnsCount).toFixed(3)}%`
+      : undefined;
 
   return (
     <Table
@@ -256,7 +257,7 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
           <col
             key={col.id}
             style={{
-              width: columnSizing.widths[col.id],
+              width: columnSizing.widths[col.id] ?? fallbackColumnWidth,
               minWidth: columnSizing.minWidths[col.id]
             }}
           />
@@ -274,7 +275,8 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
               const isPlaceholder = header.isPlaceholder;
               const canSort = header.column.getCanSort();
               const sortState = header.column.getIsSorted();
-              const width = columnSizing.widths[header.column.id];
+              const width =
+                columnSizing.widths[header.column.id] ?? fallbackColumnWidth;
               const minWidth = columnSizing.minWidths[header.column.id];
               const ariaSort =
                 sortState === 'asc'
@@ -367,7 +369,8 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
               {filterCells(row.getVisibleCells()).map((cell) => {
                 const align = getColumnAlign(cell.column.columnDef.meta);
                 const alignClasses = getAlignClasses(align);
-                const width = columnSizing.widths[cell.column.id];
+                const width =
+                  columnSizing.widths[cell.column.id] ?? fallbackColumnWidth;
                 const minWidth = columnSizing.minWidths[cell.column.id];
 
                 return (

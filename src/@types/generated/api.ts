@@ -17606,7 +17606,7 @@ export interface paths {
         };
         /**
          * List notifications
-         * @description Retrieves a paginated list of notifications for the current user
+         * @description Retrieves a paginated list of notifications and total unread count for the current user
          */
         get: {
             parameters: {
@@ -17622,7 +17622,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description List of notifications */
+                /** @description List of notifications with unread count */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -17653,115 +17653,7 @@ export interface paths {
                                 hasNextPage: boolean;
                                 hasPrevPage: boolean;
                             };
-                        };
-                    };
-                };
-                /** @description No active organization selected */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            success: false;
-                            error: {
-                                message: string;
-                                code: string;
-                                status: number;
-                                details?: {
-                                    field?: string;
-                                    fields?: {
-                                        field: string;
-                                        message?: string;
-                                        value?: unknown;
-                                    }[];
-                                    issues?: {
-                                        field: string;
-                                        message?: string;
-                                    }[];
-                                } & {
-                                    [key: string]: unknown;
-                                };
-                                stack?: string;
-                            };
-                            timestamp: string;
-                            path: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            success: false;
-                            error: {
-                                message: string;
-                                code: string;
-                                status: number;
-                                details?: {
-                                    field?: string;
-                                    fields?: {
-                                        field: string;
-                                        message?: string;
-                                        value?: unknown;
-                                    }[];
-                                    issues?: {
-                                        field: string;
-                                        message?: string;
-                                    }[];
-                                } & {
-                                    [key: string]: unknown;
-                                };
-                                stack?: string;
-                            };
-                            timestamp: string;
-                            path: string;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/notifications/unread-count": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get unread notification count
-         * @description Returns the count of unread notifications for the current user
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Unread count */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            count: number;
+                            unreadCount: number;
                         };
                     };
                 };

@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 
+import { useQueryClient } from '@tanstack/react-query';
 import { api } from '@/api';
 import type { GetBranchesQueryParams } from '@/api/branches';
 import { createEmptyPaginatedResponse } from '@/api/common';
@@ -15,6 +16,7 @@ import {
   usePermissions
 } from '@/hooks/common';
 import { useBranches } from '@/hooks/pages/_app/branches';
+import type { BranchesSearch } from '@/schemas/routes/_app/branches';
 
 const branchSortFieldMap = {
   name: 'name',
@@ -29,6 +31,7 @@ type BranchSortField = 'createdAt' | 'name' | 'phone' | 'address' | 'isActive';
 const DEFAULT_PAGE_SIZE = 10;
 
 export function BranchesPage() {
+  const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [sorting, setSorting] = useState<SortingState>([]);
   const [page, setPage] = useState(1);
@@ -42,20 +45,28 @@ export function BranchesPage() {
     branchSortFieldMap
   );
 
-  const isActiveFilter =
-    tab === 'active' ? true : tab === 'inactive' ? false : undefined;
+  const buildBranchesQueryParams = useCallback(
+    (
+      tabValue: BranchesSearch['tab']
+    ): NonNullable<GetBranchesQueryParams> => {
+      const isActiveFilter =
+        tabValue === 'active' ? true : tabValue === 'inactive' ? false : undefined;
+      return {
+        page,
+        limit: pageSize,
+        ...(search ? { search } : {}),
+        ...(typeof isActiveFilter === 'boolean'
+          ? { isActive: isActiveFilter }
+          : {}),
+        ...(sortingParams.sortBy
+          ? { sortBy: sortingParams.sortBy, sortOrder: sortingParams.sortOrder }
+          : {})
+      };
+    },
+    [page, pageSize, search, sortingParams.sortBy, sortingParams.sortOrder]
+  );
 
-  const queryParams: GetBranchesQueryParams = {
-    page,
-    limit: pageSize,
-    ...(search ? { search } : {}),
-    ...(typeof isActiveFilter === 'boolean'
-      ? { isActive: isActiveFilter }
-      : {}),
-    ...(sortingParams.sortBy
-      ? { sortBy: sortingParams.sortBy, sortOrder: sortingParams.sortOrder }
-      : {})
-  };
+  const queryParams = buildBranchesQueryParams(tab);
 
   const branchesQuery = api.branches.hooks.useGetBranches(
     buildQueryParams(queryParams),
@@ -82,6 +93,20 @@ export function BranchesPage() {
     setPage(1);
   }, []);
 
+  const prefetchTabData = useCallback(
+    async (value: NonNullable<BranchesSearch['tab']>) => {
+      if (!canReadBranches) {
+        return;
+      }
+      await queryClient.ensureQueryData(
+        api.branches.queryOptions.list(
+          buildQueryParams(buildBranchesQueryParams(value))
+        )
+      );
+    },
+    [buildBranchesQueryParams, canReadBranches, queryClient]
+  );
+
   const branches = useBranches({
     branchesData: branchesData ?? createEmptyPaginatedResponse({ limit: pageSize }),
     isFetching: branchesQuery.isFetching,
@@ -99,7 +124,7 @@ export function BranchesPage() {
 
   return (
     <PageLayout>
-      <BranchesTable branches={branches} />
+      <BranchesTable branches={branches} onTabPrefetch={prefetchTabData} />
     </PageLayout>
   );
 }

@@ -16,11 +16,7 @@ export const notifications = {
 export { notificationsKeys } from './keys';
 export {
   getNotificationsFn,
-  getUnreadCountFn,
   markAsReadFn,
   markAllAsReadFn
 } from './requests';
-export {
-  notificationsListQueryOptions,
-  notificationsUnreadCountQueryOptions
-} from './query-options';
+export { notificationsListQueryOptions } from './query-options';

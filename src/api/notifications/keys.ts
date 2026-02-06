@@ -7,8 +7,6 @@ export const keys = {
   list: (params?: GetNotificationsQueryParams) =>
     [...keys.lists(), params] as const,
 
-  unreadCount: () => [...keys.all, 'unread-count'] as const,
-
   markAsRead: ['notifications', 'mark-as-read'] as const,
   markAllAsRead: ['notifications', 'mark-all-as-read'] as const
 };

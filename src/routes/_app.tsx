@@ -28,9 +28,6 @@ export const Route = createFileRoute('/_app')({
     ]);
 
     void queryClient.prefetchQuery(api.clinics.queryOptions.activeMemberRole());
-    void queryClient.prefetchQuery(
-      api.branches.queryOptions.list({ limit: 1 })
-    );
 
     if (activeClinic?.id) {
       void queryClient.prefetchQuery(

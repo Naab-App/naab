@@ -13,6 +13,7 @@ export function useProfile() {
   const { t } = useTranslation();
   const [isEditingName, setIsEditingName] = useState(false);
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
+  const [isPasswordDialogOpen, setIsPasswordDialogOpen] = useState(false);
   const [isTwoFactorDialogOpen, setIsTwoFactorDialogOpen] = useState(false);
   const [isIdCopied, setIsIdCopied] = useState(false);
   const [isCodeCopied, setIsCodeCopied] = useState(false);
@@ -21,6 +22,9 @@ export function useProfile() {
   const sessionQuery = useQuery(api.auth.queryOptions.session());
   const memberRoleQuery = api.clinics.hooks.useGetActiveClinicMemberRole();
   const user = sessionQuery.data?.data?.user;
+  const listAccountsQuery = api.auth.hooks.useListAccounts({
+    enabled: Boolean(user?.id)
+  });
   const memberRole = memberRoleQuery.data?.role;
   const profileData = {
     id: user?.id ?? '',
@@ -30,11 +34,17 @@ export function useProfile() {
     emailVerified: user?.emailVerified ?? false,
     twoFactorEnabled:
       (user as { twoFactorEnabled?: boolean })?.twoFactorEnabled ?? false,
-    invitationCode:
-      (user as { invitationCode?: string })?.invitationCode ?? '',
+    invitationCode: (user as { invitationCode?: string })?.invitationCode ?? '',
     role: memberRole ?? 'member',
     createdAt: user?.createdAt ?? null
   };
+  const hasPassword = listAccountsQuery.data
+    ? listAccountsQuery.data.some(
+        (account) => account.providerId === 'credential'
+      )
+    : true;
+  const isPasswordStatusLoading =
+    Boolean(user?.id) && listAccountsQuery.isPending;
   const avatarUpload = useUserAvatarUpload({
     userId: profileData.id
   });
@@ -89,6 +99,12 @@ export function useProfile() {
   const handleCloseDeleteAccount = useCallback(() => {
     setIsDeletingAccount(false);
   }, []);
+  const handleOpenPasswordDialog = useCallback(() => {
+    setIsPasswordDialogOpen(true);
+  }, []);
+  const handleClosePasswordDialog = useCallback(() => {
+    setIsPasswordDialogOpen(false);
+  }, []);
   const handleOpenTwoFactorDialog = useCallback(() => {
     setIsTwoFactorDialogOpen(true);
   }, []);
@@ -100,7 +116,10 @@ export function useProfile() {
     avatarUpload,
     isEditingName,
     isDeletingAccount,
+    isPasswordDialogOpen,
     isTwoFactorDialogOpen,
+    hasPassword,
+    isPasswordStatusLoading,
     isIdCopied,
     isCodeCopied,
     handleCopyId,
@@ -109,6 +128,8 @@ export function useProfile() {
     handleCloseEditName,
     handleDeleteAccount,
     handleCloseDeleteAccount,
+    handleOpenPasswordDialog,
+    handleClosePasswordDialog,
     handleOpenTwoFactorDialog,
     handleCloseTwoFactorDialog
   };

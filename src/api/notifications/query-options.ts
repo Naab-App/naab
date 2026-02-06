@@ -18,14 +18,7 @@ export const queryOptions = {
       queryKey: keys.list(params),
       queryFn: () => functions.getNotifications(params),
       ...SSE_QUERY_OPTIONS
-    }),
-  unreadCount: () =>
-    tanstackQueryOptions({
-      queryKey: keys.unreadCount(),
-      queryFn: () => functions.getUnreadCount(),
-      ...SSE_QUERY_OPTIONS
     })
 };
 
 export const notificationsListQueryOptions = queryOptions.list;
-export const notificationsUnreadCountQueryOptions = queryOptions.unreadCount;

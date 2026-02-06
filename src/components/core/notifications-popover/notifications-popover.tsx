@@ -89,11 +89,10 @@ export function NotificationsPopover() {
   const { data: notificationsData } = api.notifications.hooks.useGetNotifications({
     limit: 20
   });
-  const { data: unreadCountData } = api.notifications.hooks.useGetUnreadCount();
   const markAsReadMutation = api.notifications.hooks.useMarkAsRead();
   const markAllAsReadMutation = api.notifications.hooks.useMarkAllAsRead();
   const notifications = notificationsData?.data ?? [];
-  const unreadCount = unreadCountData?.count ?? 0;
+  const unreadCount = notificationsData?.unreadCount ?? 0;
   const handleMarkAsRead = (id: string) => {
     markAsReadMutation.mutate(id);
   };

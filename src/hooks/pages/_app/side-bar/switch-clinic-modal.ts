@@ -42,9 +42,10 @@ export function useSwitchClinicModal() {
   const stableOrderRef = useRef<string[]>([]);
   const getClinics = api.clinics.hooks.useGetClinicsWithOwner();
   const getActiveClinic = api.clinics.hooks.useGetActiveClinic();
-  const getBranches = api.branches.hooks.useGetBranches({ limit: 1 });
   const switchClinic = api.clinics.hooks.useSwitchClinic();
-  const userInvitationsQuery = api.clinics.hooks.useListUserInvitations();
+  const userInvitationsQuery = api.clinics.hooks.useListUserInvitations({
+    enabled: isOpen
+  });
   const acceptInvitationMutation =
     api.clinics.hooks.useAcceptClinicInvitation();
   const rejectInvitationMutation =
@@ -239,8 +240,7 @@ export function useSwitchClinicModal() {
   const canSwitch = selectedClinicId !== null && !switchClinic.isPending;
   const isInitialLoading =
     getClinics.isLoading || userInvitationsQuery.isLoading;
-  const branchCount =
-    getBranches.data?.meta?.total ?? getBranches.data?.data?.length ?? 0;
+  const branchCount = getActiveClinic.data?.branchesCount ?? 0;
 
   return {
     isOpen,

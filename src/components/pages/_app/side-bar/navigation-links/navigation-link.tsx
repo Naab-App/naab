@@ -114,6 +114,7 @@ export function NavigationLink(props: NavigationLinkProps) {
   const parentElement = href ? (
     <Link
       to={href}
+      preload={false}
       className={cn(
         buttonVariants({
           variant: isActive || isChildActive ? 'secondary' : 'ghost',
@@ -223,6 +224,7 @@ export function NavigationLink(props: NavigationLinkProps) {
                     >
                       <Link
                         to={child.href}
+                        preload={false}
                         className={cn(
                           buttonVariants({
                             variant: isChildLinkActive ? 'secondary' : 'ghost',

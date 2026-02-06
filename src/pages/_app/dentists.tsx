@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
+import { useQueryClient } from '@tanstack/react-query';
 import { api } from '@/api';
 import { createEmptyPaginatedResponse } from '@/api/common';
 import type { GetDentistsQueryParams } from '@/api/dentists';
@@ -41,6 +42,7 @@ function getHasCommissionParam(
 }
 
 export function DentistsPage() {
+  const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { tab } = useSearch({ from: '/_app/dentists' });
   const tabFilter = tab ?? DEFAULT_TAB_FILTER;
@@ -56,17 +58,26 @@ export function DentistsPage() {
     dentistSortFieldMap
   );
 
-  const hasCommission = getHasCommissionParam(tabFilter);
+  const buildDentistsQueryParams = useCallback(
+    (
+      tabValue: DentistTabFilter,
+      pageValue: number
+    ): NonNullable<GetDentistsQueryParams> => {
+      const hasCommission = getHasCommissionParam(tabValue);
+      return {
+        page: pageValue,
+        limit: pageSize,
+        ...(search ? { search } : {}),
+        ...(hasCommission ? { hasCommission } : {}),
+        ...(sortingParams.sortBy
+          ? { sortBy: sortingParams.sortBy, sortOrder: sortingParams.sortOrder }
+          : {})
+      };
+    },
+    [pageSize, search, sortingParams.sortBy, sortingParams.sortOrder]
+  );
 
-  const queryParams: GetDentistsQueryParams = {
-    page,
-    limit: pageSize,
-    ...(search ? { search } : {}),
-    ...(hasCommission ? { hasCommission } : {}),
-    ...(sortingParams.sortBy
-      ? { sortBy: sortingParams.sortBy, sortOrder: sortingParams.sortOrder }
-      : {})
-  };
+  const queryParams = buildDentistsQueryParams(tabFilter, page);
 
   const dentistsQuery = api.dentists.hooks.useGetDentists(
     buildQueryParams(queryParams),
@@ -116,6 +127,20 @@ export function DentistsPage() {
     setPage(1);
   }, []);
 
+  const prefetchTabData = useCallback(
+    async (value: DentistTabFilter) => {
+      if (!canReadDentists) {
+        return;
+      }
+      await queryClient.ensureQueryData(
+        api.dentists.queryOptions.list(
+          buildQueryParams(buildDentistsQueryParams(value, 1))
+        )
+      );
+    },
+    [buildDentistsQueryParams, canReadDentists, queryClient]
+  );
+
   const dentists = useDentists({
     dentistsData: dentistsData ?? createEmptyPaginatedResponse({ limit: pageSize }),
     membersData: staffQuery.data?.members ?? [],
@@ -136,7 +161,7 @@ export function DentistsPage() {
 
   return (
     <PageLayout>
-      <DentistsTable dentists={dentists} />
+      <DentistsTable dentists={dentists} onTabPrefetch={prefetchTabData} />
     </PageLayout>
   );
 }

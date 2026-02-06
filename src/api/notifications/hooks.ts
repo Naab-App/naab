@@ -56,23 +56,6 @@ export const hooks = {
     });
   },
 
-  useGetUnreadCount: (
-    options?: NotificationsQueryOptions<
-      Awaited<ReturnType<typeof functions.getUnreadCount>>
-    >
-  ) => {
-    return useQuery({
-      queryKey: keys.unreadCount(),
-      queryFn: () => functions.getUnreadCount(),
-      staleTime: Infinity,
-      gcTime: Infinity,
-      refetchOnWindowFocus: false,
-      refetchOnMount: false,
-      refetchOnReconnect: false,
-      ...options
-    });
-  },
-
   useMarkAsRead: (
     options?: MutationCallbacks<
       MarkAsReadResponse,

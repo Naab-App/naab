@@ -1,3 +1,4 @@
+import type { InvoiceListItem } from '@/api/invoices/types';
 import {
   Document,
   Font,
@@ -10,7 +11,6 @@ import {
   View
 } from '@react-pdf/renderer';
 
-import type { InvoiceListItem } from '@/api/invoices/types';
 import type { BillItem } from '@/hooks/pages/_app/sales/payment-dialog';
 
 function formatCurrency(amount: number): string {
@@ -175,7 +175,7 @@ const styles = StyleSheet.create({
   },
   table: {
     marginBottom: 24,
-    borderTopWidth: 2,
+    borderTopWidth: 1,
     borderTopColor: '#000000',
     paddingTop: 10
   },
@@ -332,7 +332,9 @@ export function InvoicePDF(props: InvoicePDFProps) {
         <View style={styles.header}>
           <View style={styles.headerLeft}>
             <Text style={styles.clinicName}>{props.data.clinicName}</Text>
-            <Text style={styles.invoiceNumber}>{props.data.invoice.invoiceNumber}</Text>
+            <Text style={styles.invoiceNumber}>
+              {props.data.invoice.invoiceNumber}
+            </Text>
           </View>
           <View style={styles.headerCenter}>
             {props.data.clinicLogo ? (
@@ -343,7 +345,9 @@ export function InvoicePDF(props: InvoicePDFProps) {
           </View>
           <View style={styles.headerRight}>
             <Text style={styles.issueDateLabel}>Issue Date</Text>
-            <Text style={styles.issueDateValue}>{formatDate(props.data.invoiceDate)}</Text>
+            <Text style={styles.issueDateValue}>
+              {formatDate(props.data.invoiceDate)}
+            </Text>
           </View>
         </View>
         <View style={styles.divider} />
@@ -355,32 +359,50 @@ export function InvoicePDF(props: InvoicePDFProps) {
           </View>
           <View style={[styles.infoColumn, styles.infoColumnBorder]}>
             <Text style={styles.infoLabel}>Invoice Details</Text>
-            <Text style={styles.infoText}>Invoice No: {props.data.invoice.invoiceNumber}</Text>
-            <Text style={styles.infoText}>Invoice Date: {formatDate(props.data.invoiceDate)}</Text>
-            <Text style={styles.infoText}>Title: {props.data.invoice.title}</Text>
+            <Text style={styles.infoText}>
+              Invoice No: {props.data.invoice.invoiceNumber}
+            </Text>
+            <Text style={styles.infoText}>
+              Invoice Date: {formatDate(props.data.invoiceDate)}
+            </Text>
+            <Text style={styles.infoText}>
+              Title: {props.data.invoice.title}
+            </Text>
           </View>
           <View style={[styles.infoColumn, styles.infoColumnBorder]}>
             <Text style={styles.infoLabel}>Payment</Text>
             <Text style={styles.infoText}>Status: {statusLabel}</Text>
             {props.data.dueDate && (
-              <Text style={styles.infoText}>Due Date: {formatDate(props.data.dueDate)}</Text>
+              <Text style={styles.infoText}>
+                Due Date: {formatDate(props.data.dueDate)}
+              </Text>
             )}
             {props.data.paidAt && props.data.isPaid && (
-              <Text style={styles.infoText}>Paid At: {formatDate(props.data.paidAt)}</Text>
+              <Text style={styles.infoText}>
+                Paid At: {formatDate(props.data.paidAt)}
+              </Text>
             )}
             {props.data.paymentMethod && (
               <Text style={styles.infoText}>
                 Payment Method: {props.data.paymentMethod}
               </Text>
             )}
-            <Text style={styles.infoTextBold}>{formatCurrency(props.data.total)}</Text>
+            <Text style={styles.infoTextBold}>
+              {formatCurrency(props.data.total)}
+            </Text>
           </View>
         </View>
         <View style={styles.table}>
           <View style={styles.tableHeader}>
-            <Text style={[styles.tableHeaderText, styles.tableCol1]}>Description</Text>
-            <Text style={[styles.tableHeaderText, styles.tableCol2]}>Price</Text>
-            <Text style={[styles.tableHeaderText, styles.tableCol3]}>Amount</Text>
+            <Text style={[styles.tableHeaderText, styles.tableCol1]}>
+              Description
+            </Text>
+            <Text style={[styles.tableHeaderText, styles.tableCol2]}>
+              Price
+            </Text>
+            <Text style={[styles.tableHeaderText, styles.tableCol3]}>
+              Amount
+            </Text>
           </View>
           {props.data.billItems.map((item, index) => (
             <View
@@ -391,7 +413,9 @@ export function InvoicePDF(props: InvoicePDFProps) {
                   : styles.tableRow
               }
             >
-              <Text style={[styles.itemName, styles.tableCol1]}>{item.name}</Text>
+              <Text style={[styles.itemName, styles.tableCol1]}>
+                {item.name}
+              </Text>
               <Text style={[styles.tableText, styles.tableCol2]}>
                 {formatCurrency(item.amount)}
               </Text>

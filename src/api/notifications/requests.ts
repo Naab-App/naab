@@ -3,10 +3,12 @@ import { apiClient } from '@/api/openapi-instance';
 import type {
   GetNotificationsQueryParams,
   MarkAsReadResponse,
-  UnreadCountResponse
+  NotificationListResponse
 } from './types';
 
-async function getNotificationsFn(params?: GetNotificationsQueryParams) {
+async function getNotificationsFn(
+  params?: GetNotificationsQueryParams
+): Promise<NotificationListResponse> {
   const response = await apiClient.GET('/api/v1/notifications', {
     params: { query: params }
   });
@@ -15,17 +17,15 @@ async function getNotificationsFn(params?: GetNotificationsQueryParams) {
     throw new Error('No data returned from get notifications');
   }
 
-  return response.data;
-}
+  const unreadCount =
+    'unreadCount' in response.data && typeof response.data.unreadCount === 'number'
+      ? response.data.unreadCount
+      : response.data.data.filter((notification) => !notification.isRead).length;
 
-async function getUnreadCountFn(): Promise<UnreadCountResponse> {
-  const response = await apiClient.GET('/api/v1/notifications/unread-count');
-
-  if (response.data === undefined) {
-    throw new Error('No data returned from get unread count');
-  }
-
-  return response.data;
+  return {
+    ...response.data,
+    unreadCount
+  };
 }
 
 async function markAsReadFn(
@@ -57,9 +57,8 @@ async function markAllAsReadFn(): Promise<MarkAsReadResponse> {
 
 export const functions = {
   getNotifications: getNotificationsFn,
-  getUnreadCount: getUnreadCountFn,
   markAsRead: markAsReadFn,
   markAllAsRead: markAllAsReadFn
 };
 
-export { getNotificationsFn, getUnreadCountFn, markAsReadFn, markAllAsReadFn };
+export { getNotificationsFn, markAsReadFn, markAllAsReadFn };

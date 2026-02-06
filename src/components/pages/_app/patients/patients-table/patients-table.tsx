@@ -7,6 +7,9 @@ import type { PatientsHook } from '@/hooks/pages/_app/patients';
 
 interface PatientsTableProps {
   patients: PatientsHook;
+  onTabPrefetch?: (
+    value: Parameters<PatientsHook['handleTabFilterChange']>[0]
+  ) => Promise<void>;
 }
 
 export function PatientsTable(props: PatientsTableProps) {
@@ -21,6 +24,7 @@ export function PatientsTable(props: PatientsTableProps) {
     onRowClick: props.patients.handleRowClick,
     tabFilter: props.patients.tabFilter,
     onTabFilterChange: props.patients.handleTabFilterChange,
+    onTabPrefetch: props.onTabPrefetch,
     onSearchChange: props.patients.onSearchChange,
     onSortingChange: props.patients.onSortingChange,
     initialSorting: props.patients.initialSorting,
