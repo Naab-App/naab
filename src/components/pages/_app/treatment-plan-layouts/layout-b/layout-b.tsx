@@ -182,7 +182,7 @@ export function LayoutB(props: LayoutBProps) {
       { }
       <div className="flex-1 overflow-hidden flex">
         { }
-        <div className="flex-1 overflow-y-auto p-4 space-y-4">
+        <div className="flex flex-col gap-4 flex-1 overflow-y-auto p-4">
           { }
           <Card>
             <CardContent className="pt-4">
@@ -255,7 +255,7 @@ export function LayoutB(props: LayoutBProps) {
                 {t('treatmentPlanPage.addVisit')}
               </Button>
             </div>
-            <div className="space-y-2">
+            <div className="flex flex-col gap-2">
               {tp.visits.map((visit, index) => (
                 <VisitCardCompact
                   key={visit.id}

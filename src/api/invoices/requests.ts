@@ -14,7 +14,7 @@ import type {
 
 async function getInvoicesFn(params?: GetInvoicesQueryParams) {
   const response = await apiClient.GET('/api/v1/invoices', {
-    params: { query: params }
+    params: { query: params as Record<string, unknown> }
   });
 
   if (response.data === undefined) {

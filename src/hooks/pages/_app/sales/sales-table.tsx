@@ -28,6 +28,7 @@ import type {
 } from '@/api/invoices/types';
 import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { getSortingParams, usePermissions } from '@/hooks/common';
 import { cn, formatCurrency, formatDate } from '@/utils/common';
@@ -80,13 +81,15 @@ const DEFAULT_PAGE_SIZE = 10;
 
 const invoiceSortFieldMap = {
   invoiceNumber: 'invoiceNumber',
+  patient: 'patientName',
+  address: 'address',
   createdAt: 'createdAt',
   totalAmount: 'totalAmount',
   balance: 'balance',
   status: 'status'
 } as const;
 
-type InvoiceSortField = 'createdAt' | 'invoiceNumber' | 'totalAmount' | 'balance' | 'status';
+type InvoiceSortField = 'createdAt' | 'invoiceNumber' | 'totalAmount' | 'balance' | 'status' | 'patientName' | 'address';
 
 export type SalesTableHook = ReturnType<typeof useSalesTable>;
 
@@ -202,7 +205,6 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     {
       accessorKey: 'patient',
       header: t('sales.table.columns.patientName' as never),
-      enableSorting: false,
       cell: (info) => {
         const invoice = info.row.original;
         const patientName = getPatientFullName(invoice.patient);
@@ -213,6 +215,23 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
               {patientName}
             </span>
           </div>
+        );
+      }
+    },
+    {
+      accessorKey: 'address',
+      header: t('sales.table.columns.address' as never),
+      meta: { hideOnMobile: true },
+      cell: (info) => {
+        const invoice = info.row.original;
+        const address = invoice.patient?.address;
+        return (
+          <span
+            className="text-text-secondary block max-w-48 truncate"
+            title={address ?? undefined}
+          >
+            {address || '-'}
+          </span>
         );
       }
     },
@@ -307,28 +326,40 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
               invoice.status !== 'paid' &&
               invoice.paidAmount === 0 &&
               canCancelInvoice && (
-                <button
+                <Button
+                  variant="ghost"
+                  size="equal"
+                  className="size-9 text-text-secondary hover:text-destructive hover:bg-destructive/10"
                   onClick={(e) => {
                     e.stopPropagation();
                     options.onDeleteInvoice?.(invoice);
                   }}
-                  className="p-2 rounded-lg hover:bg-destructive/10 transition-colors text-text-secondary hover:text-destructive cursor-pointer"
                   title={t('sales.table.actions.delete' as never)}
                 >
                   <TrashIcon className="size-5" weight="bold" />
-                </button>
+                </Button>
               )}
-            <button
+            <Button
+              variant="ghost"
+              size="equal"
+              className="size-9 text-text-secondary hover:text-secondary-foreground hover:bg-secondary/50"
               onClick={(e) => {
                 e.stopPropagation();
                 handleDownload(invoice);
               }}
-              className="p-2 rounded-lg hover:bg-secondary/50 transition-colors text-text-secondary hover:text-secondary-foreground cursor-pointer"
               title={t('sales.table.actions.download' as never)}
             >
               <DownloadSimpleIcon className="size-5" weight="bold" />
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="ghost"
+              size="equal"
+              className={cn(
+                'size-9',
+                canExpandRow
+                  ? 'text-text-secondary hover:text-secondary-foreground hover:bg-secondary/50'
+                  : 'text-text-tertiary/50'
+              )}
               onClick={(e) => {
                 e.stopPropagation();
                 if (canExpandRow) {
@@ -336,12 +367,6 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
                 }
               }}
               disabled={!canExpandRow}
-              className={cn(
-                'p-2 rounded-lg transition-colors',
-                canExpandRow
-                  ? 'hover:bg-secondary/50 text-text-secondary hover:text-secondary-foreground cursor-pointer'
-                  : 'text-text-tertiary/50 cursor-not-allowed'
-              )}
               title={t('sales.table.actions.togglePayments' as never)}
             >
               {expanded ? (
@@ -352,7 +377,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
                   weight="bold"
                 />
               )}
-            </button>
+            </Button>
           </div>
         );
       }
@@ -413,6 +438,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     isRowExpanded,
     canExpand,
     isLoading: invoicesQuery.isLoading,
+    isFetching: invoicesQuery.isFetching,
     isError: invoicesQuery.isError,
     error: invoicesQuery.error,
     refetch: invoicesQuery.refetch,

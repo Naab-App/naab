@@ -8,9 +8,9 @@ import {
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 
 import { useBreakpoint } from '@/hooks/common';
-import { handleFormApiError } from '@/utils/common/handle-api-error';
 
 export type EditNotesDialogHook = ReturnType<typeof useEditNotesDialog>;
 
@@ -58,8 +58,8 @@ export function useEditNotesDialog(options: EditNotesDialogOptions) {
   }, [options.isOpen, options.currentNotes, shouldAutoFocus]);
 
   const updatePatientMutation = api.patients.hooks.useUpdatePatient({
-    onSuccess: () => {
-      options.onClose();
+    onError: () => {
+      toast.error(t('patientDetail.editNotesDialog.saveFailed'));
     }
   });
 
@@ -68,24 +68,24 @@ export function useEditNotesDialog(options: EditNotesDialogOptions) {
     setTimeout(() => form.reset({ notes: options.currentNotes }), 300);
   };
 
-  const onSubmit = form.handleSubmit(async (values) => {
-    try {
-      await updatePatientMutation.mutateAsync({
-        patientId: options.patientId,
-        body: {
-          notes: values.notes
-        }
-      });
-    } catch (error) {
-      handleFormApiError(error, form);
+  const onSubmit = form.handleSubmit((values) => {
+    if (values.notes === options.currentNotes) {
+      options.onClose();
+      return;
     }
+    options.onClose();
+    updatePatientMutation.mutate({
+      patientId: options.patientId,
+      body: {
+        notes: values.notes
+      }
+    });
   });
 
   return {
     form,
     notesInputRef,
     onSubmit,
-    handleClose,
-    isSubmitting: updatePatientMutation.isPending
+    handleClose
   };
 }

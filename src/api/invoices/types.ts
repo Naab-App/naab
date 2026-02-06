@@ -63,10 +63,12 @@ export type InvoiceSortBy =
   | 'invoiceNumber'
   | 'totalAmount'
   | 'balance'
-  | 'status';
+  | 'status'
+  | 'patientName'
+  | 'address';
 
 export type GetInvoicesQueryParams = Omit<
-  paths['/api/v1/invoices']['get']['parameters']['query'],
+  NonNullable<paths['/api/v1/invoices']['get']['parameters']['query']>,
   'sortBy' | 'sortOrder' | 'search'
 > & {
   sortBy?: InvoiceSortBy;

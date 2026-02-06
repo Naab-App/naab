@@ -12,6 +12,7 @@ import { DataTableCore } from './data-table-core';
 import { DataTablePagination } from './data-table-pagination';
 import { DataTableTabs } from './data-table-tabs';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
+import { TableLoadingOverlay } from '@/components/common/table-loading-overlay';
 import {
   type ServerPaginationConfig,
   useDataTable
@@ -259,19 +260,7 @@ export function DataTablePage<
               onRowClick={shouldHoldData ? undefined : props.onRowClick}
               onRowHover={shouldHoldData ? undefined : props.onRowHover}
             />
-            <div
-              className={cn(
-                'absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-background/40 transition-all duration-200 ease-out',
-                shouldHoldData
-                  ? 'opacity-100 visible'
-                  : 'opacity-0 invisible pointer-events-none'
-              )}
-              role="status"
-              aria-live="polite"
-            >
-              <LoadingSpinner color="primary" size="xs" removePadding />
-              <span className="sr-only">Loading</span>
-            </div>
+            <TableLoadingOverlay isActive={shouldHoldData} />
           </>
         )}
       </div>

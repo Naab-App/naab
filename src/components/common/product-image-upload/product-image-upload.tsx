@@ -1,12 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { CloudArrowUpIcon, PackageIcon, XIcon } from '@phosphor-icons/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 
 import { LoadingSpinner } from '@/components/common/loading-spinner';
+import { Button } from '@/components/ui/button';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common';
 import { cn } from '@/utils/common';
+
+const OVERLAY_TRANSITION = { duration: 0.3, ease: 'easeOut' } as const;
+
+const SPINNER_TRANSITION = {
+  type: 'spring',
+  stiffness: 300,
+  damping: 22,
+  mass: 0.8
+} as const;
 
 interface ProductImageUploadProps {
   imageUrl?: string | null;
@@ -27,7 +38,6 @@ export function ProductImageUpload(props: ProductImageUploadProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
-  const [isDeleteHovered, setIsDeleteHovered] = useState(false);
   const previousImageUrlRef = useRef(props.imageUrl);
 
   const isUploading = props.isUploading ?? false;
@@ -147,11 +157,7 @@ export function ProductImageUpload(props: ProductImageUploadProps) {
         className={cn(
           'relative overflow-hidden rounded-xl border-2 transition-all duration-200',
           'flex items-center justify-center',
-          currentImage
-            ? isDeleteHovered
-              ? 'border-error bg-background-surface'
-              : 'border-transparent bg-background-surface'
-            : 'border-border-default bg-background-base shadow-sm',
+          'border-border-default bg-background-base shadow-sm',
           isDragOver && !currentImage && 'border-primary bg-primary/5',
           isUploadDisabled
             ? 'cursor-not-allowed opacity-70'
@@ -194,7 +200,7 @@ export function ProductImageUpload(props: ProductImageUploadProps) {
                 />
               )}
             </div>
-            <div className="space-y-1">
+            <div className="flex flex-col gap-1">
               <p className="text-sm font-medium text-text-primary">
                 {isDragOver
                   ? t('stock.form.dropImage')
@@ -206,33 +212,44 @@ export function ProductImageUpload(props: ProductImageUploadProps) {
             </div>
           </div>
         )}
-
-        {isUploading && (
-          <div className="absolute inset-0 flex items-center justify-center bg-background-base/80 backdrop-blur-sm">
-            <LoadingSpinner size="sm" color="default" removePadding />
-          </div>
-        )}
-      </div>
-
-      {currentImage && props.onDelete && !isDeleteDisabled && (
-        <button
-          type="button"
-          className={cn(
-            'absolute -end-2 -top-2 z-10',
-            'flex size-7 items-center justify-center',
-            'rounded-full border border-border-default bg-background-base shadow-sm',
-            'cursor-pointer transition-colors duration-200',
-            'hover:border-error hover:bg-red-50'
+        <AnimatePresence>
+          {isUploading && (
+            <motion.div
+              key="upload-overlay"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={OVERLAY_TRANSITION}
+              className="absolute inset-0 flex items-center justify-center bg-background-base/80 backdrop-blur-sm"
+            >
+              <motion.div
+                initial={{ scale: 0.5, opacity: 0, filter: 'blur(4px)' }}
+                animate={{ scale: 1, opacity: 1, filter: 'blur(0px)' }}
+                exit={{ scale: 0.5, opacity: 0, filter: 'blur(4px)' }}
+                transition={SPINNER_TRANSITION}
+              >
+                <LoadingSpinner size="sm" color="default" removePadding />
+              </motion.div>
+            </motion.div>
           )}
+        </AnimatePresence>
+      </div>
+      {currentImage && props.onDelete && !isDeleteDisabled && (
+        <Button
+          variant="outline"
+          size="equal"
+          roundness="full"
+          className="group absolute -end-2 -top-2 z-10 size-7 border-border-default bg-background-base shadow-sm hover:border-error hover:bg-error/10"
           onClick={handleDelete}
-          onMouseEnter={() => setIsDeleteHovered(true)}
-          onMouseLeave={() => setIsDeleteHovered(false)}
           aria-label={t('common.delete')}
         >
-          <XIcon size={14} weight="bold" className="text-text-secondary" />
-        </button>
+          <XIcon
+            size={14}
+            weight="bold"
+            className="text-text-secondary transition-colors duration-200 group-hover:text-error"
+          />
+        </Button>
       )}
-
       <input
         ref={inputRef}
         type="file"

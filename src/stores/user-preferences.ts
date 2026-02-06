@@ -1,5 +1,5 @@
 import type { CalendarView, RangeDays } from '@/@types/common/big-calendar';
-import type { Locale } from '@/integrations/i18n/config';
+import type { LanguagePreference } from '@/integrations/i18n/config';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
@@ -16,10 +16,11 @@ interface AppearancePreferences {
   primaryColor: string;
   fontSize: FontSize;
   theme: ThemeMode;
-  language: Locale;
+  language: LanguagePreference;
   starredColors: string[];
   sidebar: SidebarPreference;
   sidebarLastOpen: boolean;
+  hideNumbers: boolean;
 }
 
 export interface DirtyAppearanceFields {
@@ -31,7 +32,7 @@ export interface ServerAppearancePreferences {
   primaryColor: string;
   fontSize: FontSize;
   theme: ThemeMode;
-  language: Locale;
+  language: LanguagePreference;
   starredColors: string[];
 }
 
@@ -44,7 +45,7 @@ interface UserPreferencesState {
   setPrimaryColor: (color: string) => void;
   setFontSize: (size: FontSize) => void;
   setTheme: (theme: ThemeMode) => void;
-  setLanguage: (language: Locale) => void;
+  setLanguage: (language: LanguagePreference) => void;
   setAppearance: (appearance: Partial<AppearancePreferences>) => void;
   toggleStarredColor: (color: string) => void;
   updateStarredColor: (oldColor: string, newColor: string) => void;
@@ -63,7 +64,8 @@ const DEFAULT_APPEARANCE: AppearancePreferences = {
   language: 'ar',
   starredColors: [],
   sidebar: 'open',
-  sidebarLastOpen: true
+  sidebarLastOpen: true,
+  hideNumbers: false
 };
 
 const DEFAULT_DIRTY_FIELDS: DirtyAppearanceFields = {

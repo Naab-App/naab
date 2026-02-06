@@ -3,6 +3,7 @@
     "appName": "ناب",
     "loading": "جارٍ التحميل...",
     "noResults": "لا توجد نتائج",
+    "createValue": "إنشاء \"{{value}}\"",
     "save": "حفظ التعديلات",
     "cancel": "إلغاء",
     "delete": "حذف",
@@ -21,6 +22,14 @@
     "next": "التالي",
     "done": "تم",
     "remove": "إزالة",
+    "newVersionAvailable": "تحديث متاح",
+    "refreshToUpdate": "حدّث الصفحة للحصول على أحدث نسخة",
+    "refresh": "تحديث",
+    "copy": "نسخ",
+    "copied": "تم النسخ",
+    "offlineReady": "التطبيق جاهز للاستخدام دون اتصال",
+    "clickToReveal": "انقر للكشف",
+    "select": "اختر",
     "language": {
       "english": "الإنجليزية",
       "arabic": "العربية"
@@ -73,6 +82,7 @@
       "entries_few": "إدخالات",
       "entries_many": "إدخالاً",
       "entries_other": "إدخال",
+      "showingEntries": "{{start}}\u2013{{end}} من {{total}}",
       "searchPlaceholder": "بحث...",
       "search": "بحث",
       "columnSettings": "إعدادات الأعمدة",
@@ -1000,7 +1010,18 @@
     "deactivate": {
       "label": "إلغاء التفعيل",
       "success": "تم إلغاء تفعيل المريض بنجاح",
-      "error": "فشل في إلغاء تفعيل المريض"
+      "error": "فشل في إلغاء تفعيل المريض",
+      "dialogTitle": "إلغاء تفعيل المريض؟",
+      "dialogDescription": "إلغاء تفعيل {{name}} سيُخفي جميع مواعيده من التقويم والحجوزات. يمكنك الاستمرار في إدارة الفواتير والمدفوعات بشكل طبيعي. يمكن التراجع عن هذا في أي وقت.",
+      "confirmButton": "إلغاء التفعيل"
+    },
+    "activate": {
+      "label": "تفعيل",
+      "success": "تم تفعيل المريض بنجاح",
+      "error": "فشل في تفعيل المريض",
+      "dialogTitle": "تفعيل المريض؟",
+      "dialogDescription": "تفعيل {{name}} سيُعيد جميع مواعيده إلى التقويم والحجوزات.",
+      "confirmButton": "تفعيل"
     },
     "labels": {
       "entries_zero": "مريض",
@@ -1564,6 +1585,7 @@
       "appointmentMoved": "تم نقل الموعد إلى أقرب وقت متاح لتجنب التعارضات."
     },
     "addAppointment": "إضافة موعد",
+    "untitledAppointment": "موعد",
     "navigateToAppointment": {
       "title": "عرض الموعد",
       "description": "سيتم توجيهك إلى صفحة خطة العلاج لعرض وتعديل هذا الموعد.",
@@ -1613,6 +1635,7 @@
       "notesPlaceholder": "أدخل ملاحظات المريض...",
       "cancelButton": "إلغاء",
       "saveButton": "حفظ",
+      "saveFailed": "تعذر حفظ الملاحظات. يرجى المحاولة مرة أخرى.",
       "validation": {
         "notesMin": "يجب أن تكون الملاحظات 5 أحرف على الأقل",
         "notesMax": "يجب ألا تتجاوز الملاحظات 500 حرف"
@@ -1630,6 +1653,8 @@
       "patientPlaceholder": "اختر مريض",
       "loadingPatient": "جارٍ تحميل المريض...",
       "noPatientsToast": "لا يوجد لديك أي مرضى حاليًا.",
+      "noPermissionToast": "ليس لديك صلاحية لإنشاء المواعيد.",
+      "noBranchesToast": "لا توجد فروع نشطة. يرجى إضافة فرع أولاً.",
       "dentistLabel": "الطبيب",
       "dentistPlaceholder": "اختر طبيب",
       "branchLabel": "الفرع",
@@ -2246,6 +2271,7 @@
       "warningDescription": "سيؤدي حذف حسابك إلى إزالة جميع بياناتك نهائياً، بما في ذلك ملفك الشخصي والإعدادات وأي معلومات مرتبطة. هذا الإجراء لا رجعة فيه.",
       "ownerWarningDescription": "أنت مالك عيادة واحدة أو أكثر. يمكنك إما نقل الملكية إلى أحد أعضاء الفريق أو حذف جميع عياداتك مع حسابك.",
       "confirmEmailPrompt": "للتأكيد، أدخل بريدك الإلكتروني:",
+      "confirmEmailHint": "أدخل {{email}} للمتابعة",
       "cancelButton": "إلغاء",
       "confirmButton": "حذف الحساب",
       "success": "تم حذف حسابك بنجاح",
@@ -2287,7 +2313,8 @@
       },
       "language": {
         "title": "اللغة",
-        "description": "اختر لغتك المفضلة"
+        "description": "اختر لغتك المفضلة",
+        "system": "النظام"
       },
       "themeMode": {
         "title": "السمة",
@@ -2301,10 +2328,16 @@
       },
       "sidebar": {
         "title": "الشريط الجانبي",
-        "description": "عند التحديث",
+        "description": "الحالة الافتراضية عند فتح التطبيق",
         "open": "مفتوح",
         "closed": "مغلق",
         "remember": "آخر حالة"
+      },
+      "hideNumbers": {
+        "title": "إخفاء الأرقام الحساسة",
+        "description": "إخفاء القيم المالية والإحصائية بشكل افتراضي",
+        "visible": "ظاهرة",
+        "hidden": "مخفية"
       }
     },
     "billing": {
@@ -2654,7 +2687,8 @@
         "createdAt": "التاريخ",
         "totalAmount": "المبلغ الإجمالي",
         "balance": "الرصيد المتبقي",
-        "status": "الحالة"
+        "status": "الحالة",
+        "address": "العنوان"
       },
       "tabs": {
         "all": "الكل",
@@ -2774,6 +2808,7 @@
       },
       "visits": {
         "title": "الزيارة",
+        "dentist": "طبيب الأسنان",
         "date": "التاريخ",
         "noVisits": "لا توجد مواعيد"
       },
@@ -3528,6 +3563,7 @@
     "treatmentPlan": "خطة العلاج",
     "patient": "المريض",
     "newStock": "صنف مخزون جديد",
-    "editStock": "تعديل صنف المخزون"
+    "editStock": "تعديل صنف المخزون",
+    "staffMember": "عضو الفريق"
   }
 }

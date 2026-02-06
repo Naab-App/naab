@@ -89,10 +89,11 @@ export function PricingCard(props: PricingCardProps) {
         <p className="text-sm text-text-secondary mt-2 line-clamp-2">
           {t(props.plan.descriptionKey as never)}
         </p>
-        <button
-          type="button"
+        <Button
+          variant="link"
+          size="link"
+          className="text-xs text-text-tertiary hover:text-text-secondary gap-1 mt-3"
           onClick={() => setShowFeatures(!showFeatures)}
-          className="flex items-center gap-1 text-xs text-text-tertiary mt-3 hover:text-text-secondary transition-colors"
         >
           <motion.span
             animate={{ rotate: showFeatures ? 180 : 0 }}
@@ -104,7 +105,7 @@ export function PricingCard(props: PricingCardProps) {
           {showFeatures
             ? t('pricingDialog.hideFeatures' as never)
             : t('pricingDialog.showFeatures' as never)}
-        </button>
+        </Button>
         <AnimatePresence initial={false}>
           {showFeatures && (
             <motion.div
@@ -120,7 +121,7 @@ export function PricingCard(props: PricingCardProps) {
                     {t(props.plan.featuresHeaderKey as never)}
                   </h3>
                 )}
-                <ul className="space-y-2">
+                <ul className="flex flex-col gap-2">
                   {props.plan.features.map((feature) => (
                     <PricingFeature
                       key={feature.textKey}
@@ -198,13 +199,13 @@ export function PricingCard(props: PricingCardProps) {
             : t('pricingDialog.currentPlan' as never)
           : t('pricingDialog.contactUs' as never)}
       </Button>
-      <div className="space-y-4 grow">
+      <div className="flex flex-col gap-4 grow">
         {props.plan.featuresHeaderKey && (
           <h3 className="font-medium text-base text-text-primary">
             {t(props.plan.featuresHeaderKey as never)}
           </h3>
         )}
-        <ul className="space-y-3">
+        <ul className="flex flex-col gap-3">
           {props.plan.features.map((feature) => (
             <PricingFeature
               key={feature.textKey}

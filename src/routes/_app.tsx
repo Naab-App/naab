@@ -8,17 +8,36 @@ import { queryClient } from '@/integrations/tanstack-query/root-provider';
 
 export const Route = createFileRoute('/_app')({
   loader: async () => {
-    queryClient.prefetchQuery(api.subscriptions.queryOptions.usage());
+    const session = queryClient.getQueryData(api.auth.keys.getSession) as
+      | Awaited<ReturnType<typeof api.auth.functions.getSession>>
+      | undefined;
+    const sessionData = session?.data?.session as
+      | { activeOrganizationId?: string | null }
+      | undefined;
+    const organizationId = sessionData?.activeOrganizationId ?? null;
+    const userId = session?.data?.user?.id ?? null;
 
-    const activeClinic = await queryClient.ensureQueryData(
-      api.clinics.queryOptions.active()
-    );
+    const [activeClinic] = await Promise.all([
+      queryClient.ensureQueryData(api.clinics.queryOptions.active()),
+      queryClient.ensureQueryData(
+        api.permissions.queryOptions.my({
+          organizationId: organizationId!,
+          userId
+        })
+      ),
+      queryClient.ensureQueryData(api.clinics.queryOptions.activeMemberRole()),
+      queryClient.ensureQueryData(
+        api.branches.queryOptions.list({ limit: 1 })
+      )
+    ]);
 
     if (activeClinic?.id) {
-      queryClient.prefetchQuery(
+      await queryClient.ensureQueryData(
         api.subscriptions.queryOptions.list(activeClinic.id)
       );
     }
+
+    queryClient.prefetchQuery(api.subscriptions.queryOptions.usage());
   },
   component: RouteComponent
 });

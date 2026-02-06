@@ -30,7 +30,10 @@ export const Route = createFileRoute('/_app/staff')({
         PERMISSIONS.DENTISTS_READ,
         api.dentists.queryOptions.list()
       ),
-      queryClient.ensureQueryData(api.clinics.queryOptions.staffList())
+      queryClient.ensureQueryData(
+        api.clinics.queryOptions.staffList({ page: 1, limit: 10 })
+      ),
+      queryClient.ensureQueryData(api.dashboard.queryOptions.salesStats())
     ]);
   }),
   component: StaffPage,

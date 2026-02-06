@@ -42,7 +42,7 @@ export function SchedulePage() {
           </Button>
         </header>
 
-        <div className="px-3 pb-10 space-y-4">
+        <div className="flex flex-col gap-4 px-3 pb-10">
           {schedule.isLoading ? (
             <div className="py-10 flex justify-center">
               <LoadingSpinner size="md" />

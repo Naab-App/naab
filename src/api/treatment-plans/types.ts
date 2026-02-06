@@ -55,7 +55,7 @@ export type TreatmentPlanSortBy =
   | 'dentistName';
 
 export type GetTreatmentPlansQueryParams = Omit<
-  paths['/api/v1/treatment-plans']['get']['parameters']['query'],
+  NonNullable<paths['/api/v1/treatment-plans']['get']['parameters']['query']>,
   'sortBy' | 'sortOrder'
 > & {
   sortBy?: TreatmentPlanSortBy;

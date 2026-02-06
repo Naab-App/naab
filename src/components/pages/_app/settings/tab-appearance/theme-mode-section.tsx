@@ -26,7 +26,7 @@ export function ThemeModeSection(props: ThemeModeSectionProps) {
   const isPermissionDenied = isPermissionsReady && !canChangeTheme;
 
   const handleValueChange = (value: string | number | null) => {
-    if (!canChangeTheme) return;
+    if (isPermissionDenied) return;
     if (value) {
       props.onChange(value as ThemeMode);
     }
@@ -44,7 +44,7 @@ export function ThemeModeSection(props: ThemeModeSectionProps) {
               <TabsTab
                 key={option.value}
                 value={option.value}
-                disabled={!canChangeTheme}
+                disabled={isPermissionDenied}
                 title={
                   isPermissionDenied ? t('errors.permissionDenied') : undefined
                 }

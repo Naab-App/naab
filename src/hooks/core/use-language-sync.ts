@@ -1,11 +1,20 @@
 import { useEffect } from 'react';
 
-import i18n, { resolveLocale } from '@/integrations/i18n/config';
+import i18n, {
+  getDirection,
+  resolveLanguagePreference,
+  resolveLocale
+} from '@/integrations/i18n/config';
 
 import { useGlobalStore } from '@/stores/global';
+import { useUserPreferencesStore } from '@/stores/user-preferences';
 
 export function useLanguageSync() {
   const syncLanguage = useGlobalStore((store) => store.syncLanguage);
+  const languagePreference = useUserPreferencesStore(
+    (store) => store.appearance.language
+  );
+
   useEffect(() => {
     const handler = (language: string) => {
       syncLanguage(resolveLocale(language));
@@ -16,4 +25,26 @@ export function useLanguageSync() {
       i18n.off('languageChanged', handler);
     };
   }, [syncLanguage]);
+
+  useEffect(() => {
+    if (languagePreference !== 'system') {
+      return;
+    }
+
+    const applySystemLanguage = () => {
+      const resolved = resolveLanguagePreference('system');
+      if (resolved !== i18n.language) {
+        i18n.changeLanguage(resolved).catch(() => undefined);
+        document.documentElement.dir = getDirection(resolved);
+        document.documentElement.lang = resolved;
+      }
+    };
+
+    applySystemLanguage();
+
+    window.addEventListener('languagechange', applySystemLanguage);
+    return () => {
+      window.removeEventListener('languagechange', applySystemLanguage);
+    };
+  }, [languagePreference]);
 }

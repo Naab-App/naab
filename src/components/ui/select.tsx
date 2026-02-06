@@ -7,8 +7,6 @@ import {
   useState
 } from 'react';
 
-import { createPortal } from 'react-dom';
-
 import {
   CaretDownIcon,
   CaretUpIcon,
@@ -16,10 +14,16 @@ import {
   XIcon
 } from '@phosphor-icons/react';
 import * as SelectPrimitive from '@radix-ui/react-select';
-import { AnimatePresence, motion, useMotionValue } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
+import { useTranslation } from 'react-i18next';
 
 import { TruncateText } from '@/components/common';
-import { useBreakpoint, useDirection, useSwipeToDismiss } from '@/hooks/common';
+import {
+  Sheet,
+  SheetClose,
+  SheetContent
+} from '@/components/ui/sheet';
+import { useBreakpoint, useDirection } from '@/hooks/common';
 import { cn } from '@/utils/common';
 
 interface MobileSelectContextValue {
@@ -27,9 +31,6 @@ interface MobileSelectContextValue {
   setOpen: (open: boolean) => void;
   value?: string;
   onValueChange?: (value: string, label?: string) => void;
-  title?: string;
-  registerContent: (content: React.ReactNode) => void;
-  registerTitle: (title: string | undefined) => void;
   selectedLabel?: string;
   registerItem: (value: string, label: string) => void;
 }
@@ -86,89 +87,6 @@ function useSelectItemHighlight() {
   return { itemRef, onMouseEnter };
 }
 
-const OVERLAY_ANIMATION = {
-  initial: { opacity: 0 },
-  animate: { opacity: 1 },
-  exit: { opacity: 0 },
-  transition: { duration: 0.15, ease: 'easeInOut' as const }
-};
-
-const CONTENT_ANIMATION_MOBILE = {
-  initial: { opacity: 0, y: '100%' },
-  animate: { opacity: 1, y: 0 },
-  exit: { opacity: 0, y: '100%' },
-  transition: { duration: 0.2, ease: 'easeOut' as const }
-};
-
-interface MobileSelectSheetProps {
-  open: boolean;
-  onClose: () => void;
-  title?: string;
-  children: React.ReactNode;
-}
-
-function MobileSelectSheetContent(props: MobileSelectSheetProps) {
-  const motionValue = useMotionValue(0);
-  const direction = useDirection();
-  const { dragProps } = useSwipeToDismiss({
-    direction: 'down',
-    onDismiss: props.onClose
-  });
-
-  return (
-    <motion.div
-      className="fixed inset-0 z-50 pointer-events-none"
-      dir={direction}
-    >
-      <motion.div
-        className="fixed inset-0 bg-black/40 backdrop-blur-[2px] pointer-events-auto"
-        initial={OVERLAY_ANIMATION.initial}
-        animate={OVERLAY_ANIMATION.animate}
-        exit={OVERLAY_ANIMATION.exit}
-        transition={OVERLAY_ANIMATION.transition}
-        onClick={props.onClose}
-      />
-      <motion.div
-        data-slot="select-content-mobile"
-        className="fixed inset-x-0 bottom-0 bg-background rounded-t-2xl border shadow-lg max-h-[70dvh] overflow-hidden flex flex-col pointer-events-auto"
-        initial={CONTENT_ANIMATION_MOBILE.initial}
-        animate={CONTENT_ANIMATION_MOBILE.animate}
-        exit={CONTENT_ANIMATION_MOBILE.exit}
-        transition={CONTENT_ANIMATION_MOBILE.transition}
-        style={{ y: motionValue }}
-        {...dragProps}
-      >
-        <div className="flex items-center justify-between px-4 py-2 border-b border-border shrink-0">
-          <h3 className="text-base font-semibold text-text-primary">
-            {props.title || 'اختر'}
-          </h3>
-          <button
-            type="button"
-            className="flex items-center justify-center cursor-pointer size-8 rounded-lg hover:bg-background-subtle transition-colors"
-            onClick={props.onClose}
-          >
-            <XIcon className="size-5 text-text-secondary" weight="bold" />
-          </button>
-        </div>
-        <div className="flex-1 p-2">{props.children}</div>
-      </motion.div>
-    </motion.div>
-  );
-}
-
-function MobileSelectSheet(props: MobileSelectSheetProps) {
-  if (typeof document === 'undefined') return null;
-
-  return createPortal(
-    <AnimatePresence mode="wait">
-      {props.open ? (
-        <MobileSelectSheetContent key="mobile-select-sheet" {...props} />
-      ) : null}
-    </AnimatePresence>,
-    document.body
-  );
-}
-
 function Select({
   children,
   value,
@@ -180,8 +98,6 @@ function Select({
 }: React.ComponentProps<typeof SelectPrimitive.Root>) {
   const { isMobile } = useBreakpoint();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [mobileContent, setMobileContent] = useState<React.ReactNode>(null);
-  const [mobileTitle, setMobileTitle] = useState<string | undefined>();
   const [selectedLabel, setSelectedLabel] = useState<string | undefined>();
   const itemLabelsRef = useRef<Map<string, string>>(new Map());
 
@@ -206,14 +122,6 @@ function Select({
     },
     [onValueChange, handleSetOpen]
   );
-
-  const registerContent = useCallback((content: React.ReactNode) => {
-    setMobileContent(content);
-  }, []);
-
-  const registerTitle = useCallback((title: string | undefined) => {
-    setMobileTitle(title);
-  }, []);
 
   const registerItem = useCallback(
     (itemValue: string, label: string) => {
@@ -240,20 +148,13 @@ function Select({
           setOpen: handleSetOpen,
           value,
           onValueChange: handleValueChange,
-          registerContent,
-          registerTitle,
           selectedLabel,
           registerItem
         }}
       >
-        {children}
-        <MobileSelectSheet
-          open={mobileOpen}
-          onClose={() => handleSetOpen(false)}
-          title={mobileTitle}
-        >
-          {mobileContent}
-        </MobileSelectSheet>
+        <Sheet open={mobileOpen} onOpenChange={handleSetOpen}>
+          {children}
+        </Sheet>
       </MobileSelectContext.Provider>
     );
   }
@@ -399,6 +300,7 @@ function SelectContent({
 }: React.ComponentProps<typeof SelectPrimitive.Content> & {
   title?: string;
 }) {
+  const { t } = useTranslation();
   const mobileContext = useMobileSelect();
   const direction = useDirection();
   const [highlightRect, setHighlightRect] = useState<HighlightRect | null>(
@@ -411,18 +313,31 @@ function SelectContent({
     [highlightRect]
   );
 
-  React.useEffect(() => {
-    if (mobileContext) {
-      mobileContext.registerContent(children);
-      mobileContext.registerTitle(title);
-    }
-  }, [mobileContext, children, title]);
-
   if (mobileContext) {
     return (
-      <div className="hidden" aria-hidden="true">
-        {children}
-      </div>
+      <SheetContent
+        data-slot="select-content-mobile"
+        side="bottom"
+        className="max-h-[70dvh] overflow-hidden flex flex-col p-0"
+        showCloseButton={false}
+      >
+        <div className="flex items-center justify-between px-4 py-2 border-b border-border shrink-0">
+          <h3 className="text-base font-semibold text-text-primary">
+            {title || t('common.select')}
+          </h3>
+          <SheetClose asChild>
+            <button
+              type="button"
+              className="flex items-center justify-center cursor-pointer size-8 rounded-lg hover:bg-background-subtle transition-colors"
+            >
+              <XIcon className="size-5 text-text-secondary" weight="bold" />
+            </button>
+          </SheetClose>
+        </div>
+        <div className="flex-1 p-2 overflow-y-auto">
+          {children}
+        </div>
+      </SheetContent>
     );
   }
 

@@ -1,0 +1,32 @@
+import { useCallback, useState } from 'react';
+
+import { useUserPreferencesStore } from '@/stores/user-preferences';
+
+export function useHideNumbers() {
+  const hideByDefault = useUserPreferencesStore(
+    (state) => state.appearance.hideNumbers
+  );
+  const [localVisible, setLocalVisible] = useState(false);
+
+  const isHidden = hideByDefault && !localVisible;
+
+  const toggle = useCallback(() => {
+    setLocalVisible((prev) => !prev);
+  }, []);
+
+  const show = useCallback(() => {
+    setLocalVisible(true);
+  }, []);
+
+  const hide = useCallback(() => {
+    setLocalVisible(false);
+  }, []);
+
+  return {
+    hideByDefault,
+    isHidden,
+    toggle,
+    show,
+    hide
+  };
+}

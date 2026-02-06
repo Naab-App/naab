@@ -96,6 +96,7 @@ export const hooks = {
       mutationFn: ({ memberId, body }: Variables) =>
         functions.setMemberPermissions(memberId, body),
       onSuccess: (data, variables, context) => {
+        queryClient.setQueryData(keys.member(variables.memberId), data);
         queryClient.invalidateQueries({
           queryKey: keys.member(variables.memberId)
         });
@@ -119,6 +120,7 @@ export const hooks = {
       mutationKey: keys.resetMember,
       mutationFn: functions.resetMemberPermissions,
       onSuccess: (data, memberId, context) => {
+        queryClient.setQueryData(keys.member(memberId), data);
         queryClient.invalidateQueries({
           queryKey: keys.member(memberId)
         });

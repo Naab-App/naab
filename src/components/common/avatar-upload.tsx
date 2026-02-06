@@ -1,12 +1,23 @@
 import { TrashIcon, UserIcon, XIcon } from '@phosphor-icons/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 
 import { DialogWrapper } from '@/components/common/dialog-wrapper';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
+import { Button } from '@/components/ui/button';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common';
 import { useAvatarUpload } from '@/hooks/common/avatar-upload';
 import { cn } from '@/utils/common';
+
+const OVERLAY_TRANSITION = { duration: 0.3, ease: 'easeOut' } as const;
+
+const SPINNER_TRANSITION = {
+  type: 'spring',
+  stiffness: 300,
+  damping: 22,
+  mass: 0.8
+} as const;
 
 interface AvatarUploadProps {
   name: string;
@@ -100,19 +111,37 @@ export function AvatarUpload(props: AvatarUploadProps) {
             )}
           </div>
         )}
-        {isUploading && (
-          <div className="absolute inset-0 flex items-center justify-center bg-background-base/70 backdrop-blur-sm">
-            <LoadingSpinner size="xs" color="default" removePadding />
-          </div>
-        )}
+        <AnimatePresence>
+          {isUploading && (
+            <motion.div
+              key="upload-overlay"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={OVERLAY_TRANSITION}
+              className="absolute inset-0 flex items-center justify-center bg-background-base/70 backdrop-blur-sm"
+            >
+              <motion.div
+                initial={{ scale: 0.5, opacity: 0, filter: 'blur(4px)' }}
+                animate={{ scale: 1, opacity: 1, filter: 'blur(0px)' }}
+                exit={{ scale: 0.5, opacity: 0, filter: 'blur(4px)' }}
+                transition={SPINNER_TRANSITION}
+              >
+                <LoadingSpinner size="xs" color="default" removePadding />
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
       {avatarUpload.currentImage &&
         props.onDelete &&
         !isUploading &&
         canDelete && (
-          <button
-            type="button"
-            className="absolute -top-1 -start-1 size-6 rounded-full bg-red-50 border border-red-200 shadow-sm flex items-center justify-center opacity-0 group-hover:opacity-100 hover:bg-red-100 transition-all duration-200 z-10 cursor-pointer"
+          <Button
+            variant="ghost"
+            size="equal"
+            roundness="full"
+            className="absolute -top-1 -start-1 size-6 bg-red-50 border border-red-200 shadow-sm opacity-0 group-hover:opacity-100 hover:bg-red-100 transition-all duration-200 z-10"
             onClick={(e) => {
               e.stopPropagation();
               avatarUpload.openDeleteDialog();
@@ -120,7 +149,7 @@ export function AvatarUpload(props: AvatarUploadProps) {
             aria-label="Delete photo"
           >
             <XIcon className="size-3.5 text-error" weight="bold" />
-          </button>
+          </Button>
         )}
       <DialogWrapper
         open={avatarUpload.isDeleteDialogOpen}

@@ -140,10 +140,10 @@ export function useSignUp() {
       });
       if (response?.error) {
         handleApiError(response.error);
+        setIsGoogleLoading(false);
       }
     } catch (error) {
       handleApiError(error);
-    } finally {
       setIsGoogleLoading(false);
     }
   };

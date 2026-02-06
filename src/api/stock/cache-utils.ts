@@ -56,6 +56,7 @@ const cacheUtils = createCacheUtils<
     description: newStock.description ?? null,
     tags: newStock.tags ?? null,
     assetValue: newStock.assetValue ?? 0,
+    lowStockThreshold: newStock.lowStockThreshold ?? DEFAULT_LOW_STOCK_THRESHOLD,
     totalQuantity: 0,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString()

@@ -8,38 +8,74 @@ import {
 import { useTheme } from 'next-themes';
 import { Toaster as Sonner, type ToasterProps } from 'sonner';
 
-const Toaster = ({ ...props }: ToasterProps) => {
+import { useDirection } from '@/hooks/common';
+
+const ICON_WRAPPER =
+  'flex items-center justify-center size-8 rounded-xl shrink-0';
+
+const TOAST_ICONS = {
+  success: (
+    <span className={`${ICON_WRAPPER} bg-primary/10`}>
+      <CheckCircleIcon className="size-4.5 text-primary" weight="duotone" />
+    </span>
+  ),
+  error: (
+    <span className={`${ICON_WRAPPER} bg-error/10`}>
+      <XCircleIcon className="size-4.5 text-error" weight="duotone" />
+    </span>
+  ),
+  warning: (
+    <span className={`${ICON_WRAPPER} bg-warning/10`}>
+      <WarningIcon className="size-4.5 text-warning" weight="duotone" />
+    </span>
+  ),
+  info: (
+    <span className={`${ICON_WRAPPER} bg-primary/10`}>
+      <InfoIcon className="size-4.5 text-primary" weight="duotone" />
+    </span>
+  ),
+  loading: (
+    <span className={`${ICON_WRAPPER} bg-primary/10`}>
+      <CircleNotchIcon
+        className="size-4.5 animate-spin text-primary"
+        weight="bold"
+      />
+    </span>
+  )
+};
+
+const TOAST_CLASS_NAMES = {
+  toast: '!items-start !gap-3 !py-3.5 !ps-4 !pe-11',
+  title: '!font-medium !text-text-primary !leading-5',
+  description: '!text-text-secondary !font-normal',
+  actionButton:
+    '!bg-primary !text-text-inverted !border-0 !rounded-lg !font-medium',
+  cancelButton:
+    '!bg-background-surface !text-text-secondary !border-border-default !rounded-lg !font-medium'
+};
+
+const TOAST_STYLE = {
+  '--normal-bg': 'var(--background-base)',
+  '--normal-text': 'var(--text-primary)',
+  '--normal-border': 'var(--border-default)',
+  '--border-radius': 'var(--radius-xl)'
+} as React.CSSProperties;
+
+function Toaster(props: ToasterProps) {
   const { theme = 'system' } = useTheme();
+  const direction = useDirection();
 
   return (
     <Sonner
       theme={theme as ToasterProps['theme']}
-      className="toaster group"
-      icons={{
-        success: (
-          <CheckCircleIcon className="size-5 text-success" weight="fill" />
-        ),
-        info: <InfoIcon className="size-5 text-primary" weight="fill" />,
-        warning: <WarningIcon className="size-5 text-warning" weight="fill" />,
-        error: <XCircleIcon className="size-5 text-error" weight="fill" />,
-        loading: (
-          <CircleNotchIcon
-            className="size-5 animate-spin text-primary"
-            weight="bold"
-          />
-        )
-      }}
-      style={
-        {
-          '--normal-bg': 'var(--background-base)',
-          '--normal-text': 'var(--color-popover-foreground)',
-          '--normal-border': 'var(--color-border)',
-          '--border-radius': 'var(--radius-2xl)'
-        } as React.CSSProperties
-      }
+      dir={direction}
+      closeButton
+      icons={TOAST_ICONS}
+      toastOptions={{ classNames: TOAST_CLASS_NAMES }}
+      style={TOAST_STYLE}
       {...props}
     />
   );
-};
+}
 
 export { Toaster };

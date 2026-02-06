@@ -46,6 +46,7 @@ const cacheUtils = createCacheUtils<
     notes: newPatient.notes ?? null,
     totalPaid: 0,
     totalUnpaid: 0,
+    isActive: true,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString()
   }),

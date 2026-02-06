@@ -4,6 +4,8 @@ import { getDirection, i18n, resolveLocale } from '@/integrations/i18n';
 import { setRouterInstance } from '@/lib/router';
 import { RouterProvider, createRouter } from '@tanstack/react-router';
 import ReactDOM from 'react-dom/client';
+import { toast } from 'sonner';
+import { registerSW } from 'virtual:pwa-register';
 
 import {
   NavigationProgress,
@@ -60,15 +62,23 @@ function loadFonts() {
   return Promise.race([fontPromises.then(() => undefined), timeout]);
 }
 
-async function unregisterServiceWorkers() {
-  if ('serviceWorker' in navigator) {
-    const registrations = await navigator.serviceWorker.getRegistrations();
-    await Promise.all(registrations.map((r) => r.unregister()));
-  }
-}
-
 async function initApp() {
-  unregisterServiceWorkers();
+  if ('serviceWorker' in navigator) {
+    registerSW({
+      onNeedRefresh() {
+        toast(i18n.t('common.newVersionAvailable'), {
+          description: i18n.t('common.refreshToUpdate'),
+          action: {
+            label: i18n.t('common.refresh'),
+            onClick: () => window.location.reload()
+          }
+        });
+      },
+      onOfflineReady() {
+        toast(i18n.t('common.offlineReady'));
+      }
+    });
+  }
 
   await document.fonts.ready;
   await loadFonts();

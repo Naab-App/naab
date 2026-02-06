@@ -37,7 +37,7 @@ export function CashPaymentStep(props: CashPaymentStepProps) {
     if (!isValid) {
       return false;
     }
-    props.paymentDialog.handlePay();
+    props.paymentDialog.handlePayOptimistic();
     goNext();
     return false;
   };

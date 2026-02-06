@@ -212,7 +212,7 @@ function StepVisits(props: { treatmentPlan: UseTreatmentPlanLayoutsDemoHook }) {
   const tp = props.treatmentPlan;
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
         <h2 className="text-base font-semibold text-text-primary">
           {t('treatmentPlanPage.visits')}
@@ -222,7 +222,7 @@ function StepVisits(props: { treatmentPlan: UseTreatmentPlanLayoutsDemoHook }) {
           {t('treatmentPlanPage.addVisit')}
         </Button>
       </div>
-      <div className="space-y-3">
+      <div className="flex flex-col gap-3">
         {tp.visits.map((visit, index) => (
           <VisitCardExpanded
             key={visit.id}
@@ -249,9 +249,9 @@ function StepReview(props: { treatmentPlan: UseTreatmentPlanLayoutsDemoHook }) {
   const branch = tp.branches.find((b) => b.id === branchId);
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       <Card>
-        <CardContent className="pt-6 space-y-3">
+        <CardContent className="flex flex-col gap-3 pt-6">
           <h3 className="text-sm font-semibold text-text-primary">
             {t('treatmentPlanLayouts.review.planDetails')}
           </h3>
@@ -285,11 +285,11 @@ function StepReview(props: { treatmentPlan: UseTreatmentPlanLayoutsDemoHook }) {
       </Card>
 
       <Card>
-        <CardContent className="pt-6 space-y-3">
+        <CardContent className="flex flex-col gap-3 pt-6">
           <h3 className="text-sm font-semibold text-text-primary">
             {t('treatmentPlanLayouts.review.visitsOverview')}
           </h3>
-          <div className="space-y-2">
+          <div className="flex flex-col gap-2">
             {tp.visits.map((visit, index) => {
               const visitName = tp.form.watch(`visits.${index}.name`);
               const visitPrice = tp.form.watch(`visits.${index}.price`);

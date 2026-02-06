@@ -1,4 +1,5 @@
-import type { Locale } from '@/integrations/i18n/config';
+import type { LanguageOption } from '@/@types/pages/_app/settings';
+import type { LanguagePreference } from '@/integrations/i18n/config';
 import { useTranslation } from 'react-i18next';
 
 import { AppearanceSection } from './appearance-section';
@@ -6,15 +7,32 @@ import { Tabs, TabsList, TabsTab } from '@/components/ui/tabs';
 import { LANGUAGE_OPTIONS } from '@/constants/pages/_app/settings';
 
 interface LanguageSectionProps {
-  value: Locale;
-  onChange: (language: Locale) => void;
+  value: LanguagePreference;
+  onChange: (language: LanguagePreference) => void;
+}
+
+function LanguageTabIcon(props: { option: LanguageOption }) {
+  if (props.option.icon) {
+    const IconComponent = props.option.icon;
+    return <IconComponent className="size-4" weight="duotone" />;
+  }
+
+  return (
+    <div className="flex h-4 w-5 shrink-0 items-center justify-center overflow-hidden rounded-sm">
+      <img
+        src={`https://purecatamphetamine.github.io/country-flag-icons/3x2/${props.option.countryCode}.svg`}
+        alt={props.option.nativeLabel}
+        className="size-full object-cover"
+      />
+    </div>
+  );
 }
 
 export function LanguageSection(props: LanguageSectionProps) {
   const { t } = useTranslation();
   const handleValueChange = (value: string | number | null) => {
     if (value) {
-      props.onChange(value as Locale);
+      props.onChange(value as LanguagePreference);
     }
   };
   return (
@@ -26,14 +44,10 @@ export function LanguageSection(props: LanguageSectionProps) {
         <TabsList animated={false}>
           {LANGUAGE_OPTIONS.map((option) => (
             <TabsTab key={option.value} value={option.value}>
-              <div className="flex h-4 w-5 shrink-0 items-center justify-center overflow-hidden rounded-sm">
-                <img
-                  src={`https://purecatamphetamine.github.io/country-flag-icons/3x2/${option.countryCode}.svg`}
-                  alt={option.nativeLabel}
-                  className="size-full object-cover"
-                />
-              </div>
-              <span>{option.nativeLabel}</span>
+              <LanguageTabIcon option={option} />
+              <span>
+                {option.nativeLabel || t(option.labelKey as never)}
+              </span>
             </TabsTab>
           ))}
         </TabsList>

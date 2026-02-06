@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 
 import type { CalendarCell, CalendarEvent } from '@/@types/common/big-calendar';
 import { Plus } from '@phosphor-icons/react';
@@ -33,30 +33,48 @@ export function DayCell(props: DayCellProps) {
   const canAddAppointment =
     Boolean(calendar.onTimeSlotPress) && (calendar.patientsCount ?? 0) > 0;
 
-  const handleAddAppointment = () => {
+  const handleAddAppointment = useCallback(
+    (e: React.MouseEvent) => {
+      e.stopPropagation();
+      if (!calendar.onTimeSlotPress) return;
+      calendar.onTimeSlotPress(date, 0, 0);
+    },
+    [calendar, date]
+  );
+
+  const handleCellClick = useCallback(() => {
+    if (!canAddAppointment) return;
     if (!calendar.onTimeSlotPress) return;
     calendar.onTimeSlotPress(date, 0, 0);
-  };
+  }, [canAddAppointment, calendar, date]);
 
-  const handleClick = () => {
-    calendar.setSelectedDate(date);
-    calendar.setRangeDays(1);
-    calendar.setView('range');
-  };
+  const handleNavigateToDay = useCallback(
+    (e: React.MouseEvent) => {
+      e.stopPropagation();
+      calendar.setSelectedDate(date);
+      calendar.setRangeDays(1);
+      calendar.setView('range');
+    },
+    [calendar, date]
+  );
 
   const hiddenEventsCount = Math.max(0, cellEvents.length - MAX_VISIBLE_EVENTS);
 
   return (
     <div
+      role={canAddAppointment ? 'button' : undefined}
+      tabIndex={canAddAppointment ? -1 : undefined}
+      onClick={handleCellClick}
       className={cn(
         'group relative flex h-[139px] flex-col gap-1 border-s border-t py-1.5 lg:pb-2 lg:pt-1',
-        props.isFirstColumn && 'border-s-0'
+        props.isFirstColumn && 'border-s-0',
+        canAddAppointment && 'cursor-pointer transition-colors hover:bg-accent/40'
       )}
     >
       <button
-        onClick={handleClick}
+        onClick={handleNavigateToDay}
         className={cn(
-          'flex size-6 translate-x-1 items-center justify-center rounded-full text-xs font-semibold hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring lg:px-2 rtl:-translate-x-1',
+          'relative z-10 flex size-6 translate-x-1 items-center justify-center rounded-full text-xs font-semibold hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring lg:px-2 rtl:-translate-x-1',
           !currentMonth && 'opacity-20',
           isToday(date) &&
             'bg-primary font-bold text-primary-foreground hover:bg-primary'
@@ -98,7 +116,11 @@ export function DayCell(props: DayCellProps) {
               {event && (
                 <>
                   <EventBullet className="lg:hidden" color={event.color} />
-                  <MonthEventBadge className="hidden lg:flex" event={event} />
+                  <MonthEventBadge
+                    className="hidden lg:flex"
+                    event={event}
+                    variant="month-cell"
+                  />
                 </>
               )}
             </div>
@@ -108,9 +130,9 @@ export function DayCell(props: DayCellProps) {
       {hiddenEventsCount > 0 && (
         <button
           type="button"
-          onClick={handleClick}
+          onClick={handleNavigateToDay}
           className={cn(
-            'h-4.5 w-full px-1.5 text-start text-xs font-semibold text-muted-foreground rounded hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
+            'relative z-10 h-4.5 w-full px-1.5 text-start text-xs font-semibold text-muted-foreground rounded hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
             !currentMonth && 'opacity-50'
           )}
         >

@@ -130,8 +130,14 @@ function Button(props: ButtonProps) {
     return icon;
   };
 
-  const { className: loadingClassName, ...restLoadingProps } =
-    loadingProps ?? {};
+  const {
+    className: loadingClassName,
+    color: loadingColor,
+    ...restLoadingProps
+  } = loadingProps ?? {};
+
+  const isDarkVariant = variant === 'primary' || variant === 'destructive';
+  const resolvedSpinnerColor = loadingColor ?? (isDarkVariant ? 'white' : 'default');
 
   const isLinkVariant = variant === 'link';
   const hasPrefixIcon = Boolean(prefixIcon);
@@ -171,7 +177,7 @@ function Button(props: ButtonProps) {
               >
                 <LoadingSpinner
                   className={cn('size-5', loadingClassName)}
-                  color="white"
+                  color={resolvedSpinnerColor}
                   size="xxs"
                   removePadding
                   {...restLoadingProps}
@@ -206,7 +212,7 @@ function Button(props: ButtonProps) {
           >
             <LoadingSpinner
               className={cn('size-5', loadingClassName)}
-              color="white"
+              color={resolvedSpinnerColor}
               size="xxs"
               removePadding
               {...restLoadingProps}

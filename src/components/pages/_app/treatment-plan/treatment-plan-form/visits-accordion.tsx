@@ -339,7 +339,7 @@ const VisitAccordionItem = forwardRef<HTMLDivElement, VisitAccordionItemProps>(
             </Button>
           </AccordionTrigger>
           <AccordionPanel className="px-4 md:px-5 pb-5">
-            <div className="space-y-5 pt-3 xl:ps-11">
+            <div className="flex flex-col gap-5 pt-3 xl:ps-11">
               <FormField
                 name={`visits.${props.index}.name`}
                 render={({ field }) => (
@@ -396,13 +396,15 @@ const VisitAccordionItem = forwardRef<HTMLDivElement, VisitAccordionItemProps>(
                         )}
                       </Button>
                       {field.value && durationDisplay && (
-                        <button
+                        <Button
                           type="button"
+                          variant="link"
+                          size="link"
+                          className="text-xs font-medium text-primary"
                           onClick={() => setIsDateTimePickerOpen(true)}
-                          className="text-xs font-medium text-primary cursor-pointer text-start"
                         >
                           {durationDisplay}
-                        </button>
+                        </Button>
                       )}
                       <DateTimePicker
                         open={isDateTimePickerOpen}

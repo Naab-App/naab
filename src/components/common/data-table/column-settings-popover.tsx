@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ArrowCounterClockwise, Columns } from '@phosphor-icons/react';
 import {
   DndContext,
+  DragOverlay,
   closestCenter,
   KeyboardSensor,
   PointerSensor,
@@ -10,19 +11,22 @@ import {
   useSensor,
   useSensors
 } from '@dnd-kit/core';
-import type { DragEndEvent } from '@dnd-kit/core';
+import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
 import {
   SortableContext,
   sortableKeyboardCoordinates,
   verticalListSortingStrategy
 } from '@dnd-kit/sortable';
 import {
-  restrictToFirstScrollableAncestor,
-  restrictToVerticalAxis
+  restrictToVerticalAxis,
+  restrictToWindowEdges
 } from '@dnd-kit/modifiers';
 import { useTranslation } from 'react-i18next';
 
-import { ColumnSettingsItem } from './column-settings-item';
+import {
+  ColumnSettingsItem,
+  ColumnSettingsItemOverlay
+} from './column-settings-item';
 import { Button } from '@/components/ui/button';
 import {
   Popover,
@@ -31,17 +35,11 @@ import {
 } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import {
-  Sheet,
-  SheetContent,
-  SheetTrigger
-} from '@/components/ui/sheet';
-import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger
 } from '@/components/ui/tooltip';
-import { useBreakpoint } from '@/hooks/common';
 import type { UseColumnSettingsReturn } from '@/hooks/common/use-column-settings';
 import { cn } from '@/utils/common';
 
@@ -51,21 +49,21 @@ interface ColumnSettingsPopoverProps {
 
 interface ColumnSettingsContentProps {
   columnSettings: UseColumnSettingsReturn;
-  isMobile?: boolean;
 }
 
 function ColumnSettingsContent(props: ColumnSettingsContentProps) {
   const { t } = useTranslation();
+  const [activeId, setActiveId] = useState<string | null>(null);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: {
-        distance: 3
+        distance: 5
       }
     }),
     useSensor(TouchSensor, {
       activationConstraint: {
-        delay: 200,
+        delay: 150,
         tolerance: 5
       }
     }),
@@ -74,7 +72,12 @@ function ColumnSettingsContent(props: ColumnSettingsContentProps) {
     })
   );
 
+  const handleDragStart = (event: DragStartEvent) => {
+    setActiveId(String(event.active.id));
+  };
+
   const handleDragEnd = (event: DragEndEvent) => {
+    setActiveId(null);
     const { active, over } = event;
     if (over && active.id !== over.id) {
       props.columnSettings.reorderColumns(
@@ -84,7 +87,14 @@ function ColumnSettingsContent(props: ColumnSettingsContentProps) {
     }
   };
 
+  const handleDragCancel = () => {
+    setActiveId(null);
+  };
+
   const columnIds = props.columnSettings.columns.map((col) => col.id);
+  const activeColumn = activeId
+    ? props.columnSettings.columns.find((col) => col.id === activeId)
+    : null;
 
   return (
     <div className="flex flex-col h-full">
@@ -99,11 +109,11 @@ function ColumnSettingsContent(props: ColumnSettingsContentProps) {
                 <Button
                   variant="ghost"
                   size="equal"
-                  className="size-8"
+                  className="size-7"
                   onClick={props.columnSettings.resetToDefaults}
                 >
                   <ArrowCounterClockwise
-                    className="size-5 text-text-tertiary"
+                    className="size-4 text-text-tertiary"
                     weight="bold"
                   />
                 </Button>
@@ -118,11 +128,13 @@ function ColumnSettingsContent(props: ColumnSettingsContentProps) {
       <DndContext
         sensors={sensors}
         collisionDetection={closestCenter}
+        onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
-        modifiers={[restrictToVerticalAxis, restrictToFirstScrollableAncestor]}
+        onDragCancel={handleDragCancel}
+        modifiers={[restrictToVerticalAxis]}
       >
-        <ScrollArea className={props.isMobile ? 'flex-1' : 'max-h-80'}>
-          <div className="flex flex-col gap-1.5 p-2">
+        <ScrollArea className="max-h-72 md:max-h-72 flex-1">
+          <div className="flex flex-col gap-1 p-2">
             <SortableContext
               items={columnIds}
               strategy={verticalListSortingStrategy}
@@ -141,6 +153,20 @@ function ColumnSettingsContent(props: ColumnSettingsContentProps) {
             </SortableContext>
           </div>
         </ScrollArea>
+        <DragOverlay
+          modifiers={[restrictToWindowEdges]}
+          dropAnimation={{
+            duration: 200,
+            easing: 'cubic-bezier(0.18, 0.67, 0.6, 1.22)'
+          }}
+        >
+          {activeColumn ? (
+            <ColumnSettingsItemOverlay
+              header={activeColumn.header}
+              visible={activeColumn.visible}
+            />
+          ) : null}
+        </DragOverlay>
       </DndContext>
       <div className="border-t border-border-default px-3 py-2">
         <p className="text-xs text-text-tertiary">
@@ -153,44 +179,34 @@ function ColumnSettingsContent(props: ColumnSettingsContentProps) {
 
 export function ColumnSettingsPopover(props: ColumnSettingsPopoverProps) {
   const { t } = useTranslation();
-  const { isMobile } = useBreakpoint();
   const [isOpen, setIsOpen] = useState(false);
-
-  const triggerButton = (
-    <Button
-      variant="secondary"
-      size="equal"
-      className={cn(
-        'size-9',
-        props.columnSettings.isSaving && 'animate-pulse'
-      )}
-    >
-      <Columns className="size-4.5" weight="bold" />
-    </Button>
-  );
-
-  if (isMobile) {
-    return (
-      <Sheet open={isOpen} onOpenChange={setIsOpen}>
-        <SheetTrigger asChild>{triggerButton}</SheetTrigger>
-        <SheetContent side="bottom" className="p-0 h-[70vh]" showCloseButton={false} disableSwipe>
-          <ColumnSettingsContent columnSettings={props.columnSettings} isMobile />
-        </SheetContent>
-      </Sheet>
-    );
-  }
 
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <TooltipProvider>
         <Tooltip>
           <PopoverTrigger asChild>
-            <TooltipTrigger render={triggerButton} />
+            <TooltipTrigger
+              render={
+                <Button
+                  variant="secondary"
+                  size="equal"
+                  className={cn(
+                    'size-9',
+                    props.columnSettings.isSaving && 'animate-pulse'
+                  )}
+                >
+                  <Columns className="size-4.5" weight="bold" />
+                </Button>
+              }
+            />
           </PopoverTrigger>
-          <TooltipContent>{t('common.dataTable.columnSettings')}</TooltipContent>
+          <TooltipContent>
+            {t('common.dataTable.columnSettings')}
+          </TooltipContent>
         </Tooltip>
       </TooltipProvider>
-      <PopoverContent align="end" className="w-72 p-0">
+      <PopoverContent align="end" className="md:w-72 p-0">
         <ColumnSettingsContent columnSettings={props.columnSettings} />
       </PopoverContent>
     </Popover>

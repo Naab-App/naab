@@ -1,4 +1,5 @@
 import { AddPatientDialog } from './add-patient-dialog';
+import { TogglePatientStatusDialog } from './toggle-patient-status-dialog';
 import { DataTablePage } from '@/components/common/data-table';
 import { DeletePatientDialog } from '@/components/pages/_app/patient-detail/delete-patient-dialog';
 import { EditPatientDialog } from '@/components/pages/_app/patient-detail/edit-patient-dialog';
@@ -38,6 +39,9 @@ export function PatientsTable(props: PatientsTableProps) {
         isDeleting={props.patients.deletePatientDialog.isDeleting}
       />
       <EditPatientDialog editPatientDialog={props.patients.editPatientDialog} />
+      <TogglePatientStatusDialog
+        toggleDialog={props.patients.toggleStatusDialog}
+      />
     </>
   );
 }

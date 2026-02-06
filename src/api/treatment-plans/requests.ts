@@ -20,7 +20,7 @@ async function getTreatmentPlansFn(
   params?: GetTreatmentPlansQueryParams
 ) {
   const response = await apiClient.GET('/api/v1/treatment-plans', {
-    params: { query: params }
+    params: { query: params as Record<string, unknown> }
   });
 
   if (response.data === undefined) {

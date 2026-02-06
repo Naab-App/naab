@@ -149,7 +149,7 @@ function TabVisits(props: { treatmentPlan: UseTreatmentPlanLayoutsDemoHook }) {
           </CardContent>
         </Card>
       ) : (
-        <div className="space-y-3">
+        <div className="flex flex-col gap-3">
           {tp.visits.map((visit, index) => (
             <VisitCardExpanded
               key={visit.id}
@@ -177,14 +177,14 @@ function TabSummary(props: { treatmentPlan: UseTreatmentPlanLayoutsDemoHook }) {
   const branch = tp.branches.find((b) => b.id === branchId);
 
   return (
-    <div className="max-w-xl mx-auto space-y-4">
+    <div className="flex flex-col gap-4 max-w-xl mx-auto">
       { }
       <Card>
         <CardContent className="pt-6">
           <h3 className="text-sm font-semibold text-text-primary mb-4">
             {t('treatmentPlanLayouts.review.planDetails')}
           </h3>
-          <div className="space-y-3">
+          <div className="flex flex-col gap-3">
             <div className="flex items-center justify-between">
               <span className="text-sm text-text-secondary">
                 {t('treatmentPlanPage.planName')}
@@ -227,7 +227,7 @@ function TabSummary(props: { treatmentPlan: UseTreatmentPlanLayoutsDemoHook }) {
               {t('treatmentPlanPage.noVisitsYet')}
             </p>
           ) : (
-            <div className="space-y-2">
+            <div className="flex flex-col gap-2">
               {tp.visits.map((visit, index) => {
                 const visitName = tp.form.watch(`visits.${index}.name`);
                 const visitPrice = tp.form.watch(`visits.${index}.price`);

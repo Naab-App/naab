@@ -17,31 +17,30 @@ import { TruncateText } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/utils/common';
 
+type MonthEventBadgeVariant = 'default' | 'month-cell';
+
 interface MonthEventBadgeProps {
   event: CalendarEvent;
+  variant?: MonthEventBadgeVariant;
   className?: string;
   style?: CSSProperties;
-
   previewDeltaMinutes?: number;
-
   previewResizeDeltaMinutes?: number;
 }
 
 type BadgeLayout = 'full' | 'compact' | 'minimal';
 
 export function MonthEventBadge(props: MonthEventBadgeProps) {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const calendar = useCalendarContext();
+  const variant = props.variant ?? 'default';
 
   const locale = i18n.language === 'ar' ? ar : enUS;
   const originalStart = parseISO(props.event.startDate);
   const originalEnd = parseISO(props.event.endDate);
 
-
   const previewDelta = props.previewDeltaMinutes ?? 0;
   const previewResizeDelta = props.previewResizeDeltaMinutes ?? 0;
-
-
 
   const start =
     previewDelta !== 0
@@ -76,16 +75,19 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
   }, [triggerLayoutRecalc]);
 
   useEffect(() => {
+    if (variant === 'month-cell') return;
     triggerLayoutRecalc();
   }, [
     triggerLayoutRecalc,
+    variant,
     i18n.language,
-    props.event.patientName,
+    props.event.title,
     props.event.startDate,
     props.event.endDate
   ]);
 
   useEffect(() => {
+    if (variant === 'month-cell') return;
     const element = contentRef.current;
     if (!element) return;
     const observer = new ResizeObserver(() => {
@@ -93,7 +95,7 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
     });
     observer.observe(element);
     return () => observer.disconnect();
-  }, [scheduleLayoutRecalc]);
+  }, [scheduleLayoutRecalc, variant]);
 
   useEffect(() => {
     return () => {
@@ -104,6 +106,7 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
   }, []);
 
   useEffect(() => {
+    if (variant === 'month-cell') return;
     if (!isRecalculatingRef.current) return;
     const element = contentRef.current;
     if (!element) {
@@ -123,16 +126,18 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
     }
 
     isRecalculatingRef.current = false;
-  }, [layout, layoutTick]);
+  }, [layout, layoutTick, variant]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
+      e.stopPropagation();
       calendar.onEventPress?.(props.event);
     }
   };
 
   const handleClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    event.stopPropagation();
     if (event.ctrlKey) {
       event.preventDefault();
       calendar.toggleEventSelection(props.event);
@@ -142,11 +147,45 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
     calendar.onEventPress?.(props.event);
   };
 
+  const displayTitle =
+    props.event.title?.trim() || t('bigCalendar.untitledAppointment');
+
   const timeLabel = `${format(start, 'h:mm a', { locale })} - ${format(
     end,
     'h:mm a',
     { locale }
   )}`;
+
+  if (variant === 'month-cell') {
+    return (
+      <div
+        role="button"
+        tabIndex={0}
+        aria-pressed={isSelected}
+        className={cn(
+          'relative mx-1 flex h-full select-none rounded-md px-2 py-1 text-xs cursor-pointer',
+          'text-primary border border-primary/15',
+          isSelected ? 'bg-primary-light-active' : 'bg-primary-light',
+          'hover:bg-primary-light-active/80 transition-colors',
+          'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
+          props.className
+        )}
+        style={props.style}
+        onKeyDown={handleKeyDown}
+        onClick={handleClick}
+      >
+        <div className="flex min-h-0 w-full flex-col gap-0.5 overflow-hidden">
+          <TruncateText as="p" className="font-semibold">
+            {displayTitle}
+          </TruncateText>
+          <TruncateText className="text-text-secondary">
+            {timeLabel}
+          </TruncateText>
+        </div>
+      </div>
+    );
+  }
+
   const isCompact = layout === 'compact';
   const isMinimal = layout === 'minimal';
 
@@ -161,8 +200,12 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
     </TruncateText>
   );
 
-  const showDentistBadge = calendar.view !== 'doctor';
-  const dentistBadge = (
+  const isDoctorView = calendar.view === 'doctor';
+  const personBadgeName = isDoctorView
+    ? props.event.patientName
+    : props.event.user.name;
+
+  const personBadge = (
     <Badge
       variant="outline"
       icon={<UserCircle weight="bold" />}
@@ -170,7 +213,7 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
         (isCompact || isMinimal) && 'max-w-full min-w-0 shrink'
       )}
     >
-      <TruncateText>{props.event.user.name}</TruncateText>
+      <TruncateText>{personBadgeName}</TruncateText>
     </Badge>
   );
 
@@ -196,11 +239,8 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
       >
         <div className="flex w-full items-start gap-x-1">
           <div className="flex-1 flex flex-row gap-x-1.5">
-            <TruncateText
-              as="p"
-              className="min-w-fit font-semibold"
-            >
-              {props.event.patientName}
+            <TruncateText as="p" className="min-w-fit font-semibold">
+              {displayTitle}
             </TruncateText>
             {isMinimal && <p className="flex-1 mt-0.5">{timeText}</p>}
           </div>
@@ -212,16 +252,16 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
           (isCompact ? (
             <div className="flex min-w-0 items-center gap-1">
               {timeText}
-              {showDentistBadge && dentistBadge}
+              {personBadge}
             </div>
           ) : (
             <>
               {timeText}
-              {showDentistBadge && <div className="mt-2">{dentistBadge}</div>}
+              <div className="mt-2">{personBadge}</div>
             </>
           ))}
       </div>
-      <span className="pointer-events-none absolute inset-x-2 bottom-0 rounded-b border-b-2 border-dashed border-primary/50 opacity-0 group-hover:opacity-100" />
+      <span className="pointer-events-none absolute inset-x-2 bottom-0 rounded-b-lg border-b-2 border-dashed border-primary/50 opacity-0 group-hover:opacity-100" />
     </div>
   );
 }

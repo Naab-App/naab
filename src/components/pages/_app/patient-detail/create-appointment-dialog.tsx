@@ -94,63 +94,65 @@ function SelectTreatmentPlanDialog(props: SelectTreatmentPlanDialogProps) {
               createAppointmentDialog.handleContinueToTreatmentPlan()
             }
           >
-            <div className="space-y-4 p-4">
-              <FormField
-                control={createAppointmentDialog.form.control}
-                name="patientId"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>
-                      {t('patientDetail.createAppointmentDialog.patientLabel')}
-                    </FormLabel>
-                    <Select
-                      value={field.value ?? ''}
-                      onValueChange={field.onChange}
-                    >
-                      <FormControl>
-                        <SelectTrigger className="w-full">
-                          <SelectValue
-                            placeholder={t(
-                              'patientDetail.createAppointmentDialog.patientPlaceholder'
-                            )}
-                          />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {createAppointmentDialog.patients.length ? (
-                          createAppointmentDialog.patients.map((patient) => {
-                            const patientName =
-                              `${patient.firstName} ${patient.lastName}`.trim();
-                            const label = patient.customId
-                              ? `${patientName} (${patient.customId})`
-                              : patientName;
-                            return (
-                              <SelectItem key={patient.id} value={patient.id}>
-                                {label}
-                              </SelectItem>
-                            );
-                          })
-                        ) : createAppointmentDialog.isPatientsLoading ? (
-                          <SelectItem value="loading" disabled>
-                            {t('commandPalette.loading')}
-                          </SelectItem>
-                        ) : (
-                          <SelectItem value="empty" disabled>
-                            {t('commandPalette.empty')}
-                          </SelectItem>
-                        )}
-                        {createAppointmentDialog.isPatientsLoading &&
-                          createAppointmentDialog.patients.length ? (
-                          <SelectItem value="loading" disabled>
-                            {t('commandPalette.loading')}
-                          </SelectItem>
-                        ) : null}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+            <div className="flex flex-col gap-4 p-4">
+              {!createAppointmentDialog.isPatientContext && (
+                <FormField
+                  control={createAppointmentDialog.form.control}
+                  name="patientId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>
+                        {t('patientDetail.createAppointmentDialog.patientLabel')}
+                      </FormLabel>
+                      <Select
+                        value={field.value ?? ''}
+                        onValueChange={field.onChange}
+                      >
+                        <FormControl>
+                          <SelectTrigger className="w-full">
+                            <SelectValue
+                              placeholder={t(
+                                'patientDetail.createAppointmentDialog.patientPlaceholder'
+                              )}
+                            />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {createAppointmentDialog.patients.length ? (
+                            createAppointmentDialog.patients.map((patient) => {
+                              const patientName =
+                                `${patient.firstName} ${patient.lastName}`.trim();
+                              const label = patient.customId
+                                ? `${patientName} (${patient.customId})`
+                                : patientName;
+                              return (
+                                <SelectItem key={patient.id} value={patient.id}>
+                                  {label}
+                                </SelectItem>
+                              );
+                            })
+                          ) : createAppointmentDialog.isPatientsLoading ? (
+                            <SelectItem value="loading" disabled>
+                              {t('commandPalette.loading')}
+                            </SelectItem>
+                          ) : (
+                            <SelectItem value="empty" disabled>
+                              {t('commandPalette.empty')}
+                            </SelectItem>
+                          )}
+                          {createAppointmentDialog.isPatientsLoading &&
+                            createAppointmentDialog.patients.length ? (
+                            <SelectItem value="loading" disabled>
+                              {t('commandPalette.loading')}
+                            </SelectItem>
+                          ) : null}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
               <FormField
                 control={createAppointmentDialog.form.control}
                 name="treatmentPlanId"
@@ -180,7 +182,7 @@ function SelectTreatmentPlanDialog(props: SelectTreatmentPlanDialogProps) {
                               weight="regular"
                               className="text-text-tertiary shrink-0"
                             />
-                            <TruncateText className={`text-start flex-1 ${!field.value ? 'text-text-tertiary' : ''}`}>
+                            <TruncateText className={`text-start ${!field.value ? 'text-text-tertiary' : ''}`}>
                               {field.value ? (
                                 <SelectValue
                                   placeholder={

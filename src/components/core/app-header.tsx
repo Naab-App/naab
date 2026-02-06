@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 
+import { api } from '@/api';
 import { setLoggingOutGlobal } from '@/api/openapi-instance';
 import { authClient } from '@/lib/auth-client';
 import {
@@ -19,13 +20,18 @@ import { useTranslation } from 'react-i18next';
 import { UserAvatar } from '../ui/avatar';
 import { Menu, MenuGroup, MenuItem, MenuPopup, MenuTrigger } from '../ui/menu';
 import { Separator } from '../ui/separator';
+import { Skeleton } from '../ui/skeleton';
 import { NotificationsPopover } from './notifications-popover';
 import { TruncateText } from '@/components/common';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogClose, DialogContent } from '@/components/ui/dialog';
-import { useBreakpoint } from '@/hooks/common';
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetTrigger
+} from '@/components/ui/sheet';
+import { useBreakpoint, useSession } from '@/hooks/common';
 import { useBreadcrumbs } from '@/hooks/core/breadcrumbs';
-import { useProfile } from '@/hooks/pages/_app/settings/profile';
 import { useAuthStore } from '@/stores/auth';
 import { useDialogsStore } from '@/stores/dialogs';
 import { useUnsavedChangesStore } from '@/stores/unsaved-changes';
@@ -38,7 +44,10 @@ export function AppHeader() {
   const queryClient = useQueryClient();
   const { isMobile } = useBreakpoint();
 
-  const profile = useProfile();
+  const session = useSession();
+  const memberRoleQuery = api.clinics.hooks.useGetActiveClinicMemberRole();
+  const user = session.data?.user;
+  const memberRole = memberRoleQuery.data?.role ?? 'member';
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const setLoggingOut = useAuthStore((state) => state.setLoggingOut);
   const requestAction = useUnsavedChangesStore((state) => state.requestAction);
@@ -69,15 +78,16 @@ export function AppHeader() {
   const openMobileSidebar = () => openFn('mobileSidebar');
   const closeProfileMenu = () => setIsProfileMenuOpen(false);
 
-  const userName = profile.profileData.name || profile.profileData.email || '?';
-  const userEmail = profile.profileData.email || '';
+  const userName = user?.name || user?.email || '?';
+  const userEmail = user?.email ?? '';
+  const userImage = user?.image ?? null;
   const currentBreadcrumb = breadcrumbs.items[breadcrumbs.items.length - 1];
 
   const profileHeader = (
     <div className="flex items-center gap-3 px-3 py-3 border-b border-border">
       <UserAvatar
         name={userName}
-        imageUrl={profile.profileData.image}
+        imageUrl={userImage}
         size="lg"
       />
       <div className="flex flex-col min-w-0">
@@ -85,7 +95,7 @@ export function AppHeader() {
           as="p"
           className="text-base font-medium text-text-primary"
         >
-          {profile.profileData.name || t('settings.profile.noName')}
+          {user?.name || t('settings.profile.noName')}
         </TruncateText>
         <TruncateText
           as="p"
@@ -125,51 +135,56 @@ export function AppHeader() {
         <h3 className="text-base font-semibold text-text-primary">
           {t('header.profile')}
         </h3>
-        <DialogClose asChild>
-          <button
-            type="button"
-            className="flex items-center justify-center cursor-pointer size-8 rounded-lg hover:bg-background-subtle transition-colors"
+        <SheetClose asChild>
+          <Button
+            variant="ghost"
+            size="equal"
+            className="size-8"
             aria-label={t('common.close')}
           >
             <XIcon className="size-5 text-text-secondary" weight="bold" />
-          </button>
-        </DialogClose>
+          </Button>
+        </SheetClose>
       </div>
       {profileHeader}
       <div className="p-2">
-        <button
-          type="button"
-          className="relative z-10 flex min-h-10 cursor-pointer select-none items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-text-primary outline-none transition-colors duration-200 w-full hover:bg-secondary"
+        <Button
+          variant="ghost"
+          size="md"
+          className="w-full justify-start gap-2.5 px-3"
+          prefixIcon={GearIcon}
           onClick={() => {
             closeProfileMenu();
             handleSettings();
           }}
         >
-          <GearIcon className="size-5" weight="duotone" />
           {t('header.settings')}
-        </button>
-        <button
-          type="button"
-          className="relative z-10 flex min-h-10 cursor-pointer select-none items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-text-primary outline-none transition-colors duration-200 w-full hover:bg-secondary"
+        </Button>
+        <Button
+          variant="ghost"
+          size="md"
+          className="w-full justify-start gap-2.5 px-3"
+          prefixIcon={BuildingOfficeIcon}
           onClick={() => {
             closeProfileMenu();
             handleSwitchClinic();
           }}
         >
-          <BuildingOfficeIcon className="size-5" weight="duotone" />
           {t('switchClinic.modal.title')}
-        </button>
-        <button
-          type="button"
-          className="relative z-10 flex min-h-10 cursor-pointer select-none items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-error outline-none transition-colors duration-200 w-full hover:bg-secondary"
+        </Button>
+        <Button
+          variant="ghost"
+          size="md"
+          className="w-full justify-start gap-2.5 px-3 text-error hover:text-error"
+          prefixIcon={SignOutIcon}
+          prefixIconProps={{ weight: 'regular' }}
           onClick={() => {
             closeProfileMenu();
             handleSignOut();
           }}
         >
-          <SignOutIcon className="size-5" />
           {t('header.signOut')}
-        </button>
+        </Button>
       </div>
     </>
   );
@@ -200,8 +215,15 @@ export function AppHeader() {
                 )}
                 prefixIcon={item.icon}
                 onClick={() => breadcrumbs.navigate(item.href)}
+                aria-current={item.isCurrent ? 'page' : undefined}
               >
-                <span className="whitespace-nowrap">{item.label}</span>
+                {item.isLoading ? (
+                  <Skeleton className="h-3.5 w-24 rounded-sm" />
+                ) : (
+                  <span className="max-w-48 truncate" title={item.label}>
+                    {item.label}
+                  </span>
+                )}
               </Button>
               {index < breadcrumbs.items.length - 1 &&
                 (breadcrumbs.direction === 'rtl' ? (
@@ -212,36 +234,41 @@ export function AppHeader() {
             </div>
           ))}
         </nav>
-        {currentBreadcrumb && (
-          <TruncateText className="md:hidden text-sm font-medium text-text-primary max-w-[150px]">
-            {currentBreadcrumb.label}
-          </TruncateText>
-        )}
+        {currentBreadcrumb &&
+          (currentBreadcrumb.isLoading ? (
+            <Skeleton className="md:hidden h-3.5 w-20 rounded-sm" />
+          ) : (
+            <TruncateText className="md:hidden text-sm font-medium text-text-primary max-w-[150px]">
+              {currentBreadcrumb.label}
+            </TruncateText>
+          ))}
       </div>
       <div className="flex items-center">
         <NotificationsPopover />
         <Separator orientation="vertical" containerClassName="h-12 md:h-16" />
         {isMobile ? (
-          <Dialog open={isProfileMenuOpen} onOpenChange={setIsProfileMenuOpen}>
-            <Button
-              className="h-12 p-0 hover:bg-primary/5 rounded-none active:bg-primary/8 px-2.5 flex items-center gap-2 cursor-pointer outline-none"
-              variant="ghost"
-              size="equal"
-              onClick={() => setIsProfileMenuOpen(true)}
-            >
-              <UserAvatar
-                name={userName}
-                imageUrl={profile.profileData.image}
-                size="sm"
-              />
-            </Button>
-            <DialogContent
-              className="max-h-[90dvh] rounded-t-2xl border-0 shadow-xl p-0 top-auto bottom-0 translate-y-0 data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom max-md:gap-0"
+          <Sheet open={isProfileMenuOpen} onOpenChange={setIsProfileMenuOpen}>
+            <SheetTrigger asChild>
+              <Button
+                className="h-12 p-0 hover:bg-primary/5 rounded-none active:bg-primary/8 px-2.5 flex items-center gap-2 cursor-pointer outline-none"
+                variant="ghost"
+                size="equal"
+              >
+                <UserAvatar
+                  name={userName}
+                  imageUrl={userImage}
+                  size="sm"
+                />
+              </Button>
+            </SheetTrigger>
+            <SheetContent
+              side="bottom"
+              className="p-0"
               showCloseButton={false}
             >
               {mobileMenuContent}
-            </DialogContent>
-          </Dialog>
+            </SheetContent>
+          </Sheet>
         ) : (
           <Menu>
             <MenuTrigger
@@ -250,23 +277,23 @@ export function AppHeader() {
             >
               <UserAvatar
                 name={userName}
-                imageUrl={profile.profileData.image}
+                imageUrl={userImage}
                 size="md"
               />
               <div className="hidden md:flex flex-col items-start max-w-32">
                 <TruncateText
                   as="p"
-                  className="text-sm group-hover:text-primary duration-200 transition-colors w-full"
+                  className="text-sm group-hover:text-primary duration-200 transition-colors"
                 >
-                  {profile.profileData.name || t('settings.profile.noName')}
+                  {user?.name || t('settings.profile.noName')}
                 </TruncateText>
                 <TruncateText
                   as="p"
-                  className="text-xs text-text-tertiary group-hover:text-text-secondary duration-200 transition-colors w-full"
+                  className="text-xs text-text-tertiary group-hover:text-text-secondary duration-200 transition-colors"
                 >
                   {t(
-                    `settings.profile.roles.${profile.profileData.role}`,
-                    profile.profileData.role
+                    `settings.profile.roles.${memberRole}`,
+                    memberRole
                   )}
                 </TruncateText>
               </div>

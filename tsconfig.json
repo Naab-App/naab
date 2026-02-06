@@ -1,5 +1,6 @@
 {
   "include": [
+    "src/vite-env.d.ts",
     "src/api/**/*.ts",
     "src/components/**/*.ts",
     "src/components/**/*.tsx",

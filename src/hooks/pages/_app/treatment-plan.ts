@@ -6,7 +6,6 @@ import { refetchNotifications } from '@/api/notifications';
 import type { PatientResponse } from '@/api/patients/types';
 import {
   assignProcedureStockItemsFn,
-  getProcedureStockItemsFn,
   removeProcedureStockItemFn
 } from '@/api/treatment-plans/requests';
 import type {
@@ -410,7 +409,12 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
         const stockPromises = procedures.map(async (proc) => {
           try {
             const response: ProcedureStockItemsResponse =
-              await getProcedureStockItemsFn(treatmentPlanId, proc.id);
+              await queryClient.ensureQueryData(
+                api.treatmentPlans.queryOptions.procedureStockItems(
+                  treatmentPlanId,
+                  proc.id
+                )
+              );
             const items: StockItemForVisit[] = response.data.map((item) => ({
               stockItemId: item.stockItem.id,
               name: item.stockItem.name,

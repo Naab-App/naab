@@ -1,4 +1,6 @@
-import type { Locale } from '@/integrations/i18n/config';
+import type { Icon } from '@phosphor-icons/react';
+
+import type { LanguagePreference } from '@/integrations/i18n/config';
 
 import type {
   FontSize,
@@ -18,8 +20,9 @@ export interface AppearanceSettings {
   primaryColor: string;
   fontSize: FontSize;
   theme: ThemeMode;
-  language: Locale;
+  language: LanguagePreference;
   sidebar: SidebarPreference;
+  hideNumbers: boolean;
 }
 
 export interface ColorOption {
@@ -39,10 +42,11 @@ export interface ThemeModeOption {
 }
 
 export interface LanguageOption {
-  value: Locale;
+  value: LanguagePreference;
   labelKey: string;
   nativeLabel: string;
-  countryCode: string;
+  countryCode?: string;
+  icon?: Icon;
 }
 
 export type BillingPlanId = 'starter' | 'professional' | 'enterprise';

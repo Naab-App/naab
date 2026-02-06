@@ -75,7 +75,7 @@ export function StockAvailabilitySection() {
   };
 
   return (
-    <Card ref={containerRef} className="gap-y-3 md:gap-y-4 flex-1 w-full">
+    <Card ref={containerRef} className="gap-y-3 md:gap-y-4 flex-1 w-full h-full">
       <StockSectionHeader />
       <CardContent className="flex flex-col gap-y-5 p-0 md:p-0">
         <StockProgressWithLegend segments={segments} />

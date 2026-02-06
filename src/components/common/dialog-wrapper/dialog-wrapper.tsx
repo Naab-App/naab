@@ -4,6 +4,7 @@ import type { Icon } from '@phosphor-icons/react';
 
 import { TruncateText } from '@/components/common';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/utils/common';
 import {
   Dialog,
   DialogCancelButton,
@@ -23,6 +24,7 @@ interface DialogWrapperProps {
   isLoading?: boolean;
   showCloseButton?: boolean;
   maxWidth?: string;
+  contentClassName?: string;
   children?: ReactNode;
   footer?: ReactNode;
   footerHint?: ReactNode;
@@ -57,7 +59,7 @@ export function DialogWrapper(props: DialogWrapperProps) {
       }
     >
       <DialogContent
-        className={`${maxWidth} p-0 overflow-hidden`}
+        className={cn(`${maxWidth} p-0 overflow-hidden`, props.contentClassName)}
         isLoading={props.isLoading}
         showCloseButton={showCloseButton}
       >

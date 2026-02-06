@@ -39,7 +39,6 @@ export function EditNotesDialog(props: EditNotesDialogProps) {
       onOpenChange={editNotesDialog.handleClose}
       title={t('patientDetail.editNotesDialog.title')}
       icon={NoteIcon}
-      isLoading={editNotesDialog.isSubmitting}
       hideFooter
     >
       <Form
@@ -62,7 +61,6 @@ export function EditNotesDialog(props: EditNotesDialogProps) {
                     placeholder={t(
                       'patientDetail.editNotesDialog.notesPlaceholder'
                     )}
-                    disabled={editNotesDialog.isSubmitting}
                     className="min-h-[120px] resize-none"
                     {...field}
                     ref={(element) => {
@@ -77,10 +75,7 @@ export function EditNotesDialog(props: EditNotesDialogProps) {
           />
         </div>
         <DialogFooter className="px-6 py-5 border-t border-border-subtle">
-          <DialogCancelButton
-            className="min-w-18 flex-1 h-11"
-            disabled={editNotesDialog.isSubmitting}
-          >
+          <DialogCancelButton className="min-w-18 flex-1 h-11">
             {t('patientDetail.editNotesDialog.cancelButton')}
           </DialogCancelButton>
           <Button
@@ -88,7 +83,6 @@ export function EditNotesDialog(props: EditNotesDialogProps) {
             variant="primary"
             size="xl"
             className="min-w-18 flex-1"
-            disabled={editNotesDialog.isSubmitting}
           >
             {t('patientDetail.editNotesDialog.saveButton')}
           </Button>

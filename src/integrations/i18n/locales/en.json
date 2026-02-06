@@ -3,6 +3,7 @@
     "appName": "Naab",
     "loading": "Loading...",
     "noResults": "No results found",
+    "createValue": "Create \"{{value}}\"",
     "save": "Save",
     "saving": "Saving...",
     "cancel": "Cancel",
@@ -22,6 +23,14 @@
     "next": "Next",
     "done": "Done",
     "remove": "Remove",
+    "newVersionAvailable": "Update available",
+    "refreshToUpdate": "Refresh to get the latest version",
+    "refresh": "Refresh",
+    "copy": "Copy",
+    "copied": "Copied",
+    "offlineReady": "App ready for offline use",
+    "clickToReveal": "Click to reveal",
+    "select": "Select",
     "language": {
       "english": "English",
       "arabic": "Arabic"
@@ -66,6 +75,7 @@
       "documents_other": "{{count}} documents",
       "entries_one": "entry",
       "entries_other": "entries",
+      "showingEntries": "{{start}}\u2013{{end}} of {{total}}",
       "searchPlaceholder": "Search...",
       "search": "Search",
       "columnSettings": "Column Settings",
@@ -920,7 +930,18 @@
     "deactivate": {
       "label": "Deactivate",
       "success": "Patient deactivated successfully",
-      "error": "Failed to deactivate patient"
+      "error": "Failed to deactivate patient",
+      "dialogTitle": "Deactivate patient?",
+      "dialogDescription": "Deactivating {{name}} will hide all their appointments from the calendar and reservations. You can still manage invoices and payments normally. This can be reversed at any time.",
+      "confirmButton": "Deactivate"
+    },
+    "activate": {
+      "label": "Activate",
+      "success": "Patient activated successfully",
+      "error": "Failed to activate patient",
+      "dialogTitle": "Activate patient?",
+      "dialogDescription": "Activating {{name}} will restore all their appointments to the calendar and reservations.",
+      "confirmButton": "Activate"
     },
     "labels": {
       "entries_one": "patient",
@@ -1436,6 +1457,7 @@
       "appointmentMoved": "Appointment moved to the nearest available slot to avoid conflicts."
     },
     "addAppointment": "Add",
+    "untitledAppointment": "Appointment",
     "navigateToAppointment": {
       "title": "View Appointment",
       "description": "You will be redirected to the treatment plan page to view and edit this appointment.",
@@ -1485,6 +1507,7 @@
       "notesPlaceholder": "Enter patient notes...",
       "cancelButton": "Cancel",
       "saveButton": "Save",
+      "saveFailed": "Failed to save notes. Please try again.",
       "validation": {
         "notesMin": "Notes must be at least 5 characters",
         "notesMax": "Notes must be at most 500 characters"
@@ -1502,6 +1525,8 @@
       "patientPlaceholder": "Select a patient",
       "loadingPatient": "Loading patient...",
       "noPatientsToast": "You currently do not have any patients.",
+      "noPermissionToast": "You don't have permission to create appointments.",
+      "noBranchesToast": "No active branches available. Please add a branch first.",
       "dentistLabel": "Doctor",
       "dentistPlaceholder": "Select a doctor",
       "branchLabel": "Branch",
@@ -2090,6 +2115,7 @@
       "warningDescription": "Deleting your account will permanently remove all your data, including your profile, settings, and any associated information. This action is irreversible.",
       "ownerWarningDescription": "You are the owner of one or more clinics. You can either transfer ownership to another staff member or delete all your clinics along with your account.",
       "confirmEmailPrompt": "To confirm, enter your email address:",
+      "confirmEmailHint": "Enter {{email}} to proceed",
       "cancelButton": "Cancel",
       "confirmButton": "Delete Account",
       "success": "Your account has been deleted successfully",
@@ -2130,7 +2156,8 @@
       },
       "language": {
         "title": "Language",
-        "description": "Choose your preferred language"
+        "description": "Choose your preferred language",
+        "system": "System"
       },
       "themeMode": {
         "title": "Theme",
@@ -2144,10 +2171,16 @@
       },
       "sidebar": {
         "title": "Sidebar",
-        "description": "On refresh",
+        "description": "Default state when opening the app",
         "open": "Open",
         "closed": "Closed",
         "remember": "Last state"
+      },
+      "hideNumbers": {
+        "title": "Hide sensitive numbers",
+        "description": "Mask financial and statistical values by default",
+        "visible": "Visible",
+        "hidden": "Hidden"
       }
     },
     "billing": {
@@ -2466,7 +2499,8 @@
         "createdAt": "Date",
         "totalAmount": "Total Amount",
         "balance": "Balance",
-        "status": "Status"
+        "status": "Status",
+        "address": "Address"
       },
       "tabs": {
         "all": "All",
@@ -2578,6 +2612,7 @@
       },
       "visits": {
         "title": "Visit",
+        "dentist": "Dentist",
         "date": "Date",
         "noVisits": "No appointments"
       },
@@ -3284,6 +3319,7 @@
     "treatmentPlan": "Treatment Plan",
     "patient": "Patient",
     "newStock": "New Stock Item",
-    "editStock": "Edit Stock Item"
+    "editStock": "Edit Stock Item",
+    "staffMember": "Staff Member"
   }
 }

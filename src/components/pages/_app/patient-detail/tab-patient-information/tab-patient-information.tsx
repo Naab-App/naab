@@ -67,13 +67,14 @@ export function TabPatientInformation(props: TabPatientInformationProps) {
 
   return (
     <>
-      <GlobalDropOverlay
-        onFilesDrop={handleGlobalFileDrop}
-        isEnabled={canUploadAttachments && !isUploadDialogOpen}
-        isStorageFull={isStorageFull}
-      />
-      <div className="overflow-y-auto h-full px-0.5">
-        <Accordion defaultValue={defaultAccordionValue} multiple>
+      <div className="relative h-full">
+        <GlobalDropOverlay
+          onFilesDrop={handleGlobalFileDrop}
+          isEnabled={canUploadAttachments && !isUploadDialogOpen}
+          isStorageFull={isStorageFull}
+        />
+        <div className="overflow-y-auto h-full px-0.5">
+          <Accordion defaultValue={defaultAccordionValue} multiple>
           <AccordionItem value="personal">
             <AccordionTrigger>
               <InformationSection
@@ -171,7 +172,8 @@ export function TabPatientInformation(props: TabPatientInformationProps) {
               </AccordionPanel>
             </AccordionItem>
           )}
-        </Accordion>
+          </Accordion>
+        </div>
       </div>
       {canViewAttachments && (
         <UploadAttachmentsDialog

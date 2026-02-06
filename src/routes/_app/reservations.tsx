@@ -1,13 +1,14 @@
 import { createFileRoute } from '@tanstack/react-router';
+import { addDays } from 'date-fns';
 
 import { api } from '@/api';
 import type { MyPermissionsResponse } from '@/api/permissions';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { queryClient } from '@/integrations/tanstack-query/root-provider';
-import { prefetchIfAllowed } from '@/utils/core';
 import { ReservationsPage } from '@/pages/_app/reservations';
 import { reservationsSearchSchema } from '@/schemas/routes/_app/reservations';
 import { withRouteErrorHandling } from '@/utils/common';
+import { prefetchIfAllowed } from '@/utils/core';
 
 export const Route = createFileRoute('/_app/reservations')({
   loader: withRouteErrorHandling(async () => {
@@ -24,19 +25,30 @@ export const Route = createFileRoute('/_app/reservations')({
       api.permissions.keys.my({ organizationId, userId })
     ) as MyPermissionsResponse | null;
 
+    const today = new Date();
+
     await Promise.all([
       prefetchIfAllowed(
         permissionsData,
         PERMISSIONS.DENTISTS_READ,
         api.dentists.queryOptions.list()
       ),
-      queryClient.ensureQueryData(api.appointments.queryOptions.byDate(new Date())),
+      queryClient.ensureQueryData(
+        api.appointments.queryOptions.byDate(today)
+      ),
       prefetchIfAllowed(
         permissionsData,
         PERMISSIONS.PATIENTS_READ,
         api.patients.queryOptions.list()
       )
     ]);
+
+    queryClient.prefetchQuery(
+      api.appointments.queryOptions.byDate(addDays(today, 1))
+    );
+    queryClient.prefetchQuery(
+      api.appointments.queryOptions.byDate(addDays(today, -1))
+    );
   }),
   component: ReservationsPage,
   validateSearch: reservationsSearchSchema

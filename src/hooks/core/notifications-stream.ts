@@ -22,6 +22,9 @@ export function useNotificationsStream() {
   const setConnectionStatus = useNotificationsStore(
     (state) => state.setConnectionStatus
   );
+  const setHasNewNotification = useNotificationsStore(
+    (state) => state.setHasNewNotification
+  );
 
   const eventSourceRef = useRef<EventSource | null>(null);
   const reconnectTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(
@@ -46,6 +49,7 @@ export function useNotificationsStream() {
       eventSource.addEventListener('notification', (event) => {
         const notification = JSON.parse(event.data) as NotificationResponse;
         addNotificationToCache(queryClient, notification);
+        setHasNewNotification(true);
 
         if (notification.type === 'permission_changed') {
           queryClient.resetQueries({ queryKey: api.permissions.keys.all });
@@ -79,5 +83,5 @@ export function useNotificationsStream() {
       eventSourceRef.current?.close();
       setConnectionStatus('disconnected');
     };
-  }, [queryClient, setConnectionStatus, navigate, t]);
+  }, [queryClient, setConnectionStatus, setHasNewNotification, navigate, t]);
 }

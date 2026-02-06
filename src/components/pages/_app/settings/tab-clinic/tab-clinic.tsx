@@ -45,14 +45,6 @@ export function TabClinic() {
           onClick: clinic.handleCopyId
         }}
       />
-      <ProfileRow
-        label={t('settings.clinic.slug')}
-        value={
-          <span className="font-mono text-xs bg-background-surface px-2 py-1 rounded">
-            {clinic.clinicData.slug || '-'}
-          </span>
-        }
-      />
       {isOwner && (
         <ProfileRow
           label={t('settings.clinic.transferOwnership.label')}

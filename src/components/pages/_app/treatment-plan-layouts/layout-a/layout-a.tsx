@@ -68,12 +68,12 @@ export function LayoutA(props: LayoutAProps) {
       <div className="flex-1 overflow-hidden flex flex-col md:flex-row">
         { }
         <aside className="w-full md:w-80 shrink-0 border-b md:border-b-0 md:border-e overflow-y-auto p-4 bg-background-surface/50">
-          <div className="space-y-4">
+          <div className="flex flex-col gap-4">
             <PlanDetailsCard treatmentPlan={tp} />
             <Separator />
             <Card>
               <CardContent className="pt-4">
-                <div className="space-y-3">
+                <div className="flex flex-col gap-3">
                   {tp.showCreateInvoice && (
                     <FormField
                       name="createInvoice"
@@ -124,7 +124,7 @@ export function LayoutA(props: LayoutAProps) {
                 {t('treatmentPlanPage.addVisit')}
               </Button>
             </div>
-            <div className="space-y-3">
+            <div className="flex flex-col gap-3">
               {tp.visits.map((visit, index) => (
                 <VisitCardExpanded
                   key={visit.id}

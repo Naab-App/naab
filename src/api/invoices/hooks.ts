@@ -270,7 +270,7 @@ export const invoices = {
     options?: MutationCallbacks<
       CreateInvoiceResponse,
       CreateInvoiceVariables,
-      ExtendedInvoiceOptimisticContext
+      void
     >
   ) => {
     const queryClient = useQueryClient();
@@ -278,7 +278,7 @@ export const invoices = {
       CreateInvoiceResponse,
       Error,
       CreateInvoiceVariables,
-      ExtendedInvoiceOptimisticContext
+      void
     >({
       mutationKey: invoicesKeys.create,
       mutationFn: async (variables) => {
@@ -291,82 +291,7 @@ export const invoices = {
         }
         return created;
       },
-      onMutate: async (variables) => {
-        await queryClient.cancelQueries({ queryKey: invoicesKeys.lists() });
-        await queryClient.cancelQueries({
-          queryKey: treatmentPlansKeys.lists()
-        });
-        const previousLists = saveAllListQueries(queryClient);
-        const previousTreatmentPlanLists =
-          saveAllTreatmentPlanListQueries(queryClient);
-        const optimisticInvoiceId = crypto.randomUUID();
-        const optimisticInvoiceNumber = `INV-${Date.now()}`;
-        const optimisticInvoice = {
-          id: optimisticInvoiceId,
-          invoiceNumber: optimisticInvoiceNumber,
-          patientId: variables.patientId,
-          treatmentPlanId: variables.treatmentPlanId ?? null,
-          organizationId: '',
-          title: variables.title,
-          status: 'pending' as const,
-          totalAmount: variables.totalAmount,
-          paidAmount: 0,
-          balance: variables.totalAmount,
-          dueDate: variables.dueDate ?? null,
-          notes: variables.notes ?? null,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString()
-        };
-        queryClient.setQueriesData<InvoiceListResponse>(
-          { queryKey: invoicesKeys.lists() },
-          (old) => {
-            if (!old) return old;
-            return {
-              ...old,
-              data: [optimisticInvoice, ...old.data],
-              meta: {
-                ...old.meta,
-                total: old.meta.total + 1
-              }
-            };
-          }
-        );
-        if (variables.treatmentPlanId) {
-          queryClient.setQueriesData<TreatmentPlanListResponse>(
-            { queryKey: treatmentPlansKeys.lists() },
-            (old) => {
-              if (!old) return old;
-              return {
-                ...old,
-                data: old.data.map((plan) => {
-                  if (plan.id !== variables.treatmentPlanId) return plan;
-                  return {
-                    ...plan,
-                    invoice: {
-                      id: optimisticInvoiceId,
-                      invoiceNumber: optimisticInvoiceNumber,
-                      status: 'pending' as const
-                    }
-                  };
-                })
-              };
-            }
-          );
-        }
-        return {
-          previousDetail: undefined,
-          previousLists,
-          previousTreatmentPlanLists,
-          treatmentPlanId: variables.treatmentPlanId
-        };
-      },
       onError: (error, variables, context) => {
-        onErrorInvoice(queryClient, undefined, context);
-        if (context?.previousTreatmentPlanLists) {
-          for (const [keyStr, data] of context.previousTreatmentPlanLists) {
-            queryClient.setQueryData(JSON.parse(keyStr), data);
-          }
-        }
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {

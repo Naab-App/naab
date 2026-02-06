@@ -357,7 +357,10 @@ export function useUserAvatarUpload(options: UseUserAvatarUploadOptions) {
         }
       }
 
-      queryClient.invalidateQueries({ queryKey: api.auth.keys.getSession });
+      queryClient.invalidateQueries({
+        queryKey: api.auth.keys.getSession,
+        refetchType: 'none'
+      });
       queryClient.invalidateQueries({ queryKey: usersKeys.all });
       queryClient.invalidateQueries({ queryKey: api.dentists.keys.lists() });
       queryClient.invalidateQueries({ queryKey: api.clinics.keys.membersList() });

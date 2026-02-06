@@ -259,7 +259,7 @@ export function VisitCard(props: VisitCardProps) {
         )}
       >
         <div className="overflow-hidden">
-          <div className="space-y-4 p-4">
+          <div className="flex flex-col gap-4 p-4">
             <FormField
               name={`visits.${props.index}.name`}
               render={({ field }) => (
@@ -353,14 +353,16 @@ export function VisitCard(props: VisitCardProps) {
                     )}
                   </Button>
                   {field.value && durationDisplay && (
-                    <button
+                    <Button
                       type="button"
+                      variant="link"
+                      size="link"
+                      className="text-xs font-semibold text-primary ms-2 -mt-1"
                       onClick={() => setIsDateTimePickerOpen(true)}
-                      className="text-xs flex justify-start items-start font-semibold text-primary ms-2 -mt-1 cursor-pointer"
                     >
                       {i18n.language === 'ar' ? 'لمدة' : 'Duration:'}{' '}
                       {durationDisplay}
-                    </button>
+                    </Button>
                   )}
                   <DateTimePicker
                     open={isDateTimePickerOpen}

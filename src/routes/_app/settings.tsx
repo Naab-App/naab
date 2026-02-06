@@ -9,8 +9,6 @@ export const Route = createFileRoute('/_app/settings')({
   component: SettingsPage,
   validateSearch: settingsSearchSchema,
   beforeLoad: async ({ search }) => {
-    if (search.tab !== 'billing') return;
-
     const session = queryClient.getQueryData(api.auth.keys.getSession) as
       | Awaited<ReturnType<typeof api.auth.functions.getSession>>
       | undefined;
@@ -21,8 +19,25 @@ export const Route = createFileRoute('/_app/settings')({
 
     if (!organizationId) return;
 
-    await queryClient.ensureQueryData(
-      api.subscriptions.queryOptions.list(organizationId)
-    );
+    if (search.tab === 'clinic' || !search.tab) {
+      const userId = session?.data?.user?.id;
+      await Promise.all([
+        userId
+          ? queryClient.ensureQueryData(
+              api.permissions.queryOptions.my({
+                organizationId,
+                userId
+              })
+            )
+          : Promise.resolve(),
+        queryClient.prefetchQuery(api.clinics.queryOptions.eligibleOwners())
+      ]);
+    }
+
+    if (search.tab === 'billing') {
+      await queryClient.ensureQueryData(
+        api.subscriptions.queryOptions.list(organizationId)
+      );
+    }
   }
 });

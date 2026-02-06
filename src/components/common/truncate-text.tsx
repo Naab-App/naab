@@ -18,8 +18,8 @@ type TruncateTextElement =
   | 'a';
 
 type TruncateTextProps<T extends TruncateTextElement = 'span'> =
-  ComponentPropsWithoutRef<T> & {
-    children: string;
+  Omit<ComponentPropsWithoutRef<T>, 'children'> & {
+    children: React.ReactNode;
     as?: T;
   };
 

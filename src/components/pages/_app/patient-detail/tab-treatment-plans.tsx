@@ -90,7 +90,7 @@ export function TabTreatmentPlans(props: TabTreatmentPlansProps) {
     tableId: 'treatment-plans',
     columns: treatmentPlansTable.columns,
     data: treatmentPlansTable.data,
-    isLoading: treatmentPlansTable.isLoading,
+    isFetching: treatmentPlansTable.isFetching,
     labels: treatmentPlansTable.labels,
     onRowClick: treatmentPlansTable.handleRowClick,
     containerClassName: 'px-0 pb-0',

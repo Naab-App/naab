@@ -357,7 +357,7 @@ export async function inviteByCodeFn(
 }
 
 export async function getEligibleOwnersFn(): Promise<EligibleOwnersResponse> {
-  const response = await apiClient.GET(
+  const response = await (apiClient as any).GET(
     '/api/v1/organizations/transfer-ownership/eligible-owners'
   );
 
@@ -371,7 +371,7 @@ export async function getEligibleOwnersFn(): Promise<EligibleOwnersResponse> {
 export async function requestTransferOtpFn(
   body: RequestTransferOtpRequest
 ): Promise<RequestTransferOtpResponse> {
-  const response = await apiClient.POST(
+  const response = await (apiClient as any).POST(
     '/api/v1/organizations/transfer-ownership/request-otp',
     { body }
   );
@@ -386,7 +386,7 @@ export async function requestTransferOtpFn(
 export async function confirmTransferFn(
   body: ConfirmTransferRequest
 ): Promise<ConfirmTransferResponse> {
-  const response = await apiClient.POST(
+  const response = await (apiClient as any).POST(
     '/api/v1/organizations/transfer-ownership/confirm',
     { body }
   );

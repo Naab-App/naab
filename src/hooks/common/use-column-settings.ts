@@ -1,22 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { ColumnDef } from '@tanstack/react-table';
+import { useQueryClient } from '@tanstack/react-query';
 
-const DEBOUNCE_DELAY = 500;
-const STORAGE_KEY = 'table-preferences';
+import { userPreferencesKeys } from '@/api/user-preferences/keys';
+import { hooks as userPreferencesHooks } from '@/api/user-preferences/hooks';
+import type {
+  TablePreferences,
+  UserPreferencesResponse
+} from '@/api/user-preferences/types';
 
-interface TableColumnPreference {
-  columnId: string;
-  visible: boolean;
-}
-
-interface TablePreference {
-  columnOrder: TableColumnPreference[];
-}
-
-interface TablePreferences {
-  [tableId: string]: TablePreference;
-}
+const DEBOUNCE_DELAY = 600;
 
 interface ColumnInfo {
   id: string;
@@ -55,105 +49,128 @@ function getColumnHeader<TData>(column: ColumnDef<TData, unknown>): string {
   return getColumnId(column);
 }
 
-function loadTablePreferences(): TablePreferences {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored) {
-      return JSON.parse(stored) as TablePreferences;
-    }
-  } catch {
-    void 0;
-  }
-  return {};
+function buildDefaultColumns<TData>(
+  rawColumns: ColumnDef<TData, unknown>[]
+): ColumnInfo[] {
+  return rawColumns
+    .map((col) => ({
+      id: getColumnId(col),
+      header: getColumnHeader(col),
+      visible: true
+    }))
+    .filter((col) => col.id !== '' && col.id !== 'actions');
 }
 
-function saveTablePreferences(preferences: TablePreferences): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(preferences));
-  } catch {
-    void 0;
+function mergeWithSavedPreferences(
+  defaults: ColumnInfo[],
+  savedPreferences: TablePreferences,
+  tableId: string
+): ColumnInfo[] {
+  const savedTable = savedPreferences[tableId];
+  if (!savedTable?.columnOrder?.length) {
+    return defaults;
   }
+
+  const savedOrder = savedTable.columnOrder;
+  const savedMap = new Map(savedOrder.map((col) => [col.columnId, col]));
+  const defaultMap = new Map(defaults.map((col) => [col.id, col]));
+  const orderedColumns: ColumnInfo[] = [];
+
+  for (const saved of savedOrder) {
+    const defaultCol = defaultMap.get(saved.columnId);
+    if (defaultCol) {
+      orderedColumns.push({
+        ...defaultCol,
+        visible: saved.visible
+      });
+    }
+  }
+
+  for (const defaultCol of defaults) {
+    if (!savedMap.has(defaultCol.id)) {
+      orderedColumns.push(defaultCol);
+    }
+  }
+
+  return orderedColumns;
 }
 
 export function useColumnSettings<TData>(
   options: UseColumnSettingsOptions<TData>
 ): UseColumnSettingsReturn {
   const { tableId, columns: rawColumns } = options;
+  const queryClient = useQueryClient();
 
   const [localColumns, setLocalColumns] = useState<ColumnInfo[]>([]);
   const [isInitialized, setIsInitialized] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const tablePreferencesRef = useRef<TablePreferences>({});
 
-  const defaultColumns = useMemo(() => {
-    return rawColumns
-      .map((col) => ({
-        id: getColumnId(col),
-        header: getColumnHeader(col),
-        visible: true
-      }))
-      .filter((col) => col.id !== '' && col.id !== 'actions');
-  }, [rawColumns]);
+  const { data: preferencesData, isLoading: isPreferencesLoading } =
+    userPreferencesHooks.useGetUserPreferences();
+
+  const updateMutation = userPreferencesHooks.useUpdateUserPreferences();
+  const mutateRef = useRef(updateMutation.mutate);
+  mutateRef.current = updateMutation.mutate;
+
+  const defaultColumns = useMemo(
+    () => buildDefaultColumns(rawColumns),
+    [rawColumns]
+  );
 
   useEffect(() => {
-    const allPreferences = loadTablePreferences();
-    tablePreferencesRef.current = allPreferences;
-    const savedPreferences = allPreferences[tableId];
-
-    if (!savedPreferences?.columnOrder?.length) {
-      setLocalColumns(defaultColumns);
-      setIsInitialized(true);
+    if (isPreferencesLoading) {
       return;
     }
 
-    const savedOrder = savedPreferences.columnOrder;
-    const savedMap = new Map(savedOrder.map((col) => [col.columnId, col]));
-    const defaultMap = new Map(defaultColumns.map((col) => [col.id, col]));
-
-    const orderedColumns: ColumnInfo[] = [];
-
-    for (const saved of savedOrder) {
-      const defaultCol = defaultMap.get(saved.columnId);
-      if (defaultCol) {
-        orderedColumns.push({
-          ...defaultCol,
-          visible: saved.visible
-        });
-      }
-    }
-
-    for (const defaultCol of defaultColumns) {
-      if (!savedMap.has(defaultCol.id)) {
-        orderedColumns.push(defaultCol);
-      }
-    }
-
-    setLocalColumns(orderedColumns);
+    const serverPreferences = preferencesData?.tablePreferences ?? {};
+    const merged = mergeWithSavedPreferences(
+      defaultColumns,
+      serverPreferences,
+      tableId
+    );
+    setLocalColumns(merged);
     setIsInitialized(true);
-  }, [defaultColumns, tableId]);
+  }, [defaultColumns, tableId, isPreferencesLoading, preferencesData]);
 
-  const savePreferences = useCallback(
+  const persistToServer = useCallback(
     (newColumns: ColumnInfo[]) => {
       if (debounceRef.current) {
         clearTimeout(debounceRef.current);
       }
 
       debounceRef.current = setTimeout(() => {
-        const columnOrder: TableColumnPreference[] = newColumns.map((col) => ({
-          columnId: col.id,
-          visible: col.visible
-        }));
+        const cached = queryClient.getQueryData<UserPreferencesResponse>(
+          userPreferencesKeys.detail()
+        );
+        const existingTablePreferences = cached?.tablePreferences ?? {};
 
-        const newTablePreferences: TablePreferences = {
-          ...tablePreferencesRef.current,
-          [tableId]: { columnOrder }
+        const updatedTablePreferences: TablePreferences = {
+          ...existingTablePreferences,
+          [tableId]: {
+            columnOrder: newColumns.map((col) => ({
+              columnId: col.id,
+              visible: col.visible
+            }))
+          }
         };
 
-        tablePreferencesRef.current = newTablePreferences;
-        saveTablePreferences(newTablePreferences);
+        queryClient.setQueryData<UserPreferencesResponse>(
+          userPreferencesKeys.detail(),
+          (old) => {
+            if (!old) return old;
+            return {
+              ...old,
+              tablePreferences: updatedTablePreferences
+            };
+          }
+        );
+
+        mutateRef.current({
+          tablePreferences: updatedTablePreferences
+        });
       }, DEBOUNCE_DELAY);
     },
-    [tableId]
+    [tableId, queryClient]
   );
 
   useEffect(() => {
@@ -167,14 +184,20 @@ export function useColumnSettings<TData>(
   const toggleVisibility = useCallback(
     (columnId: string) => {
       setLocalColumns((prev) => {
+        const visibleCount = prev.filter((col) => col.visible).length;
+        const target = prev.find((col) => col.id === columnId);
+        if (target?.visible && visibleCount <= 1) {
+          return prev;
+        }
+
         const newColumns = prev.map((col) =>
           col.id === columnId ? { ...col, visible: !col.visible } : col
         );
-        savePreferences(newColumns);
+        persistToServer(newColumns);
         return newColumns;
       });
     },
-    [savePreferences]
+    [persistToServer]
   );
 
   const reorderColumns = useCallback(
@@ -193,22 +216,22 @@ export function useColumnSettings<TData>(
           newColumns.splice(newIndex, 0, removed);
         }
 
-        savePreferences(newColumns);
+        persistToServer(newColumns);
         return newColumns;
       });
     },
-    [savePreferences]
+    [persistToServer]
   );
 
   const resetToDefaults = useCallback(() => {
     setLocalColumns(defaultColumns);
-    savePreferences(defaultColumns);
-  }, [defaultColumns, savePreferences]);
+    persistToServer(defaultColumns);
+  }, [defaultColumns, persistToServer]);
 
   return {
     columns: localColumns,
     isLoading: !isInitialized,
-    isSaving: false,
+    isSaving: updateMutation.isPending,
     toggleVisibility,
     reorderColumns,
     resetToDefaults

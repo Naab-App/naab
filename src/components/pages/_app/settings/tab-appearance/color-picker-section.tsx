@@ -59,6 +59,7 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
 
   const containerRef = useRef<HTMLDivElement>(null);
   const buttonRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+  const editingTempColorRef = useRef<string | null>(null);
 
   const starredColors = useUserPreferencesStore(
     (state) => state.appearance.starredColors ?? EMPTY_STARRED_COLORS
@@ -74,26 +75,20 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
     [localColor, starredColors]
   );
 
-  const isTempColor = useCallback(
-    (color: string) =>
-      tempCustomColors.some((c) => c.toLowerCase() === color.toLowerCase()),
-    [tempCustomColors]
-  );
-
   useEffect(() => {
     setLocalColor(value);
   }, [value]);
 
   useEffect(() => {
+    if (isOpen) return;
+
     const normalizedValue = value.toLowerCase();
     const isVisible =
       isPresetColor(value) ||
       isStarredColor(value, starredColors) ||
       tempCustomColors.some((color) => color.toLowerCase() === normalizedValue);
 
-    if (isVisible) {
-      return;
-    }
+    if (isVisible) return;
 
     setTempCustomColors((prev) => {
       if (prev.some((color) => color.toLowerCase() === normalizedValue)) {
@@ -101,7 +96,7 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
       }
       return [...prev, value];
     });
-  }, [value, starredColors, tempCustomColors]);
+  }, [value, starredColors, tempCustomColors, isOpen]);
 
   useLayoutEffect(() => {
     if (!activeAnchorKey || !containerRef.current) return;
@@ -116,44 +111,63 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
     setAnchorPosition({ left: newLeft });
   }, [activeAnchorKey, starredColors, tempCustomColors]);
 
+  const updateEditingTempColor = useCallback((newColor: string) => {
+    if (editingTempColorRef.current === null) return;
+
+    const prevColor = editingTempColorRef.current;
+    setTempCustomColors((prev) =>
+      prev.map((c) =>
+        c.toLowerCase() === prevColor.toLowerCase() ? newColor : c
+      )
+    );
+    editingTempColorRef.current = newColor;
+  }, []);
+
   const handleColorChange = useCallback(
     (color: string, coords?: ColorTransitionCoords) => {
       setLocalColor(color);
       onChange(color, coords);
+      updateEditingTempColor(color);
     },
-    [onChange]
+    [onChange, updateEditingTempColor]
   );
 
   const handleOpenChange = useCallback(
     (open: boolean) => {
       setIsOpen(open);
       if (!open) {
-        if (!editingStarredColor) {
-          const isExistingColor =
-            isPresetColor(localColor) ||
-            isStarredColor(localColor, starredColors) ||
-            isTempColor(localColor);
-          if (!isExistingColor) {
-            setTempCustomColors((prev) => [...prev, localColor]);
+        setTempCustomColors((prev) => {
+          let updated = prev;
+
+          if (editingTempColorRef.current !== null) {
+            const prevColor = editingTempColorRef.current;
+            updated = prev.map((c) =>
+              c.toLowerCase() === prevColor.toLowerCase() ? localColor : c
+            );
           }
-        }
+
+          const seen = new Set<string>();
+          return updated.filter((color) => {
+            const normalized = color.toLowerCase();
+            if (seen.has(normalized)) return false;
+            seen.add(normalized);
+            if (isPresetColor(color)) return false;
+            if (isStarredColor(color, starredColors)) return false;
+            return true;
+          });
+        });
+
+        editingTempColorRef.current = null;
         setEditingStarredColor(null);
         setActiveAnchorKey(null);
       }
     },
-    [editingStarredColor, localColor, starredColors, isTempColor]
-  );
-
-  const handlePresetClick = useCallback(
-    (color: string, coords?: ColorTransitionCoords) => {
-      setLocalColor(color);
-      onChange(color, coords);
-    },
-    [onChange]
+    [localColor, starredColors]
   );
 
   const handleStarredColorClick = useCallback(
     (color: string, coords?: ColorTransitionCoords) => {
+      editingTempColorRef.current = null;
       setLocalColor(color);
       onChange(color, coords);
       setEditingStarredColor(color);
@@ -165,6 +179,7 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
 
   const handleTempColorClick = useCallback(
     (color: string, coords?: ColorTransitionCoords) => {
+      editingTempColorRef.current = color;
       setLocalColor(color);
       onChange(color, coords);
       setEditingStarredColor(null);
@@ -177,18 +192,15 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
   const handleAddNewClick = useCallback(() => {
     setEditingStarredColor(null);
     const initialColor = value;
-    const isExistingColor =
-      isPresetColor(initialColor) ||
-      isStarredColor(initialColor, starredColors) ||
-      isTempColor(initialColor);
-    if (!isExistingColor) {
-      setTempCustomColors((prev) => [...prev, initialColor]);
-    }
+
+    setTempCustomColors((prev) => [...prev, initialColor]);
+    editingTempColorRef.current = initialColor;
+
     setLocalColor(initialColor);
     onChange(initialColor);
     setActiveAnchorKey('add-new');
     if (!isOpen) setIsOpen(true);
-  }, [value, starredColors, isTempColor, onChange, isOpen]);
+  }, [value, onChange, isOpen]);
 
   const handleStarClick = useCallback(() => {
     if (editingStarredColor) {
@@ -199,6 +211,7 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
       setTempCustomColors((prev) =>
         prev.filter((c) => c.toLowerCase() !== localColor.toLowerCase())
       );
+      editingTempColorRef.current = null;
     }
   }, [localColor, editingStarredColor, toggleStarredColor, updateStarredColor]);
 
@@ -227,9 +240,24 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
       setTempCustomColors((prev) =>
         prev.filter((c) => c.toLowerCase() !== color.toLowerCase())
       );
+      if (editingTempColorRef.current?.toLowerCase() === color.toLowerCase()) {
+        editingTempColorRef.current = null;
+      }
     },
     [value]
   );
+
+  const visibleTempColors = useMemo(() => {
+    const seen = new Set<string>();
+    return tempCustomColors.filter((color) => {
+      const normalized = color.toLowerCase();
+      if (seen.has(normalized)) return false;
+      seen.add(normalized);
+      if (isPresetColor(color)) return false;
+      if (isStarredColor(color, starredColors)) return false;
+      return true;
+    });
+  }, [tempCustomColors, starredColors]);
 
   return (
     <AppearanceSection
@@ -248,7 +276,7 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
               size="equal"
               roundness="full"
               onClick={(e) =>
-                handlePresetClick(color.value, getButtonCenterCoords(e))
+                handleColorChange(color.value, getButtonCenterCoords(e))
               }
               className={cn(
                 'size-8 p-0 transition-all duration-200 hover:scale-110',
@@ -316,17 +344,7 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
             </div>
           );
         })}
-        {tempCustomColors
-          .filter((color, index, self) => {
-            const normalized = color.toLowerCase();
-            const isDuplicate =
-              self.findIndex((item) => item.toLowerCase() === normalized) !== index;
-            if (isDuplicate) return false;
-            if (isPresetColor(color)) return false;
-            if (isStarredColor(color, starredColors)) return false;
-            return true;
-          })
-          .map((color) => {
+        {visibleTempColors.map((color) => {
           const isSelected = value.toLowerCase() === color.toLowerCase();
           const anchorKey = `temp-${color}`;
           return (
@@ -461,4 +479,3 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
     </AppearanceSection>
   );
 }
-

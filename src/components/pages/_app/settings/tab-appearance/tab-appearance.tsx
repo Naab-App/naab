@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import { ColorPickerSection } from './color-picker-section';
 import { FontSizeSection } from './font-size-section';
+import { HideNumbersSection } from './hide-numbers-section';
 import { LanguageSection } from './language-section';
 import { SidebarSection } from './sidebar-section';
 import { ThemeModeSection } from './theme-mode-section';
@@ -39,6 +40,11 @@ export function TabAppearance(props: TabAppearanceProps) {
         <ThemeModeSection
           value={props.settings.formState.theme}
           onChange={props.settings.handleThemeChange}
+        />
+        <Separator />
+        <HideNumbersSection
+          value={props.settings.formState.hideNumbers}
+          onChange={props.settings.handleHideNumbersChange}
         />
         <Separator />
         {showSidebarPreference && (

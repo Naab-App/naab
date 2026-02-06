@@ -106,7 +106,7 @@ export function LayoutH(props: LayoutHProps) {
           <Accordion
             value={openSections}
             onValueChange={setOpenSections}
-            className="space-y-3"
+            className="flex flex-col gap-3"
           >
             { }
             <AccordionItem
@@ -119,7 +119,7 @@ export function LayoutH(props: LayoutHProps) {
                 </span>
               </AccordionTrigger>
               <AccordionPanel className="px-4 pb-4 pt-2">
-                <div className="space-y-4">
+                <div className="flex flex-col gap-4">
                   <FormField
                     name="name"
                     render={({ field }) => (
@@ -317,7 +317,7 @@ function VisitAccordion(props: VisitAccordionProps) {
         </div>
       </AccordionTrigger>
       <AccordionPanel className="px-4 pb-4 pt-2">
-        <div className="space-y-4">
+        <div className="flex flex-col gap-4">
           <FormField
             name={`visits.${index}.name`}
             render={({ field }) => (
@@ -386,13 +386,15 @@ function VisitAccordion(props: VisitAccordionProps) {
                     )}
                   </Button>
                   {field.value && durationDisplay && (
-                    <button
+                    <Button
                       type="button"
+                      variant="link"
+                      size="link"
+                      className="text-xs font-medium text-primary ms-1"
                       onClick={() => setIsDateTimePickerOpen(true)}
-                      className="text-xs font-medium text-primary ms-1 cursor-pointer"
                     >
                       {durationDisplay}
-                    </button>
+                    </Button>
                   )}
                   <DateTimePicker
                     open={isDateTimePickerOpen}

@@ -20,7 +20,6 @@ interface UseCashPaymentStepOptions {
 export function useCashPaymentStep(options: UseCashPaymentStepOptions) {
   const { t } = useTranslation();
   const [hasError, setHasError] = useState(false);
-  const [isSuccessLoading, setIsSuccessLoading] = useState(false);
 
   const schema = useMemo(() => createCashPaymentSchema(t), [t]);
 
@@ -60,18 +59,12 @@ export function useCashPaymentStep(options: UseCashPaymentStepOptions) {
       return false;
     }
 
-    const success = await options.paymentDialog.handlePay();
-
-    if (success) {
-      setIsSuccessLoading(true);
-    }
-
-    return success;
+    return options.paymentDialog.handlePayOptimistic();
   }, [validate, options.paymentDialog]);
 
   const errorMessage = form.formState.errors.amount?.message;
 
-  const isLoading = options.paymentDialog.isPaymentPending || isSuccessLoading;
+  const isLoading = options.paymentDialog.isPaymentPending;
 
   return {
     form,

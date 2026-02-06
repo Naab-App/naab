@@ -54,7 +54,7 @@ export const Route = createFileRoute('/_app/dashboard')({
         prefetchIfAllowed(
           permissionsData,
           PERMISSIONS.PATIENTS_READ,
-          api.patients.queryOptions.list()
+          api.patients.queryOptions.list({ page: 1, limit: 10 })
         ),
         prefetchIfAllowed(
           permissionsData,

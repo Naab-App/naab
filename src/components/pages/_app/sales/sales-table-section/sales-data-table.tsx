@@ -9,6 +9,7 @@ import { flexRender } from '@tanstack/react-table';
 
 import { InvoicePaymentsExpansionRow } from './invoice-payments-expansion-row';
 import type { InvoiceListItem } from '@/api/invoices/types';
+import { Button } from '@/components/ui/button';
 import {
   Empty,
   EmptyDescription,
@@ -183,17 +184,18 @@ export function SalesDataTable(props: SalesDataTableProps) {
                   aria-sort={canSort ? ariaSort : undefined}
                 >
                   {canSort ? (
-                    <button
-                      type="button"
-                      onClick={header.column.getToggleSortingHandler()}
+                    <Button
+                      variant="ghost"
+                      size="sm"
                       className={cn(
-                        'flex items-center gap-1.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-sm cursor-pointer',
+                        'gap-1.5 px-0 hover:bg-transparent',
                         alignClasses.justify
                       )}
+                      onClick={header.column.getToggleSortingHandler()}
                     >
                       <span className="truncate">{headerContent}</span>
                       {renderSortIcon(sortDirection)}
-                    </button>
+                    </Button>
                   ) : (
                     <div
                       className={cn(

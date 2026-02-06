@@ -19,7 +19,7 @@ import type {
 
 export async function getPatientsFn(params?: GetPatientsQueryParams) {
   const response = await apiClient.GET('/api/v1/patients', {
-    params: { query: params }
+    params: { query: params as Record<string, unknown> }
   });
   return ensureData(response.data, '/api/v1/patients');
 }

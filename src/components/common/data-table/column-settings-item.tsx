@@ -17,49 +17,46 @@ interface ColumnSettingsItemProps {
   id: string;
   header: string;
   visible: boolean;
-  onToggleVisibility?: () => void;
+  onToggleVisibility: () => void;
 }
 
 export function ColumnSettingsItem(props: ColumnSettingsItemProps) {
   const { t } = useTranslation();
 
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging
-  } = useSortable({ id: props.id });
+  const sortable = useSortable({ id: props.id });
 
   const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-    zIndex: isDragging ? 10 : undefined
+    transform: CSS.Transform.toString(sortable.transform),
+    transition: sortable.transition,
+    zIndex: sortable.isDragging ? 50 : undefined
   };
 
   return (
     <div
-      ref={setNodeRef}
+      ref={sortable.setNodeRef}
       style={style}
       className={cn(
-        'flex items-center gap-2 rounded-lg border bg-background-base px-2 py-2',
-        isDragging
-          ? 'border-border-primary shadow-lg relative'
-          : 'border-border-default',
-        !props.visible && !isDragging && 'opacity-50'
+        'flex items-center gap-2 rounded-lg border px-2 py-1.5 transition-colors',
+        sortable.isDragging
+          ? 'border-border-primary bg-background-surface shadow-lg ring-1 ring-primary/20'
+          : 'border-border-default bg-background-base hover:border-border-secondary',
+        !props.visible && !sortable.isDragging && 'opacity-60'
       )}
     >
-      <div
-        className="cursor-grab touch-none text-text-tertiary hover:text-text-secondary active:cursor-grabbing"
-        {...attributes}
-        {...listeners}
+      <button
+        type="button"
+        className={cn(
+          'cursor-grab touch-none rounded p-0.5 text-text-tertiary transition-colors hover:text-text-secondary active:cursor-grabbing',
+          sortable.isDragging && 'cursor-grabbing text-text-primary'
+        )}
+        {...sortable.attributes}
+        {...sortable.listeners}
       >
-        <DotsSixVertical className="size-5" weight="bold" />
-      </div>
+        <DotsSixVertical className="size-4" weight="bold" />
+      </button>
       <TruncateText
         className={cn(
-          'flex-1 text-sm font-medium',
+          'flex-1 text-sm',
           props.visible ? 'text-text-primary' : 'text-text-tertiary'
         )}
       >
@@ -72,14 +69,17 @@ export function ColumnSettingsItem(props: ColumnSettingsItemProps) {
               <Button
                 variant="ghost"
                 size="equal"
-                className="size-8 shrink-0"
+                className="size-7 shrink-0"
                 onClick={props.onToggleVisibility}
               >
                 {props.visible ? (
-                  <Eye className="size-5 text-text-secondary" weight="bold" />
+                  <Eye
+                    className="size-4 text-text-secondary"
+                    weight="bold"
+                  />
                 ) : (
                   <EyeSlash
-                    className="size-5 text-text-tertiary"
+                    className="size-4 text-text-tertiary"
                     weight="bold"
                   />
                 )}
@@ -93,6 +93,38 @@ export function ColumnSettingsItem(props: ColumnSettingsItemProps) {
           </TooltipContent>
         </Tooltip>
       </TooltipProvider>
+    </div>
+  );
+}
+
+interface ColumnSettingsItemOverlayProps {
+  header: string;
+  visible: boolean;
+}
+
+export function ColumnSettingsItemOverlay(
+  props: ColumnSettingsItemOverlayProps
+) {
+  return (
+    <div className="flex items-center gap-2 rounded-lg border border-border-primary bg-background-surface px-2 py-1.5 shadow-xl ring-1 ring-primary/20">
+      <div className="cursor-grabbing rounded p-0.5 text-text-primary">
+        <DotsSixVertical className="size-4" weight="bold" />
+      </div>
+      <span
+        className={cn(
+          'flex-1 truncate text-sm',
+          props.visible ? 'text-text-primary' : 'text-text-tertiary'
+        )}
+      >
+        {props.header}
+      </span>
+      <div className="size-7 shrink-0 flex items-center justify-center">
+        {props.visible ? (
+          <Eye className="size-4 text-text-secondary" weight="bold" />
+        ) : (
+          <EyeSlash className="size-4 text-text-tertiary" weight="bold" />
+        )}
+      </div>
     </div>
   );
 }

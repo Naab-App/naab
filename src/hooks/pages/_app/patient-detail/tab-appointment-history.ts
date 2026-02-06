@@ -13,6 +13,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { endOfMonth, startOfMonth } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 
+import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common';
 import {
   type CreateAppointmentDialogOpenOptions,
@@ -68,7 +69,8 @@ export function useTabAppointmentHistory(
   );
   const setExtras = useDialogsStore((state) => state.setExtras);
   const storedPreferences = useUserPreferencesStore((state) => state.calendar);
-  const { isDentist, dentistId } = usePermissions();
+  const { isDentist, dentistId, hasPermission } = usePermissions();
+  const canCreateAppointment = hasPermission(PERMISSIONS.APPOINTMENTS_CREATE);
 
   const [view, setView] = useState<CalendarView>(storedPreferences.view);
   const [rangeDays, setRangeDays] = useState<RangeDays>(
@@ -193,6 +195,7 @@ export function useTabAppointmentHistory(
 
       return {
         id: appointment.id,
+        title: appointment.title ?? null,
         patientName,
         description: appointment.dentist?.user?.name ?? '',
         startDate: appointment.startTime,
@@ -240,13 +243,18 @@ export function useTabAppointmentHistory(
 
   const handleTimeSlotPress = useCallback(
     (date: Date, hour: number, minute: number) => {
-      openCreateAppointmentWithValidation(queryClient, t, {
-        date,
-        hour,
-        minute
-      } as CreateAppointmentDialogOpenOptions);
+      openCreateAppointmentWithValidation(
+        queryClient,
+        t,
+        {
+          date,
+          hour,
+          minute
+        } as CreateAppointmentDialogOpenOptions,
+        { canCreateAppointment }
+      );
     },
-    [queryClient, t]
+    [canCreateAppointment, queryClient, t]
   );
 
   const confirmTransfer = useCallback(() => {

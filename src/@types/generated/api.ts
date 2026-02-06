@@ -12766,8 +12766,8 @@ export interface paths {
                     treatmentPlanId?: string;
                     status?: "draft" | "pending" | "partial" | "paid" | "overdue" | "cancelled";
                     include?: string | string[];
-                    /** @description Field to sort by: createdAt, invoiceNumber, totalAmount, balance, status */
-                    sortBy?: "createdAt" | "invoiceNumber" | "totalAmount" | "balance" | "status";
+                    /** @description Field to sort by: createdAt, invoiceNumber, totalAmount, balance, status, patientName, address */
+                    sortBy?: "createdAt" | "invoiceNumber" | "totalAmount" | "balance" | "status" | "patientName" | "address";
                     /** @description Sort order (asc or desc, defaults to desc) */
                     sortOrder?: "asc" | "desc";
                 };
@@ -12806,6 +12806,7 @@ export interface paths {
                                     id: string;
                                     firstName: string;
                                     lastName: string;
+                                    address?: string | null;
                                 };
                                 treatmentPlan?: {
                                     /** Format: uuid */
@@ -12975,6 +12976,7 @@ export interface paths {
                                 id: string;
                                 firstName: string;
                                 lastName: string;
+                                address?: string | null;
                             };
                             treatmentPlan?: {
                                 /** Format: uuid */
@@ -13135,6 +13137,7 @@ export interface paths {
                                 id: string;
                                 firstName: string;
                                 lastName: string;
+                                address?: string | null;
                             };
                             treatmentPlan?: {
                                 /** Format: uuid */
@@ -13526,6 +13529,7 @@ export interface paths {
                                 id: string;
                                 firstName: string;
                                 lastName: string;
+                                address?: string | null;
                             };
                             treatmentPlan?: {
                                 /** Format: uuid */
@@ -13752,6 +13756,7 @@ export interface paths {
                                 id: string;
                                 firstName: string;
                                 lastName: string;
+                                address?: string | null;
                             };
                             treatmentPlan?: {
                                 /** Format: uuid */
@@ -13948,6 +13953,7 @@ export interface paths {
                                 id: string;
                                 firstName: string;
                                 lastName: string;
+                                address?: string | null;
                             };
                             treatmentPlan?: {
                                 /** Format: uuid */

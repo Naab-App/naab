@@ -1,8 +1,8 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import {
   DotsThreeVerticalIcon,
-  PlusIcon,
+  PlusCircleIcon,
   ReceiptIcon,
   StethoscopeIcon,
   TrashIcon
@@ -125,7 +125,6 @@ export function useTreatmentPlansTable(props: UseTreatmentPlansTableProps) {
       toast.success(
         t('patientDetail.treatmentPlansTable.invoice.createSuccess')
       );
-      setCreatingInvoiceForPlanId(null);
     },
     onError: () => {
       toast.error(t('patientDetail.treatmentPlansTable.invoice.createError'));
@@ -189,6 +188,14 @@ export function useTreatmentPlansTable(props: UseTreatmentPlansTableProps) {
       raw: tp
     }));
   }, [treatmentPlansData, unknownDentistLabel]);
+
+  useEffect(() => {
+    if (!creatingInvoiceForPlanId) return;
+    const plan = data.find((row) => row.id === creatingInvoiceForPlanId);
+    if (plan?.invoiceId) {
+      setCreatingInvoiceForPlanId(null);
+    }
+  }, [data, creatingInvoiceForPlanId]);
 
   const getStatusLabel = useCallback(
     (status: TreatmentPlanRow['status']) => {
@@ -292,22 +299,25 @@ export function useTreatmentPlansTable(props: UseTreatmentPlansTableProps) {
           const isCreating = creatingInvoiceForPlanId === row.id;
           if (row.invoiceId && row.invoiceNumber) {
             return (
-              <button
-                type="button"
+              <Button
+                variant="link"
+                size="sm"
+                prefixIcon={ReceiptIcon}
+                prefixIconProps={{ className: 'size-4' }}
                 onClick={(e) => handleInvoiceClick(row, e)}
-                className="inline-flex items-center gap-1 text-primary hover:text-primary-hover transition-colors text-sm font-medium cursor-pointer"
+                className="text-primary hover:text-primary-hover"
               >
-                <ReceiptIcon className="size-4" weight="duotone" />
                 {row.invoiceNumber}
-              </button>
+              </Button>
             );
           }
           return (
             <Button
               variant="link"
               size="sm"
-              prefixIcon={PlusIcon}
+              prefixIcon={PlusCircleIcon}
               loading={isCreating}
+              disabled={!!creatingInvoiceForPlanId && !isCreating}
               onClick={(e) => handleCreateInvoice(row, e)}
               className="text-text-secondary hover:text-primary"
             >
@@ -434,6 +444,7 @@ export function useTreatmentPlansTable(props: UseTreatmentPlansTableProps) {
     labels,
     handleRowClick,
     isLoading: treatmentPlansQuery.isLoading,
+    isFetching: treatmentPlansQuery.isFetching,
     isError: treatmentPlansQuery.isError,
     isAppointmentsReady,
     onSortingChange: handleSortingChange,

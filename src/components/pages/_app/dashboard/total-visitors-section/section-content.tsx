@@ -3,10 +3,13 @@ import { useMemo, useRef } from 'react';
 import { api } from '@/api';
 import type { CashFlowPeriod } from '@/api/dashboard/types';
 import { ChartLineIcon } from '@phosphor-icons/react';
+import { keepPreviousData } from '@tanstack/react-query';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import type { TooltipProps } from 'recharts';
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 
+import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { CardContent } from '@/components/ui/card';
 import {
   type ChartConfig,
@@ -31,6 +34,20 @@ interface SectionContentProps {
 const PROFIT_GRADIENT_ID = 'profitGradient';
 const EXPENSE_GRADIENT_ID = 'expenseGradient';
 
+const OVERLAY_ANIMATION = {
+  initial: { opacity: 0 },
+  animate: { opacity: 1 },
+  exit: { opacity: 0 },
+  transition: { duration: 0.2 }
+};
+
+const SPINNER_ANIMATION = {
+  initial: { opacity: 0, scale: 0.85 },
+  animate: { opacity: 1, scale: 1 },
+  exit: { opacity: 0, scale: 0.85 },
+  transition: { duration: 0.2, ease: [0.16, 1, 0.3, 1] }
+};
+
 export function SectionContent(props: SectionContentProps) {
   const { t, i18n } = useTranslation();
   const direction = useDirection();
@@ -39,8 +56,12 @@ export function SectionContent(props: SectionContentProps) {
   const period = props.period;
   const mousePosition = useRef({ x: 0, y: 0 });
 
-  const { data: cashFlowData, isLoading } =
-    api.dashboard.hooks.useGetCashFlow(period);
+  const { data: cashFlowData, isLoading, isFetching } =
+    api.dashboard.hooks.useGetCashFlow(period, {
+      placeholderData: keepPreviousData
+    });
+
+  const isRefetching = isFetching && !isLoading;
 
   const chartConfig: ChartConfig = useMemo(
     () => ({
@@ -176,8 +197,9 @@ export function SectionContent(props: SectionContentProps) {
   if (isLoading) {
     return (
       <CardContent className="mt-2 md:mt-4 flex w-full flex-col items-center justify-center gap-4 p-0">
-        <div className="flex h-[200px] md:h-[280px] items-center justify-center text-sm md:text-sm text-text-tertiary">
-          {t('common.loading' as never)}
+        <div className="flex h-[200px] md:h-[280px] items-center justify-center">
+          <LoadingSpinner color="primary" size="xxs" removePadding />
+          <span className="sr-only">{t('common.loading' as never)}</span>
         </div>
       </CardContent>
     );
@@ -205,7 +227,7 @@ export function SectionContent(props: SectionContentProps) {
   }
 
   return (
-    <CardContent className="mt-2 md:mt-4 flex w-full flex-col gap-4 p-0 px-0 md:px-2">
+    <CardContent className="relative mt-2 md:mt-4 flex w-full flex-col gap-4 p-0 px-0 md:px-2">
       <div
         onMouseMove={(e) => {
           mousePosition.current = { x: e.clientX, y: e.clientY };
@@ -334,6 +356,30 @@ export function SectionContent(props: SectionContentProps) {
           </AreaChart>
         </ChartContainer>
       </div>
+      <AnimatePresence>
+        {isRefetching && (
+          <motion.div
+            key="refetch-overlay"
+            className="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-background/60 backdrop-blur-sm"
+            role="status"
+            aria-live="polite"
+            initial={OVERLAY_ANIMATION.initial}
+            animate={OVERLAY_ANIMATION.animate}
+            exit={OVERLAY_ANIMATION.exit}
+            transition={OVERLAY_ANIMATION.transition}
+          >
+            <motion.div
+              initial={SPINNER_ANIMATION.initial}
+              animate={SPINNER_ANIMATION.animate}
+              exit={SPINNER_ANIMATION.exit}
+              transition={SPINNER_ANIMATION.transition}
+            >
+              <LoadingSpinner color="primary" size="xxs" removePadding />
+            </motion.div>
+            <span className="sr-only">{t('common.loading' as never)}</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </CardContent>
   );
 }

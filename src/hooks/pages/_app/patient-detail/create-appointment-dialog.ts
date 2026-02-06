@@ -31,6 +31,7 @@ type OpenDialogOptions = CreateAppointmentDialogOpenOptions;
 interface UseCreateAppointmentDialogOptions {
   defaultPatientId?: string;
   defaultPatient?: CreateAppointmentDialogPatient | null;
+  isPatientContext?: boolean;
 }
 
 const buildDateTime = (dateValue: string, timeValue: string) => {
@@ -180,7 +181,7 @@ export function useCreateAppointmentDialog(
   }, []);
 
   const closeDialogState = useCallback(
-    (source?: string) => {
+    (_source?: string) => {
       closeFn('createAppointment');
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {});
@@ -542,6 +543,7 @@ export function useCreateAppointmentDialog(
     isOpen,
     isEditMode,
     editData,
+    isPatientContext: options.isPatientContext ?? false,
     openDialog: canCreateAppointment ? openDialog : undefined,
     closeDialog,
     form,

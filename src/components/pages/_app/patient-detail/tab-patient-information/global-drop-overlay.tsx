@@ -122,57 +122,43 @@ export function GlobalDropOverlay(props: GlobalDropOverlayProps) {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-50 flex flex-col items-center justify-center"
+          className="absolute inset-0 z-10 flex flex-col items-center justify-center"
         >
           <div
             className={cn(
               'absolute inset-0',
-              isStorageFull ? 'bg-destructive/5' : 'bg-background-base/80'
+              isStorageFull
+                ? 'bg-destructive/5 backdrop-blur-[2px]'
+                : 'bg-primary/3 backdrop-blur-[2px]'
             )}
           />
-          {!isStorageFull && (
-            <div className="pointer-events-none absolute inset-0">
-              <div className="absolute -top-12 -start-12 size-44 rounded-full bg-linear-to-br from-primary/40 via-primary/20 to-transparent" />
-              <div className="absolute -top-12 -end-12 size-44 rounded-full bg-linear-to-bl from-primary/40 via-primary/20 to-transparent" />
-              <div className="absolute -bottom-12 -start-12 size-44 rounded-full bg-linear-to-tr from-primary/40 via-primary/20 to-transparent" />
-              <div className="absolute -bottom-12 -end-12 size-44 rounded-full bg-linear-to-tl from-primary/40 via-primary/20 to-transparent" />
-            </div>
-          )}
           {isStorageFull ? (
             <>
               <motion.div
-                initial={{ scale: 0.8, opacity: 0 }}
+                initial={{ scale: 0.9, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
-                exit={{ scale: 0.8, opacity: 0 }}
+                exit={{ scale: 0.9, opacity: 0 }}
                 transition={{ type: 'spring', stiffness: 200, damping: 20 }}
                 className="relative z-10"
               >
-                <motion.div
-                  animate={{
-                    scale: [1, 1.3, 1],
-                    opacity: [0.2, 0.4, 0.2]
-                  }}
-                  transition={{ duration: 2, repeat: Infinity }}
-                  className="absolute inset-0 -m-8 rounded-full bg-destructive/20 blur-3xl"
-                />
-                <div className="relative flex items-center justify-center size-28 rounded-full bg-destructive/10">
+                <div className="relative flex items-center justify-center size-20 rounded-full bg-destructive/10">
                   <WarningCircleIcon
                     weight="duotone"
-                    className="size-16 text-destructive"
+                    className="size-12 text-destructive"
                   />
                 </div>
               </motion.div>
               <motion.div
-                initial={{ y: 20, opacity: 0 }}
+                initial={{ y: 10, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
-                exit={{ y: 10, opacity: 0 }}
-                transition={{ delay: 0.1 }}
-                className="relative z-10 mt-8 text-center"
+                exit={{ y: 5, opacity: 0 }}
+                transition={{ delay: 0.08 }}
+                className="relative z-10 mt-5 text-center"
               >
-                <h3 className="text-2xl font-semibold text-destructive">
+                <h3 className="text-lg font-semibold text-destructive">
                   {t('patientDetail.attachments.storageFullTitle')}
                 </h3>
-                <p className="mt-2 text-sm text-text-secondary">
+                <p className="mt-1.5 text-sm text-text-secondary">
                   {t('patientDetail.attachments.storageFullDescription')}
                 </p>
               </motion.div>
@@ -180,40 +166,27 @@ export function GlobalDropOverlay(props: GlobalDropOverlayProps) {
           ) : (
             <>
               <motion.div
-                initial={{ scale: 0.8, opacity: 0 }}
+                initial={{ scale: 0.9, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
-                exit={{ scale: 0.8, opacity: 0 }}
+                exit={{ scale: 0.9, opacity: 0 }}
                 transition={{ type: 'spring', stiffness: 200, damping: 20 }}
                 className="relative z-10"
               >
-                <motion.div
-                  animate={{
-                    scale: [1, 1.3, 1],
-                    opacity: [0.3, 0.5, 0.3]
-                  }}
-                  transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
-                  className="absolute inset-0 -m-10 rounded-full bg-primary/20 blur-3xl"
-                />
-                <UploadIllustration className="h-32 w-32" />
+                <UploadIllustration className="h-20 w-20" />
               </motion.div>
               <motion.div
-                initial={{ y: 20, opacity: 0 }}
+                initial={{ y: 10, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
-                exit={{ y: 10, opacity: 0 }}
-                transition={{ delay: 0.1 }}
-                className="relative z-10 mt-8 text-center"
+                exit={{ y: 5, opacity: 0 }}
+                transition={{ delay: 0.08 }}
+                className="relative z-10 mt-5 text-center"
               >
-                <h3 className="text-2xl font-semibold text-text-primary">
+                <h3 className="text-lg font-semibold text-text-primary">
                   {t('patientDetail.attachments.dropToUpload')}
                 </h3>
-                <motion.p
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ delay: 0.2 }}
-                  className="mt-2 text-sm text-text-secondary"
-                >
+                <p className="mt-1.5 text-sm text-text-secondary">
                   {t('patientDetail.attachments.releaseToUpload')}
-                </motion.p>
+                </p>
               </motion.div>
             </>
           )}

@@ -8,7 +8,9 @@ import { withRouteErrorHandling } from '@/utils/common';
 
 export const Route = createFileRoute('/_app/patients')({
   loader: withRouteErrorHandling(async () => {
-    await queryClient.ensureQueryData(api.patients.queryOptions.list());
+    await queryClient.ensureQueryData(
+      api.patients.queryOptions.list({ page: 1, limit: 10 })
+    );
   }),
   component: PatientsPage,
   validateSearch: patientsSearchSchema

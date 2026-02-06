@@ -1,3 +1,5 @@
+import { MonitorIcon } from '@phosphor-icons/react';
+
 import type {
   ColorOption,
   FontSizeOption,
@@ -47,5 +49,11 @@ export const LANGUAGE_OPTIONS: LanguageOption[] = [
     labelKey: 'common.language.english',
     nativeLabel: 'English',
     countryCode: 'GB'
+  },
+  {
+    value: 'system',
+    labelKey: 'settings.appearance.language.system',
+    nativeLabel: '',
+    icon: MonitorIcon
   }
 ];

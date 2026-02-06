@@ -25,4 +25,7 @@ export {
   getEligibleMembersFn,
   promoteMemberFn
 } from './requests';
-export { dentistsListQueryOptions } from './query-options';
+export {
+  dentistsListQueryOptions,
+  dentistsSummaryQueryOptions
+} from './query-options';

@@ -221,7 +221,7 @@ export function LayoutI(props: LayoutIProps) {
             <Accordion
               value={openSections}
               onValueChange={setOpenSections}
-              className="space-y-3"
+              className="flex flex-col gap-3"
             >
               { }
               <AccordionItem
@@ -234,7 +234,7 @@ export function LayoutI(props: LayoutIProps) {
                   </span>
                 </AccordionTrigger>
                 <AccordionPanel className="px-4 pb-4 pt-2">
-                  <div className="space-y-4">
+                  <div className="flex flex-col gap-4">
                     <FormField
                       name="name"
                       render={({ field }) => (
@@ -327,7 +327,7 @@ export function LayoutI(props: LayoutIProps) {
                   {t('treatmentPlanPage.addVisit')}
                 </Button>
               </div>
-              <div className="space-y-2">
+              <div className="flex flex-col gap-2">
                 {tp.visits.map((visit, index) => (
                   <VisitCardCompact
                     key={visit.id}
@@ -413,7 +413,7 @@ export function LayoutI(props: LayoutIProps) {
                 <p className="text-xs font-semibold text-text-secondary mb-2">
                   {t('treatmentPlanLayouts.teethLegend.title')}
                 </p>
-                <div className="space-y-1.5">
+                <div className="flex flex-col gap-1.5">
                   {allTeethByVisit.map((visitInfo) => (
                     <button
                       key={visitInfo.index}

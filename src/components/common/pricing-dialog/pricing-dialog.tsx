@@ -41,7 +41,7 @@ export function PricingDialog(props: PricingDialogProps) {
   };
 
   const renderPlanCards = (compact: boolean) => (
-    <div className={compact ? 'space-y-3' : 'grid grid-cols-3 gap-6'}>
+    <div className={compact ? 'flex flex-col gap-3' : 'grid grid-cols-3 gap-6'}>
       {plans.map((plan) => (
         <PricingCard
           key={plan.id}

@@ -14,7 +14,7 @@ export function PermissionMatrix(props: PermissionMatrixProps) {
   const { groups, enabledPermissions, onTogglePermission, disabled } = props;
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       {PERMISSION_CATEGORIES.map((category) => (
         <PermissionTable
           key={category.key}

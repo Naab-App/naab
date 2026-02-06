@@ -185,6 +185,14 @@ export function useCommandPalette() {
   const canShowGlobalSearch =
     rootSearchValue.length >= MIN_SEARCH_LENGTH && shouldGlobalSearch;
 
+  const isRootLevel = currentLevel.type === 'root';
+  const shouldPrefetchPatients =
+    isRootLevel && currentLevel.selectedId === 'navigation.patients';
+  const shouldPrefetchDentists =
+    isRootLevel && currentLevel.selectedId === 'navigation.dentists';
+  const shouldPrefetchStaff =
+    isRootLevel && currentLevel.selectedId === 'navigation.staff';
+
   const patientsSearchQuery =
     currentLevel.type === 'patients'
       ? debouncedPatientsSearch.length
@@ -196,7 +204,12 @@ export function useCommandPalette() {
 
   const patientsSummaryQuery = api.patients.hooks.useInfinitePatientsSummary(
     patientsSearchQuery ?? '',
-    { enabled: currentLevel.type === 'patients' || shouldGlobalSearch }
+    {
+      enabled:
+        currentLevel.type === 'patients' ||
+        shouldGlobalSearch ||
+        shouldPrefetchPatients
+    }
   );
 
   const dentistsSearchQuery =
@@ -210,11 +223,19 @@ export function useCommandPalette() {
 
   const dentistsSummaryQuery = api.dentists.hooks.useInfiniteDentistsSummary(
     dentistsSearchQuery ?? '',
-    { enabled: currentLevel.type === 'dentists' || shouldGlobalSearch }
+    {
+      enabled:
+        currentLevel.type === 'dentists' ||
+        shouldGlobalSearch ||
+        shouldPrefetchDentists
+    }
   );
 
   const staffQuery = api.clinics.hooks.useListClinicStaff(undefined, {
-    enabled: shouldGlobalSearch || currentLevel.type === 'staff'
+    enabled:
+      shouldGlobalSearch ||
+      currentLevel.type === 'staff' ||
+      shouldPrefetchStaff
   });
 
   const breadcrumb = useMemo(() => {

@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { api } from '@/api';
 import { ToothSchema, type ToothStatus } from '@/components/common/teeth-schema';
 import { TruncateText } from '@/components/common';
+import { Button } from '@/components/ui/button';
 import {
   Empty,
   EmptyHeader,
@@ -173,10 +174,10 @@ export function ToothDetailsPanel(props: ToothDetailsPanelProps) {
 
       { }
       <div className="flex-1 overflow-hidden flex flex-col">
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          className="flex items-center justify-between px-4 py-3 w-full rounded-none bg-background-muted/50 hover:bg-background-muted"
           onClick={() => setIsHistoryExpanded(!isHistoryExpanded)}
-          className="flex items-center justify-between px-4 py-3 bg-background-muted/50 hover:bg-background-muted transition-colors cursor-pointer"
         >
           <div className="flex items-center gap-2">
             <ClockIcon size={16} className="text-text-tertiary" />
@@ -196,7 +197,7 @@ export function ToothDetailsPanel(props: ToothDetailsPanelProps) {
               isHistoryExpanded && 'rotate-180'
             )}
           />
-        </button>
+        </Button>
 
         {isHistoryExpanded && (
           <div className="flex-1 overflow-y-auto">
@@ -219,7 +220,7 @@ export function ToothDetailsPanel(props: ToothDetailsPanelProps) {
                     <div className="text-xs font-medium text-text-tertiary uppercase tracking-wide mb-2">
                       {t('treatmentPlanPage.currentSession')}
                     </div>
-                    <div className="space-y-2">
+                    <div className="flex flex-col gap-2">
                       {unsavedChanges.map((change) => (
                         <HistoryItem
                           key={`unsaved-${change.visitIndex}`}
@@ -242,7 +243,7 @@ export function ToothDetailsPanel(props: ToothDetailsPanelProps) {
                         {t('treatmentPlanPage.historicalTreatments')}
                       </div>
                     )}
-                    <div className="space-y-2">
+                    <div className="flex flex-col gap-2">
                       {historicalTreatments.map((treatment) => (
                         <HistoryItem
                           key={treatment.procedureId}

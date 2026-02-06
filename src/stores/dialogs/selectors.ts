@@ -1,9 +1,14 @@
 import { useCallback, useMemo } from 'react';
 
 import type { CalendarEvent } from '@/@types/common/big-calendar';
+import { branchesKeys } from '@/api/branches/keys';
+import { getBranchesFn } from '@/api/branches/requests';
+import type { BranchListResponse } from '@/api/branches/types';
 import { patientsKeys } from '@/api/patients/keys';
 import { getPatientsSummaryFn } from '@/api/patients/requests';
 import type { PatientSummaryListResponse } from '@/api/patients/types';
+import { subscriptionsKeys } from '@/api/subscriptions/keys';
+import type { SubscriptionUsageResponse } from '@/api/subscriptions/types';
 import type { QueryClient } from '@tanstack/react-query';
 import type { TFunction } from 'i18next';
 import { toast } from 'sonner';
@@ -105,11 +110,23 @@ export const useCreateAppointmentDialog = () => {
   );
 };
 
+interface AppointmentValidationContext {
+  canCreateAppointment?: boolean;
+}
+
 export async function openCreateAppointmentWithValidation(
   queryClient: QueryClient,
   t: TFunction,
-  options?: CreateAppointmentDialogOpenOptions
+  options?: CreateAppointmentDialogOpenOptions,
+  validation?: AppointmentValidationContext
 ): Promise<boolean> {
+  if (validation?.canCreateAppointment === false) {
+    toast.error(
+      t('patientDetail.createAppointmentDialog.noPermissionToast')
+    );
+    return false;
+  }
+
   const cachedPatients = queryClient.getQueryData<PatientSummaryListResponse>(
     patientsKeys.summary({ page: 1, limit: 100 })
   );
@@ -134,6 +151,56 @@ export async function openCreateAppointmentWithValidation(
   if (!hasPatients) {
     toast.error(t('patientDetail.createAppointmentDialog.noPatientsToast'));
     return false;
+  }
+
+  const branchParams = { limit: 100, isActive: true };
+  const cachedBranches = queryClient.getQueryData<BranchListResponse>(
+    branchesKeys.list(branchParams)
+  );
+
+  let hasBranches = false;
+
+  if (cachedBranches) {
+    hasBranches = cachedBranches.data.length > 0;
+  } else {
+    try {
+      const branches = await queryClient.fetchQuery({
+        queryKey: branchesKeys.list(branchParams),
+        queryFn: () => getBranchesFn(branchParams),
+        staleTime: 1000 * 60 * 5
+      });
+      hasBranches = branches.data.length > 0;
+    } catch {
+      hasBranches = false;
+    }
+  }
+
+  if (!hasBranches) {
+    toast.error(
+      t('patientDetail.createAppointmentDialog.noBranchesToast')
+    );
+    return false;
+  }
+
+  const cachedUsage = queryClient.getQueryData<SubscriptionUsageResponse>(
+    subscriptionsKeys.usage
+  );
+
+  if (cachedUsage) {
+    const appointmentUsage = cachedUsage.appointmentsThisMonth;
+    if (
+      appointmentUsage &&
+      !appointmentUsage.unlimited &&
+      appointmentUsage.remaining <= 0
+    ) {
+      toast.error(
+        t('subscriptionLimits.appointments', {
+          used: appointmentUsage.used,
+          limit: appointmentUsage.limit
+        })
+      );
+      return false;
+    }
   }
 
   useDialogsStore.getState().open('createAppointment', options);

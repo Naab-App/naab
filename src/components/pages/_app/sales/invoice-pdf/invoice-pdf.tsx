@@ -1,6 +1,7 @@
 import {
   Document,
   Font,
+  Image,
   Page,
   Path,
   StyleSheet,
@@ -27,6 +28,7 @@ export interface InvoiceData {
   patientName: string;
   patientAddress: string;
   clinicName: string;
+  clinicLogo?: string | null;
   clinicAddress: string;
   clinicPhone: string;
   clinicEmail: string;
@@ -80,14 +82,33 @@ const styles = StyleSheet.create({
   },
   header: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     marginBottom: 16
   },
   headerLeft: {
-    flexDirection: 'row',
+    flex: 1,
+    alignItems: 'flex-start'
+  },
+  headerCenter: {
     alignItems: 'center',
-    gap: 12
+    paddingHorizontal: 16
+  },
+  headerRight: {
+    flex: 1,
+    alignItems: 'flex-end'
+  },
+  clinicName: {
+    fontSize: 16,
+    fontWeight: 700,
+    color: '#000000',
+    textAlign: 'left'
+  },
+  invoiceNumber: {
+    fontSize: 11,
+    fontWeight: 500,
+    color: '#333333',
+    marginTop: 4,
+    textAlign: 'left'
   },
   logoBox: {
     width: 48,
@@ -97,40 +118,20 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center'
   },
-  clinicInfo: {
-    justifyContent: 'center',
-    alignItems: 'flex-start'
-  },
-  clinicName: {
-    fontSize: 16,
-    fontWeight: 700,
-    color: '#000000',
-    marginBottom: 2,
-    textAlign: 'left'
-  },
-  clinicContact: {
-    fontSize: 9,
-    color: '#333333',
-    textAlign: 'left'
-  },
-  headerRight: {
-    alignItems: 'flex-end'
-  },
-  invoiceNumberLabel: {
-    fontSize: 12,
-    fontWeight: 700,
-    color: '#000000',
-    textAlign: 'right'
+  logoImage: {
+    width: 100,
+    height: 48,
+    objectFit: 'contain'
   },
   issueDateLabel: {
     fontSize: 9,
-    color: '#333333',
-    marginTop: 8,
+    color: '#666666',
     textAlign: 'right'
   },
   issueDateValue: {
-    fontSize: 10,
+    fontSize: 11,
     color: '#000000',
+    marginTop: 2,
     textAlign: 'right'
   },
   divider: {
@@ -180,7 +181,7 @@ const styles = StyleSheet.create({
   },
   tableHeader: {
     flexDirection: 'row',
-    borderBottomWidth: 2,
+    borderBottomWidth: 1,
     borderBottomColor: '#000000',
     paddingBottom: 8,
     marginBottom: 8
@@ -326,20 +327,17 @@ export function InvoicePDF(props: InvoicePDFProps) {
       <Page size="A4" style={styles.page}>
         <View style={styles.header}>
           <View style={styles.headerLeft}>
-            <ToothLogo />
-            <View style={styles.clinicInfo}>
-              <Text style={styles.clinicName}>{props.data.clinicName}</Text>
-              {(props.data.clinicPhone !== '-' || props.data.clinicEmail !== '-') && (
-                <Text style={styles.clinicContact}>
-                  {[props.data.clinicPhone, props.data.clinicEmail]
-                    .filter((v) => v && v !== '-')
-                    .join(' | ')}
-                </Text>
-              )}
-            </View>
+            <Text style={styles.clinicName}>{props.data.clinicName}</Text>
+            <Text style={styles.invoiceNumber}>{props.data.invoice.invoiceNumber}</Text>
+          </View>
+          <View style={styles.headerCenter}>
+            {props.data.clinicLogo ? (
+              <Image src={props.data.clinicLogo} style={styles.logoImage} />
+            ) : (
+              <ToothLogo />
+            )}
           </View>
           <View style={styles.headerRight}>
-            <Text style={styles.invoiceNumberLabel}>{props.data.invoice.invoiceNumber}</Text>
             <Text style={styles.issueDateLabel}>Issue Date</Text>
             <Text style={styles.issueDateValue}>{formatDate(props.data.invoiceDate)}</Text>
           </View>

@@ -220,7 +220,7 @@ export function LayoutE(props: LayoutEProps) {
                 </div>
 
                 { }
-                <div className="ms-11 space-y-3">
+                <div className="flex flex-col gap-3 ms-11">
                   {group.visits.map(({ index, visit }) => (
                     <TimelineVisitCard
                       key={visit.id}

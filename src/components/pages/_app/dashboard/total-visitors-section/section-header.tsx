@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 import type { CashFlowPeriod } from '@/api/dashboard/types';
 import { useTranslation } from 'react-i18next';
 
@@ -14,6 +16,7 @@ import {
 interface SectionHeaderProps {
   period: CashFlowPeriod;
   onPeriodChange: (period: CashFlowPeriod) => void;
+  toggleSlot?: ReactNode;
 }
 
 export function SectionHeader(props: SectionHeaderProps) {
@@ -28,21 +31,24 @@ export function SectionHeader(props: SectionHeaderProps) {
           {t('dashboard.cashFlow.subtitle' as never)}
         </p>
       </CardTitle>
-      <Select
-        value={props.period}
-        onValueChange={(value) => props.onPeriodChange(value as CashFlowPeriod)}
-      >
-        <SelectTrigger className="h-9 md:h-9 w-auto min-w-[90px] md:min-w-[120px] text-sm md:text-sm px-3 md:px-3">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {PERIOD_OPTIONS.map((option) => (
-            <SelectItem key={option.value} value={option.value}>
-              {t(option.labelKey as never)}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      <div className="flex items-center gap-1.5">
+        <Select
+          value={props.period}
+          onValueChange={(value) => props.onPeriodChange(value as CashFlowPeriod)}
+        >
+          <SelectTrigger className="h-9 md:h-9 w-auto min-w-[90px] md:min-w-[120px] text-sm md:text-sm px-3 md:px-3">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {PERIOD_OPTIONS.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {t(option.labelKey as never)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {props.toggleSlot}
+      </div>
     </CardHeader>
   );
 }

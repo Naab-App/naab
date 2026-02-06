@@ -158,7 +158,7 @@ export function TreatmentPlanForm(props: TreatmentPlanFormProps) {
         </div>
       </header>
       <div ref={containerRef} className="flex-1">
-        <div className="max-w-5xl mx-auto p-6 space-y-8">
+        <div className="flex flex-col gap-8 max-w-5xl mx-auto p-6">
           <section
             ref={(el: HTMLDivElement | null) => {
               sectionRefs.current.details = el;
@@ -170,7 +170,7 @@ export function TreatmentPlanForm(props: TreatmentPlanFormProps) {
               subtitle={t('treatmentPlanPage.sections.detailsSubtitle')}
             />
             <Card className="mt-4 overflow-hidden">
-              <CardContent className="space-y-5">
+              <CardContent className="flex flex-col gap-5">
                 <FormField
                   name="name"
                   render={({ field }) => (
@@ -304,7 +304,7 @@ export function TreatmentPlanForm(props: TreatmentPlanFormProps) {
                 </EmptyContent>
               </Empty>
             ) : (
-              <div className="mt-6 space-y-4">
+              <div className="flex flex-col gap-4 mt-6">
                 <VisitsAccordion
                   treatmentPlan={tp}
                   branchId={branchId}

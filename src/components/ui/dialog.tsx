@@ -2,10 +2,11 @@ import * as React from 'react';
 
 import { XIcon } from '@phosphor-icons/react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { AnimatePresence, motion, useMotionValue } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 
 import { LoadingSpinner } from '@/components/common/loading-spinner';
-import { useBreakpoint, useDirection, useSwipeToDismiss } from '@/hooks/common';
+import { SheetContent, SheetContext } from '@/components/ui/sheet';
+import { useBreakpoint, useDirection } from '@/hooks/common';
 import { useDialogSubmit } from '@/hooks/common/use-dialog-submit';
 import { useDialogsStore } from '@/stores/dialogs';
 import { cn } from '@/utils/common';
@@ -22,13 +23,6 @@ const LOADING_ANIMATION = {
   animate: { opacity: 1 },
   exit: { opacity: 0 },
   transition: { duration: 0.15 }
-};
-
-const CONTENT_ANIMATION_MOBILE = {
-  initial: { opacity: 0, y: '100%' },
-  animate: { opacity: 1, y: 0 },
-  exit: { opacity: 0, y: '100%' },
-  transition: { duration: 0.2, ease: 'easeOut' as const }
 };
 
 const CONTENT_ANIMATION_DESKTOP = {
@@ -197,16 +191,6 @@ function DialogContent({
   const { isMobile, isTablet } = useBreakpoint();
   const direction = useDirection();
   const shouldAutoFocus = !isMobile && !isTablet;
-  const animation = isMobile
-    ? CONTENT_ANIMATION_MOBILE
-    : CONTENT_ANIMATION_DESKTOP;
-
-  const motionValue = useMotionValue(0);
-  const { dragProps } = useSwipeToDismiss({
-    direction: 'down',
-    onDismiss: onClose,
-    disabled: !isMobile
-  });
 
   useDialogSubmit({
     open,
@@ -242,6 +226,42 @@ function DialogContent({
     [onOpenAutoFocus, shouldAutoFocus]
   );
 
+  if (isMobile) {
+    return (
+      <SheetContext.Provider value={{ open, onClose }}>
+        <SheetContent
+          data-slot="dialog-content"
+          side="bottom"
+          className={cn(
+            'grid gap-3.5 p-0 max-h-[95dvh] overflow-y-auto',
+            className
+          )}
+          showCloseButton={showCloseButton}
+          onOpenAutoFocus={handleOpenAutoFocus}
+          {...props}
+        >
+          {children}
+          <AnimatePresence>
+            {isLoading && (
+              <motion.div
+                className="absolute inset-0 z-10 flex items-center justify-center rounded-t-2xl bg-background/60 backdrop-blur-sm"
+                role="status"
+                aria-live="polite"
+                initial={LOADING_ANIMATION.initial}
+                animate={LOADING_ANIMATION.animate}
+                exit={LOADING_ANIMATION.exit}
+                transition={LOADING_ANIMATION.transition}
+              >
+                <LoadingSpinner color="primary" size="sm" removePadding />
+                <span className="sr-only">Loading</span>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </SheetContent>
+      </SheetContext.Provider>
+    );
+  }
+
   return (
     <DialogPortal>
       <AnimatePresence>
@@ -260,18 +280,16 @@ function DialogContent({
               <motion.div
                 data-slot="dialog-content"
                 className={cn(
-                  'bg-background fixed pointer-events-auto grid w-full gap-3.5 md:gap-6 border shadow-lg',
-                  'inset-x-0 bottom-0 top-auto rounded-t-2xl max-h-[95dvh] overflow-y-auto',
-                  'md:inset-auto md:top-[50%] md:left-[50%] md:rounded-3xl md:max-h-[85dvh]',
+                  'bg-background fixed pointer-events-auto grid w-full gap-6 border shadow-lg',
+                  'inset-auto top-[50%] left-[50%] rounded-3xl max-h-[85dvh]',
                   className
                 )}
                 aria-busy={isLoading}
-                style={isMobile ? { ...style, y: motionValue } : style}
-                initial={animation.initial}
-                animate={animation.animate}
-                exit={animation.exit}
-                transition={animation.transition}
-                {...(isMobile ? dragProps : {})}
+                style={style}
+                initial={CONTENT_ANIMATION_DESKTOP.initial}
+                animate={CONTENT_ANIMATION_DESKTOP.animate}
+                exit={CONTENT_ANIMATION_DESKTOP.exit}
+                transition={CONTENT_ANIMATION_DESKTOP.transition}
               >
                 {children}
                 {showCloseButton && (
@@ -286,7 +304,7 @@ function DialogContent({
                 <AnimatePresence>
                   {isLoading && (
                     <motion.div
-                      className="absolute inset-0 z-10 flex items-center justify-center rounded-t-2xl md:rounded-3xl bg-background/60 backdrop-blur-sm"
+                      className="absolute inset-0 z-10 flex items-center justify-center rounded-3xl bg-background/60 backdrop-blur-sm"
                       role="status"
                       aria-live="polite"
                       initial={LOADING_ANIMATION.initial}
@@ -338,7 +356,7 @@ function DialogTitle({
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn('text-lg leading-[1.5] font-medium text-start', className)}
+      className={cn('text-lg leading-normal font-medium text-start', className)}
       {...props}
     />
   );

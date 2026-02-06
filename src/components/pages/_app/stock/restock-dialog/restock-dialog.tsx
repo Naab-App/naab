@@ -231,7 +231,7 @@ export function RestockDialog(props: RestockDialogProps) {
               : t('stock.restockDialog.recordExpense')}
           </Label>
         </div>
-        <div className="space-y-2">
+        <div className="flex flex-col gap-2">
           <Label>{t('stock.restockDialog.notes')}</Label>
           <Textarea
             value={restockDialog.notes}

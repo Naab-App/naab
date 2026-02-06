@@ -19,8 +19,17 @@ export const queryOptions = {
       queryFn: () => functions.getTreatmentPlan(treatmentPlanId),
       staleTime: STALE_TIME.DEFAULT,
       gcTime: GC_TIME.DEFAULT
+    }),
+  procedureStockItems: (treatmentPlanId: string, procedureId: string) =>
+    tanstackQueryOptions({
+      queryKey: keys.procedureStockItems(procedureId),
+      queryFn: () =>
+        functions.getProcedureStockItems(treatmentPlanId, procedureId),
+      staleTime: STALE_TIME.DEFAULT,
+      gcTime: GC_TIME.DEFAULT
     })
 };
 
 export const treatmentPlansListQueryOptions = queryOptions.list;
 export const treatmentPlanDetailQueryOptions = queryOptions.detail;
+export const procedureStockItemsQueryOptions = queryOptions.procedureStockItems;

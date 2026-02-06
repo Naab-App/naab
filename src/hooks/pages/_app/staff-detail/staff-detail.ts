@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { api } from '@/api';
 import type { DentistListResponse } from '@/api/dentists';
@@ -75,21 +75,10 @@ export function useStaffDetail(params: UseStaffDetailParams) {
   const { searchQuery, setSearchQuery } = params;
   const [pendingPermissions, setPendingPermissions] =
     useState<Set<string> | null>(null);
-  const lastSavedPermissionsRef = useRef<Set<string> | null>(null);
 
   const setMemberPermissionsMutation =
     api.permissions.hooks.useSetMemberPermissions({
       onSuccess: () => {
-        const lastSavedPermissions = lastSavedPermissionsRef.current;
-        lastSavedPermissionsRef.current = null;
-        if (lastSavedPermissions) {
-          setPendingPermissions((currentPermissions) => {
-            if (!currentPermissions) return currentPermissions;
-            return areStringSetsEqual(currentPermissions, lastSavedPermissions)
-              ? null
-              : currentPermissions;
-          });
-        }
         toast.success(t('staffPermissions.permissionsUpdated'));
       },
       onError: () => {
@@ -199,7 +188,6 @@ export function useStaffDetail(params: UseStaffDetailParams) {
       .filter((p) => pendingPermissions.has(p.name))
       .map((p) => p.id);
 
-    lastSavedPermissionsRef.current = new Set(pendingPermissions);
     setMemberPermissionsMutation.mutate({
       memberId: selectedMemberId,
       body: { permissionIds }

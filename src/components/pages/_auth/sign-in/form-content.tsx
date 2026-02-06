@@ -89,7 +89,7 @@ export function FormContent(props: FormContentProps) {
         variant="primary"
         className="font-medium"
         size="lgp"
-        disabled={props.signIn.isEmailLoading}
+        disabled={isLoading}
         loading={props.signIn.isEmailLoading}
         loadingProps={{ color: 'white' }}
       >
@@ -104,7 +104,7 @@ export function FormContent(props: FormContentProps) {
           <img src={GoogleLogo} alt={t('signIn.formContent.googleLogoAlt')} />
         }
         className="text-[14px] font-medium"
-        disabled={props.signIn.isGoogleLoading}
+        disabled={isLoading}
         loading={props.signIn.isGoogleLoading}
         onClick={() => props.signIn.onGoogleLogin()}
       >

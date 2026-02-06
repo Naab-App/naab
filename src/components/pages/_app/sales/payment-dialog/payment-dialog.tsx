@@ -82,7 +82,7 @@ function InvoiceSummaryStep(props: InvoiceSummaryStepProps) {
       showBackButton={showBackButton}
       onBack={showBackButton ? goPrevious : undefined}
     >
-      <div className="px-6 py-4 space-y-4 max-h-[70vh] overflow-y-auto">
+      <div className="flex flex-col gap-4 px-6 py-4 max-h-[70vh] overflow-y-auto">
         <div className="flex items-start justify-between pb-3 border-b border-border-subtle">
           <div>
             <p className="text-xs text-text-secondary mb-0.5">

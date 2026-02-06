@@ -74,15 +74,20 @@ export function useAllCustomersTable() {
     sorting,
     allCustomersSortFieldMap
   );
-  const patientsQuery = api.patients.hooks.useGetPatients({
-    page,
-    limit: rowsPerPage,
-    ...(normalizedSearchTerm ? { search: normalizedSearchTerm } : {}),
-    ...(statusFilter !== 'all' ? { status: statusFilter } : {}),
-    ...(sortingParams.sortBy
-      ? { sortBy: sortingParams.sortBy, sortOrder: sortingParams.sortOrder }
-      : {})
-  });
+  const patientsQuery = api.patients.hooks.useGetPatients(
+    {
+      page,
+      limit: rowsPerPage,
+      ...(normalizedSearchTerm ? { search: normalizedSearchTerm } : {}),
+      ...(statusFilter !== 'all' ? { status: statusFilter } : {}),
+      ...(sortingParams.sortBy
+        ? { sortBy: sortingParams.sortBy, sortOrder: sortingParams.sortOrder }
+        : {})
+    },
+    {
+      placeholderData: (previousData) => previousData
+    }
+  );
 
   const patients = useMemo<PatientBase[]>(() => {
     if (!patientsQuery.data?.data) return [];
@@ -222,6 +227,8 @@ export function useAllCustomersTable() {
     endEntry,
     filteredCount: totalEntries,
     isLoading: patientsQuery.isLoading,
+    isFetching: patientsQuery.isFetching,
+    isPlaceholderData: patientsQuery.isPlaceholderData,
     handleRowClick
   };
 }

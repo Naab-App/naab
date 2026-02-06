@@ -1,4 +1,5 @@
 import { KeyboardIcon } from '@phosphor-icons/react';
+import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
 import { ShortcutRow } from './shortcut-row';
@@ -56,6 +57,7 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
 
 export function KeyboardShortcutsDialog() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const isOpen = useDialogsStore((state) => state.isOpen('keyboardShortcuts'));
   const openFn = useDialogsStore((state) => state.open);
   const closeFn = useDialogsStore((state) => state.close);
@@ -79,7 +81,10 @@ export function KeyboardShortcutsDialog() {
     ctrl: true,
     preventDefault: true,
     global: true,
-    handler: () => useDialogsStore.getState().toggle('switchClinic')
+    handler: () => {
+      useDialogsStore.getState().close('keyboardShortcuts');
+      navigate({ to: '/select-clinic' });
+    }
   });
 
   useKeyboardShortcut({

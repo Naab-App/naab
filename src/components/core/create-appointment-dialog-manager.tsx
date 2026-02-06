@@ -38,7 +38,8 @@ export function CreateAppointmentDialogManager() {
 
   const createAppointmentDialog = useCreateAppointmentDialog({
     defaultPatientId: routePatientId,
-    defaultPatient
+    defaultPatient,
+    isPatientContext: !!routePatientId
   });
 
   return (

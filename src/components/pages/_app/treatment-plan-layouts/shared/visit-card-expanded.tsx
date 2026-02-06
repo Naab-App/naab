@@ -194,7 +194,7 @@ export function VisitCardExpanded(props: VisitCardExpandedProps) {
   );
 
   const formContent = (
-    <CardContent className={cn('pt-4 space-y-4', !showHeader && 'pt-0')}>
+    <CardContent className={cn('flex flex-col gap-4 pt-4', !showHeader && 'pt-0')}>
       <FormField
         name={`visits.${index}.name`}
         render={({ field }) => (
@@ -261,13 +261,15 @@ export function VisitCardExpanded(props: VisitCardExpandedProps) {
                 )}
               </Button>
               {field.value && durationDisplay && (
-                <button
+                <Button
                   type="button"
+                  variant="link"
+                  size="link"
+                  className="text-xs font-medium text-primary ms-1"
                   onClick={() => setIsDateTimePickerOpen(true)}
-                  className="text-xs font-medium text-primary ms-1 cursor-pointer"
                 >
                   {durationDisplay}
-                </button>
+                </Button>
               )}
               <DateTimePicker
                 open={isDateTimePickerOpen}

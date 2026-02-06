@@ -224,7 +224,7 @@ function AttachmentCard(cardProps: {
           {getFileIcon(cardProps.attachment.type, extension)}
         </div>
       )}
-      <div className="flex-1 min-w-0 space-y-1">
+      <div className="flex flex-col gap-1 flex-1 min-w-0">
         <TruncateText
           as="p"
           className="text-sm font-medium text-text-primary"
@@ -391,7 +391,7 @@ function AttachmentsList(listProps: {
   const { t } = useTranslation();
   const attachmentCount = listProps.attachments.length;
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Badge variant="secondary" className="font-medium">

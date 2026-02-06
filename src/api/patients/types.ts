@@ -68,7 +68,7 @@ export type PatientSortBy =
   | 'lastVisitAt';
 
 export type GetPatientsQueryParams = Omit<
-  paths['/api/v1/patients']['get']['parameters']['query'],
+  NonNullable<paths['/api/v1/patients']['get']['parameters']['query']>,
   'sortBy' | 'sortOrder'
 > & {
   isActive?: boolean;

@@ -3,6 +3,7 @@ import { Fragment } from 'react';
 import { ArrowCounterClockwiseIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
+import { Button } from '@/components/ui/button';
 import { TableCell, TableRow } from '@/components/ui/table';
 import type {
   PaymentMethodType,
@@ -91,20 +92,22 @@ export function PaymentHistoryRow(props: PaymentHistoryRowProps) {
             </TableCell>
             {props.onRefund && (
               <TableCell className="text-[15px] py-3">
-                <button
+                <Button
+                  variant="ghost"
+                  size="equal"
+                  className="size-7 text-text-secondary hover:text-destructive hover:bg-destructive/10"
                   onClick={(e) => {
                     e.stopPropagation();
                     props.onRefund?.(payment.id);
                   }}
                   disabled={props.isRefunding}
-                  className="p-1.5 rounded-lg cursor-pointer hover:bg-destructive/10 transition-colors text-text-secondary hover:text-destructive disabled:opacity-50 disabled:cursor-not-allowed"
                   title={t('sales.table.paymentHistory.refundTooltip' as never)}
                 >
                   <ArrowCounterClockwiseIcon
                     className={`size-4 ${isCurrentlyRefunding ? 'animate-spin' : ''}`}
                     weight="bold"
                   />
-                </button>
+                </Button>
               </TableCell>
             )}
             <TableCell className="text-[15px] py-3" colSpan={fillerColSpan} />

@@ -1,20 +1,60 @@
-'use client';
-
 import * as React from 'react';
 
 import * as PopoverPrimitive from '@radix-ui/react-popover';
 
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetTrigger
+} from '@/components/ui/sheet';
+import { useBreakpoint } from '@/hooks/common';
 import { cn } from '@/utils/common';
 
-function Popover({
-  ...props
-}: React.ComponentProps<typeof PopoverPrimitive.Root>) {
-  return <PopoverPrimitive.Root data-slot="popover" {...props} />;
+type PopoverMode = 'popover' | 'sheet';
+
+const PopoverModeContext = React.createContext<PopoverMode>('popover');
+
+function usePopoverMode() {
+  return React.useContext(PopoverModeContext);
+}
+
+function Popover(
+  props: React.ComponentProps<typeof PopoverPrimitive.Root>
+) {
+  const { isMobile } = useBreakpoint();
+  const mode: PopoverMode = isMobile ? 'sheet' : 'popover';
+
+  if (mode === 'sheet') {
+    return (
+      <PopoverModeContext.Provider value={mode}>
+        <Sheet
+          open={props.open}
+          defaultOpen={props.defaultOpen}
+          onOpenChange={props.onOpenChange}
+        >
+          {props.children}
+        </Sheet>
+      </PopoverModeContext.Provider>
+    );
+  }
+
+  return (
+    <PopoverModeContext.Provider value={mode}>
+      <PopoverPrimitive.Root data-slot="popover" {...props} />
+    </PopoverModeContext.Provider>
+  );
 }
 
 function PopoverTrigger({
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Trigger>) {
+  const mode = usePopoverMode();
+
+  if (mode === 'sheet') {
+    return <SheetTrigger {...props} />;
+  }
+
   return <PopoverPrimitive.Trigger data-slot="popover-trigger" {...props} />;
 }
 
@@ -22,8 +62,24 @@ function PopoverContent({
   className,
   align = 'center',
   sideOffset = 4,
+  children,
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Content>) {
+  const mode = usePopoverMode();
+
+  if (mode === 'sheet') {
+    return (
+      <SheetContent
+        data-slot="popover-content"
+        side="bottom"
+        className={cn('max-h-[85dvh] overflow-y-auto p-0', className)}
+        showCloseButton={false}
+      >
+        {children}
+      </SheetContent>
+    );
+  }
+
   return (
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Content
@@ -35,15 +91,42 @@ function PopoverContent({
           className
         )}
         {...props}
-      />
+      >
+        {children}
+      </PopoverPrimitive.Content>
     </PopoverPrimitive.Portal>
   );
+}
+
+function PopoverClose({
+  ...props
+}: React.ComponentProps<typeof PopoverPrimitive.Close>) {
+  const mode = usePopoverMode();
+
+  if (mode === 'sheet') {
+    return <SheetClose {...props} />;
+  }
+
+  return <PopoverPrimitive.Close data-slot="popover-close" {...props} />;
 }
 
 function PopoverAnchor({
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Anchor>) {
+  const mode = usePopoverMode();
+
+  if (mode === 'sheet') {
+    return null;
+  }
+
   return <PopoverPrimitive.Anchor data-slot="popover-anchor" {...props} />;
 }
 
-export { Popover, PopoverTrigger, PopoverContent, PopoverAnchor };
+export {
+  Popover,
+  PopoverAnchor,
+  PopoverClose,
+  PopoverContent,
+  PopoverTrigger,
+  usePopoverMode
+};

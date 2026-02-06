@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { flexRender } from '@tanstack/react-table';
 import { CaretDownIcon, CaretUpDownIcon, CaretUpIcon } from '@phosphor-icons/react';
 
+import { Button } from '@/components/ui/button';
 import {
   Empty,
   EmptyDescription,
@@ -322,17 +323,18 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
                   aria-sort={canSort ? ariaSort : undefined}
                 >
                   {canSort ? (
-                    <button
-                      type="button"
-                      onClick={header.column.getToggleSortingHandler()}
+                    <Button
+                      variant="ghost"
+                      size="sm"
                       className={cn(
-                        'flex items-center gap-1.5 text-sm min-w-0 overflow-hidden text-ellipsis w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-sm cursor-pointer',
+                        'gap-1.5 px-0 min-w-0 w-full hover:bg-transparent',
                         alignClasses.justify
                       )}
+                      onClick={header.column.getToggleSortingHandler()}
                     >
                       <span className="truncate">{headerContent}</span>
                       {sortIcon}
-                    </button>
+                    </Button>
                   ) : (
                     <div
                       className={cn(

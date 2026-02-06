@@ -70,8 +70,13 @@ export function DataTablePagination<TData>(
   );
   return (
     <div className="flex flex-row items-center justify-between gap-2 md:gap-3 border-t border-border-default pt-3 md:pt-4">
-      <span className="text-sm md:text-sm text-text-tertiary shrink-0">
-        {props.dataTable.currentPage} / {props.dataTable.pageCount}
+      <span className="text-sm text-text-tertiary shrink-0 tabular-nums">
+        {props.dataTable.totalRows > 0 &&
+          t('common.dataTable.showingEntries', {
+            start: props.dataTable.startEntry,
+            end: props.dataTable.endEntry,
+            total: props.dataTable.totalRows
+          })}
       </span>
       <div className="flex items-center gap-1.5 md:gap-2">
         <TooltipProvider>

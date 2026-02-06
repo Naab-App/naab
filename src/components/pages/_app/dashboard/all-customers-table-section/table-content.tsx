@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 
 import { TruncateText } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import {
   Empty,
   EmptyDescription,
@@ -78,14 +79,15 @@ export function AllCustomersTableDataTable(
           : 'none';
     return (
       <TableHead className={className} aria-sort={ariaSort}>
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="sm"
+          className="gap-1.5 px-0 font-semibold hover:bg-transparent"
           onClick={() => table.handleSortingChange(columnId)}
-          className="inline-flex items-center gap-1.5 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-sm cursor-pointer"
         >
           <span className="truncate">{label}</span>
           {renderSortIcon(direction)}
-        </button>
+        </Button>
       </TableHead>
     );
   };

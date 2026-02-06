@@ -4,7 +4,11 @@ import type {
   AppearanceSettings,
   SettingsTab
 } from '@/@types/pages/_app/settings';
-import { type Locale, getDirection } from '@/integrations/i18n/config';
+import {
+  type LanguagePreference,
+  getDirection,
+  resolveLanguagePreference
+} from '@/integrations/i18n/config';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -45,13 +49,17 @@ export function useSettings() {
   const [originalSidebarLastOpen, setOriginalSidebarLastOpen] = useState(
     store.appearance.sidebarLastOpen
   );
+  const [originalHideNumbers, setOriginalHideNumbers] = useState(
+    store.appearance.hideNumbers
+  );
 
   const [formState, setFormState] = useState<AppearanceSettings>({
     primaryColor: store.appearance.primaryColor,
     fontSize: store.appearance.fontSize,
     theme: store.appearance.theme,
     language: store.appearance.language,
-    sidebar: store.appearance.sidebar
+    sidebar: store.appearance.sidebar,
+    hideNumbers: store.appearance.hideNumbers
   });
 
   useEffect(() => {
@@ -63,10 +71,12 @@ export function useSettings() {
       fontSize: store.appearance.fontSize,
       theme: store.appearance.theme,
       language: store.appearance.language,
-      sidebar: store.appearance.sidebar
+      sidebar: store.appearance.sidebar,
+      hideNumbers: store.appearance.hideNumbers
     });
     setOriginalSidebar(store.appearance.sidebar);
     setOriginalSidebarLastOpen(store.appearance.sidebarLastOpen);
+    setOriginalHideNumbers(store.appearance.hideNumbers);
   }, [
     isDirty,
     store.appearance.primaryColor,
@@ -74,7 +84,8 @@ export function useSettings() {
     store.appearance.theme,
     store.appearance.language,
     store.appearance.sidebar,
-    store.appearance.sidebarLastOpen
+    store.appearance.sidebarLastOpen,
+    store.appearance.hideNumbers
   ]);
 
   useEffect(() => {
@@ -94,9 +105,10 @@ export function useSettings() {
       formState.fontSize !== store.appearance.fontSize ||
       formState.theme !== store.appearance.theme ||
       formState.language !== store.appearance.language ||
-      formState.sidebar !== originalSidebar;
+      formState.sidebar !== originalSidebar ||
+      formState.hideNumbers !== originalHideNumbers;
     setIsDirty(hasChanges);
-  }, [formState, store.appearance, originalSidebar]);
+  }, [formState, store.appearance, originalSidebar, originalHideNumbers]);
 
   const handlePrimaryColorChange = useCallback(
     (color: string, coords?: ColorTransitionCoords) => {
@@ -117,11 +129,12 @@ export function useSettings() {
   }, []);
 
   const handleLanguageChange = useCallback(
-    (language: Locale) => {
+    (language: LanguagePreference) => {
       setFormState((prev) => ({ ...prev, language }));
-      i18n.changeLanguage(language);
-      document.documentElement.dir = getDirection(language);
-      document.documentElement.lang = language;
+      const resolved = resolveLanguagePreference(language);
+      i18n.changeLanguage(resolved);
+      document.documentElement.dir = getDirection(resolved);
+      document.documentElement.lang = resolved;
     },
     [i18n]
   );
@@ -144,6 +157,11 @@ export function useSettings() {
     [store, originalSidebarLastOpen]
   );
 
+  const handleHideNumbersChange = useCallback((hideNumbers: boolean) => {
+    setFormState((prev) => ({ ...prev, hideNumbers }));
+    store.setAppearance({ hideNumbers });
+  }, [store]);
+
   const handleSave = useCallback(async () => {
     setIsSaving(true);
 
@@ -158,10 +176,11 @@ export function useSettings() {
 
     store.setAppearance(nextAppearance);
 
-    if (formState.language !== i18n.language) {
-      await i18n.changeLanguage(formState.language);
-      document.documentElement.dir = getDirection(formState.language);
-      document.documentElement.lang = formState.language;
+    const resolvedLanguage = resolveLanguagePreference(formState.language);
+    if (resolvedLanguage !== i18n.language) {
+      await i18n.changeLanguage(resolvedLanguage);
+      document.documentElement.dir = getDirection(resolvedLanguage);
+      document.documentElement.lang = resolvedLanguage;
     }
 
     applyThemeMode(formState.theme);
@@ -170,6 +189,7 @@ export function useSettings() {
 
     setOriginalSidebar(formState.sidebar);
     setOriginalSidebarLastOpen(store.appearance.sidebarLastOpen);
+    setOriginalHideNumbers(formState.hideNumbers);
     setIsDirty(false);
     setIsSaving(false);
     toast.success(t('settings.saveSuccess'));
@@ -181,22 +201,25 @@ export function useSettings() {
       fontSize: store.appearance.fontSize,
       theme: store.appearance.theme,
       language: store.appearance.language,
-      sidebar: originalSidebar
+      sidebar: originalSidebar,
+      hideNumbers: originalHideNumbers
     });
     applyPrimaryColor(store.appearance.primaryColor);
     applyFontSize(store.appearance.fontSize);
     applyThemeMode(store.appearance.theme);
-    if (store.appearance.language !== i18n.language) {
-      await i18n.changeLanguage(store.appearance.language);
-      document.documentElement.dir = getDirection(store.appearance.language);
-      document.documentElement.lang = store.appearance.language;
+    const resolvedLanguage = resolveLanguagePreference(store.appearance.language);
+    if (resolvedLanguage !== i18n.language) {
+      await i18n.changeLanguage(resolvedLanguage);
+      document.documentElement.dir = getDirection(resolvedLanguage);
+      document.documentElement.lang = resolvedLanguage;
     }
     store.setAppearance({
       sidebar: originalSidebar,
-      sidebarLastOpen: originalSidebarLastOpen
+      sidebarLastOpen: originalSidebarLastOpen,
+      hideNumbers: originalHideNumbers
     });
     setIsDirty(false);
-  }, [store, originalSidebar, originalSidebarLastOpen, i18n]);
+  }, [store, originalSidebar, originalSidebarLastOpen, originalHideNumbers, i18n]);
 
   const { dialog: unsavedChangesDialog } = useUnsavedChanges({
     isDirty: shouldWarnOnLeave,
@@ -224,6 +247,7 @@ export function useSettings() {
     handleThemeChange,
     handleLanguageChange,
     handleSidebarChange,
+    handleHideNumbersChange,
     handleSave,
     handleCancel,
     unsavedChangesDialog

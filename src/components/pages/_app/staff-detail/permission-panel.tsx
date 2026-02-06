@@ -21,7 +21,7 @@ export function PermissionPanel(props: PermissionPanelProps) {
       <div className="flex-1 min-h-0 overflow-auto">
         <div className="p-6 min-w-max">
           {staffDetail.isLoading ? (
-            <div className="space-y-4">
+            <div className="flex flex-col gap-4">
               {[...Array(5)].map((_, i) => (
                 <Skeleton key={i} className="h-24 w-full" />
               ))}

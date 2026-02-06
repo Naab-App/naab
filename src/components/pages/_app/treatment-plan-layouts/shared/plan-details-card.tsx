@@ -31,7 +31,7 @@ export function PlanDetailsCard(props: PlanDetailsCardProps) {
   const charCount = description?.length ?? 0;
 
   const content = (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       <FormField
         name="name"
         render={({ field }) => (

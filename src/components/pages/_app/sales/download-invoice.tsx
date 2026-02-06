@@ -9,6 +9,22 @@ function getPatientFullName(patient: InvoiceListItem['patient']): string {
   return `${patient.firstName} ${patient.lastName}`;
 }
 
+async function fetchImageAsDataUri(url: string): Promise<string | null> {
+  try {
+    const response = await fetch(url);
+    if (!response.ok) return null;
+    const blob = await response.blob();
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(reader.result as string);
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return null;
+  }
+}
+
 function measureTextWidth(text: string, fontSize: number, fontWeight: number): number {
   const element = document.createElement('span');
   element.textContent = text;
@@ -38,6 +54,9 @@ export async function downloadInvoice(invoice: InvoiceListItem) {
     api.invoices.functions.getInvoice(invoice.id).catch(() => null)
   ]);
   registerInvoiceFonts();
+  const clinicLogo = activeClinic?.logo
+    ? await fetchImageAsDataUri(activeClinic.logo)
+    : null;
   const patientName = getPatientFullName(invoice.patient);
   const effectiveInvoice = invoiceDetails ?? invoice;
   const subtotal = effectiveInvoice.totalAmount ?? invoice.totalAmount;
@@ -114,6 +133,7 @@ export async function downloadInvoice(invoice: InvoiceListItem) {
     patientName,
     patientAddress: '-',
     clinicName: activeClinic?.name ?? 'Dental Clinic',
+    clinicLogo,
     clinicAddress: '-',
     clinicPhone: '-',
     clinicEmail: '-',

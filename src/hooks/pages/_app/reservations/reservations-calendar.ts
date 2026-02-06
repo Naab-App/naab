@@ -88,6 +88,7 @@ function transformAppointmentToCalendarEvent(
 
   return {
     id: appointment.id,
+    title: appointment.title ?? null,
     startDate: appointment.startTime,
     endDate: appointment.endTime,
     patientName,
@@ -200,14 +201,19 @@ export function useReservationsCalendar() {
 
   const handleTimeSlotWithDoctorPress = useCallback(
     (date: Date, hour: number, minute: number, doctorId: string) => {
-      openCreateAppointmentWithValidation(queryClient, t, {
-        date,
-        hour,
-        minute,
-        dentistId: doctorId
-      } as CreateAppointmentDialogOpenOptions);
+      openCreateAppointmentWithValidation(
+        queryClient,
+        t,
+        {
+          date,
+          hour,
+          minute,
+          dentistId: doctorId
+        } as CreateAppointmentDialogOpenOptions,
+        { canCreateAppointment }
+      );
     },
-    [queryClient, t]
+    [canCreateAppointment, queryClient, t]
   );
 
   const handleEventPress = useCallback((event: CalendarEvent) => {
@@ -307,10 +313,7 @@ export function useReservationsCalendar() {
     isLoading: appointmentsQuery.isLoading,
     handleSelectedDateChange,
     handleFullScreenToggle,
-    handleTimeSlotWithDoctorPress:
-      canCreateAppointment && patientsCount > 0
-        ? handleTimeSlotWithDoctorPress
-        : undefined,
+    handleTimeSlotWithDoctorPress,
     handleEventPress: canUpdateAppointment ? handleEventPress : undefined,
     handleEventDrop: canUpdateAppointment ? handleEventDrop : undefined,
     handleEventResize: canUpdateAppointment ? handleEventResize : undefined,

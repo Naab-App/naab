@@ -12,16 +12,15 @@ import {
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 
 import type {
   DataTableAction,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
-import { api } from '@/api';
 import type { PatientListResponse } from '@/api/patients';
 import { useAddPatientDialog } from './patients/add-patient-dialog';
 import { useDeletePatientDialog } from './patients/delete-patient-dialog';
+import { useTogglePatientStatusDialog } from './patients/toggle-patient-status-dialog';
 import { CopyableText } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -91,14 +90,7 @@ export function usePatients(params: UsePatientsParams) {
       setSelectedPatient(null);
     }
   });
-  const deactivatePatientMutation = api.patients.hooks.useUpdatePatient({
-    onSuccess: () => {
-      toast.success(t('patients.deactivate.success'));
-    },
-    onError: () => {
-      toast.error(t('patients.deactivate.error'));
-    }
-  });
+  const toggleStatusDialog = useTogglePatientStatusDialog();
 
   const data: Patient[] =
     params.patientsData.data?.map((p) => {
@@ -142,18 +134,16 @@ export function usePatients(params: UsePatientsParams) {
     [deletePatientDialog]
   );
 
-  const handleDeactivateClick = useCallback(
+  const handleToggleStatusClick = useCallback(
     (patient: Patient, event: React.MouseEvent) => {
       event.stopPropagation();
-      if (!patient.isActive || deactivatePatientMutation.isPending) {
-        return;
-      }
-      deactivatePatientMutation.mutate({
-        patientId: patient.id,
-        body: { isActive: false }
+      toggleStatusDialog.openDialog({
+        id: patient.id,
+        name: patient.name,
+        isActive: patient.isActive
       });
     },
-    [deactivatePatientMutation]
+    [toggleStatusDialog]
   );
 
   const closeEditPatientDialog = useCallback(() => {
@@ -285,11 +275,16 @@ export function usePatients(params: UsePatientsParams) {
             {canUpdatePatient && (
               <MenuItem
                 className="cursor-pointer"
-                disabled={!patient.isActive || deactivatePatientMutation.isPending}
-                onClick={(event) => handleDeactivateClick(patient, event)}
+                onClick={(event) => handleToggleStatusClick(patient, event)}
               >
-                <MinusCircle className="size-4" />
-                {t('patients.deactivate.label')}
+                {patient.isActive ? (
+                  <MinusCircle className="size-4" />
+                ) : (
+                  <CheckCircle className="size-4" />
+                )}
+                {patient.isActive
+                  ? t('patients.deactivate.label')
+                  : t('patients.activate.label')}
               </MenuItem>
             )}
             {canDeletePatient && (
@@ -375,6 +370,7 @@ export function usePatients(params: UsePatientsParams) {
       ...editPatientDialog,
       closeDialog: closeEditPatientDialog
     },
+    toggleStatusDialog,
     isFetching: params.isFetching ?? false,
     tabFilter,
     handleTabFilterChange,

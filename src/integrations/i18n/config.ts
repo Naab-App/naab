@@ -17,6 +17,7 @@ export const resources = {
 } as const;
 
 export type Locale = keyof typeof resources;
+export type LanguagePreference = Locale | 'system';
 export type Namespace = keyof (typeof resources)[Locale];
 
 export const SUPPORTED_LANGUAGES = Object.keys(resources) as Locale[];
@@ -59,6 +60,13 @@ if (!i18n.isInitialized) {
         useSuspense: false
       }
     });
+}
+
+export function resolveLanguagePreference(preference: LanguagePreference): Locale {
+  if (preference === 'system') {
+    return resolveLocale(navigator.language);
+  }
+  return preference;
 }
 
 export function getDirection(language: Locale): 'ltr' | 'rtl' {

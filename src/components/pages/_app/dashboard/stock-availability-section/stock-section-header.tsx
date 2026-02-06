@@ -6,7 +6,7 @@ export function StockSectionHeader() {
   const translation = useTranslation();
 
   return (
-    <CardHeader className="p-0 md:p-0">
+    <CardHeader className="p-0 md:p-0 ">
       <CardTitle className="flex flex-col gap-y-0">
         <div className="flex flex-col gap-y-0">
           <p className="text-text-primary text-sm md:text-base font-semibold">

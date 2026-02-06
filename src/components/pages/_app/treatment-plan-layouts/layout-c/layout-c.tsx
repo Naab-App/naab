@@ -107,7 +107,7 @@ export function LayoutC(props: LayoutCProps) {
                 <PlusIcon size={12} weight="bold" />
               </Button>
             </div>
-            <div className="space-y-2">
+            <div className="flex flex-col gap-2">
               {tp.visits.map((visit, index) => (
                 <VisitCardCompact
                   key={visit.id}

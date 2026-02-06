@@ -39,6 +39,7 @@ export type InvoiceStatus =
 
 export interface CalendarEvent {
   id: number | string;
+  title?: string | null;
   startDate: string;
   endDate: string;
   patientName: string;
