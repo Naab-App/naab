@@ -719,6 +719,7 @@ export function BigCalendar(props: BigCalendarProps) {
             props.className,
             props.classNames?.root
           )}
+          data-dms-reserved-keys="f"
           onClick={handleRootClick}
         >
           <CalendarHeader />

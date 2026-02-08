@@ -13,6 +13,7 @@ import { GlobalDropOverlay } from './global-drop-overlay';
 import { InformationSection } from './information-section';
 import { UploadAttachmentsDialog } from './upload-attachements-dialog/upload-attachments-dialog';
 import { Badge } from '@/components/ui/badge';
+import { Separator } from '@/components/ui/separator';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions, useSubscriptionLimit } from '@/hooks/common';
 import type {
@@ -54,17 +55,12 @@ function AllergiesSection(props: AllergiesSectionProps) {
       />
       <div className="flex flex-col gap-3">
         {dangerItems.length > 0 && (
-          <div className="flex flex-col gap-1.5">
-            <span className="text-xs font-medium text-error">
-              {t('allergies.dangerLevel.danger')}
-            </span>
-            <div className="flex flex-wrap gap-1.5">
-              {dangerItems.map((item) => (
-                <Badge key={item.id} variant="destructive">
-                  {item.name}
-                </Badge>
-              ))}
-            </div>
+          <div className="flex flex-wrap gap-1.5">
+            {dangerItems.map((item) => (
+              <Badge key={item.id} variant="destructive">
+                {item.name}
+              </Badge>
+            ))}
           </div>
         )}
         {normalItems.length > 0 && (
@@ -128,7 +124,7 @@ export function TabPatientInformation(props: TabPatientInformationProps) {
           isEnabled={canUploadAttachments && !isUploadDialogOpen}
           isStorageFull={isStorageFull}
         />
-        <div className="flex flex-col gap-6 overflow-y-auto h-full px-0.5 py-4">
+        <div className="flex flex-col overflow-y-auto h-full px-0.5 py-4">
           <section className="flex flex-col gap-3">
             <InformationSection
               icon={
@@ -154,6 +150,7 @@ export function TabPatientInformation(props: TabPatientInformationProps) {
               ))}
             </div>
           </section>
+          <Separator className="my-6" />
           <section className="flex flex-col gap-3">
             <InformationSection
               icon={
@@ -198,13 +195,16 @@ export function TabPatientInformation(props: TabPatientInformationProps) {
             </div>
           </section>
           {sections.allergies.items.length > 0 && (
-            <AllergiesSection
-              title={sections.allergies.title}
-              items={sections.allergies.items}
-            />
+            <>
+              <Separator className="my-6" />
+              <AllergiesSection
+                title={sections.allergies.title}
+                items={sections.allergies.items}
+              />
+            </>
           )}
           {canViewAttachments && (
-            <section className="flex flex-col gap-3">
+            <section className="flex flex-col gap-3 flex-1 min-h-0 mt-6 pt-6 border-t">
               <InformationSection
                 icon={
                   <PaperclipIcon

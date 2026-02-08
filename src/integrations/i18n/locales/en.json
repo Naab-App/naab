@@ -1031,13 +1031,18 @@
       "phoneLabel": "Phone",
       "phonePlaceholder": "Enter phone number",
       "genderLabel": "Gender",
+      "ageLabel": "Age",
+      "agePlaceholder": "Enter age",
       "saveButton": "Save",
       "saveChangesButton": "Save Changes",
       "validation": {
         "nameRequired": "Please enter the patient name",
         "nameMin": "Patient name must be at least 3 characters",
         "nameMax": "Patient name must be at most 100 characters",
-        "phoneInvalid": "Invalid phone number"
+        "phoneInvalid": "Invalid phone number",
+        "ageInvalid": "Please enter a valid age",
+        "ageMin": "Age cannot be negative",
+        "ageMax": "Age must be at most 150"
       }
     }
   },

@@ -16,7 +16,16 @@ export function createPatientFormSchema(t: TFunction) {
     phone: createPhoneSchema({
       invalidMessage: t('patients.patientDialog.validation.phoneInvalid')
     }),
-    gender: z.enum(['male', 'female']).nullable().optional()
+    gender: z.enum(['male', 'female']).nullable().optional(),
+    age: z.coerce
+      .number({
+        message: t('patients.patientDialog.validation.ageInvalid')
+      })
+      .int({ message: t('patients.patientDialog.validation.ageInvalid') })
+      .min(0, { message: t('patients.patientDialog.validation.ageMin') })
+      .max(150, { message: t('patients.patientDialog.validation.ageMax') })
+      .nullable()
+      .optional()
   });
 }
 

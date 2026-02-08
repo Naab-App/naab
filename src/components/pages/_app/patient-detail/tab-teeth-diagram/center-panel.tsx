@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 
 import { useTranslation } from 'react-i18next';
 
@@ -49,18 +49,21 @@ export function CenterPanel(props: CenterPanelProps) {
     );
   }, [diagram.treatmentsCatalog]);
 
-  const renderToothWrapper = (toothNumber: number, toothElement: ReactNode) => {
-    return (
-      <Popover key={toothNumber}>
-        <PopoverTrigger asChild>
-          {toothElement}
-        </PopoverTrigger>
-        <PopoverContent className="z-50 w-96 max-h-[min(80vh,32rem)] overflow-hidden p-0" sideOffset={8}>
-          <ToothPopoverContent toothNumber={toothNumber} diagram={diagram} t={t} />
-        </PopoverContent>
-      </Popover>
-    );
-  };
+  const renderToothWrapper = useCallback(
+    (toothNumber: number, toothElement: ReactNode) => {
+      return (
+        <Popover key={toothNumber}>
+          <PopoverTrigger asChild>
+            {toothElement}
+          </PopoverTrigger>
+          <PopoverContent className="z-50 w-96 max-h-[min(80vh,32rem)] overflow-hidden p-0" sideOffset={8}>
+            <ToothPopoverContent toothNumber={toothNumber} diagram={diagram} t={t} />
+          </PopoverContent>
+        </Popover>
+      );
+    },
+    [diagram, t]
+  );
 
   return (
     <div className="flex flex-col items-center justify-center h-full p-4 overflow-auto">

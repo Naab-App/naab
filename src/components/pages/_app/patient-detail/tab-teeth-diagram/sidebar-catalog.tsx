@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 
 import {
   ClockCounterClockwiseIcon,
@@ -34,7 +34,7 @@ interface SidebarCatalogProps {
   diagram: TeethDiagramHook;
 }
 
-function CatalogCard(props: {
+const CatalogCard = memo(function CatalogCard(props: {
   treatment: { id: string; name: string; color: string; code?: string | null; price?: number };
   overriddenPrice: number | undefined;
   onClickCard: () => void;
@@ -71,9 +71,9 @@ function CatalogCard(props: {
       </div>
     </button>
   );
-}
+});
 
-function VisitTreatmentsSection(props: {
+const VisitTreatmentsSection = memo(function VisitTreatmentsSection(props: {
   diagram: TeethDiagramHook;
   t: ReturnType<typeof import('react-i18next').useTranslation>['t'];
 }) {
@@ -137,7 +137,7 @@ function VisitTreatmentsSection(props: {
       )}
     </div>
   );
-}
+});
 
 function InlinePrice(props: { price: number; onPriceChange: (price: number | null) => void }) {
   const [isEditing, setIsEditing] = useState(false);

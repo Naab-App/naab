@@ -1120,13 +1120,18 @@
       "phoneLabel": "رقم الهاتف",
       "phonePlaceholder": "أدخل رقم الهاتف",
       "genderLabel": "الجنس",
+      "ageLabel": "العمر",
+      "agePlaceholder": "أدخل العمر",
       "saveButton": "حفظ",
       "saveChangesButton": "حفظ التغييرات",
       "validation": {
         "nameRequired": "الرجاء إدخال اسم المريض",
         "nameMin": "يجب أن يكون اسم المريض 3 أحرف على الأقل",
         "nameMax": "يجب ألا يتجاوز اسم المريض 100 حرفاً",
-        "phoneInvalid": "رقم الهاتف غير صالح"
+        "phoneInvalid": "رقم الهاتف غير صالح",
+        "ageInvalid": "الرجاء إدخال عمر صالح",
+        "ageMin": "لا يمكن أن يكون العمر سالبًا",
+        "ageMax": "يجب ألا يتجاوز العمر 150"
       }
     }
   },

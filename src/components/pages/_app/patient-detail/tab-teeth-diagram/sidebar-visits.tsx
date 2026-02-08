@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { memo, useMemo, useRef, useState } from 'react';
 
 import {
   CalendarBlankIcon,
@@ -44,7 +44,7 @@ const STATUS_CONFIG = {
 
 type DentistOption = TeethDiagramHook['dentistOptions'][number];
 
-function VisitCard(props: {
+const VisitCard = memo(function VisitCard(props: {
   visit: VisitResponse;
   isSelected: boolean;
   onSelect: () => void;
@@ -61,7 +61,6 @@ function VisitCard(props: {
   const StatusIcon = config.icon;
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
   const [isDentistPopoverOpen, setIsDentistPopoverOpen] = useState(false);
-  const [duration, setDuration] = useState<number>(30);
   const datePickerTriggerRef = useRef<HTMLButtonElement>(null);
 
   const dateValue = useMemo(
@@ -78,10 +77,6 @@ function VisitCard(props: {
     props.onUpdateVisit(visit.id, {
       scheduledAt: date ? date.toISOString() : null,
     });
-  };
-
-  const handleDurationChange = (minutes: number) => {
-    setDuration(minutes);
   };
 
   const handleDentistSelect = (dentistId: string) => {
@@ -222,8 +217,6 @@ function VisitCard(props: {
         onOpenChange={setIsDatePickerOpen}
         value={dateValue}
         onChange={handleDateChange}
-        duration={duration}
-        onDurationChange={handleDurationChange}
         triggerRef={datePickerTriggerRef}
       />
       {visit.toothTreatments.length > 0 && (
@@ -307,7 +300,7 @@ function VisitCard(props: {
       </div>
     </div>
   );
-}
+});
 
 export function SidebarVisits(props: SidebarVisitsProps) {
   const { t, i18n } = useTranslation();

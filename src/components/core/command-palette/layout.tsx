@@ -33,6 +33,7 @@ const EDITABLE_SELECTOR =
   'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="searchbox"], [role="combobox"]';
 const BLOCKING_DIALOG_SELECTOR =
   '[data-dms-dialog-open="true"], [data-slot="steps-dialog-content"], [data-slot="dialog-stack-content"], [role="dialog"][aria-modal="true"], [role="alertdialog"][aria-modal="true"]';
+const RESERVED_KEYS_SELECTOR = '[data-dms-reserved-keys]';
 
 function getKeyboardEventTarget(event: KeyboardEvent) {
   if (event.target instanceof HTMLElement) {
@@ -81,6 +82,18 @@ function hasOpenBlockingDialogInDom() {
 
     return element.getClientRects().length > 0;
   });
+}
+
+function isKeyReservedInDom(key: string) {
+  const zones = document.querySelectorAll<HTMLElement>(RESERVED_KEYS_SELECTOR);
+  const lowerKey = key.toLowerCase();
+  for (const zone of zones) {
+    const reserved = zone.dataset.dmsReservedKeys?.toLowerCase().split(',') ?? [];
+    if (reserved.includes(lowerKey)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 export function CommandPaletteLayout(props: PropsWithChildren) {
@@ -154,6 +167,10 @@ export function CommandPaletteLayout(props: PropsWithChildren) {
       }
 
       if (hasOpenBlockingDialogInDom()) {
+        return;
+      }
+
+      if (isKeyReservedInDom(event.key)) {
         return;
       }
 

@@ -47,19 +47,26 @@ function splitFullName(
   return { firstName, lastName };
 }
 
-function formatDateToISO(date: Date | null | undefined): string | undefined {
-  if (!date) return undefined;
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+function ageToDateOfBirth(age: number): string {
+  const now = new Date();
+  const birthYear = now.getFullYear() - age;
+  return `${birthYear}-01-01`;
 }
 
-function parseISODate(dateStr: string | null | undefined): Date | null {
+function dateOfBirthToAge(dateStr: string | null | undefined): number | null {
   if (!dateStr) return null;
-  const date = new Date(dateStr);
-  if (isNaN(date.getTime())) return null;
-  return date;
+  const birthDate = new Date(dateStr);
+  if (isNaN(birthDate.getTime())) return null;
+  const today = new Date();
+  let age = today.getFullYear() - birthDate.getFullYear();
+  const monthDiff = today.getMonth() - birthDate.getMonth();
+  if (
+    monthDiff < 0 ||
+    (monthDiff === 0 && today.getDate() < birthDate.getDate())
+  ) {
+    age--;
+  }
+  return age;
 }
 
 export function usePatientDialog(options?: PatientDialogOptions) {
@@ -101,18 +108,21 @@ export function usePatientDialog(options?: PatientDialogOptions) {
         gender:
           options.patient.patientGender === 'other'
             ? null
-            : options.patient.patientGender
+            : options.patient.patientGender,
+        age: dateOfBirthToAge(options.patient.patientDateOfBirth)
       };
     }
     return {
       name: '',
       phone: '',
-      gender: null as 'male' | 'female' | null
+      gender: null as 'male' | 'female' | null,
+      age: null as number | null
     };
   }, [
     options?.patient?.patientName,
     options?.patient?.patientPhone,
-    options?.patient?.patientGender
+    options?.patient?.patientGender,
+    options?.patient?.patientDateOfBirth
   ]);
 
   const form = useForm<PatientFormSchema>({
@@ -155,7 +165,12 @@ export function usePatientDialog(options?: PatientDialogOptions) {
 
   const closeDialog = () => {
     setIsOpen(false);
-    setTimeout(() => form.reset(defaultFormValues), 300);
+    setTimeout(() => {
+      form.reset(defaultFormValues);
+      if (!isEditMode) {
+        setSelectedAllergyIds([]);
+      }
+    }, 300);
   };
 
   const onSubmit = form.handleSubmit(async (values) => {
@@ -168,6 +183,9 @@ export function usePatientDialog(options?: PatientDialogOptions) {
       return;
     }
 
+    const dateOfBirth =
+      values.age != null ? ageToDateOfBirth(values.age) : null;
+
     if (isEditMode && options?.patient) {
       try {
         await updatePatientMutation.mutateAsync({
@@ -177,12 +195,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
             lastName: names.lastName,
             phone: values.phone?.trim() || null,
             gender: values.gender ?? null,
-            dateOfBirth:
-              formatDateToISO(
-                options.patient.patientDateOfBirth
-                  ? parseISODate(options.patient.patientDateOfBirth)
-                  : null
-              ) ?? null
+            dateOfBirth
           }
         });
 
@@ -194,14 +207,30 @@ export function usePatientDialog(options?: PatientDialogOptions) {
         handleFormApiError(error, form);
       }
     } else {
-      createPatientMutation.mutate({
-        firstName: names.firstName,
-        lastName: names.lastName,
-        ...(values.phone?.trim() ? { phone: values.phone.trim() } : {}),
-        ...(values.gender ? { gender: values.gender } : {})
-      });
-      setIsOpen(false);
-      setTimeout(() => form.reset(defaultFormValues), 300);
+      try {
+        const created = await createPatientMutation.mutateAsync({
+          firstName: names.firstName,
+          lastName: names.lastName,
+          ...(values.phone?.trim() ? { phone: values.phone.trim() } : {}),
+          ...(values.gender ? { gender: values.gender } : {}),
+          ...(dateOfBirth ? { dateOfBirth } : {})
+        });
+
+        if (selectedAllergyIds.length > 0 && created.id) {
+          await assignAllergiesMutation.mutateAsync({
+            patientId: created.id,
+            body: { allergyIds: selectedAllergyIds }
+          });
+        }
+
+        setIsOpen(false);
+        setTimeout(() => {
+          form.reset(defaultFormValues);
+          setSelectedAllergyIds([]);
+        }, 300);
+      } catch (error) {
+        handleFormApiError(error, form);
+      }
     }
   });
 

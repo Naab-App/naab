@@ -2,12 +2,10 @@ import { useCallback, useEffect, useState } from 'react';
 
 import {
   CheckCircleIcon,
-  DotsThreeVerticalIcon,
   MinusCircleIcon,
   PencilSimpleIcon,
   PlusIcon,
-  StethoscopeIcon,
-  TrashIcon
+  StethoscopeIcon
 } from '@phosphor-icons/react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef, SortingState } from '@tanstack/react-table';
@@ -24,7 +22,6 @@ import { useTogglePatientStatusDialog } from './patients/toggle-patient-status-d
 import { CopyableText } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Menu, MenuItem, MenuPopup, MenuTrigger } from '@/components/ui/menu';
 import { UserAvatar } from '@/components/ui/avatar';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import type { ServerPaginationConfig } from '@/hooks/common/data-table';
@@ -78,7 +75,6 @@ export function usePatients(params: UsePatientsParams) {
   const canCreatePatient = hasPermission(PERMISSIONS.PATIENTS_CREATE);
   const canReadPatient = hasPermission(PERMISSIONS.PATIENTS_READ);
   const canUpdatePatient = hasPermission(PERMISSIONS.PATIENTS_UPDATE);
-  const canDeletePatient = hasPermission(PERMISSIONS.PATIENTS_DELETE);
   const [selectedPatient, setSelectedPatient] = useState<Patient | null>(null);
   const editPatientDialog = usePatientDialog({
     patient: selectedPatient
@@ -130,26 +126,6 @@ export function usePatients(params: UsePatientsParams) {
       editPatientDialog.openDialog();
     },
     [editPatientDialog]
-  );
-
-  const handleDeleteClick = useCallback(
-    (patient: Patient, event: React.MouseEvent) => {
-      event.stopPropagation();
-      deletePatientDialog.openDialog({ id: patient.id, name: patient.name });
-    },
-    [deletePatientDialog]
-  );
-
-  const handleToggleStatusClick = useCallback(
-    (patient: Patient, event: React.MouseEvent) => {
-      event.stopPropagation();
-      toggleStatusDialog.openDialog({
-        id: patient.id,
-        name: patient.name,
-        isActive: patient.isActive
-      });
-    },
-    [toggleStatusDialog]
   );
 
   const baseColumns: ColumnDef<Patient>[] = [
@@ -238,73 +214,33 @@ export function usePatients(params: UsePatientsParams) {
     }
   ];
 
-  const actionsColumn: ColumnDef<Patient> = {
-    id: 'actions',
+  const editColumn: ColumnDef<Patient> = {
+    id: 'edit',
     header: '',
-    meta: { align: 'end' },
+    meta: { align: 'center' },
     cell: (info) => {
       const patient = info.row.original;
-      if (!canUpdatePatient && !canDeletePatient) {
+      if (!canUpdatePatient) {
         return null;
       }
       return (
-        <Menu>
-          <MenuTrigger
-            render={
-              <Button
-                variant="ghost"
-                size="equal"
-                className="size-9"
-                aria-label={t('common.menu')}
-              />
-            }
-            onClick={(event) => event.stopPropagation()}
-            onPointerDown={(event) => event.stopPropagation()}
-          >
-            <DotsThreeVerticalIcon className="size-5" />
-          </MenuTrigger>
-          <MenuPopup align="end" className="w-48">
-            {canUpdatePatient && (
-              <MenuItem
-                className="cursor-pointer"
-                onClick={(event) => handleEditClick(patient, event)}
-              >
-                <PencilSimpleIcon className="size-4" />
-                {t('common.edit')}
-              </MenuItem>
-            )}
-            {canUpdatePatient && (
-              <MenuItem
-                className="cursor-pointer"
-                onClick={(event) => handleToggleStatusClick(patient, event)}
-              >
-                {patient.isActive ? (
-                  <MinusCircleIcon className="size-4" />
-                ) : (
-                  <CheckCircleIcon className="size-4" />
-                )}
-                {patient.isActive
-                  ? t('patients.deactivate.label')
-                  : t('patients.activate.label')}
-              </MenuItem>
-            )}
-            {canDeletePatient && (
-              <MenuItem
-                className="cursor-pointer"
-                variant="destructive"
-                onClick={(event) => handleDeleteClick(patient, event)}
-              >
-                <TrashIcon className="size-4" />
-                {t('common.delete')}
-              </MenuItem>
-            )}
-          </MenuPopup>
-        </Menu>
+        <Button
+          variant="ghost"
+          size="equal"
+          className="size-8"
+          aria-label={t('common.edit')}
+          onClick={(event) => handleEditClick(patient, event)}
+          onPointerDown={(event) => event.stopPropagation()}
+        >
+          <PencilSimpleIcon className="size-4" />
+        </Button>
       );
     }
   };
 
-  const columns: ColumnDef<Patient>[] = baseColumns;
+  const columns: ColumnDef<Patient>[] = canUpdatePatient
+    ? [...baseColumns, editColumn]
+    : baseColumns;
 
   const tabs: DataTableTabsConfig<Patient> = {
     field: 'status',

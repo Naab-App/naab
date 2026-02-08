@@ -22,14 +22,14 @@ export function PatientTabs(props: PatientTabsProps) {
       label: t('patientDetail.tabs.patientInformation'),
       value: 'patient-information'
     },
-    {
-      label: t('patientDetail.tabs.teethDiagram', 'Teeth Diagram'),
-      value: 'teeth-diagram'
-    },
     { label: t('patientDetail.tabs.invoices'), value: 'invoices' },
     {
       label: t('patientDetail.tabs.appointmentHistory'),
       value: 'appointment-history'
+    },
+    {
+      label: t('patientDetail.tabs.teethDiagram', 'Teeth Diagram'),
+      value: 'teeth-diagram'
     }
   ];
   const handleTabChange = (value: string) => {

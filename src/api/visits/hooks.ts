@@ -13,6 +13,7 @@ import type {
   ToothTreatmentResponse,
   UpdateToothTreatmentRequest,
   UpdateVisitRequest,
+  VisitListResponse,
   VisitResponse,
   VisitsQueryOptions,
 } from './types';
@@ -20,6 +21,26 @@ import type {
 interface MutationCallbacks<TData, TVariables> {
   onSuccess?: (data: TData, variables: TVariables) => void;
   onError?: (error: Error, variables: TVariables) => void;
+}
+
+interface VisitOptimisticContext {
+  previousLists: Map<string, VisitListResponse>;
+}
+
+function saveVisitLists(queryClient: ReturnType<typeof useQueryClient>): Map<string, VisitListResponse> {
+  const queries = queryClient.getQueriesData<VisitListResponse>({ queryKey: keys.lists() });
+  return new Map(
+    queries
+      .filter(([, data]) => data !== undefined)
+      .map(([key, data]) => [JSON.stringify(key), data as VisitListResponse])
+  );
+}
+
+function restoreVisitLists(queryClient: ReturnType<typeof useQueryClient>, previousLists: Map<string, VisitListResponse>): void {
+  for (const [keyStr, data] of previousLists) {
+    const key = JSON.parse(keyStr) as readonly unknown[];
+    queryClient.setQueryData(key, data);
+  }
 }
 
 export const hooks = {
@@ -64,11 +85,47 @@ export const hooks = {
     return useMutation({
       mutationKey: keys.create,
       mutationFn: functions.createVisit,
+      onMutate: async (variables): Promise<VisitOptimisticContext> => {
+        await queryClient.cancelQueries({ queryKey: keys.lists(), exact: false });
+        const previousLists = saveVisitLists(queryClient);
+
+        const optimisticVisit: VisitResponse = {
+          id: crypto.randomUUID(),
+          patientId: variables.patientId,
+          dentistId: variables.dentistId,
+          branchId: variables.branchId,
+          organizationId: '',
+          title: variables.title ?? null,
+          notes: variables.notes ?? null,
+          status: 'draft',
+          scheduledAt: variables.scheduledAt ?? null,
+          completedAt: null,
+          totalPrice: 0,
+          dentistName: null,
+          toothTreatments: [],
+          invoiceId: null,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        };
+
+        queryClient.setQueriesData<VisitListResponse>(
+          { queryKey: keys.lists() },
+          (old) => {
+            if (!old) return old;
+            return { ...old, data: [optimisticVisit, ...old.data] };
+          }
+        );
+
+        return { previousLists };
+      },
       onSuccess: (data, variables) => {
         invalidateVisitsAndHistory(queryClient, variables.patientId);
         options?.onSuccess?.(data, variables);
       },
-      onError: (error, variables) => {
+      onError: (error, variables, context) => {
+        if (context?.previousLists) {
+          restoreVisitLists(queryClient, context.previousLists);
+        }
         options?.onError?.(error, variables);
       },
     });
@@ -85,11 +142,36 @@ export const hooks = {
       mutationKey: keys.update,
       mutationFn: ({ visitId, body }: { visitId: string; body: UpdateVisitRequest; patientId: string }) =>
         functions.updateVisit(visitId, body),
+      onMutate: async (variables): Promise<VisitOptimisticContext> => {
+        await queryClient.cancelQueries({ queryKey: keys.lists(), exact: false });
+        await queryClient.cancelQueries({ queryKey: keys.detail(variables.visitId) });
+        const previousLists = saveVisitLists(queryClient);
+
+        queryClient.setQueriesData<VisitListResponse>(
+          { queryKey: keys.lists() },
+          (old) => {
+            if (!old) return old;
+            return {
+              ...old,
+              data: old.data.map((v) =>
+                v.id === variables.visitId
+                  ? { ...v, ...variables.body, updatedAt: new Date().toISOString() }
+                  : v
+              ),
+            };
+          }
+        );
+
+        return { previousLists };
+      },
       onSuccess: (data, variables) => {
         invalidateVisitsAndHistory(queryClient, variables.patientId, variables.visitId);
         options?.onSuccess?.(data, variables);
       },
-      onError: (error, variables) => {
+      onError: (error, variables, context) => {
+        if (context?.previousLists) {
+          restoreVisitLists(queryClient, context.previousLists);
+        }
         options?.onError?.(error, variables);
       },
     });
@@ -102,12 +184,30 @@ export const hooks = {
     return useMutation({
       mutationKey: keys.delete,
       mutationFn: ({ visitId }: { visitId: string; patientId: string }) => functions.deleteVisit(visitId),
+      onMutate: async (variables): Promise<VisitOptimisticContext> => {
+        await queryClient.cancelQueries({ queryKey: keys.lists(), exact: false });
+        await queryClient.cancelQueries({ queryKey: keys.detail(variables.visitId) });
+        const previousLists = saveVisitLists(queryClient);
+
+        queryClient.setQueriesData<VisitListResponse>(
+          { queryKey: keys.lists() },
+          (old) => {
+            if (!old) return old;
+            return { ...old, data: old.data.filter((v) => v.id !== variables.visitId) };
+          }
+        );
+
+        queryClient.removeQueries({ queryKey: keys.detail(variables.visitId) });
+        return { previousLists };
+      },
       onSuccess: (data, variables) => {
         invalidateVisitsAndHistory(queryClient, variables.patientId, variables.visitId);
-        queryClient.removeQueries({ queryKey: keys.detail(variables.visitId) });
         options?.onSuccess?.(data, variables);
       },
-      onError: (error, variables) => {
+      onError: (error, variables, context) => {
+        if (context?.previousLists) {
+          restoreVisitLists(queryClient, context.previousLists);
+        }
         options?.onError?.(error, variables);
       },
     });

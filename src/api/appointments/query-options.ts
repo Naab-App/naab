@@ -34,8 +34,8 @@ export const queryOptions = {
     });
   },
   byDateRange: (date: Date) => {
-    const startDate = format(addDays(date, -1), 'yyyy-MM-dd');
-    const endDate = format(addDays(date, 1), 'yyyy-MM-dd');
+    const startDate = format(addDays(date, -2), 'yyyy-MM-dd');
+    const endDate = format(addDays(date, 2), 'yyyy-MM-dd');
     const params: GetAppointmentsQueryParams = { startDate, endDate };
     return tanstackQueryOptions({
       queryKey: keys.list(params),

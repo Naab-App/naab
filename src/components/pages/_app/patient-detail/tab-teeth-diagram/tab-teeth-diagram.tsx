@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import { useTranslation } from 'react-i18next';
 
@@ -28,9 +28,10 @@ export function TabTeethDiagram(props: TabTeethDiagramProps) {
   const [stockDialogVisitId, setStockDialogVisitId] = useState<string | null>(null);
   const [visitStockItemsMap, setVisitStockItemsMap] = useState<Record<string, VisitStockItem[]>>({});
 
-  const stockDialogVisit = stockDialogVisitId
-    ? diagram.visits.find((v) => v.id === stockDialogVisitId)
-    : null;
+  const stockDialogVisit = useMemo(
+    () => (stockDialogVisitId ? diagram.visits.find((v) => v.id === stockDialogVisitId) ?? null : null),
+    [stockDialogVisitId, diagram.visits]
+  );
 
   const handleAddStockItems = useCallback((visitId: string) => {
     setStockDialogVisitId(visitId);
@@ -44,8 +45,11 @@ export function TabTeethDiagram(props: TabTeethDiagramProps) {
     [stockDialogVisitId]
   );
 
-  const hasVisitsWithTreatments = diagram.visits.some(
-    (v) => v.status !== 'completed' && v.status !== 'cancelled' && v.toothTreatments.length > 0
+  const hasVisitsWithTreatments = useMemo(
+    () => diagram.visits.some(
+      (v) => v.status !== 'completed' && v.status !== 'cancelled' && v.toothTreatments.length > 0
+    ),
+    [diagram.visits]
   );
 
   return (

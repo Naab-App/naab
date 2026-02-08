@@ -109,36 +109,64 @@ export function PatientDialog(props: PatientDialogProps) {
               </FormItem>
             )}
           />
-          <FormField
-            control={dialog.form.control}
-            name="phone"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>
-                  {t('patients.patientDialog.phoneLabel')}
-                </FormLabel>
-                <FormControl>
-                  <PhoneInput
-                    placeholder={t('patients.patientDialog.phonePlaceholder')}
-                    disabled={dialog.isSubmitting}
-                    {...field}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          {dialog.isEditMode && (
-            <div>
-              <Label className="mb-2 block">
-                {t('patientAllergies.sectionTitle')}
-              </Label>
-              <PatientAllergySelector
-                allergies={dialog.allergies}
-                disabled={dialog.isSubmitting}
-              />
-            </div>
-          )}
+          <div className="grid grid-cols-[1fr_auto] gap-4">
+            <FormField
+              control={dialog.form.control}
+              name="phone"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>
+                    {t('patients.patientDialog.phoneLabel')}
+                  </FormLabel>
+                  <FormControl>
+                    <PhoneInput
+                      placeholder={t('patients.patientDialog.phonePlaceholder')}
+                      disabled={dialog.isSubmitting}
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={dialog.form.control}
+              name="age"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>
+                    {t('patients.patientDialog.ageLabel')}
+                  </FormLabel>
+                  <FormControl>
+                    <Input
+                      className="w-40"
+                      type="number"
+                      min={0}
+                      max={150}
+                      placeholder={t('patients.patientDialog.agePlaceholder')}
+                      disabled={dialog.isSubmitting}
+                      {...field}
+                      value={field.value ?? ''}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        field.onChange(val === '' ? null : Number(val));
+                      }}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+          <div>
+            <Label className="mb-2 block">
+              {t('patientAllergies.sectionTitle')}
+            </Label>
+            <PatientAllergySelector
+              allergies={dialog.allergies}
+              disabled={dialog.isSubmitting}
+            />
+          </div>
         </div>
         <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
           <DialogCancelButton
@@ -187,7 +215,6 @@ function PatientAllergySelector(props: PatientAllergySelectorProps) {
   const [isOpen, setIsOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const skipNextCloseRef = useRef(false);
 
   const selectedAllergies = useMemo(
     () => all.filter((a) => selectedIds.includes(a.id)),
@@ -233,10 +260,6 @@ function PatientAllergySelector(props: PatientAllergySelectorProps) {
     <Popover
       open={isOpen}
       onOpenChange={(open) => {
-        if (!open && skipNextCloseRef.current) {
-          skipNextCloseRef.current = false;
-          return;
-        }
         setIsOpen(open);
         if (!open) setSearch('');
       }}
@@ -250,9 +273,10 @@ function PatientAllergySelector(props: PatientAllergySelectorProps) {
             'flex min-h-10 w-full cursor-text flex-wrap items-center gap-1.5 rounded-lg border border-border-default bg-background-base px-2.5 py-1.5 text-start text-sm transition-all duration-200 hover:border-border-dark focus-within:border-border-dark focus-within:ring-0.4',
             props.disabled && 'pointer-events-none opacity-50'
           )}
-          onClick={() => inputRef.current?.focus()}
-          onPointerDown={() => {
-            if (isOpen) skipNextCloseRef.current = true;
+          onClick={(e) => {
+            e.preventDefault();
+            if (!isOpen) setIsOpen(true);
+            inputRef.current?.focus();
           }}
         >
           {selectedAllergies.map((allergy) => (
@@ -297,6 +321,7 @@ function PatientAllergySelector(props: PatientAllergySelectorProps) {
         className="w-(--radix-popover-trigger-width) sm:w-(--radix-popover-trigger-width) max-w-none p-0"
         onOpenAutoFocus={(e) => e.preventDefault()}
         onCloseAutoFocus={(e) => e.preventDefault()}
+        onFocusOutside={(e) => e.preventDefault()}
       >
         <div className="flex items-center gap-2 border-b border-border-default px-3 py-2.5 sm:hidden">
           <MagnifyingGlassIcon
