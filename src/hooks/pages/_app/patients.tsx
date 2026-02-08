@@ -334,7 +334,8 @@ export function usePatients(params: UsePatientsParams) {
     nextLabel: t('patients.labels.next'),
     emptyTitle: t('patients.labels.emptyMessage'),
     emptyDescription: t('patients.labels.emptyDescription'),
-    emptyIcon: StethoscopeIcon
+    emptyIcon: StethoscopeIcon,
+    searchPlaceholder: t('patients.labels.searchPlaceholder')
   };
 
   useEffect(() => {

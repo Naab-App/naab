@@ -15,6 +15,9 @@ export const Route = createFileRoute('/_app')({
       | { activeOrganizationId?: string | null }
       | undefined;
     const organizationId = sessionData?.activeOrganizationId ?? null;
+    // #region agent log
+    fetch('http://127.0.0.1:7252/ingest/e708b8b2-a866-421d-8c08-d0328dbfe069',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'_app.tsx:LOADER',message:'_app loader session data',data:{organizationId,hasSession:!!session,hasSessionData:!!sessionData},hypothesisId:'A',timestamp:Date.now()})}).catch(()=>{});
+    // #endregion
     const userId = session?.data?.user?.id ?? null;
 
     const [activeClinic] = await Promise.all([

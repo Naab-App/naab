@@ -48,6 +48,7 @@ export function TabAppointmentHistory(props: TabAppointmentHistoryProps) {
         onEventResize={tabAppointmentHistory.handleEventResize}
         onEventDoctorChange={tabAppointmentHistory.handleEventDoctorChange}
         onTimeSlotPress={tabAppointmentHistory.handleTimeSlotPress}
+        onTimeSlotWithDoctorPress={tabAppointmentHistory.handleTimeSlotWithDoctorPress}
         renderers={{
           doctorViewEmptyState: {
             title: t('patientDetail.appointmentHistory.noTreatmentPlans'),

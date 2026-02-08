@@ -56,6 +56,7 @@ export function PatientTabs(props: PatientTabsProps) {
         activeTab={props.patientDetail.activeTab}
         onTabChange={handleTabChange}
         showAllTab={false}
+        noNegativeMargin={isTeethDiagram}
       />
       <div className="flex-1 min-h-0">{renderTabContent()}</div>
     </div>

@@ -182,7 +182,8 @@ export function useBranches(params: UseBranchesParams) {
     nextLabel: t('branches.labels.next'),
     emptyTitle: t('branches.labels.emptyMessage'),
     emptyDescription: t('branches.labels.emptyDescription'),
-    emptyIcon: BuildingsIcon
+    emptyIcon: BuildingsIcon,
+    searchPlaceholder: t('branches.labels.searchPlaceholder')
   };
 
   useEffect(() => {

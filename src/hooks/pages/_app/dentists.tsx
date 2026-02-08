@@ -1,7 +1,6 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback } from 'react';
 
 import type { DataTableTabsConfig } from '@/@types/common/data-table';
-import type { DataTableFiltersConfig } from '@/@types/common/data-table-filters';
 import type { DentistListResponse } from '@/api/dentists';
 import type { DentistTabFilter } from '@/schemas/routes/_app/dentists';
 import {
@@ -285,17 +284,9 @@ export function useDentists(params: UseDentistsParams) {
     nextLabel: t('dentists.labels.next'),
     emptyTitle: t('dentists.labels.emptyMessage'),
     emptyDescription: t('dentists.labels.emptyDescription'),
-    emptyIcon: UserIcon
+    emptyIcon: UserIcon,
+    searchPlaceholder: t('dentists.labels.searchPlaceholder')
   };
-
-  const filtersConfig: DataTableFiltersConfig = useMemo(
-    () => ({
-      searchFields: ['name', 'email', 'phone'],
-      searchPlaceholder: t('common.dataTable.searchPlaceholder'),
-      filters: []
-    }),
-    [t]
-  );
 
   const handleRowClick = useCallback(
     (dentist: Dentist) => {
@@ -320,7 +311,6 @@ export function useDentists(params: UseDentistsParams) {
     data,
     tabs,
     labels,
-    filtersConfig,
     editDentistDialog,
     deleteDentistDialog,
     editStaffDialog,

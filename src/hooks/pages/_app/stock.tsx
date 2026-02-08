@@ -209,7 +209,8 @@ export function useStock(params: UseStockParams) {
     nextLabel: t('stock.labels.next'),
     emptyTitle: t('stock.labels.emptyMessage'),
     emptyDescription: t('stock.labels.emptyDescription'),
-    emptyIcon: PackageIcon
+    emptyIcon: PackageIcon,
+    searchPlaceholder: t('stock.labels.searchPlaceholder')
   };
 
   useEffect(() => {

@@ -9,8 +9,6 @@ import { useAppUpdateStore } from '@/stores/app-update';
 import { toast } from 'sonner';
 import { registerSW } from 'virtual:pwa-register';
 
-import { CollapsibleDescription } from '@/components/ui/sonner';
-
 import {
   NavigationProgress,
   RootProviders,
@@ -73,11 +71,6 @@ async function initApp() {
         useAppUpdateStore.getState().setUpdateAvailable(true);
         toast(i18n.t('common.newVersionAvailable'), {
           duration: Infinity,
-          description: (
-            <CollapsibleDescription>
-              {i18n.t('common.refreshToUpdate')}
-            </CollapsibleDescription>
-          ),
           action: {
             label: i18n.t('common.refresh'),
             onClick: () => window.location.reload()

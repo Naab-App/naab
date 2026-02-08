@@ -112,12 +112,6 @@
   position: static !important;
 }
 
-[data-sonner-toaster]
-  [data-sonner-toast]
-  [data-description]:has([data-description-toggle]) {
-  display: contents !important;
-}
-
 [data-sonner-toaster] [data-close-button] {
   position: absolute !important;
   inset: auto !important;
@@ -161,8 +155,9 @@
 [data-sonner-toaster] [data-sonner-toast]:has([data-action]) {
   display: grid !important;
   grid-template-columns: auto 1fr !important;
-  align-items: start !important;
-  gap: 8px !important;
+  align-items: center !important;
+  column-gap: 8px !important;
+  row-gap: 0 !important;
 }
 
 [data-sonner-toaster] [data-sonner-toast]:has([data-action]) [data-icon] {
@@ -186,81 +181,3 @@
   border-radius: var(--radius-md) !important;
 }
 
-/* 3-row grid: title | description (collapsible) | action + toggle */
-[data-sonner-toaster]
-  [data-sonner-toast]:has([data-action]):has([data-description-toggle]) {
-  row-gap: 0 !important;
-}
-
-[data-sonner-toaster]
-  [data-sonner-toast]:has([data-action]):has([data-description-toggle])
-  [data-content] {
-  display: contents !important;
-}
-
-[data-sonner-toaster]
-  [data-sonner-toast]:has([data-action]):has([data-description-toggle])
-  [data-title] {
-  grid-column: 2 !important;
-}
-
-[data-sonner-toaster]
-  [data-sonner-toast]:has([data-action]):has([data-description-toggle])
-  [data-description-region] {
-  grid-column: 2 !important;
-}
-
-[data-sonner-toaster]
-  [data-sonner-toast]:has([data-description-toggle])
-  [data-button][data-action] {
-  grid-row: auto !important;
-  margin-top: 8px !important;
-}
-
-/* Hide toggle when there's no action (description shown by default) */
-[data-sonner-toaster]
-  [data-sonner-toast]:not(:has([data-action]))
-  [data-description-toggle] {
-  display: none !important;
-}
-
-/* Force-show description when there's no action */
-[data-sonner-toaster]
-  [data-sonner-toast]:not(:has([data-action]))
-  [data-description-region] {
-  height: auto !important;
-  opacity: 1 !important;
-}
-
-/* Collapsible description toggle button (in action row) */
-[data-sonner-toaster] [data-description-toggle] {
-  position: absolute !important;
-  inset-inline-end: 8px !important;
-  bottom: 12px !important;
-  width: 24px !important;
-  height: 24px !important;
-  border-radius: var(--radius-md) !important;
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-  color: var(--text-tertiary) !important;
-  cursor: pointer !important;
-  transition:
-    background-color 150ms,
-    color 150ms !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  padding: 0 !important;
-}
-
-[data-sonner-toaster] [data-description-toggle]:hover {
-  background: var(--background-elevated) !important;
-  color: var(--text-primary) !important;
-}
-
-[data-sonner-toaster] [data-description-toggle]:focus-visible {
-  outline: 2px solid var(--primary) !important;
-  outline-offset: -1px !important;
-  color: var(--text-primary) !important;
-}

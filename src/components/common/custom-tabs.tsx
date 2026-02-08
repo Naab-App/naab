@@ -21,6 +21,7 @@ interface TabsProps {
   showAllTab?: boolean;
   tabMinWidth?: number;
   tabMaxWidth?: number;
+  noNegativeMargin?: boolean;
 }
 
 const INDICATOR_TRANSITION = {
@@ -43,7 +44,7 @@ export function Tabs(props: TabsProps) {
   });
 
   return (
-    <div className="border-b border-border-default overflow-x-auto hide-scrollbar -ms-4 w-[110%] mb-px max-md:mb-2">
+    <div className={cn('border-b border-border-default overflow-x-auto hide-scrollbar w-[110%] mb-px max-md:mb-2', !props.noNegativeMargin && '-ms-4')}>
       <div
         ref={containerRef}
         className={cn('relative flex', !hasWidthConstraints && 'min-w-max')}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import {
   CheckCircleIcon,
@@ -71,6 +71,7 @@ export function useReportsTable(options: UseReportsTableOptions) {
 
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  const [searchQuery, setSearchQuery] = useState('');
   const [downloadingExportId, setDownloadingExportId] = useState<string | null>(
     null
   );
@@ -321,9 +322,35 @@ export function useReportsTable(options: UseReportsTableOptions) {
     });
   };
 
+  const searchFields: (keyof ExportJobResponse)[] = [
+    'entityType',
+    'format',
+    'status',
+    'createdByName',
+    'branchName',
+  ];
+
+  const rawData = exportsQuery.data?.data ?? [];
+
+  const filteredData = useMemo(() => {
+    if (!searchQuery) return rawData;
+    const lowerQuery = searchQuery.toLowerCase();
+    return rawData.filter((row) =>
+      searchFields.some((field) => {
+        const value = row[field];
+        if (value == null) return false;
+        return String(value).toLowerCase().includes(lowerQuery);
+      })
+    );
+  }, [rawData, searchQuery]);
+
+  const handleSearchChange = useCallback((value: string) => {
+    setSearchQuery(value);
+  }, []);
+
   return {
     columns,
-    data: exportsQuery.data?.data ?? [],
+    data: filteredData,
     tabs,
     action,
     labels,
@@ -331,13 +358,7 @@ export function useReportsTable(options: UseReportsTableOptions) {
     isFetching: exportsQuery.isFetching,
     tabFilter,
     handleTabFilterChange,
-    searchFields: [
-      'entityType',
-      'format',
-      'status',
-      'createdByName',
-      'branchName',
-    ] as (keyof ExportJobResponse)[],
+    onSearchChange: handleSearchChange,
     serverPagination: {
       page,
       pageSize,

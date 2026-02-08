@@ -351,7 +351,9 @@ export const hooks = {
               return {
                 ...old,
                 data: old.data.map((item) =>
-                  item.id === context.tempId ? { ...data, id: data.id } : item
+                  item.id === context.tempId
+                    ? { ...item, ...data, id: data.id }
+                    : item
                 )
               };
             }

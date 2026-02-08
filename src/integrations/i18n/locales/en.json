@@ -29,10 +29,7 @@
     "copy": "Copy",
     "copied": "Copied",
     "offlineReady": "App ready for offline use",
-    "toast": {
-      "showDetails": "Show details",
-      "hideDetails": "Hide details"
-    },
+    "toast": {},
     "clickToReveal": "Click to reveal",
     "select": "Select",
     "language": {
@@ -728,7 +725,8 @@
       "documents_one": "{{count}} dentist",
       "documents_other": "{{count}} dentists",
       "emptyMessage": "No dentists found.",
-      "emptyDescription": "Try adjusting your search or filters to find what you're looking for."
+      "emptyDescription": "Try adjusting your search or filters to find what you're looking for.",
+      "searchPlaceholder": "Search dentists..."
     },
     "addDentistDialog": {
       "title": "Add Dentist",
@@ -999,7 +997,8 @@
       "documents_one": "{{count}} patient",
       "documents_other": "{{count}} patients",
       "emptyMessage": "No patients found.",
-      "emptyDescription": "Try adjusting your search or filters to find what you're looking for."
+      "emptyDescription": "Try adjusting your search or filters to find what you're looking for.",
+      "searchPlaceholder": "Search patients..."
     },
     "addPatientDialog": {
       "title": "Add New Patient",
@@ -1074,7 +1073,8 @@
       "previous": "Previous",
       "next": "Next",
       "emptyMessage": "No stock items found.",
-      "emptyDescription": "Add your first stock item to get started."
+      "emptyDescription": "Add your first stock item to get started.",
+      "searchPlaceholder": "Search stock items..."
     },
     "status": {
       "in_stock": "In Stock",
@@ -1387,7 +1387,8 @@
       "previous": "Previous",
       "next": "Next",
       "emptyMessage": "No branches found.",
-      "emptyDescription": "Create a branch to get started."
+      "emptyDescription": "Create a branch to get started.",
+      "searchPlaceholder": "Search branches..."
     },
     "status": {
       "active": "Active",
@@ -2699,7 +2700,8 @@
         "previous": "Previous",
         "next": "Next",
         "emptyMessage": "No transactions found.",
-        "emptyDescription": "Try adjusting your search filters to find what you're looking for."
+        "emptyDescription": "Try adjusting your search filters to find what you're looking for.",
+        "searchPlaceholder": "Search invoices..."
       },
       "newBadge": "NEW"
     },

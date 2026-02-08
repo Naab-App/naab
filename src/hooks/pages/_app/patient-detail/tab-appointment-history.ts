@@ -9,9 +9,9 @@ import type {
 } from '@/@types/common/big-calendar';
 import { api } from '@/api';
 import type { PatientAppointmentsResponse } from '@/api/patients';
-import { useQueryClient } from '@tanstack/react-query';
+import type { VisitResponse } from '@/api/visits';
 import { useNavigate } from '@tanstack/react-router';
-import { endOfMonth, startOfMonth } from 'date-fns';
+import { addMinutes, endOfMonth, startOfMonth } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
@@ -58,13 +58,26 @@ const STATUS_COLORS: Record<AppointmentStatus | 'late', CalendarEvent['color']> 
   late: 'gray'
 };
 
+const DEFAULT_VISIT_DURATION_MINUTES = 30;
+
+const VISIT_STATUS_COLORS: Record<VisitResponse['status'], CalendarEvent['color']> = {
+  draft: 'blue',
+  scheduled: 'blue',
+  in_progress: 'purple',
+  completed: 'gray',
+  cancelled: 'red'
+};
+
+function isVisitEvent(event: CalendarEvent): boolean {
+  return !!event.visitId && event.visitId === String(event.id);
+}
+
 export function useTabAppointmentHistory(
   patientId: string,
   fallbackPatientName?: string
 ) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const openDialog = useDialogsStore((state) => state.open);
   const closeDialog = useDialogsStore((state) => state.close);
   const transferData = useDialogsStore((state) =>
@@ -115,6 +128,12 @@ export function useTabAppointmentHistory(
     },
   });
 
+  const updateVisitMutation = api.visits.hooks.useUpdateVisit({
+    onError: (error) => {
+      handleApiError(error);
+    },
+  });
+
   const [view, setView] = useState<CalendarView>(storedPreferences.view);
   const [rangeDays, setRangeDays] = useState<RangeDays>(
     storedPreferences.rangeDays
@@ -158,6 +177,8 @@ export function useTabAppointmentHistory(
     placeholderData: (previousData) => previousData
   });
 
+  const visitsQuery = api.visits.hooks.useGetVisits({ patientId });
+
   const updateAppointmentMutation = api.patients.hooks.useUpdatePatientAppointment({
     onError: (error) => {
       handleApiError(error);
@@ -170,6 +191,15 @@ export function useTabAppointmentHistory(
     newEndDate: Date
   ) => {
     if (event.isReadOnly) return;
+
+    if (isVisitEvent(event)) {
+      updateVisitMutation.mutate({
+        visitId: event.visitId!,
+        body: { scheduledAt: newStartDate.toISOString() },
+        patientId,
+      });
+      return;
+    }
 
     const appointmentId = String(event.id);
     if (appointmentId.startsWith('temp-')) return;
@@ -185,6 +215,7 @@ export function useTabAppointmentHistory(
 
   const handleEventResize = (event: CalendarEvent, newEndDate: Date) => {
     if (event.isReadOnly) return;
+    if (isVisitEvent(event)) return;
 
     const appointmentId = String(event.id);
     if (appointmentId.startsWith('temp-')) return;
@@ -206,6 +237,7 @@ export function useTabAppointmentHistory(
     );
     const appointments = appointmentsQuery.data?.data ?? [];
     const doctorsData = patientDentistsQuery.data ?? [];
+    const allDentists = dentistOptions;
     const doctorsMap = new Map<string, CalendarDoctor>();
     const userMap = new Map<string, CalendarUser>();
 
@@ -226,13 +258,33 @@ export function useTabAppointmentHistory(
       });
     });
 
+    const visits = visitsQuery.data?.data ?? [];
+    visits.forEach((v) => {
+      if (doctorsMap.has(v.dentistId)) return;
+      const summaryDentist = allDentists.find((d) => d.id === v.dentistId);
+      const name = summaryDentist?.user?.name?.trim() || v.dentistName || fallbackDentist;
+      const avatar = summaryDentist?.user?.image ?? null;
+      doctorsMap.set(v.dentistId, {
+        id: v.dentistId,
+        name,
+        avatar,
+        specialty: summaryDentist?.specialization ?? '',
+        color: summaryDentist?.color ?? generateDoctorColor(doctorsMap.size)
+      });
+      userMap.set(v.dentistId, {
+        id: v.dentistId,
+        name,
+        picturePath: avatar
+      });
+    });
+
     const fallbackUser: CalendarUser = {
       id: 'unknown',
       name: fallbackDentist,
       picturePath: null
     };
 
-    const mappedEvents: CalendarEvent[] = appointments.map((appointment) => {
+    const appointmentEvents: CalendarEvent[] = appointments.map((appointment) => {
       const dentistId = appointment.dentist?.id ?? appointment.dentistId;
       const user = userMap.get(dentistId) ?? fallbackUser;
       const patientFullName = `${appointment.patient?.firstName ?? ''} ${
@@ -259,15 +311,49 @@ export function useTabAppointmentHistory(
       };
     });
 
+    const appointmentVisitIds = new Set(
+      appointmentEvents.map((e) => e.visitId).filter(Boolean)
+    );
+
+    const visitEvents: CalendarEvent[] = visits
+      .filter((v) => v.scheduledAt && !appointmentVisitIds.has(v.id))
+      .filter((v) => {
+        const scheduled = new Date(v.scheduledAt!);
+        return scheduled >= rangeStart && scheduled <= rangeEnd;
+      })
+      .map((v) => {
+        const user = userMap.get(v.dentistId) ?? fallbackUser;
+        return {
+          id: v.id,
+          title: v.title ?? null,
+          patientName: resolvedFallbackPatientName,
+          description: v.dentistName ?? '',
+          startDate: v.scheduledAt!,
+          endDate: addMinutes(new Date(v.scheduledAt!), DEFAULT_VISIT_DURATION_MINUTES).toISOString(),
+          color: VISIT_STATUS_COLORS[v.status] ?? 'blue',
+          user,
+          patientId: v.patientId,
+          dentistId: v.dentistId,
+          treatmentPlanId: null,
+          visitId: v.id,
+          isReadOnly: false,
+          readOnlyReasons: []
+        };
+      });
+
     return {
       doctors: Array.from(doctorsMap.values()),
       users: Array.from(userMap.values()),
-      events: mappedEvents
+      events: [...appointmentEvents, ...visitEvents]
     };
   }, [
     appointmentsQuery.data,
     fallbackPatientName,
     patientDentistsQuery.data,
+    visitsQuery.data,
+    dentistOptions,
+    rangeStart,
+    rangeEnd,
     t
   ]);
 
@@ -280,6 +366,18 @@ export function useTabAppointmentHistory(
     ) => {
       if (event.isReadOnly) return;
 
+      if (isVisitEvent(event)) {
+        updateVisitMutation.mutate({
+          visitId: event.visitId!,
+          body: {
+            dentistId: newDoctorId,
+            scheduledAt: newStartDate.toISOString(),
+          },
+          patientId,
+        });
+        return;
+      }
+
       const fromDoctor = doctors.find((d) => d.id === event.dentistId);
       const toDoctor = doctors.find((d) => d.id === newDoctorId);
       if (!fromDoctor || !toDoctor) return;
@@ -291,23 +389,40 @@ export function useTabAppointmentHistory(
         newEndDate
       } as TransferAppointmentData);
     },
-    [doctors, openDialog]
+    [doctors, openDialog, updateVisitMutation, patientId]
+  );
+
+  const createVisitFromSlot = useCallback(
+    (date: Date, hour: number, minute: number, doctorId?: string) => {
+      const branchId = defaultBranchId;
+      const resolvedDentistId = doctorId ?? defaultDentistId;
+      if (!branchId || !resolvedDentistId) return;
+
+      const scheduledDate = new Date(date);
+      scheduledDate.setHours(hour, minute, 0, 0);
+
+      createVisitMutation.mutate({
+        patientId,
+        dentistId: resolvedDentistId,
+        branchId,
+        scheduledAt: scheduledDate.toISOString(),
+      });
+    },
+    [patientId, defaultBranchId, defaultDentistId, createVisitMutation]
   );
 
   const handleTimeSlotPress = useCallback(
     (date: Date, hour: number, minute: number) => {
-      openCreateAppointmentWithValidation(
-        queryClient,
-        t,
-        {
-          date,
-          hour,
-          minute
-        } as CreateAppointmentDialogOpenOptions,
-        { canCreateAppointment }
-      );
+      createVisitFromSlot(date, hour, minute);
     },
-    [canCreateAppointment, queryClient, t]
+    [createVisitFromSlot]
+  );
+
+  const handleTimeSlotWithDoctorPress = useCallback(
+    (date: Date, hour: number, minute: number, doctorId: string) => {
+      createVisitFromSlot(date, hour, minute, doctorId);
+    },
+    [createVisitFromSlot]
   );
 
   const handleMarkLate = useCallback(
@@ -387,6 +502,7 @@ export function useTabAppointmentHistory(
     handleEventResize,
     handleEventDoctorChange,
     handleTimeSlotPress,
+    handleTimeSlotWithDoctorPress,
     handleMarkLate: canEditAppointment ? handleMarkLate : undefined,
     handleShowDetails,
     handleViewPatientPress,

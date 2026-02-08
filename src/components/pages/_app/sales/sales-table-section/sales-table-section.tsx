@@ -192,6 +192,7 @@ export function SalesTableSection(props: SalesTableSectionProps) {
             action={salesTable.action ?? undefined}
             entriesKey={salesTable.labels.entriesKey}
             entriesIcon={salesTable.labels.entriesIcon}
+            searchPlaceholder={salesTable.labels.searchPlaceholder}
             onSearchChange={salesTable.onSearchChange}
             columnSettings={columnSettings}
           />
@@ -212,6 +213,7 @@ export function SalesTableSection(props: SalesTableSectionProps) {
                 onRowClick={shouldHoldData ? undefined : handleRowClick}
                 isRowExpanded={salesTable.isRowExpanded}
                 canExpand={salesTable.canExpand}
+                onColumnReorder={columnSettings.reorderColumns}
               />
               <div
                 className={cn(

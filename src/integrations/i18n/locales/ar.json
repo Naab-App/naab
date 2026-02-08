@@ -28,10 +28,7 @@
     "copy": "نسخ",
     "copied": "تم النسخ",
     "offlineReady": "التطبيق جاهز للاستخدام دون اتصال",
-    "toast": {
-      "showDetails": "عرض التفاصيل",
-      "hideDetails": "إخفاء التفاصيل"
-    },
+    "toast": {},
     "clickToReveal": "انقر للكشف",
     "select": "اختر",
     "language": {
@@ -737,7 +734,8 @@
       "documents_many": "{{count}} طبيب",
       "documents_other": "{{count}} طبيب",
       "emptyMessage": "لا يوجد أطباء.",
-      "emptyDescription": "حاول تعديل البحث أو الفلاتر للعثور على ما تبحث عنه."
+      "emptyDescription": "حاول تعديل البحث أو الفلاتر للعثور على ما تبحث عنه.",
+      "searchPlaceholder": "البحث في الأطباء..."
     },
     "addDentistDialog": {
       "title": "إضافة طبيب",
@@ -1004,7 +1002,8 @@
       "previous": "السابق",
       "next": "التالي",
       "emptyMessage": "لا توجد فروع.",
-      "emptyDescription": "أنشئ فرعاً للبدء."
+      "emptyDescription": "أنشئ فرعاً للبدء.",
+      "searchPlaceholder": "البحث في الفروع..."
     },
     "status": {
       "active": "نشط",
@@ -1087,7 +1086,8 @@
       "documents_many": "{{count}} مريض",
       "documents_other": "{{count}} مريض",
       "emptyMessage": "لم يتم العثور على مرضى.",
-      "emptyDescription": "جرب تعديل فلاتر البحث للعثور على ما تبحث عنه."
+      "emptyDescription": "جرب تعديل فلاتر البحث للعثور على ما تبحث عنه.",
+      "searchPlaceholder": "البحث في المرضى..."
     },
     "addPatientDialog": {
       "title": "إضافة مريض جديد",
@@ -1170,7 +1170,8 @@
       "previous": "السابق",
       "next": "التالي",
       "emptyMessage": "لا توجد أصناف في المخزون.",
-      "emptyDescription": "أضف أول صنف للبدء في إدارة المخزون."
+      "emptyDescription": "أضف أول صنف للبدء في إدارة المخزون.",
+      "searchPlaceholder": "البحث في المخزون..."
     },
     "status": {
       "in_stock": "متوفر",
@@ -1491,7 +1492,8 @@
       "previous": "السابق",
       "next": "التالي",
       "emptyMessage": "لا توجد فروع.",
-      "emptyDescription": "أنشئ فرعاً للبدء."
+      "emptyDescription": "أنشئ فرعاً للبدء.",
+      "searchPlaceholder": "البحث في الفروع..."
     },
     "status": {
       "active": "نشط",
@@ -2903,7 +2905,8 @@
         "previous": "السابق",
         "next": "التالي",
         "emptyMessage": "لا توجد معاملات.",
-        "emptyDescription": "جرب تعديل فلاتر البحث للعثور على ما تبحث عنه."
+        "emptyDescription": "جرب تعديل فلاتر البحث للعثور على ما تبحث عنه.",
+        "searchPlaceholder": "البحث في الفواتير..."
       },
       "newBadge": "جديد"
     },

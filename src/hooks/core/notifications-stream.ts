@@ -1,4 +1,4 @@
-import { createElement, useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 
 import { api } from '@/api';
 import {
@@ -11,7 +11,6 @@ import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
-import { CollapsibleDescription } from '@/components/ui/sonner';
 import { useNotificationsStore } from '@/stores/notifications';
 
 const SSE_ENDPOINT = `${appEnv.VITE_API_BASE_URL}/api/v1/notifications/stream`;
@@ -65,13 +64,7 @@ export function useNotificationsStream() {
 
         if (notification.type === 'permission_changed') {
           queryClient.resetQueries({ queryKey: api.permissions.keys.all });
-          toast.info(t('notifications.types.permissionChanged.title'), {
-            description: createElement(
-              CollapsibleDescription,
-              null,
-              t('notifications.types.permissionChanged.description')
-            )
-          });
+          toast.info(t('notifications.types.permissionChanged.title'));
           navigate({ to: '/dashboard', replace: true });
           return;
         }
@@ -80,16 +73,6 @@ export function useNotificationsStream() {
           queryClient.invalidateQueries({ queryKey: api.exports.keys.lists() });
 
           toast.success(t('notifications.types.exportReady.title'), {
-            description: createElement(
-              CollapsibleDescription,
-              null,
-              String(
-                t(
-                  'notifications.types.exportReady.description',
-                  notification.metadata as never
-                )
-              )
-            ),
             action: {
               label: t('reports.actions.open'),
               onClick: () => {

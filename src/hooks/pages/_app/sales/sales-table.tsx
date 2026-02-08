@@ -409,7 +409,8 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     nextLabel: t('sales.table.labels.next'),
     emptyTitle: t('sales.table.labels.emptyMessage'),
     emptyDescription: t('sales.table.labels.emptyDescription'),
-    emptyIcon: ReceiptIcon
+    emptyIcon: ReceiptIcon,
+    searchPlaceholder: t('sales.table.labels.searchPlaceholder')
   };
 
   const searchFields: (keyof InvoiceListItem)[] = ['invoiceNumber', 'title'];
