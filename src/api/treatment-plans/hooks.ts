@@ -133,6 +133,7 @@ function findDentistFromCache(
   dentistId: string
 ): {
   id: string;
+  memberId: string;
   userId: string;
   specialization?: string | null;
   user: { id: string; name: string; image?: string | null };
@@ -145,6 +146,7 @@ function findDentistFromCache(
     if (dentist && dentist.user) {
       return {
         id: dentist.id,
+        memberId: dentist.memberId,
         userId: dentist.userId ?? '',
         specialization: dentist.specialization ?? null,
         user: {
@@ -165,6 +167,7 @@ function findDentistFromCache(
     if (dentist) {
       return {
         id: dentist.id,
+        memberId: dentist.memberId,
         userId: dentist.userId,
         specialization: dentist.specialization ?? null,
         user: {
@@ -294,11 +297,12 @@ export const hooks = {
           organizationId: '',
           title: variables.title,
           description: variables.description ?? null,
-          toothNumber: variables.toothNumber ?? null,
           status: variables.status ?? 'pending',
-          estimatedCost: variables.estimatedCost ?? 0,
+          estimatedCost: variables.procedures?.reduce((sum, proc) => sum + (proc.cost ?? 0), 0) ?? 0,
           notes: variables.notes ?? null,
           totalPaid: 0,
+          isReadOnly: false,
+          readOnlyReasons: [],
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString()
         };
@@ -930,7 +934,10 @@ export const hooks = {
     options?: TreatmentPlansQueryOptions<ProcedureStockItemsResponse>
   ) => {
     return useQuery({
-      queryKey: treatmentPlansKeys.procedureStockItems(procedureId),
+      queryKey: treatmentPlansKeys.procedureStockItems(
+        treatmentPlanId,
+        procedureId
+      ),
       queryFn: () =>
         functions.getProcedureStockItems(treatmentPlanId, procedureId),
       enabled: !!treatmentPlanId && !!procedureId,
@@ -966,6 +973,7 @@ export const hooks = {
       onSuccess: (data, variables, context) => {
         queryClient.invalidateQueries({
           queryKey: treatmentPlansKeys.procedureStockItems(
+            variables.treatmentPlanId,
             variables.procedureId
           )
         });
@@ -1004,6 +1012,7 @@ export const hooks = {
       onSuccess: (data, variables, context) => {
         queryClient.invalidateQueries({
           queryKey: treatmentPlansKeys.procedureStockItems(
+            variables.treatmentPlanId,
             variables.procedureId
           )
         });

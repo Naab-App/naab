@@ -31,7 +31,7 @@ export function useTreasuryTables() {
     });
   }, [navigate, tab]);
 
-  const { data: summary } = useSuspenseQuery(api.treasury.queryOptions.summary());
+  const summaryQuery = useSuspenseQuery(api.treasury.queryOptions.summary());
 
   const dentistColumns: ColumnDef<DentistEarning>[] = useMemo(
     () => [
@@ -201,7 +201,7 @@ export function useTreasuryTables() {
     handleTabFilterChange,
     dentistColumns,
     transactionColumns,
-    dentistsData: summary.byDentist,
-    transactionsData: summary.recentTransactions
+    dentistsData: summaryQuery.data.byDentist,
+    transactionsData: summaryQuery.data.recentTransactions
   };
 }

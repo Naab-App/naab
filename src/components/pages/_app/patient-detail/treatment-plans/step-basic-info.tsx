@@ -65,7 +65,7 @@ export function StepBasicInfo(props: StepBasicInfoProps) {
           name="patientId"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>
+              <FormLabel required>
                 {t('patientDetail.treatmentPlanDialog.patientLabel')}
               </FormLabel>
               <Select
@@ -121,7 +121,7 @@ export function StepBasicInfo(props: StepBasicInfoProps) {
         name="name"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>
+            <FormLabel required>
               {t('patientDetail.treatmentPlanDialog.treatmentName')}
             </FormLabel>
             <FormControl>
@@ -167,7 +167,7 @@ export function StepBasicInfo(props: StepBasicInfoProps) {
         name="branchId"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>
+            <FormLabel required>
               {t('patientDetail.treatmentPlanDialog.branchLabel')}
             </FormLabel>
             <Select

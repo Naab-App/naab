@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useQueryClient } from '@tanstack/react-query';
 import { api } from '@/api';
@@ -39,6 +39,15 @@ export function BranchesPage() {
   const { tab } = useSearch({ from: '/_app/branches' });
   const { hasPermission } = usePermissions();
   const canReadBranches = hasPermission(PERMISSIONS.BRANCHES_READ);
+  const prevTabRef = useRef(tab);
+
+  useEffect(() => {
+    if (prevTabRef.current === tab) {
+      return;
+    }
+    prevTabRef.current = tab;
+    setPage(1);
+  }, [tab]);
 
   const sortingParams = getSortingParams<BranchSortField>(
     sorting,
@@ -47,12 +56,13 @@ export function BranchesPage() {
 
   const buildBranchesQueryParams = useCallback(
     (
-      tabValue: BranchesSearch['tab']
+      tabValue: BranchesSearch['tab'],
+      pageValue: number
     ): NonNullable<GetBranchesQueryParams> => {
       const isActiveFilter =
         tabValue === 'active' ? true : tabValue === 'inactive' ? false : undefined;
       return {
-        page,
+        page: pageValue,
         limit: pageSize,
         ...(search ? { search } : {}),
         ...(typeof isActiveFilter === 'boolean'
@@ -63,10 +73,10 @@ export function BranchesPage() {
           : {})
       };
     },
-    [page, pageSize, search, sortingParams.sortBy, sortingParams.sortOrder]
+    [pageSize, search, sortingParams.sortBy, sortingParams.sortOrder]
   );
 
-  const queryParams = buildBranchesQueryParams(tab);
+  const queryParams = buildBranchesQueryParams(tab, page);
 
   const branchesQuery = api.branches.hooks.useGetBranches(
     buildQueryParams(queryParams),
@@ -100,7 +110,7 @@ export function BranchesPage() {
       }
       await queryClient.ensureQueryData(
         api.branches.queryOptions.list(
-          buildQueryParams(buildBranchesQueryParams(value))
+          buildQueryParams(buildBranchesQueryParams(value, 1))
         )
       );
     },

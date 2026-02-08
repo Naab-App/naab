@@ -230,10 +230,10 @@ export function calculatePaymentDistribution(
 
     const dentist = dentistMap.get(procedure.dentistId);
     const commissionRate = dentist?.commissionRate ?? 0;
-    const dentistShare = Math.round(
-      (amountForProcedure * commissionRate) / 100
-    );
-    const clinicShare = amountForProcedure - dentistShare;
+    const dentistShare =
+      Math.round(((amountForProcedure * commissionRate) / 100) * 100) / 100;
+    const clinicShare =
+      Math.round((amountForProcedure - dentistShare) * 100) / 100;
 
     distributions.push({
       dentistId: procedure.dentistId,
@@ -253,10 +253,10 @@ export function createSimpleDistribution(
   paymentAmount: number,
   dentist: DentistCommission
 ): PaymentDistributionItem[] {
-  const dentistShare = Math.round(
-    (paymentAmount * dentist.commissionRate) / 100
-  );
-  const clinicShare = paymentAmount - dentistShare;
+  const dentistShare =
+    Math.round(((paymentAmount * dentist.commissionRate) / 100) * 100) / 100;
+  const clinicShare =
+    Math.round((paymentAmount - dentistShare) * 100) / 100;
 
   return [
     {

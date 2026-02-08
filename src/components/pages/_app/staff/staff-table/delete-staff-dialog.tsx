@@ -1,7 +1,7 @@
 import { WarningIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
-import { DialogWrapper } from '@/components/common';
+import { DeleteConfirmationDialog } from '@/components/common';
 import type { UseDeleteStaffDialogHook } from '@/hooks/pages/_app/staff/delete-staff-dialog';
 
 interface DeleteStaffDialogProps {
@@ -18,7 +18,7 @@ export function DeleteStaffDialog(props: DeleteStaffDialogProps) {
     }
   };
   return (
-    <DialogWrapper
+    <DeleteConfirmationDialog
       open={props.deleteStaffDialog.isOpen}
       onOpenChange={handleOpenChange}
       title={t('staff.editStaffDialog.removeConfirmTitle')}
@@ -30,7 +30,6 @@ export function DeleteStaffDialog(props: DeleteStaffDialogProps) {
       showCloseButton={!props.deleteStaffDialog.isDeleting}
       cancelLabel={t('common.cancel')}
       confirmLabel={t('staff.editStaffDialog.removeButton')}
-      confirmVariant="destructive"
       onConfirm={props.deleteStaffDialog.confirmDelete}
     >
       <div className="px-6 -mt-3">
@@ -38,6 +37,6 @@ export function DeleteStaffDialog(props: DeleteStaffDialogProps) {
           {t('staff.editStaffDialog.removeWarning')}
         </p>
       </div>
-    </DialogWrapper>
+    </DeleteConfirmationDialog>
   );
 }

@@ -7,7 +7,6 @@ import {
   createAppointmentFormSchema
 } from '@/schemas/pages/_app/patient-detail/create-appointment-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useNavigate } from '@tanstack/react-router';
 import { addMinutes, format } from 'date-fns';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -59,7 +58,6 @@ const getDefaultValues = (
       patientId: editData.patientId,
       dentistId: editData.dentistId,
       branchId: '',
-      treatmentPlanId: editData.treatmentPlanId ?? null,
       title: '',
       notes: '',
       scheduledDateTime: startDate,
@@ -88,7 +86,6 @@ const getDefaultValues = (
     patientId: options?.patientId ?? defaultPatientId ?? '',
     dentistId: options?.dentistId ?? defaultDentistId ?? '',
     branchId: defaultBranchId ?? '',
-    treatmentPlanId: options?.treatmentPlanId ?? null,
     title: '',
     notes: '',
     scheduledDateTime: startDate,
@@ -107,7 +104,6 @@ export function useCreateAppointmentDialog(
   options: UseCreateAppointmentDialogOptions
 ) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const formSchema = useMemo(() => createAppointmentFormSchema(t), [t]);
   const sessionQuery = useSession();
   const appointmentLimit = useSubscriptionLimit('appointments');
@@ -216,12 +212,14 @@ export function useCreateAppointmentDialog(
 
     const options: Array<{
       id: string;
+      memberId: string;
       userId: string;
       name: string;
       image?: string | null;
       hasDentistProfile: boolean;
     }> = existingDentists.map((dentist) => ({
       id: dentist.id,
+      memberId: dentist.memberId,
       userId: dentist.userId,
       name: dentist.user.name,
       image: dentist.user.image,
@@ -282,29 +280,6 @@ export function useCreateAppointmentDialog(
     control: form.control,
     name: 'patientId'
   });
-
-  const treatmentPlansQuery = api.treatmentPlans.hooks.useGetTreatmentPlans(
-    { patientId: selectedPatientId ?? undefined, limit: 100 },
-    { enabled: isOpen && !!selectedPatientId }
-  );
-
-  const treatmentPlanOptions = useMemo(() => {
-    const plans = treatmentPlansQuery.data?.data ?? [];
-    return plans.filter(
-      (plan) => plan.status === 'pending' || plan.status === 'in_progress'
-    );
-  }, [treatmentPlansQuery.data?.data]);
-
-  const previousPatientIdRef = useRef<string | undefined>(undefined);
-  useEffect(() => {
-    if (
-      previousPatientIdRef.current &&
-      previousPatientIdRef.current !== selectedPatientId
-    ) {
-      form.setValue('treatmentPlanId', null);
-    }
-    previousPatientIdRef.current = selectedPatientId;
-  }, [selectedPatientId, form]);
 
   const openPatient = useMemo(() => {
     if (openOptions?.patient && openOptions.patient.id === selectedPatientId) {
@@ -463,7 +438,7 @@ export function useCreateAppointmentDialog(
 
       if (selectedDentistOption && !selectedDentistOption.hasDentistProfile) {
         const newDentist = await createDentistMutation.mutateAsync({
-          userId: selectedDentistOption.userId
+          memberId: selectedDentistOption.memberId
         });
         dentistId = newDentist.id;
       }
@@ -474,7 +449,6 @@ export function useCreateAppointmentDialog(
           body: {
             dentistId,
             branchId: values.branchId,
-            treatmentPlanId: values.treatmentPlanId || null,
             title: values.title || null,
             startTime: startDate.toISOString(),
             endTime: endDate.toISOString()
@@ -485,7 +459,6 @@ export function useCreateAppointmentDialog(
           patientId: values.patientId,
           dentistId,
           branchId: values.branchId,
-          treatmentPlanId: values.treatmentPlanId || null,
           title: values.title || null,
           startTime: startDate.toISOString(),
           endTime: endDate.toISOString(),
@@ -498,42 +471,6 @@ export function useCreateAppointmentDialog(
   });
 
   const isLimitReached = !isEditMode && !appointmentLimit.allowed;
-
-  const hasNoTreatmentPlans =
-    !!selectedPatientId &&
-    !treatmentPlansQuery.isFetching &&
-    treatmentPlanOptions.length === 0;
-
-  const handleContinueToTreatmentPlan = useCallback(() => {
-    const patientId = form.getValues('patientId');
-    const treatmentPlanId = form.getValues('treatmentPlanId');
-    const scheduledDateTime = form.getValues('scheduledDateTime');
-    const durationMinutes =
-      form.getValues('duration') ?? DEFAULT_DURATION_MINUTES;
-    if (!patientId) return;
-    closeDialogState('continue-to-treatment-plan');
-
-    const visitDateTime = scheduledDateTime?.toISOString();
-    const visitDuration =
-      durationMinutes >= 60
-        ? `${Math.floor(durationMinutes / 60)}h`
-        : `${durationMinutes}m`;
-
-    if (!treatmentPlanId) {
-      void navigate({
-        to: '/treatment-plan/$patientId/$treatmentPlanId',
-        params: { patientId, treatmentPlanId: 'new' },
-        search: { addVisit: true, visitDateTime, visitDuration }
-      });
-      return;
-    }
-
-    void navigate({
-      to: '/treatment-plan/$patientId/$treatmentPlanId',
-      params: { patientId, treatmentPlanId },
-      search: { addVisit: true, visitDateTime, visitDuration }
-    });
-  }, [form, closeDialogState, navigate]);
 
   const canModifyAppointment = isEditMode
     ? canUpdateAppointment
@@ -551,11 +488,9 @@ export function useCreateAppointmentDialog(
     patients: patientOptions,
     dentists: dentistOptions,
     branches: branchOptions,
-    treatmentPlans: treatmentPlanOptions,
     isPatientsLoading: patientsSummaryQuery.isFetching,
     isDentistsLoading: dentistsSummaryQuery.isFetching,
     isBranchesLoading: branchesQuery.isFetching,
-    isTreatmentPlansLoading: treatmentPlansQuery.isFetching,
     isPatientLoading:
       shouldFetchSelectedPatient &&
       selectedPatientQuery.isFetching &&
@@ -570,8 +505,6 @@ export function useCreateAppointmentDialog(
     dateTimePickerTriggerRef,
     appointmentLimit,
     isLimitReached,
-    hasNoTreatmentPlans,
-    handleContinueToTreatmentPlan,
     canCreateAppointment,
     canModifyAppointment
   };

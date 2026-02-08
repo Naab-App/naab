@@ -462,7 +462,9 @@ export function BigCalendar(props: BigCalendarProps) {
 
   const deleteSelectedEvents = useCallback(() => {
     if (!onEventsDelete || selectedEventIds.size === 0) return;
-    onEventsDelete(selectedEvents);
+    const deletableEvents = selectedEvents.filter((event) => !event.isReadOnly);
+    if (deletableEvents.length === 0) return;
+    onEventsDelete(deletableEvents);
     clearSelectedEvents();
   }, [onEventsDelete, selectedEventIds.size, selectedEvents, clearSelectedEvents]);
 
@@ -492,6 +494,7 @@ export function BigCalendar(props: BigCalendarProps) {
       const { invoiceId: _invoiceId, invoiceStatus: _invoiceStatus, ...eventWithoutNullables } = event;
       const appointmentDetails: AppointmentDetails = {
         ...eventWithoutNullables,
+        title: event.title ?? undefined,
         invoiceId: event.invoiceId ?? undefined,
         invoiceStatus: event.invoiceStatus ?? undefined,
         reservationId: `RSVA${String(event.id).padStart(4, '0')}`,
@@ -519,6 +522,8 @@ export function BigCalendar(props: BigCalendarProps) {
     activeEventId: activeEvent?.id ?? null,
     disableDragDrop: props.disableDragDrop ?? false,
     onEventPress: handleInternalEventPress,
+    onEventConfirm: props.onEventConfirm,
+    onViewPatientPress: props.onViewPatientPress,
     onEventDrop: props.onEventDrop,
     onEventDoctorChange: props.onEventDoctorChange,
     onEventResize: props.onEventResize,

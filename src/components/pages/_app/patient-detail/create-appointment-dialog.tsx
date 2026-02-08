@@ -101,7 +101,7 @@ function SelectTreatmentPlanDialog(props: SelectTreatmentPlanDialogProps) {
                   name="patientId"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>
+                      <FormLabel required>
                         {t('patientDetail.createAppointmentDialog.patientLabel')}
                       </FormLabel>
                       <Select

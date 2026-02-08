@@ -35,7 +35,7 @@ export function NextAppointment(props: NextAppointmentProps) {
         <div className="relative size-5 text-secondary-foreground shrink-0">
           <ClockIcon
             className={cn(
-              'size-5 absolute top-0 left-0 transition-opacity duration-150',
+              'size-5 absolute top-0 start-0 transition-opacity duration-150',
               props.sidebar.isOpen
                 ? 'opacity-100'
                 : 'opacity-100 group-hover/appointment:opacity-0'
@@ -44,7 +44,7 @@ export function NextAppointment(props: NextAppointmentProps) {
           />
           <XIcon
             className={cn(
-              'size-5 absolute top-0 left-0 transition-opacity duration-150',
+              'size-5 absolute top-0 start-0 transition-opacity duration-150',
               props.sidebar.isOpen
                 ? 'opacity-0'
                 : 'opacity-0 group-hover/appointment:opacity-100'

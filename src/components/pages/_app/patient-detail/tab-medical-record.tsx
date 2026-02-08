@@ -1,4 +1,4 @@
-import { Check, CheckSquare, Clock, Tooth } from '@phosphor-icons/react';
+import { CheckIcon, CheckSquareIcon, ClockIcon, ToothIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { TeethSchema } from '@/components/common/teeth-schema/teeth-schema';
@@ -52,7 +52,7 @@ function TreatmentCard(props: TreatmentCardProps) {
               {t('patientDetail.medicalRecord.condition')}
             </span>
             <span className="text-sm text-text-primary">
-              {t(treatment.conditionKey as never)}
+              {t(treatment.conditionKey)}
             </span>
           </div>
           <div className="flex flex-col gap-0.5">
@@ -60,7 +60,7 @@ function TreatmentCard(props: TreatmentCardProps) {
               {t('patientDetail.medicalRecord.treatment')}
             </span>
             <span className="text-sm text-text-primary">
-              {t(treatment.treatmentKey as never)}
+              {t(treatment.treatmentKey)}
             </span>
           </div>
           <div className="flex flex-col gap-0.5">
@@ -77,9 +77,9 @@ function TreatmentCard(props: TreatmentCardProps) {
             }`}
         >
           {isDone ? (
-            <Check weight="bold" className="h-4 w-4" />
+            <CheckIcon weight="bold" className="h-4 w-4" />
           ) : (
-            <Clock weight="bold" className="h-4 w-4" />
+            <ClockIcon weight="bold" className="h-4 w-4" />
           )}
           {t(
             isDone
@@ -91,7 +91,7 @@ function TreatmentCard(props: TreatmentCardProps) {
       {treatment.reasonKey && (
         <div className="mt-3 flex items-center gap-2 border-s-2 border-text-secondary/30 ps-3 text-sm text-text-secondary">
           <span>{t('patientDetail.medicalRecord.reason')}:</span>
-          <span>{t(treatment.reasonKey as never)}</span>
+          <span>{t(treatment.reasonKey)}</span>
         </div>
       )}
       {treatment.noteKeys.length > 0 && (
@@ -101,9 +101,9 @@ function TreatmentCard(props: TreatmentCardProps) {
               key={index}
               className="flex items-center gap-2 rounded-lg bg-background-base px-3 py-2"
             >
-              <CheckSquare weight="fill" className="h-4 w-4 text-primary/60" />
+              <CheckSquareIcon weight="fill" className="h-4 w-4 text-primary/60" />
               <span className="text-sm text-text-primary">
-                {t(noteKey as never)}
+                {t(noteKey)}
               </span>
             </div>
           ))}
@@ -137,14 +137,14 @@ export function TabMedicalRecord(_props: TabMedicalRecordProps) {
               <div key={toothData.number} className="flex flex-col gap-3">
                 <div className="flex items-center gap-3">
                   <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
-                    <Tooth weight="fill" className="h-5 w-5 text-primary" />
+                    <ToothIcon weight="fill" className="h-5 w-5 text-primary" />
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-sm font-bold text-white">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground">
                       {toothData.number}
                     </span>
                     <h3 className="text-lg font-semibold text-text-primary">
-                      {t(toothData.nameKey as never)}
+                      {t(toothData.nameKey)}
                     </h3>
                   </div>
                 </div>
@@ -164,7 +164,7 @@ export function TabMedicalRecord(_props: TabMedicalRecordProps) {
           <Empty>
             <EmptyHeader>
               <EmptyMedia variant="icon">
-                <Tooth weight="duotone" className="size-5" />
+                <ToothIcon weight="duotone" className="size-5" />
               </EmptyMedia>
               <EmptyTitle>
                 {t('patientDetail.medicalRecord.noTreatments')}

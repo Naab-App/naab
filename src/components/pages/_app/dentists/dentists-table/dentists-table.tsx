@@ -1,3 +1,4 @@
+import { DeleteDentistDialog } from './delete-dentist-dialog';
 import { EditDentistDialog } from './edit-dentist-dialog';
 import { DataTablePage } from '@/components/common/data-table';
 import { EditStaffDialog } from '@/components/pages/_app/staff/staff-table/edit-staff-dialog';
@@ -31,6 +32,9 @@ export function DentistsTable(props: DentistsTableProps) {
         serverPagination={props.dentists.serverPagination}
       />
       <EditDentistDialog editDentistDialog={props.dentists.editDentistDialog} />
+      <DeleteDentistDialog
+        deleteDentistDialog={props.dentists.deleteDentistDialog}
+      />
       <EditStaffDialog editStaffDialog={props.dentists.editStaffDialog} />
     </>
   );

@@ -19,8 +19,15 @@ export const keys = {
   updateProcedure: ['treatment-plans', 'procedures', 'update'] as const,
   deleteProcedure: ['treatment-plans', 'procedures', 'delete'] as const,
 
-  procedureStockItems: (procedureId: string) =>
-    [...keys.all, 'procedures', procedureId, 'stock-items'] as const,
+  procedureStockItems: (treatmentPlanId: string, procedureId: string) =>
+    [
+      ...keys.all,
+      'detail',
+      treatmentPlanId,
+      'procedures',
+      procedureId,
+      'stock-items'
+    ] as const,
   assignProcedureStock: ['treatment-plans', 'procedures', 'stock-items', 'assign'] as const,
   removeProcedureStock: ['treatment-plans', 'procedures', 'stock-items', 'remove'] as const
 };

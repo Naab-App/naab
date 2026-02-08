@@ -10,6 +10,7 @@ const loadingSpinnerVariants = cva('animate-spin', {
     color: {
       primary: 'text-accent-primary',
       white: 'text-white',
+      primaryForeground: 'text-primary-foreground',
       default: 'text-text-secondary'
     },
     size: {

@@ -2,19 +2,13 @@ import { useState } from 'react';
 
 import {
   DownloadSimpleIcon,
-  FileIcon,
-  FilePdfIcon,
-  FileTextIcon,
-  FirstAidKitIcon,
-  ImageIcon,
   PlusIcon,
   TrashIcon,
   XIcon
 } from '@phosphor-icons/react';
-import type { Locale } from 'date-fns';
-import { format, parseISO } from 'date-fns';
-import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
+
+import { formatDate } from '@/utils/common';
 
 import { DeleteAttachmentDialog } from './delete-attachment-dialog';
 import { TruncateText } from '@/components/common';
@@ -34,70 +28,13 @@ import type {
   PatientAttachmentsHook
 } from '@/hooks/pages/_app/patient-detail/patient-attachments';
 import { cn } from '@/utils/common';
+import { getAttachmentAppearance } from './attachment-file-appearance';
 import { UploadIllustration } from './upload-attachements-dialog/upload-illustration';
 
 interface AttachmentsSectionProps {
   patientAttachments: PatientAttachmentsHook;
   onUploadClick: () => void;
   storageLimit: LimitCheckResult;
-}
-
-function getFileIcon(type: AttachmentType, extension: string) {
-  switch (type) {
-    case 'xray':
-      return <FirstAidKitIcon className="size-5" weight="duotone" />;
-    case 'image':
-      return <ImageIcon className="size-5" weight="duotone" />;
-    case 'lab_result':
-      return <FileTextIcon className="size-5" weight="duotone" />;
-    case 'document':
-      if (extension === 'PDF') {
-        return <FilePdfIcon className="size-5" weight="duotone" />;
-      }
-      return <FileTextIcon className="size-5" weight="duotone" />;
-    default:
-      return <FileIcon className="size-5" weight="duotone" />;
-  }
-}
-
-function getTypeStyles(type: AttachmentType) {
-  switch (type) {
-    case 'xray':
-      return {
-        iconBg: 'bg-blue-500/10',
-        iconColor: 'text-blue-600',
-        ring: 'ring-blue-500/20',
-        badge: 'bg-blue-50 text-blue-700 border-blue-200'
-      };
-    case 'image':
-      return {
-        iconBg: 'bg-emerald-500/10',
-        iconColor: 'text-emerald-600',
-        ring: 'ring-emerald-500/20',
-        badge: 'bg-emerald-50 text-emerald-700 border-emerald-200'
-      };
-    case 'lab_result':
-      return {
-        iconBg: 'bg-violet-500/10',
-        iconColor: 'text-violet-600',
-        ring: 'ring-violet-500/20',
-        badge: 'bg-violet-50 text-violet-700 border-violet-200'
-      };
-    case 'document':
-      return {
-        iconBg: 'bg-amber-500/10',
-        iconColor: 'text-amber-600',
-        ring: 'ring-amber-500/20',
-        badge: 'bg-amber-50 text-amber-700 border-amber-200'
-      };
-    default:
-      return {
-        iconBg: 'bg-gray-500/10',
-        iconColor: 'text-gray-600',
-        ring: 'ring-gray-500/20',
-        badge: 'bg-gray-50 text-gray-700 border-gray-200'
-      };
-  }
 }
 
 function isImageType(type: AttachmentType): boolean {
@@ -170,15 +107,16 @@ function ImagePreviewDialog(dialogProps: {
 function AttachmentCard(cardProps: {
   attachment: PatientAttachment;
   patientAttachments: PatientAttachmentsHook;
-  locale: Locale;
+  language: string;
   onImageClick: (attachment: PatientAttachment) => void;
   canDelete: boolean;
 }) {
   const { t } = useTranslation();
-  const extension = cardProps.patientAttachments.getFileExtension(
-    cardProps.attachment.name
-  );
-  const typeStyles = getTypeStyles(cardProps.attachment.type);
+  const appearance = getAttachmentAppearance({
+    type: cardProps.attachment.type,
+    contentType: cardProps.attachment.contentType,
+    fileName: cardProps.attachment.name
+  });
   const isImage = isImageType(cardProps.attachment.type);
   const thumbnailUrl =
     cardProps.attachment.thumbnailUrl ?? cardProps.attachment.url;
@@ -216,12 +154,10 @@ function AttachmentCard(cardProps: {
         <div
           className={cn(
             'size-14 rounded-lg flex items-center justify-center ring-1 shrink-0',
-            typeStyles.iconBg,
-            typeStyles.iconColor,
-            typeStyles.ring
+            appearance.iconClassName
           )}
         >
-          {getFileIcon(cardProps.attachment.type, extension)}
+          {appearance.icon}
         </div>
       )}
       <div className="flex flex-col gap-1 flex-1 min-w-0">
@@ -234,7 +170,7 @@ function AttachmentCard(cardProps: {
         <div className="flex items-center gap-2 flex-wrap">
           <Badge
             variant="outline"
-            className={cn('text-[10px] py-0 h-5', typeStyles.badge)}
+            className={cn('text-[10px] py-0 h-5', appearance.badgeClassName)}
           >
             {cardProps.patientAttachments.typeLabels[cardProps.attachment.type]}
           </Badge>
@@ -244,9 +180,7 @@ function AttachmentCard(cardProps: {
             )}
           </span>
           <span className="text-xs text-text-tertiary hidden sm:inline">
-            {format(parseISO(cardProps.attachment.uploadedAt), 'd MMM yyyy', {
-              locale: cardProps.locale
-            })}
+            {formatDate(cardProps.language, cardProps.attachment.uploadedAt)}
           </span>
         </div>
       </div>
@@ -270,7 +204,7 @@ function AttachmentCard(cardProps: {
             }
           />
           <TooltipContent side="top">
-            {t('common.download' as never)}
+            {t('common.download')}
           </TooltipContent>
         </Tooltip>
         {cardProps.canDelete && (
@@ -293,7 +227,7 @@ function AttachmentCard(cardProps: {
               }
             />
             <TooltipContent side="top">
-              {t('common.delete' as never)}
+              {t('common.delete')}
             </TooltipContent>
           </Tooltip>
         )}
@@ -317,10 +251,10 @@ function EmptyState(emptyProps: {
         <UploadIllustration className="relative size-24" />
       </div>
       <h3 className="text-lg font-semibold text-text-primary mb-1">
-        {t('patientDetail.attachments.emptyTitle' as never)}
+        {t('patientDetail.attachments.emptyTitle')}
       </h3>
       <p className="text-sm text-text-secondary text-center max-w-sm">
-        {t('patientDetail.attachments.dragDropHint' as never)}
+        {t('patientDetail.attachments.dragDropHint')}
       </p>
     </>
   );
@@ -380,7 +314,7 @@ function EmptyState(emptyProps: {
 function AttachmentsList(listProps: {
   attachments: PatientAttachment[];
   patientAttachments: PatientAttachmentsHook;
-  locale: Locale;
+  language: string;
   onImageClick: (attachment: PatientAttachment) => void;
   canDelete: boolean;
   canUpload: boolean;
@@ -410,7 +344,7 @@ function AttachmentsList(listProps: {
                     className="gap-1.5"
                   >
                     <PlusIcon className="size-4" weight="bold" />
-                    {t('patientDetail.attachments.uploadButton' as never)}
+                    {t('patientDetail.attachments.uploadButton')}
                   </Button>
                 </span>
               }
@@ -431,7 +365,7 @@ function AttachmentsList(listProps: {
                     className="gap-1.5"
                   >
                     <PlusIcon className="size-4" weight="bold" />
-                    {t('patientDetail.attachments.uploadButton' as never)}
+                    {t('patientDetail.attachments.uploadButton')}
                   </Button>
                 </span>
               }
@@ -448,7 +382,7 @@ function AttachmentsList(listProps: {
             className="gap-1.5"
           >
             <PlusIcon className="size-4" weight="bold" />
-            {t('patientDetail.attachments.uploadButton' as never)}
+            {t('patientDetail.attachments.uploadButton')}
           </Button>
         )}
       </div>
@@ -458,7 +392,7 @@ function AttachmentsList(listProps: {
             key={attachment.id}
             attachment={attachment}
             patientAttachments={listProps.patientAttachments}
-            locale={listProps.locale}
+            language={listProps.language}
             onImageClick={listProps.onImageClick}
             canDelete={listProps.canDelete}
           />
@@ -470,7 +404,6 @@ function AttachmentsList(listProps: {
 
 export function AttachmentsSection(props: AttachmentsSectionProps) {
   const { i18n } = useTranslation();
-  const locale = i18n.language === 'ar' ? ar : enUS;
   const { hasPermission, isPermissionsReady } = usePermissions();
   const canView = isPermissionsReady && hasPermission(PERMISSIONS.UPLOADS_READ);
   const canUpload = canView && hasPermission(PERMISSIONS.UPLOADS_CREATE);
@@ -502,7 +435,7 @@ export function AttachmentsSection(props: AttachmentsSectionProps) {
         <AttachmentsList
           attachments={props.patientAttachments.attachments}
           patientAttachments={props.patientAttachments}
-          locale={locale}
+          language={i18n.language}
           onImageClick={handleImageClick}
           canDelete={canDelete}
           canUpload={canUpload}

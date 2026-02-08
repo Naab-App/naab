@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useQueryClient } from '@tanstack/react-query';
 import { useSearch } from '@tanstack/react-router';
@@ -46,6 +46,15 @@ export function PatientsPage() {
   const { tab } = useSearch({ from: '/_app/patients' });
   const { hasPermission } = usePermissions();
   const canReadPatients = hasPermission(PERMISSIONS.PATIENTS_READ);
+  const prevTabRef = useRef(tab);
+
+  useEffect(() => {
+    if (prevTabRef.current === tab) {
+      return;
+    }
+    prevTabRef.current = tab;
+    setPage(1);
+  }, [tab]);
 
   const sortingParams = getSortingParams<PatientSortField>(
     sorting,
@@ -53,11 +62,14 @@ export function PatientsPage() {
   );
 
   const buildPatientsQueryParams = useCallback(
-    (tabValue: PatientsSearch['tab']): GetPatientsQueryParams => {
+    (
+      tabValue: PatientsSearch['tab'],
+      pageValue: number
+    ): GetPatientsQueryParams => {
       const isActiveFilter =
         tabValue === 'active' ? true : tabValue === 'inactive' ? false : undefined;
       return {
-        page,
+        page: pageValue,
         limit: pageSize,
         ...(search ? { search } : {}),
         ...(typeof isActiveFilter === 'boolean'
@@ -68,10 +80,10 @@ export function PatientsPage() {
           : {})
       };
     },
-    [page, pageSize, search, sortingParams.sortBy, sortingParams.sortOrder]
+    [pageSize, search, sortingParams.sortBy, sortingParams.sortOrder]
   );
 
-  const queryParams = buildPatientsQueryParams(tab);
+  const queryParams = buildPatientsQueryParams(tab, page);
 
   const patientsQuery = api.patients.hooks.useGetPatients(
     buildQueryParams(queryParams),
@@ -105,7 +117,7 @@ export function PatientsPage() {
       }
       await queryClient.ensureQueryData(
         api.patients.queryOptions.list(
-          buildQueryParams(buildPatientsQueryParams(value))
+          buildQueryParams(buildPatientsQueryParams(value, 1))
         )
       );
     },

@@ -8,7 +8,6 @@ import {
   TrashIcon
 } from '@phosphor-icons/react';
 import { format } from 'date-fns';
-import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
 
 import { VisitCardExpanded, VisitsSummaryFooter } from '../shared';
@@ -25,7 +24,7 @@ import {
   SelectValue
 } from '@/components/ui/select';
 import type { UseTreatmentPlanLayoutsDemoHook } from '@/hooks/pages/_app/treatment-plan-layouts-demo';
-import { cn } from '@/utils/common';
+import { cn, formatTime, formatWeekdayDateLong } from '@/utils/common';
 
 interface LayoutEProps {
   treatmentPlan: UseTreatmentPlanLayoutsDemoHook;
@@ -49,9 +48,6 @@ export function LayoutE(props: LayoutEProps) {
     ? t('treatmentPlanPage.editTitle')
     : t('treatmentPlanPage.createTitle');
 
-  const locale = i18n.language === 'ar' ? ar : enUS;
-
-
   const visitGroups = useMemo(() => {
     const scheduled: Map<string, VisitGroup> = new Map();
     const unscheduled: VisitGroup = {
@@ -67,7 +63,7 @@ export function LayoutE(props: LayoutEProps) {
         if (!scheduled.has(dateKey)) {
           scheduled.set(dateKey, {
             date: dateTime,
-            label: format(dateTime, 'EEEE, MMMM d', { locale }),
+            label: formatWeekdayDateLong(i18n.language, dateTime),
             visits: []
           });
         }
@@ -87,7 +83,7 @@ export function LayoutE(props: LayoutEProps) {
     }
 
     return sortedScheduled;
-  }, [tp.visits, tp.form, t, locale]);
+  }, [tp.visits, tp.form, t, i18n.language]);
 
   return (
     <div className="flex flex-col h-full">
@@ -334,10 +330,7 @@ function TimelineVisitCard(props: TimelineVisitCardProps) {
             <div className="flex items-center gap-3 mt-1 text-xs text-text-secondary">
               {scheduledDateTime && (
                 <span>
-                  {scheduledDateTime.toLocaleTimeString(
-                    i18n.language === 'ar' ? 'ar-SA' : 'en-US',
-                    { hour: 'numeric', minute: '2-digit', hour12: true }
-                  )}
+                  {formatTime(i18n.language, scheduledDateTime)}
                 </span>
               )}
               {dentist && <span>{dentist.user?.name}</span>}

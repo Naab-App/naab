@@ -1,6 +1,6 @@
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { DotsSixVertical, Eye, EyeIcon, EyeSlash, EyeSlashIcon } from '@phosphor-icons/react';
+import { DotsSixVerticalIcon, EyeIcon, EyeSlashIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { TruncateText } from '@/components/common/truncate-text';
@@ -49,12 +49,12 @@ export function ColumnSettingsItem(props: ColumnSettingsItemProps) {
     >
       <span
         className={cn(
-          'rounded p-0.5 text-text-tertiary/60 transition-colors',
+          'rounded p-0.5 text-text-tertiary transition-colors',
           props.sortableDisabled && 'opacity-40',
           sortable.isDragging && 'text-text-primary'
         )}
       >
-        <DotsSixVertical className="size-4" weight="bold" />
+        <DotsSixVerticalIcon className="size-4" weight="bold" />
       </span>
       <TruncateText
         className={cn(
@@ -103,7 +103,7 @@ export function ColumnSettingsItemOverlay(
   return (
     <div className="flex items-center gap-2 rounded-md bg-background-surface px-2 py-1.5 shadow-md ring-1 ring-border-default">
       <div className="cursor-grabbing rounded p-0.5 text-text-secondary">
-        <DotsSixVertical className="size-4" weight="bold" />
+        <DotsSixVerticalIcon className="size-4" weight="bold" />
       </div>
       <TruncateText
         className={cn(
@@ -115,9 +115,9 @@ export function ColumnSettingsItemOverlay(
       </TruncateText>
       <div className="size-7 shrink-0 flex items-center justify-center rounded-sm">
         {props.visible ? (
-          <Eye className="size-4.5 text-text-secondary" weight="bold" />
+          <EyeIcon className="size-4.5 text-text-secondary" weight="bold" />
         ) : (
-          <EyeSlash className="size-4.5 text-text-tertiary" weight="bold" />
+          <EyeSlashIcon className="size-4.5 text-text-tertiary" weight="bold" />
         )}
       </div>
     </div>

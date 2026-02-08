@@ -21,7 +21,10 @@ function CommandPaletteContent() {
       <HeaderSection commandPalette={commandPalette} />
       <ContentSection commandPalette={commandPalette} />
       <FooterSection
-        isFetching={commandPalette.isFetching || commandPalette.isFetchingNextPage}
+        isFetching={
+          commandPalette.isFetchingVisibleResults ||
+          commandPalette.isFetchingNextPage
+        }
         canGoBack={commandPalette.canGoBack}
         canOpenSubLevel={commandPalette.canOpenSubLevel}
         drillInKey={commandPalette.drillInKey}

@@ -1,4 +1,5 @@
-import i18n, {
+import {
+  i18n,
   type Locale,
   SUPPORTED_LANGUAGES,
   getDirection,

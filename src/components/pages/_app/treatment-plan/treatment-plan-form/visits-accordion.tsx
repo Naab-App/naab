@@ -15,9 +15,18 @@ import {
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
+import { api } from '@/api';
 import { type ConflictCheckParams, DateTimePicker } from '@/components/common/date-time-picker';
 import { TruncateText } from '@/components/common';
-import { type TeethData, ToothSchema, type ToothStatus } from '@/components/common/teeth-schema';
+import {
+  buildTreatmentCatalogMap,
+  resolveToothPaletteFromTreatments,
+  type TeethData,
+  ToothSchema,
+  type ToothStatus,
+  type ToothTreatmentCatalogItem,
+  type ToothTreatmentCatalogMap
+} from '@/components/common/teeth-schema';
 import {
   Accordion,
   AccordionItem,
@@ -48,7 +57,12 @@ import {
   TooltipTrigger
 } from '@/components/ui/tooltip';
 import type { UseTreatmentPlanHook } from '@/hooks/pages/_app/treatment-plan';
-import { cn, formatDurationHumanReadable } from '@/utils/common';
+import {
+  cn,
+  formatDayMonth,
+  formatDateTimeCompact,
+  formatDurationHumanReadable
+} from '@/utils/common';
 
 interface VisitsAccordionProps {
   treatmentPlan: UseTreatmentPlanHook;
@@ -79,31 +93,46 @@ const MINUTES_TO_DURATION: Record<number, string> = {
 export function VisitsAccordion(props: VisitsAccordionProps) {
   const { t, i18n } = useTranslation();
   const tp = props.treatmentPlan;
+  const {
+    shouldScrollToVisitError,
+    shouldScrollToNewVisit,
+    expandedVisitIndex,
+    setShouldScrollToVisitError,
+    setShouldScrollToNewVisit
+  } = tp;
   const visitRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const treatmentsSummaryQuery = api.treatments.hooks.useGetTreatmentsSummary();
+  const treatmentCatalogMap = useMemo(
+    () =>
+      buildTreatmentCatalogMap(
+        (treatmentsSummaryQuery.data?.data ?? []) as ToothTreatmentCatalogItem[]
+      ),
+    [treatmentsSummaryQuery.data?.data]
+  );
 
   useEffect(() => {
-    if (tp.shouldScrollToVisitError && tp.expandedVisitIndex !== null) {
-      const ref = visitRefs.current[tp.expandedVisitIndex];
+    if (shouldScrollToVisitError && expandedVisitIndex !== null) {
+      const ref = visitRefs.current[expandedVisitIndex];
       if (ref) {
         setTimeout(() => {
           ref.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }, 100);
       }
-      tp.setShouldScrollToVisitError(false);
+      setShouldScrollToVisitError(false);
     }
-  }, [tp.shouldScrollToVisitError, tp.expandedVisitIndex, tp.setShouldScrollToVisitError]);
+  }, [shouldScrollToVisitError, expandedVisitIndex, setShouldScrollToVisitError]);
 
   useEffect(() => {
-    if (tp.shouldScrollToNewVisit && tp.expandedVisitIndex !== null) {
-      const ref = visitRefs.current[tp.expandedVisitIndex];
+    if (shouldScrollToNewVisit && expandedVisitIndex !== null) {
+      const ref = visitRefs.current[expandedVisitIndex];
       if (ref) {
         setTimeout(() => {
           ref.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }, 150);
       }
-      tp.setShouldScrollToNewVisit(false);
+      setShouldScrollToNewVisit(false);
     }
-  }, [tp.shouldScrollToNewVisit, tp.expandedVisitIndex, tp.setShouldScrollToNewVisit]);
+  }, [shouldScrollToNewVisit, expandedVisitIndex, setShouldScrollToNewVisit]);
 
   const handleValueChange = (value: string[]) => {
     const newValue = value[0];
@@ -130,6 +159,7 @@ export function VisitsAccordion(props: VisitsAccordionProps) {
             hasProducts={props.hasProducts}
             onOpenTeethDialog={props.onOpenTeethDialog}
             onOpenStockDialog={props.onOpenStockDialog}
+            treatmentCatalogMap={treatmentCatalogMap}
             t={t}
             i18n={i18n}
             isLast={index === tp.visits.length - 1}
@@ -150,6 +180,7 @@ interface VisitAccordionItemProps {
   hasProducts: boolean;
   onOpenTeethDialog: (visitIndex: number) => void;
   onOpenStockDialog: (visitIndex: number) => void;
+  treatmentCatalogMap: ToothTreatmentCatalogMap;
   t: ReturnType<typeof useTranslation>['t'];
   i18n: ReturnType<typeof useTranslation>['i18n'];
   isLast: boolean;
@@ -171,13 +202,19 @@ const VisitAccordionItem = forwardRef<HTMLDivElement, VisitAccordionItemProps>(
     const teethData: TeethData = useMemo(() => {
       const raw = (watchedTeethData ?? {}) as Record<
         string,
-        { toothNumber: number; status?: ToothStatus; comment?: string }
+        {
+          toothNumber: number;
+          status?: ToothStatus;
+          treatmentIds?: string[];
+          comment?: string;
+        }
       >;
       const normalized: TeethData = {};
       for (const [key, value] of Object.entries(raw)) {
         normalized[Number(key)] = {
           toothNumber: value.toothNumber,
           status: value.status ?? 'warning',
+          treatmentIds: value.treatmentIds ?? [],
           comment: value.comment
         };
       }
@@ -188,7 +225,8 @@ const VisitAccordionItem = forwardRef<HTMLDivElement, VisitAccordionItemProps>(
       return Object.values(teethData)
         .map((tooth) => ({
           toothNumber: tooth.toothNumber,
-          status: tooth.status
+          status: tooth.status,
+          treatmentIds: tooth.treatmentIds ?? []
         }))
         .sort((a, b) => a.toothNumber - b.toothNumber);
     }, [teethData]);
@@ -256,6 +294,7 @@ const VisitAccordionItem = forwardRef<HTMLDivElement, VisitAccordionItemProps>(
     const teethCount = selectedTeethWithStatus.length;
     const stockItemsCount = watchedStockItems?.length ?? 0;
     const hasBranch = !!props.branchId;
+    const canModify = tp.canModifyTreatmentPlan;
     const canSelectStock = hasBranch && props.hasProducts;
 
     return (
@@ -290,10 +329,7 @@ const VisitAccordionItem = forwardRef<HTMLDivElement, VisitAccordionItemProps>(
                   variant={scheduledDateTime ? 'default' : 'muted'}
                 >
                   {scheduledDateTime
-                    ? scheduledDateTime.toLocaleDateString(
-                      props.i18n.language === 'ar' ? 'ar-SA' : 'en-US',
-                      { month: 'short', day: 'numeric' }
-                    )
+                    ? formatDayMonth(props.i18n.language, scheduledDateTime)
                     : props.t('treatmentPlanPage.notScheduled')}
                 </VisitMetaBadge>
                 {durationDisplay && scheduledDateTime && (
@@ -318,7 +354,11 @@ const VisitAccordionItem = forwardRef<HTMLDivElement, VisitAccordionItemProps>(
                   t={props.t}
                 />
                 {teethCount > 0 && (
-                  <TeethPreview teeth={selectedTeethWithStatus} maxVisible={3} />
+                  <TeethPreview
+                    teeth={selectedTeethWithStatus}
+                    treatmentCatalogMap={props.treatmentCatalogMap}
+                    maxVisible={3}
+                  />
                 )}
               </div>
             </div>
@@ -328,6 +368,7 @@ const VisitAccordionItem = forwardRef<HTMLDivElement, VisitAccordionItemProps>(
               size="equal"
               className="h-8 w-8 shrink-0"
               title={props.t('treatmentPlanPage.deleteVisit')}
+              disabled={!canModify}
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
@@ -344,11 +385,12 @@ const VisitAccordionItem = forwardRef<HTMLDivElement, VisitAccordionItemProps>(
                 name={`visits.${props.index}.name`}
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>{props.t('treatmentPlanPage.visitTitle')}</FormLabel>
+                    <FormLabel required>{props.t('treatmentPlanPage.visitTitle')}</FormLabel>
                     <FormControl>
                       <Input
                         placeholder={props.t('treatmentPlanPage.visitTitlePlaceholder')}
                         size="xl"
+                        disabled={!canModify}
                         prefixIcon={
                           <TagIcon size={18} weight="duotone" className="text-text-tertiary shrink-0" />
                         }
@@ -370,24 +412,13 @@ const VisitAccordionItem = forwardRef<HTMLDivElement, VisitAccordionItemProps>(
                         type="button"
                         variant="outline"
                         className="w-full justify-start text-sm font-normal px-3 gap-2 h-10"
+                        disabled={!canModify}
                         onClick={() => setIsDateTimePickerOpen(true)}
                       >
                         <CalendarIcon size={18} weight="regular" className="text-text-tertiary" />
                         {field.value ? (
                           <TruncateText>
-                            {field.value.toLocaleDateString(
-                              props.i18n.language === 'ar' ? 'ar-SA' : 'en-US',
-                              { month: 'short', day: 'numeric' }
-                            )}
-                            {', '}
-                            {field.value.toLocaleTimeString(
-                              props.i18n.language === 'ar' ? 'ar-SA' : 'en-US',
-                              {
-                                hour: 'numeric',
-                                minute: '2-digit',
-                                hour12: true
-                              }
-                            )}
+                            {formatDateTimeCompact(props.i18n.language, field.value)}
                           </TruncateText>
                         ) : (
                           <span className="text-text-tertiary">
@@ -401,6 +432,7 @@ const VisitAccordionItem = forwardRef<HTMLDivElement, VisitAccordionItemProps>(
                           variant="link"
                           size="link"
                           className="text-xs font-medium text-primary"
+                          disabled={!canModify}
                           onClick={() => setIsDateTimePickerOpen(true)}
                         >
                           {durationDisplay}
@@ -424,12 +456,13 @@ const VisitAccordionItem = forwardRef<HTMLDivElement, VisitAccordionItemProps>(
                   name={`visits.${props.index}.price`}
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>{props.t('treatmentPlanPage.price')}</FormLabel>
+                      <FormLabel required>{props.t('treatmentPlanPage.price')}</FormLabel>
                       <FormControl>
                         <Input
                           type="number"
                           placeholder="0"
                           className="h-10"
+                          disabled={!canModify}
                           prefixIcon={
                             <CoinIcon size={18} weight="duotone" className="text-text-tertiary shrink-0" />
                           }
@@ -456,6 +489,7 @@ const VisitAccordionItem = forwardRef<HTMLDivElement, VisitAccordionItemProps>(
                         <Select
                           value={field.value || tp.defaultDentistId}
                           onValueChange={handleDentistChange}
+                          disabled={!canModify}
                         >
                           <SelectTrigger className="h-10">
                             <div className="flex items-center gap-2">
@@ -489,6 +523,7 @@ const VisitAccordionItem = forwardRef<HTMLDivElement, VisitAccordionItemProps>(
                         placeholder={props.t('treatmentPlanPage.visitDescriptionPlaceholder')}
                         className="min-h-20 resize-none"
                         maxLength={1000}
+                        disabled={!canModify}
                         {...field}
                       />
                     </FormControl>
@@ -507,6 +542,7 @@ const VisitAccordionItem = forwardRef<HTMLDivElement, VisitAccordionItemProps>(
                         ? 'border-error/50 bg-error/4 hover:bg-error/8'
                         : 'border-border-default hover:bg-background-surface/50 hover:border-border-dark/50'
                     )}
+                    disabled={!canModify}
                     onClick={() => props.onOpenTeethDialog(props.index)}
                   >
                     <div
@@ -531,7 +567,12 @@ const VisitAccordionItem = forwardRef<HTMLDivElement, VisitAccordionItemProps>(
                     </div>
                     {teethCount > 0 && (
                       <div className="ms-auto">
-                        <TeethPreview teeth={selectedTeethWithStatus} maxVisible={3} size="md" />
+                        <TeethPreview
+                          teeth={selectedTeethWithStatus}
+                          treatmentCatalogMap={props.treatmentCatalogMap}
+                          maxVisible={3}
+                          size="md"
+                        />
                       </div>
                     )}
                   </button>
@@ -546,12 +587,16 @@ const VisitAccordionItem = forwardRef<HTMLDivElement, VisitAccordionItemProps>(
                             type="button"
                             className={cn(
                               'flex items-center gap-4 p-4 cursor-pointer rounded-xl border transition-colors text-start w-full',
-                              !canSelectStock
+                              !canModify || !canSelectStock
                                 ? 'border-border-default/50 bg-background-muted/30 cursor-not-allowed opacity-60'
                                 : 'border-border-default hover:bg-background-surface/50 hover:border-border-dark/50'
                             )}
-                            onClick={() => canSelectStock && props.onOpenStockDialog(props.index)}
-                            disabled={!canSelectStock}
+                            onClick={() =>
+                              canModify &&
+                              canSelectStock &&
+                              props.onOpenStockDialog(props.index)
+                            }
+                            disabled={!canModify || !canSelectStock}
                           >
                             <div
                               className={cn(
@@ -651,7 +696,8 @@ function VisitPaymentBadge(props: VisitPaymentBadgeProps) {
 }
 
 interface TeethPreviewProps {
-  teeth: Array<{ toothNumber: number; status?: ToothStatus }>;
+  teeth: Array<{ toothNumber: number; status?: ToothStatus; treatmentIds?: string[] }>;
+  treatmentCatalogMap?: ToothTreatmentCatalogMap;
   maxVisible: number;
   size?: 'sm' | 'md';
 }
@@ -680,6 +726,10 @@ function TeethPreview(props: TeethPreviewProps) {
             tooth={tooth.toothNumber}
             size={iconSize}
             status={tooth.status}
+            customColors={resolveToothPaletteFromTreatments(
+              { treatmentIds: tooth.treatmentIds },
+              props.treatmentCatalogMap
+            )}
           />
         </div>
       ))}

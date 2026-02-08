@@ -21,7 +21,6 @@ export type AppointmentEditData = {
   dentistId: string;
   startTime: string;
   endTime: string;
-  treatmentPlanId?: string | null;
 };
 
 export type CreateAppointmentDialogOpenOptions = {
@@ -31,7 +30,6 @@ export type CreateAppointmentDialogOpenOptions = {
   patientId?: string;
   patient?: CreateAppointmentDialogPatient;
   dentistId?: string;
-  treatmentPlanId?: string;
   editData?: AppointmentEditData;
 };
 
@@ -70,22 +68,6 @@ export interface AppointmentDetails extends CalendarEvent {
   invoiceStatus?: InvoiceStatus;
 }
 
-export type AddTreatmentPlanDialogPatient = {
-  id: string;
-  firstName: string;
-  lastName: string;
-  customId?: string | null;
-  photoUrl?: string | null;
-  primaryDentistId?: string | null;
-  organizationId?: string;
-};
-
-export type AddTreatmentPlanDialogOpenOptions = {
-  patientId?: string;
-  patient?: AddTreatmentPlanDialogPatient;
-  dentistId?: string;
-};
-
 export interface PaymentDialogPayload {
   invoice: InvoiceListItem;
   defaultStep?: number;
@@ -101,6 +83,10 @@ export interface TransferAppointmentData {
   newEndDate: Date;
 }
 
+export interface CommandPaletteOpenOptions {
+  initialQuery?: string;
+}
+
 export type DialogId =
   | 'commandPalette'
   | 'keyboardShortcuts'
@@ -108,19 +94,17 @@ export type DialogId =
   | 'mobileSidebar'
   | 'createAppointment'
   | 'appointmentDetails'
-  | 'addTreatmentPlan'
   | 'payment'
   | 'navigateToAppointment'
   | 'transferAppointment';
 
 export type DialogPayloads = {
-  commandPalette: undefined;
+  commandPalette: CommandPaletteOpenOptions | undefined;
   keyboardShortcuts: undefined;
   switchClinic: undefined;
   mobileSidebar: undefined;
   createAppointment: CreateAppointmentDialogOpenOptions | undefined;
   appointmentDetails: AppointmentDetails;
-  addTreatmentPlan: AddTreatmentPlanDialogOpenOptions | undefined;
   payment: PaymentDialogPayload;
   navigateToAppointment: CalendarEvent;
   transferAppointment: TransferAppointmentData;

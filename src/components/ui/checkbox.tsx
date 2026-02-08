@@ -35,7 +35,7 @@ const checkIconVariants = cva('', {
 
 export interface CheckboxProps
   extends React.ComponentPropsWithoutRef<typeof CheckboxPrimitive.Root>,
-    VariantProps<typeof checkboxVariants> {}
+  VariantProps<typeof checkboxVariants> { }
 
 const Checkbox = React.forwardRef<
   React.ElementRef<typeof CheckboxPrimitive.Root>,
@@ -46,7 +46,7 @@ const Checkbox = React.forwardRef<
     className={cn(checkboxVariants({ size }), className)}
     {...props}
   >
-    <CheckboxPrimitive.Indicator className="flex items-center justify-center text-text-inverted">
+    <CheckboxPrimitive.Indicator className="flex items-center justify-center text-primary-foreground">
       <CheckIcon className={checkIconVariants({ size })} weight="bold" />
     </CheckboxPrimitive.Indicator>
   </CheckboxPrimitive.Root>

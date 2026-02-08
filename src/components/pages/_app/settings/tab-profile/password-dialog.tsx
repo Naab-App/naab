@@ -93,7 +93,7 @@ function OtpInputField(props: {
       containerClassName="flex w-full justify-center"
       className="text-text-primary"
     >
-      <InputOTPGroup className="flex w-full max-w-sm gap-x-3 !justify-center">
+      <InputOTPGroup className="flex w-full max-w-sm gap-x-3 justify-center!">
         {Array.from({ length: props.otpLength }).map((_, index) => (
           <InputOTPSlot
             key={index}
@@ -111,6 +111,7 @@ interface PasswordDialogProps {
   onClose: () => void;
   email: string;
   hasPassword: boolean;
+  skipInitialOtp?: boolean;
 }
 
 export function PasswordDialog(props: PasswordDialogProps) {
@@ -121,7 +122,8 @@ export function PasswordDialog(props: PasswordDialogProps) {
     isOpen: props.isOpen,
     onClose: props.onClose,
     email: props.email,
-    hasPassword: props.hasPassword
+    hasPassword: props.hasPassword,
+    skipInitialOtp: props.skipInitialOtp
   });
   const dialogKey = props.hasPassword ? 'changeDialog' : 'setDialog';
   const isBusy =
@@ -146,7 +148,7 @@ export function PasswordDialog(props: PasswordDialogProps) {
               name="password"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>{t('settings.password.passwordLabel')}</FormLabel>
+                  <FormLabel required>{t('settings.password.passwordLabel')}</FormLabel>
                   <FormControl>
                     <PasswordInput
                       {...field}
@@ -168,7 +170,7 @@ export function PasswordDialog(props: PasswordDialogProps) {
               name="confirmPassword"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>
+                  <FormLabel required>
                     {t('settings.password.confirmPasswordLabel')}
                   </FormLabel>
                   <FormControl>
@@ -185,7 +187,7 @@ export function PasswordDialog(props: PasswordDialogProps) {
               )}
             />
           </div>
-          <DialogFooter className="px-6 py-5 border-t border-border-subtle">
+          <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
             <Button
               type="button"
               variant="outline"
@@ -201,7 +203,6 @@ export function PasswordDialog(props: PasswordDialogProps) {
               className="min-w-18 flex-1"
               disabled={isBusy}
               loading={passwordDialog.isSubmittingPassword}
-              loadingProps={{ color: 'white' }}
             >
               {t(`settings.password.${dialogKey}.submitButton`)}
             </Button>
@@ -243,7 +244,7 @@ export function PasswordDialog(props: PasswordDialogProps) {
           />
           <div className="flex items-center justify-center text-sm text-text-tertiary">
             {passwordDialog.isResendCooldownActive &&
-            passwordDialog.resendAvailableAt ? (
+              passwordDialog.resendAvailableAt ? (
               <span className="flex items-center gap-x-1">
                 {t('verifyOtp.pageFooter.resendIn')}
                 <CountDown
@@ -266,7 +267,7 @@ export function PasswordDialog(props: PasswordDialogProps) {
             )}
           </div>
         </div>
-        <DialogFooter className="px-6 py-5 border-t border-border-subtle">
+        <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
           <Button
             type="button"
             variant="outline"
@@ -282,7 +283,6 @@ export function PasswordDialog(props: PasswordDialogProps) {
             className="min-w-18 flex-1"
             disabled={!passwordDialog.isOtpComplete || isBusy}
             loading={passwordDialog.isVerifyingOtp}
-            loadingProps={{ color: 'white' }}
           >
             {t(`settings.password.${dialogKey}.verifyButton`)}
           </Button>

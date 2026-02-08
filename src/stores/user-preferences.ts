@@ -21,6 +21,8 @@ interface AppearancePreferences {
   sidebar: SidebarPreference;
   sidebarLastOpen: boolean;
   hideNumbers: boolean;
+  openCommandPaletteOnType: boolean;
+  reduceMotion: boolean;
 }
 
 export interface DirtyAppearanceFields {
@@ -65,7 +67,9 @@ const DEFAULT_APPEARANCE: AppearancePreferences = {
   starredColors: [],
   sidebar: 'open',
   sidebarLastOpen: true,
-  hideNumbers: false
+  hideNumbers: false,
+  openCommandPaletteOnType: true,
+  reduceMotion: false
 };
 
 const DEFAULT_DIRTY_FIELDS: DirtyAppearanceFields = {

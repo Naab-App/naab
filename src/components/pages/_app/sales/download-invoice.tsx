@@ -1,5 +1,6 @@
 import { api } from '@/api';
 import type { InvoiceListItem, InvoicePayment } from '@/api/invoices/types';
+import { appEnv } from '@/config/env';
 
 import type { InvoiceData } from '@/components/pages/_app/sales/invoice-pdf';
 
@@ -21,7 +22,7 @@ function normalizeClinicLogoUrl(url: string): string {
   try {
     return new URL(trimmedUrl).toString();
   } catch {
-    const apiBaseUrl = import.meta.env.VITE_API_BASE_URL;
+    const apiBaseUrl = appEnv.VITE_API_BASE_URL;
 
     if (apiBaseUrl) {
       try {

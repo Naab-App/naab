@@ -21,6 +21,7 @@ export {
   createDentistFn,
   updateDentistFn,
   deleteDentistFn,
+  restoreDentistFn,
   getDentistScheduleFn,
   getEligibleMembersFn,
   promoteMemberFn

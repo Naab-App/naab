@@ -86,6 +86,7 @@ export function useEditNotesDialog(options: EditNotesDialogOptions) {
     form,
     notesInputRef,
     onSubmit,
-    handleClose
+    handleClose,
+    isSubmitting: updatePatientMutation.isPending
   };
 }

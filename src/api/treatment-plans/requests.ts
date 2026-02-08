@@ -1,4 +1,5 @@
 import { apiClient } from '@/api/openapi-instance';
+import { appEnv } from '@/config/env';
 
 import type {
   AddProcedureRequest,
@@ -14,11 +15,9 @@ import type {
   UpdateTreatmentPlanResponse
 } from './types';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+const API_BASE_URL = appEnv.VITE_API_BASE_URL;
 
-async function getTreatmentPlansFn(
-  params?: GetTreatmentPlansQueryParams
-) {
+async function getTreatmentPlansFn(params?: GetTreatmentPlansQueryParams) {
   const response = await apiClient.GET('/api/v1/treatment-plans', {
     params: { query: params as Record<string, unknown> }
   });
@@ -124,10 +123,7 @@ async function updateProcedureFn(
   return response.data as UpdateProcedureResponse;
 }
 
-async function deleteProcedureFn(
-  treatmentPlanId: string,
-  procedureId: string
-) {
+async function deleteProcedureFn(treatmentPlanId: string, procedureId: string) {
   const response = await apiClient.DELETE(
     '/api/v1/treatment-plans/{treatmentPlanId}/procedures/{procedureId}',
     {

@@ -38,6 +38,7 @@ import { DialogStackNext } from '@/components/vendor/kibo-ui/dialog-stack';
 import type { UseAddTreatmentPlanDialogHook } from '@/hooks/pages/_app/patient-detail/add-treatment-plan-dialog';
 import {
   cn,
+  formatDateTime,
   formatDurationHumanReadable,
   isTextTruncated
 } from '@/utils/common';
@@ -100,11 +101,25 @@ export function VisitCard(props: VisitCardProps) {
   const selectedToothNumbers = useMemo(() => {
     const teethData = (teethDataRaw ?? {}) as unknown as Record<
       string,
-      { toothNumber: number; status?: string; comment?: string }
+      {
+        toothNumber: number;
+        status?: string;
+        treatmentIds?: string[];
+        comment?: string;
+      }
     >;
     return Object.values(teethData)
       .map((tooth) => tooth.toothNumber)
       .sort((a, b) => a - b);
+  }, [teethDataRaw]);
+  const selectedTreatmentsCount = useMemo(() => {
+    const teethData = (teethDataRaw ?? {}) as unknown as Record<
+      string,
+      { treatmentIds?: string[] }
+    >;
+    return Object.values(teethData).reduce((count, tooth) => {
+      return count + (tooth.treatmentIds?.length ?? 0);
+    }, 0);
   }, [teethDataRaw]);
 
   const durationInMinutes = duration
@@ -264,7 +279,7 @@ export function VisitCard(props: VisitCardProps) {
               name={`visits.${props.index}.name`}
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>
+                  <FormLabel required>
                     {t('patientDetail.treatmentPlanDialog.visitTitle')}
                   </FormLabel>
                   <FormControl>
@@ -325,24 +340,7 @@ export function VisitCard(props: VisitCardProps) {
                     <CalendarIcon size={18} weight="regular" />
                     {field.value ? (
                       <span>
-                        {field.value.toLocaleDateString(
-                          i18n.language === 'ar' ? 'ar-SA' : 'en-US',
-                          {
-                            day: 'numeric',
-                            month: 'long',
-                            year: 'numeric'
-                          }
-                        )}
-                        {', '}
-                        {i18n.language === 'ar' ? 'الساعة' : 'at'}{' '}
-                        {field.value.toLocaleTimeString(
-                          i18n.language === 'ar' ? 'ar-SA' : 'en-US',
-                          {
-                            hour: 'numeric',
-                            minute: '2-digit',
-                            hour12: true
-                          }
-                        )}
+                        {formatDateTime(i18n.language, field.value)}
                       </span>
                     ) : (
                       <span className="text-text-tertiary">
@@ -403,6 +401,11 @@ export function VisitCard(props: VisitCardProps) {
                           : t(
                             'patientDetail.treatmentPlanDialog.noTeethMarked'
                           )}
+                        {selectedTreatmentsCount > 0
+                          ? ` • ${t('treatmentPlanPage.treatmentsSelected', {
+                            count: selectedTreatmentsCount
+                          })}`
+                          : ''}
                       </span>
                     </Button>
                   </DialogStackNext>
@@ -414,9 +417,8 @@ export function VisitCard(props: VisitCardProps) {
               name={`visits.${props.index}.price`}
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>
-                    {t('patientDetail.treatmentPlanDialog.visitPrice')}{' '}
-                    <span className="text-destructive">*</span>
+                  <FormLabel required>
+                    {t('patientDetail.treatmentPlanDialog.visitPrice')}
                   </FormLabel>
                   <FormControl>
                     <Input

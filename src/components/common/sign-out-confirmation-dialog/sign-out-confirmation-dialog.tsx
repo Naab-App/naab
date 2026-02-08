@@ -25,8 +25,6 @@ export function SignOutConfirmationDialog() {
       confirmLabel={t('common.unsavedChanges.discardAndSignOut')}
       confirmVariant="destructive"
       onConfirm={confirmDiscard}
-    >
-      {null}
-    </DialogWrapper>
+    />
   );
 }

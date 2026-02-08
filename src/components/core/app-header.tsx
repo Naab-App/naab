@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { Suspense, useCallback, useState } from 'react';
 
 import { api } from '@/api';
 import { setLoggingOutGlobal } from '@/api/openapi-instance';
@@ -20,7 +20,11 @@ import { useTranslation } from 'react-i18next';
 import { UserAvatar } from '../ui/avatar';
 import { Menu, MenuGroup, MenuItem, MenuPopup, MenuTrigger } from '../ui/menu';
 import { Separator } from '../ui/separator';
-import { NotificationsPopover } from './notifications-popover';
+import {
+  LazyNotificationsPopover,
+  preloadNotificationsPopover,
+  queryOptions as notificationsPopoverQueryOptions
+} from './notifications-popover/query-options';
 import { TruncateText } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import {
@@ -76,6 +80,10 @@ export function AppHeader() {
   const handleSwitchClinic = () => navigate({ to: '/select-clinic' });
   const openMobileSidebar = () => openFn('mobileSidebar');
   const closeProfileMenu = () => setIsProfileMenuOpen(false);
+  const prefetchNotificationsPopover = useCallback(() => {
+    void preloadNotificationsPopover();
+    void queryClient.prefetchQuery(notificationsPopoverQueryOptions.list());
+  }, [queryClient]);
 
   const userName = user?.name || user?.email || '?';
   const userEmail = user?.email ?? '';
@@ -236,7 +244,14 @@ export function AppHeader() {
         )}
       </div>
       <div className="flex items-center">
-        <NotificationsPopover />
+        <div
+          onPointerEnter={prefetchNotificationsPopover}
+          onFocusCapture={prefetchNotificationsPopover}
+        >
+          <Suspense fallback={<div className="size-16" aria-hidden />}>
+            <LazyNotificationsPopover />
+          </Suspense>
+        </div>
         <Separator orientation="vertical" containerClassName="h-12 md:h-16" />
         {isMobile ? (
           <Sheet open={isProfileMenuOpen} onOpenChange={setIsProfileMenuOpen}>
@@ -265,7 +280,7 @@ export function AppHeader() {
           <Menu>
             <MenuTrigger
               className="h-14 md:h-16 p-0 hover:bg-primary/5 rounded-none active:bg-primary/8 px-3 md:ps-3 md:pe-5 flex items-center gap-2 cursor-pointer outline-none"
-              render={<div />}
+              render={<button type="button" />}
             >
               <UserAvatar
                 name={userName}

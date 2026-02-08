@@ -52,13 +52,13 @@ export function AddBranchDialog(props: AddBranchDialogProps) {
         onSubmit={props.addBranchDialog.onSubmit}
         className="flex flex-col gap-y-6"
       >
-        <div className="grid gap-4 px-6 text-center">
+        <div className="grid gap-5 px-6">
           <FormField
             control={props.addBranchDialog.form.control}
             name="name"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>{t('branches.addBranchDialog.nameLabel')}</FormLabel>
+                <FormLabel required>{t('branches.addBranchDialog.nameLabel')}</FormLabel>
                 <FormControl>
                   <Input
                     autoFocus={shouldAutoFocus}

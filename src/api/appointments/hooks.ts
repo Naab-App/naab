@@ -148,6 +148,7 @@ function findDentistFromCache(
   dentistId: string
 ): {
   id: string;
+  memberId: string;
   userId: string;
   specialization?: string | null;
   user: { id: string; name: string; image?: string | null };
@@ -160,6 +161,7 @@ function findDentistFromCache(
     if (dentist && dentist.user) {
       return {
         id: dentist.id,
+        memberId: dentist.memberId,
         userId: dentist.userId ?? '',
         specialization: dentist.specialization ?? null,
         user: {
@@ -180,6 +182,7 @@ function findDentistFromCache(
     if (dentist) {
       return {
         id: dentist.id,
+        memberId: dentist.memberId,
         userId: dentist.userId,
         specialization: dentist.specialization ?? null,
         user: {
@@ -277,6 +280,8 @@ export const hooks = {
           status: variables.status ?? 'scheduled',
           notes: variables.notes ?? null,
           cancellationReason: null,
+          isReadOnly: false,
+          readOnlyReasons: [],
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString()
         };
@@ -489,21 +494,29 @@ export const hooks = {
             if (!old) return old;
             return {
               ...old,
-              data: old.data.filter((item) => item.id !== appointmentId),
-              meta: {
-                ...old.meta,
-                total: Math.max(0, old.meta.total - 1)
-              }
+              data: old.data.map((item) =>
+                item.id === appointmentId
+                  ? {
+                      ...item,
+                      status: 'cancelled',
+                      updatedAt: new Date().toISOString()
+                    }
+                  : item
+              )
             };
           }
         );
         updatePatientAppointmentLists(queryClient, (old) => ({
           ...old,
-          data: old.data.filter((item) => item.id !== appointmentId),
-          meta: {
-            ...old.meta,
-            total: Math.max(0, old.meta.total - 1)
-          }
+          data: old.data.map((item) =>
+            item.id === appointmentId
+              ? {
+                  ...item,
+                  status: 'cancelled',
+                  updatedAt: new Date().toISOString()
+                }
+              : item
+          )
         }));
         queryClient.removeQueries({
           queryKey: appointmentsKeys.detail(appointmentId)

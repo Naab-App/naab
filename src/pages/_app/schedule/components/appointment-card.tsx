@@ -7,7 +7,7 @@ import { TruncateText } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { ScheduleAppointment } from '@/hooks/pages/_app/schedule';
-import { cn } from '@/utils/common';
+import { cn, formatTime } from '@/utils/common';
 
 interface AppointmentCardProps {
   appointment: ScheduleAppointment;
@@ -19,17 +19,8 @@ function buildReferenceNumber(id: string) {
   return `#RSV${suffix}`;
 }
 
-function formatTime(date: Date, locale: string) {
-  return date.toLocaleTimeString(locale, {
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: true
-  });
-}
-
 export function AppointmentCard(props: AppointmentCardProps) {
   const { t, i18n } = useTranslation();
-  const locale = i18n.language === 'ar' ? 'ar-SA' : 'en-US';
 
   const reference = useMemo(
     () => buildReferenceNumber(props.appointment.id),
@@ -37,10 +28,10 @@ export function AppointmentCard(props: AppointmentCardProps) {
   );
 
   const timeRange = useMemo(() => {
-    const start = formatTime(props.appointment.startTime, locale);
-    const end = formatTime(props.appointment.endTime, locale);
+    const start = formatTime(i18n.language, props.appointment.startTime);
+    const end = formatTime(i18n.language, props.appointment.endTime);
     return `${start} - ${end}`;
-  }, [locale, props.appointment.endTime, props.appointment.startTime]);
+  }, [i18n.language, props.appointment.endTime, props.appointment.startTime]);
 
   const isMultiple = props.appointment.isMultipleVisits;
   const badgeVariant = isMultiple ? 'purple' : 'success';
@@ -101,7 +92,7 @@ export function AppointmentCard(props: AppointmentCardProps) {
             variant="primary"
             size="sm"
             onClick={() => {
-              // TODO: Hook up invoice payment flow
+              void 0;
             }}
           >
             {t('schedulePage.pay')}

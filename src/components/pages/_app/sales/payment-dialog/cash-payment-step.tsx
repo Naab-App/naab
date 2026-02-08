@@ -59,7 +59,7 @@ export function CashPaymentStep(props: CashPaymentStepProps) {
             className="flex-1 text-base font-medium"
             onClick={handlePayClick}
           >
-            {t('sales.paymentDialog.cashStep.pay' as never)}
+            {t('sales.paymentDialog.cashStep.pay')}
           </Button>
         </div>
       }
@@ -77,7 +77,7 @@ export function CashPaymentStep(props: CashPaymentStepProps) {
         <div className="flex flex-col gap-2 mt-6 pt-4 border-t border-border-subtle">
           <div className="flex justify-between items-center">
             <span className="text-md text-text-secondary">
-              {t('sales.paymentDialog.cashStep.totalPayment' as never)}
+              {t('sales.paymentDialog.cashStep.totalPayment')}
             </span>
             <span className="text-md font-medium text-text-primary">
               {formatCurrency(total)}
@@ -85,7 +85,7 @@ export function CashPaymentStep(props: CashPaymentStepProps) {
           </div>
           <div className="flex justify-between items-center">
             <span className="text-md text-text-secondary">
-              {t('sales.paymentDialog.successStep.remaining' as never)}
+              {t('sales.paymentDialog.successStep.remaining')}
             </span>
             <span className="text-md font-medium text-text-primary">
               {formatCurrency(change)}

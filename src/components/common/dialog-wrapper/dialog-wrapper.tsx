@@ -88,7 +88,7 @@ export function DialogWrapper(props: DialogWrapperProps) {
             </p>
           </div>
         ) : !props.hideFooter && props.cancelLabel && props.confirmLabel ? (
-          <DialogFooter className="px-6 py-5">
+          <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
             <DialogCancelButton
               className="min-w-18 flex-1"
               disabled={props.isLoading}

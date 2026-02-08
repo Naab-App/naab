@@ -171,13 +171,13 @@ export function KeyboardShortcutsDialog() {
                 className={groupIndex > 0 ? 'mt-6' : undefined}
               >
                 <h3 className="text-xs font-semibold text-text-tertiary uppercase tracking-wider mb-1">
-                  {t(group.titleKey as never)}
+                  {t(group.titleKey)}
                 </h3>
                 <div className="divide-y divide-border-subtle">
                   {group.shortcuts.map((shortcut) => (
                     <ShortcutRow
                       key={shortcut.labelKey}
-                      label={t(shortcut.labelKey as never)}
+                      label={t(shortcut.labelKey)}
                       keys={shortcut.keys}
                     />
                   ))}

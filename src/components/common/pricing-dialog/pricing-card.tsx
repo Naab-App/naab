@@ -45,7 +45,7 @@ export function PricingCard(props: PricingCardProps) {
       >
         {props.plan.isPopular && !isCurrentPlan && (
           <div className="absolute top-0 end-0 bg-background border-s border-b border-primary text-primary px-2 py-1 text-xs font-medium rounded-es-lg rounded-se-xl">
-            {t('pricingDialog.mostPopular' as never)}
+            {t('pricingDialog.mostPopular')}
           </div>
         )}
         <div className="flex items-center justify-between gap-3">
@@ -58,7 +58,7 @@ export function PricingCard(props: PricingCardProps) {
                 as="h2"
                 className="text-base font-medium text-text-primary"
               >
-                {t(props.plan.nameKey as never)}
+                {t(props.plan.nameKey)}
               </TruncateText>
             </div>
             <div className="flex items-baseline gap-1.5">
@@ -67,7 +67,7 @@ export function PricingCard(props: PricingCardProps) {
               </span>
               {props.plan.price > 0 && (
                 <span className="text-xs text-text-secondary">
-                  {t('pricingDialog.monthly' as never)}
+                  {t('pricingDialog.monthly')}
                 </span>
               )}
             </div>
@@ -81,13 +81,13 @@ export function PricingCard(props: PricingCardProps) {
           >
             {isCurrentPlan
               ? isTrialing
-                ? t('pricingDialog.trialPlan' as never)
-                : t('pricingDialog.currentPlan' as never)
-              : t('pricingDialog.contactUs' as never)}
+                ? t('pricingDialog.trialPlan')
+                : t('pricingDialog.currentPlan')
+              : t('pricingDialog.contactUs')}
           </Button>
         </div>
         <p className="text-sm text-text-secondary mt-2 line-clamp-2">
-          {t(props.plan.descriptionKey as never)}
+          {t(props.plan.descriptionKey)}
         </p>
         <Button
           variant="link"
@@ -103,8 +103,8 @@ export function PricingCard(props: PricingCardProps) {
             <CaretDownIcon className="size-3.5" />
           </motion.span>
           {showFeatures
-            ? t('pricingDialog.hideFeatures' as never)
-            : t('pricingDialog.showFeatures' as never)}
+            ? t('pricingDialog.hideFeatures')
+            : t('pricingDialog.showFeatures')}
         </Button>
         <AnimatePresence initial={false}>
           {showFeatures && (
@@ -118,7 +118,7 @@ export function PricingCard(props: PricingCardProps) {
               <div className="mt-3 pt-3 border-t border-border-default">
                 {props.plan.featuresHeaderKey && (
                   <h3 className="font-medium text-sm text-text-primary mb-2">
-                    {t(props.plan.featuresHeaderKey as never)}
+                    {t(props.plan.featuresHeaderKey)}
                   </h3>
                 )}
                 <ul className="flex flex-col gap-2">
@@ -152,7 +152,7 @@ export function PricingCard(props: PricingCardProps) {
     >
       {props.plan.isPopular && !isCurrentPlan && (
         <div className="absolute top-0 end-0 bg-background border-s border-b border-primary text-primary px-3 py-1.5 text-sm font-medium rounded-es-lg rounded-se-xl">
-          {t('pricingDialog.mostPopular' as never)}
+          {t('pricingDialog.mostPopular')}
         </div>
       )}
       <div className="mb-6">
@@ -161,11 +161,11 @@ export function PricingCard(props: PricingCardProps) {
             <StarIcon weight="duotone" className="size-7 text-primary" />
           )}
           <h2 className="text-xl font-medium text-text-primary">
-            {t(props.plan.nameKey as never)}
+            {t(props.plan.nameKey)}
           </h2>
         </div>
         <p className="text-base text-text-secondary leading-normal">
-          {t(props.plan.descriptionKey as never)}
+          {t(props.plan.descriptionKey)}
         </p>
       </div>
       <div className="mb-6">
@@ -175,14 +175,14 @@ export function PricingCard(props: PricingCardProps) {
           </span>
           {props.plan.price > 0 && (
             <div className="flex flex-col text-sm text-text-secondary leading-tight">
-              <span>{t('pricingDialog.monthly' as never)}</span>
+              <span>{t('pricingDialog.monthly')}</span>
             </div>
           )}
         </div>
         {props.plan.priceMonthly && (
           <div className="mt-2 text-base text-text-secondary">
             ₪{props.plan.priceMonthly}{' '}
-            {t('pricingDialog.billedMonthly' as never)}
+            {t('pricingDialog.billedMonthly')}
           </div>
         )}
       </div>
@@ -195,14 +195,14 @@ export function PricingCard(props: PricingCardProps) {
       >
         {isCurrentPlan
           ? isTrialing
-            ? t('pricingDialog.trialPlan' as never)
-            : t('pricingDialog.currentPlan' as never)
-          : t('pricingDialog.contactUs' as never)}
+            ? t('pricingDialog.trialPlan')
+            : t('pricingDialog.currentPlan')
+          : t('pricingDialog.contactUs')}
       </Button>
       <div className="flex flex-col gap-4 grow">
         {props.plan.featuresHeaderKey && (
           <h3 className="font-medium text-base text-text-primary">
-            {t(props.plan.featuresHeaderKey as never)}
+            {t(props.plan.featuresHeaderKey)}
           </h3>
         )}
         <ul className="flex flex-col gap-3">

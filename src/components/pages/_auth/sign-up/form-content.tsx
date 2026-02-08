@@ -38,7 +38,7 @@ export function FormContent(props: FormContentProps) {
             name="firstName"
             render={({ field }) => (
               <FormItem className="flex-1">
-                <FormLabel>{t('signUp.formContent.firstNameLabel')}</FormLabel>
+                <FormLabel required>{t('signUp.formContent.firstNameLabel')}</FormLabel>
                 <FormControl>
                   <Input
                     id="firstName"
@@ -58,7 +58,7 @@ export function FormContent(props: FormContentProps) {
             name="lastName"
             render={({ field }) => (
               <FormItem className="flex-1">
-                <FormLabel>{t('signUp.formContent.lastNameLabel')}</FormLabel>
+                <FormLabel required>{t('signUp.formContent.lastNameLabel')}</FormLabel>
                 <FormControl>
                   <Input
                     id="lastName"
@@ -78,7 +78,7 @@ export function FormContent(props: FormContentProps) {
           name="email"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>{t('signUp.formContent.emailLabel')}</FormLabel>
+              <FormLabel required>{t('signUp.formContent.emailLabel')}</FormLabel>
               <FormControl>
                 <Input
                   id="email"
@@ -101,7 +101,7 @@ export function FormContent(props: FormContentProps) {
           name="password"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>{t('signUp.formContent.passwordLabel')}</FormLabel>
+              <FormLabel required>{t('signUp.formContent.passwordLabel')}</FormLabel>
               <FormControl>
                 <PasswordInput
                   id="password"
@@ -123,7 +123,6 @@ export function FormContent(props: FormContentProps) {
         size="lgp"
         disabled={isLoading}
         loading={props.signUp.isEmailLoading}
-        loadingProps={{ color: 'white' }}
       >
         {t('signUp.formContent.submitButton')}
       </Button>

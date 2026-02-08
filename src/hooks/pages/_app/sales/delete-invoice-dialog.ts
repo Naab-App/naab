@@ -36,12 +36,12 @@ export function useDeleteInvoiceDialog() {
       return;
     }
     if (!canDelete(invoice)) {
-      toast.error(t('sales.deleteInvoiceDialog.hasPaymentsError' as never));
+      toast.error(t('sales.deleteInvoiceDialog.hasPaymentsError'));
       return;
     }
     try {
       await deleteInvoiceMutation.mutateAsync(invoice.id);
-      toast.success(t('sales.deleteInvoiceDialog.success' as never));
+      toast.success(t('sales.deleteInvoiceDialog.success'));
       setIsOpen(false);
       setInvoice(null);
     } catch (error) {

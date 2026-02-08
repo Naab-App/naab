@@ -42,6 +42,7 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
   const maxWidth = maxWidthProp ?? 'md:max-w-[500px]';
 
   const context = React.useContext(StepsDialogContext);
+  const dialogId = context?.dialogId ?? '';
   const open = context?.open ?? false;
   const visualOpen = context?.visualOpen ?? false;
   const { isMobile, isTablet } = useBreakpoint();
@@ -161,6 +162,7 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
       <AnimatePresence>
         {visualOpen && (
           <div
+            key={dialogId}
             className="fixed inset-0 z-50 pointer-events-none"
             dir={direction}
           >
@@ -172,6 +174,7 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
             >
               <motion.div
                 data-slot="steps-dialog-content"
+                layout={false}
                 className={cn(
                   'bg-background fixed w-full border shadow-lg overflow-hidden p-0 outline-none pointer-events-auto',
                   'inset-x-0 bottom-0 top-auto rounded-t-2xl max-h-[95dvh] overflow-y-auto hide-scrollbar',
@@ -268,6 +271,7 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
                         className="absolute inset-0 z-10 flex items-center justify-center bg-background/60 backdrop-blur-sm"
                         role="status"
                         aria-live="polite"
+                        layout={false}
                         initial={LOADING_ANIMATION.initial}
                         animate={LOADING_ANIMATION.animate}
                         exit={LOADING_ANIMATION.exit}

@@ -27,8 +27,6 @@ export function UnsavedChangesDialog(props: UnsavedChangesDialogProps) {
       confirmLabel={t('common.unsavedChanges.leaveButton')}
       confirmVariant="destructive"
       onConfirm={props.onLeave}
-    >
-      {null}
-    </DialogWrapper>
+    />
   );
 }

@@ -4,7 +4,6 @@ import {
   type BranchOptimisticContext,
   onErrorBranch,
   onMutateCreateBranch,
-  onMutateDeleteBranch,
   onMutateUpdateBranch,
   onSettledBranch
 } from './cache-utils';
@@ -141,7 +140,9 @@ export const hooks = {
         await functions.deleteBranch(branchId);
       },
       onMutate: async (branchId) => {
-        const context = await onMutateDeleteBranch(queryClient, branchId);
+        const context = await onMutateUpdateBranch(queryClient, branchId, {
+          isActive: false
+        });
         await options?.onMutate?.(branchId);
         return context;
       },
@@ -151,7 +152,6 @@ export const hooks = {
       },
       onSettled: (data, error, branchId, context) => {
         onSettledBranch(queryClient, branchId);
-        queryClient.removeQueries({ queryKey: keys.detail(branchId) });
         options?.onSettled?.(data, error, branchId, context);
       },
       onSuccess: (data, branchId, context) => {

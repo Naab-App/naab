@@ -9,8 +9,8 @@ export function KpiCardsSection() {
       {kpiCardsSection.kpiCards.map((card, index) => (
         <KpiCard
           key={card.titleKey}
-          title={kpiCardsSection.t(card.titleKey as never)}
-          description={kpiCardsSection.t(card.descriptionKey as never)}
+          title={kpiCardsSection.t(card.titleKey)}
+          description={kpiCardsSection.t(card.descriptionKey)}
           value={card.value}
           icon={card.icon}
           change={card.change}

@@ -7,10 +7,12 @@ import { ProfileAvatar } from './profile-avatar';
 import { ProfileRow } from './profile-row';
 import { TwoFactorDialog } from './two-factor-dialog';
 import { useProfile } from '@/hooks/pages/_app/settings/profile';
+import { useAppUpdateStore } from '@/stores/app-update';
 
 export function TabProfile() {
   const { t } = useTranslation();
   const profile = useProfile();
+  const updateAvailable = useAppUpdateStore((s) => s.updateAvailable);
   const formatRole = (role: string) => {
     return t(`settings.profile.roles.${role}` as never, { defaultValue: role });
   };
@@ -31,6 +33,17 @@ export function TabProfile() {
         name={profile.profileData.name}
         avatarUpload={profile.avatarUpload}
       />
+      {updateAvailable && (
+        <ProfileRow
+          label={t('settings.profile.appUpdate')}
+          value={t('common.newVersionAvailable')}
+          action={{
+            label: t('common.refresh'),
+            onClick: () => window.location.reload(),
+            variant: 'primary'
+          }}
+        />
+      )}
       <ProfileRow
         label={t('settings.profile.fullName')}
         value={profile.profileData.name || '-'}
@@ -91,6 +104,7 @@ export function TabProfile() {
           label: passwordActionLabel,
           onClick: profile.handleOpenPasswordDialog,
           disabled: profile.isPasswordStatusLoading,
+          loading: profile.isSendingPasswordOtp,
           variant: profile.hasPassword ? 'outline' : 'primary'
         }}
       />
@@ -136,6 +150,7 @@ export function TabProfile() {
         onClose={profile.handleClosePasswordDialog}
         email={profile.profileData.email}
         hasPassword={profile.hasPassword}
+        skipInitialOtp
       />
       <TwoFactorDialog
         isOpen={profile.isTwoFactorDialogOpen}

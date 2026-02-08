@@ -24,14 +24,14 @@ const EMPTY_USAGE_DETAIL: UsageDetail = {
 
 async function listSubscriptionsFn(referenceId?: string) {
   const response = (await apiClient.GET('/api/auth/subscription/list', {
-    params: referenceId ? ({ query: { referenceId } } as never) : undefined
-  })) as { data: ListSubscriptionsResponse | undefined };
+    params: referenceId ? { query: { referenceId } } : undefined
+  } as never)) as { data: ListSubscriptionsResponse | undefined };
 
   if (response.data === undefined) {
     throw new Error('No data returned from list subscriptions');
   }
 
-  return response.data as ListSubscriptionsResponse;
+  return response.data;
 }
 
 async function upgradeSubscriptionFn(body: UpgradeSubscriptionRequest) {

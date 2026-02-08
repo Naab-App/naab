@@ -29,14 +29,21 @@ export function AllCustomersTableSection() {
       <CardContent className="flex flex-col gap-2 md:gap-4 p-0 md:p-0">
         <AllCustomersTableFilters allCustomersTable={allCustomersTable} />
         <div className="relative">
-          <AllCustomersTableDataTable allCustomersTable={allCustomersTable} />
+          <div
+            className={cn(
+              'transition-opacity duration-300 ease-out',
+              isTransitioning && 'opacity-40 pointer-events-none'
+            )}
+          >
+            <AllCustomersTableDataTable allCustomersTable={allCustomersTable} />
+          </div>
           <TableLoadingOverlay isActive={isTransitioning} />
         </div>
       </CardContent>
       <CardFooter
         className={cn(
-          'w-full mt-auto p-0 md:p-0 transition-opacity duration-200',
-          isTransitioning && 'pointer-events-none opacity-50'
+          'w-full mt-auto p-0 md:p-0',
+          isTransitioning && 'pointer-events-none'
         )}
       >
         <AllCustomersTableFooter allCustomersTable={allCustomersTable} />

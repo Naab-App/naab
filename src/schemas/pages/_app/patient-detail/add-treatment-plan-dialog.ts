@@ -62,6 +62,7 @@ export function createVisitSchema(t: TFunction) {
         z.object({
           toothNumber: z.number(),
           status: z.enum(['healthy', 'warning', 'danger']),
+          treatmentIds: z.array(z.string()).optional(),
           comment: z
             .string()
             .max(1000, {

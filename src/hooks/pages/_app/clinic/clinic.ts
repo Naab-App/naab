@@ -56,14 +56,14 @@ function mapStatsToCards(
 
 export function useClinic() {
   const { t } = useTranslation();
-  const { data: summary } = useSuspenseQuery(
+  const summaryQuery = useSuspenseQuery(
     api.treasury.queryOptions.summary()
   );
 
-  const cards = mapStatsToCards(summary, t);
+  const cards = mapStatsToCards(summaryQuery.data, t);
 
   return {
-    summary,
+    summary: summaryQuery.data,
     cards
   };
 }

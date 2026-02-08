@@ -245,14 +245,24 @@ export function DataTablePage<
           </div>
         ) : (
           <>
-            <DataTableCore
-              dataTable={dataTable}
-              emptyTitle={props.labels?.emptyTitle}
-              emptyDescription={props.labels?.emptyDescription}
-              emptyIcon={props.labels?.emptyIcon}
-              onRowClick={shouldHoldData ? undefined : props.onRowClick}
-              onRowHover={shouldHoldData ? undefined : props.onRowHover}
-            />
+            <div
+              className={cn(
+                'h-full transition-opacity duration-300 ease-out',
+                shouldHoldData && 'opacity-40 pointer-events-none'
+              )}
+            >
+              <DataTableCore
+                dataTable={dataTable}
+                emptyTitle={props.labels?.emptyTitle}
+                emptyDescription={props.labels?.emptyDescription}
+                emptyIcon={props.labels?.emptyIcon}
+                onRowClick={shouldHoldData ? undefined : props.onRowClick}
+                onRowHover={shouldHoldData ? undefined : props.onRowHover}
+                onColumnReorder={
+                  props.tableId ? columnSettings.reorderColumns : undefined
+                }
+              />
+            </div>
             <TableLoadingOverlay isActive={shouldHoldData} />
           </>
         )}
@@ -260,8 +270,8 @@ export function DataTablePage<
       <div
         className={cn(
           'shrink-0 mt-auto transition-opacity duration-200',
-          (shouldHoldData || shouldShowLoadingState) &&
-          'pointer-events-none opacity-50'
+          shouldShowLoadingState && 'pointer-events-none opacity-50',
+          shouldHoldData && 'pointer-events-none'
         )}
       >
         <DataTablePagination

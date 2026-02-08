@@ -63,7 +63,7 @@ export function Numpad(props: NumpadProps) {
         className="h-12 text-base font-medium select-none"
         onClick={handleClear}
       >
-        {t('common.tooltips.clear' as never)}
+        {t('common.tooltips.clear')}
       </Button>
     </div>
   );

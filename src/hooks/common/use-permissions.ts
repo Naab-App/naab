@@ -17,7 +17,7 @@ export function usePermissions() {
   const userId = sessionPayload?.data?.user?.id ?? null;
   const isReady = !!userId && !!activeOrganizationId;
 
-  const { data: permissionsData } = useQuery({
+  const permissionsQuery = useQuery({
     ...api.permissions.queryOptions.my({
       enabled: isReady,
       organizationId: activeOrganizationId,
@@ -25,24 +25,24 @@ export function usePermissions() {
     })
   });
 
-  const canUsePermissions = isReady && !!permissionsData;
+  const canUsePermissions = isReady && !!permissionsQuery.data;
   const isOwner = canUsePermissions
-    ? (permissionsData?.isOwner ?? false)
+    ? (permissionsQuery.data?.isOwner ?? false)
     : false;
-  const role = canUsePermissions ? (permissionsData?.role ?? '') : '';
+  const role = canUsePermissions ? (permissionsQuery.data?.role ?? '') : '';
   const dentistId = canUsePermissions
-    ? ((permissionsData as { dentistId?: string | null })?.dentistId ?? null)
+    ? ((permissionsQuery.data as { dentistId?: string | null })?.dentistId ?? null)
     : null;
   const isDentist = dentistId !== null;
   const permissionsSet = useMemo(() => {
     if (!canUsePermissions) {
       return new Set<string>();
     }
-    const permissions = Array.isArray(permissionsData?.permissions)
-      ? permissionsData.permissions
+    const permissions = Array.isArray(permissionsQuery.data?.permissions)
+      ? permissionsQuery.data.permissions
       : [];
     return new Set(permissions);
-  }, [canUsePermissions, permissionsData?.permissions]);
+  }, [canUsePermissions, permissionsQuery.data?.permissions]);
 
   const hasPermission = (permission: string): boolean => {
     if (!canUsePermissions) return false;

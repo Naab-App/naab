@@ -1,9 +1,11 @@
 import { useTranslation } from 'react-i18next';
 
+import { CommandPaletteOnTypeSection } from './command-palette-on-type-section';
 import { ColorPickerSection } from './color-picker-section';
 import { FontSizeSection } from './font-size-section';
 import { HideNumbersSection } from './hide-numbers-section';
 import { LanguageSection } from './language-section';
+import { ReduceMotionSection } from './reduce-motion-section';
 import { SidebarSection } from './sidebar-section';
 import { ThemeModeSection } from './theme-mode-section';
 import { Button } from '@/components/ui/button';
@@ -45,6 +47,16 @@ export function TabAppearance(props: TabAppearanceProps) {
         <HideNumbersSection
           value={props.settings.formState.hideNumbers}
           onChange={props.settings.handleHideNumbersChange}
+        />
+        <Separator />
+        <CommandPaletteOnTypeSection
+          value={props.settings.formState.openCommandPaletteOnType}
+          onChange={props.settings.handleOpenCommandPaletteOnTypeChange}
+        />
+        <Separator />
+        <ReduceMotionSection
+          value={props.settings.formState.reduceMotion}
+          onChange={props.settings.handleReduceMotionChange}
         />
         <Separator />
         {showSidebarPreference && (

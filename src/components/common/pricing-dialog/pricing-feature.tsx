@@ -28,7 +28,7 @@ export function PricingFeature(props: PricingFeatureProps) {
         )}
       />
       <div className="flex items-center gap-1.5">
-        <span>{t(props.textKey as never)}</span>
+        <span>{t(props.textKey)}</span>
         {props.hasTooltip && (
           <QuestionIcon
             weight="duotone"

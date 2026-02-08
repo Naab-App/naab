@@ -4,9 +4,9 @@ interface UploadIllustrationProps {
   className?: string;
 }
 
-export function UploadIllustration({ className }: UploadIllustrationProps) {
+export function UploadIllustration(props: UploadIllustrationProps) {
   return (
-    <div className={cn('relative h-20 w-20', className)}>
+    <div className={cn('relative h-20 w-20', props.className)}>
       <svg
         aria-label="Upload illustration"
         className="h-full w-full"

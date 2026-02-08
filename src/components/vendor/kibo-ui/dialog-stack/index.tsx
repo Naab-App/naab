@@ -49,6 +49,7 @@ const CONTENT_ANIMATION = {
 };
 
 type DialogStackContextType = {
+  dialogId: string;
   activeIndex: number;
   setActiveIndex: Dispatch<SetStateAction<number>>;
   totalDialogs: number;
@@ -62,6 +63,7 @@ type DialogStackContextType = {
 };
 
 export const DialogStackContext = createContext<DialogStackContextType>({
+  dialogId: '',
   activeIndex: 0,
   setActiveIndex: () => {},
   totalDialogs: 0,
@@ -159,6 +161,7 @@ export const DialogStack = ({
   return (
     <DialogStackContext.Provider
       value={{
+        dialogId: dialogIdRef.current,
         activeIndex,
         setActiveIndex,
         totalDialogs: 0,
@@ -260,10 +263,12 @@ export const DialogStackOverlay = ({
       <AnimatePresence>
         {context.isOpen && (
           <motion.div
+            key={`${context.dialogId}-overlay`}
             className={cn(
               'fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px]',
               className
             )}
+            layout={false}
             initial={OVERLAY_ANIMATION.initial}
             animate={OVERLAY_ANIMATION.animate}
             exit={OVERLAY_ANIMATION.exit}
@@ -372,6 +377,7 @@ export const DialogStackBody = ({
         <AnimatePresence>
           {context.isOpen && (
             <motion.div
+              key={context.dialogId}
               className={cn(
                 'pointer-events-none fixed inset-0 z-50 mx-auto flex w-full flex-col items-center justify-center',
                 isMobile
@@ -380,6 +386,7 @@ export const DialogStackBody = ({
                 className
               )}
               dir={direction}
+              layout={false}
               style={style}
               initial={animation.initial}
               animate={animation.animate}
@@ -389,6 +396,7 @@ export const DialogStackBody = ({
             >
               <motion.div
                 className="pointer-events-auto relative flex w-full flex-col items-center justify-center"
+                layout={false}
                 style={{
                   height: activeHeight || 'auto',
                   transition: 'height 300ms ease-in-out',
@@ -478,6 +486,8 @@ export const DialogStackContent = ({
   return (
     <div
       ref={contentRef}
+      data-slot="dialog-stack-content"
+      data-dms-dialog-open="true"
       className={cn(
         'bg-background grid h-auto w-full gap-6 border p-6 shadow-lg transition-all duration-300',
         isMobile

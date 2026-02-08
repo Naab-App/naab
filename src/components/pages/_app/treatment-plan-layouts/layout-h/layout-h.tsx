@@ -36,7 +36,11 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import type { UseTreatmentPlanLayoutsDemoHook } from '@/hooks/pages/_app/treatment-plan-layouts-demo';
-import { formatDurationHumanReadable } from '@/utils/common';
+import {
+  formatDateTimeCompact,
+  formatDayMonth,
+  formatDurationHumanReadable
+} from '@/utils/common';
 
 interface LayoutHProps {
   treatmentPlan: UseTreatmentPlanLayoutsDemoHook;
@@ -124,7 +128,7 @@ export function LayoutH(props: LayoutHProps) {
                     name="name"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>{t('treatmentPlanPage.planName')}</FormLabel>
+                        <FormLabel required>{t('treatmentPlanPage.planName')}</FormLabel>
                         <FormControl>
                           <Input
                             placeholder={t(
@@ -162,7 +166,7 @@ export function LayoutH(props: LayoutHProps) {
                     name="branchId"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>{t('treatmentPlanPage.branch')}</FormLabel>
+                        <FormLabel required>{t('treatmentPlanPage.branch')}</FormLabel>
                         <Select
                           value={field.value ?? ''}
                           onValueChange={field.onChange}
@@ -287,13 +291,7 @@ function VisitAccordion(props: VisitAccordionProps) {
 
   const summaryText = [
     scheduledDateTime
-      ? scheduledDateTime.toLocaleDateString(
-        i18n.language === 'ar' ? 'ar-SA' : 'en-US',
-        {
-          month: 'short',
-          day: 'numeric'
-        }
-      )
+      ? formatDayMonth(i18n.language, scheduledDateTime)
       : null,
     selectedToothNumbers.length > 0
       ? t('treatmentPlanPage.teeth', { count: selectedToothNumbers.length })
@@ -322,7 +320,7 @@ function VisitAccordion(props: VisitAccordionProps) {
             name={`visits.${index}.name`}
             render={({ field }) => (
               <FormItem>
-                <FormLabel>{t('treatmentPlanPage.visitTitle')}</FormLabel>
+                <FormLabel required>{t('treatmentPlanPage.visitTitle')}</FormLabel>
                 <FormControl>
                   <Input
                     placeholder={t('treatmentPlanPage.visitTitlePlaceholder')}
@@ -369,15 +367,7 @@ function VisitAccordion(props: VisitAccordionProps) {
                     <CalendarIcon size={18} weight="regular" />
                     {field.value ? (
                       <TruncateText>
-                        {field.value.toLocaleDateString(
-                          i18n.language === 'ar' ? 'ar-SA' : 'en-US',
-                          { month: 'short', day: 'numeric' }
-                        )}
-                        {', '}
-                        {field.value.toLocaleTimeString(
-                          i18n.language === 'ar' ? 'ar-SA' : 'en-US',
-                          { hour: 'numeric', minute: '2-digit', hour12: true }
-                        )}
+                        {formatDateTimeCompact(i18n.language, field.value)}
                       </TruncateText>
                     ) : (
                       <span className="text-text-tertiary">
@@ -413,7 +403,7 @@ function VisitAccordion(props: VisitAccordionProps) {
               name={`visits.${index}.price`}
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>{t('treatmentPlanPage.price')}</FormLabel>
+                  <FormLabel required>{t('treatmentPlanPage.price')}</FormLabel>
                   <FormControl>
                     <Input
                       type="number"

@@ -1,7 +1,12 @@
 import type { ReactNode } from 'react';
 
 import { ToothSchema } from './tooth-schema';
-import type { TeethData, ToothStatus } from './types';
+import { resolveToothPaletteFromTreatments } from './treatment-colors';
+import type {
+  TeethData,
+  ToothStatus,
+  ToothTreatmentCatalogMap
+} from './types';
 import { cn } from '@/utils/common';
 
 interface TeethSchemaProps {
@@ -10,6 +15,7 @@ interface TeethSchemaProps {
 
   getToothStatus?: (toothNumber: number) => ToothStatus;
   teethData?: TeethData;
+  treatmentCatalogMap?: ToothTreatmentCatalogMap;
 
   orientation?: 'vertical' | 'horizontal';
 
@@ -61,6 +67,7 @@ export function TeethSchema(props: TeethSchemaProps) {
     onToothSelect,
     getToothStatus,
     teethData,
+    treatmentCatalogMap,
     renderToothWrapper
   } = props;
 
@@ -89,6 +96,11 @@ export function TeethSchema(props: TeethSchemaProps) {
         )}
       >
         {TEETH_CONFIG.map((config) => {
+          const toothData = teethData?.[config.tooth];
+          const customColors = resolveToothPaletteFromTreatments(
+            toothData,
+            treatmentCatalogMap
+          );
           const toothElement = (
             <ToothSchema
               key={config.tooth}
@@ -96,6 +108,7 @@ export function TeethSchema(props: TeethSchemaProps) {
               size={config.size}
               className={config.className}
               status={getStatus(config.tooth)}
+              customColors={customColors}
               isSelected={selectedTooth === config.tooth}
               onClick={onToothSelect}
             />

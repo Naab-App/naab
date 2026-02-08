@@ -33,7 +33,12 @@ import {
 import { Separator } from '@/components/ui/separator';
 import { Textarea } from '@/components/ui/textarea';
 import type { UseTreatmentPlanLayoutsDemoHook } from '@/hooks/pages/_app/treatment-plan-layouts-demo';
-import { cn, formatDurationHumanReadable } from '@/utils/common';
+import {
+  cn,
+  formatDateTimeCompact,
+  formatDayMonth,
+  formatDurationHumanReadable
+} from '@/utils/common';
 
 interface VisitCardExpandedProps {
   index: number;
@@ -139,10 +144,7 @@ export function VisitCardExpanded(props: VisitCardExpandedProps) {
         </TruncateText>
         {!isExpanded && scheduledDateTime && (
           <span className="text-xs text-text-tertiary bg-background-surface px-2 py-0.5 rounded">
-            {scheduledDateTime.toLocaleDateString(
-              i18n.language === 'ar' ? 'ar-SA' : 'en-US',
-              { month: 'short', day: 'numeric' }
-            )}
+            {formatDayMonth(i18n.language, scheduledDateTime)}
           </span>
         )}
       </div>
@@ -199,7 +201,7 @@ export function VisitCardExpanded(props: VisitCardExpandedProps) {
         name={`visits.${index}.name`}
         render={({ field }) => (
           <FormItem>
-            <FormLabel>{t('treatmentPlanPage.visitTitle')}</FormLabel>
+            <FormLabel required>{t('treatmentPlanPage.visitTitle')}</FormLabel>
             <FormControl>
               <Input
                 placeholder={t('treatmentPlanPage.visitTitlePlaceholder')}
@@ -244,15 +246,7 @@ export function VisitCardExpanded(props: VisitCardExpandedProps) {
                 <CalendarIcon size={18} weight="regular" />
                 {field.value ? (
                   <TruncateText>
-                    {field.value.toLocaleDateString(
-                      i18n.language === 'ar' ? 'ar-SA' : 'en-US',
-                      { month: 'short', day: 'numeric' }
-                    )}
-                    {', '}
-                    {field.value.toLocaleTimeString(
-                      i18n.language === 'ar' ? 'ar-SA' : 'en-US',
-                      { hour: 'numeric', minute: '2-digit', hour12: true }
-                    )}
+                    {formatDateTimeCompact(i18n.language, field.value)}
                   </TruncateText>
                 ) : (
                   <span className="text-text-tertiary">
@@ -288,7 +282,7 @@ export function VisitCardExpanded(props: VisitCardExpandedProps) {
           name={`visits.${index}.price`}
           render={({ field }) => (
             <FormItem>
-              <FormLabel>{t('treatmentPlanPage.price')}</FormLabel>
+              <FormLabel required>{t('treatmentPlanPage.price')}</FormLabel>
               <FormControl>
                 <Input
                   type="number"

@@ -1,3 +1,5 @@
+import { appEnv } from '@/config/env';
+
 import { isLoggingOut } from '../openapi-instance';
 import type {
   DeleteFileInput,
@@ -15,7 +17,7 @@ interface HttpError extends Error {
   code?: string;
 }
 
-const baseUrl = import.meta.env.VITE_API_BASE_URL;
+const baseUrl = appEnv.VITE_API_BASE_URL;
 
 async function parseJsonResponse<T>(
   response: Response,

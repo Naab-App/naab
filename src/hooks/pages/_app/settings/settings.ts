@@ -28,6 +28,7 @@ import {
   applyFontSize,
   applyPrimaryColor,
   applyPrimaryColorWithTransition,
+  applyReduceMotion,
   applyThemeMode
 } from '@/utils/common/apply-preferences';
 
@@ -44,7 +45,9 @@ function getAppearanceDefaults(
     theme: appearance.theme,
     language: appearance.language,
     sidebar: appearance.sidebar,
-    hideNumbers: appearance.hideNumbers
+    hideNumbers: appearance.hideNumbers,
+    openCommandPaletteOnType: appearance.openCommandPaletteOnType,
+    reduceMotion: appearance.reduceMotion
   };
 }
 
@@ -176,6 +179,25 @@ export function useSettings() {
     [form, store]
   );
 
+  const handleOpenCommandPaletteOnTypeChange = useCallback(
+    (openCommandPaletteOnType: boolean) => {
+      form.setValue('openCommandPaletteOnType', openCommandPaletteOnType, {
+        shouldDirty: true
+      });
+      store.setAppearance({ openCommandPaletteOnType });
+    },
+    [form, store]
+  );
+
+  const handleReduceMotionChange = useCallback(
+    (reduceMotion: boolean) => {
+      form.setValue('reduceMotion', reduceMotion, { shouldDirty: true });
+      store.setAppearance({ reduceMotion });
+      applyReduceMotion(reduceMotion);
+    },
+    [form, store]
+  );
+
   const handleSave = useCallback(async () => {
     setIsSaving(true);
 
@@ -202,9 +224,15 @@ export function useSettings() {
     applyThemeMode(values.theme);
     applyPrimaryColor(values.primaryColor);
     applyFontSize(values.fontSize);
+    applyReduceMotion(values.reduceMotion);
 
-    savedSidebarLastOpenRef.current =
+    const currentSidebarLastOpen =
       useUserPreferencesStore.getState().appearance.sidebarLastOpen;
+    savedSidebarLastOpenRef.current = currentSidebarLastOpen;
+    appearanceEntrySidebarOpenRef.current = resolveSidebarOpenState(
+      values.sidebar,
+      currentSidebarLastOpen
+    );
     form.reset(values);
     setIsSaving(false);
     toast.success(t('settings.saveSuccess'));
@@ -216,6 +244,7 @@ export function useSettings() {
     applyPrimaryColor(defaults.primaryColor);
     applyFontSize(defaults.fontSize);
     applyThemeMode(defaults.theme);
+    applyReduceMotion(defaults.reduceMotion);
 
     const resolvedLanguage = resolveLanguagePreference(defaults.language);
     if (resolvedLanguage !== i18n.language) {
@@ -227,7 +256,9 @@ export function useSettings() {
     store.setAppearance({
       sidebar: defaults.sidebar,
       sidebarLastOpen: savedSidebarLastOpenRef.current,
-      hideNumbers: defaults.hideNumbers
+      hideNumbers: defaults.hideNumbers,
+      openCommandPaletteOnType: defaults.openCommandPaletteOnType,
+      reduceMotion: defaults.reduceMotion
     });
 
     form.reset();
@@ -260,6 +291,8 @@ export function useSettings() {
     handleLanguageChange,
     handleSidebarChange,
     handleHideNumbersChange,
+    handleOpenCommandPaletteOnTypeChange,
+    handleReduceMotionChange,
     handleSave,
     handleCancel,
     unsavedChangesDialog

@@ -3,19 +3,10 @@ import { useTranslation } from 'react-i18next';
 
 import { TruncateText } from '@/components/common';
 import type { Visit } from '@/hooks/pages/_app/sales/payment-dialog';
+import { formatDate } from '@/utils/common';
 
 interface VisitsTableProps {
   visits: Visit[];
-}
-
-function formatDate(date: Date | string | null, locale: string): string {
-  if (!date) return '-';
-  const dateObj = typeof date === 'string' ? new Date(date) : date;
-  return dateObj.toLocaleDateString(locale === 'ar' ? 'ar-SA' : 'en-US', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric'
-  });
 }
 
 export function VisitsTable(props: VisitsTableProps) {
@@ -24,7 +15,7 @@ export function VisitsTable(props: VisitsTableProps) {
   if (props.visits.length === 0) {
     return (
       <p className="text-sm text-text-secondary text-center py-4">
-        {t('sales.paymentDialog.visits.noVisits' as never)}
+        {t('sales.paymentDialog.visits.noVisits')}
       </p>
     );
   }
@@ -32,12 +23,12 @@ export function VisitsTable(props: VisitsTableProps) {
   return (
     <div className="border rounded-xl overflow-hidden">
       <div className="grid grid-cols-[1fr_auto_auto] gap-4 px-4 py-3 bg-background-surface border-b text-sm text-text-secondary">
-        <span>{t('sales.paymentDialog.visits.title' as never)}</span>
+        <span>{t('sales.paymentDialog.visits.title')}</span>
         <span className="w-24 text-start">
-          {t('sales.paymentDialog.visits.dentist' as never)}
+          {t('sales.paymentDialog.visits.dentist')}
         </span>
         <span className="w-24 text-start">
-          {t('sales.paymentDialog.visits.date' as never)}
+          {t('sales.paymentDialog.visits.date')}
         </span>
       </div>
       <div>
@@ -59,7 +50,9 @@ export function VisitsTable(props: VisitsTableProps) {
               {visit.dentistName ?? '-'}
             </TruncateText>
             <span className="text-text-secondary text-sm w-24 text-start">
-              {formatDate(visit.startTime, i18n.language)}
+              {visit.startTime
+                ? formatDate(i18n.language, visit.startTime)
+                : '-'}
             </span>
           </div>
         ))}

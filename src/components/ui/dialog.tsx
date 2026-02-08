@@ -33,6 +33,7 @@ const CONTENT_ANIMATION_DESKTOP = {
 };
 
 type DialogContextValue = {
+  dialogId: string;
   open: boolean;
   isMobile: boolean;
   onClose: () => void;
@@ -112,6 +113,7 @@ function Dialog({
   return (
     <DialogContext.Provider
       value={{
+        dialogId: dialogIdRef.current,
         open,
         isMobile,
         onClose: closeDialog,
@@ -186,6 +188,7 @@ function DialogContent({
   isLoading?: boolean;
 }) {
   const dialog = React.useContext(DialogContext);
+  const dialogId = dialog?.dialogId ?? '';
   const open = dialog?.open ?? false;
   const onClose = dialog?.onClose ?? (() => { });
   const { isMobile, isTablet } = useBreakpoint();
@@ -228,9 +231,11 @@ function DialogContent({
 
   if (isMobile) {
     return (
-      <SheetContext.Provider value={{ open, onClose }}>
+      <SheetContext.Provider value={{ sheetId: dialogId, open, onClose }}>
         <SheetContent
+          key={dialogId}
           data-slot="dialog-content"
+          data-dms-dialog-open="true"
           side="bottom"
           className={cn(
             'grid gap-3.5 p-0 max-h-[95dvh] overflow-y-auto',
@@ -247,6 +252,7 @@ function DialogContent({
                 className="absolute inset-0 z-10 flex items-center justify-center rounded-t-2xl bg-background/60 backdrop-blur-sm"
                 role="status"
                 aria-live="polite"
+                layout={false}
                 initial={LOADING_ANIMATION.initial}
                 animate={LOADING_ANIMATION.animate}
                 exit={LOADING_ANIMATION.exit}
@@ -267,6 +273,7 @@ function DialogContent({
       <AnimatePresence>
         {open && (
           <div
+            key={dialogId}
             className="fixed inset-0 z-50 pointer-events-none"
             dir={direction}
           >
@@ -279,6 +286,8 @@ function DialogContent({
             >
               <motion.div
                 data-slot="dialog-content"
+                data-dms-dialog-open="true"
+                layout={false}
                 className={cn(
                   'bg-background fixed pointer-events-auto grid w-full gap-6 border shadow-lg',
                   'inset-auto top-[50%] left-[50%] rounded-3xl max-h-[85dvh]',
@@ -307,6 +316,7 @@ function DialogContent({
                       className="absolute inset-0 z-10 flex items-center justify-center rounded-3xl bg-background/60 backdrop-blur-sm"
                       role="status"
                       aria-live="polite"
+                      layout={false}
                       initial={LOADING_ANIMATION.initial}
                       animate={LOADING_ANIMATION.animate}
                       exit={LOADING_ANIMATION.exit}
@@ -341,7 +351,7 @@ function DialogFooter({ className, ...props }: React.ComponentProps<'div'>) {
     <div
       data-slot="dialog-footer"
       className={cn(
-        'flex flex-col-reverse gap-2 sm:flex-row sm:justify-end border-t border-border-default pt-4',
+        'flex flex-col-reverse gap-2 sm:flex-row sm:justify-center border-t border-border-default',
         className
       )}
       {...props}

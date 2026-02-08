@@ -28,6 +28,10 @@
     "copy": "نسخ",
     "copied": "تم النسخ",
     "offlineReady": "التطبيق جاهز للاستخدام دون اتصال",
+    "toast": {
+      "showDetails": "عرض التفاصيل",
+      "hideDetails": "إخفاء التفاصيل"
+    },
     "clickToReveal": "انقر للكشف",
     "select": "اختر",
     "language": {
@@ -157,7 +161,9 @@
       "previous": "السابق",
       "next": "التالي",
       "exitFullscreen": "الخروج من ملء الشاشة",
-      "enterFullscreen": "ملء الشاشة"
+      "enterFullscreen": "ملء الشاشة",
+      "decreaseQuantity": "تقليل الكمية",
+      "increaseQuantity": "زيادة الكمية"
     }
   },
   "commandPalette": {
@@ -187,6 +193,9 @@
       "profile": "الملف الشخصي",
       "settings": "الإعدادات",
       "stock": "المخزون",
+      "reports": "التقارير",
+      "treatments": "العلاجات",
+      "allergies": "الحساسيات",
       "loadMore": "تحميل المزيد..."
     },
     "empty": "لا توجد نتائج.",
@@ -210,7 +219,10 @@
       "clinic": ["العيادة", "المالية", "الإيرادات", "المركز"],
       "profile": ["الملف", "حساب"],
       "settings": ["الإعدادات", "تفضيلات", "العيادة"],
-      "stock": ["المخزون", "المنتجات", "المواد", "المستلزمات"]
+      "stock": ["المخزون", "المنتجات", "المواد", "المستلزمات"],
+      "reports": ["التقارير", "التصدير", "تنزيل", "ملفات"],
+      "treatments": ["العلاجات", "الإجراءات", "الأسنان", "الألوان"],
+      "allergies": ["الحساسيات", "حساسية", "تفاعل", "خطر"]
     }
   },
   "header": {
@@ -233,24 +245,32 @@
   "dashboard": {
     "popularTreatments": {
       "title": "العلاجات الأكثر شيوعاً",
-      "subtitle": "بناءً على عناوين المواعيد",
+      "subtitle": "العلاجات الأكثر استخداماً حسب التكرار",
       "appointments": "المواعيد",
       "empty": "لا توجد بيانات متاحة",
       "emptyTitle": "لا توجد علاجات بعد",
-      "emptyDescription": "ستظهر العلاجات الأكثر شيوعاً هنا"
+      "emptyDescription": "ستظهر العلاجات الأكثر شيوعاً هنا",
+      "used": "مستخدم",
+      "totalLabel": "المجموع",
+      "filter": {
+        "lastDay": "آخر يوم",
+        "lastWeek": "آخر أسبوع",
+        "lastMonth": "آخر شهر",
+        "lifetime": "الكل"
+      }
     },
     "greeting": "مرحباً بعودتك، د. أحمد",
     "kpiCards": {
-      "newPatients": {
-        "title": "المرضى الجدد",
-        "description": "هذا الأسبوع"
+      "revenue": {
+        "title": "الإيرادات",
+        "description": "إجمالي المقبوضات"
       },
       "outstandingInvoices": {
         "title": "الفواتير المستحقة",
         "description": "إجمالي المبالغ المستحقة"
       },
-      "activeTreatmentPlans": {
-        "title": "الخطط العلاجية النشطة",
+      "activeVisits": {
+        "title": "الزيارات النشطة",
         "description": "قيد التنفيذ"
       }
     },
@@ -374,13 +394,18 @@
         "headers": {
           "name": "اسم المريض",
           "phone": "رقم الهاتف",
-          "lastVisit": "آخر زيارة",
+          "gender": "الجنس",
           "status": "الحالة"
         },
         "selectAllAria": "تحديد جميع المرضى",
         "selectRowAria": "تحديد {{name}}",
         "emptyMessage": "لا توجد نتائج مطابقة للفلاتر الحالية.",
         "emptyDescription": "جرب تعديل فلاتر البحث للعثور على ما تبحث عنه."
+      },
+      "gender": {
+        "male": "ذكر",
+        "female": "أنثى",
+        "other": "آخر"
       },
       "pagination": {
         "summary": "عرض {{start}} - {{end}} من {{total}} مريض",
@@ -390,10 +415,8 @@
         "nextAria": "الصفحة التالية"
       },
       "status": {
-        "active": "خطة علاجية نشطة",
-        "followUp": "ينتظر جلسة متابعة",
-        "completed": "أنهى الخطة العلاجية",
-        "inactive": "غير نشط حالياً"
+        "active": "نشط",
+        "inactive": "غير نشط"
       },
       "sampleNames": {
         "ahmadAlRashid": "أحمد الراشد",
@@ -688,6 +711,14 @@
     },
     "actions": {
       "editStaff": "تعديل عضو الفريق"
+    },
+    "deleteDialog": {
+      "title": "أرشفة الطبيب؟",
+      "description": "أرشفة {{name}} ستُبقي الحجوزات السابقة في السجل (للقراءة فقط)، وسيتم حذف الحجوزات القادمة التي لم تحدث بعد فقط بشكل نهائي.",
+      "cancelButton": "إلغاء",
+      "confirmButton": "أرشفة الطبيب",
+      "success": "تمت أرشفة الطبيب بنجاح",
+      "error": "فشل في أرشفة الطبيب"
     },
     "labels": {
       "entries_zero": "طبيب",
@@ -1028,7 +1059,7 @@
       "success": "تم إلغاء تفعيل المريض بنجاح",
       "error": "فشل في إلغاء تفعيل المريض",
       "dialogTitle": "إلغاء تفعيل المريض؟",
-      "dialogDescription": "إلغاء تفعيل {{name}} سيُخفي جميع مواعيده من التقويم والحجوزات. يمكنك الاستمرار في إدارة الفواتير والمدفوعات بشكل طبيعي. يمكن التراجع عن هذا في أي وقت.",
+      "dialogDescription": "إلغاء تفعيل {{name}} سيؤرشف الحجوزات السابقة في السجل، وسيحذف نهائياً فقط الحجوزات القادمة التي لم تحدث بعد. يمكنك إعادة تفعيل المريض في أي وقت.",
       "confirmButton": "إلغاء التفعيل"
     },
     "activate": {
@@ -1073,6 +1104,23 @@
       "dateOfBirthPlaceholder": "اختر تاريخ الميلاد",
       "cancelButton": "إلغاء",
       "saveButton": "حفظ",
+      "validation": {
+        "nameRequired": "الرجاء إدخال اسم المريض",
+        "nameMin": "يجب أن يكون اسم المريض 3 أحرف على الأقل",
+        "nameMax": "يجب ألا يتجاوز اسم المريض 100 حرفاً",
+        "phoneInvalid": "رقم الهاتف غير صالح"
+      }
+    },
+    "patientDialog": {
+      "title": "إضافة مريض جديد",
+      "editTitle": "تعديل المريض",
+      "nameLabel": "الاسم",
+      "namePlaceholder": "أدخل اسم المريض",
+      "phoneLabel": "رقم الهاتف",
+      "phonePlaceholder": "أدخل رقم الهاتف",
+      "genderLabel": "الجنس",
+      "saveButton": "حفظ",
+      "saveChangesButton": "حفظ التغييرات",
       "validation": {
         "nameRequired": "الرجاء إدخال اسم المريض",
         "nameMin": "يجب أن يكون اسم المريض 3 أحرف على الأقل",
@@ -1609,18 +1657,40 @@
       "confirm": "الذهاب لخطة العلاج",
       "date": "التاريخ",
       "time": "الوقت"
+    },
+    "eventActions": {
+      "viewDetails": "عرض التفاصيل",
+      "confirm": "تأكيد",
+      "viewPatient": "عرض المريض"
+    },
+    "overflow": {
+      "above_zero": "لا توجد مواعيد أعلى",
+      "above_one": "موعد واحد أعلى",
+      "above_two": "موعدان أعلى",
+      "above_few": "{{count}} مواعيد أعلى",
+      "above_many": "{{count}} موعداً أعلى",
+      "above_other": "{{count}} موعد أعلى",
+      "below_zero": "لا توجد مواعيد أسفل",
+      "below_one": "موعد واحد أسفل",
+      "below_two": "موعدان أسفل",
+      "below_few": "{{count}} مواعيد أسفل",
+      "below_many": "{{count}} موعداً أسفل",
+      "below_other": "{{count}} موعد أسفل"
     }
   },
   "patientDetail": {
     "breadcrumb": "تفاصيل المريض",
     "tabs": {
       "patientInformation": "معلومات المريض",
+      "teethDiagram": "مخطط الأسنان",
       "treatmentPlans": "خطط العلاج",
       "appointmentHistory": "سجل المواعيد",
       "invoices": "الفواتير"
     },
     "createAppointment": "إنشاء موعد",
     "createTreatmentPlan": "إنشاء خطة علاجية",
+    "callAction": "اتصال",
+    "emailAction": "بريد إلكتروني",
     "edit": "تعديل المريض",
     "delete": "حذف المريض",
     "editPatientDialog": {
@@ -1630,7 +1700,7 @@
     "deleteSuccess": "تم حذف المريض بنجاح",
     "deleteDialog": {
       "title": "حذف المريض؟",
-      "description": "سيؤدي هذا إلى حذف {{name}} وجميع السجلات المرتبطة من عيادتك نهائيًا.",
+      "description": "سيتم أرشفة الحجوزات السابقة للمريض {{name}} في السجل، وسيتم حذف الحجوزات القادمة التي لم تحدث بعد فقط بشكل نهائي.",
       "patientLabel": "المريض",
       "warningTitle": "هذا الإجراء نهائي",
       "warningDescription": "لا يمكن استعادة البيانات بعد الحذف.",
@@ -2158,6 +2228,7 @@
       "disabled": "معطّلة",
       "enable": "تفعيل",
       "disable": "إلغاء",
+      "passwordRequired": "يجب تعيين كلمة مرور قبل تفعيل المصادقة الثنائية",
       "enableDialog": {
         "title": "تفعيل المصادقة الثنائية",
         "passwordLabel": "كلمة المرور الحالية",
@@ -2273,6 +2344,7 @@
       }
     },
     "profile": {
+      "appUpdate": "تحديث التطبيق",
       "fullName": "الاسم الكامل",
       "userId": "معرف المستخدم",
       "invitationCode": "رمز الدعوة",
@@ -2353,7 +2425,8 @@
         "custom": "مخصص",
         "customPlaceholder": "#000000",
         "invalidHex": "لون غير صالح",
-        "livePreview": "معاينة مباشرة"
+        "livePreview": "معاينة مباشرة",
+        "maxColorsReached": "يمكنك إضافة {{count}} ألوان كحد أقصى."
       },
       "fontSize": {
         "title": "حجم الخط",
@@ -2389,6 +2462,18 @@
         "description": "إخفاء القيم المالية والإحصائية بشكل افتراضي",
         "visible": "ظاهرة",
         "hidden": "مخفية"
+      },
+      "commandPaletteOnType": {
+        "title": "فتح البحث أثناء الكتابة",
+        "description": "كتابة الحروف أو الأرقام خارج الحقول تفتح لوحة الأوامر",
+        "enabled": "مفعل",
+        "disabled": "معطل"
+      },
+      "reduceMotion": {
+        "title": "الحركات",
+        "description": "تعطيل جميع الحركات والانتقالات وتأثيرات الحركة",
+        "enabled": "مفعلة",
+        "reduced": "معطلة"
       }
     },
     "billing": {
@@ -2894,6 +2979,121 @@
       }
     }
   },
+  "reports": {
+    "title": "التقارير",
+    "actions": {
+      "export": "تصدير",
+      "download": "تنزيل",
+      "cancel": "إلغاء",
+      "open": "فتح"
+    },
+    "columns": {
+      "createdAt": "تاريخ الإنشاء",
+      "entityType": "النوع",
+      "format": "الصيغة",
+      "branch": "الفرع",
+      "duration": "المدة",
+      "createdBy": "أنشأه",
+      "status": "الحالة",
+      "rows": "عدد الصفوف",
+      "fileSize": "حجم الملف",
+      "finishedAt": "تاريخ الانتهاء",
+      "error": "الخطأ"
+    },
+    "labels": {
+      "entries_zero": "تصدير",
+      "entries_one": "تصدير",
+      "entries_two": "تصديران",
+      "entries_few": "تصديرات",
+      "entries_many": "تصديراً",
+      "entries_other": "تصدير",
+      "documents_zero": "{{count}} تصدير",
+      "documents_one": "{{count}} تصدير",
+      "documents_two": "{{count}} تصديران",
+      "documents_few": "{{count}} تصديرات",
+      "documents_many": "{{count}} تصديراً",
+      "documents_other": "{{count}} تصدير",
+      "previous": "السابق",
+      "next": "التالي",
+      "emptyTitle": "لا توجد عمليات تصدير بعد",
+      "emptyDescription": "ابدأ عملية تصدير وستظهر هنا.",
+      "searchPlaceholder": "ابحث في عمليات التصدير"
+    },
+    "entityType": {
+      "payments": "المدفوعات",
+      "invoices": "الفواتير"
+    },
+    "format": {
+      "csv": "CSV",
+      "xlsx": "XLSX"
+    },
+    "duration": {
+      "last_day": "آخر يوم",
+      "last_week": "آخر أسبوع",
+      "last_month": "آخر شهر",
+      "last_year": "آخر سنة",
+      "all_time": "كل الوقت"
+    },
+    "status": {
+      "pending": "قيد الانتظار",
+      "processing": "قيد المعالجة",
+      "completed": "مكتمل",
+      "failed": "فشل",
+      "cancelled": "تم الإلغاء"
+    },
+    "values": {
+      "allBranches": "كل الفروع"
+    },
+    "toast": {
+      "downloadFailed": "فشل تنزيل ملف التصدير.",
+      "cancelSuccess": "تم إلغاء عملية التصدير.",
+      "cancelFailed": "تعذر إلغاء عملية التصدير."
+    },
+    "exportDialog": {
+      "title": "إنشاء تصدير",
+      "description": "اختر إعدادات التصدير وابدأ المعالجة في الخلفية.",
+      "fields": {
+        "entityType": "ما الذي تريد تصديره",
+        "format": "الصيغة",
+        "branch": "الفرع",
+        "duration": "المدة"
+      },
+      "placeholders": {
+        "format": "اختر الصيغة",
+        "branch": "اختر الفرع",
+        "duration": "اختر المدة"
+      },
+      "branch": {
+        "all": "كل الفروع"
+      },
+      "actions": {
+        "start": "بدء التصدير",
+        "newExport": "تصدير جديد"
+      },
+      "submitSuccess": "تم بدء عملية التصدير.",
+      "submitFailed": "فشل بدء عملية التصدير.",
+      "cancelFailed": "تعذر إلغاء عملية التصدير.",
+      "downloadFailed": "تعذر تنزيل ملف التصدير.",
+      "states": {
+        "pending": {
+          "title": "جار تجهيز التصدير",
+          "description": "يتم الآن إعداد ملف التصدير."
+        },
+        "finished": {
+          "title": "اكتمل التصدير",
+          "description": "الملف جاهز للتنزيل."
+        },
+        "cancelled": {
+          "title": "تم إلغاء التصدير",
+          "description": "تم إلغاء هذه العملية."
+        },
+        "failed": {
+          "title": "فشل التصدير",
+          "description": "حدث خطأ أثناء إنشاء ملف التصدير."
+        }
+      }
+    }
+  },
   "clinic": {
     "stats": {
       "totalRevenue": "إجمالي المبيعات",
@@ -3050,6 +3250,10 @@
       "permissionChanged": {
         "title": "تم تحديث الصلاحيات",
         "description": "تم تحديث صلاحيات وصولك بواسطة مسؤول"
+      },
+      "exportReady": {
+        "title": "التصدير جاهز",
+        "description": "تم تجهيز ملف {{fileName}} ويمكن تنزيله الآن."
       }
     }
   },
@@ -3419,6 +3623,76 @@
       }
     }
   },
+  "treatments": {
+    "tabs": {
+      "all": "الكل",
+      "active": "نشط",
+      "inactive": "غير نشط"
+    },
+    "action": {
+      "addTreatment": "إضافة علاج"
+    },
+    "columns": {
+      "name": "الاسم",
+      "price": "السعر",
+      "color": "اللون",
+      "status": "الحالة"
+    },
+    "status": {
+      "active": "نشط",
+      "inactive": "غير نشط"
+    },
+    "labels": {
+      "entries_zero": "إدخال",
+      "entries_one": "إدخال",
+      "entries_two": "إدخالان",
+      "entries_few": "إدخالات",
+      "entries_many": "إدخالاً",
+      "entries_other": "إدخال",
+      "documents_zero": "{{count}} علاج",
+      "documents_one": "{{count}} علاج",
+      "documents_two": "{{count}} علاجان",
+      "documents_few": "{{count}} علاجات",
+      "documents_many": "{{count}} علاجاً",
+      "documents_other": "{{count}} علاج",
+      "previous": "السابق",
+      "next": "التالي",
+      "searchPlaceholder": "ابحث في العلاجات...",
+      "emptyTitle": "لا توجد علاجات بعد",
+      "emptyDescription": "أنشئ أول علاج للبدء في تعيين ألوان الأسنان."
+    },
+    "addTreatmentDialog": {
+      "title": "إضافة علاج",
+      "editTitle": "تعديل العلاج",
+      "nameLabel": "الاسم",
+      "namePlaceholder": "مثال: حشوة تجميلية",
+      "priceLabel": "السعر",
+      "pricePlaceholder": "مثال: 250",
+      "descriptionLabel": "الوصف",
+      "descriptionPlaceholder": "ملاحظات اختيارية حول هذا العلاج",
+      "colorLabel": "اللون",
+      "colorPickerLabel": "اختر لون العلاج",
+      "statusLabel": "الحالة",
+      "createButton": "إنشاء",
+      "saveButton": "حفظ التعديلات",
+      "validation": {
+        "nameRequired": "اسم العلاج مطلوب",
+        "nameMin": "اسم العلاج يجب أن يكون حرفين على الأقل",
+        "nameMax": "اسم العلاج يجب ألا يتجاوز 120 حرفاً",
+        "priceRequired": "السعر مطلوب",
+        "priceInteger": "السعر يجب أن يكون رقماً صحيحاً",
+        "priceMin": "السعر لا يمكن أن يكون سالباً",
+        "priceMax": "السعر مرتفع جداً",
+        "descriptionMax": "الوصف يجب ألا يتجاوز 1000 حرف",
+        "colorRequired": "اللون مطلوب",
+        "colorInvalid": "اللون يجب أن يكون بصيغة hex مثل #AABBCC"
+      }
+    },
+    "toasts": {
+      "createSuccess": "تم إنشاء العلاج بنجاح",
+      "updateSuccess": "تم تحديث العلاج بنجاح"
+    }
+  },
   "treatmentPlanPage": {
     "createTitle": "خطة علاج جديدة",
     "editTitle": "تعديل خطة العلاج",
@@ -3542,6 +3816,15 @@
     "multiSelectTip": "تلميح: انقر على سن واحد لعرض التفاصيل والسجل.",
     "selectToothToEdit": "حدد سناً أو أكثر من المخطط لعرض التفاصيل والتعديل",
     "noToothSelected": "لم يتم تحديد سن",
+    "toothTreatments": "العلاجات",
+    "inactiveTreatment": "غير نشط",
+    "noTreatmentsAvailable": "لا توجد علاجات متاحة",
+    "treatmentsSelected_zero": "{{count}} علاج",
+    "treatmentsSelected_one": "{{count}} علاج",
+    "treatmentsSelected_two": "{{count}} علاجان",
+    "treatmentsSelected_few": "{{count}} علاجات",
+    "treatmentsSelected_many": "{{count}} علاجاً",
+    "treatmentsSelected_other": "{{count}} علاج",
     "toothDescription": "الوصف",
     "previousTreatments": "العلاجات السابقة",
     "noPreviousTreatments": "لا توجد علاجات سابقة مسجلة لهذا السن",
@@ -3550,6 +3833,11 @@
     "unsaved": "غير محفوظ",
     "visitPaid": "مدفوعة",
     "visitPartiallyPaid": "مدفوعة جزئياً",
+    "readOnlyArchivedBranch": {
+      "title": "خطة العلاج هذه للقراءة فقط",
+      "description": "الفرع المرتبط بها مؤرشف. يتم الاحتفاظ بالسجل السابق، لكن التعديل معطل."
+    },
+    "readOnlyArchivedBranchToast": "خطة العلاج هذه للقراءة فقط لأن الفرع المرتبط بها مؤرشف.",
     "cannotDeletePaidVisit": {
       "title": "لا يمكن حذف الزيارة",
       "paidDescription": "تم دفع هذه الزيارة بالكامل ولا يمكن حذفها. لإزالتها، يجب أولاً استرداد المبلغ المدفوع.",
@@ -3616,5 +3904,124 @@
     "newStock": "صنف مخزون جديد",
     "editStock": "تعديل صنف المخزون",
     "staffMember": "عضو الفريق"
+  },
+  "allergies": {
+    "title": "الحساسيات",
+    "tabs": {
+      "all": "الكل",
+      "danger": "خطر",
+      "normal": "عادي"
+    },
+    "columns": {
+      "name": "الاسم",
+      "description": "الوصف",
+      "dangerLevel": "مستوى الخطورة"
+    },
+    "action": {
+      "addAllergy": "إضافة حساسية"
+    },
+    "labels": {
+      "entries_zero": "حساسية",
+      "entries_one": "حساسية",
+      "entries_two": "حساسيتان",
+      "entries_few": "حساسيات",
+      "entries_many": "حساسية",
+      "entries_other": "حساسية",
+      "documents_zero": "{{count}} حساسيات",
+      "documents_one": "{{count}} حساسية",
+      "documents_two": "{{count}} حساسيات",
+      "documents_few": "{{count}} حساسيات",
+      "documents_many": "{{count}} حساسية",
+      "documents_other": "{{count}} حساسية",
+      "previous": "السابق",
+      "next": "التالي",
+      "emptyMessage": "لا توجد حساسيات بعد",
+      "emptyDescription": "أضف أول حساسية للبدء.",
+      "searchPlaceholder": "البحث في الحساسيات..."
+    },
+    "dangerLevel": {
+      "danger": "خطر",
+      "normal": "عادي"
+    },
+    "addAllergyDialog": {
+      "title": "إضافة حساسية",
+      "nameLabel": "الاسم",
+      "namePlaceholder": "مثال: بنسلين",
+      "dangerLevelLabel": "مستوى الخطورة",
+      "descriptionLabel": "الوصف",
+      "descriptionPlaceholder": "وصف الحساسية...",
+      "cancelButton": "إلغاء",
+      "saveButton": "حفظ"
+    },
+    "editAllergyDialog": {
+      "title": "تعديل الحساسية",
+      "saveButton": "حفظ التعديلات"
+    },
+    "deleteAllergyDialog": {
+      "title": "حذف الحساسية",
+      "description": "هل أنت متأكد من حذف \"{{name}}\"؟ سيتم إزالتها من جميع المرضى أيضاً.",
+      "cancelButton": "إلغاء",
+      "confirmButton": "حذف"
+    },
+    "toast": {
+      "created": "تم إنشاء الحساسية بنجاح",
+      "updated": "تم تحديث الحساسية بنجاح",
+      "deleted": "تم حذف الحساسية بنجاح"
+    }
+  },
+  "patientAllergies": {
+    "sectionTitle": "الحساسيات",
+    "noAllergies": "لا توجد حساسيات",
+    "hasAllergies": "لديه حساسيات",
+    "comboboxPlaceholder": "البحث في الحساسيات...",
+    "comboboxEmpty": "لا توجد حساسيات",
+    "dangerGroup": "خطر",
+    "normalGroup": "عادي",
+    "assigned": "تم تحديث حساسيات المريض",
+    "assignError": "فشل تحديث حساسيات المريض"
+  },
+  "teethDiagram": {
+    "visits": "الزيارات",
+    "treatments": "علاجات",
+    "showAllVisits": "عرض جميع الزيارات",
+    "noVisits": "لا توجد زيارات بعد",
+    "dropToCreate": "انقر على سن لإضافة علاج",
+    "tooth": "سن",
+    "addTreatment": "إضافة علاج",
+    "searchAddTreatment": "ابحث وأضف علاجاً...",
+    "removeTreatment": "إزالة العلاج",
+    "totalPrice": "المجموع",
+    "activeTreatments": "علاجات نشطة",
+    "addedTreatments": "مُضافة",
+    "notAddedTreatments": "غير مُضافة",
+    "history": "السجل",
+    "more": "المزيد",
+    "noTreatmentsForTooth": "لا توجد علاجات لهذا السن",
+    "selectedTooth": "محدد",
+    "visitTreatments": "علاجات الزيارة",
+    "treatmentCatalog": "قائمة العلاجات",
+    "treatmentHistory": "سجل العلاجات",
+    "searchTreatments": "البحث في العلاجات...",
+    "noTreatmentsFound": "لا توجد علاجات",
+    "noTreatmentsInVisit": "لا توجد علاجات في هذه الزيارة",
+    "total": "المجموع",
+    "filteringByTooth": "تصفية حسب السن",
+    "noHistory": "لا يوجد سجل علاجات",
+    "noDate": "بدون تاريخ",
+    "visitStatus": {
+      "draft": "مسودة",
+      "scheduled": "مجدولة",
+      "in_progress": "قيد التنفيذ",
+      "completed": "مكتملة",
+      "cancelled": "ملغاة"
+    },
+    "priceOverride": {
+      "title": "تعيين سعر الجلسة",
+      "description": "تغيير سعر \"{{name}}\" لهذه الجلسة فقط.",
+      "originalPrice": "السعر الأصلي",
+      "sessionPrice": "سعر الجلسة",
+      "save": "حفظ",
+      "reset": "إعادة تعيين السعر الأصلي"
+    }
   }
 }

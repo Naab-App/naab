@@ -18,8 +18,8 @@ interface ConnectionCheckIconProps {
   issue: NonNullable<ConnectionIssue>;
 }
 
-export function ConnectionCheckIcon({ issue }: ConnectionCheckIconProps) {
-  const Icon = issue === 'offline' ? WifiSlashIcon : CloudSlashIcon;
+export function ConnectionCheckIcon(props: ConnectionCheckIconProps) {
+  const Icon = props.issue === 'offline' ? WifiSlashIcon : CloudSlashIcon;
 
   return (
     <div className="relative mb-6">

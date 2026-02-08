@@ -5,7 +5,12 @@ import {
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
-import { DialogWrapper, Form, TruncateText } from '@/components/common';
+import {
+  DeleteConfirmationDialog,
+  DialogWrapper,
+  Form,
+  TruncateText
+} from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { DialogCancelButton, DialogFooter } from '@/components/ui/dialog';
 import {
@@ -28,7 +33,7 @@ export function EditDentistDialog(props: EditDentistDialogProps) {
 
   if (editDentistDialog.showDeleteConfirm) {
     return (
-      <DialogWrapper
+      <DeleteConfirmationDialog
         open={editDentistDialog.isOpen}
         onOpenChange={editDentistDialog.closeDialog}
         title={t('dentists.editDentistDialog.deleteConfirmTitle')}
@@ -48,7 +53,7 @@ export function EditDentistDialog(props: EditDentistDialogProps) {
             {t('dentists.editDentistDialog.deleteWarning')}
           </p>
         </div>
-      </DialogWrapper>
+      </DeleteConfirmationDialog>
     );
   }
 

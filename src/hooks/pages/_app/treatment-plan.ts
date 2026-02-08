@@ -51,6 +51,14 @@ interface UseTreatmentPlanProps {
 }
 
 type ProcedureItem = NonNullable<TreatmentPlanResponse['procedures']>[number];
+const DURATION_TO_MINUTES: Record<string, number> = {
+  '15m': 15,
+  '30m': 30,
+  '45m': 45,
+  '1h': 60,
+  '2h': 120,
+  '3h': 180
+};
 
 function extractToothNumbersFromTeethData(
   teethData: Visit['teethData']
@@ -131,10 +139,20 @@ function parseToothNotesToMap(
 function buildTeethDataFromProcedure(proc: ProcedureItem): Visit['teethData'] {
   const teethData: Visit['teethData'] = {};
   if (proc.teethData && Object.keys(proc.teethData).length > 0) {
-    Object.entries(proc.teethData).forEach(([key, tooth]) => {
+    const normalizedTeethData = proc.teethData as Record<
+      string,
+      {
+        toothNumber: number;
+        status: 'healthy' | 'warning' | 'danger';
+        treatmentIds?: string[];
+        comment?: string | null;
+      }
+    >;
+    Object.entries(normalizedTeethData).forEach(([key, tooth]) => {
       teethData[key] = {
         toothNumber: tooth.toothNumber,
         status: tooth.status,
+        treatmentIds: tooth.treatmentIds ?? [],
         comment: tooth.comment ?? undefined
       };
     });
@@ -151,6 +169,7 @@ function buildTeethDataFromProcedure(proc: ProcedureItem): Visit['teethData'] {
     teethData[String(toothNum)] = {
       toothNumber: toothNum,
       status: 'warning',
+      treatmentIds: [],
       comment: commentsMap[toothNum]
     };
   }
@@ -293,6 +312,8 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
   const sessionQuery = useSession();
   const currentUserId = sessionQuery.data?.user?.id;
   const isEditMode = !props.isNewPlan;
+  const isReadOnly =
+    isEditMode && (props.treatmentPlanData?.isReadOnly ?? false);
   const [expandedVisitIndex, setExpandedVisitIndex] = useState<number | null>(
     null
   );
@@ -448,7 +469,7 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
 
       fetchStockItemsForProcedures();
     }
-  }, [isEditMode, props.treatmentPlanData, visits.length, replace, form]);
+  }, [isEditMode, props.treatmentPlanData, visits.length, replace, form, queryClient]);
 
   useEffect(() => {
     if (
@@ -583,15 +604,6 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
   const createInvoiceMutation = api.invoices.hooks.useCreateInvoice();
   const checkConflictMutation = api.appointments.hooks.useCheckConflict();
 
-  const durationToMinutes: Record<string, number> = {
-    '15m': 15,
-    '30m': 30,
-    '45m': 45,
-    '1h': 60,
-    '2h': 120,
-    '3h': 180
-  };
-
   const checkVisitConflict = useCallback(
     async (
       visitIndex: number,
@@ -606,7 +618,7 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
         return;
       }
 
-      const durationMinutes = durationToMinutes[duration] ?? 30;
+      const durationMinutes = DURATION_TO_MINUTES[duration] ?? 30;
       const startTime = scheduledDateTime;
       const endTime = new Date(
         startTime.getTime() + durationMinutes * 60 * 1000
@@ -761,6 +773,11 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
   );
 
   const onSubmit = form.handleSubmit(async (values) => {
+    if (isReadOnly) {
+      toast.error(t('treatmentPlanPage.readOnlyArchivedBranchToast'));
+      return;
+    }
+
     if (!resolvedDentistId && dentistOptions.length > 0) {
       const firstDentist = dentistOptions[0];
       if (!firstDentist) {
@@ -1020,7 +1037,7 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
     PERMISSIONS.TREATMENT_PLANS_UPDATE
   );
   const canModifyTreatmentPlan = isEditMode
-    ? canUpdateTreatmentPlan
+    ? canUpdateTreatmentPlan && !isReadOnly
     : canCreateTreatmentPlan;
 
   const totalCost = useMemo(() => {
@@ -1078,6 +1095,7 @@ export function useTreatmentPlan(props: UseTreatmentPlanProps) {
     onSubmit: canModifyTreatmentPlan ? onSubmit : undefined,
     isSubmitting,
     isEditMode,
+    isReadOnly,
     hasChanges,
     patientData: props.patientData,
     treatmentPlanData: props.treatmentPlanData,

@@ -7,8 +7,8 @@ import type {
 import type { BranchListResponse } from '@/api/branches';
 import {
   BuildingsIcon,
-  CheckCircle,
-  MinusCircle,
+  CheckCircleIcon,
+  MinusCircleIcon,
   PlusIcon
 } from '@phosphor-icons/react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
@@ -138,9 +138,9 @@ export function useBranches(params: UseBranchesParams) {
             variant={branch.isActive ? 'success' : 'secondary'}
             icon={
               branch.isActive ? (
-                <CheckCircle weight="bold" />
+                <CheckCircleIcon weight="bold" />
               ) : (
-                <MinusCircle weight="bold" />
+                <MinusCircleIcon weight="bold" />
               )
             }
             className="uppercase tracking-wide"

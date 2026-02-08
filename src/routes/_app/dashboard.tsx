@@ -1,4 +1,5 @@
 import { api } from '@/api';
+import { seedDashboardCaches } from '@/api/dashboard/cache-utils';
 import type { MyPermissionsResponse } from '@/api/permissions';
 import { queryClient } from '@/integrations/tanstack-query/root-provider';
 import { dashboardSearchSchema } from '@/schemas/routes/_app/dashboard';
@@ -8,51 +9,6 @@ import { PERMISSIONS } from '@/constants/core/permissions';
 import { DashboardPage } from '@/pages/_app/dashboard';
 import { withRouteErrorHandling } from '@/utils/common';
 import { prefetchIfAllowed } from '@/utils/core';
-
-function prefetchDashboardDataInBackground(
-  permissionsData: MyPermissionsResponse | null
-) {
-  const myDentistId = permissionsData?.dentistId ?? null;
-
-  void Promise.all([
-    prefetchIfAllowed(
-      permissionsData,
-      PERMISSIONS.INVOICES_READ,
-      api.dashboard.queryOptions.stats()
-    ),
-    prefetchIfAllowed(
-      permissionsData,
-      PERMISSIONS.PATIENTS_READ,
-      api.dashboard.queryOptions.popularTreatments()
-    ),
-    prefetchIfAllowed(
-      permissionsData,
-      PERMISSIONS.INVOICES_READ,
-      api.dashboard.queryOptions.cashFlow('weekly')
-    ),
-    prefetchIfAllowed(
-      permissionsData,
-      PERMISSIONS.PATIENTS_READ,
-      api.patients.queryOptions.list({ page: 1, limit: 10 })
-    ),
-    prefetchIfAllowed(
-      permissionsData,
-      PERMISSIONS.STOCK_READ,
-      api.dashboard.queryOptions.stockOverview()
-    ),
-    myDentistId
-      ? prefetchIfAllowed(
-          permissionsData,
-          PERMISSIONS.APPOINTMENTS_READ,
-          api.appointments.queryOptions.byDate(new Date(), {
-            excludeFinished: true,
-            dentistId: myDentistId
-          })
-        )
-      : Promise.resolve(undefined)
-  ])
-    .catch(() => undefined);
-}
 
 export const Route = createFileRoute('/_app/dashboard')({
   validateSearch: dashboardSearchSchema,
@@ -70,7 +26,32 @@ export const Route = createFileRoute('/_app/dashboard')({
       api.permissions.keys.my({ organizationId, userId })
     ) as MyPermissionsResponse | null;
 
-    prefetchDashboardDataInBackground(permissionsData);
+    const myDentistId = permissionsData?.dentistId ?? null;
+
+    const initData = await queryClient.ensureQueryData(
+      api.dashboard.queryOptions.init()
+    );
+    seedDashboardCaches(queryClient, initData);
+
+    await Promise.all([
+      queryClient.ensureQueryData(api.dashboard.queryOptions.stockOverview()),
+      queryClient.ensureQueryData(api.branches.queryOptions.list()),
+      prefetchIfAllowed(
+        permissionsData,
+        PERMISSIONS.PATIENTS_READ,
+        api.patients.queryOptions.list({ page: 1, limit: 10 })
+      ),
+      myDentistId
+        ? prefetchIfAllowed(
+          permissionsData,
+          PERMISSIONS.APPOINTMENTS_READ,
+          api.appointments.queryOptions.byDate(new Date(), {
+            excludeFinished: true,
+            dentistId: myDentistId
+          })
+        )
+        : Promise.resolve(undefined)
+    ]);
   }),
   component: DashboardPage
 });

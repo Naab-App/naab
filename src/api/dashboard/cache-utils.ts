@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 
 import { dashboardKeys } from './keys';
+import type { DashboardInitResponse } from './types';
 
 export function invalidateDashboardStats(queryClient: QueryClient): void {
   queryClient.invalidateQueries({ queryKey: dashboardKeys.stats() });
@@ -66,4 +67,20 @@ export function invalidateAppointmentRelatedStats(
   queryClient.invalidateQueries({
     queryKey: [...dashboardKeys.all, 'visitor-stats']
   });
+}
+
+export function seedDashboardCaches(
+  queryClient: QueryClient,
+  data: DashboardInitResponse
+): void {
+  queryClient.setQueryData(dashboardKeys.stats(), data.stats);
+  queryClient.setQueryData(dashboardKeys.cashFlow('weekly'), data.cashFlow);
+  queryClient.setQueryData(
+    dashboardKeys.popularTreatments(),
+    data.popularTreatments
+  );
+}
+
+export function invalidateDashboardInit(queryClient: QueryClient): void {
+  queryClient.invalidateQueries({ queryKey: dashboardKeys.init() });
 }

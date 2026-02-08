@@ -3,12 +3,13 @@ import {
   CalendarCheckIcon,
   CalendarIcon,
   ChartLineUpIcon,
+  FileArrowDownIcon,
   GearIcon,
   HouseIcon,
   type Icon,
+  PaletteIcon,
   PackageIcon,
   StethoscopeIcon,
-  ToothIcon,
   UserIcon,
   UsersIcon
 } from '@phosphor-icons/react';
@@ -22,7 +23,6 @@ import type { QueryClient } from '@tanstack/react-query';
 import type { ListClinicStaffResponse } from '@/api/clinics';
 import type { PatientResponse } from '@/api/patients';
 import type { StockItemResponse } from '@/api/stock';
-import type { TreatmentPlanResponse } from '@/api/treatment-plans';
 
 export interface BreadcrumbItem {
   href: string;
@@ -44,13 +44,14 @@ type BreadcrumbLabelKey =
   | 'commandPalette.items.dentists'
   | 'commandPalette.items.reservations'
   | 'commandPalette.items.sales'
+  | 'commandPalette.items.reports'
   | 'commandPalette.items.branches'
   | 'commandPalette.items.staff'
   | 'commandPalette.items.profile'
   | 'commandPalette.items.settings'
   | 'commandPalette.items.clinic'
+  | 'commandPalette.items.treatments'
   | 'commandPalette.items.stock'
-  | 'breadcrumbs.treatmentPlan'
   | 'breadcrumbs.patient'
   | 'breadcrumbs.newStock'
   | 'breadcrumbs.editStock'
@@ -80,6 +81,10 @@ const ROUTE_METADATA: Record<
     labelKey: 'commandPalette.items.sales',
     icon: ChartLineUpIcon
   },
+  '/reports': {
+    labelKey: 'commandPalette.items.reports',
+    icon: FileArrowDownIcon
+  },
   '/branches': {
     labelKey: 'commandPalette.items.branches',
     icon: BuildingsIcon
@@ -100,9 +105,9 @@ const ROUTE_METADATA: Record<
     labelKey: 'commandPalette.items.clinic',
     icon: StethoscopeIcon
   },
-  '/treatment-plan': {
-    labelKey: 'breadcrumbs.treatmentPlan',
-    icon: ToothIcon
+  '/treatments': {
+    labelKey: 'commandPalette.items.treatments',
+    icon: PaletteIcon
   },
   '/stock': {
     labelKey: 'commandPalette.items.stock',
@@ -130,17 +135,6 @@ function resolvePatientName(
   const fullName =
     `${patientData.firstName || ''} ${patientData.lastName || ''}`.trim();
   return { name: fullName || null, isLoading: false };
-}
-
-function resolveTreatmentPlanTitle(
-  queryClient: QueryClient,
-  treatmentPlanId: string
-): ResolvedName {
-  const planData = queryClient.getQueryData<TreatmentPlanResponse>(
-    api.treatmentPlans.keys.detail(treatmentPlanId)
-  );
-  if (!planData) return { name: null, isLoading: true };
-  return { name: planData.title || null, isLoading: false };
 }
 
 function resolveStockItemName(
@@ -209,8 +203,6 @@ export function useBreadcrumbs(): BreadcrumbsHook {
   const primaryPath = `/${primarySegment}`;
   const hasDetailSegment = segments.length > 1;
   const isPatientDetail = primarySegment === 'patients' && hasDetailSegment;
-  const isTreatmentPlan =
-    primarySegment === 'treatment-plan' && hasDetailSegment;
   const isStaffDetail = primarySegment === 'staff' && hasDetailSegment;
   const isStockNew = normalizedPathname === '/stock/new';
   const isStockEdit =
@@ -253,48 +245,6 @@ export function useBreadcrumbs(): BreadcrumbsHook {
           icon: UserIcon,
           isCurrent: true,
           isLoading: patient.isLoading
-        }
-      ];
-    }
-
-    if (isTreatmentPlan) {
-      const patientId = segments[1];
-      const treatmentPlanId = segments[2];
-      if (!patientId || !treatmentPlanId)
-        return [{ ...primaryItem, isCurrent: true }];
-
-      const patientsMetadata = ROUTE_METADATA['/patients'];
-      const patient = resolvePatientName(queryClient, patientId);
-      const isNewPlan = treatmentPlanId === 'new';
-      const plan = isNewPlan
-        ? {
-            name: translation.t('treatmentPlanPage.createTitle'),
-            isLoading: false
-          }
-        : resolveTreatmentPlanTitle(queryClient, treatmentPlanId);
-
-      return [
-        {
-          href: '/patients',
-          label: patientsMetadata
-            ? translation.t(patientsMetadata.labelKey)
-            : translation.t('commandPalette.items.patients'),
-          icon: patientsMetadata ? patientsMetadata.icon : UsersIcon,
-          isCurrent: false
-        },
-        {
-          href: `/patients/${patientId}`,
-          label: patient.name || translation.t('breadcrumbs.patient'),
-          icon: UserIcon,
-          isCurrent: false,
-          isLoading: patient.isLoading
-        },
-        {
-          href: normalizedPathname,
-          label: plan.name || translation.t('breadcrumbs.treatmentPlan'),
-          icon: ToothIcon,
-          isCurrent: true,
-          isLoading: plan.isLoading
         }
       ];
     }

@@ -2,7 +2,12 @@ import { EDITABLE_STAFF_ROLES } from '@/schemas/pages/_app/staff/edit-staff-dial
 import { PencilSimpleIcon, TrashIcon, WarningIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
-import { DialogWrapper, Form, TruncateText } from '@/components/common';
+import {
+  DeleteConfirmationDialog,
+  DialogWrapper,
+  Form,
+  TruncateText
+} from '@/components/common';
 import { UserAvatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { DialogCancelButton, DialogFooter } from '@/components/ui/dialog';
@@ -32,7 +37,7 @@ export function EditStaffDialog(props: EditStaffDialogProps) {
 
   if (editStaffDialog.showRemoveDentistConfirm) {
     return (
-      <DialogWrapper
+      <DeleteConfirmationDialog
         open={editStaffDialog.isOpen}
         onOpenChange={editStaffDialog.closeDialog}
         title={t('staff.editStaffDialog.removeDentistConfirmTitle')}
@@ -52,13 +57,13 @@ export function EditStaffDialog(props: EditStaffDialogProps) {
             {t('staff.editStaffDialog.removeDentistWarning')}
           </p>
         </div>
-      </DialogWrapper>
+      </DeleteConfirmationDialog>
     );
   }
 
   if (editStaffDialog.showRemoveConfirm) {
     return (
-      <DialogWrapper
+      <DeleteConfirmationDialog
         open={editStaffDialog.isOpen}
         onOpenChange={editStaffDialog.closeDialog}
         title={t('staff.editStaffDialog.removeConfirmTitle')}
@@ -78,7 +83,7 @@ export function EditStaffDialog(props: EditStaffDialogProps) {
             {t('staff.editStaffDialog.removeWarning')}
           </p>
         </div>
-      </DialogWrapper>
+      </DeleteConfirmationDialog>
     );
   }
 
@@ -140,7 +145,7 @@ export function EditStaffDialog(props: EditStaffDialogProps) {
             name="role"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>{t('staff.editStaffDialog.roleLabel')}</FormLabel>
+                <FormLabel required>{t('staff.editStaffDialog.roleLabel')}</FormLabel>
                 <FormControl>
                   <Select
                     value={field.value}

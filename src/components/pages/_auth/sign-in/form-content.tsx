@@ -38,7 +38,7 @@ export function FormContent(props: FormContentProps) {
           name="email"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>{t('signIn.formContent.emailLabel')}</FormLabel>
+              <FormLabel required>{t('signIn.formContent.emailLabel')}</FormLabel>
               <FormControl>
                 <Input
                   id="email"
@@ -62,7 +62,7 @@ export function FormContent(props: FormContentProps) {
           name="password"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>{t('signIn.formContent.passwordLabel')}</FormLabel>
+              <FormLabel required>{t('signIn.formContent.passwordLabel')}</FormLabel>
               <FormControl>
                 <PasswordInput
                   id="password"
@@ -91,7 +91,6 @@ export function FormContent(props: FormContentProps) {
         size="lgp"
         disabled={isLoading}
         loading={props.signIn.isEmailLoading}
-        loadingProps={{ color: 'white' }}
       >
         {t('signIn.formContent.submitButton')}
       </Button>

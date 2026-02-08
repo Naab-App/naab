@@ -4,7 +4,7 @@ export const patientDetailSearchSchema = z.object({
   tab: z
     .enum([
       'patient-information',
-      'treatment-plans',
+      'teeth-diagram',
       'appointment-history',
       'invoices'
     ])

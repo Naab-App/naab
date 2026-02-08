@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import { useDndMonitor } from '@dnd-kit/core';
-import { CalendarX, Plus } from '@phosphor-icons/react';
+import { CalendarXIcon, PlusIcon } from '@phosphor-icons/react';
 import {
   addDays,
   addMinutes,
@@ -18,6 +18,7 @@ import { useTranslation } from 'react-i18next';
 import { useCalendarContext } from '../../calendar-context';
 import { DraggableEventBadge, EventDropIndicator } from '../../dnd';
 import { CalendarTimeline } from '../../shared/calendar-timeline';
+import { OverflowIndicators } from '../../shared/overflow-indicators';
 import {
   Empty,
   EmptyDescription,
@@ -346,7 +347,7 @@ export function CalendarRangeView() {
           <Empty>
             <EmptyHeader>
               <EmptyMedia variant="icon">
-                <CalendarX className="size-5" />
+                <CalendarXIcon className="size-5" />
               </EmptyMedia>
               <EmptyTitle>{t('bigCalendar.weekViewNotAvailable')}</EmptyTitle>
               <EmptyDescription>
@@ -378,7 +379,7 @@ export function CalendarRangeView() {
                     className={cn(
                       'ms-1 font-semibold text-foreground',
                       isToday(day) &&
-                        'rounded bg-[var(--primary)] px-1.5 text-[var(--text-inverted)]'
+                      'rounded bg-[var(--primary)] px-1.5 text-[var(--text-inverted)]'
                     )}
                   >
                     {format(day, 'd', { locale })}
@@ -388,159 +389,166 @@ export function CalendarRangeView() {
             </div>
           </div>
         </div>
-        <ScrollArea
-          ref={scrollAreaRef}
-          className="flex-1 min-h-0"
-          type="always"
-        >
-          <div className="flex overflow-hidden">
-            <div className="relative w-18">
-              {hours.map((hour, index) => (
-                <div
-                  key={hour}
-                  className="relative"
-                  style={{ height: `${PIXELS_PER_HOUR}px` }}
-                >
-                  <div className="absolute -top-3 end-2 flex h-6 items-center">
-                    {index !== 0 && (
-                      <span className="text-xs text-muted-foreground">
-                        {format(new Date().setHours(hour, 0, 0, 0), 'hh a', {
-                          locale
-                        })}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div className="relative flex-1 border-s">
-              <div
-                ref={gridRef}
-                data-calendar-grid
-                className="grid divide-x"
-                style={gridStyle}
-              >
-                {rangeDates.map((day, dayIndex) => {
-                  const dayEvents = calendar.filteredEvents.filter((event) =>
-                    isSameDay(parseISO(event.startDate), day)
-                  );
-                  const overlapPositions = calculateOverlapPositions(dayEvents);
-                  return (
-                    <div key={dayIndex} className="relative">
-                      {hours.map((hour, index) => {
-                        const isOffHours = !isWorkingHour(
-                          day,
-                          hour,
-                          calendar.workingHours
-                        );
-                        return (
-                          <div
-                            key={hour}
-                            className={cn(
-                              'relative',
-                              isOffHours && 'bg-muted/50 calendar-off-hours'
-                            )}
-                            style={{ height: `${PIXELS_PER_HOUR}px` }}
-                          >
-                            {index !== 0 && (
-                              <div className="pointer-events-none absolute inset-x-0 top-0 border-b" />
-                            )}
-                            {(calendar.patientsCount ?? 0) > 0 && (
-                              <>
-                                <div
-                                  className="group absolute inset-x-0 top-0 cursor-pointer transition-colors 2xl:hover:bg-accent active:bg-accent"
-                                  style={{ height: `${PIXELS_PER_HOUR / 2}px` }}
-                                  onClick={() =>
-                                    handleTimeSlotClick(day, hour, 0)
-                                  }
-                                >
-                                  <div className="hidden h-full items-center justify-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100 2xl:flex">
-                                    <Plus
-                                      className="size-4 text-muted-foreground"
-                                      weight="bold"
-                                    />
-                                    <span className="hidden sm:inline text-xs font-medium text-muted-foreground">
-                                      {t('bigCalendar.addAppointment')}
-                                    </span>
-                                  </div>
-                                </div>
-                                <div
-                                  className="group absolute inset-x-0 cursor-pointer transition-colors 2xl:hover:bg-accent active:bg-accent"
-                                  style={{
-                                    top: `${PIXELS_PER_HOUR / 2}px`,
-                                    height: `${PIXELS_PER_HOUR / 2}px`
-                                  }}
-                                  onClick={() =>
-                                    handleTimeSlotClick(day, hour, 30)
-                                  }
-                                >
-                                  <div className="hidden h-full items-center justify-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100 2xl:flex">
-                                    <Plus
-                                      className="size-4 text-muted-foreground"
-                                      weight="bold"
-                                    />
-                                    <span className="hidden sm:inline text-xs font-medium text-muted-foreground">
-                                      {t('bigCalendar.addAppointment')}
-                                    </span>
-                                  </div>
-                                </div>
-                              </>
-                            )}
-                            <div className="pointer-events-none absolute inset-x-0 top-1/2 border-b border-dashed" />
-                          </div>
-                        );
-                      })}
-                      {dayEvents.map((event) => {
-                        const position = overlapPositions.get(event.id) ?? {
-                          column: 0,
-                          totalColumns: 1
-                        };
-                        const style = getRangeEventStyle(
-                          event,
-                          earliestEventHour,
-                          latestEventHour,
-                          position
-                        );
-                        const isBeingMoved =
-                          activeEvent?.id === event.id && dragType === 'move';
-                        const isBeingResized =
-                          resizingEventId === event.id && dragType === 'resize';
-                        return (
-                          <div
-                            key={event.id}
-                            className="absolute z-10 px-0.5 py-1"
-                            style={style}
-                          >
-                            <DraggableEventBadge
-                              event={event}
-                              isResizing={isBeingResized}
-                              resizeDeltaMinutes={
-                                isBeingResized ? resizeDeltaMinutes : 0
-                              }
-                            />
-                            {isBeingMoved && (
-                              <EventDropIndicator
-                                snappedOffsetY={
-                                  (snappedDeltaMinutes / 60) * PIXELS_PER_HOUR
-                                }
-                                dayOffset={dayOffset}
-                              />
-                            )}
-                          </div>
-                        );
-                      })}
+        <div className="relative flex-1 min-h-0">
+          <ScrollArea
+            ref={scrollAreaRef}
+            className="h-full"
+            type="always"
+          >
+            <div className="flex overflow-hidden">
+              <div className="relative w-18">
+                {hours.map((hour, index) => (
+                  <div
+                    key={hour}
+                    className="relative"
+                    style={{ height: `${PIXELS_PER_HOUR}px` }}
+                  >
+                    <div className="absolute -top-3 end-2 flex h-6 items-center">
+                      {index !== 0 && (
+                        <span className="text-xs text-muted-foreground">
+                          {format(new Date().setHours(hour, 0, 0, 0), 'hh a', {
+                            locale
+                          })}
+                        </span>
+                      )}
                     </div>
-                  );
-                })}
+                  </div>
+                ))}
               </div>
-              <CalendarTimeline
-                firstVisibleHour={earliestEventHour}
-                lastVisibleHour={latestEventHour}
-                days={rangeDates}
-              />
+              <div className="relative flex-1 border-s">
+                <div
+                  ref={gridRef}
+                  data-calendar-grid
+                  className="grid divide-x"
+                  style={gridStyle}
+                >
+                  {rangeDates.map((day, dayIndex) => {
+                    const dayEvents = calendar.filteredEvents.filter((event) =>
+                      isSameDay(parseISO(event.startDate), day)
+                    );
+                    const overlapPositions = calculateOverlapPositions(dayEvents);
+                    return (
+                      <div key={dayIndex} className="relative">
+                        {hours.map((hour, index) => {
+                          const isOffHours = !isWorkingHour(
+                            day,
+                            hour,
+                            calendar.workingHours
+                          );
+                          return (
+                            <div
+                              key={hour}
+                              className={cn(
+                                'relative',
+                                isOffHours && 'bg-muted/50 calendar-off-hours'
+                              )}
+                              style={{ height: `${PIXELS_PER_HOUR}px` }}
+                            >
+                              {index !== 0 && (
+                                <div className="pointer-events-none absolute inset-x-0 top-0 border-b" />
+                              )}
+                              {(calendar.patientsCount ?? 0) > 0 && (
+                                <>
+                                  <div
+                                    className="group absolute inset-x-0 top-0 cursor-pointer transition-colors 2xl:hover:bg-accent active:bg-accent"
+                                    style={{ height: `${PIXELS_PER_HOUR / 2}px` }}
+                                    onClick={() =>
+                                      handleTimeSlotClick(day, hour, 0)
+                                    }
+                                  >
+                                    <div className="hidden h-full items-center justify-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100 2xl:flex">
+                                      <PlusIcon
+                                        className="size-4 text-muted-foreground"
+                                        weight="bold"
+                                      />
+                                      <span className="hidden sm:inline text-xs font-medium text-muted-foreground">
+                                        {t('bigCalendar.addAppointment')}
+                                      </span>
+                                    </div>
+                                  </div>
+                                  <div
+                                    className="group absolute inset-x-0 cursor-pointer transition-colors 2xl:hover:bg-accent active:bg-accent"
+                                    style={{
+                                      top: `${PIXELS_PER_HOUR / 2}px`,
+                                      height: `${PIXELS_PER_HOUR / 2}px`
+                                    }}
+                                    onClick={() =>
+                                      handleTimeSlotClick(day, hour, 30)
+                                    }
+                                  >
+                                    <div className="hidden h-full items-center justify-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100 2xl:flex">
+                                      <PlusIcon
+                                        className="size-4 text-muted-foreground"
+                                        weight="bold"
+                                      />
+                                      <span className="hidden sm:inline text-xs font-medium text-muted-foreground">
+                                        {t('bigCalendar.addAppointment')}
+                                      </span>
+                                    </div>
+                                  </div>
+                                </>
+                              )}
+                              <div className="pointer-events-none absolute inset-x-0 top-1/2 border-b border-dashed" />
+                            </div>
+                          );
+                        })}
+                        {dayEvents.map((event) => {
+                          const position = overlapPositions.get(event.id) ?? {
+                            column: 0,
+                            totalColumns: 1
+                          };
+                          const style = getRangeEventStyle(
+                            event,
+                            earliestEventHour,
+                            latestEventHour,
+                            position
+                          );
+                          const isBeingMoved =
+                            activeEvent?.id === event.id && dragType === 'move';
+                          const isBeingResized =
+                            resizingEventId === event.id && dragType === 'resize';
+                          return (
+                            <div
+                              key={event.id}
+                              className="absolute z-10 px-0.5 py-1 hover:z-20"
+                              style={style}
+                            >
+                              <DraggableEventBadge
+                                event={event}
+                                isResizing={isBeingResized}
+                                resizeDeltaMinutes={
+                                  isBeingResized ? resizeDeltaMinutes : 0
+                                }
+                              />
+                              {isBeingMoved && (
+                                <EventDropIndicator
+                                  snappedOffsetY={
+                                    (snappedDeltaMinutes / 60) * PIXELS_PER_HOUR
+                                  }
+                                  dayOffset={dayOffset}
+                                />
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    );
+                  })}
+                </div>
+                <CalendarTimeline
+                  firstVisibleHour={earliestEventHour}
+                  lastVisibleHour={latestEventHour}
+                  days={rangeDates}
+                />
+              </div>
             </div>
-          </div>
-        </ScrollArea>
+          </ScrollArea>
+          <OverflowIndicators
+            scrollAreaRef={scrollAreaRef}
+            events={calendar.filteredEvents}
+            earliestEventHour={earliestEventHour}
+          />
+        </div>
       </div>
     </>
   );

@@ -31,6 +31,7 @@ interface UsePasswordDialogProps {
   onClose: () => void;
   email: string;
   hasPassword: boolean;
+  skipInitialOtp?: boolean;
 }
 
 export type PasswordDialogStep = 'verify' | 'password';
@@ -57,6 +58,7 @@ export function usePasswordDialog(props: UsePasswordDialogProps) {
   const hasPassword = props.hasPassword;
   const isOpen = props.isOpen;
   const onClose = props.onClose;
+  const skipInitialOtp = props.skipInitialOtp ?? false;
   const queryClient = useQueryClient();
   const { isMobile, isTablet } = useBreakpoint();
   const shouldAutoFocus = !isMobile && !isTablet;
@@ -139,11 +141,15 @@ export function usePasswordDialog(props: UsePasswordDialogProps) {
       return;
     }
     hasSentInitialOtpRef.current = true;
+    if (skipInitialOtp) {
+      setResendAvailableAt(new Date(Date.now() + RESEND_COOLDOWN_MS));
+      return;
+    }
     const sendInitialOtp = async () => {
       await sendOtp();
     };
     sendInitialOtp();
-  }, [email, isOpen, otpForm, passwordForm, sendOtp]);
+  }, [email, isOpen, otpForm, passwordForm, sendOtp, skipInitialOtp]);
 
   useEffect(() => {
     if (!resendAvailableAt) {

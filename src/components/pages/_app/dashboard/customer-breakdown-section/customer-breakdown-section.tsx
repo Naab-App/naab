@@ -14,7 +14,9 @@ import {
 } from '@/components/ui/card';
 import { useCustomerBreakdown } from '@/hooks/pages/_app/dashboard/customer-breakdown';
 
-const CustomerBreakdownChart = lazy(() => import('./radial-chart-content'));
+const CustomerBreakdownChart = lazy(() =>
+  import('./radial-chart-content').then((m) => ({ default: m.RadialChartContent }))
+);
 
 function ChartLoading() {
   return (

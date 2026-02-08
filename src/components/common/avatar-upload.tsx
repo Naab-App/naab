@@ -1,23 +1,13 @@
-import { TrashIcon, UserIcon, XIcon } from '@phosphor-icons/react';
-import { AnimatePresence, motion } from 'motion/react';
+import { UserIcon, XIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
-import { DialogWrapper } from '@/components/common/dialog-wrapper';
-import { LoadingSpinner } from '@/components/common/loading-spinner';
+import { DeleteConfirmationDialog } from '@/components/common/delete-confirmation-dialog';
+import { UploadOverlay } from '@/components/common/upload-overlay';
 import { Button } from '@/components/ui/button';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common';
 import { useAvatarUpload } from '@/hooks/common/avatar-upload';
 import { cn } from '@/utils/common';
-
-const OVERLAY_TRANSITION = { duration: 0.3, ease: 'easeOut' } as const;
-
-const SPINNER_TRANSITION = {
-  type: 'spring',
-  stiffness: 300,
-  damping: 22,
-  mass: 0.8
-} as const;
 
 interface AvatarUploadProps {
   name: string;
@@ -62,6 +52,8 @@ export function AvatarUpload(props: AvatarUploadProps) {
   const actionLabel = props.actionLabel ?? 'Change photo';
   const accept = props.accept ?? 'image/*';
   const isUploading = props.isUploading ?? false;
+  const showUploadOverlay =
+    avatarUpload.isLocallyProcessing || isUploading;
   const label = isUploadPermissionDenied
     ? t('errors.permissionDenied')
     : (props.disabledReason ?? actionLabel);
@@ -111,31 +103,11 @@ export function AvatarUpload(props: AvatarUploadProps) {
             )}
           </div>
         )}
-        <AnimatePresence>
-          {isUploading && (
-            <motion.div
-              key="upload-overlay"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={OVERLAY_TRANSITION}
-              className="absolute inset-0 flex items-center justify-center bg-background-base/70 backdrop-blur-sm"
-            >
-              <motion.div
-                initial={{ scale: 0.5, opacity: 0, filter: 'blur(4px)' }}
-                animate={{ scale: 1, opacity: 1, filter: 'blur(0px)' }}
-                exit={{ scale: 0.5, opacity: 0, filter: 'blur(4px)' }}
-                transition={SPINNER_TRANSITION}
-              >
-                <LoadingSpinner size="xs" color="default" removePadding />
-              </motion.div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        <UploadOverlay isVisible={showUploadOverlay} spinnerSize="xs" />
       </div>
       {avatarUpload.currentImage &&
         props.onDelete &&
-        !isUploading &&
+        !showUploadOverlay &&
         canDelete && (
           <Button
             variant="ghost"
@@ -151,21 +123,17 @@ export function AvatarUpload(props: AvatarUploadProps) {
             <XIcon className="size-3.5 text-error" weight="bold" />
           </Button>
         )}
-      <DialogWrapper
+      <DeleteConfirmationDialog
         open={avatarUpload.isDeleteDialogOpen}
         onOpenChange={(open) => !open && avatarUpload.closeDeleteDialog()}
         title={t('common.deletePhotoDialog.title')}
         description={t('common.deletePhotoDialog.description')}
-        icon={TrashIcon}
         isLoading={avatarUpload.isDeleting}
         showCloseButton={!avatarUpload.isDeleting}
         cancelLabel={t('common.deletePhotoDialog.cancelButton')}
         confirmLabel={t('common.deletePhotoDialog.confirmButton')}
-        confirmVariant="destructive"
         onConfirm={avatarUpload.handleConfirmDelete}
-      >
-        {null}
-      </DialogWrapper>
+      />
       <input
         ref={avatarUpload.inputRef}
         id={props.inputId}

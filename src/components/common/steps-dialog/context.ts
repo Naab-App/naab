@@ -22,6 +22,7 @@ export interface StepConfig {
 }
 
 export type StepsDialogContextValue = {
+  dialogId: string;
   open: boolean;
   visualOpen: boolean;
   activeStep: number;

@@ -1,7 +1,9 @@
 import { apiClient } from '@/api/openapi-instance';
-import type { DashboardStockOverviewResponse } from './types';
+import { appEnv } from '@/config/env';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+import type { DashboardInitResponse, DashboardStockOverviewResponse } from './types';
+
+const API_BASE_URL = appEnv.VITE_API_BASE_URL;
 
 async function getDashboardStatsFn() {
   const response = await apiClient.GET('/api/v1/dashboard/stats');
@@ -58,11 +60,14 @@ async function getSalesStatsFn() {
 }
 
 async function getStockOverviewFn(): Promise<DashboardStockOverviewResponse> {
-  const response = await fetch(`${API_BASE_URL}/api/v1/dashboard/stock-overview`, {
-    method: 'GET',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' }
-  });
+  const response = await fetch(
+    `${API_BASE_URL}/api/v1/dashboard/stock-overview`,
+    {
+      method: 'GET',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' }
+    }
+  );
 
   if (!response.ok) {
     throw new Error('Failed to get stock overview');
@@ -71,13 +76,31 @@ async function getStockOverviewFn(): Promise<DashboardStockOverviewResponse> {
   return response.json() as Promise<DashboardStockOverviewResponse>;
 }
 
+async function getDashboardInitFn(): Promise<DashboardInitResponse> {
+  const response = await fetch(
+    `${API_BASE_URL}/api/v1/dashboard/init`,
+    {
+      method: 'GET',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' }
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error('Failed to get dashboard init data');
+  }
+
+  return response.json() as Promise<DashboardInitResponse>;
+}
+
 export const functions = {
   getDashboardStats: getDashboardStatsFn,
   getPopularTreatments: getPopularTreatmentsFn,
   getVisitorStats: getVisitorStatsFn,
   getCashFlow: getCashFlowFn,
   getSalesStats: getSalesStatsFn,
-  getStockOverview: getStockOverviewFn
+  getStockOverview: getStockOverviewFn,
+  getDashboardInit: getDashboardInitFn
 };
 
 export {
@@ -86,5 +109,6 @@ export {
   getVisitorStatsFn,
   getCashFlowFn,
   getSalesStatsFn,
-  getStockOverviewFn
+  getStockOverviewFn,
+  getDashboardInitFn
 };

@@ -1,8 +1,27 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 
+import {
+  DndContext,
+  PointerSensor,
+  TouchSensor,
+  closestCenter,
+  useSensor,
+  useSensors
+} from '@dnd-kit/core';
+import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
+import { restrictToHorizontalAxis } from '@dnd-kit/modifiers';
+import {
+  SortableContext,
+  horizontalListSortingStrategy
+} from '@dnd-kit/sortable';
+import {
+  CaretDownIcon,
+  CaretUpDownIcon,
+  CaretUpIcon
+} from '@phosphor-icons/react';
 import { flexRender } from '@tanstack/react-table';
-import { CaretDownIcon, CaretUpDownIcon, CaretUpIcon } from '@phosphor-icons/react';
 
+import { DraggableTableHeader } from './draggable-table-header';
 import { Button } from '@/components/ui/button';
 import {
   Empty,
@@ -35,11 +54,12 @@ interface DataTableCoreProps<TData> {
   emptyIcon?: React.ElementType;
   onRowClick?: (row: TData) => void;
   onRowHover?: (row: TData) => void;
+  onColumnReorder?: (activeId: string, overId: string) => void;
 }
 
-type ColumnAlign = 'left' | 'center' | 'right';
+type ColumnAlign = 'start' | 'center' | 'end';
 
-type ColumnAlignMeta = ColumnAlign | 'end';
+type ColumnAlignMeta = ColumnAlign | 'left' | 'right';
 
 function getColumnAlign(meta?: unknown): ColumnAlign {
   const align = (meta as { align?: ColumnAlignMeta })?.align;
@@ -48,12 +68,11 @@ function getColumnAlign(meta?: unknown): ColumnAlign {
     return 'center';
   }
 
-  // Some tables use `end` instead of `right`.
   if (align === 'right' || align === 'end') {
-    return 'right';
+    return 'end';
   }
 
-  return 'left';
+  return 'start';
 }
 
 function getAlignClasses(align: ColumnAlign) {
@@ -63,7 +82,7 @@ function getAlignClasses(align: ColumnAlign) {
       justify: 'justify-center'
     };
   }
-  if (align === 'right') {
+  if (align === 'end') {
     return {
       text: 'text-end',
       justify: 'justify-end'
@@ -72,11 +91,49 @@ function getAlignClasses(align: ColumnAlign) {
   return { text: 'text-start', justify: 'justify-start' };
 }
 
+const HEADER_BASE_CLASSES =
+  'font-medium text-text-table-header uppercase tracking-wider py-3 h-12.5 max-w-none min-w-0 overflow-hidden text-ellipsis';
+
 export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
   const { isMobile } = useBreakpoint();
   const table = props.dataTable.table;
   const emptyTitle = props.emptyTitle || 'No results found';
   const EmptyIcon = props.emptyIcon;
+
+  const isDndEnabled = Boolean(props.onColumnReorder) && !isMobile;
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: {
+        distance: 8
+      }
+    }),
+    useSensor(TouchSensor, {
+      activationConstraint: {
+        delay: 300,
+        tolerance: 5
+      }
+    })
+  );
+
+  const handleDragStart = useCallback((_event: DragStartEvent) => {
+    document.body.style.cursor = 'grabbing';
+  }, []);
+
+  const handleDragEnd = useCallback(
+    (event: DragEndEvent) => {
+      document.body.style.cursor = '';
+      const { active, over } = event;
+      if (over && active.id !== over.id) {
+        props.onColumnReorder?.(String(active.id), String(over.id));
+      }
+    },
+    [props.onColumnReorder]
+  );
+
+  const handleDragCancel = useCallback(() => {
+    document.body.style.cursor = '';
+  }, []);
 
   const filterHeaders = <T,>(headers: T[]) => {
     if (!isMobile) return headers;
@@ -105,6 +162,14 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
     ? allLeafColumns.filter((col) => !isHiddenOnMobile(col.columnDef.meta))
     : allLeafColumns;
 
+  const sortableColumnIds = useMemo(
+    () =>
+      renderedLeafColumns
+        .filter((col) => col.id !== 'actions')
+        .map((col) => col.id),
+    [renderedLeafColumns]
+  );
+
   const columnSizing = useMemo(() => {
     if (renderedLeafColumns.length === 0) {
       return {
@@ -130,8 +195,6 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
         typeof col.columnDef.header === 'string' &&
         col.columnDef.header.trim() === '';
 
-      // If some columns have explicit `size`, treat them as relative weights.
-      // This gives stable percentages while still allowing callers to tune.
       if (hasExplicitSizes) {
         if (
           typeof explicitSize === 'number' &&
@@ -142,25 +205,21 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
         }
 
         if (colId === 'actions') {
-          // Icon-only actions columns should be compact.
           return isIconActionsColumn ? 55 : 140;
         }
 
-        if (align === 'left') {
+        if (align === 'start') {
           return index === 0 ? 220 : 180;
         }
 
         return 130;
       }
 
-      // Pure percentage-based weighting fallback.
       if (colId === 'actions') {
-        // Icon-only actions columns should be compact.
         return isIconActionsColumn ? 0.4 : 1.5;
       }
 
-      // Text columns should generally be wider than numeric / status columns.
-      const base = align === 'left' ? 2 : 1.25;
+      const base = align === 'start' ? 2 : 1.25;
       return index === 0 ? base + 0.5 : base;
     };
 
@@ -191,7 +250,7 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
         return 100;
       }
 
-      return align === 'left' ? 120 : 100;
+      return align === 'start' ? 120 : 100;
     };
 
     const weights = renderedLeafColumns.map(getWeight);
@@ -247,7 +306,133 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
       ? `${(100 / visibleColumnsCount).toFixed(3)}%`
       : undefined;
 
-  return (
+  const renderHeaderContent = (
+    header: ReturnType<typeof table.getHeaderGroups>[number]['headers'][number],
+    alignClasses: ReturnType<typeof getAlignClasses>
+  ) => {
+    const canSort = header.column.getCanSort();
+    const sortState = header.column.getIsSorted();
+    const headerContent = flexRender(
+      header.column.columnDef.header,
+      header.getContext()
+    );
+
+    const sortIcon =
+      sortState === 'asc' ? (
+        <CaretUpIcon className="size-4 text-text-primary" weight="bold" />
+      ) : sortState === 'desc' ? (
+        <CaretDownIcon className="size-4 text-text-primary" weight="bold" />
+      ) : (
+        <CaretUpDownIcon
+          className="size-4 text-text-tertiary/70"
+          weight="bold"
+        />
+      );
+
+    if (canSort) {
+      return (
+        <Button
+          variant="ghost"
+          size="sm"
+          className={cn(
+            'gap-1.5 px-0 min-w-0 w-full hover:bg-transparent active:bg-transparent focus-visible:bg-transparent focus-visible:ring-0',
+            alignClasses.justify
+          )}
+          onClick={header.column.getToggleSortingHandler()}
+        >
+          <TruncateText>{headerContent}</TruncateText>
+          {sortIcon}
+        </Button>
+      );
+    }
+
+    return (
+      <div
+        className={cn(
+          'flex items-center gap-1.5 text-sm min-w-0 overflow-hidden text-ellipsis',
+          alignClasses.justify
+        )}
+      >
+        {headerContent}
+      </div>
+    );
+  };
+
+  const renderHeaderRow = (
+    headerGroup: ReturnType<typeof table.getHeaderGroups>[number]
+  ) => {
+    const headers = filterHeaders(headerGroup.headers);
+
+    return (
+      <TableRow
+        key={headerGroup.id}
+        className="bg-background-table-header border-b border-border-default/60 hover:bg-background-table-header"
+      >
+        {headers.map((header) => {
+          const align = getColumnAlign(header.column.columnDef.meta);
+          const alignClasses = getAlignClasses(align);
+          const isPlaceholder = header.isPlaceholder;
+          const canSort = header.column.getCanSort();
+          const sortState = header.column.getIsSorted();
+          const width =
+            columnSizing.widths[header.column.id] ?? fallbackColumnWidth;
+          const minWidth = columnSizing.minWidths[header.column.id];
+          const ariaSort: 'ascending' | 'descending' | 'none' | undefined =
+            canSort
+              ? sortState === 'asc'
+                ? 'ascending'
+                : sortState === 'desc'
+                  ? 'descending'
+                  : 'none'
+              : undefined;
+
+          const isActionsColumn = header.column.id === 'actions';
+          const canDrag = isDndEnabled && !isActionsColumn && !isPlaceholder;
+
+          if (isPlaceholder) {
+            return (
+              <TableHead
+                key={header.id}
+                className={cn(HEADER_BASE_CLASSES, alignClasses.text)}
+                style={{ width, minWidth }}
+              />
+            );
+          }
+
+          if (canDrag) {
+            return (
+              <DraggableTableHeader
+                key={header.id}
+                id={header.column.id}
+                className={cn(
+                  HEADER_BASE_CLASSES,
+                  alignClasses.text,
+                  'relative cursor-grab active:cursor-grabbing'
+                )}
+                style={{ width, minWidth }}
+                ariaSort={ariaSort}
+              >
+                {renderHeaderContent(header, alignClasses)}
+              </DraggableTableHeader>
+            );
+          }
+
+          return (
+            <TableHead
+              key={header.id}
+              className={cn(HEADER_BASE_CLASSES, alignClasses.text)}
+              style={{ width, minWidth }}
+              aria-sort={ariaSort}
+            >
+              {renderHeaderContent(header, alignClasses)}
+            </TableHead>
+          );
+        })}
+      </TableRow>
+    );
+  };
+
+  const tableContent = (
     <Table
       className="table-fixed"
       containerClassName="rounded-xl h-full overflow-y-auto scrollbar-hidden hover:scrollbar-visible"
@@ -264,95 +449,7 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
         ))}
       </colgroup>
       <TableHeader className="[&_tr]:border-0 sticky top-0 z-10 bg-background-table-header">
-        {table.getHeaderGroups().map((headerGroup) => (
-          <TableRow
-            key={headerGroup.id}
-            className="bg-background-table-header border-b border-border-default/60 hover:bg-background-table-header"
-          >
-            {filterHeaders(headerGroup.headers).map((header) => {
-              const align = getColumnAlign(header.column.columnDef.meta);
-              const alignClasses = getAlignClasses(align);
-              const isPlaceholder = header.isPlaceholder;
-              const canSort = header.column.getCanSort();
-              const sortState = header.column.getIsSorted();
-              const width =
-                columnSizing.widths[header.column.id] ?? fallbackColumnWidth;
-              const minWidth = columnSizing.minWidths[header.column.id];
-              const ariaSort =
-                sortState === 'asc'
-                  ? 'ascending'
-                  : sortState === 'desc'
-                    ? 'descending'
-                    : 'none';
-              const headerContent = flexRender(
-                header.column.columnDef.header,
-                header.getContext()
-              );
-              const sortIcon = sortState === 'asc'
-                ? (
-                  <CaretUpIcon className="size-4 text-text-primary" weight="bold" />
-                )
-                : sortState === 'desc'
-                  ? (
-                    <CaretDownIcon className="size-4 text-text-primary" weight="bold" />
-                  )
-                  : (
-                    <CaretUpDownIcon className="size-4 text-text-tertiary/70" weight="bold" />
-                  );
-
-              if (isPlaceholder) {
-                return (
-                  <TableHead
-                    key={header.id}
-                    className={cn(
-                      'font-medium text-text-table-header uppercase tracking-wider py-3 h-12.5',
-                      alignClasses.text,
-                      'max-w-none min-w-0 overflow-hidden text-ellipsis'
-                    )}
-                    style={{ width, minWidth }}
-                  />
-                );
-              }
-
-              return (
-                <TableHead
-                  key={header.id}
-                  className={cn(
-                    'font-medium text-text-table-header uppercase tracking-wider py-3 h-12.5',
-                    alignClasses.text,
-                    'max-w-none min-w-0 overflow-hidden text-ellipsis'
-                  )}
-                  style={{ width, minWidth }}
-                  aria-sort={canSort ? ariaSort : undefined}
-                >
-                  {canSort ? (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className={cn(
-                        'gap-1.5 px-0 min-w-0 w-full hover:bg-transparent',
-                        alignClasses.justify
-                      )}
-                      onClick={header.column.getToggleSortingHandler()}
-                    >
-                      <TruncateText>{headerContent}</TruncateText>
-                      {sortIcon}
-                    </Button>
-                  ) : (
-                    <div
-                      className={cn(
-                        'flex items-center gap-1.5 text-sm min-w-0 overflow-hidden text-ellipsis',
-                        alignClasses.justify
-                      )}
-                    >
-                      {headerContent}
-                    </div>
-                  )}
-                </TableHead>
-              );
-            })}
-          </TableRow>
-        ))}
+        {table.getHeaderGroups().map(renderHeaderRow)}
       </TableHeader>
       <TableBody>
         {table.getRowModel().rows.length > 0 ? (
@@ -360,7 +457,7 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
             <TableRow
               key={row.id}
               className={cn(
-                'border-b border-border-default/40 hover:bg-background-surface/30',
+                'border-b border-border-default/40 outline-none',
                 props.onRowClick && 'cursor-pointer'
               )}
               onClick={() => props.onRowClick?.(row.original)}
@@ -380,8 +477,8 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
                       'text-[15px] py-3',
                       alignClasses.text,
                       'max-w-none min-w-0 overflow-hidden text-ellipsis',
-                      '[&>*]:min-w-0 [&>*]:max-w-full',
-                      '[&_*]:min-w-0 [&_*]:max-w-full',
+                      '*:min-w-0 *:max-w-full',
+                      '**:min-w-0 **:max-w-full',
                       '[&_span]:truncate [&_p]:truncate [&_a]:truncate [&_button]:truncate'
                     )}
                     style={{ width, minWidth }}
@@ -396,7 +493,7 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
           <tr className="hover:bg-transparent">
             <TableCell
               colSpan={visibleColumnsCount}
-              className="py-8 md:py-12 sticky left-0 w-screen md:w-auto"
+              className="py-8 md:py-12 sticky start-0 w-screen md:w-auto"
             >
               <Empty>
                 <EmptyHeader>
@@ -418,5 +515,27 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
         )}
       </TableBody>
     </Table>
+  );
+
+  if (!isDndEnabled) {
+    return tableContent;
+  }
+
+  return (
+    <DndContext
+      sensors={sensors}
+      collisionDetection={closestCenter}
+      onDragStart={handleDragStart}
+      onDragEnd={handleDragEnd}
+      onDragCancel={handleDragCancel}
+      modifiers={[restrictToHorizontalAxis]}
+    >
+      <SortableContext
+        items={sortableColumnIds}
+        strategy={horizontalListSortingStrategy}
+      >
+        {tableContent}
+      </SortableContext>
+    </DndContext>
   );
 }

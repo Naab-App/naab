@@ -1,14 +1,19 @@
+import * as React from 'react';
+
 import {
+  CaretDownIcon,
   CheckCircleIcon,
   CircleNotchIcon,
   InfoIcon,
   WarningIcon,
   XCircleIcon
 } from '@phosphor-icons/react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useTheme } from 'next-themes';
+import { useTranslation } from 'react-i18next';
 import { Toaster as Sonner, type ToasterProps } from 'sonner';
 
-import { useDirection } from '@/hooks/common';
+import { useBreakpoint, useDirection } from '@/hooks/common';
 
 const ICON_WRAPPER =
   'flex items-center justify-center size-8 rounded-lg shrink-0';
@@ -45,11 +50,11 @@ const TOAST_ICONS = {
 };
 
 const TOAST_CLASS_NAMES = {
-  toast: '!items-center !gap-2 !py-3 !ps-3 !pe-11',
+  toast: '!items-start !gap-2 !py-3 !ps-3 !pe-11',
   title: '!font-medium !text-text-primary !leading-5',
   description: '!text-text-secondary !font-normal',
   actionButton:
-    '!bg-primary !text-text-inverted !border-0 !rounded-lg !font-medium',
+    '!bg-transparent !text-text-secondary hover:!text-text-primary hover:!bg-secondary !border-0 !rounded-lg !font-medium !transition-colors !duration-150',
   cancelButton:
     '!bg-background-surface !text-text-secondary !border-border-default !rounded-lg !font-medium'
 };
@@ -62,14 +67,79 @@ const TOAST_STYLE = {
   fontFamily: 'inherit'
 } as React.CSSProperties;
 
+const DESCRIPTION_SPRING = {
+  type: 'spring',
+  stiffness: 500,
+  damping: 35,
+  mass: 0.6
+} as const;
+
+interface CollapsibleDescriptionProps {
+  children: React.ReactNode;
+}
+
+function CollapsibleDescription(props: CollapsibleDescriptionProps) {
+  const [isExpanded, setIsExpanded] = React.useState(false);
+  const { t } = useTranslation();
+  const regionId = React.useId();
+
+  const handleToggle = React.useCallback(() => {
+    setIsExpanded((prev) => !prev);
+  }, []);
+
+  return (
+    <>
+      <button
+        type="button"
+        data-description-toggle=""
+        onClick={handleToggle}
+        aria-label={
+          isExpanded
+            ? t('common.toast.hideDetails')
+            : t('common.toast.showDetails')
+        }
+        aria-expanded={isExpanded}
+        aria-controls={regionId}
+      >
+        <motion.span
+          className="flex"
+          animate={{ rotate: isExpanded ? 180 : 0 }}
+          transition={DESCRIPTION_SPRING}
+        >
+          <CaretDownIcon className="size-3.5" weight="bold" />
+        </motion.span>
+      </button>
+      <AnimatePresence initial={false}>
+        {isExpanded && (
+          <motion.span
+            id={regionId}
+            role="region"
+            className="block overflow-hidden pt-1"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={DESCRIPTION_SPRING}
+          >
+            {props.children}
+          </motion.span>
+        )}
+      </AnimatePresence>
+    </>
+  );
+}
+
 function Toaster(props: ToasterProps) {
   const { theme = 'system' } = useTheme();
   const direction = useDirection();
+  const breakpoint = useBreakpoint();
+
+  const position = breakpoint.isBelow('xl') ? 'bottom-center' : 'bottom-right';
 
   return (
     <Sonner
       theme={theme as ToasterProps['theme']}
       dir={direction}
+      position={position}
       closeButton
       icons={TOAST_ICONS}
       toastOptions={{ classNames: TOAST_CLASS_NAMES }}
@@ -79,4 +149,4 @@ function Toaster(props: ToasterProps) {
   );
 }
 
-export { Toaster };
+export { CollapsibleDescription, Toaster };

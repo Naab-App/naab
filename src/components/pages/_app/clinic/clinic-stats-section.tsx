@@ -1,4 +1,4 @@
-import { ClinicStatCard } from './clinic-stat-card';
+import { StatCard } from '@/components/common';
 import { useClinic } from '@/hooks/pages/_app/clinic';
 import { cn } from '@/utils/common';
 
@@ -15,11 +15,12 @@ export function ClinicStatsSection() {
             index === clinic.cards.length - 1 && 'hidden md:contents'
           )}
         >
-          <ClinicStatCard
+          <StatCard
             title={card.title}
             value={card.value}
             icon={card.icon}
             variant={card.variant}
+            sensitive
           />
         </div>
       ))}

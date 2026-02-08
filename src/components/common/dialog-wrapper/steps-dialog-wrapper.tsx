@@ -108,7 +108,7 @@ export function StepsDialogStepWrapper(props: StepsDialogStepWrapperProps) {
             ))}
           {nextAsStepNext ? (
             <StepsDialogNext
-              className="relative flex items-center justify-center gap-x-2 group rounded-lg outline-none focus-visible:ring-0.4 cursor-pointer transition-all border border-primary duration-200 text-text-inverted bg-primary focus-visible:bg-primary/70 py-2 px-4 text-sm h-9 min-w-18 flex-1"
+              className="relative flex items-center justify-center gap-x-2 group rounded-lg outline-none focus-visible:ring-0.4 cursor-pointer transition-all border border-primary duration-200 text-primary-foreground bg-primary focus-visible:bg-primary/70 py-2 px-4 text-sm h-9 min-w-18 flex-1"
               disabled={nextDisabled || isLoading}
               onClick={props.onNext}
             >

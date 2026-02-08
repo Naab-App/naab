@@ -1,5 +1,5 @@
 import { queryOptions as tanstackQueryOptions } from '@tanstack/react-query';
-import { format } from 'date-fns';
+import { addDays, format } from 'date-fns';
 
 import { GC_TIME, STALE_TIME } from '../common';
 import { keys } from './keys';
@@ -33,6 +33,17 @@ export const queryOptions = {
       gcTime: GC_TIME.DEFAULT
     });
   },
+  byDateRange: (date: Date) => {
+    const startDate = format(addDays(date, -1), 'yyyy-MM-dd');
+    const endDate = format(addDays(date, 1), 'yyyy-MM-dd');
+    const params: GetAppointmentsQueryParams = { startDate, endDate };
+    return tanstackQueryOptions({
+      queryKey: keys.list(params),
+      queryFn: () => functions.getAppointments(params),
+      staleTime: STALE_TIME.SHORT,
+      gcTime: GC_TIME.DEFAULT
+    });
+  },
   detail: (appointmentId: string) =>
     tanstackQueryOptions({
       queryKey: keys.detail(appointmentId),
@@ -44,4 +55,5 @@ export const queryOptions = {
 
 export const appointmentsListQueryOptions = queryOptions.list;
 export const appointmentsByDateQueryOptions = queryOptions.byDate;
+export const appointmentsByDateRangeQueryOptions = queryOptions.byDateRange;
 export const appointmentDetailQueryOptions = queryOptions.detail;

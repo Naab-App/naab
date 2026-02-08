@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useQueryClient } from '@tanstack/react-query';
 import { api } from '@/api';
@@ -52,6 +52,15 @@ export function DentistsPage() {
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const { hasPermission } = usePermissions();
   const canReadDentists = hasPermission(PERMISSIONS.DENTISTS_READ);
+  const prevTabRef = useRef(tab);
+
+  useEffect(() => {
+    if (prevTabRef.current === tab) {
+      return;
+    }
+    prevTabRef.current = tab;
+    setPage(1);
+  }, [tab]);
 
   const sortingParams = getSortingParams<DentistSortField>(
     sorting,
@@ -103,7 +112,6 @@ export function DentistsPage() {
   const handleTabFilterChange = useCallback(
     (value: DentistTabFilter) => {
       navigate({ to: '/dentists', search: (prev) => ({ ...prev, tab: value }) });
-      setPage(1);
     },
     [navigate]
   );

@@ -74,15 +74,18 @@ export function EditNotesDialog(props: EditNotesDialogProps) {
             )}
           />
         </div>
-        <DialogFooter className="px-6 py-5 border-t border-border-subtle">
-          <DialogCancelButton className="min-w-18 flex-1 h-11">
+        <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
+          <DialogCancelButton
+            className="min-w-18 flex-1"
+            disabled={editNotesDialog.isSubmitting}
+          >
             {t('patientDetail.editNotesDialog.cancelButton')}
           </DialogCancelButton>
           <Button
             type="submit"
             variant="primary"
-            size="xl"
             className="min-w-18 flex-1"
+            disabled={editNotesDialog.isSubmitting}
           >
             {t('patientDetail.editNotesDialog.saveButton')}
           </Button>

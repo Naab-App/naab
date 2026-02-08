@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import type { InvoiceListItem } from '@/api/invoices/types';
+import type { ColumnDef } from '@tanstack/react-table';
 
 import { DeleteInvoiceDialog } from './delete-invoice-dialog';
 import { SalesDataTable } from './sales-data-table';
@@ -11,6 +12,7 @@ import {
 } from '@/components/common/data-table';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { useDataTable } from '@/hooks/common/data-table';
+import { useColumnSettings } from '@/hooks/common/use-column-settings';
 import {
   useDeleteInvoiceDialog,
   usePaymentDialog,
@@ -18,10 +20,34 @@ import {
 } from '@/hooks/pages/_app/sales';
 import { cn } from '@/utils/common';
 
-export function SalesTableSection() {
+const SALES_TABLE_ID = 'sales';
+
+interface SalesTableSectionProps {
+  onOpenExportDialog?: () => void;
+}
+
+function getColumnId<TData, TValue>(column: ColumnDef<TData, TValue>): string {
+  if ('accessorKey' in column && column.accessorKey) {
+    return String(column.accessorKey);
+  }
+  if ('id' in column && column.id) {
+    return column.id;
+  }
+  return '';
+}
+
+function getColumnHeader<TData, TValue>(column: ColumnDef<TData, TValue>): string {
+  if (typeof column.header === 'string') {
+    return column.header;
+  }
+  return getColumnId(column);
+}
+
+export function SalesTableSection(props: SalesTableSectionProps) {
   const deleteInvoiceDialog = useDeleteInvoiceDialog();
   const salesTable = useSalesTable({
-    onDeleteInvoice: deleteInvoiceDialog.openDialog
+    onDeleteInvoice: deleteInvoiceDialog.openDialog,
+    onOpenExportDialog: props.onOpenExportDialog
   });
   const paymentDialog = usePaymentDialog();
 
@@ -41,9 +67,77 @@ export function SalesTableSection() {
     salesTable.data.length === 0 &&
     stableData.length > 0;
   const tableData = shouldHoldData ? stableData : salesTable.data;
+  const runtimeColumns = salesTable.columns as ColumnDef<
+    InvoiceListItem,
+    unknown
+  >[];
+
+  const columnSettingsSignature = runtimeColumns
+    .map((column) => `${getColumnId(column)}:${getColumnHeader(column)}`)
+    .join('|');
+
+  const columnSettingsColumnsRef = useRef<ColumnDef<
+    InvoiceListItem,
+    unknown
+  >[]>([]);
+  const columnSettingsSignatureRef = useRef('');
+
+  if (columnSettingsSignatureRef.current !== columnSettingsSignature) {
+    columnSettingsSignatureRef.current = columnSettingsSignature;
+    columnSettingsColumnsRef.current = runtimeColumns.map((column) => ({
+      accessorKey:
+        'accessorKey' in column && column.accessorKey
+          ? column.accessorKey
+          : undefined,
+      id: 'id' in column ? column.id : undefined,
+      header: getColumnHeader(column)
+    })) as ColumnDef<InvoiceListItem, unknown>[];
+  }
+
+  const columnSettingsColumns = columnSettingsColumnsRef.current;
+
+  const columnSettings = useColumnSettings({
+    tableId: SALES_TABLE_ID,
+    columns: columnSettingsColumns
+  });
+
+  const orderedColumns = useMemo(() => {
+    if (columnSettings.isLoading) {
+      return runtimeColumns;
+    }
+
+    const columnMap = new Map(
+      runtimeColumns.map((col) => [getColumnId(col), col])
+    );
+    const settingsColumnIds = new Set(
+      columnSettings.columns.map((col) => col.id)
+    );
+    const orderedCols: ColumnDef<InvoiceListItem, unknown>[] = [];
+
+    for (const setting of columnSettings.columns) {
+      if (!setting.visible) {
+        continue;
+      }
+      const col = columnMap.get(setting.id);
+      if (col) {
+        orderedCols.push(col);
+      }
+    }
+
+    for (const col of runtimeColumns) {
+      const colId = getColumnId(col);
+      if (colId === 'actions') {
+        orderedCols.push(col);
+      } else if (!settingsColumnIds.has(colId)) {
+        orderedCols.push(col);
+      }
+    }
+
+    return orderedCols;
+  }, [columnSettings.columns, columnSettings.isLoading, runtimeColumns]);
 
   const dataTable = useDataTable({
-    columns: salesTable.columns,
+    columns: orderedColumns,
     data: tableData,
     tabs: salesTable.tabs,
     initialTabFilter: salesTable.tabFilter,
@@ -95,9 +189,11 @@ export function SalesTableSection() {
         <div className="mt-2 md:mt-4 max-md:mb-1 shrink-0">
           <DataTableActionBar
             dataTable={dataTable}
+            action={salesTable.action ?? undefined}
             entriesKey={salesTable.labels.entriesKey}
             entriesIcon={salesTable.labels.entriesIcon}
             onSearchChange={salesTable.onSearchChange}
+            columnSettings={columnSettings}
           />
         </div>
         <div className="mt-3 md:mt-6 flex-1 min-h-0 relative">

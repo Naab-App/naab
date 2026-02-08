@@ -30,7 +30,7 @@ export function FormContent(props: FormContentProps) {
           name="password"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>
+              <FormLabel required>
                 {t('setNewPassword.formContent.passwordLabel')}
               </FormLabel>
               <FormControl>
@@ -55,7 +55,7 @@ export function FormContent(props: FormContentProps) {
           name="confirmPassword"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>
+              <FormLabel required>
                 {t('setNewPassword.formContent.confirmPasswordLabel')}
               </FormLabel>
               <FormControl>
@@ -81,7 +81,6 @@ export function FormContent(props: FormContentProps) {
         size="lgp"
         disabled={props.setNewPassword.isLoading}
         loading={props.setNewPassword.isLoading}
-        loadingProps={{ color: 'white' }}
       >
         {t('setNewPassword.formContent.submitButton')}
       </Button>

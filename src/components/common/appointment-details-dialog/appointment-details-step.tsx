@@ -79,14 +79,14 @@ function NotesPopover(props: NotesPopoverProps) {
       <PopoverContent className="w-72 p-4" align="end">
         <div className="flex flex-col gap-3">
           <p className="text-sm font-medium text-text-primary">
-            {t('appointmentDetails.edit' as never)}
+            {t('appointmentDetails.edit')}
           </p>
           <Textarea
             value={notes}
             onChange={(event) => setNotes(event.target.value)}
             className="min-h-[100px] resize-none"
             placeholder={t(
-              'patientDetail.editNotesDialog.notesPlaceholder' as never
+              'patientDetail.editNotesDialog.notesPlaceholder'
             )}
             autoFocus
           />
@@ -97,7 +97,7 @@ function NotesPopover(props: NotesPopoverProps) {
             className="w-full"
             variant="primary"
           >
-            {t('common.save' as never)}
+            {t('common.save')}
           </Button>
         </div>
       </PopoverContent>
@@ -122,7 +122,7 @@ function AttachmentsNavButton(props: AttachmentsNavButtonProps) {
       <div className="flex items-center gap-3">
         <ImageIcon className="size-5 text-text-secondary" weight="duotone" />
         <span className="text-sm text-text-primary">
-          {t('appointmentDetails.attachments' as never)}
+          {t('appointmentDetails.attachments')}
         </span>
       </div>
       <CaretRightIcon className="size-4 text-text-tertiary rtl:rotate-180" />
@@ -194,7 +194,7 @@ export function AppointmentDetailsStep(props: AppointmentDetailsStepProps) {
               </div>
               <div className="min-w-0">
                 <p className="text-xs text-text-tertiary">
-                  {t('appointmentDetails.dentist' as never)}
+                  {t('appointmentDetails.dentist')}
                 </p>
                 <TruncateText
                   as="p"
@@ -213,7 +213,7 @@ export function AppointmentDetailsStep(props: AppointmentDetailsStepProps) {
               </div>
               <div className="min-w-0">
                 <p className="text-xs text-text-tertiary">
-                  {t('appointmentDetails.dateAndTime' as never)}
+                  {t('appointmentDetails.dateAndTime')}
                 </p>
                 <p className="text-sm font-medium text-text-primary">
                   {appointmentDetails.formatAppointmentDate(props.appointment)}
@@ -234,7 +234,7 @@ export function AppointmentDetailsStep(props: AppointmentDetailsStepProps) {
             <div className="flex-1 min-w-0">
               <div className="flex items-center justify-between gap-2 mb-1">
                 <span className="text-xs text-text-tertiary">
-                  {t('common.notes' as never)}
+                  {t('common.notes')}
                 </span>
                 <NotesPopover
                   initialNotes={props.appointment.notes || ''}
@@ -251,7 +251,7 @@ export function AppointmentDetailsStep(props: AppointmentDetailsStepProps) {
                 )}
               >
                 {props.appointment.notes ||
-                  t('appointmentDetails.noNotes' as never)}
+                  t('appointmentDetails.noNotes')}
               </p>
             </div>
           </div>

@@ -53,7 +53,7 @@ export function EditNameDialog(props: EditNameDialogProps) {
             name="name"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>{t('settings.editNameDialog.nameLabel')}</FormLabel>
+                <FormLabel required>{t('settings.editNameDialog.nameLabel')}</FormLabel>
                 <FormControl>
                   <Input
                     autoFocus={shouldAutoFocus}
@@ -71,7 +71,7 @@ export function EditNameDialog(props: EditNameDialogProps) {
             )}
           />
         </div>
-        <DialogFooter className="px-6 py-5">
+        <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
           <DialogCancelButton
             className="min-w-18 flex-1"
             disabled={editNameDialog.isSubmitting}

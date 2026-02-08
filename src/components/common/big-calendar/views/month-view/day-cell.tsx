@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react';
 
 import type { CalendarCell, CalendarEvent } from '@/@types/common/big-calendar';
-import { Plus } from '@phosphor-icons/react';
+import { PlusIcon } from '@phosphor-icons/react';
 import { isToday } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 
@@ -77,7 +77,7 @@ export function DayCell(props: DayCellProps) {
           'relative z-10 flex size-6 translate-x-1 items-center justify-center rounded-full text-xs font-semibold hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring lg:px-2 rtl:-translate-x-1',
           !currentMonth && 'opacity-20',
           isToday(date) &&
-            'bg-primary font-bold text-primary-foreground hover:bg-primary'
+          'bg-primary font-bold text-primary-foreground hover:bg-primary'
         )}
       >
         {day}
@@ -94,7 +94,7 @@ export function DayCell(props: DayCellProps) {
             !currentMonth && 'group-hover:opacity-60'
           )}
         >
-          <Plus className="size-3.5" weight="bold" />
+          <PlusIcon className="size-3.5" weight="bold" />
           <span className="hidden sm:inline">
             {t('bigCalendar.addAppointment')}
           </span>

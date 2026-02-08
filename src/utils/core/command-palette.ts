@@ -42,7 +42,7 @@ export function computeItemSearchText(
   item: CommandPaletteItem,
   t: TFunction
 ): string {
-  const label = t(item.labelKey as never);
+  const label = t(item.labelKey);
   const resolvedKeywords = resolveKeywords(item, t);
   return normalizeQuery([label, ...resolvedKeywords].join(' '));
 }
@@ -89,12 +89,12 @@ export function getDeepSearchItems(
   const results: CommandPaletteItem[] = [];
 
   for (const config of params.configs) {
-    const parentLabel = params.t(config.parentLabelKey as never);
+    const parentLabel = params.t(config.parentLabelKey);
 
     for (const item of config.items) {
       const searchText = computeItemSearchText(item, params.t);
       if (searchText.includes(normalized)) {
-        const itemLabel = params.t(item.labelKey as never);
+        const itemLabel = params.t(item.labelKey);
         results.push({
           ...item,
           id: `deepSearch.${item.id}`,

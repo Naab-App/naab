@@ -497,7 +497,7 @@ useEffect(() => {
 #### Bundle Size
 
 - Lazy load routes with `lazy(() => import(...))`
-- Import only needed icons: `import { Plus } from '@phosphor-icons/react'`
+- Import only needed icons: `import { PlusIcon } from '@phosphor-icons/react'`
 
 ---
 

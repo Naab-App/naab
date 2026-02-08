@@ -16,17 +16,13 @@ interface QuickActionsProps {
   isSigningOut?: boolean;
 }
 
-export function QuickActions({
-  showSignOut,
-  onSignOut,
-  isSigningOut
-}: QuickActionsProps) {
+export function QuickActions(props: QuickActionsProps) {
   const { t } = useTranslation();
   const { toggleLanguage, toggleTheme } = useAuth();
 
   return (
     <div className="flex gap-x-2 absolute top-3 start-3 z-10">
-      {showSignOut && onSignOut && (
+      {props.showSignOut && props.onSignOut && (
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger
@@ -34,12 +30,12 @@ export function QuickActions({
                 <Button
                   variant="lightDestructive"
                   size="equal"
-                  onClick={onSignOut}
+                  onClick={props.onSignOut}
                   prefixIcon={SignOutIcon}
                   prefixIconProps={{ weight: 'regular' }}
                   aria-label={t('common.tooltips.signOut')}
-                  loading={isSigningOut}
-                  disabled={isSigningOut}
+                  loading={props.isSigningOut}
+                  disabled={props.isSigningOut}
                   loadingProps={{ color: 'default' }}
                 />
               }

@@ -51,7 +51,7 @@ export function SimpleDatePicker(props: SimpleDatePickerProps) {
               role="button"
               tabIndex={0}
               onClick={simpleDatePicker.handleClear}
-              onKeyDown={(e) => e.key === 'Enter' && simpleDatePicker.handleClear(e as never)}
+              onKeyDown={(e) => e.key === 'Enter' && simpleDatePicker.handleClear(e)}
               className="ms-1 rounded-full hover:bg-background-elevated p-0.5"
             >
               <XIcon className="size-3" weight="bold" />

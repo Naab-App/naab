@@ -11,10 +11,9 @@ import {
 import {
   AllCustomersTableSection,
   KpiCardsSection,
-  PatientTypeRadarSection,
+  PopularTreatmentsSection,
   TotalVisitorsSection
 } from '@/components/pages/_app/dashboard';
-import { PatientMixSection } from '@/components/pages/_app/dashboard/patient-mix-section/patient-mix-section';
 import { StockAvailabilitySection } from '@/components/pages/_app/dashboard/stock-availability-section/stock-availability-section';
 import { TodayAppointmentsSection } from '@/components/pages/_app/dashboard/today-appointments-section/today-appointments-section';
 import { PERMISSIONS } from '@/constants/core/permissions';
@@ -46,17 +45,16 @@ export function DashboardPage() {
   return (
     <PageLayout>
       <div className="flex flex-col gap-y-2.5 md:gap-y-4 p-2.5 md:p-6 w-full">
-        <div className="flex flex-col xl:flex-row gap-2.5 md:gap-4 xl:gap-x-4">
-          <div className="w-full xl:w-3/4 flex flex-col gap-y-3.5 md:gap-y-6">
+        <div className="flex flex-col xl:grid xl:grid-cols-[1fr_clamp(250px,25%,400px)] gap-2.5 md:gap-4 xl:gap-y-6 xl:gap-x-4">
+          <div className="order-1 xl:col-start-1">
             <PermissionGate permission={PERMISSIONS.INVOICES_READ}>
               <KpiCardsSection />
             </PermissionGate>
-            <TotalVisitorsSection />
-            <PermissionGate permission={PERMISSIONS.PATIENTS_READ}>
-              <AllCustomersTableSection />
-            </PermissionGate>
           </div>
-          <div className="w-full xl:w-1/4 flex flex-col gap-2.5 md:gap-4">
+          <div className="order-2 xl:col-start-1">
+            <TotalVisitorsSection />
+          </div>
+          <div className="order-3 xl:col-start-2 xl:row-start-1 xl:row-span-3 flex flex-col gap-2.5 md:gap-4">
             <div className="flex flex-col sm:flex-row xl:flex-col gap-2.5 md:gap-4 sm:items-stretch">
               <div className="w-full sm:w-1/2 xl:w-full sm:flex">
                 <PermissionGate permission={PERMISSIONS.APPOINTMENTS_READ}>
@@ -70,10 +68,12 @@ export function DashboardPage() {
               </div>
             </div>
             <PermissionGate permission={PERMISSIONS.PATIENTS_READ}>
-              <PatientMixSection />
+              <PopularTreatmentsSection />
             </PermissionGate>
+          </div>
+          <div className="order-4 xl:col-start-1">
             <PermissionGate permission={PERMISSIONS.PATIENTS_READ}>
-              <PatientTypeRadarSection />
+              <AllCustomersTableSection />
             </PermissionGate>
           </div>
         </div>

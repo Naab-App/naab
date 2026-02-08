@@ -1,8 +1,13 @@
-import { type DragEvent, useCallback, useEffect, useRef, useState } from 'react';
+import {
+  type DragEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState
+} from 'react';
 
 import {
   CheckCircleIcon,
-  ImageIcon,
   TrashIcon,
   UploadSimpleIcon,
   WarningCircleIcon,
@@ -21,6 +26,7 @@ import type {
   UploadAttachmentsDialogHook
 } from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog';
 import { cn } from '@/utils/common';
+import { getAttachmentAppearance } from '../attachment-file-appearance';
 import { UploadIllustration } from './upload-illustration';
 
 const FILE_SIZES = [
@@ -46,14 +52,6 @@ function formatBytes(bytes: number, decimals = 2): string {
   return `${Number.parseFloat((bytes / k ** i).toFixed(dm))} ${unit}`;
 }
 
-function getFileIcon() {
-  return <ImageIcon className="size-5" weight="duotone" />;
-}
-
-function getFileIconColor(): string {
-  return 'bg-green-500/10 text-green-600 ring-green-500/20';
-}
-
 interface PendingUploadRowProps {
   upload: PendingUpload;
   onRemove: () => void;
@@ -64,7 +62,16 @@ function PendingUploadRow(props: PendingUploadRowProps) {
   const isUploading = props.upload.status === 'uploading';
   const isUploaded = props.upload.status === 'uploaded';
   const isError = props.upload.status === 'error';
-  const iconColor = getFileIconColor();
+  const isImage = props.upload.contentType.toLowerCase().startsWith('image/');
+  const [isImagePreviewError, setIsImagePreviewError] = useState(false);
+  const appearance = getAttachmentAppearance({
+    contentType: props.upload.contentType,
+    fileName: props.upload.file.name
+  });
+
+  useEffect(() => {
+    setIsImagePreviewError(false);
+  }, [props.upload.id, props.upload.blobUrl]);
 
   return (
     <motion.div
@@ -76,16 +83,25 @@ function PendingUploadRow(props: PendingUploadRowProps) {
     >
       <div
         className={cn(
-          'size-10 rounded-lg flex items-center justify-center ring-1 shrink-0',
-          iconColor
+          'size-10 rounded-lg flex items-center justify-center ring-1 shrink-0 overflow-hidden',
+          appearance.iconClassName
         )}
       >
-        {getFileIcon()}
+        {isImage && !isImagePreviewError ? (
+          <img
+            src={props.upload.blobUrl}
+            alt={props.upload.file.name}
+            className="h-full w-full object-cover"
+            onError={() => setIsImagePreviewError(true)}
+          />
+        ) : (
+          appearance.icon
+        )}
       </div>
       <div className="flex-1 min-w-0">
         <TruncateText
           as="p"
-          className="text-sm font-medium text-text-primary text-left"
+          className="text-sm font-medium text-text-primary text-start"
         >
           {props.upload.file.name}
         </TruncateText>
@@ -134,9 +150,9 @@ interface UploadAttachmentsDialogProps {
 
 export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
   const { t } = useTranslation();
-  const { hasPermission, isPermissionsReady } = usePermissions();
+  const permissions = usePermissions();
   const canUploadByPermission =
-    isPermissionsReady && hasPermission(PERMISSIONS.UPLOADS_CREATE);
+    permissions.isPermissionsReady && permissions.hasPermission(PERMISSIONS.UPLOADS_CREATE);
   const [isDragging, setIsDragging] = useState(false);
   const [isGlobalDragging, setIsGlobalDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -159,10 +175,8 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
     uploadedCount
   } = props.uploadAttachmentsDialog;
 
-  const isStorageEnabled = true;
-
   const hasFiles = pendingUploads.length > 0;
-  const canUpload = isStorageEnabled && !isStorageFull && canUploadByPermission;
+  const canUpload = !isStorageFull && canUploadByPermission;
   const isDragActive = isDragging || isGlobalDragging;
   const showGlow = isDragActive && canUpload;
 
@@ -328,7 +342,7 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
                     className="size-10 text-destructive"
                   />
                 </div>
-                <div className="text-center space-y-1">
+                <div className="flex flex-col gap-1 text-center">
                   <p className="text-sm font-medium text-destructive">
                     {t('patientDetail.attachments.storageFullTitle')}
                   </p>
@@ -338,7 +352,7 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
                 </div>
               </>
             ) : !canUploadByPermission ? (
-              <div className="text-center space-y-1">
+              <div className="flex flex-col gap-1 text-center">
                 <p className="text-sm font-medium text-text-primary">
                   {t('errors.permissionDenied')}
                 </p>
@@ -359,7 +373,7 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
                 >
                   <UploadIllustration />
                 </motion.div>
-                <div className="text-center space-y-1">
+                <div className="flex flex-col gap-1 text-center">
                   <p className="text-sm text-text-secondary">
                     <span className="text-primary font-medium">
                       {t('fileUpload.clickToUpload')}
@@ -378,7 +392,11 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
           ref={fileInputRef}
           type="file"
           multiple
-          accept={acceptedFileTypes.join(',')}
+          accept={
+            acceptedFileTypes.length > 0
+              ? acceptedFileTypes.join(',')
+              : undefined
+          }
           disabled={!canUpload}
           onChange={handleFileInputChange}
           className="sr-only"
@@ -420,13 +438,6 @@ export function UploadAttachmentsDialog(props: UploadAttachmentsDialogProps) {
             </motion.div>
           )}
         </AnimatePresence>
-        {!isStorageEnabled && !isStorageFull && (
-          <div className="px-6 pb-4">
-            <p className="text-sm text-text-tertiary text-center">
-              {t('patientDetail.uploadAttachmentsDialog.storageDisabled')}
-            </p>
-          </div>
-        )}
       </div>
     </DialogWrapper>
   );

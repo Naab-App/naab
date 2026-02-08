@@ -34,7 +34,7 @@ export function FontSizeSection(props: FontSizeSectionProps) {
           {FONT_SIZE_OPTIONS.map((option) => (
             <TabsTab key={option.value} value={option.value}>
               <TextAaIcon className={FONT_SIZE_ICON_SIZES[option.value]} />
-              <span>{t(option.labelKey as never)}</span>
+              <span>{t(option.labelKey)}</span>
             </TabsTab>
           ))}
         </TabsList>

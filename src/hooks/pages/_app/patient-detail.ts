@@ -8,11 +8,19 @@ import { toast } from 'sonner';
 
 export type PatientDetailTab =
   | 'patient-information'
-  | 'treatment-plans'
+  | 'teeth-diagram'
   | 'appointment-history'
   | 'invoices';
 
 const DEFAULT_PATIENT_TAB: PatientDetailTab = 'patient-information';
+
+export interface PatientAllergyItem {
+  id: string;
+  allergyId: string;
+  name: string;
+  description: string | null;
+  dangerLevel: 'danger' | 'normal';
+}
 
 export interface PatientData {
   id: string;
@@ -36,6 +44,8 @@ export interface PatientData {
   organizationId: string;
   createdAt: string;
   updatedAt: string;
+  allergies: PatientAllergyItem[];
+  hasDangerAllergy: boolean;
 }
 
 interface UsePatientDetailParams {
@@ -101,7 +111,9 @@ export function usePatientDetail(params: UsePatientDetailParams) {
       primaryDentistId: patientData.primaryDentistId ?? null,
       organizationId: patientData.organizationId,
       createdAt: patientData.createdAt,
-      updatedAt: patientData.updatedAt
+      updatedAt: patientData.updatedAt,
+      allergies: (patientData as PatientResponse & { allergies?: PatientAllergyItem[]; hasDangerAllergy?: boolean }).allergies ?? [],
+      hasDangerAllergy: (patientData as PatientResponse & { hasDangerAllergy?: boolean }).hasDangerAllergy ?? false,
     }),
     [patientData]
   );

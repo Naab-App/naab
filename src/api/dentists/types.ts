@@ -25,8 +25,12 @@ export type UpdateDentistRequest = NonNullable<
 export type UpdateDentistResponse =
   paths['/api/v1/dentists/{dentistId}']['patch']['responses']['200']['content']['application/json'];
 
+export type RestoreDentistResponse = DentistResponse;
+
 export type GetDentistsQueryParams =
-  paths['/api/v1/dentists']['get']['parameters']['query'];
+  paths['/api/v1/dentists']['get']['parameters']['query'] & {
+    mustInclude?: string;
+  };
 
 export type GetDentistsSummaryQueryParams =
   paths['/api/v1/dentists/summary']['get']['parameters']['query'];

@@ -13,18 +13,14 @@ import {
   useStepsDialog
 } from '@/components/common/steps-dialog';
 import type { UsePaymentDialogHook } from '@/hooks/pages/_app/sales/payment-dialog';
-import { formatCurrency, formatDurationHumanReadable } from '@/utils/common';
+import {
+  formatCurrency,
+  formatDate,
+  formatDurationHumanReadable
+} from '@/utils/common';
 
 interface PaymentDialogProps {
   paymentDialog: UsePaymentDialogHook;
-}
-
-function formatDate(date: Date): string {
-  return date.toLocaleDateString('en-US', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric'
-  });
 }
 
 function getPatientFullName(
@@ -47,7 +43,7 @@ function AppointmentDetailsPaymentStep(
 
   if (!appointment) return null;
   const dialogTitle =
-    appointment.title || t('appointmentDetails.defaultTitle' as never);
+    appointment.title || t('appointmentDetails.defaultTitle');
 
   return (
     <AppointmentDetailsStep
@@ -77,7 +73,7 @@ function InvoiceSummaryStep(props: InvoiceSummaryStepProps) {
     <StepsDialogStep
       title={props.dialogTitle}
       icon={ReceiptIcon}
-      nextLabel={t('sales.paymentDialog.payWithCash' as never)}
+      nextLabel={t('sales.paymentDialog.payWithCash')}
       onNext={props.paymentDialog.selectCashPayment}
       showBackButton={showBackButton}
       onBack={showBackButton ? goPrevious : undefined}
@@ -86,7 +82,7 @@ function InvoiceSummaryStep(props: InvoiceSummaryStepProps) {
         <div className="flex items-start justify-between pb-3 border-b border-border-subtle">
           <div>
             <p className="text-xs text-text-secondary mb-0.5">
-              {t('sales.paymentDialog.billTo' as never)}
+              {t('sales.paymentDialog.billTo')}
             </p>
             <p className="text-text-primary text-sm font-medium">
               {props.patientName}
@@ -94,10 +90,10 @@ function InvoiceSummaryStep(props: InvoiceSummaryStepProps) {
           </div>
           <div className="text-end">
             <p className="text-xs text-text-secondary mb-0.5">
-              {t('sales.paymentDialog.billDate' as never)}
+              {t('sales.paymentDialog.billDate')}
             </p>
             <p className="text-text-primary text-sm font-medium">
-              {formatDate(new Date())}
+              {formatDate(i18n.language, new Date())}
             </p>
           </div>
         </div>
@@ -105,7 +101,7 @@ function InvoiceSummaryStep(props: InvoiceSummaryStepProps) {
         <div className="flex flex-col gap-2 pt-3 border-t border-border-subtle">
           <div className="flex justify-between items-center">
             <span className="text-sm text-text-secondary">
-              {t('sales.paymentDialog.successStep.hoursSpent' as never)}
+              {t('sales.paymentDialog.successStep.hoursSpent')}
             </span>
             <span className="text-sm font-medium text-text-primary">
               {formatDurationHumanReadable(
@@ -116,7 +112,7 @@ function InvoiceSummaryStep(props: InvoiceSummaryStepProps) {
           </div>
           <div className="flex justify-between items-center">
             <span className="text-sm text-text-secondary">
-              {t('sales.paymentDialog.subtotal' as never)}
+              {t('sales.paymentDialog.subtotal')}
             </span>
             <span className="text-sm font-medium text-text-primary">
               {formatCurrency(props.paymentDialog.subtotal)}
@@ -124,7 +120,7 @@ function InvoiceSummaryStep(props: InvoiceSummaryStepProps) {
           </div>
           <div className="flex justify-between items-center">
             <span className="text-sm text-text-secondary">
-              {t('sales.paymentDialog.tax' as never)}
+              {t('sales.paymentDialog.tax')}
             </span>
             <span className="text-sm font-medium text-text-primary">
               {formatCurrency(props.paymentDialog.tax)}
@@ -133,7 +129,7 @@ function InvoiceSummaryStep(props: InvoiceSummaryStepProps) {
           <div className="border-t border-t-border-dark/60 border-dashed my-0.5" />
           <div className="flex justify-between items-center">
             <span className="text-sm font-medium text-text-primary">
-              {t('sales.paymentDialog.total' as never)}
+              {t('sales.paymentDialog.total')}
             </span>
             <span className="text-sm font-bold text-text-primary">
               {formatCurrency(props.paymentDialog.total)}
@@ -149,7 +145,7 @@ export function PaymentDialog(props: PaymentDialogProps) {
   const { t } = useTranslation();
   const invoiceNumber = props.paymentDialog.invoice?.invoiceNumber ?? '-';
   const patientName = getPatientFullName(props.paymentDialog.invoice?.patient);
-  const dialogTitle = `${t('sales.paymentDialog.invoiceNumber' as never)} ${invoiceNumber}`;
+  const dialogTitle = `${t('sales.paymentDialog.invoiceNumber')} ${invoiceNumber}`;
 
   return (
     <StepsDialog
@@ -177,7 +173,7 @@ export function PaymentDialog(props: PaymentDialogProps) {
           <CashPaymentStep
             paymentDialog={props.paymentDialog}
             title={dialogTitle}
-            mobileTitle={t('sales.paymentDialog.cashPayment' as never)}
+            mobileTitle={t('sales.paymentDialog.cashPayment')}
           />
           <PaymentSuccessStep
             paymentDialog={props.paymentDialog}

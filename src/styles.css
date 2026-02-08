@@ -31,6 +31,17 @@
   body {
     @apply bg-background text-foreground;
   }
+
+  html[data-reduce-motion='true'] *,
+  html[data-reduce-motion='true'] *::before,
+  html[data-reduce-motion='true'] *::after {
+    animation-duration: 0.001ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 @layer utilities {
@@ -97,6 +108,16 @@
   margin: 0 !important;
 }
 
+[data-sonner-toaster] [data-sonner-toast] [data-content] {
+  position: static !important;
+}
+
+[data-sonner-toaster]
+  [data-sonner-toast]
+  [data-description]:has([data-description-toggle]) {
+  display: contents !important;
+}
+
 [data-sonner-toaster] [data-close-button] {
   position: absolute !important;
   inset: auto !important;
@@ -134,4 +155,72 @@
 [data-sonner-toaster] [data-close-button] svg {
   width: 14px !important;
   height: 14px !important;
+}
+
+/* Toast with action: grid layout to position action below content */
+[data-sonner-toaster] [data-sonner-toast]:has([data-action]) {
+  display: grid !important;
+  grid-template-columns: auto 1fr !important;
+  align-items: start !important;
+  gap: 8px !important;
+}
+
+[data-sonner-toaster] [data-sonner-toast]:has([data-action]) [data-icon] {
+  grid-row: 1 !important;
+  grid-column: 1 !important;
+}
+
+[data-sonner-toaster] [data-sonner-toast]:has([data-action]) [data-content] {
+  grid-row: 1 !important;
+  grid-column: 2 !important;
+}
+
+[data-sonner-toaster] [data-sonner-toast] [data-button][data-action] {
+  grid-row: 2 !important;
+  grid-column: 2 !important;
+  justify-self: start !important;
+  margin: 0 !important;
+  padding-inline: 8px !important;
+  height: 28px !important;
+  font-size: 13px !important;
+  border-radius: var(--radius-md) !important;
+}
+
+/* Ensure toasts with description toggle have room for the toggle button */
+[data-sonner-toaster] [data-sonner-toast]:has([data-description-toggle]) {
+  padding-bottom: 12px !important;
+  min-height: 68px !important;
+}
+
+/* Collapsible description toggle button */
+[data-sonner-toaster] [data-description-toggle] {
+  position: absolute !important;
+  inset-inline-end: 8px !important;
+  top: 38px !important;
+  width: 24px !important;
+  height: 24px !important;
+  border-radius: var(--radius-md) !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: var(--text-tertiary) !important;
+  cursor: pointer !important;
+  transition:
+    background-color 150ms,
+    color 150ms !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 !important;
+}
+
+[data-sonner-toaster] [data-description-toggle]:hover {
+  background: var(--background-elevated) !important;
+  color: var(--text-primary) !important;
+}
+
+[data-sonner-toaster] [data-description-toggle]:focus-visible {
+  outline: 2px solid var(--primary) !important;
+  outline-offset: -1px !important;
+  color: var(--text-primary) !important;
 }

@@ -29,6 +29,10 @@
     "copy": "Copy",
     "copied": "Copied",
     "offlineReady": "App ready for offline use",
+    "toast": {
+      "showDetails": "Show details",
+      "hideDetails": "Hide details"
+    },
     "clickToReveal": "Click to reveal",
     "select": "Select",
     "language": {
@@ -150,7 +154,9 @@
       "previous": "Previous",
       "next": "Next",
       "exitFullscreen": "Exit fullscreen",
-      "enterFullscreen": "Enter fullscreen"
+      "enterFullscreen": "Enter fullscreen",
+      "decreaseQuantity": "Decrease quantity",
+      "increaseQuantity": "Increase quantity"
     }
   },
   "commandPalette": {
@@ -180,6 +186,9 @@
       "profile": "Profile",
       "settings": "Settings",
       "stock": "Stock",
+      "reports": "Reports",
+      "treatments": "Treatments",
+      "allergies": "Allergies",
       "loadMore": "Load more..."
     },
     "empty": "No results found.",
@@ -210,7 +219,10 @@
       ],
       "profile": ["profile", "account", "me"],
       "settings": ["settings", "preferences", "config", "clinic"],
-      "stock": ["stock", "inventory", "items", "supplies", "products"]
+      "stock": ["stock", "inventory", "items", "supplies", "products"],
+      "reports": ["reports", "exports", "download", "files"],
+      "treatments": ["treatments", "procedures", "tooth", "catalog"],
+      "allergies": ["allergies", "allergy", "sensitivity", "reaction"]
     }
   },
   "header": {
@@ -233,24 +245,32 @@
   "dashboard": {
     "popularTreatments": {
       "title": "Popular Treatments",
-      "subtitle": "Based on appointment titles",
+      "subtitle": "Most used treatments by frequency",
       "appointments": "Appointments",
       "empty": "No data available",
       "emptyTitle": "No treatments yet",
-      "emptyDescription": "Popular treatments will appear here once you add appointments."
+      "emptyDescription": "Popular treatments will appear here once you add appointments.",
+      "used": "used",
+      "totalLabel": "TOTAL",
+      "filter": {
+        "lastDay": "Last day",
+        "lastWeek": "Last week",
+        "lastMonth": "Last month",
+        "lifetime": "Lifetime"
+      }
     },
     "greeting": "Welcome back, Dr. Ahmed",
     "kpiCards": {
-      "newPatients": {
-        "title": "New Patients",
-        "description": "This week"
+      "revenue": {
+        "title": "Revenue",
+        "description": "Total received"
       },
       "outstandingInvoices": {
         "title": "Outstanding Invoices",
         "description": "Total amounts due"
       },
-      "activeTreatmentPlans": {
-        "title": "Active Treatment Plans",
+      "activeVisits": {
+        "title": "Active Visits",
         "description": "In progress"
       }
     },
@@ -373,13 +393,18 @@
         "headers": {
           "name": "Patient Name",
           "phone": "Phone Number",
-          "lastVisit": "Last visit",
+          "gender": "Gender",
           "status": "Status"
         },
         "selectAllAria": "Select all patients",
         "selectRowAria": "Select {{name}}",
         "emptyMessage": "No results match the current filters.",
         "emptyDescription": "Try adjusting your search or filters to find what you're looking for."
+      },
+      "gender": {
+        "male": "Male",
+        "female": "Female",
+        "other": "Other"
       },
       "pagination": {
         "summary": "Showing {{start}} - {{end}} of {{total}} patients",
@@ -389,9 +414,7 @@
         "nextAria": "Next page"
       },
       "status": {
-        "active": "Active treatment plan",
-        "followUp": "Waiting for follow-up session",
-        "completed": "Treatment plan completed",
+        "active": "Active",
         "inactive": "Inactive"
       },
       "sampleNames": {
@@ -688,6 +711,14 @@
     "actions": {
       "editStaff": "Edit Staff Member"
     },
+    "deleteDialog": {
+      "title": "Archive dentist?",
+      "description": "Archiving {{name}} will keep past reservations in history (read-only) and permanently delete only upcoming reservations that did not happen yet.",
+      "cancelButton": "Cancel",
+      "confirmButton": "Archive dentist",
+      "success": "Dentist archived successfully",
+      "error": "Failed to archive dentist"
+    },
     "labels": {
       "entries_one": "dentist",
       "entries_other": "dentists",
@@ -948,7 +979,7 @@
       "success": "Patient deactivated successfully",
       "error": "Failed to deactivate patient",
       "dialogTitle": "Deactivate patient?",
-      "dialogDescription": "Deactivating {{name}} will hide all their appointments from the calendar and reservations. You can still manage invoices and payments normally. This can be reversed at any time.",
+      "dialogDescription": "Deactivating {{name}} will archive past reservations in history and permanently delete only upcoming reservations that did not happen yet. You can reactivate this patient at any time.",
       "confirmButton": "Deactivate"
     },
     "activate": {
@@ -985,6 +1016,23 @@
       "dateOfBirthPlaceholder": "Select date of birth",
       "cancelButton": "Cancel",
       "saveButton": "Save",
+      "validation": {
+        "nameRequired": "Please enter the patient name",
+        "nameMin": "Patient name must be at least 3 characters",
+        "nameMax": "Patient name must be at most 100 characters",
+        "phoneInvalid": "Invalid phone number"
+      }
+    },
+    "patientDialog": {
+      "title": "Add New Patient",
+      "editTitle": "Edit Patient",
+      "nameLabel": "Name",
+      "namePlaceholder": "Enter patient name",
+      "phoneLabel": "Phone",
+      "phonePlaceholder": "Enter phone number",
+      "genderLabel": "Gender",
+      "saveButton": "Save",
+      "saveChangesButton": "Save Changes",
       "validation": {
         "nameRequired": "Please enter the patient name",
         "nameMin": "Patient name must be at least 3 characters",
@@ -1481,18 +1529,32 @@
       "confirm": "Go to Treatment Plan",
       "date": "Date",
       "time": "Time"
+    },
+    "eventActions": {
+      "viewDetails": "View Details",
+      "confirm": "Confirm",
+      "viewPatient": "View Patient"
+    },
+    "overflow": {
+      "above_one": "{{count}} appointment above",
+      "above_other": "{{count}} appointments above",
+      "below_one": "{{count}} appointment below",
+      "below_other": "{{count}} appointments below"
     }
   },
   "patientDetail": {
     "breadcrumb": "Patient details",
     "tabs": {
       "patientInformation": "Patient Information",
+      "teethDiagram": "Teeth Diagram",
       "treatmentPlans": "Treatment Plans",
       "appointmentHistory": "Appointment History",
       "invoices": "Invoices"
     },
     "createAppointment": "Create Appointment",
     "createTreatmentPlan": "Create Treatment Plan",
+    "callAction": "Call",
+    "emailAction": "Email",
     "edit": "Edit Patient",
     "delete": "Delete Patient",
     "editPatientDialog": {
@@ -1502,7 +1564,7 @@
     "deleteSuccess": "Patient deleted successfully",
     "deleteDialog": {
       "title": "Delete patient?",
-      "description": "This will permanently remove {{name}} and all related records from your clinic.",
+      "description": "Past reservations for {{name}} will be archived in history, and only upcoming reservations that did not happen yet will be permanently deleted.",
       "patientLabel": "Patient",
       "warningTitle": "This action is permanent",
       "warningDescription": "Deleted data cannot be recovered.",
@@ -2002,6 +2064,7 @@
       "disabled": "Disabled",
       "enable": "Enable",
       "disable": "Disable",
+      "passwordRequired": "You need to set a password before enabling two-factor authentication",
       "enableDialog": {
         "title": "Enable Two-Factor Authentication",
         "passwordLabel": "Current Password",
@@ -2117,6 +2180,7 @@
       }
     },
     "profile": {
+      "appUpdate": "App update",
       "fullName": "Full name",
       "userId": "User ID",
       "invitationCode": "Invitation Code",
@@ -2196,7 +2260,8 @@
         "livePreview": "Live preview",
         "star": "Star this color",
         "unstar": "Remove from starred",
-        "starred": "Starred color"
+        "starred": "Starred color",
+        "maxColorsReached": "You can have a maximum of {{count}} colors."
       },
       "fontSize": {
         "title": "Font size",
@@ -2232,6 +2297,18 @@
         "description": "Mask financial and statistical values by default",
         "visible": "Visible",
         "hidden": "Hidden"
+      },
+      "commandPaletteOnType": {
+        "title": "Open search while typing",
+        "description": "Typing letters or numbers outside inputs opens command palette",
+        "enabled": "Enabled",
+        "disabled": "Disabled"
+      },
+      "reduceMotion": {
+        "title": "Animations",
+        "description": "Disable all animations, transitions, and motion effects",
+        "enabled": "Enabled",
+        "reduced": "Disabled"
       }
     },
     "billing": {
@@ -2698,6 +2775,113 @@
       }
     }
   },
+  "reports": {
+    "title": "Reports",
+    "actions": {
+      "export": "Export",
+      "download": "Download",
+      "cancel": "Cancel",
+      "open": "Open"
+    },
+    "columns": {
+      "createdAt": "Created At",
+      "entityType": "Type",
+      "format": "Format",
+      "branch": "Branch",
+      "duration": "Duration",
+      "createdBy": "Created By",
+      "status": "Status",
+      "rows": "Rows",
+      "fileSize": "File Size",
+      "finishedAt": "Finished At",
+      "error": "Error"
+    },
+    "labels": {
+      "entries_one": "export",
+      "entries_other": "exports",
+      "documents_one": "{{count}} export",
+      "documents_other": "{{count}} exports",
+      "previous": "Previous",
+      "next": "Next",
+      "emptyTitle": "No exports yet",
+      "emptyDescription": "Create an export to see it here.",
+      "searchPlaceholder": "Search exports"
+    },
+    "entityType": {
+      "payments": "Payments",
+      "invoices": "Invoices"
+    },
+    "format": {
+      "csv": "CSV",
+      "xlsx": "XLSX"
+    },
+    "duration": {
+      "last_day": "Last day",
+      "last_week": "Last week",
+      "last_month": "Last month",
+      "last_year": "Last year",
+      "all_time": "All time"
+    },
+    "status": {
+      "pending": "Pending",
+      "processing": "Processing",
+      "completed": "Completed",
+      "failed": "Failed",
+      "cancelled": "Cancelled"
+    },
+    "values": {
+      "allBranches": "All branches"
+    },
+    "toast": {
+      "downloadFailed": "Failed to download export file.",
+      "cancelSuccess": "Export cancelled.",
+      "cancelFailed": "Failed to cancel export."
+    },
+    "exportDialog": {
+      "title": "Create Export",
+      "description": "Select export options and start background processing.",
+      "fields": {
+        "entityType": "What to export",
+        "format": "Format",
+        "branch": "Branch",
+        "duration": "Duration"
+      },
+      "placeholders": {
+        "format": "Select format",
+        "branch": "Select branch",
+        "duration": "Select duration"
+      },
+      "branch": {
+        "all": "All branches"
+      },
+      "actions": {
+        "start": "Start Export",
+        "newExport": "New Export"
+      },
+      "submitSuccess": "Export job started.",
+      "submitFailed": "Failed to start export job.",
+      "cancelFailed": "Failed to cancel export job.",
+      "downloadFailed": "Failed to download export file.",
+      "states": {
+        "pending": {
+          "title": "Export In Progress",
+          "description": "Your export is being prepared."
+        },
+        "finished": {
+          "title": "Export Completed",
+          "description": "The file is ready to download."
+        },
+        "cancelled": {
+          "title": "Export Cancelled",
+          "description": "This export was cancelled."
+        },
+        "failed": {
+          "title": "Export Failed",
+          "description": "Something went wrong while generating this export."
+        }
+      }
+    }
+  },
   "clinic": {
     "stats": {
       "totalRevenue": "Total Revenue",
@@ -2828,6 +3012,10 @@
       "permissionChanged": {
         "title": "Permissions Updated",
         "description": "Your access permissions have been updated by an administrator"
+      },
+      "exportReady": {
+        "title": "Export Is Ready",
+        "description": "{{entityType}} export {{fileName}} is ready to download."
       }
     }
   },
@@ -3187,6 +3375,68 @@
       }
     }
   },
+  "treatments": {
+    "tabs": {
+      "all": "All",
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "action": {
+      "addTreatment": "Add Treatment"
+    },
+    "columns": {
+      "name": "Name",
+      "price": "Price",
+      "color": "Color",
+      "status": "Status"
+    },
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "labels": {
+      "entries_one": "entry",
+      "entries_other": "entries",
+      "documents_one": "{{count}} treatment",
+      "documents_other": "{{count}} treatments",
+      "previous": "Previous",
+      "next": "Next",
+      "searchPlaceholder": "Search treatments...",
+      "emptyTitle": "No treatments yet",
+      "emptyDescription": "Create your first treatment to start assigning colors on teeth."
+    },
+    "addTreatmentDialog": {
+      "title": "Add Treatment",
+      "editTitle": "Edit Treatment",
+      "nameLabel": "Name",
+      "namePlaceholder": "e.g., Composite Filling",
+      "priceLabel": "Price",
+      "pricePlaceholder": "e.g., 250",
+      "descriptionLabel": "Description",
+      "descriptionPlaceholder": "Optional notes about this treatment",
+      "colorLabel": "Color",
+      "colorPickerLabel": "Pick treatment color",
+      "statusLabel": "Status",
+      "createButton": "Create",
+      "saveButton": "Save Changes",
+      "validation": {
+        "nameRequired": "Treatment name is required",
+        "nameMin": "Treatment name must be at least 2 characters",
+        "nameMax": "Treatment name must be at most 120 characters",
+        "priceRequired": "Price is required",
+        "priceInteger": "Price must be a whole number",
+        "priceMin": "Price cannot be negative",
+        "priceMax": "Price is too high",
+        "descriptionMax": "Description must be at most 1000 characters",
+        "colorRequired": "Color is required",
+        "colorInvalid": "Color must be a valid hex code like #AABBCC"
+      }
+    },
+    "toasts": {
+      "createSuccess": "Treatment created successfully",
+      "updateSuccess": "Treatment updated successfully"
+    }
+  },
   "treatmentPlanPage": {
     "createTitle": "New Treatment Plan",
     "editTitle": "Edit Treatment Plan",
@@ -3298,6 +3548,11 @@
     "multiSelectTip": "Tip: click a single tooth to view its details and history.",
     "selectToothToEdit": "Select one or more teeth from the chart to view details and edit",
     "noToothSelected": "No tooth selected",
+    "toothTreatments": "Treatments",
+    "inactiveTreatment": "Inactive",
+    "noTreatmentsAvailable": "No treatments available",
+    "treatmentsSelected_one": "{{count}} treatment",
+    "treatmentsSelected_other": "{{count}} treatments",
     "toothDescription": "Description",
     "previousTreatments": "Previous Treatments",
     "noPreviousTreatments": "No previous treatments recorded for this tooth",
@@ -3306,6 +3561,11 @@
     "unsaved": "Unsaved",
     "visitPaid": "Paid",
     "visitPartiallyPaid": "Partially Paid",
+    "readOnlyArchivedBranch": {
+      "title": "This treatment plan is read-only",
+      "description": "Its branch is archived. Historical data is preserved, but edits are disabled."
+    },
+    "readOnlyArchivedBranchToast": "This treatment plan is read-only because its branch is archived.",
     "cannotDeletePaidVisit": {
       "title": "Cannot Delete Visit",
       "paidDescription": "This visit has been fully paid and cannot be deleted. To remove it, you must first refund the payment.",
@@ -3372,5 +3632,110 @@
     "newStock": "New Stock Item",
     "editStock": "Edit Stock Item",
     "staffMember": "Staff Member"
+  },
+  "allergies": {
+    "title": "Allergies",
+    "tabs": {
+      "all": "All",
+      "danger": "Danger",
+      "normal": "Normal"
+    },
+    "columns": {
+      "name": "Name",
+      "description": "Description",
+      "dangerLevel": "Danger Level"
+    },
+    "action": {
+      "addAllergy": "Add Allergy"
+    },
+    "labels": {
+      "entries_one": "allergy",
+      "entries_other": "allergies",
+      "documents_one": "{{count}} allergy",
+      "documents_other": "{{count}} allergies",
+      "previous": "Previous",
+      "next": "Next",
+      "emptyMessage": "No allergies yet",
+      "emptyDescription": "Add your first allergy to get started.",
+      "searchPlaceholder": "Search allergies..."
+    },
+    "dangerLevel": {
+      "danger": "Danger",
+      "normal": "Normal"
+    },
+    "addAllergyDialog": {
+      "title": "Add Allergy",
+      "nameLabel": "Name",
+      "namePlaceholder": "e.g. Penicillin",
+      "dangerLevelLabel": "Danger Level",
+      "descriptionLabel": "Description",
+      "descriptionPlaceholder": "Describe the allergy...",
+      "cancelButton": "Cancel",
+      "saveButton": "Save"
+    },
+    "editAllergyDialog": {
+      "title": "Edit Allergy",
+      "saveButton": "Save Changes"
+    },
+    "deleteAllergyDialog": {
+      "title": "Delete Allergy",
+      "description": "Are you sure you want to delete \"{{name}}\"? This will also remove it from all patients.",
+      "cancelButton": "Cancel",
+      "confirmButton": "Delete"
+    },
+    "toast": {
+      "created": "Allergy created successfully",
+      "updated": "Allergy updated successfully",
+      "deleted": "Allergy deleted successfully"
+    }
+  },
+  "patientAllergies": {
+    "sectionTitle": "Allergies",
+    "noAllergies": "No allergies",
+    "hasAllergies": "Has Allergies",
+    "comboboxPlaceholder": "Search allergies...",
+    "comboboxEmpty": "No allergies found",
+    "dangerGroup": "Danger",
+    "normalGroup": "Normal",
+    "assigned": "Patient allergies updated",
+    "assignError": "Failed to update patient allergies"
+  },
+  "teethDiagram": {
+    "visits": "Visits",
+    "treatments": "treatments",
+    "showAllVisits": "Show all visits",
+    "noVisits": "No visits yet",
+    "dropToCreate": "Drop a treatment on a tooth to start",
+    "tooth": "Tooth",
+    "activeTreatments": "Active",
+    "history": "History",
+    "more": "more",
+    "noTreatmentsForTooth": "No treatments for this tooth",
+    "selectedTooth": "Selected",
+    "visitTreatments": "Visit Treatments",
+    "treatmentCatalog": "Treatment Catalog",
+    "treatmentHistory": "Treatment History",
+    "searchTreatments": "Search treatments...",
+    "noTreatmentsFound": "No treatments found",
+    "noTreatmentsInVisit": "No treatments in this visit",
+    "total": "Total",
+    "filteringByTooth": "Filtering by tooth",
+    "noHistory": "No treatment history",
+    "noDate": "No date",
+    "visitStatus": {
+      "draft": "Draft",
+      "scheduled": "Scheduled",
+      "in_progress": "In Progress",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    },
+    "priceOverride": {
+      "title": "Set Session Price",
+      "description": "Override the price of \"{{name}}\" for this session only.",
+      "originalPrice": "Original price",
+      "sessionPrice": "Session price",
+      "save": "Save",
+      "reset": "Reset to original price"
+    }
   }
 }

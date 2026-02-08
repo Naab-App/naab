@@ -58,7 +58,12 @@ export function useTreatmentPlanTeethDialog(
         `visits.${visitIndex}.teethData`,
         next as unknown as Record<
           string,
-          { toothNumber: number; status: ToothStatus; comment?: string }
+          {
+            toothNumber: number;
+            status: ToothStatus;
+            treatmentIds?: string[];
+            comment?: string;
+          }
         >,
         { shouldDirty: true, shouldValidate: true }
       );
@@ -85,7 +90,7 @@ export function useTreatmentPlanTeethDialog(
       }
       const next: TeethData = {
         ...current,
-        [key]: { toothNumber, status: 'healthy' }
+        [key]: { toothNumber, status: 'healthy', treatmentIds: [] }
       };
       setTeethData(next);
       setFocusedTooth(toothNumber);
@@ -143,13 +148,34 @@ export function useTreatmentPlanTeethDialog(
       const current = getCurrentTeethData();
       const existing = current[toothNumber] ?? {
         toothNumber,
-        status: 'healthy'
+        status: 'healthy',
+        treatmentIds: []
       };
       const next: TeethData = {
         ...current,
         [toothNumber]: {
           ...existing,
           comment: comment.trim().length > 0 ? comment : undefined
+        }
+      };
+      setTeethData(next);
+    },
+    [getCurrentTeethData, setTeethData, visitIndex]
+  );
+
+  const setToothTreatments = useCallback(
+    (toothNumber: number, treatmentIds: string[]) => {
+      if (visitIndex === null) return;
+      const current = getCurrentTeethData();
+      const existing = current[toothNumber] ?? {
+        toothNumber,
+        status: 'healthy'
+      };
+      const next: TeethData = {
+        ...current,
+        [toothNumber]: {
+          ...existing,
+          treatmentIds
         }
       };
       setTeethData(next);
@@ -167,6 +193,7 @@ export function useTreatmentPlanTeethDialog(
     focusTooth,
     removeTooth,
     setToothStatus,
+    setToothTreatments,
     setToothComment
   };
 }

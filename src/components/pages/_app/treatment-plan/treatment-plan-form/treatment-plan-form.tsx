@@ -6,7 +6,8 @@ import {
   CalendarCheckIcon,
   FloppyDiskIcon,
   NoteIcon,
-  PlusIcon
+  PlusIcon,
+  WarningCircleIcon
 } from '@phosphor-icons/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -149,7 +150,7 @@ export function TreatmentPlanForm(props: TreatmentPlanFormProps) {
             variant="primary"
             size="lg"
             loading={tp.isSubmitting}
-            disabled={!tp.hasChanges}
+            disabled={!tp.canModifyTreatmentPlan || !tp.hasChanges}
             className="shrink-0 md:min-w-[140px]"
           >
             <FloppyDiskIcon className="size-5 md:hidden" weight="bold" />
@@ -159,6 +160,19 @@ export function TreatmentPlanForm(props: TreatmentPlanFormProps) {
       </header>
       <div ref={containerRef} className="flex-1">
         <div className="flex flex-col gap-8 max-w-5xl mx-auto p-6">
+          {tp.isReadOnly && (
+            <div className="flex items-start gap-3 rounded-xl border border-warning/30 bg-warning/8 p-4 text-warning">
+              <WarningCircleIcon size={20} weight="fill" className="mt-0.5 shrink-0" />
+              <div className="flex flex-col gap-1">
+                <p className="text-sm font-medium">
+                  {t('treatmentPlanPage.readOnlyArchivedBranch.title')}
+                </p>
+                <p className="text-xs text-text-secondary">
+                  {t('treatmentPlanPage.readOnlyArchivedBranch.description')}
+                </p>
+              </div>
+            </div>
+          )}
           <section
             ref={(el: HTMLDivElement | null) => {
               sectionRefs.current.details = el;
@@ -175,7 +189,7 @@ export function TreatmentPlanForm(props: TreatmentPlanFormProps) {
                   name="name"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-sm font-medium">
+                      <FormLabel required className="text-sm font-medium">
                         {t('treatmentPlanPage.planName')}
                       </FormLabel>
                       <FormControl>
@@ -185,6 +199,7 @@ export function TreatmentPlanForm(props: TreatmentPlanFormProps) {
                             'treatmentPlanPage.planNamePlaceholder'
                           )}
                           className="h-11"
+                          disabled={!tp.canModifyTreatmentPlan || tp.isSubmitting}
                           {...field}
                         />
                       </FormControl>
@@ -208,6 +223,7 @@ export function TreatmentPlanForm(props: TreatmentPlanFormProps) {
                           )}
                           className="min-h-24 resize-none"
                           maxLength={2000}
+                          disabled={!tp.canModifyTreatmentPlan || tp.isSubmitting}
                           {...field}
                         />
                       </FormControl>
@@ -219,13 +235,13 @@ export function TreatmentPlanForm(props: TreatmentPlanFormProps) {
                   name="branchId"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-sm font-medium">
+                      <FormLabel required className="text-sm font-medium">
                         {t('treatmentPlanPage.branch')}
                       </FormLabel>
                       <Select
                         value={field.value ?? ''}
                         onValueChange={field.onChange}
-                        disabled={tp.isSubmitting}
+                        disabled={!tp.canModifyTreatmentPlan || tp.isSubmitting}
                       >
                         <FormControl>
                           <SelectTrigger className="h-11">
@@ -269,6 +285,7 @@ export function TreatmentPlanForm(props: TreatmentPlanFormProps) {
                 variant="outline"
                 size="equal"
                 onClick={tp.addVisit}
+                disabled={!tp.canModifyTreatmentPlan}
                 className="md:size-auto md:h-11 md:px-4 md:gap-2"
               >
                 <PlusIcon size={18} weight="bold" />
@@ -296,6 +313,7 @@ export function TreatmentPlanForm(props: TreatmentPlanFormProps) {
                     variant="primary"
                     size="lg"
                     onClick={tp.addVisit}
+                    disabled={!tp.canModifyTreatmentPlan}
                     className="gap-2"
                   >
                     <PlusIcon size={18} weight="bold" />
@@ -315,6 +333,7 @@ export function TreatmentPlanForm(props: TreatmentPlanFormProps) {
                 <button
                   type="button"
                   onClick={tp.addVisit}
+                  disabled={!tp.canModifyTreatmentPlan}
                   className="w-full h-14 cursor-pointer flex items-center justify-center gap-2.5 rounded-xl border-2 border-dashed border-border-default hover:border-primary/50 hover:bg-primary/4 text-text-secondary hover:text-primary font-medium transition-all duration-200 group"
                 >
                   <div className="w-7 h-7 rounded-lg bg-background-surface group-hover:bg-primary/10 flex items-center justify-center transition-colors">

@@ -23,6 +23,8 @@ export function ReservationsPage() {
           onFullScreenToggle={reservations.handleFullScreenToggle}
           onTimeSlotWithDoctorPress={reservations.handleTimeSlotWithDoctorPress}
           onEventPress={reservations.handleEventPress}
+          onEventConfirm={reservations.handleEventConfirm}
+          onViewPatientPress={reservations.handleViewPatientPress}
           onEventDrop={reservations.handleEventDrop}
           onEventResize={reservations.handleEventResize}
           onEventDoctorChange={reservations.handleEventDoctorChange}

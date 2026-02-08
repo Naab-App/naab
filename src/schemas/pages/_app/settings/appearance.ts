@@ -6,7 +6,9 @@ export const appearanceFormSchema = z.object({
   theme: z.enum(['light', 'dark', 'system']),
   language: z.enum(['en', 'ar', 'system']),
   sidebar: z.enum(['open', 'closed', 'remember']),
-  hideNumbers: z.boolean()
+  hideNumbers: z.boolean(),
+  openCommandPaletteOnType: z.boolean(),
+  reduceMotion: z.boolean()
 });
 
 export type AppearanceFormSchema = z.infer<typeof appearanceFormSchema>;

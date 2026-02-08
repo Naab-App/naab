@@ -51,6 +51,8 @@ export interface CalendarEvent {
   treatmentPlanId?: string | null;
   invoiceId?: string | null;
   invoiceStatus?: InvoiceStatus | null;
+  isReadOnly?: boolean;
+  readOnlyReasons?: Array<'DENTIST_ARCHIVED' | 'PATIENT_ARCHIVED'>;
 }
 
 export interface CalendarCell {
@@ -112,6 +114,8 @@ export interface BigCalendarProps {
   classNames?: CalendarClassNames;
   renderers?: CalendarRenderers;
   onEventPress?: (event: CalendarEvent) => void;
+  onEventConfirm?: (event: CalendarEvent) => void;
+  onViewPatientPress?: (event: CalendarEvent) => void;
   onEventDrop?: (
     event: CalendarEvent,
     newStartDate: Date,

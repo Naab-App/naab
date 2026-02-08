@@ -14,7 +14,6 @@ import type { TFunction } from 'i18next';
 import { toast } from 'sonner';
 
 import {
-  type AddTreatmentPlanDialogOpenOptions,
   type AppointmentDetails,
   type CreateAppointmentDialogOpenOptions,
   type PaymentDialogPayload,
@@ -225,27 +224,6 @@ export const useAppointmentDetailsDialog = () => {
   return useMemo(
     () => ({ isOpen, appointment, open, close }),
     [isOpen, appointment, open, close]
-  );
-};
-
-export const useAddTreatmentPlanDialog = () => {
-  const isOpen = useDialogsStore((s) => s.isOpen('addTreatmentPlan'));
-  const openOptions = useDialogsStore((s) => s.getData('addTreatmentPlan'));
-  const openFn = useDialogsStore((s) => s.open);
-  const closeFn = useDialogsStore((s) => s.close);
-
-  const open = useCallback(
-    (options?: AddTreatmentPlanDialogOpenOptions) => {
-      openFn('addTreatmentPlan', options);
-    },
-    [openFn]
-  );
-
-  const close = useCallback(() => closeFn('addTreatmentPlan'), [closeFn]);
-
-  return useMemo(
-    () => ({ isOpen, openOptions, open, close }),
-    [isOpen, openOptions, open, close]
   );
 };
 

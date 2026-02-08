@@ -44,14 +44,15 @@ interface SalesDataTableProps {
   canExpand: (invoice: InvoiceListItem) => boolean;
 }
 
-type ColumnAlign = 'left' | 'center' | 'right';
+type ColumnAlign = 'start' | 'center' | 'end';
+
+type ColumnAlignMeta = ColumnAlign | 'left' | 'right';
 
 function getColumnAlign(meta?: unknown): ColumnAlign {
-  const align = (meta as { align?: ColumnAlign })?.align;
-  if (align === 'center' || align === 'right') {
-    return align;
-  }
-  return 'left';
+  const align = (meta as { align?: ColumnAlignMeta })?.align;
+  if (align === 'center') return 'center';
+  if (align === 'right' || align === 'end') return 'end';
+  return 'start';
 }
 
 function getAlignClasses(align: ColumnAlign) {
@@ -59,7 +60,7 @@ function getAlignClasses(align: ColumnAlign) {
     return { text: 'text-center', justify: 'justify-center' };
   }
 
-  if (align === 'right') {
+  if (align === 'end') {
     return { text: 'text-end', justify: 'justify-end' };
   }
 
@@ -263,7 +264,7 @@ export function SalesDataTable(props: SalesDataTableProps) {
           <tr className="hover:bg-transparent">
             <TableCell
               colSpan={visibleColumnsCount}
-              className="py-8 md:py-12 sticky left-0 w-screen md:w-auto"
+              className="py-8 md:py-12 sticky start-0 w-screen md:w-auto"
             >
               <Empty>
                 <EmptyHeader>

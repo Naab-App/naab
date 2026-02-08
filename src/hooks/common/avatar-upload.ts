@@ -14,57 +14,59 @@ interface UseAvatarUploadOptions {
 
 export type AvatarUploadHook = ReturnType<typeof useAvatarUpload>;
 
-export function useAvatarUpload(options: UseAvatarUploadOptions) {
-  const {
-    name,
-    imageUrl,
-    disabled: disabledProp,
-    isUploading: isUploadingProp,
-    isDeleting: isDeletingProp,
-    onValidate,
-    onUpload,
-    onError,
-    onDelete
-  } = options;
+function isBlobUrl(url: string | null | undefined): url is string {
+  return typeof url === 'string' && url.startsWith('blob:');
+}
 
+export function useAvatarUpload(options: UseAvatarUploadOptions) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [isLocallyProcessing, setIsLocallyProcessing] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-  const previousImageUrlRef = useRef(imageUrl);
+  const previousImageUrlRef = useRef(options.imageUrl);
+  const blobUrlRef = useRef<string | null>(null);
 
-  const disabled = disabledProp ?? false;
-  const isUploading = isUploadingProp ?? false;
-  const isDeleting = isDeletingProp ?? false;
-  const isDisabled = disabled || isUploading;
-  const currentImage = previewUrl ?? imageUrl ?? null;
+  const disabled = options.disabled ?? false;
+  const isUploading = options.isUploading ?? false;
+  const isDeleting = options.isDeleting ?? false;
+  const isDisabled = disabled || isUploading || isLocallyProcessing;
+  const currentImage = previewUrl ?? options.imageUrl ?? null;
 
   const initials = useMemo(() => {
-    if (!name) return '';
-    return name
+    if (!options.name) return '';
+    return options.name
       .split(' ')
       .filter(Boolean)
       .map((part) => part[0])
       .join('')
       .toUpperCase()
       .slice(0, 2);
-  }, [name]);
+  }, [options.name]);
 
   useEffect(() => {
-    if (previousImageUrlRef.current !== imageUrl) {
-      previousImageUrlRef.current = imageUrl;
+    if (previousImageUrlRef.current !== options.imageUrl) {
+      previousImageUrlRef.current = options.imageUrl;
       if (previewUrl) {
         setPreviewUrl(null);
       }
     }
-  }, [imageUrl, previewUrl]);
+  }, [options.imageUrl, previewUrl]);
 
   useEffect(() => {
     return () => {
-      if (previewUrl?.startsWith('blob:')) {
-        URL.revokeObjectURL(previewUrl);
+      if (isBlobUrl(blobUrlRef.current)) {
+        URL.revokeObjectURL(blobUrlRef.current);
+        blobUrlRef.current = null;
       }
     };
-  }, [previewUrl]);
+  }, []);
+
+  const revokePreviousBlob = useCallback(() => {
+    if (isBlobUrl(blobUrlRef.current)) {
+      URL.revokeObjectURL(blobUrlRef.current);
+      blobUrlRef.current = null;
+    }
+  }, []);
 
   const handlePickFile = useCallback(() => {
     if (isDisabled) return;
@@ -91,28 +93,36 @@ export function useAvatarUpload(options: UseAvatarUploadOptions) {
       const file = event.target.files?.[0];
       if (!file) return;
 
-      if (onValidate) {
-        const validationMessage = onValidate(file);
+      if (options.onValidate) {
+        const validationMessage = options.onValidate(file);
         if (validationMessage) {
-          onError?.(new Error(validationMessage));
+          options.onError?.(new Error(validationMessage));
           event.target.value = '';
           return;
         }
       }
 
+      revokePreviousBlob();
       const nextPreviewUrl = URL.createObjectURL(file);
+      blobUrlRef.current = nextPreviewUrl;
       setPreviewUrl(nextPreviewUrl);
+      setIsLocallyProcessing(true);
 
       try {
-        await onUpload(file, nextPreviewUrl);
+        await options.onUpload(file, nextPreviewUrl);
+        blobUrlRef.current = null;
+        URL.revokeObjectURL(nextPreviewUrl);
       } catch (error) {
         setPreviewUrl(null);
-        onError?.(error);
+        blobUrlRef.current = null;
+        URL.revokeObjectURL(nextPreviewUrl);
+        options.onError?.(error);
       } finally {
+        setIsLocallyProcessing(false);
         event.target.value = '';
       }
     },
-    [isDisabled, onValidate, onError, onUpload]
+    [isDisabled, options, revokePreviousBlob]
   );
 
   const openDeleteDialog = useCallback(() => {
@@ -127,17 +137,18 @@ export function useAvatarUpload(options: UseAvatarUploadOptions) {
 
   const handleConfirmDelete = useCallback(async () => {
     try {
-      await onDelete?.();
+      await options.onDelete?.();
       setIsDeleteDialogOpen(false);
     } catch {
       void 0;
     }
-  }, [onDelete]);
+  }, [options]);
 
   return {
     inputRef,
     isDisabled,
     isDeleting,
+    isLocallyProcessing,
     currentImage,
     initials,
     isDeleteDialogOpen,

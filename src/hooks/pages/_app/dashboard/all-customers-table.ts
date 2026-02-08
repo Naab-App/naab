@@ -6,35 +6,32 @@ import type { SortingState } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 
 import { getSortingParams } from '@/hooks/common';
-import { formatDate } from '@/utils/common';
 
 const ROWS_PER_PAGE_OPTIONS = [5, 8, 10, 15];
 const allCustomersSortFieldMap = {
   name: 'firstName',
   phone: 'phone',
-  lastVisit: 'lastVisitAt',
   status: 'status'
 } as const;
 
-type AllCustomersSortField = 'firstName' | 'lastVisitAt' | 'phone' | 'status';
+type AllCustomersSortField = 'firstName' | 'phone' | 'status';
 
-export type PatientStatus = 'active' | 'followUp' | 'completed' | 'inactive';
+export type PatientGender = 'male' | 'female' | 'other';
+
+export type PatientStatus = 'active' | 'inactive';
 
 export type FilterStatus = PatientStatus | 'all';
 
-interface PatientBase {
+export interface PatientRow {
   id: string;
   name: string;
   phone: string;
+  gender: PatientGender | null;
+  isActive: boolean;
   status: PatientStatus;
-  lastVisitAt: string | null;
 }
 
-interface PatientRow extends PatientBase {
-  lastVisit: string;
-}
-
-type BadgeVariant = 'success' | 'secondary' | 'outline' | 'destructive';
+type BadgeVariant = 'success' | 'secondary';
 
 const PATIENT_STATUS_META: Record<
   PatientStatus,
@@ -44,24 +41,16 @@ const PATIENT_STATUS_META: Record<
     labelKey: 'dashboard.allCustomers.status.active',
     variant: 'success'
   },
-  followUp: {
-    labelKey: 'dashboard.allCustomers.status.followUp',
-    variant: 'secondary'
-  },
-  completed: {
-    labelKey: 'dashboard.allCustomers.status.completed',
-    variant: 'outline'
-  },
   inactive: {
     labelKey: 'dashboard.allCustomers.status.inactive',
-    variant: 'destructive'
+    variant: 'secondary'
   }
 };
 
 export type AllCustomersTableHook = ReturnType<typeof useAllCustomersTable>;
 
 export function useAllCustomersTable() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const router = useRouter();
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<FilterStatus>('all');
@@ -74,12 +63,18 @@ export function useAllCustomersTable() {
     sorting,
     allCustomersSortFieldMap
   );
+  const statusQueryParam =
+    statusFilter === 'active'
+      ? { isActive: true as const }
+      : statusFilter === 'inactive'
+        ? { isActive: false as const }
+        : {};
   const patientsQuery = api.patients.hooks.useGetPatients(
     {
       page,
       limit: rowsPerPage,
       ...(normalizedSearchTerm ? { search: normalizedSearchTerm } : {}),
-      ...(statusFilter !== 'all' ? { status: statusFilter } : {}),
+      ...statusQueryParam,
       ...(sortingParams.sortBy
         ? { sortBy: sortingParams.sortBy, sortOrder: sortingParams.sortOrder }
         : {})
@@ -89,17 +84,17 @@ export function useAllCustomersTable() {
     }
   );
 
-  const patients = useMemo<PatientBase[]>(() => {
+  const patients = useMemo<PatientRow[]>(() => {
     if (!patientsQuery.data?.data) return [];
     return patientsQuery.data.data.map((patient) => {
-      const status =
-        patient.status ?? (patient.isActive ? 'active' : 'inactive');
+      const isActive = patient.isActive ?? true;
       return {
         id: patient.id,
         name: `${patient.firstName} ${patient.lastName}`.trim(),
         phone: patient.phone ?? '',
-        status: status as PatientStatus,
-        lastVisitAt: patient.lastVisitAt ?? null
+        gender: (patient.gender as PatientGender | null) ?? null,
+        isActive,
+        status: (isActive ? 'active' : 'inactive') as PatientStatus
       };
     });
   }, [patientsQuery.data]);
@@ -108,25 +103,12 @@ export function useAllCustomersTable() {
     return (Object.keys(PATIENT_STATUS_META) as PatientStatus[]).reduce(
       (acc, key) => {
         const meta = PATIENT_STATUS_META[key];
-        acc[key] = { label: t(meta.labelKey as never), variant: meta.variant };
+        acc[key] = { label: t(meta.labelKey), variant: meta.variant };
         return acc;
       },
       {} as Record<PatientStatus, { label: string; variant: BadgeVariant }>
     );
   }, [t]);
-
-  const patientsWithLastVisit = useMemo<PatientRow[]>(() => {
-    return patients.map((patient) => {
-      const formattedLastVisit =
-        patient.lastVisitAt != null
-          ? formatDate(i18n.language, patient.lastVisitAt)
-          : '';
-      const lastVisit = formattedLastVisit.trim().length
-        ? formattedLastVisit
-        : '-';
-      return { ...patient, lastVisit };
-    });
-  }, [i18n.language, patients]);
 
   const patientsMeta = patientsQuery.data?.meta;
   const totalEntries = patientsMeta?.total ?? 0;
@@ -189,7 +171,7 @@ export function useAllCustomersTable() {
   };
 
   return {
-    patients: patientsWithLastVisit,
+    patients,
     statusMeta,
     searchTerm,
     statusFilter,

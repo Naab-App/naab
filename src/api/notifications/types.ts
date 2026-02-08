@@ -8,7 +8,7 @@ export type NotificationListResponse =
 
 export type NotificationResponse = NotificationListResponse['data'][number];
 
-export type NotificationType = NotificationResponse['type'];
+export type NotificationType = NotificationResponse['type'] | 'export_ready';
 
 export type MarkAsReadResponse =
   paths['/api/v1/notifications/{notificationId}/read']['patch']['responses']['200']['content']['application/json'];

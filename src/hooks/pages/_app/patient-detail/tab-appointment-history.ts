@@ -126,6 +126,8 @@ export function useTabAppointmentHistory(
     newStartDate: Date,
     newEndDate: Date
   ) => {
+    if (event.isReadOnly) return;
+
     const appointmentId = String(event.id);
     if (appointmentId.startsWith('temp-')) return;
 
@@ -139,6 +141,8 @@ export function useTabAppointmentHistory(
   };
 
   const handleEventResize = (event: CalendarEvent, newEndDate: Date) => {
+    if (event.isReadOnly) return;
+
     const appointmentId = String(event.id);
     if (appointmentId.startsWith('temp-')) return;
 
@@ -204,7 +208,9 @@ export function useTabAppointmentHistory(
         user,
         patientId: appointment.patientId,
         dentistId: appointment.dentistId,
-        treatmentPlanId: appointment.treatmentPlanId ?? null
+        treatmentPlanId: appointment.treatmentPlanId ?? null,
+        isReadOnly: appointment.isReadOnly ?? false,
+        readOnlyReasons: appointment.readOnlyReasons ?? []
       };
     });
 
@@ -227,6 +233,8 @@ export function useTabAppointmentHistory(
       newStartDate: Date,
       newEndDate: Date
     ) => {
+      if (event.isReadOnly) return;
+
       const fromDoctor = doctors.find((d) => d.id === event.dentistId);
       const toDoctor = doctors.find((d) => d.id === newDoctorId);
       if (!fromDoctor || !toDoctor) return;
@@ -260,6 +268,8 @@ export function useTabAppointmentHistory(
   const confirmTransfer = useCallback(() => {
     const data = transferData;
     if (!data) return;
+    if (data.event.isReadOnly) return;
+
     setExtras('transferAppointment', { isTransferring: true });
     const appointmentId = String(data.event.id);
     updateAppointmentMutation.mutate(

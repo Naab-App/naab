@@ -5,7 +5,7 @@ import type {
   CalendarEvent,
   WorkingHours
 } from '@/@types/common/big-calendar';
-import { Plus } from '@phosphor-icons/react';
+import { PlusIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { DraggableEventBadge, EventDropIndicator } from '../../dnd';
@@ -97,7 +97,7 @@ export function DoctorColumn(props: DoctorColumnProps) {
                 onClick={() => handleTimeSlotClick(hour, 0)}
               >
                 <div className="hidden h-full items-center justify-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100 2xl:flex">
-                  <Plus
+                  <PlusIcon
                     className="size-4 text-muted-foreground"
                     weight="bold"
                   />
@@ -115,7 +115,7 @@ export function DoctorColumn(props: DoctorColumnProps) {
                 onClick={() => handleTimeSlotClick(hour, 30)}
               >
                 <div className="hidden h-full items-center justify-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100 2xl:flex">
-                  <Plus
+                  <PlusIcon
                     className="size-4 text-muted-foreground"
                     weight="bold"
                   />
@@ -141,7 +141,7 @@ export function DoctorColumn(props: DoctorColumnProps) {
           return (
             <div
               key={event.id}
-              className="absolute z-[5] px-0.5 py-1"
+              className="absolute z-[5] px-0.5 py-1 hover:z-20"
               style={style}
             >
               <DraggableEventBadge

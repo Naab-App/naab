@@ -12,6 +12,7 @@ import {
 } from '@react-pdf/renderer';
 
 import type { BillItem } from '@/hooks/pages/_app/sales/payment-dialog';
+import { formatDateLong } from '@/utils/common';
 
 function formatCurrency(amount: number): string {
   return `${amount.toLocaleString('en-IL', {
@@ -273,22 +274,8 @@ const styles = StyleSheet.create({
   }
 });
 
-function formatDate(date: Date): string {
-  const months = [
-    'January',
-    'February',
-    'March',
-    'April',
-    'May',
-    'June',
-    'July',
-    'August',
-    'September',
-    'October',
-    'November',
-    'December'
-  ];
-  return `${months[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;
+function formatInvoiceDate(date: Date): string {
+  return formatDateLong('en', date);
 }
 
 function ToothLogo() {
@@ -346,7 +333,7 @@ export function InvoicePDF(props: InvoicePDFProps) {
           <View style={styles.headerRight}>
             <Text style={styles.issueDateLabel}>Issue Date</Text>
             <Text style={styles.issueDateValue}>
-              {formatDate(props.data.invoiceDate)}
+              {formatInvoiceDate(props.data.invoiceDate)}
             </Text>
           </View>
         </View>
@@ -363,7 +350,7 @@ export function InvoicePDF(props: InvoicePDFProps) {
               Invoice No: {props.data.invoice.invoiceNumber}
             </Text>
             <Text style={styles.infoText}>
-              Invoice Date: {formatDate(props.data.invoiceDate)}
+              Invoice Date: {formatInvoiceDate(props.data.invoiceDate)}
             </Text>
             <Text style={styles.infoText}>
               Title: {props.data.invoice.title}
@@ -374,12 +361,12 @@ export function InvoicePDF(props: InvoicePDFProps) {
             <Text style={styles.infoText}>Status: {statusLabel}</Text>
             {props.data.dueDate && (
               <Text style={styles.infoText}>
-                Due Date: {formatDate(props.data.dueDate)}
+                Due Date: {formatInvoiceDate(props.data.dueDate)}
               </Text>
             )}
             {props.data.paidAt && props.data.isPaid && (
               <Text style={styles.infoText}>
-                Paid At: {formatDate(props.data.paidAt)}
+                Paid At: {formatInvoiceDate(props.data.paidAt)}
               </Text>
             )}
             {props.data.paymentMethod && (

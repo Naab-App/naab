@@ -251,7 +251,7 @@ export function useBilling() {
         const meta = statusMeta[status] ?? statusMeta.inactive;
         return (
           <Badge variant={meta.variant} icon={meta.icon}>
-            {t(`settings.billing.status.${status}` as never)}
+            {t(`settings.billing.status.${status}`)}
           </Badge>
         );
       }

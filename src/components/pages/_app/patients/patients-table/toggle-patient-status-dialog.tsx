@@ -48,8 +48,6 @@ export function TogglePatientStatusDialog(
         props.toggleDialog.isDeactivating ? 'destructive' : 'primary'
       }
       onConfirm={props.toggleDialog.confirmToggle}
-    >
-      {null}
-    </DialogWrapper>
+    />
   );
 }

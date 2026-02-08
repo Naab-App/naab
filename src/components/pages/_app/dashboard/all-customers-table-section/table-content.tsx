@@ -1,12 +1,10 @@
 import {
-  ArrowClockwise,
   CaretDownIcon,
   CaretUpDownIcon,
   CaretUpIcon,
-  CheckCircle,
-  CheckSquare,
-  UsersIcon,
-  XCircle
+  CheckCircleIcon,
+  MinusCircleIcon,
+  UsersIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
@@ -30,16 +28,13 @@ import {
 } from '@/components/ui/table';
 import type { AllCustomersTableHook, PatientStatus } from '@/hooks/pages/_app/dashboard/all-customers-table';
 
-
 interface AllCustomersTableDataTableProps {
   allCustomersTable: AllCustomersTableHook;
 }
 
 const STATUS_ICONS: Record<PatientStatus, React.ReactNode> = {
-  active: <CheckCircle weight="bold" />,
-  followUp: <ArrowClockwise weight="bold" />,
-  completed: <CheckSquare weight="bold" />,
-  inactive: <XCircle weight="bold" />
+  active: <CheckCircleIcon weight="bold" />,
+  inactive: <MinusCircleIcon weight="bold" />
 };
 
 export function AllCustomersTableDataTable(
@@ -91,6 +86,11 @@ export function AllCustomersTableDataTable(
       </TableHead>
     );
   };
+  const getGenderLabel = (gender: string | null) => {
+    if (!gender) return '-';
+    const genderKey = `dashboard.allCustomers.gender.${gender}` as const;
+    return t(genderKey);
+  };
 
   return (
     <div className="rounded-lg md:rounded-xl overflow-hidden">
@@ -107,11 +107,11 @@ export function AllCustomersTableDataTable(
               t('dashboard.allCustomers.table.headers.phone'),
               'text-start xl:text-center text-sm md:text-sm font-semibold px-3 md:px-4 hidden sm:table-cell'
             )}
-            {renderSortableHeader(
-              'lastVisit',
-              t('dashboard.allCustomers.table.headers.lastVisit'),
-              'text-start xl:text-center text-sm md:text-sm font-semibold px-3 md:px-4 hidden sm:table-cell'
-            )}
+            <TableHead className="text-start xl:text-center text-sm md:text-sm font-semibold px-3 md:px-4 hidden sm:table-cell">
+              <TruncateText className="font-semibold">
+                {t('dashboard.allCustomers.table.headers.gender')}
+              </TruncateText>
+            </TableHead>
             {renderSortableHeader(
               'status',
               t('dashboard.allCustomers.table.headers.status'),
@@ -133,15 +133,13 @@ export function AllCustomersTableDataTable(
                 <span dir="ltr">{patient.phone || '-'}</span>
               </TableCell>
               <TableCell className="text-start xl:text-center text-sm md:text-sm text-text-secondary px-3 md:px-4 hidden sm:table-cell">
-                <span dir="ltr" className="font-mono text-sm md:text-sm">
-                  {patient.lastVisit}
-                </span>
+                {getGenderLabel(patient.gender)}
               </TableCell>
               <TableCell className="text-start xl:text-center px-3 md:px-4">
                 <Badge
                   variant={table.statusMeta[patient.status].variant}
                   icon={STATUS_ICONS[patient.status]}
-                  className="text-xs md:text-xs px-2 md:px-2.5 py-0.5"
+                  className="uppercase tracking-wide text-xs md:text-xs px-2 md:px-2.5 py-0.5"
                 >
                   <span className="hidden sm:inline">
                     {table.statusMeta[patient.status].label}

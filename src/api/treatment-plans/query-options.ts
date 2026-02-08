@@ -22,7 +22,7 @@ export const queryOptions = {
     }),
   procedureStockItems: (treatmentPlanId: string, procedureId: string) =>
     tanstackQueryOptions({
-      queryKey: keys.procedureStockItems(procedureId),
+      queryKey: keys.procedureStockItems(treatmentPlanId, procedureId),
       queryFn: () =>
         functions.getProcedureStockItems(treatmentPlanId, procedureId),
       staleTime: STALE_TIME.DEFAULT,

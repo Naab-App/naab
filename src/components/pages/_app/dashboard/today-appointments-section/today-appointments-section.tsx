@@ -44,10 +44,10 @@ export function TodayAppointmentsSection() {
                 />
               </EmptyMedia>
               <EmptyTitle>
-                {t('dashboard.todayAppointments.empty.title' as never)}
+                {t('dashboard.todayAppointments.empty.title')}
               </EmptyTitle>
               <EmptyDescription>
-                {t('dashboard.todayAppointments.empty.description' as never)}
+                {t('dashboard.todayAppointments.empty.description')}
               </EmptyDescription>
             </EmptyHeader>
           </Empty>

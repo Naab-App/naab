@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 
 import { api } from '@/api';
+import type { AllergyResponse } from '@/api/allergies';
 import {
   type EditPatientDialogFormSchema,
   createEditPatientFormSchema
@@ -19,6 +20,7 @@ interface EditPatientDialogOptions {
   patientPhone: string | null;
   patientGender: 'male' | 'female' | 'other' | null;
   patientDateOfBirth: string | null;
+  currentAllergyIds?: string[];
   onSuccess?: () => void;
 }
 
@@ -52,15 +54,41 @@ function parseISODate(dateStr: string | null | undefined): Date | null {
 export function useEditPatientDialog(options: EditPatientDialogOptions) {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
+  const [selectedAllergyIds, setSelectedAllergyIds] = useState<string[]>(
+    options.currentAllergyIds ?? []
+  );
+
+  const allergiesQuery = api.allergies.hooks.useGetAllergies({
+    enabled: isOpen,
+  });
+
+  const assignAllergiesMutation = api.allergies.hooks.useAssignPatientAllergies();
+
+  const allAllergies: AllergyResponse[] = allergiesQuery.data?.data ?? [];
+
+  const dangerAllergies = useMemo(
+    () => allAllergies.filter((a) => a.dangerLevel === 'danger'),
+    [allAllergies]
+  );
+  const normalAllergies = useMemo(
+    () => allAllergies.filter((a) => a.dangerLevel === 'normal'),
+    [allAllergies]
+  );
 
   const formSchema = useMemo(() => createEditPatientFormSchema(t), [t]);
   const defaultFormValues = useMemo(
     () => ({
       name: options.patientName,
       phone: options.patientPhone ?? '',
-      gender: options.patientGender === 'other' ? null : options.patientGender
+      gender: options.patientGender === 'other' ? null : options.patientGender,
+      dateOfBirth: parseISODate(options.patientDateOfBirth)
     }),
-    [options.patientName, options.patientPhone, options.patientGender]
+    [
+      options.patientName,
+      options.patientPhone,
+      options.patientGender,
+      options.patientDateOfBirth
+    ]
   );
 
   const form = useForm<EditPatientDialogFormSchema>({
@@ -75,7 +103,8 @@ export function useEditPatientDialog(options: EditPatientDialogOptions) {
       return;
     }
     form.reset(defaultFormValues);
-  }, [defaultFormValues, form, isOpen]);
+    setSelectedAllergyIds(options.currentAllergyIds ?? []);
+  }, [defaultFormValues, form, isOpen, options.currentAllergyIds]);
 
   const updatePatientMutation = api.patients.hooks.useUpdatePatient({
     onSuccess: () => {
@@ -108,8 +137,13 @@ export function useEditPatientDialog(options: EditPatientDialogOptions) {
           lastName: names.lastName,
           phone: values.phone?.trim() || null,
           gender: values.gender ?? null,
-          dateOfBirth: formatDateToISO(options.patientDateOfBirth ? parseISODate(options.patientDateOfBirth) : null) ?? null
+          dateOfBirth: formatDateToISO(values.dateOfBirth) ?? null
         }
+      });
+
+      await assignAllergiesMutation.mutateAsync({
+        patientId: options.patientId,
+        body: { allergyIds: selectedAllergyIds },
       });
     } catch (error) {
       handleFormApiError(error, form);
@@ -122,6 +156,14 @@ export function useEditPatientDialog(options: EditPatientDialogOptions) {
     closeDialog,
     form,
     onSubmit,
-    isSubmitting: updatePatientMutation.isPending
+    isSubmitting: updatePatientMutation.isPending || assignAllergiesMutation.isPending,
+    allergies: {
+      all: allAllergies,
+      danger: dangerAllergies,
+      normal: normalAllergies,
+      selectedIds: selectedAllergyIds,
+      setSelectedIds: setSelectedAllergyIds,
+      isLoading: allergiesQuery.isLoading,
+    },
   };
 }

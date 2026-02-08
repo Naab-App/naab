@@ -38,16 +38,12 @@ export function useClinicTables() {
     });
   }, [navigate, tab]);
 
-  const {
-    data: summary,
-    isLoading: isSummaryLoading,
-    isFetching: isSummaryFetching
-  } = useQuery({
+  const summaryQuery = useQuery({
     ...api.treasury.queryOptions.summary(),
     placeholderData: keepPreviousData
   }) as { data: TreasurySummaryResponse | undefined; isLoading: boolean; isFetching: boolean };
 
-  const { data: expensesData, isLoading: isExpensesLoading } = useQuery({
+  const expensesQuery = useQuery({
     ...api.expenses.queryOptions.list({ limit: 50 }),
     placeholderData: keepPreviousData
   });
@@ -86,7 +82,7 @@ export function useClinicTables() {
         accessorKey: 'totalEarnings',
         header: t('clinic.tables.topDoctors.columns.earnings'),
         size: 150,
-        meta: { align: 'left' },
+        meta: { align: 'start' },
         cell: (info) => (
           <span className="font-medium text-success">
             {formatCurrency(info.getValue<number>())}
@@ -154,7 +150,7 @@ export function useClinicTables() {
         accessorKey: 'receivedAt',
         header: t('clinic.tables.transactions.columns.date'),
         size: 150,
-        meta: { align: 'left' },
+        meta: { align: 'start' },
         cell: (info) => (
           <span className="text-text-secondary text-sm">
             {formatDate(i18n.language, info.getValue<string>())}
@@ -216,7 +212,7 @@ export function useClinicTables() {
         accessorKey: 'createdAt',
         header: t('clinic.tables.expenses.columns.date'),
         size: 150,
-        meta: { align: 'left' },
+        meta: { align: 'start' },
         cell: (info) => (
           <span className="text-text-secondary text-sm">
             {formatDate(i18n.language, info.getValue<string>())}
@@ -297,14 +293,14 @@ export function useClinicTables() {
     dentistColumns,
     transactionColumns,
     expenseColumns,
-    dentistsData: summary?.byDentist ?? [],
-    transactionsData: summary?.recentTransactions ?? [],
-    expensesData: expensesData?.data ?? [],
+    dentistsData: summaryQuery.data?.byDentist ?? [],
+    transactionsData: summaryQuery.data?.recentTransactions ?? [],
+    expensesData: expensesQuery.data?.data ?? [],
     dentistSorting,
     onDentistSortingChange: setDentistSorting,
     transactionSorting,
     onTransactionSortingChange: setTransactionSorting,
-    isLoading: isSummaryLoading || isExpensesLoading,
-    isFetching: isSummaryFetching
+    isLoading: summaryQuery.isLoading || expensesQuery.isLoading,
+    isFetching: summaryQuery.isFetching
   };
 }

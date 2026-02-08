@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useCalendarContext } from '../../calendar-context';
 import { CalendarTimeline } from '../../shared/calendar-timeline';
+import { OverflowIndicators } from '../../shared/overflow-indicators';
 import { DoctorColumn } from './doctor-column';
 import { DoctorHeaderRow } from './doctor-header-row';
 import {
@@ -352,7 +353,7 @@ export function CalendarDoctorView() {
         calendar.classNames?.doctorView
       )}
     >
-      <div className="flex-1 min-h-0 overflow-hidden">
+      <div className="relative flex-1 min-h-0 overflow-hidden">
         <ScrollArea className="h-full" ref={scrollAreaRef} type="always">
           <div className="flex flex-col">
             <div className="flex sticky top-0 z-20 border-b bg-background">
@@ -426,6 +427,12 @@ export function CalendarDoctorView() {
           <ScrollBar orientation="horizontal" />
           <ScrollBar orientation="vertical" />
         </ScrollArea>
+        <OverflowIndicators
+          scrollAreaRef={scrollAreaRef}
+          events={calendar.filteredEvents}
+          earliestEventHour={earliestEventHour}
+          headerOffset={56}
+        />
       </div>
     </div>
   );

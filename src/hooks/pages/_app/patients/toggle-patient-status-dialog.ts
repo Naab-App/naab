@@ -30,7 +30,7 @@ export function useTogglePatientStatusDialog() {
 
   const isDeactivating = selectedPatient?.isActive ?? true;
 
-  const updatePatientMutation = api.patients.hooks.useUpdatePatient({
+  const archivePatientMutation = api.patients.hooks.useDeletePatient({
     onMutate: () => {
       if (!selectedPatient) return undefined;
 
@@ -48,22 +48,22 @@ export function useTogglePatientStatusDialog() {
           ])
       );
 
-      if (selectedPatient.isActive) {
-        queryClient.setQueriesData<AppointmentListResponse>(
-          { queryKey: appointmentsKeys.lists() },
-          (old) => {
-            if (!old) return old;
-            const filtered = old.data.filter(
-              (item) => item.patientId !== selectedPatient.id
-            );
-            return {
-              ...old,
-              data: filtered,
-              meta: { ...old.meta, total: filtered.length }
-            };
-          }
-        );
-      }
+      const now = Date.now();
+      queryClient.setQueriesData<AppointmentListResponse>(
+        { queryKey: appointmentsKeys.lists() },
+        (old) => {
+          if (!old) return old;
+          const filtered = old.data.filter((item) => {
+            if (item.patientId !== selectedPatient.id) return true;
+            return new Date(item.startTime).getTime() <= now;
+          });
+          return {
+            ...old,
+            data: filtered,
+            meta: { ...old.meta, total: filtered.length }
+          };
+        }
+      );
 
       return undefined;
     },
@@ -94,6 +94,26 @@ export function useTogglePatientStatusDialog() {
       });
     }
   });
+  const restorePatientMutation = api.patients.hooks.useRestorePatient({
+    onSuccess: () => {
+      const messageKey = isDeactivating
+        ? 'patients.deactivate.success'
+        : 'patients.activate.success';
+      toast.success(t(messageKey));
+      closeDialog(true);
+    },
+    onError: () => {
+      const messageKey = isDeactivating
+        ? 'patients.deactivate.error'
+        : 'patients.activate.error';
+      toast.error(t(messageKey));
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({
+        queryKey: appointmentsKeys.lists()
+      });
+    }
+  });
 
   const openDialog = useCallback((patient: TogglePatientData) => {
     setSelectedPatient(patient);
@@ -102,7 +122,10 @@ export function useTogglePatientStatusDialog() {
 
   const closeDialog = useCallback(
     (force = false) => {
-      if (!force && updatePatientMutation.isPending) {
+      if (
+        !force &&
+        (archivePatientMutation.isPending || restorePatientMutation.isPending)
+      ) {
         return;
       }
       setIsOpen(false);
@@ -110,22 +133,24 @@ export function useTogglePatientStatusDialog() {
         setSelectedPatient(null);
       }, 300);
     },
-    [updatePatientMutation.isPending]
+    [archivePatientMutation.isPending, restorePatientMutation.isPending]
   );
 
   const confirmToggle = useCallback(() => {
     if (!selectedPatient) {
       return;
     }
-    updatePatientMutation.mutate({
-      patientId: selectedPatient.id,
-      body: { isActive: !selectedPatient.isActive }
-    });
-  }, [selectedPatient, updatePatientMutation]);
+    if (selectedPatient.isActive) {
+      archivePatientMutation.mutate(selectedPatient.id);
+      return;
+    }
+
+    restorePatientMutation.mutate(selectedPatient.id);
+  }, [selectedPatient, archivePatientMutation, restorePatientMutation]);
 
   return {
     isOpen,
-    isLoading: updatePatientMutation.isPending,
+    isLoading: archivePatientMutation.isPending || restorePatientMutation.isPending,
     isDeactivating,
     patientName: selectedPatient?.name ?? '',
     openDialog,

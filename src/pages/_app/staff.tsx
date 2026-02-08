@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearch } from '@tanstack/react-router';
@@ -33,6 +33,15 @@ export function StaffPage() {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  const prevTabRef = useRef(tab);
+
+  useEffect(() => {
+    if (prevTabRef.current === tab) {
+      return;
+    }
+    prevTabRef.current = tab;
+    setPage(1);
+  }, [tab]);
 
   const sortingParams = getSortingParams<StaffSortField>(
     sorting,
@@ -40,10 +49,13 @@ export function StaffPage() {
   );
 
   const buildStaffQueryParams = useCallback(
-    (tabValue: StaffSearch['tab']): ListClinicStaffParams => {
+    (
+      tabValue: StaffSearch['tab'],
+      pageValue: number
+    ): ListClinicStaffParams => {
       const roleFilter = tabValue && tabValue !== 'all' ? tabValue : undefined;
       return {
-        page,
+        page: pageValue,
         limit: pageSize,
         ...(roleFilter ? { role: roleFilter } : {}),
         ...(sortingParams.sortBy
@@ -51,10 +63,10 @@ export function StaffPage() {
           : {})
       };
     },
-    [page, pageSize, sortingParams.sortBy, sortingParams.sortOrder]
+    [pageSize, sortingParams.sortBy, sortingParams.sortOrder]
   );
 
-  const staffQueryParams = buildStaffQueryParams(tab);
+  const staffQueryParams = buildStaffQueryParams(tab, page);
   const staffQuery = api.clinics.hooks.useListClinicStaff(staffQueryParams, {
     enabled: canReadStaff
   });
@@ -84,7 +96,7 @@ export function StaffPage() {
       }
       await queryClient.ensureQueryData(
         api.clinics.queryOptions.staffList(
-          buildStaffQueryParams(value as StaffSearch['tab'])
+          buildStaffQueryParams(value as StaffSearch['tab'], 1)
         )
       );
     },

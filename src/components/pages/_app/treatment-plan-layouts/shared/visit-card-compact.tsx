@@ -13,7 +13,7 @@ import { TruncateText } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import type { UseTreatmentPlanLayoutsDemoHook } from '@/hooks/pages/_app/treatment-plan-layouts-demo';
-import { cn } from '@/utils/common';
+import { cn, formatDayMonth } from '@/utils/common';
 
 interface VisitCardCompactProps {
   index: number;
@@ -66,10 +66,7 @@ export function VisitCardCompact(props: VisitCardCompactProps) {
             {scheduledDateTime && (
               <span className="flex items-center gap-1">
                 <CalendarIcon size={12} weight="regular" />
-                {scheduledDateTime.toLocaleDateString(
-                  i18n.language === 'ar' ? 'ar-SA' : 'en-US',
-                  { month: 'short', day: 'numeric' }
-                )}
+                {formatDayMonth(i18n.language, scheduledDateTime)}
               </span>
             )}
             {teethCount > 0 && (

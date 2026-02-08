@@ -1,23 +1,36 @@
 import type { paths } from '@/@types/generated/api';
 import type { UseQueryOptions } from '@tanstack/react-query';
 
-export type AppointmentListResponse =
+export type AppointmentReadOnlyReason =
+  | 'DENTIST_ARCHIVED'
+  | 'PATIENT_ARCHIVED';
+
+type RawAppointmentResponse =
+  paths['/api/v1/appointments/{appointmentId}']['get']['responses']['200']['content']['application/json'];
+
+export type AppointmentResponse = RawAppointmentResponse & {
+  isReadOnly?: boolean;
+  readOnlyReasons?: AppointmentReadOnlyReason[];
+};
+
+type RawAppointmentListResponse =
   paths['/api/v1/appointments']['get']['responses']['200']['content']['application/json'];
 
-export type AppointmentResponse =
-  paths['/api/v1/appointments/{appointmentId}']['get']['responses']['200']['content']['application/json'];
+export type AppointmentListResponse = Omit<RawAppointmentListResponse, 'data'> & {
+  data: AppointmentResponse[];
+};
 
 export type CreateAppointmentRequest = NonNullable<
   paths['/api/v1/appointments']['post']['requestBody']
 >['content']['application/json'];
 export type CreateAppointmentResponse =
-  paths['/api/v1/appointments']['post']['responses']['201']['content']['application/json'];
+  AppointmentResponse;
 
 export type UpdateAppointmentRequest = NonNullable<
   paths['/api/v1/appointments/{appointmentId}']['patch']['requestBody']
 >['content']['application/json'];
 export type UpdateAppointmentResponse =
-  paths['/api/v1/appointments/{appointmentId}']['patch']['responses']['200']['content']['application/json'];
+  AppointmentResponse;
 
 export type GetAppointmentsQueryParams =
   paths['/api/v1/appointments']['get']['parameters']['query'];

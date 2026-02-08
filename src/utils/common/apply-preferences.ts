@@ -61,6 +61,9 @@ export function applyPrimaryColor(color: string) {
 
   root.style.setProperty('--primary', color);
 
+  const foreground = computeContrastForeground(color);
+  root.style.setProperty('--primary-foreground', foreground);
+
   const hoverColor = adjustBrightness(color, -5);
   const activeColor = adjustBrightness(color, 10);
   root.style.setProperty('--primary-hover', hoverColor);
@@ -83,10 +86,54 @@ export function applyFontSize(size: FontSize) {
   root.dataset.fontSize = size;
 }
 
+export function applyReduceMotion(reduce: boolean) {
+  if (typeof document === 'undefined') {
+    return;
+  }
+
+  const root = document.documentElement;
+  if (reduce) {
+    root.dataset.reduceMotion = 'true';
+  } else {
+    delete root.dataset.reduceMotion;
+  }
+}
+
 export function applyLanguageDirection(language: Locale) {
   const root = document.documentElement;
   root.dir = getDirection(language);
   root.lang = language;
+}
+
+const WCAG_LUMINANCE_THRESHOLD = 0.179;
+const FOREGROUND_LIGHT = '#ffffff';
+const FOREGROUND_DARK = '#000000';
+
+function srgbChannelToLinear(channel: number): number {
+  const normalized = channel / 255;
+  return normalized <= 0.03928
+    ? normalized / 12.92
+    : Math.pow((normalized + 0.055) / 1.055, 2.4);
+}
+
+function getRelativeLuminance(rgb: Rgb): number {
+  return (
+    0.2126 * srgbChannelToLinear(rgb.r) +
+    0.7152 * srgbChannelToLinear(rgb.g) +
+    0.0722 * srgbChannelToLinear(rgb.b)
+  );
+}
+
+function computeContrastForeground(hex: string): string {
+  const rgb = parseHexColor(hex);
+  if (!rgb) return FOREGROUND_LIGHT;
+  return getRelativeLuminance(rgb) > WCAG_LUMINANCE_THRESHOLD
+    ? FOREGROUND_DARK
+    : FOREGROUND_LIGHT;
+}
+
+export function getContrastForeground(hex: string): string {
+  return computeContrastForeground(hex);
 }
 
 function adjustBrightness(hex: string, percent: number): string {
@@ -330,6 +377,7 @@ export interface UserPreferences {
   fontSize: FontSize;
   theme: ThemeMode;
   language: Locale;
+  reduceMotion: boolean;
 }
 
 export function applyAllPreferences(preferences: UserPreferences) {
@@ -337,4 +385,5 @@ export function applyAllPreferences(preferences: UserPreferences) {
   applyFontSize(preferences.fontSize);
   applyThemeMode(preferences.theme);
   applyLanguageDirection(preferences.language);
+  applyReduceMotion(preferences.reduceMotion);
 }

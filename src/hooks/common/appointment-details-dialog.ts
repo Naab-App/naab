@@ -25,10 +25,10 @@ export function useAppointmentDetailsDialog() {
   const close = () => closeFn('appointmentDetails');
 
   const statusLabels: Record<AppointmentStatus, string> = {
-    registered: t('appointmentDetails.status.registered' as never),
-    confirmed: t('appointmentDetails.status.confirmed' as never),
-    cancelled: t('appointmentDetails.status.cancelled' as never),
-    completed: t('appointmentDetails.status.completed' as never)
+    registered: t('appointmentDetails.status.registered'),
+    confirmed: t('appointmentDetails.status.confirmed'),
+    cancelled: t('appointmentDetails.status.cancelled'),
+    completed: t('appointmentDetails.status.completed')
   };
 
   const statusColors: Record<AppointmentStatus, string> = {
@@ -39,11 +39,11 @@ export function useAppointmentDetailsDialog() {
   };
 
   const paymentStatusLabels: Record<PaymentStatus, string> = {
-    unpaid: t('appointmentDetails.paymentStatus.unpaid' as never),
+    unpaid: t('appointmentDetails.paymentStatus.unpaid'),
     partially_paid: t(
       'appointmentDetails.paymentStatus.partiallyPaid' as never
     ),
-    paid: t('appointmentDetails.paymentStatus.paid' as never)
+    paid: t('appointmentDetails.paymentStatus.paid')
   };
 
   const paymentStatusColors: Record<PaymentStatus, string> = {
@@ -53,12 +53,12 @@ export function useAppointmentDetailsDialog() {
   };
 
   const invoiceStatusLabels: Record<InvoiceStatus, string> = {
-    draft: t('appointmentDetails.invoiceStatus.draft' as never),
-    pending: t('appointmentDetails.invoiceStatus.pending' as never),
-    partial: t('appointmentDetails.invoiceStatus.partial' as never),
-    paid: t('appointmentDetails.invoiceStatus.paid' as never),
-    overdue: t('appointmentDetails.invoiceStatus.overdue' as never),
-    cancelled: t('appointmentDetails.invoiceStatus.cancelled' as never)
+    draft: t('appointmentDetails.invoiceStatus.draft'),
+    pending: t('appointmentDetails.invoiceStatus.pending'),
+    partial: t('appointmentDetails.invoiceStatus.partial'),
+    paid: t('appointmentDetails.invoiceStatus.paid'),
+    overdue: t('appointmentDetails.invoiceStatus.overdue'),
+    cancelled: t('appointmentDetails.invoiceStatus.cancelled')
   };
 
   const invoiceStatusColors: Record<InvoiceStatus, string> = {

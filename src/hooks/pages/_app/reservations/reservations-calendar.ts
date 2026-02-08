@@ -12,7 +12,7 @@ import { api } from '@/api';
 import type { AppointmentListResponse } from '@/api/appointments';
 import type { DentistListResponse } from '@/api/dentists';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useSearch } from '@tanstack/react-router';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
 import { PERMISSIONS } from '@/constants/core/permissions';
@@ -103,7 +103,9 @@ function transformAppointmentToCalendarEvent(
       picturePath: appointment.dentist?.user?.image ?? null
     },
     invoiceId: appointment.invoiceId ?? null,
-    invoiceStatus: appointment.invoiceStatus ?? null
+    invoiceStatus: appointment.invoiceStatus ?? null,
+    isReadOnly: appointment.isReadOnly ?? false,
+    readOnlyReasons: appointment.readOnlyReasons ?? []
   };
 }
 
@@ -135,22 +137,42 @@ export function useReservationsCalendar() {
   );
   const setExtras = useDialogsStore((state) => state.setExtras);
   const { dentistId } = useSearch({ from: '/_app/reservations' });
+  const navigate = useNavigate();
   const updateAppointment = api.appointments.hooks.useUpdateAppointment();
   const { hasPermission } = usePermissions();
   const canReadDentists = hasPermission(PERMISSIONS.DENTISTS_READ);
   const canReadPatients = hasPermission(PERMISSIONS.PATIENTS_READ);
   const canCreateAppointment = hasPermission(PERMISSIONS.APPOINTMENTS_CREATE);
   const canUpdateAppointment = hasPermission(PERMISSIONS.APPOINTMENTS_UPDATE);
-  const dentistsQuery = useQuery({
-    ...api.dentists.queryOptions.list(),
-    enabled: canReadDentists
-  });
   const appointmentsQuery = useQuery({
-    ...api.appointments.queryOptions.byDate(selectedDate),
+    ...api.appointments.queryOptions.byDateRange(selectedDate),
     placeholderData: (previousData) => previousData
   });
+
+  const mustIncludeDentistIds = useMemo(() => {
+    if (!appointmentsQuery.data) return '';
+    return [
+      ...new Set(appointmentsQuery.data.data.map((a) => a.dentistId))
+    ].join(',');
+  }, [appointmentsQuery.data]);
+
+  const mustIncludePatientIds = useMemo(() => {
+    if (!appointmentsQuery.data) return '';
+    return [
+      ...new Set(appointmentsQuery.data.data.map((a) => a.patientId))
+    ].join(',');
+  }, [appointmentsQuery.data]);
+
+  const dentistsQuery = useQuery({
+    ...api.dentists.queryOptions.list(
+      mustIncludeDentistIds ? { mustInclude: mustIncludeDentistIds } : undefined
+    ),
+    enabled: canReadDentists
+  });
   const patientsQuery = useQuery({
-    ...api.patients.queryOptions.list(),
+    ...api.patients.queryOptions.list(
+      mustIncludePatientIds ? { mustInclude: mustIncludePatientIds } : undefined
+    ),
     enabled: canReadPatients
   });
   const patientsCount = patientsQuery.data?.data?.length ?? 0;
@@ -221,6 +243,8 @@ export function useReservationsCalendar() {
   }, []);
   const handleEventDrop = useCallback(
     (event: CalendarEvent, newStartDate: Date, newEndDate: Date) => {
+      if (event.isReadOnly) return;
+
       updateAppointment.mutate({
         appointmentId: String(event.id),
         body: {
@@ -233,6 +257,8 @@ export function useReservationsCalendar() {
   );
   const handleEventResize = useCallback(
     (event: CalendarEvent, newEndDate: Date) => {
+      if (event.isReadOnly) return;
+
       updateAppointment.mutate({
         appointmentId: String(event.id),
         body: {
@@ -249,6 +275,8 @@ export function useReservationsCalendar() {
       newStartDate: Date,
       newEndDate: Date
     ) => {
+      if (event.isReadOnly) return;
+
       const fromDoctor = doctors.find((d) => d.id === event.dentistId);
       const toDoctor = doctors.find((d) => d.id === newDoctorId);
       if (!fromDoctor || !toDoctor) return;
@@ -263,9 +291,35 @@ export function useReservationsCalendar() {
     [doctors, openDialog]
   );
 
+  const handleEventConfirm = useCallback(
+    (event: CalendarEvent) => {
+      if (event.isReadOnly) return;
+
+      updateAppointment.mutate({
+        appointmentId: String(event.id),
+        body: { status: 'confirmed' }
+      });
+    },
+    [updateAppointment]
+  );
+
+  const handleViewPatientPress = useCallback(
+    (event: CalendarEvent) => {
+      if (!event.patientId) return;
+
+      navigate({
+        to: '/patients/$patientId',
+        params: { patientId: event.patientId }
+      });
+    },
+    [navigate]
+  );
+
   const confirmTransfer = useCallback(() => {
     const data = transferData;
     if (!data) return;
+    if (data.event.isReadOnly) return;
+
     setExtras('transferAppointment', { isTransferring: true });
     const appointmentId = String(data.event.id);
     const updates = {
@@ -315,6 +369,10 @@ export function useReservationsCalendar() {
     handleFullScreenToggle,
     handleTimeSlotWithDoctorPress,
     handleEventPress: canUpdateAppointment ? handleEventPress : undefined,
+    handleEventConfirm: canUpdateAppointment ? handleEventConfirm : undefined,
+    handleViewPatientPress: hasPermission(PERMISSIONS.PATIENTS_READ)
+      ? handleViewPatientPress
+      : undefined,
     handleEventDrop: canUpdateAppointment ? handleEventDrop : undefined,
     handleEventResize: canUpdateAppointment ? handleEventResize : undefined,
     handleEventDoctorChange: canUpdateAppointment

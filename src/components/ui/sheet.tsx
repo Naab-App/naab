@@ -44,6 +44,7 @@ const CONTENT_ANIMATIONS = {
 };
 
 type SheetContextValue = {
+  sheetId: string;
   open: boolean;
   onClose: () => void;
 };
@@ -52,6 +53,8 @@ const SheetContext = React.createContext<SheetContextValue | null>(null);
 
 function Sheet(props: React.ComponentProps<typeof SheetPrimitive.Root>) {
   const closeFn = useDialogsStore((state) => state.close);
+  const reactId = React.useId();
+  const sheetIdRef = React.useRef(`sheet-${reactId}`);
   const [uncontrolledOpen, setUncontrolledOpen] = React.useState(
     props.defaultOpen ?? false
   );
@@ -76,7 +79,7 @@ function Sheet(props: React.ComponentProps<typeof SheetPrimitive.Root>) {
   }, [handleOpenChange]);
 
   return (
-    <SheetContext.Provider value={{ open: open ?? false, onClose: handleClose }}>
+    <SheetContext.Provider value={{ sheetId: sheetIdRef.current, open: open ?? false, onClose: handleClose }}>
       <SheetPrimitive.Root
         {...props}
         open={open}
@@ -148,6 +151,7 @@ const SheetContent = React.forwardRef<
     ref
   ) => {
     const context = React.useContext(SheetContext);
+    const sheetId = context?.sheetId ?? '';
     const open = context?.open ?? false;
     const onClose = context?.onClose ?? (() => { });
     const animation = CONTENT_ANIMATIONS[side ?? 'right'];
@@ -165,7 +169,7 @@ const SheetContent = React.forwardRef<
       <SheetPortal forceMount>
         <AnimatePresence>
           {open && (
-            <>
+            <React.Fragment key={sheetId}>
               <SheetOverlay />
               <SheetPrimitive.Content
                 ref={ref}
@@ -175,6 +179,7 @@ const SheetContent = React.forwardRef<
               >
                 <motion.div
                   className={cn(sheetVariants({ side }), className)}
+                  layout={false}
                   initial={animation.initial}
                   animate={animation.animate}
                   exit={animation.exit}
@@ -191,7 +196,7 @@ const SheetContent = React.forwardRef<
                   )}
                 </motion.div>
               </SheetPrimitive.Content>
-            </>
+            </React.Fragment>
           )}
         </AnimatePresence>
       </SheetPortal>

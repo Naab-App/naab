@@ -23,10 +23,6 @@ export function PlanCardCompact(props: PlanCardCompactProps) {
     ? t('settings.billing.currentPlan')
     : t('settings.billing.contactUs');
 
-  const buttonLabelShort = props.plan.isCurrent
-    ? t('settings.billing.currentPlanShort')
-    : t('settings.billing.contactUsShort');
-
   return (
     <div
       className={cn(
@@ -39,11 +35,11 @@ export function PlanCardCompact(props: PlanCardCompactProps) {
       <div className="flex flex-col gap-y-1 mb-4">
         <div className="flex items-center gap-2">
           <h3 className="text-base font-semibold text-text-primary">
-            {t(props.plan.nameKey as never)}
+            {t(props.plan.nameKey)}
           </h3>
         </div>
         <p className="text-sm text-text-secondary">
-          {t(props.plan.descriptionKey as never)}
+          {t(props.plan.descriptionKey)}
         </p>
       </div>
       <div className="flex items-baseline gap-1 mb-4">
@@ -61,13 +57,7 @@ export function PlanCardCompact(props: PlanCardCompactProps) {
         onClick={handleClick}
         disabled={props.plan.isCurrent}
       >
-        {props.isCompactMobile ? (
-          <>
-            <span className="inline">{buttonLabel}</span>
-          </>
-        ) : (
-          buttonLabel
-        )}
+        {buttonLabel}
       </Button>
     </div>
   );

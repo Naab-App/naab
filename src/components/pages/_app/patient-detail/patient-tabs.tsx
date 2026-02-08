@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { TabAppointmentHistory } from './tab-appointment-history';
 import { TabInvoices } from './tab-invoices';
 import { TabPatientInformation } from './tab-patient-information';
-import { TabTreatmentPlans } from './tab-treatment-plans';
+import { TabTeethDiagram } from './tab-teeth-diagram';
 import { type Tab, Tabs } from '@/components/common/custom-tabs';
 import type {
   PatientDetailHook,
@@ -16,12 +16,16 @@ interface PatientTabsProps {
 
 export function PatientTabs(props: PatientTabsProps) {
   const { t } = useTranslation();
+  const isTeethDiagram = props.patientDetail.activeTab === 'teeth-diagram';
   const tabs: Tab[] = [
     {
       label: t('patientDetail.tabs.patientInformation'),
       value: 'patient-information'
     },
-    { label: t('patientDetail.tabs.treatmentPlans'), value: 'treatment-plans' },
+    {
+      label: t('patientDetail.tabs.teethDiagram', 'Teeth Diagram'),
+      value: 'teeth-diagram'
+    },
     { label: t('patientDetail.tabs.invoices'), value: 'invoices' },
     {
       label: t('patientDetail.tabs.appointmentHistory'),
@@ -35,8 +39,8 @@ export function PatientTabs(props: PatientTabsProps) {
     switch (props.patientDetail.activeTab) {
       case 'patient-information':
         return <TabPatientInformation patientDetail={props.patientDetail} />;
-      case 'treatment-plans':
-        return <TabTreatmentPlans patientDetail={props.patientDetail} />;
+      case 'teeth-diagram':
+        return <TabTeethDiagram patientDetail={props.patientDetail} />;
       case 'appointment-history':
         return <TabAppointmentHistory patientDetail={props.patientDetail} />;
       case 'invoices':
@@ -46,7 +50,7 @@ export function PatientTabs(props: PatientTabsProps) {
     }
   };
   return (
-    <div className="flex flex-col h-full overflow-hidden px-4 pb-4">
+    <div className={isTeethDiagram ? 'flex flex-col h-full overflow-hidden' : 'flex flex-col h-full overflow-hidden px-4 pb-4'}>
       <Tabs
         tabs={tabs}
         activeTab={props.patientDetail.activeTab}

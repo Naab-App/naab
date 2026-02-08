@@ -18,7 +18,7 @@ const buttonVariants = cva(
         default:
           'bg-background-base hover:bg-background-surface active:bg-background-elevated focus-visible:ring-border-default/50',
         primary:
-          'text-text-inverted dark:text-white hover:bg-primary-hover active:bg-primary-active bg-primary focus-visible:bg-primary/70 border-primary',
+          'text-primary-foreground hover:bg-primary-hover active:bg-primary-active bg-primary focus-visible:bg-primary/70 border-primary',
         secondary:
           'text-secondary-foreground active:bg-secondary-active hover:bg-secondary-hover bg-secondary focus-visible:bg-secondary/70 border-secondary',
         outline:
@@ -136,8 +136,13 @@ function Button(props: ButtonProps) {
     ...restLoadingProps
   } = loadingProps ?? {};
 
-  const isDarkVariant = variant === 'primary' || variant === 'destructive';
-  const resolvedSpinnerColor = loadingColor ?? (isDarkVariant ? 'white' : 'default');
+  const spinnerColorByVariant =
+    variant === 'primary'
+      ? 'primaryForeground'
+      : variant === 'destructive'
+        ? 'white'
+        : 'default';
+  const resolvedSpinnerColor = loadingColor ?? spinnerColorByVariant;
 
   const isLinkVariant = variant === 'link';
   const hasPrefixIcon = Boolean(prefixIcon);

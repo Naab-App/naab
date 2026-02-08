@@ -20,6 +20,7 @@ export function DraggableEventBadge(props: DraggableEventBadgeProps) {
   const nodeRef = useRef<HTMLDivElement>(null);
   const calendar = useCalendarContext();
   const disableDragDrop = calendar.disableDragDrop;
+  const isReadOnly = props.event.isReadOnly ?? false;
 
   const {
     attributes: moveAttributes,
@@ -27,7 +28,7 @@ export function DraggableEventBadge(props: DraggableEventBadgeProps) {
     setNodeRef: setMoveNodeRef
   } = useDraggable({
     id: `event-move-${props.event.id}`,
-    disabled: disableDragDrop,
+    disabled: disableDragDrop || isReadOnly,
     data: {
       event: props.event,
       type: 'move',
@@ -42,7 +43,7 @@ export function DraggableEventBadge(props: DraggableEventBadgeProps) {
     isDragging: isResizeDragging
   } = useDraggable({
     id: `event-resize-${props.event.id}`,
-    disabled: disableDragDrop,
+    disabled: disableDragDrop || isReadOnly,
     data: {
       event: props.event,
       type: 'resize'
@@ -77,7 +78,7 @@ export function DraggableEventBadge(props: DraggableEventBadgeProps) {
       <div
         className={cn(
           'h-full touch-none',
-          disableDragDrop
+          disableDragDrop || isReadOnly
             ? 'cursor-pointer'
             : 'cursor-grab active:cursor-grabbing',
           isMoving && 'cursor-grabbing'
@@ -92,7 +93,7 @@ export function DraggableEventBadge(props: DraggableEventBadgeProps) {
           }
         />
       </div>
-      {!disableDragDrop && (
+      {!disableDragDrop && !isReadOnly && (
         <div
           ref={setResizeNodeRef}
           className="absolute inset-x-0 bottom-0 z-10 h-6 cursor-s-resize opacity-0 group-hover:opacity-100 sm:h-3 touch-none after:absolute after:inset-x-0 after:bottom-0.5 after:mx-auto after:h-1 after:w-8 after:rounded-full after:bg-current after:opacity-30"

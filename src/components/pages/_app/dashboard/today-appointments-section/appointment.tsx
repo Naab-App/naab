@@ -44,7 +44,7 @@ export function Appointment(props: AppointmentProps) {
   const isPast = appointment.startTime < new Date();
   const dentistLabel =
     appointment.dentistName ||
-    t('dashboard.todayAppointments.unknownDentist' as never);
+    t('dashboard.todayAppointments.unknownDentist');
 
   return (
     <Card

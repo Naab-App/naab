@@ -7,3 +7,4 @@ export * from './data-table-search';
 export * from './data-table-filters';
 export * from './column-settings-popover';
 export * from './column-settings-item';
+export * from './draggable-table-header';

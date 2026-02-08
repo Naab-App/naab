@@ -1,6 +1,6 @@
 import {
   BuildingsIcon,
-  CaretDown,
+  CaretDownIcon,
   CheckIcon,
   PackageIcon
 } from '@phosphor-icons/react';
@@ -89,7 +89,7 @@ function BranchSelector(props: BranchSelectorProps) {
               </p>
             )}
           </div>
-          <CaretDown
+          <CaretDownIcon
             className={cn(
               'size-5 shrink-0 transition-transform',
               isOpen && 'rotate-180',

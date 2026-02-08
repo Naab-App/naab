@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import type { DataTableAction } from '@/@types/common/data-table';
 import type { Icon } from '@phosphor-icons/react';
-import { MagnifyingGlassIcon, XIcon } from '@phosphor-icons/react';
+import { MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { ColumnSettingsPopover } from './column-settings-popover';
@@ -58,12 +58,6 @@ export function DataTableActionBar<TData>(
 
   const handleCloseSearch = () => {
     setIsSearchOpen(false);
-    setInputValue('');
-    props.dataTable.setSearchQuery('');
-    props.onSearchChange?.('');
-  };
-
-  const handleClearSearch = () => {
     setInputValue('');
     props.dataTable.setSearchQuery('');
     props.onSearchChange?.('');

@@ -191,7 +191,7 @@ export function LayoutB(props: LayoutBProps) {
                   name="name"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>{t('treatmentPlanPage.planName')}</FormLabel>
+                      <FormLabel required>{t('treatmentPlanPage.planName')}</FormLabel>
                       <FormControl>
                         <Input
                           placeholder={t(
@@ -208,7 +208,7 @@ export function LayoutB(props: LayoutBProps) {
                   name="branchId"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>{t('treatmentPlanPage.branch')}</FormLabel>
+                      <FormLabel required>{t('treatmentPlanPage.branch')}</FormLabel>
                       <Select
                         value={field.value ?? ''}
                         onValueChange={field.onChange}

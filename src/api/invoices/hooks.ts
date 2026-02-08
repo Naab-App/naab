@@ -180,7 +180,7 @@ function getDentistsFromCache(
       dentists.push({
         id: dentist.id,
         name: dentist.user.name,
-        commissionRate: dentist.commissionRate ?? 100
+        commissionRate: dentist.commissionRate ?? 0
       });
     }
   }

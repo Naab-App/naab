@@ -1,3 +1,4 @@
+import { appEnv } from '@/config/env';
 import { navigateTo } from '@/lib/router';
 import createClient from 'openapi-fetch';
 
@@ -104,7 +105,7 @@ async function verifySession(): Promise<boolean> {
   refreshPromise = (async () => {
     try {
       const response = await fetch(
-        `${import.meta.env.VITE_API_BASE_URL}/api/auth/get-session`,
+        `${appEnv.VITE_API_BASE_URL}/api/auth/get-session`,
         { credentials: 'include' }
       );
       if (response.ok) {
@@ -240,7 +241,7 @@ const customFetch = async (
 };
 
 export const apiClient = createClient<paths>({
-  baseUrl: import.meta.env.VITE_API_BASE_URL,
+  baseUrl: appEnv.VITE_API_BASE_URL,
   headers: commonHeaders,
   fetch: customFetch
 });

@@ -90,7 +90,7 @@ function OtpInputField(props: {
       containerClassName="flex w-full justify-center"
       className="text-text-primary"
     >
-      <InputOTPGroup className="flex gap-x-3 w-[90%] !justify-center">
+      <InputOTPGroup className="flex gap-x-3 w-[90%] justify-center!">
         {Array.from({ length: props.otpLength }).map((_, index) => (
           <InputOTPSlot
             key={index}
@@ -138,7 +138,7 @@ export function TwoFactorDialog(props: TwoFactorDialogProps) {
               name="password"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>
+                  <FormLabel required>
                     {t(`settings.twoFactor.${dialogKey}.passwordLabel`)}
                   </FormLabel>
                   <FormControl>
@@ -161,7 +161,7 @@ export function TwoFactorDialog(props: TwoFactorDialogProps) {
               )}
             />
           </div>
-          <DialogFooter className="px-6 py-5 border-t border-border-subtle">
+          <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
             <Button
               type="button"
               variant="outline"
@@ -242,7 +242,7 @@ export function TwoFactorDialog(props: TwoFactorDialogProps) {
             )}
           </div>
         </div>
-        <DialogFooter className="px-6 py-5 border-t border-border-subtle">
+        <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
           <Button
             type="button"
             variant="outline"

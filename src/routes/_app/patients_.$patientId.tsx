@@ -13,7 +13,7 @@ import {
   getRangeStartDate
 } from '@/utils/common/big-calendar';
 
-function prefetchAppointmentHistory(patientId: string) {
+async function ensureAppointmentHistory(patientId: string) {
   const { view, rangeDays } = useUserPreferencesStore.getState().calendar;
   const now = new Date();
 
@@ -45,25 +45,29 @@ function prefetchAppointmentHistory(patientId: string) {
     params.dentistId = dentistId;
   }
 
-  queryClient.prefetchQuery(
-    api.patients.queryOptions.appointments(patientId, params)
-  );
-  queryClient.prefetchQuery(
-    api.patients.queryOptions.dentists(patientId)
-  );
+  await Promise.all([
+    queryClient.ensureQueryData(
+      api.patients.queryOptions.appointments(patientId, params)
+    ),
+    queryClient.ensureQueryData(
+      api.patients.queryOptions.dentists(patientId)
+    )
+  ]);
 }
 
 export const Route = createFileRoute('/_app/patients_/$patientId')({
   loader: async ({ params }) => {
     const patientId = params.patientId;
-    prefetchAppointmentHistory(patientId);
-    const patientData = await handleResourceNotFound(
-      () =>
-        queryClient.ensureQueryData(
-          api.patients.queryOptions.detail(patientId)
-        ),
-      'patient'
-    );
+    const [patientData] = await Promise.all([
+      handleResourceNotFound(
+        () =>
+          queryClient.ensureQueryData(
+            api.patients.queryOptions.detail(patientId)
+          ),
+        'patient'
+      ),
+      ensureAppointmentHistory(patientId)
+    ]);
     return { patientData };
   },
   component: PatientDetailPage,

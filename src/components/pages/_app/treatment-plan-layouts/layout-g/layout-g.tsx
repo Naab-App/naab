@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/form';
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@/components/ui/tabs';
 import type { UseTreatmentPlanLayoutsDemoHook } from '@/hooks/pages/_app/treatment-plan-layouts-demo';
+import { formatDateTimeCompact } from '@/utils/common';
 
 interface LayoutGProps {
   treatmentPlan: UseTreatmentPlanLayoutsDemoHook;
@@ -256,15 +257,7 @@ function TabSummary(props: { treatmentPlan: UseTreatmentPlanLayoutsDemoHook }) {
                       </TruncateText>
                       <p className="text-xs text-text-secondary">
                         {scheduledDateTime
-                          ? scheduledDateTime.toLocaleDateString(
-                            i18n.language === 'ar' ? 'ar-SA' : 'en-US',
-                            {
-                              month: 'short',
-                              day: 'numeric',
-                              hour: 'numeric',
-                              minute: '2-digit'
-                            }
-                          )
+                          ? formatDateTimeCompact(i18n.language, scheduledDateTime)
                           : t('treatmentPlanPage.notScheduled')}
                         {teethCount > 0 &&
                           ` • ${t('treatmentPlanPage.teeth', { count: teethCount })}`}

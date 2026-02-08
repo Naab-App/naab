@@ -12,10 +12,12 @@ const routeApi = getRouteApi('/_app/patients_/$patientId');
 export function PatientDetailPage() {
   const loaderData = routeApi.useLoaderData();
   const patientDetail = usePatientDetail(loaderData);
+  const isTeethDiagramTab = patientDetail.activeTab === 'teeth-diagram';
+
   return (
     <PageLayout>
       <div className="flex flex-col h-full w-full">
-        <PatientHeader patientDetail={patientDetail} />
+        {!isTeethDiagramTab && <PatientHeader patientDetail={patientDetail} />}
         <div className="flex-1 min-h-0">
           <PatientTabs patientDetail={patientDetail} />
         </div>

@@ -4,11 +4,13 @@ import type { MyPermissionsResponse } from '@/api/permissions/types';
 import { i18n } from '@/integrations/i18n';
 import { queryClient } from '@/integrations/tanstack-query/root-provider';
 import type { FileRouteTypes } from '@/routeTree.gen';
+import type { EnsureQueryDataOptions, QueryKey } from '@tanstack/react-query';
 import { redirect } from '@tanstack/react-router';
 import { toast } from 'sonner';
 
 import type { Permission } from '@/constants/core/permissions';
 import {
+  getRouteAnyPermissions,
   getRoutePermission,
   getRouteType
 } from '@/constants/core/route-config';
@@ -81,7 +83,10 @@ async function checkRoutePermission(
   session: SessionProperties
 ) {
   const requiredPermission = getRoutePermission(routePath);
-  if (!requiredPermission) return;
+  const anyPermissions = getRouteAnyPermissions(routePath);
+  if (!requiredPermission && (!anyPermissions || anyPermissions.length === 0)) {
+    return;
+  }
 
   const permissionsData = await queryClient.ensureQueryData(
     api.permissions.queryOptions.my({
@@ -95,7 +100,14 @@ async function checkRoutePermission(
     throw redirect({ to: '/dashboard', replace: true });
   }
 
-  if (!hasPermission(permissionsData, requiredPermission)) {
+  const hasRequiredPermission =
+    requiredPermission ? hasPermission(permissionsData, requiredPermission) : false;
+  const hasAnyRequiredPermission =
+    anyPermissions && anyPermissions.length > 0
+      ? anyPermissions.some((permission) => hasPermission(permissionsData, permission))
+      : false;
+
+  if (!hasRequiredPermission && !hasAnyRequiredPermission) {
     toast.error(i18n.t('errors.permissionDenied'));
     throw redirect({ to: '/dashboard', replace: true });
   }
@@ -110,12 +122,16 @@ function hasPermission(
   );
 }
 
-export async function prefetchIfAllowed<T>(
+export async function prefetchIfAllowed<
+  TQueryFnData = unknown,
+  TError = Error,
+  TData = TQueryFnData,
+  TQueryKey extends QueryKey = QueryKey
+>(
   permissionsData: MyPermissionsResponse | null,
   permission: Permission,
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  queryOptions: any
-): Promise<T | undefined> {
+  queryOptions: EnsureQueryDataOptions<TQueryFnData, TError, TData, TQueryKey>
+): Promise<TData | undefined> {
   if (permissionsData && hasPermission(permissionsData, permission))
-    return queryClient.ensureQueryData(queryOptions) as Promise<T>;
+    return queryClient.ensureQueryData(queryOptions);
 }

@@ -1,4 +1,6 @@
-const WHATSAPP_NUMBER = import.meta.env.VITE_WHATSAPP_NUMBER;
+import { appEnv } from '@/config/env';
+
+const WHATSAPP_NUMBER = appEnv.VITE_WHATSAPP_NUMBER;
 
 export function openWhatsApp() {
   if (WHATSAPP_NUMBER) {

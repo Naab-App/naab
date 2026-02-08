@@ -45,7 +45,7 @@ const SPINNER_ANIMATION = {
   initial: { opacity: 0, scale: 0.85 },
   animate: { opacity: 1, scale: 1 },
   exit: { opacity: 0, scale: 0.85 },
-  transition: { duration: 0.2, ease: [0.16, 1, 0.3, 1] }
+  transition: { duration: 0.2, ease: [0.16, 1, 0.3, 1] as const }
 };
 
 export function SectionContent(props: SectionContentProps) {
@@ -66,11 +66,11 @@ export function SectionContent(props: SectionContentProps) {
   const chartConfig: ChartConfig = useMemo(
     () => ({
       profit: {
-        label: t('dashboard.cashFlow.metrics.income' as never),
+        label: t('dashboard.cashFlow.metrics.income'),
         color: 'var(--primary)'
       },
       expense: {
-        label: t('dashboard.cashFlow.metrics.expense' as never),
+        label: t('dashboard.cashFlow.metrics.expense'),
         color: 'var(--error)'
       }
     }),
@@ -86,34 +86,34 @@ export function SectionContent(props: SectionContentProps) {
     []
   );
 
-  const compactNumberFormatter = useMemo(
+  const compactCurrencyFormatter = useMemo(
     () =>
-      // Always keep Y-axis ticks short/English (e.g. 16.5k) even in Arabic UI.
-      // Keep it as a plain number (no currency symbol) to avoid long/variable labels.
-      new Intl.NumberFormat('en', {
+      new Intl.NumberFormat(i18n.language, {
         notation: 'compact',
+        style: 'currency',
+        currency: 'ILS',
         maximumFractionDigits: 1
       }),
-    []
+    [i18n.language]
   );
 
-  const formatCompactNumber = useMemo(() => {
+  const formatCompactCurrency = useMemo(() => {
     return (value: number) => {
-      // Intl outputs uppercase suffixes (K/M/B); keep it shorter/consistent.
-      return compactNumberFormatter
+      return compactCurrencyFormatter
         .formatToParts(value)
         .map((part) =>
           part.type === 'compact' ? part.value.toLowerCase() : part.value
         )
         .join('');
     };
-  }, [compactNumberFormatter]);
+  }, [compactCurrencyFormatter]);
 
   const dailyDateFormatter = useMemo(
     () =>
       new Intl.DateTimeFormat(i18n.language, {
         month: 'short',
-        day: 'numeric'
+        day: 'numeric',
+        numberingSystem: i18n.language === 'ar' ? 'arab' : undefined
       }),
     [i18n.language]
   );
@@ -122,7 +122,8 @@ export function SectionContent(props: SectionContentProps) {
     () =>
       new Intl.DateTimeFormat(i18n.language, {
         month: 'short',
-        year: 'numeric'
+        year: 'numeric',
+        numberingSystem: i18n.language === 'ar' ? 'arab' : undefined
       }),
     [i18n.language]
   );
@@ -186,20 +187,30 @@ export function SectionContent(props: SectionContentProps) {
     return isRTL ? [...data].reverse() : data;
   }, [cashFlowData?.data, dailyDateFormatter, monthlyDateFormatter, isRTL]);
 
-  const yAxisDomain = useMemo((): [number, number | 'auto'] => {
-    if (chartData.length === 0) return [0, 'auto'];
+  const isAllZeros = useMemo(() => {
+    if (chartData.length === 0) return true;
+    return chartData.every((d) => d.profit === 0 && d.expense === 0);
+  }, [chartData]);
+
+  const yAxisDomain = useMemo((): [number, number] => {
+    if (chartData.length === 0 || isAllZeros) return [0, 400];
     const maxProfit = Math.max(...chartData.map((d) => d.profit));
     const maxExpense = Math.max(...chartData.map((d) => d.expense));
     const maxValue = Math.max(maxProfit, maxExpense);
-    return [0, maxValue > 0 ? maxValue : 'auto'];
-  }, [chartData]);
+    return [0, maxValue > 0 ? maxValue : 400];
+  }, [chartData, isAllZeros]);
+
+  const yAxisTicks = useMemo(() => {
+    if (isAllZeros) return [100, 200, 300, 400];
+    return undefined;
+  }, [isAllZeros]);
 
   if (isLoading) {
     return (
       <CardContent className="mt-2 md:mt-4 flex w-full flex-col items-center justify-center gap-4 p-0">
         <div className="flex h-[200px] md:h-[280px] items-center justify-center">
           <LoadingSpinner color="primary" size="xxs" removePadding />
-          <span className="sr-only">{t('common.loading' as never)}</span>
+          <span className="sr-only">{t('common.loading')}</span>
         </div>
       </CardContent>
     );
@@ -299,10 +310,11 @@ export function SectionContent(props: SectionContentProps) {
                 fontSize: isMobile ? 9 : 11,
                 fill: 'var(--text-tertiary)'
               }}
-              tickFormatter={(value) => formatCompactNumber(Number(value))}
-              width={isMobile ? 45 : 60}
+              tickFormatter={(value) => formatCompactCurrency(Number(value))}
+              width={isMobile ? 55 : 70}
               orientation={isRTL ? 'right' : 'left'}
               domain={yAxisDomain}
+              ticks={yAxisTicks}
             />
             <ChartTooltip
               cursor={false}
@@ -376,7 +388,7 @@ export function SectionContent(props: SectionContentProps) {
             >
               <LoadingSpinner color="primary" size="xxs" removePadding />
             </motion.div>
-            <span className="sr-only">{t('common.loading' as never)}</span>
+            <span className="sr-only">{t('common.loading')}</span>
           </motion.div>
         )}
       </AnimatePresence>

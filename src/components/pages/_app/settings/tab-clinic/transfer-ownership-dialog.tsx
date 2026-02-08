@@ -97,7 +97,7 @@ function OtpInputField(props: {
       containerClassName="flex w-full justify-center"
       className="text-text-primary"
     >
-      <InputOTPGroup className="flex gap-x-3 w-[90%] !justify-center">
+      <InputOTPGroup className="flex gap-x-3 w-[90%] justify-center!">
         {Array.from({ length: props.otpLength }).map((_, index) => (
           <InputOTPSlot
             key={index}
@@ -202,7 +202,7 @@ export function TransferOwnershipDialog(props: TransferOwnershipDialogProps) {
           name="password"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>
+              <FormLabel required>
                 {t('settings.clinic.transferOwnership.passwordLabel')}
               </FormLabel>
               <FormControl>
@@ -225,7 +225,7 @@ export function TransferOwnershipDialog(props: TransferOwnershipDialogProps) {
           )}
         />
       </div>
-      <DialogFooter className="px-6 py-5 border-t border-border-subtle">
+      <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
         <Button
           type="button"
           variant="outline"
@@ -241,7 +241,6 @@ export function TransferOwnershipDialog(props: TransferOwnershipDialogProps) {
           className="min-w-18 flex-1"
           disabled={isLoading}
           loading={isLoading}
-          loadingProps={{ color: 'white' }}
         >
           {t('settings.clinic.transferOwnership.continueButton')}
         </Button>
@@ -303,7 +302,7 @@ export function TransferOwnershipDialog(props: TransferOwnershipDialogProps) {
           )}
         </div>
       </div>
-      <DialogFooter className="px-6 py-5 border-t border-border-subtle">
+      <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
         <Button
           type="button"
           variant="outline"
@@ -319,7 +318,6 @@ export function TransferOwnershipDialog(props: TransferOwnershipDialogProps) {
           className="min-w-18 flex-1"
           disabled={!dialog.isOtpComplete || dialog.isVerifying}
           loading={dialog.isVerifying}
-          loadingProps={{ color: 'white' }}
         >
           {t('settings.clinic.transferOwnership.verifyButton')}
         </Button>
@@ -333,7 +331,7 @@ export function TransferOwnershipDialog(props: TransferOwnershipDialogProps) {
         return (
           <>
             {renderSelectOwnerStep()}
-            <DialogFooter className="px-6 py-5 border-t border-border-subtle">
+            <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
               <Button
                 type="button"
                 variant="outline"

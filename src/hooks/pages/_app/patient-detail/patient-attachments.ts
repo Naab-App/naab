@@ -68,11 +68,11 @@ export function usePatientAttachments(options: UsePatientAttachmentsOptions) {
   }, [attachmentsQuery.data]);
 
   const typeLabels: Record<AttachmentType, string> = {
-    image: t('patientDetail.attachments.types.image' as never),
-    document: t('patientDetail.attachments.types.document' as never),
-    xray: t('patientDetail.attachments.types.xray' as never),
-    lab_result: t('patientDetail.attachments.types.labResult' as never),
-    other: t('patientDetail.attachments.types.other' as never)
+    image: t('patientDetail.attachments.types.image'),
+    document: t('patientDetail.attachments.types.document'),
+    xray: t('patientDetail.attachments.types.xray'),
+    lab_result: t('patientDetail.attachments.types.labResult'),
+    other: t('patientDetail.attachments.types.other')
   };
 
   const formatFileSize = (bytes: number): string => {
@@ -102,7 +102,7 @@ export function usePatientAttachments(options: UsePatientAttachmentsOptions) {
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
     } catch {
-      toast.error(t('patientDetail.attachments.downloadFailed' as never));
+      toast.error(t('patientDetail.attachments.downloadFailed'));
     }
   };
 
@@ -123,9 +123,9 @@ export function usePatientAttachments(options: UsePatientAttachmentsOptions) {
         attachmentId: pendingDeleteId,
         patientId
       });
-      toast.success(t('patientDetail.attachments.deleteSuccess' as never));
+      toast.success(t('patientDetail.attachments.deleteSuccess'));
     } catch {
-      toast.error(t('patientDetail.attachments.deleteFailed' as never));
+      toast.error(t('patientDetail.attachments.deleteFailed'));
     } finally {
       cancelDelete();
     }

@@ -4,4 +4,4 @@ export * from './all-customers-table';
 export * from './all-customers-table-filters';
 export * from './customer-breakdown';
 export * from './kpi-cards-section';
-export * from './patient-type-radar';
+export * from './popular-treatments-section';

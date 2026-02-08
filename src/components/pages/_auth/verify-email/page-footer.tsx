@@ -25,7 +25,6 @@ export function PageFooter(props: PageFooterProps) {
           verifyEmail.isVerifying
         }
         loading={verifyEmail.isVerifying}
-        loadingProps={{ color: 'white' }}
       >
         {t('verifyEmail.pageFooter.verifyButton')}
       </Button>

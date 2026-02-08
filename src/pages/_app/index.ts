@@ -12,3 +12,5 @@ export * from './staff';
 export * from './stock';
 export * from './stock-edit';
 export * from './stock-new';
+export * from './treatments';
+export * from './reports';

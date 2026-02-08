@@ -1,10 +1,14 @@
 import { PageLayout } from '@/components/common/page-layout';
 import { PermissionGate } from '@/components/common/permission-gate';
+import { ExportDialog } from '@/components/pages/_app/reports';
 import { SalesStatsSection } from '@/components/pages/_app/sales/sales-stats-section/sales-stats-section';
 import { SalesTableSection } from '@/components/pages/_app/sales/sales-table-section/sales-table-section';
 import { PERMISSIONS } from '@/constants/core/permissions';
+import { useExportDialog } from '@/hooks/pages/_app/reports';
 
 export function SalesPage() {
+  const exportDialog = useExportDialog({ defaultEntityType: 'invoices' });
+
   return (
     <PageLayout>
       <PermissionGate permission={PERMISSIONS.INVOICES_READ}>
@@ -13,8 +17,11 @@ export function SalesPage() {
             <SalesStatsSection />
           </div>
           <div className="flex-1 min-h-0">
-            <SalesTableSection />
+            <SalesTableSection
+              onOpenExportDialog={exportDialog.openDialog}
+            />
           </div>
+          <ExportDialog exportDialog={exportDialog} />
         </div>
       </PermissionGate>
     </PageLayout>

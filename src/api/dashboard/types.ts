@@ -58,6 +58,12 @@ export interface DashboardStockOverviewResponse {
   branches: DashboardStockOverviewBranch[];
 }
 
+export interface DashboardInitResponse {
+  stats: DashboardStatsResponse;
+  cashFlow: CashFlowResponse;
+  popularTreatments: PopularTreatmentsResponse;
+}
+
 export type DashboardQueryOptions<TData> = Omit<
   UseQueryOptions<TData, unknown>,
   'queryFn' | 'queryKey'

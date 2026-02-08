@@ -257,7 +257,7 @@ export function CompactDateRangePicker(props: CompactDateRangePickerProps) {
       setIsOpen(false);
     }
   };
-  const handleClear = (e: React.MouseEvent) => {
+  const handleClear = (e: React.SyntheticEvent) => {
     e.stopPropagation();
     setTempFrom(null);
     setTempTo(null);
@@ -291,7 +291,7 @@ export function CompactDateRangePicker(props: CompactDateRangePickerProps) {
               role="button"
               tabIndex={0}
               onClick={handleClear}
-              onKeyDown={(e) => e.key === 'Enter' && handleClear(e as never)}
+              onKeyDown={(e) => e.key === 'Enter' && handleClear(e)}
               className="ms-1 rounded-full hover:bg-background-elevated p-0.5"
             >
               <XIcon className="size-3" weight="bold" />

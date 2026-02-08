@@ -1,6 +1,4 @@
 export {
-  type AddTreatmentPlanDialogOpenOptions,
-  type AddTreatmentPlanDialogPatient,
   type AppointmentDetails,
   type AppointmentEditData,
   type AppointmentStatus,
@@ -19,7 +17,6 @@ export {
 
 export {
   openCreateAppointmentWithValidation,
-  useAddTreatmentPlanDialog,
   useAppointmentDetailsDialog,
   useCommandPaletteDialog,
   useCreateAppointmentDialog,

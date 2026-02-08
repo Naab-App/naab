@@ -239,7 +239,7 @@ export function LayoutI(props: LayoutIProps) {
                       name="name"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>
+                          <FormLabel required>
                             {t('treatmentPlanPage.planName')}
                           </FormLabel>
                           <FormControl>
@@ -279,7 +279,7 @@ export function LayoutI(props: LayoutIProps) {
                       name="branchId"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>{t('treatmentPlanPage.branch')}</FormLabel>
+                          <FormLabel required>{t('treatmentPlanPage.branch')}</FormLabel>
                           <Select
                             value={field.value ?? ''}
                             onValueChange={field.onChange}

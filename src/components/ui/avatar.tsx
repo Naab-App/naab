@@ -3,9 +3,10 @@ import * as React from 'react';
 import * as AvatarPrimitive from '@radix-ui/react-avatar';
 import { type VariantProps, cva } from 'class-variance-authority';
 
+import { getContrastForeground } from '@/utils/common/apply-preferences';
 import { cn } from '@/utils/common';
 
-const AVATAR_COLOR = 'bg-primary text-white';
+const AVATAR_COLOR = 'bg-primary text-primary-foreground';
 const AVATAR_COLOR_SOFT = 'bg-primary/10 text-primary ring-1 ring-primary/20';
 
 export function getAvatarColorFromName(_name: string): string {
@@ -120,6 +121,13 @@ interface UserAvatarProps extends VariantProps<typeof avatarVariants> {
   variant?: 'default' | 'soft';
 }
 
+function resolveAvatarForeground(
+  backgroundColor: string | undefined
+): string | undefined {
+  if (!backgroundColor) return undefined;
+  return getContrastForeground(backgroundColor);
+}
+
 function UserAvatar(props: UserAvatarProps) {
   const initials = getInitialsFromName(props.name);
   const variant = props.variant ?? 'default';
@@ -127,17 +135,20 @@ function UserAvatar(props: UserAvatarProps) {
     variant === 'soft'
       ? getAvatarColorSoftFromName(props.name)
       : getAvatarColorFromName(props.name);
+  const customBg = props.style?.backgroundColor;
+  const dynamicForeground = resolveAvatarForeground(customBg);
 
   return (
     <Avatar size={props.size} className={props.className} style={props.style}>
       {props.imageUrl && <AvatarImage src={props.imageUrl} alt={props.name} />}
       <AvatarFallback
         size={props.size}
-        colorClassName={
-          props.style?.backgroundColor ? 'text-white' : colorClassName
-        }
+        colorClassName={dynamicForeground ? undefined : colorClassName}
         className={props.fallbackClassName}
-        style={props.style}
+        style={{
+          ...props.style,
+          ...(dynamicForeground ? { color: dynamicForeground } : undefined)
+        }}
       >
         {initials}
       </AvatarFallback>

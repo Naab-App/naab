@@ -1,0 +1,50 @@
+import type { TFunction } from 'i18next';
+import z from 'zod';
+
+const HEX_COLOR_REGEX = /^#[0-9A-Fa-f]{6}$/;
+
+export function createAddTreatmentFormSchema(t: TFunction) {
+  return z.object({
+    name: z
+      .string({
+        message: t('treatments.addTreatmentDialog.validation.nameRequired')
+      })
+      .trim()
+      .min(1, {
+        message: t('treatments.addTreatmentDialog.validation.nameRequired')
+      })
+      .min(2, {
+        message: t('treatments.addTreatmentDialog.validation.nameMin')
+      })
+      .max(120, {
+        message: t('treatments.addTreatmentDialog.validation.nameMax')
+      }),
+    price: z
+      .number({
+        message: t('treatments.addTreatmentDialog.validation.priceRequired')
+      })
+      .int({
+        message: t('treatments.addTreatmentDialog.validation.priceInteger')
+      })
+      .min(0, {
+        message: t('treatments.addTreatmentDialog.validation.priceMin')
+      })
+      .max(1_000_000, {
+        message: t('treatments.addTreatmentDialog.validation.priceMax')
+      }),
+    color: z
+      .string({
+        message: t('treatments.addTreatmentDialog.validation.colorRequired')
+      })
+      .trim()
+      .regex(HEX_COLOR_REGEX, {
+        message: t('treatments.addTreatmentDialog.validation.colorInvalid')
+      }),
+    isActive: z.boolean(),
+    sortOrder: z.number().int().min(0)
+  });
+}
+
+export type AddTreatmentDialogFormSchema = z.infer<
+  ReturnType<typeof createAddTreatmentFormSchema>
+>;

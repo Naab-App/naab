@@ -4,6 +4,11 @@ import { keys } from './keys';
 import { functions } from './requests';
 
 export const queryOptions = {
+  init: () =>
+    tanstackQueryOptions({
+      queryKey: keys.init(),
+      queryFn: () => functions.getDashboardInit()
+    }),
   stats: () =>
     tanstackQueryOptions({
       queryKey: keys.stats(),

@@ -25,10 +25,10 @@ export function SectionHeader(props: SectionHeaderProps) {
     <CardHeader className="flex flex-row items-center justify-between gap-2 p-0 md:p-0 !px-5">
       <CardTitle className="flex flex-col gap-y-0">
         <p className="text-text-primary text-base md:text-base font-semibold">
-          {t('dashboard.cashFlow.title' as never)}
+          {t('dashboard.cashFlow.title')}
         </p>
         <p className="text-text-tertiary text-xs md:text-sm font-normal hidden md:block">
-          {t('dashboard.cashFlow.subtitle' as never)}
+          {t('dashboard.cashFlow.subtitle')}
         </p>
       </CardTitle>
       <div className="flex items-center gap-1.5">
@@ -43,7 +43,7 @@ export function SectionHeader(props: SectionHeaderProps) {
           <SelectContent>
             {PERIOD_OPTIONS.map((option) => (
               <SelectItem key={option.value} value={option.value}>
-                {t(option.labelKey as never)}
+                {t(option.labelKey)}
               </SelectItem>
             ))}
           </SelectContent>

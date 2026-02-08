@@ -72,7 +72,7 @@ function CountryItem(props: CountryItemProps) {
       onClick={() => props.onSelect(props.country)}
       style={props.style}
       className={cn(
-        'absolute left-0 top-0 flex w-full cursor-pointer items-center gap-3 px-3 py-2.5 transition-colors',
+        'absolute start-0 top-0 flex w-full cursor-pointer items-center gap-3 px-3 py-2.5 transition-colors',
         props.isSelected && 'bg-primary/10',
         props.isHighlighted && !props.isSelected && 'bg-secondary',
         !props.isSelected && !props.isHighlighted && 'hover:bg-secondary'

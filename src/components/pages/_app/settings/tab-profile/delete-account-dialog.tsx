@@ -150,7 +150,7 @@ export function DeleteAccountDialog(props: DeleteAccountDialogProps) {
               </p>
             </div>
           </div>
-          <DialogFooter className="px-6 py-5">
+          <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
             <DialogCancelButton
               className="min-w-18 flex-1"
               disabled={deleteAccountDialog.isDeleting}

@@ -32,7 +32,7 @@ export function useSimpleDatePicker(props: UseSimpleDatePickerProps) {
   );
 
   const handleClear = React.useCallback(
-    (e: React.MouseEvent) => {
+    (e: React.SyntheticEvent) => {
       e.stopPropagation();
       onChange(null);
     },

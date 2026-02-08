@@ -1,7 +1,6 @@
 import { useRouterState } from '@tanstack/react-router';
 
 import { getRouteType } from '@/constants/core/route-config';
-import { AddTreatmentPlanDialogManager } from './add-treatment-plan-dialog-manager';
 import { CommandPalette } from './command-palette/command-palette';
 import { CreateAppointmentDialogManager } from './create-appointment-dialog-manager';
 import { ConnectionCheckOverlay } from './connection-check-overlay';
@@ -27,7 +26,6 @@ export function Layout() {
         <Toaster />
         <CommandPalette />
         <CreateAppointmentDialogManager />
-        <AddTreatmentPlanDialogManager />
         <PaymentDialogManager />
         <KeyboardShortcutsDialog />
         <AppointmentDetailsDialog />

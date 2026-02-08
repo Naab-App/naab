@@ -21,7 +21,7 @@ import {
   FormLabel
 } from '@/components/ui/form';
 import type { UseTreatmentPlanLayoutsDemoHook } from '@/hooks/pages/_app/treatment-plan-layouts-demo';
-import { cn } from '@/utils/common';
+import { cn, formatDateTimeCompact } from '@/utils/common';
 
 interface LayoutDProps {
   treatmentPlan: UseTreatmentPlanLayoutsDemoHook;
@@ -315,15 +315,7 @@ function StepReview(props: { treatmentPlan: UseTreatmentPlanLayoutsDemoHook }) {
                     </p>
                     <p className="text-xs text-text-secondary">
                       {scheduledDateTime
-                        ? scheduledDateTime.toLocaleDateString(
-                          i18n.language === 'ar' ? 'ar-SA' : 'en-US',
-                          {
-                            month: 'short',
-                            day: 'numeric',
-                            hour: 'numeric',
-                            minute: '2-digit'
-                          }
-                        )
+                        ? formatDateTimeCompact(i18n.language, scheduledDateTime)
                         : t('treatmentPlanPage.notScheduled')}
                       {teethCount > 0 &&
                         ` • ${t('treatmentPlanPage.teeth', { count: teethCount })}`}

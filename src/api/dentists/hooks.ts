@@ -27,6 +27,7 @@ import type {
   GetDentistsSummaryQueryParams,
   PromoteMemberRequest,
   PromoteMemberResponse,
+  RestoreDentistResponse,
   UpdateDentistRequest,
   UpdateDentistResponse
 } from './types';
@@ -223,6 +224,35 @@ export const hooks = {
       onSettled: (data, error, dentistId, context) => {
         onSettledDentist(queryClient, dentistId);
         queryClient.removeQueries({ queryKey: keys.detail(dentistId) });
+        queryClient.invalidateQueries({ queryKey: treatmentPlansKeys.all });
+        options?.onSettled?.(data, error, dentistId, context);
+      },
+      onSuccess: (data, dentistId, context) => {
+        options?.onSuccess?.(data, dentistId, context);
+      }
+    });
+  },
+
+  useRestoreDentist: (
+    options?: MutationCallbacks<
+      RestoreDentistResponse,
+      string,
+      DentistOptimisticContext
+    >
+  ) => {
+    const queryClient = useQueryClient();
+    return useMutation({
+      mutationKey: keys.restore,
+      mutationFn: (dentistId: string) => functions.restoreDentist(dentistId),
+      onMutate: async (dentistId) => {
+        await options?.onMutate?.(dentistId);
+        return undefined;
+      },
+      onError: (error, dentistId, context) => {
+        options?.onError?.(error, dentistId, context);
+      },
+      onSettled: (data, error, dentistId, context) => {
+        onSettledDentist(queryClient, dentistId);
         queryClient.invalidateQueries({ queryKey: treatmentPlansKeys.all });
         options?.onSettled?.(data, error, dentistId, context);
       },

@@ -1,4 +1,5 @@
 import { MinusIcon, PlusIcon } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
 
 import { cn } from '@/utils/common';
 
@@ -12,6 +13,7 @@ interface QuantitySelectorProps {
 }
 
 export function QuantitySelector(props: QuantitySelectorProps) {
+  const { t } = useTranslation();
   const { value, onChange, min = 0, max, disabled = false, className } = props;
 
   const handleDecrement = () => {
@@ -41,7 +43,7 @@ export function QuantitySelector(props: QuantitySelectorProps) {
             ? 'border-border-default bg-background-base hover:bg-background-surface active:scale-95 cursor-pointer'
             : 'border-border-subtle bg-background-muted cursor-not-allowed opacity-50'
         )}
-        aria-label="Decrease quantity"
+        aria-label={t('common.tooltips.decreaseQuantity')}
       >
         <MinusIcon size={16} weight="bold" className="text-text-secondary" />
       </button>
@@ -58,7 +60,7 @@ export function QuantitySelector(props: QuantitySelectorProps) {
             ? 'border-primary/30 bg-primary/10 hover:bg-primary/20 active:scale-95 cursor-pointer'
             : 'border-border-subtle bg-background-muted cursor-not-allowed opacity-50'
         )}
-        aria-label="Increase quantity"
+        aria-label={t('common.tooltips.increaseQuantity')}
       >
         <PlusIcon size={16} weight="bold" className="text-primary" />
       </button>

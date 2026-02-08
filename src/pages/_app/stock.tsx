@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { api } from '@/api';
 import { createEmptyPaginatedResponse } from '@/api/common';
@@ -51,6 +51,15 @@ export function StockPage() {
   const { tab, category, vendor } = useSearch({ from: '/_app/stock' });
   const { hasPermission } = usePermissions();
   const canReadStock = hasPermission(PERMISSIONS.STOCK_READ);
+  const prevTabRef = useRef(tab);
+
+  useEffect(() => {
+    if (prevTabRef.current === tab) {
+      return;
+    }
+    prevTabRef.current = tab;
+    setPage(1);
+  }, [tab]);
 
   const sortingParams = getSortingParams<StockSortField>(
     sorting,
@@ -62,12 +71,13 @@ export function StockPage() {
 
   const buildStockQueryParams = useCallback(
     (
-      tabValue: StockSearch['tab']
+      tabValue: StockSearch['tab'],
+      pageValue: number
     ): NonNullable<GetStockItemsQueryParams> => {
       const statusFilter =
         tabValue && tabValue !== 'all' ? (tabValue as StockStatus) : undefined;
       return {
-        page,
+        page: pageValue,
         limit: pageSize,
         ...(search ? { search } : {}),
         ...(statusFilter ? { status: statusFilter } : {}),
@@ -83,7 +93,6 @@ export function StockPage() {
     },
     [
       category,
-      page,
       pageSize,
       search,
       sortingParams.sortBy,
@@ -93,7 +102,7 @@ export function StockPage() {
     ]
   );
 
-  const queryParams = buildStockQueryParams(tab);
+  const queryParams = buildStockQueryParams(tab, page);
 
   const stockItemsQuery = api.stock.hooks.useGetStockItems(
     buildQueryParams(queryParams),
@@ -126,7 +135,9 @@ export function StockPage() {
         return;
       }
       await queryClient.ensureQueryData(
-        api.stock.queryOptions.list(buildQueryParams(buildStockQueryParams(value)))
+        api.stock.queryOptions.list(
+          buildQueryParams(buildStockQueryParams(value, 1))
+        )
       );
     },
     [buildStockQueryParams, canReadStock, queryClient]

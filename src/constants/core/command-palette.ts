@@ -3,9 +3,11 @@ import {
   BuildingsIcon,
   CalendarCheckIcon,
   ChartLineUpIcon,
+  FileArrowDownIcon,
   GearIcon,
   HouseIcon,
   IdentificationBadgeIcon,
+  PaletteIcon,
   StethoscopeIcon,
   UserIcon,
   UsersIcon
@@ -87,6 +89,20 @@ export const COMMAND_PALETTE_GROUPS: CommandPaletteGroup[] = [
         icon: ChartLineUpIcon,
         keywordsKey: 'commandPalette.keywords.sales',
         to: '/sales'
+      },
+      {
+        id: 'navigation.reports',
+        labelKey: 'commandPalette.items.reports',
+        icon: FileArrowDownIcon,
+        keywordsKey: 'commandPalette.keywords.reports',
+        to: '/reports'
+      },
+      {
+        id: 'navigation.treatments',
+        labelKey: 'commandPalette.items.treatments',
+        icon: PaletteIcon,
+        keywordsKey: 'commandPalette.keywords.treatments',
+        to: '/treatments'
       },
       {
         id: 'navigation.clinic',

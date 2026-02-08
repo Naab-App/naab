@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 
-import i18n, {
+import {
+  i18n,
   getDirection,
   resolveLanguagePreference,
   resolveLocale

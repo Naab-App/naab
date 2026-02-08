@@ -3,7 +3,8 @@ import { useEffect } from 'react';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import {
   applyFontSize,
-  applyPrimaryColor
+  applyPrimaryColor,
+  applyReduceMotion
 } from '@/utils/common/apply-preferences';
 
 export function useAppearanceSync() {
@@ -13,10 +14,16 @@ export function useAppearanceSync() {
   const fontSize = useUserPreferencesStore(
     (store) => store.appearance.fontSize
   );
+  const reduceMotion = useUserPreferencesStore(
+    (store) => store.appearance.reduceMotion
+  );
   useEffect(() => {
     applyPrimaryColor(primaryColor);
   }, [primaryColor]);
   useEffect(() => {
     applyFontSize(fontSize);
   }, [fontSize]);
+  useEffect(() => {
+    applyReduceMotion(reduceMotion);
+  }, [reduceMotion]);
 }

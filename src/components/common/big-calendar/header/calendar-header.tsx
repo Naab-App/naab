@@ -1,4 +1,4 @@
-import { DatabaseIcon, Trash } from '@phosphor-icons/react';
+import { DatabaseIcon, TrashIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { useCalendarContext } from '../calendar-context';
@@ -67,7 +67,7 @@ export function CalendarHeader() {
                   />
                 }
               >
-                <Trash weight="regular" className="size-4 md:size-5" />
+                <TrashIcon weight="regular" className="size-4 md:size-5" />
               </TooltipTrigger>
               <TooltipContent>{t('bigCalendar.deleteSelected')}</TooltipContent>
             </Tooltip>

@@ -26,20 +26,16 @@ interface RadialChartContentProps {
   totalLabel: string;
 }
 
-export default function RadialChartContent(props: RadialChartContentProps) {
+export function RadialChartContent(props: RadialChartContentProps) {
   const data = [...props.chartData];
 
   const centerLabel = (labelProps: LabelProps) => {
     const viewBox = labelProps.viewBox;
-    if (!viewBox || viewBox === null) {
-      return null;
-    }
+    if (!viewBox) return null;
 
     const cx = 'cx' in viewBox ? viewBox.cx : undefined;
     const cy = 'cy' in viewBox ? viewBox.cy : undefined;
-    if (typeof cx !== 'number' || typeof cy !== 'number') {
-      return null;
-    }
+    if (typeof cx !== 'number' || typeof cy !== 'number') return null;
 
     return (
       <text x={cx} y={cy} textAnchor="middle">

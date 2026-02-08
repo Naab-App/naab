@@ -1,5 +1,5 @@
 export {
-  default as i18n,
+  i18n,
   SUPPORTED_LANGUAGES,
   RTL_LANGUAGES,
   defaultNS,

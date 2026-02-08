@@ -3,11 +3,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { ToothIcon, XIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
+import { api } from '@/api';
 import { ToothDetailsPanel } from './tooth-details-panel';
 import { DialogWrapper } from '@/components/common/dialog-wrapper';
 import {
+  buildTreatmentCatalogMap,
   type TeethData,
   TeethSchema,
+  type ToothTreatmentCatalogItem,
   type ToothStatus
 } from '@/components/common/teeth-schema';
 import { Button } from '@/components/ui/button';
@@ -28,30 +31,42 @@ interface TeethSchemaDialogProps {
   patientId: string;
 }
 
-export function TeethSchemaDialog({
-  open,
-  onOpenChange,
-  visitIndex,
-  treatmentPlan: tp,
-  patientId
-}: TeethSchemaDialogProps) {
+export function TeethSchemaDialog(props: TeethSchemaDialogProps) {
+  const tp = props.treatmentPlan;
   const { t } = useTranslation();
   const { isMobile } = useBreakpoint();
   const [selectedTooth, setSelectedTooth] = useState<number | null>(null);
 
   useEffect(() => {
-    if (!open) {
+    if (!props.open) {
       setSelectedTooth(null);
     }
-  }, [open]);
+  }, [props.open]);
 
-  const visitTitle = tp.form.watch(`visits.${visitIndex}.name`) ?? '';
-  const watchedTeethData = tp.form.watch(`visits.${visitIndex}.teethData`);
+  const visitTitle = tp.form.watch(`visits.${props.visitIndex}.name`) ?? '';
+  const watchedTeethData = tp.form.watch(`visits.${props.visitIndex}.teethData`);
+  const treatmentsSummaryQuery = api.treatments.hooks.useGetTreatmentsSummary(
+    undefined,
+    { enabled: props.open }
+  );
+
+  const treatmentsCatalogMap = useMemo(
+    () =>
+      buildTreatmentCatalogMap(
+        (treatmentsSummaryQuery.data?.data ?? []) as ToothTreatmentCatalogItem[]
+      ),
+    [treatmentsSummaryQuery.data?.data]
+  );
 
   const rawTeethData = useMemo(() => {
     return (watchedTeethData ?? {}) as Record<
       string,
-      { toothNumber: number; status?: ToothStatus; comment?: string }
+      {
+        toothNumber: number;
+        status?: ToothStatus;
+        treatmentIds?: string[];
+        comment?: string;
+      }
     >;
   }, [watchedTeethData]);
 
@@ -61,6 +76,7 @@ export function TeethSchemaDialog({
       normalized[Number(key)] = {
         toothNumber: value.toothNumber,
         status: value.status ?? 'warning',
+        treatmentIds: value.treatmentIds ?? [],
         comment: value.comment
       };
     }
@@ -69,11 +85,16 @@ export function TeethSchemaDialog({
 
   type FormTeethData = Record<
     string,
-    { toothNumber: number; status: ToothStatus; comment?: string }
+    {
+      toothNumber: number;
+      status: ToothStatus;
+      treatmentIds?: string[];
+      comment?: string;
+    }
   >;
 
   const setTeethData = (next: FormTeethData) => {
-    tp.form.setValue(`visits.${visitIndex}.teethData`, next, {
+    tp.form.setValue(`visits.${props.visitIndex}.teethData`, next, {
       shouldDirty: true
     });
   };
@@ -84,6 +105,7 @@ export function TeethSchemaDialog({
       next[key] = {
         toothNumber: value.toothNumber,
         status: value.status ?? 'warning',
+        treatmentIds: value.treatmentIds ?? [],
         comment: value.comment
       };
     }
@@ -104,6 +126,7 @@ export function TeethSchemaDialog({
     next[toothNumber] = {
       toothNumber,
       status,
+      treatmentIds: existing?.treatmentIds ?? [],
       comment: existing?.comment
     };
     setTeethData(next);
@@ -115,7 +138,23 @@ export function TeethSchemaDialog({
     next[toothNumber] = {
       toothNumber,
       status: existing?.status ?? 'warning',
+      treatmentIds: existing?.treatmentIds ?? [],
       comment: comment.trim().length > 0 ? comment : undefined
+    };
+    setTeethData(next);
+  };
+
+  const handleTreatmentIdsChange = (
+    toothNumber: number,
+    treatmentIds: string[]
+  ) => {
+    const existing = rawTeethData[toothNumber];
+    const next = cloneRawTeethData();
+    next[toothNumber] = {
+      toothNumber,
+      status: existing?.status ?? 'warning',
+      treatmentIds,
+      comment: existing?.comment
     };
     setTeethData(next);
   };
@@ -136,7 +175,7 @@ export function TeethSchemaDialog({
 
   const dialogTitle =
     visitTitle.trim() ||
-    t('treatmentPlanPage.visitNumber', { number: visitIndex + 1 });
+    t('treatmentPlanPage.visitNumber', { number: props.visitIndex + 1 });
 
   const selectedToothStatus = selectedTooth
     ? (teethData[selectedTooth]?.status ?? 'healthy')
@@ -147,7 +186,7 @@ export function TeethSchemaDialog({
 
   if (isMobile) {
     return (
-      <Sheet open={open} onOpenChange={onOpenChange}>
+      <Sheet open={props.open} onOpenChange={props.onOpenChange}>
         <SheetContent
           side="bottom"
           className="p-0 h-[95dvh] rounded-t-2xl flex flex-col"
@@ -166,7 +205,7 @@ export function TeethSchemaDialog({
             <Button
               variant="ghost"
               size="equal"
-              onClick={() => onOpenChange(false)}
+              onClick={() => props.onOpenChange(false)}
             >
               <XIcon size={20} />
             </Button>
@@ -178,6 +217,7 @@ export function TeethSchemaDialog({
                 <div className="flex items-center justify-center w-full">
                   <TeethSchema
                     teethData={teethData}
+                    treatmentCatalogMap={treatmentsCatalogMap}
                     selectedTooth={selectedTooth}
                     onToothSelect={handleToothSelect}
                     orientation="horizontal"
@@ -192,16 +232,21 @@ export function TeethSchemaDialog({
                   <ToothDetailsPanel
                     toothNumber={selectedTooth}
                     status={selectedToothStatus}
+                    treatmentIds={teethData[selectedTooth]?.treatmentIds ?? []}
                     comment={selectedToothComment}
                     onStatusChange={(status) =>
                       handleStatusChange(selectedTooth, status)
                     }
+                    onTreatmentIdsChange={(treatmentIds) =>
+                      handleTreatmentIdsChange(selectedTooth, treatmentIds)
+                    }
                     onCommentChange={(comment) =>
                       handleCommentChange(selectedTooth, comment)
                     }
-                    patientId={patientId}
+                    treatmentsCatalog={treatmentsSummaryQuery.data?.data ?? []}
+                    patientId={props.patientId}
                     treatmentPlan={tp}
-                    currentVisitIndex={visitIndex}
+                    currentVisitIndex={props.visitIndex}
                   />
                 ) : (
                   <div className="flex items-center justify-center p-8">
@@ -232,8 +277,8 @@ export function TeethSchemaDialog({
 
   return (
     <DialogWrapper
-      open={open}
-      onOpenChange={onOpenChange}
+      open={props.open}
+      onOpenChange={props.onOpenChange}
       title={dialogTitle}
       icon={ToothIcon}
       maxWidth="md:max-w-5xl"
@@ -244,6 +289,7 @@ export function TeethSchemaDialog({
           <div className="bg-background-surface rounded-2xl p-5 border border-border-subtle">
             <TeethSchema
               teethData={teethData}
+              treatmentCatalogMap={treatmentsCatalogMap}
               selectedTooth={selectedTooth}
               onToothSelect={handleToothSelect}
               orientation="vertical"
@@ -257,16 +303,21 @@ export function TeethSchemaDialog({
               <ToothDetailsPanel
                 toothNumber={selectedTooth}
                 status={selectedToothStatus}
+                treatmentIds={teethData[selectedTooth]?.treatmentIds ?? []}
                 comment={selectedToothComment}
                 onStatusChange={(status) =>
                   handleStatusChange(selectedTooth, status)
                 }
+                onTreatmentIdsChange={(treatmentIds) =>
+                  handleTreatmentIdsChange(selectedTooth, treatmentIds)
+                }
                 onCommentChange={(comment) =>
                   handleCommentChange(selectedTooth, comment)
                 }
-                patientId={patientId}
+                treatmentsCatalog={treatmentsSummaryQuery.data?.data ?? []}
+                patientId={props.patientId}
                 treatmentPlan={tp}
-                currentVisitIndex={visitIndex}
+                currentVisitIndex={props.visitIndex}
               />
             ) : (
               <div className="flex-1 flex items-center justify-center p-8">

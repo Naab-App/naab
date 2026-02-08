@@ -115,10 +115,20 @@ function parseToothNotesToMap(
 function buildTeethDataFromProcedure(proc: ProcedureItem): Visit['teethData'] {
   const teethData: Visit['teethData'] = {};
   if (proc.teethData && Object.keys(proc.teethData).length > 0) {
-    Object.entries(proc.teethData).forEach(([key, tooth]) => {
+    const normalizedTeethData = proc.teethData as Record<
+      string,
+      {
+        toothNumber: number;
+        status: 'healthy' | 'warning' | 'danger';
+        treatmentIds?: string[];
+        comment?: string | null;
+      }
+    >;
+    Object.entries(normalizedTeethData).forEach(([key, tooth]) => {
       teethData[key] = {
         toothNumber: tooth.toothNumber,
         status: tooth.status,
+        treatmentIds: tooth.treatmentIds ?? [],
         comment: tooth.comment ?? undefined
       };
     });
@@ -135,6 +145,7 @@ function buildTeethDataFromProcedure(proc: ProcedureItem): Visit['teethData'] {
     teethData[String(toothNum)] = {
       toothNumber: toothNum,
       status: 'warning',
+      treatmentIds: [],
       comment: commentsMap[toothNum]
     };
   }

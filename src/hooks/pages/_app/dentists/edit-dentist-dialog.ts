@@ -36,7 +36,7 @@ export function useEditDentistDialog() {
   const formSchema = useMemo(() => createEditDentistFormSchema(t), [t]);
   const form = useForm<EditDentistDialogFormSchema>({
     defaultValues: {
-      commissionRate: 100
+      commissionRate: 0
     },
     resolver: zodResolver(formSchema),
     mode: 'onSubmit',
@@ -56,7 +56,7 @@ export function useEditDentistDialog() {
   useEffect(() => {
     if (selectedDentist) {
       form.reset({
-        commissionRate: selectedDentist.commissionRate ?? 100
+        commissionRate: selectedDentist.commissionRate ?? 0
       });
     }
   }, [selectedDentist, form]);
@@ -73,7 +73,7 @@ export function useEditDentistDialog() {
     setShowDeleteConfirm(false);
     setTimeout(() => {
       setSelectedDentist(null);
-      form.reset({ commissionRate: 100 });
+      form.reset({ commissionRate: 0 });
     }, 300);
   };
   const onSubmit = form.handleSubmit(async (values) => {

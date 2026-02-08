@@ -9,6 +9,7 @@ import type {
   GetDentistsSummaryQueryParams,
   PromoteMemberRequest,
   PromoteMemberResponse,
+  RestoreDentistResponse,
   UpdateDentistRequest,
   UpdateDentistResponse
 } from './types';
@@ -20,9 +21,7 @@ async function getDentistsFn(params?: GetDentistsQueryParams) {
   return ensureData(response.data, '/api/v1/dentists');
 }
 
-async function getDentistsSummaryFn(
-  params?: GetDentistsSummaryQueryParams
-) {
+async function getDentistsSummaryFn(params?: GetDentistsSummaryQueryParams) {
   const response = await apiClient.GET('/api/v1/dentists/summary', {
     params: { query: params }
   });
@@ -41,10 +40,7 @@ async function createDentistFn(body: CreateDentistRequest) {
   return ensureData(response.data, '/api/v1/dentists') as CreateDentistResponse;
 }
 
-async function updateDentistFn(
-  dentistId: string,
-  body: UpdateDentistRequest
-) {
+async function updateDentistFn(dentistId: string, body: UpdateDentistRequest) {
   const response = await apiClient.PATCH('/api/v1/dentists/{dentistId}', {
     params: { path: { dentistId } },
     body
@@ -59,6 +55,19 @@ async function deleteDentistFn(dentistId: string) {
   return apiClient.DELETE('/api/v1/dentists/{dentistId}', {
     params: { path: { dentistId } }
   });
+}
+
+async function restoreDentistFn(dentistId: string) {
+  const response = await apiClient.POST(
+    '/api/v1/dentists/{dentistId}/restore',
+    {
+      params: { path: { dentistId } }
+    }
+  );
+  return ensureData(
+    response.data,
+    `/api/v1/dentists/${dentistId}/restore`
+  ) as RestoreDentistResponse;
 }
 
 async function getDentistScheduleFn(
@@ -96,6 +105,7 @@ export const functions = {
   createDentist: createDentistFn,
   updateDentist: updateDentistFn,
   deleteDentist: deleteDentistFn,
+  restoreDentist: restoreDentistFn,
   getDentistSchedule: getDentistScheduleFn,
   getEligibleMembers: getEligibleMembersFn,
   promoteMember: promoteMemberFn
@@ -108,6 +118,7 @@ export {
   createDentistFn,
   updateDentistFn,
   deleteDentistFn,
+  restoreDentistFn,
   getDentistScheduleFn,
   getEligibleMembersFn,
   promoteMemberFn

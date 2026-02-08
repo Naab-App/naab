@@ -8,17 +8,17 @@ This is the frontend for Naab, a SaaS platform for dental clinics. Built with Re
 
 ### Tech Stack
 
-| Layer | Technology |
-|-------|------------|
-| Runtime | Bun + Vite |
-| Framework | React 19 |
-| Routing | TanStack Router (file-based) |
-| Data Fetching | TanStack Query |
-| Forms | TanStack Form + React Hook Form |
-| State | Zustand |
-| Styling | Tailwind CSS 4 |
-| Components | Shadcn UI, Radix UI |
-| i18n | i18next (English, Arabic) |
+| Layer         | Technology                      |
+| ------------- | ------------------------------- |
+| Runtime       | Bun + Vite                      |
+| Framework     | React 19                        |
+| Routing       | TanStack Router (file-based)    |
+| Data Fetching | TanStack Query                  |
+| Forms         | TanStack Form + React Hook Form |
+| State         | Zustand                         |
+| Styling       | Tailwind CSS 4                  |
+| Components    | Shadcn UI, Radix UI             |
+| i18n          | i18next (English, Arabic)       |
 
 ## Local Development Setup
 
@@ -45,7 +45,10 @@ Create a `.env` file:
 
 ```env
 VITE_API_BASE_URL=http://localhost:3000
+VITE_WHATSAPP_NUMBER=201234567890
 ```
+
+The app validates required environment variables at startup and throws with a console error if any required key is missing.
 
 ## Project Structure
 
@@ -69,41 +72,47 @@ src/
 
 ### Key Directories
 
-| Path | Purpose |
-|------|---------|
-| `src/routes/` | File-based routing - add files here to create routes |
-| `src/api/` | API layer with typed OpenAPI client |
-| `src/components/ui/` | Shadcn components |
-| `src/stores/` | Global state (dialogs, user preferences) |
+| Path                 | Purpose                                              |
+| -------------------- | ---------------------------------------------------- |
+| `src/routes/`        | File-based routing - add files here to create routes |
+| `src/api/`           | API layer with typed OpenAPI client                  |
+| `src/components/ui/` | Shadcn components                                    |
+| `src/stores/`        | Global state (dialogs, user preferences)             |
 
 ## Features
 
 ### Clinic Management
+
 - Multi-branch support
 - Staff and dentist management
 - Role-based access control
 
 ### Patient Records
+
 - Patient profiles with medical history
 - Document attachments (images, X-rays)
 - Search and filtering
 
 ### Appointments
+
 - Calendar view with drag-and-drop
 - Appointment scheduling and rescheduling
 - Status tracking (scheduled, completed, cancelled)
 
 ### Treatment Plans
+
 - Dental charting with tooth selection
 - Procedure management
 - Cost estimation
 
 ### Billing
+
 - Invoice generation
 - Payment tracking
 - Financial reports and treasury
 
 ### Settings
+
 - Clinic profile
 - Subscription management
 - User preferences (theme, language)
@@ -118,14 +127,14 @@ Create a file in `src/routes/`:
 
 ```tsx
 // src/routes/_app/new-page.tsx
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router';
 
 export const Route = createFileRoute('/_app/new-page')({
-  component: NewPage,
-})
+  component: NewPage
+});
 
 function NewPage() {
-  return <div>New Page</div>
+  return <div>New Page</div>;
 }
 ```
 
@@ -139,15 +148,16 @@ function NewPage() {
 The app supports English and Arabic with full RTL support.
 
 Translations are in `src/integrations/i18n/locales/`:
+
 - `en.json` - English
 - `ar.json` - Arabic
 
 ```tsx
-import { useTranslation } from 'react-i18next'
+import { useTranslation } from 'react-i18next';
 
 function Component() {
-  const { t } = useTranslation()
-  return <span>{t('common.save')}</span>
+  const { t } = useTranslation();
+  return <span>{t('common.save')}</span>;
 }
 ```
 
@@ -163,10 +173,10 @@ bun run typegen
 ### Using Queries
 
 ```tsx
-import { usePatients } from '@/api/patients'
+import { usePatients } from '@/api/patients';
 
 function PatientList() {
-  const { data, isLoading } = usePatients({ limit: 20 })
+  const { data, isLoading } = usePatients({ limit: 20 });
   // ...
 }
 ```
@@ -203,7 +213,7 @@ The app is containerized and deployed to Azure Web Apps.
 
 ```bash
 # Build Docker image
-docker build -t naab-frontend --build-arg VITE_API_BASE_URL=https://api.example.com .
+docker build -t naab-frontend --build-arg VITE_API_BASE_URL=https://api.example.com --build-arg VITE_WHATSAPP_NUMBER=201234567890 .
 ```
 
 See `AZURE_DEPLOYMENT.md` for the full deployment guide.

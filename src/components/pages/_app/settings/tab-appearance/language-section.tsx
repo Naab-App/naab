@@ -46,7 +46,7 @@ export function LanguageSection(props: LanguageSectionProps) {
             <TabsTab key={option.value} value={option.value}>
               <LanguageTabIcon option={option} />
               <span>
-                {option.nativeLabel || t(option.labelKey as never)}
+                {option.nativeLabel || t(option.labelKey)}
               </span>
             </TabsTab>
           ))}

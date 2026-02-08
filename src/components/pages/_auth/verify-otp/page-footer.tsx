@@ -27,7 +27,6 @@ export function PageFooter(props: PageFooterProps) {
           verifyOtp.isVerifying
         }
         loading={verifyOtp.isVerifying}
-        loadingProps={{ color: 'white' }}
       >
         {buttonText}
       </Button>

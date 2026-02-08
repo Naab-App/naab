@@ -3,6 +3,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState
 } from 'react';
 
@@ -31,7 +32,10 @@ import type {
 } from '@/constants/core/command-palette';
 import { COMMAND_PALETTE_GROUPS } from '@/constants/core/command-palette';
 import { PERMISSIONS } from '@/constants/core/permissions';
-import { getRoutePermission } from '@/constants/core/route-config';
+import {
+  getRouteAnyPermissions,
+  getRoutePermission
+} from '@/constants/core/route-config';
 import { useDebounce, usePermissions } from '@/hooks/common';
 import type { PatientDetailTab } from '@/hooks/pages/_app/patient-detail';
 import type { InvoiceTabFilter } from '@/hooks/pages/_app/sales/sales-table';
@@ -61,6 +65,9 @@ export function useCommandPalette() {
 
   const closeDialog = useDialogsStore((state) => state.close);
   const isOpen = useDialogsStore((state) => state.isOpen('commandPalette'));
+  const commandPaletteOpenOptions = useDialogsStore((state) =>
+    state.getData('commandPalette')
+  );
 
   const close = useCallback(() => closeDialog('commandPalette'), [closeDialog]);
 
@@ -69,13 +76,21 @@ export function useCommandPalette() {
   ]);
 
   const currentLevel = levelStack[levelStack.length - 1] ?? ROOT_LEVEL;
+  const initialAutoOpenQuery = commandPaletteOpenOptions?.initialQuery;
+  const autoOpenBypassConsumedRef = useRef(false);
 
   useEffect(() => {
+    autoOpenBypassConsumedRef.current = false;
     if (!isOpen) {
       return;
     }
-    setLevelStack([ROOT_LEVEL]);
-  }, [isOpen]);
+    setLevelStack([
+      {
+        ...ROOT_LEVEL,
+        query: initialAutoOpenQuery ?? ''
+      }
+    ]);
+  }, [isOpen, initialAutoOpenQuery]);
 
   const updateCurrentLevel = useCallback(
     (
@@ -93,6 +108,7 @@ export function useCommandPalette() {
 
   const setQuery = useCallback(
     (value: string) => {
+      autoOpenBypassConsumedRef.current = true;
       updateCurrentLevel((level) => ({ ...level, query: value }));
     },
     [updateCurrentLevel]
@@ -180,10 +196,23 @@ export function useCommandPalette() {
 
   const rootSearchValue =
     currentLevel.type === 'root' ? stripQuery(currentLevel.query) : '';
-  const debouncedRootSearch = useDebounce(rootSearchValue, DEBOUNCE_DELAY);
-  const shouldGlobalSearch = debouncedRootSearch.length >= MIN_SEARCH_LENGTH;
+  const shouldBypassAutoOpenRootDebounce =
+    currentLevel.type === 'root' &&
+    Boolean(initialAutoOpenQuery) &&
+    !autoOpenBypassConsumedRef.current;
+  const debouncedRootSearch = useDebounce(
+    rootSearchValue,
+    shouldBypassAutoOpenRootDebounce ? 0 : DEBOUNCE_DELAY
+  );
+  const effectiveRootSearch = shouldBypassAutoOpenRootDebounce
+    ? rootSearchValue
+    : debouncedRootSearch;
+  const shouldGlobalSearch = effectiveRootSearch.length >= MIN_SEARCH_LENGTH;
+  const isRootSearchInSync = rootSearchValue === effectiveRootSearch;
   const canShowGlobalSearch =
-    rootSearchValue.length >= MIN_SEARCH_LENGTH && shouldGlobalSearch;
+    rootSearchValue.length >= MIN_SEARCH_LENGTH &&
+    shouldGlobalSearch &&
+    isRootSearchInSync;
 
   const isRootLevel = currentLevel.type === 'root';
   const shouldPrefetchPatients =
@@ -199,7 +228,7 @@ export function useCommandPalette() {
         ? debouncedPatientsSearch
         : undefined
       : shouldGlobalSearch
-        ? debouncedRootSearch
+        ? effectiveRootSearch
         : undefined;
 
   const patientsSummaryQuery = api.patients.hooks.useInfinitePatientsSummary(
@@ -218,7 +247,7 @@ export function useCommandPalette() {
         ? debouncedDentistsSearch
         : undefined
       : shouldGlobalSearch
-        ? debouncedRootSearch
+        ? effectiveRootSearch
         : undefined;
 
   const dentistsSummaryQuery = api.dentists.hooks.useInfiniteDentistsSummary(
@@ -233,9 +262,7 @@ export function useCommandPalette() {
 
   const staffQuery = api.clinics.hooks.useListClinicStaff(undefined, {
     enabled:
-      shouldGlobalSearch ||
-      currentLevel.type === 'staff' ||
-      shouldPrefetchStaff
+      shouldGlobalSearch || currentLevel.type === 'staff' || shouldPrefetchStaff
   });
 
   const breadcrumb = useMemo(() => {
@@ -460,7 +487,7 @@ export function useCommandPalette() {
       return [];
     }
 
-    const normalized = normalizeQuery(debouncedRootSearch);
+    const normalized = normalizeQuery(effectiveRootSearch);
     const filteredMembers = members.filter((member) => {
       const searchText = normalizeQuery(
         [member.user.name, member.user.email, member.role].join(' ')
@@ -486,7 +513,7 @@ export function useCommandPalette() {
     canShowGlobalSearch,
     hasPermission,
     staffQuery.data,
-    debouncedRootSearch,
+    effectiveRootSearch,
     close,
     router
   ]);
@@ -585,8 +612,8 @@ export function useCommandPalette() {
         icon: UserIcon
       },
       {
-        tab: 'treatment-plans',
-        labelKey: 'patientDetail.tabs.treatmentPlans',
+        tab: 'teeth-diagram',
+        labelKey: 'patientDetail.tabs.teethDiagram',
         icon: CalendarCheckIcon
       },
       {
@@ -605,14 +632,14 @@ export function useCommandPalette() {
       id: `patientTabs.${currentLevel.patientId}.${tabItem.tab}`,
       labelKey: tabItem.labelKey,
       icon: tabItem.icon,
-        onSelect: () => {
-          close();
-          router.navigate({
-            to: '/patients/$patientId',
-            params: { patientId: currentLevel.patientId },
-            search: { tab: tabItem.tab }
-          });
-        }
+      onSelect: () => {
+        close();
+        router.navigate({
+          to: '/patients/$patientId',
+          params: { patientId: currentLevel.patientId },
+          search: { tab: tabItem.tab }
+        });
+      }
     }));
   }, [currentLevel, close, router]);
 
@@ -660,8 +687,16 @@ export function useCommandPalette() {
         .filter((item) => {
           if (!item.to) return true;
           const requiredPermission = getRoutePermission(item.to);
-          if (!requiredPermission) return true;
-          return hasPermission(requiredPermission);
+          const anyPermissions = getRouteAnyPermissions(item.to);
+          if (requiredPermission && hasPermission(requiredPermission)) {
+            return true;
+          }
+          if (anyPermissions && anyPermissions.length > 0) {
+            return anyPermissions.some((permission) =>
+              hasPermission(permission)
+            );
+          }
+          return !requiredPermission;
         })
         .map((item) => {
           if (item.id === 'navigation.patients') {
@@ -692,7 +727,7 @@ export function useCommandPalette() {
     openStaffLevel
   ]);
 
-  const groups = useMemo<CommandPaletteGroup[]>(() => {
+  const rawGroups = useMemo<CommandPaletteGroup[]>(() => {
     switch (currentLevel.type) {
       case 'root': {
         const filteredGroups = filterGroups({
@@ -846,6 +881,77 @@ export function useCommandPalette() {
     t
   ]);
 
+  const isPatientsResultsScope =
+    currentLevel.type === 'patients' || shouldGlobalSearch;
+  const isDentistsResultsScope =
+    currentLevel.type === 'dentists' || shouldGlobalSearch;
+  const isStaffResultsScope =
+    currentLevel.type === 'staff' || shouldGlobalSearch;
+
+  const isFetchingVisibleResults =
+    (isPatientsResultsScope && patientsSummaryQuery.isFetching) ||
+    (isDentistsResultsScope && dentistsSummaryQuery.isFetching) ||
+    (isStaffResultsScope && staffQuery.isFetching);
+
+  const isSearchTransitioning =
+    (currentLevel.type === 'root' && rootSearchValue !== effectiveRootSearch) ||
+    (currentLevel.type === 'patients' &&
+      patientsSearchValue !== debouncedPatientsSearch) ||
+    (currentLevel.type === 'dentists' &&
+      dentistsSearchValue !== debouncedDentistsSearch);
+
+  const hasActiveSearchQuery =
+    (currentLevel.type === 'root' && rootSearchValue.length > 0) ||
+    (currentLevel.type === 'patients' && patientsSearchValue.length > 0) ||
+    (currentLevel.type === 'dentists' && dentistsSearchValue.length > 0);
+
+  const retainedGroupsRef = useRef<{
+    key: string;
+    groups: CommandPaletteGroup[];
+  } | null>(null);
+
+  const shouldKeepPreviousResults =
+    hasActiveSearchQuery &&
+    retainedGroupsRef.current !== null &&
+    (isSearchTransitioning || isFetchingVisibleResults);
+
+  const levelRetentionKey = useMemo(() => {
+    switch (currentLevel.type) {
+      case 'patientTabs':
+        return `patientTabs:${currentLevel.patientId}`;
+      case 'dentistActions':
+        return `dentistActions:${currentLevel.dentistId}`;
+      default:
+        return currentLevel.type;
+    }
+  }, [currentLevel]);
+
+  useEffect(() => {
+    if (
+      hasActiveSearchQuery &&
+      rawGroups.some((group) => group.items.length > 0)
+    ) {
+      retainedGroupsRef.current = {
+        key: levelRetentionKey,
+        groups: rawGroups
+      };
+    }
+  }, [hasActiveSearchQuery, levelRetentionKey, rawGroups]);
+
+  const groups = useMemo<CommandPaletteGroup[]>(() => {
+    const hasRawResults = rawGroups.some((group) => group.items.length > 0);
+    if (hasRawResults || !shouldKeepPreviousResults) {
+      return rawGroups;
+    }
+
+    const retained = retainedGroupsRef.current;
+    if (retained?.key === levelRetentionKey) {
+      return retained.groups;
+    }
+
+    return rawGroups;
+  }, [levelRetentionKey, rawGroups, shouldKeepPreviousResults]);
+
   const flatItems = useMemo(
     () => groups.flatMap((group) => group.items),
     [groups]
@@ -977,6 +1083,7 @@ export function useCommandPalette() {
     setSelectedId,
     onSelectItem,
     isFetching,
+    isFetchingVisibleResults,
     isFetchingNextPage,
     hasNextPage,
     fetchNextPage,

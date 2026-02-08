@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 
 import { I18nextProvider, useTranslation } from 'react-i18next';
 
-import i18n, { defaultNS, getDirection, resolveLocale } from './config';
+import { i18n, defaultNS, getDirection, resolveLocale } from './config';
 
 function syncDocumentDirection(language: string | undefined) {
   const locale = resolveLocale(language);

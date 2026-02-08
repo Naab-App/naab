@@ -28,7 +28,7 @@ export function PaymentHistoryRow(props: PaymentHistoryRowProps) {
 
   const getPaymentMethodLabel = (method: PaymentMethodType) => {
     const key = `sales.table.paymentHistory.methods.${method}`;
-    const label = t(key as never);
+    const label = t(key);
     return label === key ? method : label;
   };
 
@@ -40,20 +40,20 @@ export function PaymentHistoryRow(props: PaymentHistoryRowProps) {
     <Fragment>
       <TableRow className="border-b border-border-default/40 bg-background-surface/20">
         <TableCell className="text-xs py-2.5 text-text-secondary uppercase tracking-wider font-medium">
-          {t('sales.table.paymentHistory.receipt' as never)}
+          {t('sales.table.paymentHistory.receipt')}
         </TableCell>
         <TableCell className="text-xs py-2.5 text-text-secondary uppercase tracking-wider font-medium">
-          {t('sales.table.paymentHistory.date' as never)}
+          {t('sales.table.paymentHistory.date')}
         </TableCell>
         <TableCell className="text-xs py-2.5 text-text-secondary uppercase tracking-wider font-medium">
-          {t('sales.table.paymentHistory.amount' as never)}
+          {t('sales.table.paymentHistory.amount')}
         </TableCell>
         <TableCell className="text-xs py-2.5 text-text-secondary uppercase tracking-wider font-medium">
-          {t('sales.table.paymentHistory.method' as never)}
+          {t('sales.table.paymentHistory.method')}
         </TableCell>
         {hasActions && (
           <TableCell className="text-xs py-2.5 text-text-secondary uppercase tracking-wider font-medium">
-            {t('sales.table.paymentHistory.actions' as never)}
+            {t('sales.table.paymentHistory.actions')}
           </TableCell>
         )}
         <TableCell className="text-xs py-2.5" colSpan={fillerColSpan} />
@@ -64,7 +64,7 @@ export function PaymentHistoryRow(props: PaymentHistoryRowProps) {
             colSpan={props.colSpan}
             className="text-[15px] py-3 text-text-secondary"
           >
-            {t('sales.table.paymentHistory.noPayments' as never)}
+            {t('sales.table.paymentHistory.noPayments')}
           </TableCell>
         </TableRow>
       )}
@@ -101,7 +101,7 @@ export function PaymentHistoryRow(props: PaymentHistoryRowProps) {
                     props.onRefund?.(payment.id);
                   }}
                   disabled={props.isRefunding}
-                  title={t('sales.table.paymentHistory.refundTooltip' as never)}
+                  title={t('sales.table.paymentHistory.refundTooltip')}
                 >
                   <ArrowCounterClockwiseIcon
                     className={`size-4 ${isCurrentlyRefunding ? 'animate-spin' : ''}`}

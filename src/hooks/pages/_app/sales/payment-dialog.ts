@@ -93,15 +93,6 @@ export function usePaymentDialog() {
     }
   );
 
-  const treatmentPlanId = invoice?.treatmentPlanId ?? null;
-  const hasAppointments = (invoice?.appointments?.length ?? 0) > 0;
-  const shouldFetchTreatmentPlan =
-    isOpen && !!treatmentPlanId && !hasAppointments;
-  const treatmentPlanQuery = api.treatmentPlans.hooks.useGetTreatmentPlan(
-    treatmentPlanId ?? '',
-    { enabled: shouldFetchTreatmentPlan }
-  );
-
   const openDialog = (invoiceData: InvoiceListItem) => {
     const shouldOpenOnSuccessStep = invoiceData.status === 'paid';
     const payload: PaymentDialogPayload = {
@@ -390,30 +381,12 @@ export function usePaymentDialog() {
       startTime: string;
       dentistName?: string | null;
     }>;
-    const procedures = (treatmentPlanQuery.data?.procedures ?? []) as Array<{
-      id: string;
-      name: string;
-      scheduledAt?: string | null;
-      createdAt: string;
-      dentistName?: string | null;
-    }>;
     if (passedAppointments.length > 0) {
       return passedAppointments.map((appointment) => ({
         id: appointment.id,
         title: appointment.title,
         startTime: appointment.startTime,
         dentistName: appointment.dentistName
-      }));
-    }
-    if (procedures.length > 0) {
-      return procedures.map((proc) => ({
-        id: proc.id,
-        title: proc.name,
-        startTime:
-          proc.scheduledAt && typeof proc.scheduledAt === 'string'
-            ? proc.scheduledAt
-            : proc.createdAt,
-        dentistName: proc.dentistName
       }));
     }
     return fetchedAppointments.map((appointment) => ({
@@ -424,8 +397,7 @@ export function usePaymentDialog() {
     }));
   }, [
     invoice?.appointments,
-    invoiceDetailQuery.data?.appointments,
-    treatmentPlanQuery.data?.procedures
+    invoiceDetailQuery.data?.appointments
   ]);
 
   const totalDurationMinutes =

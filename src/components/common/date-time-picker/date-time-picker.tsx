@@ -312,7 +312,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
                 >
                   {tab.label}
                   {mobileActiveTab === tab.id && (
-                    <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" />
+                    <div className="absolute bottom-0 inset-x-0 h-0.5 bg-primary" />
                   )}
                 </button>
               ))}

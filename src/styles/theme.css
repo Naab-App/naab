@@ -47,7 +47,7 @@
   --color-popover: var(--background-elevated);
   --color-popover-foreground: var(--text-primary);
   --color-primary: var(--primary);
-  --color-primary-foreground: var(--background-base);
+  --color-primary-foreground: var(--primary-foreground, #ffffff);
   --color-muted: var(--background-surface);
   --color-muted-foreground: var(--text-secondary);
   --color-accent: var(--background-elevated);
@@ -64,7 +64,7 @@
   --color-sidebar: var(--background-base);
   --color-sidebar-foreground: var(--text-primary);
   --color-sidebar-primary: var(--primary);
-  --color-sidebar-primary-foreground: var(--background-base);
+  --color-sidebar-primary-foreground: var(--primary-foreground, #ffffff);
   --color-sidebar-accent: var(--background-elevated);
   --color-sidebar-accent-foreground: var(--text-primary);
   --color-sidebar-border: var(--border-default);

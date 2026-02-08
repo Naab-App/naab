@@ -6,6 +6,7 @@ import {
   CheckCircleIcon,
   ClockIcon,
   DownloadSimpleIcon,
+  FileArrowDownIcon,
   PencilSimpleIcon,
   PercentIcon,
   ProhibitIcon,
@@ -19,6 +20,7 @@ import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 
 import type { DataTableTabsConfig } from '@/@types/common/data-table';
+import type { DataTableAction } from '@/@types/common/data-table';
 import { api } from '@/api';
 import type {
   GetInvoicesQueryParams,
@@ -104,6 +106,7 @@ interface UseInvoicesTableOptions {
 
 interface UseSalesTableOptions {
   onDeleteInvoice?: (invoice: InvoiceListItem) => void;
+  onOpenExportDialog?: () => void;
 }
 
 export function useInvoicesTable(options?: UseInvoicesTableOptions) {
@@ -185,7 +188,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
   const columns: ColumnDef<InvoiceListItem>[] = [
     {
       accessorKey: 'invoiceNumber',
-      header: t('sales.table.columns.invoiceNumber' as never),
+      header: t('sales.table.columns.invoiceNumber'),
       cell: (info) => {
         const invoice = info.row.original;
         const isNew = isNewInvoice(invoice.createdAt);
@@ -196,7 +199,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
             </span>
             {isNew && (
               <Badge variant="secondary" icon={<StarIcon weight="fill" />}>
-                {t('sales.table.newBadge' as never)}
+                {t('sales.table.newBadge')}
               </Badge>
             )}
           </div>
@@ -205,7 +208,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     },
     {
       accessorKey: 'patient',
-      header: t('sales.table.columns.patientName' as never),
+      header: t('sales.table.columns.patientName'),
       cell: (info) => {
         const invoice = info.row.original;
         const patientName = getPatientFullName(invoice.patient);
@@ -221,7 +224,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     },
     {
       accessorKey: 'address',
-      header: t('sales.table.columns.address' as never),
+      header: t('sales.table.columns.address'),
       meta: { hideOnMobile: true },
       cell: (info) => {
         const invoice = info.row.original;
@@ -238,7 +241,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     },
     {
       accessorKey: 'title',
-      header: t('sales.table.columns.title' as never),
+      header: t('sales.table.columns.title'),
       enableSorting: false,
       meta: { hideOnMobile: true },
       cell: (info) => (
@@ -247,7 +250,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     },
     {
       accessorKey: 'createdAt',
-      header: t('sales.table.columns.createdAt' as never),
+      header: t('sales.table.columns.createdAt'),
       meta: { hideOnMobile: true },
       cell: (info) => (
         <span className="text-text-primary">
@@ -257,7 +260,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     },
     {
       accessorKey: 'totalAmount',
-      header: t('sales.table.columns.totalAmount' as never),
+      header: t('sales.table.columns.totalAmount'),
       meta: { hideOnMobile: true },
       cell: (info) => (
         <span className="text-text-primary font-medium">
@@ -267,7 +270,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     },
     {
       accessorKey: 'balance',
-      header: t('sales.table.columns.balance' as never),
+      header: t('sales.table.columns.balance'),
       meta: { hideOnMobile: true },
       cell: (info) => {
         const balance = info.getValue<number>();
@@ -281,7 +284,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     },
     {
       accessorKey: 'status',
-      header: t('sales.table.columns.status' as never),
+      header: t('sales.table.columns.status'),
       cell: (info) => {
         const status = info.getValue<InvoiceStatus>();
         const statusMeta: Record<
@@ -307,7 +310,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
         const meta = statusMeta[status];
         return (
           <Badge variant={meta.variant} icon={meta.icon}>
-            {t(`sales.table.status.${status}` as never)}
+            {t(`sales.table.status.${status}`)}
           </Badge>
         );
       }
@@ -335,7 +338,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
                     e.stopPropagation();
                     options.onDeleteInvoice?.(invoice);
                   }}
-                  title={t('sales.table.actions.delete' as never)}
+                  title={t('sales.table.actions.delete')}
                 >
                   <TrashIcon className="size-5" weight="bold" />
                 </Button>
@@ -348,7 +351,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
                 e.stopPropagation();
                 handleDownload(invoice);
               }}
-              title={t('sales.table.actions.download' as never)}
+              title={t('sales.table.actions.download')}
             >
               <DownloadSimpleIcon className="size-5" weight="bold" />
             </Button>
@@ -368,7 +371,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
                 }
               }}
               disabled={!canExpandRow}
-              title={t('sales.table.actions.togglePayments' as never)}
+              title={t('sales.table.actions.togglePayments')}
             >
               {expanded ? (
                 <CaretDownIcon className="size-5" weight="bold" />
@@ -388,24 +391,24 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
   const tabs: DataTableTabsConfig<InvoiceListItem> = {
     field: 'status',
     tabs: [
-      { label: t('sales.table.tabs.draft' as never), value: 'draft' },
-      { label: t('sales.table.tabs.pending' as never), value: 'pending' },
-      { label: t('sales.table.tabs.partial' as never), value: 'partial' },
-      { label: t('sales.table.tabs.paid' as never), value: 'paid' },
-      { label: t('sales.table.tabs.overdue' as never), value: 'overdue' },
-      { label: t('sales.table.tabs.cancelled' as never), value: 'cancelled' }
+      { label: t('sales.table.tabs.draft'), value: 'draft' },
+      { label: t('sales.table.tabs.pending'), value: 'pending' },
+      { label: t('sales.table.tabs.partial'), value: 'partial' },
+      { label: t('sales.table.tabs.paid'), value: 'paid' },
+      { label: t('sales.table.tabs.overdue'), value: 'overdue' },
+      { label: t('sales.table.tabs.cancelled'), value: 'cancelled' }
     ]
   };
 
   const labels = {
-    allTabLabel: t('sales.table.tabs.all' as never),
+    allTabLabel: t('sales.table.tabs.all'),
     entriesKey: 'sales.table.labels.entries',
     documentsKey: 'sales.table.labels.documents',
     entriesIcon: ReceiptIcon,
-    previousLabel: t('sales.table.labels.previous' as never),
-    nextLabel: t('sales.table.labels.next' as never),
-    emptyTitle: t('sales.table.labels.emptyMessage' as never),
-    emptyDescription: t('sales.table.labels.emptyDescription' as never),
+    previousLabel: t('sales.table.labels.previous'),
+    nextLabel: t('sales.table.labels.next'),
+    emptyTitle: t('sales.table.labels.emptyMessage'),
+    emptyDescription: t('sales.table.labels.emptyDescription'),
     emptyIcon: ReceiptIcon
   };
 
@@ -457,9 +460,15 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
 }
 
 export function useSalesTable(options?: UseSalesTableOptions) {
+  const { t } = useTranslation();
+  const { hasAnyPermission } = usePermissions();
   const navigate = useNavigate();
   const { tab } = useSearch({ from: '/_app/sales' });
   const tabFilter = tab ?? DEFAULT_TAB_FILTER;
+  const canReadAnyExports = hasAnyPermission([
+    PERMISSIONS.PAYMENTS_READ,
+    PERMISSIONS.INVOICES_READ
+  ]);
 
   useEffect(() => {
     if (tab) {
@@ -489,8 +498,18 @@ export function useSalesTable(options?: UseSalesTableOptions) {
     });
   };
 
+  const action: DataTableAction | null =
+    options?.onOpenExportDialog && canReadAnyExports
+      ? {
+          label: t('reports.actions.export'),
+          icon: FileArrowDownIcon,
+          onClick: options.onOpenExportDialog
+        }
+      : null;
+
   return {
     ...invoicesTable,
+    action,
     tabFilter,
     handleTabFilterChange
   };

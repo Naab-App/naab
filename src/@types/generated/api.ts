@@ -6133,7 +6133,7 @@ export interface paths {
         };
         /**
          * Get KPI statistics
-         * @description Returns KPI metrics including new patients (weekly), outstanding invoices, and active treatment plans for the current dentist
+         * @description Returns KPI metrics including revenue, outstanding invoices, and active treatment plans for the current dentist
          */
         get: {
             parameters: {
@@ -6151,16 +6151,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            newPatients: {
-                                count: number;
-                                change: number;
-                                changePercent: number;
+                            revenue: {
+                                total: number;
+                                paymentsCount: number;
                             };
                             outstandingInvoices: {
                                 total: number;
                                 count: number;
                             };
-                            activeTreatmentPlans: {
+                            activeVisits: {
                                 count: number;
                             };
                         };
@@ -6730,8 +6729,8 @@ export interface paths {
                     primaryDentistId?: string;
                     isActive?: boolean | null;
                     status?: "active" | "followUp" | "completed" | "inactive";
-                    /** @description Field to sort by: createdAt, firstName, lastName, phone, totalPaid, totalUnpaid */
-                    sortBy?: "createdAt" | "firstName" | "lastName" | "phone" | "totalPaid" | "totalUnpaid";
+                    /** @description Field to sort by: createdAt, firstName, lastName, phone, totalPaid, totalUnpaid, status, lastVisitAt */
+                    sortBy?: "createdAt" | "firstName" | "lastName" | "phone" | "totalPaid" | "totalUnpaid" | "status" | "lastVisitAt";
                     /** @description Sort order (asc or desc, defaults to desc) */
                     sortOrder?: "asc" | "desc";
                 };
@@ -7387,8 +7386,8 @@ export interface paths {
         put?: never;
         post?: never;
         /**
-         * Delete patient
-         * @description Deletes a patient record
+         * Archive patient
+         * @description Archives a patient record and hard-deletes only future appointments
          */
         delete: {
             parameters: {
@@ -7401,7 +7400,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Patient deleted successfully */
+                /** @description Patient archived successfully */
                 204: {
                     headers: {
                         [name: string]: unknown;
@@ -7804,6 +7803,181 @@ export interface paths {
         };
         trace?: never;
     };
+    "/api/v1/patients/{patientId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore patient
+         * @description Restores an archived patient record
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    patientId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Patient restored successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            customId?: string | null;
+                            firstName: string;
+                            lastName: string;
+                            dateOfBirth?: string | null;
+                            age?: number | null;
+                            /** @enum {string|null} */
+                            gender?: "male" | "female" | "other" | null;
+                            email?: string | null;
+                            phone?: string | null;
+                            address?: string | null;
+                            city?: string | null;
+                            state?: string | null;
+                            postalCode?: string | null;
+                            country?: string | null;
+                            photoUrl?: string | null;
+                            notes?: string | null;
+                            /** Format: uuid */
+                            primaryDentistId?: string | null;
+                            organizationId: string;
+                            isActive: boolean;
+                            /** @enum {string} */
+                            status?: "active" | "followUp" | "completed" | "inactive";
+                            /** @default 0 */
+                            totalPaid: number;
+                            /** @default 0 */
+                            totalUnpaid: number;
+                            lastTreatmentTitle?: string | null;
+                            createdAt: string;
+                            updatedAt: string;
+                        };
+                    };
+                };
+                /** @description No active organization selected */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Patient not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/patients/{patientId}/tooth-history": {
         parameters: {
             query?: never;
@@ -7840,6 +8014,14 @@ export interface paths {
                                 /** @enum {string} */
                                 status: "healthy" | "warning" | "danger";
                                 comment?: string | null;
+                                treatments: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    code?: string | null;
+                                    color: string;
+                                    isActive: boolean;
+                                }[];
                                 procedureName: string;
                                 /** Format: uuid */
                                 procedureId: string;
@@ -8030,6 +8212,7 @@ export interface paths {
                         "application/json": {
                             /** Format: uuid */
                             id: string;
+                            memberId: string;
                             userId: string;
                             specialization?: string | null;
                             user?: {
@@ -8227,6 +8410,7 @@ export interface paths {
                         "application/json": {
                             data: {
                                 id: string;
+                                memberId: string;
                                 userId: string;
                                 licenseNumber?: string | null;
                                 specialization?: string | null;
@@ -8339,7 +8523,7 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        userId: string;
+                        memberId: string;
                         licenseNumber?: string | null;
                         specialization?: string | null;
                         phone?: string | null;
@@ -8356,6 +8540,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             id: string;
+                            memberId: string;
                             userId: string;
                             licenseNumber?: string | null;
                             specialization?: string | null;
@@ -8486,6 +8671,7 @@ export interface paths {
                             data: {
                                 /** Format: uuid */
                                 id: string;
+                                memberId: string;
                                 userId: string;
                                 specialization?: string | null;
                                 user: {
@@ -8736,6 +8922,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             id: string;
+                            memberId: string;
                             userId: string;
                             licenseNumber?: string | null;
                             specialization?: string | null;
@@ -8894,6 +9081,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             id: string;
+                            memberId: string;
                             userId: string;
                             licenseNumber?: string | null;
                             specialization?: string | null;
@@ -9053,8 +9241,8 @@ export interface paths {
         put?: never;
         post?: never;
         /**
-         * Delete dentist profile
-         * @description Deletes a dentist profile
+         * Archive dentist profile
+         * @description Archives a dentist profile and hard-deletes only future appointments
          */
         delete: {
             parameters: {
@@ -9067,7 +9255,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Dentist profile deleted successfully */
+                /** @description Dentist profile archived successfully */
                 204: {
                     headers: {
                         [name: string]: unknown;
@@ -9247,6 +9435,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             id: string;
+                            memberId: string;
                             userId: string;
                             licenseNumber?: string | null;
                             specialization?: string | null;
@@ -9569,6 +9758,167 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dentists/{dentistId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore dentist profile
+         * @description Restores an archived dentist profile
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    dentistId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Dentist profile restored successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            memberId: string;
+                            userId: string;
+                            licenseNumber?: string | null;
+                            specialization?: string | null;
+                            phone?: string | null;
+                            bio?: string | null;
+                            commissionRate: number;
+                            organizationId: string;
+                            user: {
+                                id: string;
+                                name: string;
+                                email: string;
+                                image?: string | null;
+                            };
+                            createdAt: string;
+                            updatedAt: string;
+                        };
+                    };
+                };
+                /** @description No active organization selected */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Dentist not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/appointments": {
         parameters: {
             query?: never;
@@ -9578,7 +9928,7 @@ export interface paths {
         };
         /**
          * List appointments
-         * @description Retrieves a paginated list of appointments with optional filters for patient, dentist, status, and date range
+         * @description Retrieves a paginated list of appointments with optional filters, including read-only metadata for archived references
          */
         get: {
             parameters: {
@@ -9641,6 +9991,7 @@ export interface paths {
                                 dentist?: {
                                     /** Format: uuid */
                                     id: string;
+                                    memberId: string;
                                     userId: string;
                                     specialization?: string | null;
                                     user: {
@@ -9653,6 +10004,8 @@ export interface paths {
                                 invoiceId?: string | null;
                                 /** @enum {string|null} */
                                 invoiceStatus?: "draft" | "pending" | "partial" | "paid" | "overdue" | "cancelled" | null;
+                                isReadOnly: boolean;
+                                readOnlyReasons: ("DENTIST_ARCHIVED" | "PATIENT_ARCHIVED")[];
                                 createdAt: string;
                                 updatedAt: string;
                             }[];
@@ -9811,6 +10164,7 @@ export interface paths {
                             dentist?: {
                                 /** Format: uuid */
                                 id: string;
+                                memberId: string;
                                 userId: string;
                                 specialization?: string | null;
                                 user: {
@@ -9823,6 +10177,8 @@ export interface paths {
                             invoiceId?: string | null;
                             /** @enum {string|null} */
                             invoiceStatus?: "draft" | "pending" | "partial" | "paid" | "overdue" | "cancelled" | null;
+                            isReadOnly: boolean;
+                            readOnlyReasons: ("DENTIST_ARCHIVED" | "PATIENT_ARCHIVED")[];
                             createdAt: string;
                             updatedAt: string;
                         };
@@ -9963,6 +10319,7 @@ export interface paths {
                             dentist?: {
                                 /** Format: uuid */
                                 id: string;
+                                memberId: string;
                                 userId: string;
                                 specialization?: string | null;
                                 user: {
@@ -9975,6 +10332,8 @@ export interface paths {
                             invoiceId?: string | null;
                             /** @enum {string|null} */
                             invoiceStatus?: "draft" | "pending" | "partial" | "paid" | "overdue" | "cancelled" | null;
+                            isReadOnly: boolean;
+                            readOnlyReasons: ("DENTIST_ARCHIVED" | "PATIENT_ARCHIVED")[];
                             createdAt: string;
                             updatedAt: string;
                         };
@@ -10121,8 +10480,8 @@ export interface paths {
         put?: never;
         post?: never;
         /**
-         * Delete appointment
-         * @description Deletes an appointment record
+         * Cancel appointment
+         * @description Soft deletes an appointment by setting its status to cancelled
          */
         delete: {
             parameters: {
@@ -10135,7 +10494,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Appointment deleted successfully */
+                /** @description Appointment cancelled successfully */
                 204: {
                     headers: {
                         [name: string]: unknown;
@@ -10356,6 +10715,7 @@ export interface paths {
                             dentist?: {
                                 /** Format: uuid */
                                 id: string;
+                                memberId: string;
                                 userId: string;
                                 specialization?: string | null;
                                 user: {
@@ -10368,6 +10728,8 @@ export interface paths {
                             invoiceId?: string | null;
                             /** @enum {string|null} */
                             invoiceStatus?: "draft" | "pending" | "partial" | "paid" | "overdue" | "cancelled" | null;
+                            isReadOnly: boolean;
+                            readOnlyReasons: ("DENTIST_ARCHIVED" | "PATIENT_ARCHIVED")[];
                             createdAt: string;
                             updatedAt: string;
                         };
@@ -10693,8 +11055,8 @@ export interface paths {
                     dentistId?: string;
                     status?: "pending" | "in_progress" | "completed" | "cancelled";
                     include?: "procedures";
-                    /** @description Field to sort by: createdAt, title, status, estimatedCost, balance */
-                    sortBy?: "createdAt" | "title" | "status" | "estimatedCost" | "balance";
+                    /** @description Field to sort by: createdAt, title, status, estimatedCost, balance, dentistName */
+                    sortBy?: "createdAt" | "title" | "status" | "estimatedCost" | "balance" | "dentistName";
                     /** @description Sort order (asc or desc, defaults to desc) */
                     sortOrder?: "asc" | "desc";
                 };
@@ -10736,6 +11098,7 @@ export interface paths {
                                     treatmentPlanId: string;
                                     /** Format: uuid */
                                     dentistId?: string | null;
+                                    dentistName?: string | null;
                                     name: string;
                                     description?: string | null;
                                     toothNumber?: string | null;
@@ -10745,6 +11108,7 @@ export interface paths {
                                             /** @enum {string} */
                                             status: "healthy" | "warning" | "danger";
                                             comment?: string | null;
+                                            treatmentIds?: string[];
                                         };
                                     } | null;
                                     /** @enum {string} */
@@ -10786,6 +11150,8 @@ export interface paths {
                                     /** @enum {string} */
                                     status: "draft" | "pending" | "partial" | "paid" | "overdue" | "cancelled";
                                 } | null;
+                                isReadOnly: boolean;
+                                readOnlyReasons: "BRANCH_ARCHIVED"[];
                                 createdAt: string;
                                 updatedAt: string;
                             }[];
@@ -10908,6 +11274,7 @@ export interface paths {
                                     /** @enum {string} */
                                     status: "healthy" | "warning" | "danger";
                                     comment?: string | null;
+                                    treatmentIds?: string[];
                                 };
                             } | null;
                             /** Format: uuid */
@@ -10955,6 +11322,7 @@ export interface paths {
                                 treatmentPlanId: string;
                                 /** Format: uuid */
                                 dentistId?: string | null;
+                                dentistName?: string | null;
                                 name: string;
                                 description?: string | null;
                                 toothNumber?: string | null;
@@ -10964,6 +11332,7 @@ export interface paths {
                                         /** @enum {string} */
                                         status: "healthy" | "warning" | "danger";
                                         comment?: string | null;
+                                        treatmentIds?: string[];
                                     };
                                 } | null;
                                 /** @enum {string} */
@@ -11005,6 +11374,8 @@ export interface paths {
                                 /** @enum {string} */
                                 status: "draft" | "pending" | "partial" | "paid" | "overdue" | "cancelled";
                             } | null;
+                            isReadOnly: boolean;
+                            readOnlyReasons: "BRANCH_ARCHIVED"[];
                             createdAt: string;
                             updatedAt: string;
                         };
@@ -11139,6 +11510,7 @@ export interface paths {
                                 treatmentPlanId: string;
                                 /** Format: uuid */
                                 dentistId?: string | null;
+                                dentistName?: string | null;
                                 name: string;
                                 description?: string | null;
                                 toothNumber?: string | null;
@@ -11148,6 +11520,7 @@ export interface paths {
                                         /** @enum {string} */
                                         status: "healthy" | "warning" | "danger";
                                         comment?: string | null;
+                                        treatmentIds?: string[];
                                     };
                                 } | null;
                                 /** @enum {string} */
@@ -11189,6 +11562,8 @@ export interface paths {
                                 /** @enum {string} */
                                 status: "draft" | "pending" | "partial" | "paid" | "overdue" | "cancelled";
                             } | null;
+                            isReadOnly: boolean;
+                            readOnlyReasons: "BRANCH_ARCHIVED"[];
                             createdAt: string;
                             updatedAt: string;
                         };
@@ -11557,6 +11932,7 @@ export interface paths {
                                 treatmentPlanId: string;
                                 /** Format: uuid */
                                 dentistId?: string | null;
+                                dentistName?: string | null;
                                 name: string;
                                 description?: string | null;
                                 toothNumber?: string | null;
@@ -11566,6 +11942,7 @@ export interface paths {
                                         /** @enum {string} */
                                         status: "healthy" | "warning" | "danger";
                                         comment?: string | null;
+                                        treatmentIds?: string[];
                                     };
                                 } | null;
                                 /** @enum {string} */
@@ -11607,6 +11984,8 @@ export interface paths {
                                 /** @enum {string} */
                                 status: "draft" | "pending" | "partial" | "paid" | "overdue" | "cancelled";
                             } | null;
+                            isReadOnly: boolean;
+                            readOnlyReasons: "BRANCH_ARCHIVED"[];
                             createdAt: string;
                             updatedAt: string;
                         };
@@ -11786,6 +12165,7 @@ export interface paths {
                                 /** @enum {string} */
                                 status: "healthy" | "warning" | "danger";
                                 comment?: string | null;
+                                treatmentIds?: string[];
                             };
                         } | null;
                         /** Format: uuid */
@@ -11814,6 +12194,7 @@ export interface paths {
                             treatmentPlanId: string;
                             /** Format: uuid */
                             dentistId?: string | null;
+                            dentistName?: string | null;
                             name: string;
                             description?: string | null;
                             toothNumber?: string | null;
@@ -11823,6 +12204,7 @@ export interface paths {
                                     /** @enum {string} */
                                     status: "healthy" | "warning" | "danger";
                                     comment?: string | null;
+                                    treatmentIds?: string[];
                                 };
                             } | null;
                             /** @enum {string} */
@@ -12120,6 +12502,7 @@ export interface paths {
                                 /** @enum {string} */
                                 status: "healthy" | "warning" | "danger";
                                 comment?: string | null;
+                                treatmentIds?: string[];
                             };
                         } | null;
                         /** Format: uuid */
@@ -12148,6 +12531,7 @@ export interface paths {
                             treatmentPlanId: string;
                             /** Format: uuid */
                             dentistId?: string | null;
+                            dentistName?: string | null;
                             name: string;
                             description?: string | null;
                             toothNumber?: string | null;
@@ -12157,6 +12541,7 @@ export interface paths {
                                     /** @enum {string} */
                                     status: "healthy" | "warning" | "danger";
                                     comment?: string | null;
+                                    treatmentIds?: string[];
                                 };
                             } | null;
                             /** @enum {string} */
@@ -12744,6 +13129,812 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/treatments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get treatments for active organization */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Page number (starts at 1) */
+                    page?: number;
+                    /** @description Number of items per page (max: 100) */
+                    limit?: number;
+                    search?: string;
+                    isActive?: boolean | null;
+                    /** @description Field to sort by: createdAt, updatedAt, name, code, price, sortOrder, isActive */
+                    sortBy?: "createdAt" | "updatedAt" | "name" | "code" | "price" | "sortOrder" | "isActive";
+                    /** @description Sort order (asc or desc, defaults to desc) */
+                    sortOrder?: "asc" | "desc";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Treatments retrieved successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                organizationId: string;
+                                name: string;
+                                code?: string | null;
+                                description?: string | null;
+                                color: string;
+                                price: number;
+                                sortOrder: number;
+                                isActive: boolean;
+                                createdAt: string;
+                                updatedAt: string;
+                            }[];
+                            meta: {
+                                total: number;
+                                page: number;
+                                limit: number;
+                                totalPages: number;
+                                hasNextPage: boolean;
+                                hasPrevPage: boolean;
+                            };
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Create a new treatment */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        code?: string | null;
+                        description?: string | null;
+                        color: string;
+                        price: number;
+                        sortOrder?: number;
+                        isActive?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Treatment created successfully */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            organizationId: string;
+                            name: string;
+                            code?: string | null;
+                            description?: string | null;
+                            color: string;
+                            price: number;
+                            sortOrder: number;
+                            isActive: boolean;
+                            createdAt: string;
+                            updatedAt: string;
+                        };
+                    };
+                };
+                /** @description Bad request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/treatments/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get treatments summary for selectors */
+        get: {
+            parameters: {
+                query?: {
+                    isActive?: boolean | null;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Treatments summary retrieved successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                code?: string | null;
+                                color: string;
+                                price: number;
+                                isActive: boolean;
+                                sortOrder: number;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/treatments/{treatmentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a treatment by ID */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    treatmentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Treatment retrieved successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            organizationId: string;
+                            name: string;
+                            code?: string | null;
+                            description?: string | null;
+                            color: string;
+                            price: number;
+                            sortOrder: number;
+                            isActive: boolean;
+                            createdAt: string;
+                            updatedAt: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update a treatment */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    treatmentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name?: string;
+                        code?: string | null;
+                        description?: string | null;
+                        color?: string;
+                        price?: number;
+                        sortOrder?: number;
+                        isActive?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Treatment updated successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            organizationId: string;
+                            name: string;
+                            code?: string | null;
+                            description?: string | null;
+                            color: string;
+                            price: number;
+                            sortOrder: number;
+                            isActive: boolean;
+                            createdAt: string;
+                            updatedAt: string;
+                        };
+                    };
+                };
+                /** @description Bad request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
     "/api/v1/invoices": {
         parameters: {
             query?: never;
@@ -12765,9 +13956,10 @@ export interface paths {
                     patientId?: string;
                     treatmentPlanId?: string;
                     status?: "draft" | "pending" | "partial" | "paid" | "overdue" | "cancelled";
+                    search?: string;
                     include?: string | string[];
-                    /** @description Field to sort by: createdAt, invoiceNumber, totalAmount, balance, status, patientName, address */
-                    sortBy?: "createdAt" | "invoiceNumber" | "totalAmount" | "balance" | "status" | "patientName" | "address";
+                    /** @description Field to sort by: createdAt, invoiceNumber, totalAmount, balance, status */
+                    sortBy?: "createdAt" | "invoiceNumber" | "totalAmount" | "balance" | "status";
                     /** @description Sort order (asc or desc, defaults to desc) */
                     sortOrder?: "asc" | "desc";
                 };
@@ -12834,6 +14026,7 @@ export interface paths {
                                     title?: string | null;
                                     startTime: string;
                                     endTime: string;
+                                    dentistName?: string | null;
                                 }[];
                                 totalDurationMinutes?: number;
                                 createdAt: string;
@@ -13004,6 +14197,7 @@ export interface paths {
                                 title?: string | null;
                                 startTime: string;
                                 endTime: string;
+                                dentistName?: string | null;
                             }[];
                             totalDurationMinutes?: number;
                             createdAt: string;
@@ -13165,6 +14359,7 @@ export interface paths {
                                 title?: string | null;
                                 startTime: string;
                                 endTime: string;
+                                dentistName?: string | null;
                             }[];
                             totalDurationMinutes?: number;
                             createdAt: string;
@@ -13557,6 +14752,7 @@ export interface paths {
                                 title?: string | null;
                                 startTime: string;
                                 endTime: string;
+                                dentistName?: string | null;
                             }[];
                             totalDurationMinutes?: number;
                             createdAt: string;
@@ -13784,6 +14980,7 @@ export interface paths {
                                 title?: string | null;
                                 startTime: string;
                                 endTime: string;
+                                dentistName?: string | null;
                             }[];
                             totalDurationMinutes?: number;
                             createdAt: string;
@@ -13981,6 +15178,7 @@ export interface paths {
                                 title?: string | null;
                                 startTime: string;
                                 endTime: string;
+                                dentistName?: string | null;
                             }[];
                             totalDurationMinutes?: number;
                             createdAt: string;
@@ -15239,7 +16437,22 @@ export interface paths {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        category: "patient-photo" | "organization-logo" | "document";
+                        category: "document";
+                        fileName: string;
+                        contentType: string;
+                        /** Format: uuid */
+                        entityId?: string;
+                    } | {
+                        /** @enum {string} */
+                        category: "patient-photo";
+                        fileName: string;
+                        /** @enum {string} */
+                        contentType: "image/jpeg" | "image/png" | "image/webp" | "image/gif";
+                        /** Format: uuid */
+                        entityId?: string;
+                    } | {
+                        /** @enum {string} */
+                        category: "organization-logo";
                         fileName: string;
                         /** @enum {string} */
                         contentType: "image/jpeg" | "image/png" | "image/webp" | "image/gif";
@@ -17606,7 +18819,7 @@ export interface paths {
         };
         /**
          * List notifications
-         * @description Retrieves a paginated list of notifications and total unread count for the current user
+         * @description Retrieves a paginated list of notifications for the current user
          */
         get: {
             parameters: {
@@ -17622,7 +18835,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description List of notifications with unread count */
+                /** @description List of notifications */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -17635,7 +18848,7 @@ export interface paths {
                                 userId: string;
                                 organizationId: string;
                                 /** @enum {string} */
-                                type: "invoice_created" | "payment_received" | "first_patient" | "appointment_assigned" | "permission_changed";
+                                type: "invoice_created" | "payment_received" | "first_patient" | "appointment_assigned" | "permission_changed" | "export_ready";
                                 titleKey: string;
                                 descriptionKey: string;
                                 metadata: {
@@ -17653,7 +18866,115 @@ export interface paths {
                                 hasNextPage: boolean;
                                 hasPrevPage: boolean;
                             };
-                            unreadCount: number;
+                        };
+                    };
+                };
+                /** @description No active organization selected */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/unread-count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get unread notification count
+         * @description Returns the count of unread notifications for the current user
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Unread count */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            count: number;
                         };
                     };
                 };
@@ -18150,13 +19471,21 @@ export interface paths {
         };
         /**
          * Get organization staff (members and invitations)
-         * @description Retrieves all members and pending invitations for the active organization
+         * @description Retrieves paginated members and pending invitations for the active organization
          */
         get: {
             parameters: {
                 query?: {
+                    /** @description Page number (starts at 1) */
+                    page?: number;
+                    /** @description Number of items per page (max: 100) */
+                    limit?: number;
                     search?: string;
                     role?: string;
+                    /** @description Field to sort by: createdAt, name, email, role */
+                    sortBy?: "createdAt" | "name" | "email" | "role";
+                    /** @description Sort order (asc or desc, defaults to desc) */
+                    sortOrder?: "asc" | "desc";
                 };
                 header?: never;
                 path?: never;
@@ -18164,7 +19493,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Staff data including members and pending invitations */
+                /** @description Staff data including paginated members and pending invitations */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -18192,6 +19521,14 @@ export interface paths {
                                 organizationId: string;
                                 inviterId: string;
                             }[];
+                            meta: {
+                                total: number;
+                                page: number;
+                                limit: number;
+                                totalPages: number;
+                                hasNextPage: boolean;
+                                hasPrevPage: boolean;
+                            };
                         };
                     };
                 };
@@ -18483,6 +19820,491 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/transfer-ownership/eligible-owners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get eligible owners for transfer
+         * @description Retrieves members who can receive ownership of the active organization
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description List of eligible owners */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            owners: {
+                                id: string;
+                                userId: string;
+                                name: string;
+                                email: string;
+                                image: string | null;
+                                role: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Bad request (no active organization) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Forbidden (not the owner) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/transfer-ownership/request-otp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request OTP for ownership transfer
+         * @description Sends an OTP to verify ownership transfer. Requires password verification.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        newOwnerId: string;
+                        password: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OTP sent successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            success: boolean;
+                            message: string;
+                        };
+                    };
+                };
+                /** @description Bad request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized or invalid password */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Forbidden (not the owner) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description New owner not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/transfer-ownership/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm ownership transfer with OTP
+         * @description Verifies OTP and transfers organization ownership
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        otp: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Ownership transferred successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            success: boolean;
+                            message: string;
+                        };
+                    };
+                };
+                /** @description Bad request (invalid or expired OTP) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Forbidden (not the owner) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -22306,6 +24128,869 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List export jobs
+         * @description Retrieves paginated export job history in the active organization.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Page number (starts at 1) */
+                    page?: number;
+                    /** @description Number of items per page (max: 100) */
+                    limit?: number;
+                    status?: "pending" | "processing" | "completed" | "failed" | "cancelled";
+                    entityType?: "payments" | "invoices";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description List of export jobs */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                organizationId: string;
+                                createdByUserId: string;
+                                createdByName: string | null;
+                                /** @enum {string} */
+                                entityType: "payments" | "invoices";
+                                /** @enum {string} */
+                                format: "csv" | "xlsx";
+                                /** @enum {string} */
+                                status: "pending" | "processing" | "completed" | "failed" | "cancelled";
+                                /** @enum {string} */
+                                duration: "last_day" | "last_week" | "last_month" | "last_year" | "all_time";
+                                /** Format: uuid */
+                                branchId: string | null;
+                                branchName: string | null;
+                                fileName: string | null;
+                                fileSizeBytes: number | null;
+                                rowCount: number;
+                                errorMessage: string | null;
+                                startedAt: string | unknown;
+                                finishedAt: string | unknown;
+                                createdAt: string;
+                                updatedAt: string;
+                            }[];
+                            meta: {
+                                total: number;
+                                page: number;
+                                limit: number;
+                                totalPages: number;
+                                hasNextPage: boolean;
+                                hasPrevPage: boolean;
+                            };
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Insufficient permissions */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Create export job
+         * @description Creates a new asynchronous export job for payments or invoices.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        entityType: "payments" | "invoices";
+                        /**
+                         * @default csv
+                         * @enum {string}
+                         */
+                        format?: "csv" | "xlsx";
+                        /**
+                         * @default all_time
+                         * @enum {string}
+                         */
+                        duration?: "last_day" | "last_week" | "last_month" | "last_year" | "all_time";
+                        /** Format: uuid */
+                        branchId?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Export job created successfully */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            organizationId: string;
+                            createdByUserId: string;
+                            createdByName: string | null;
+                            /** @enum {string} */
+                            entityType: "payments" | "invoices";
+                            /** @enum {string} */
+                            format: "csv" | "xlsx";
+                            /** @enum {string} */
+                            status: "pending" | "processing" | "completed" | "failed" | "cancelled";
+                            /** @enum {string} */
+                            duration: "last_day" | "last_week" | "last_month" | "last_year" | "all_time";
+                            /** Format: uuid */
+                            branchId: string | null;
+                            branchName: string | null;
+                            fileName: string | null;
+                            fileSizeBytes: number | null;
+                            rowCount: number;
+                            errorMessage: string | null;
+                            startedAt: string | unknown;
+                            finishedAt: string | unknown;
+                            createdAt: string;
+                            updatedAt: string;
+                        };
+                    };
+                };
+                /** @description Invalid request body */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Insufficient permissions */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exports/{exportId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get export job
+         * @description Retrieves a single export job by ID.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    exportId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Export job details */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            organizationId: string;
+                            createdByUserId: string;
+                            createdByName: string | null;
+                            /** @enum {string} */
+                            entityType: "payments" | "invoices";
+                            /** @enum {string} */
+                            format: "csv" | "xlsx";
+                            /** @enum {string} */
+                            status: "pending" | "processing" | "completed" | "failed" | "cancelled";
+                            /** @enum {string} */
+                            duration: "last_day" | "last_week" | "last_month" | "last_year" | "all_time";
+                            /** Format: uuid */
+                            branchId: string | null;
+                            branchName: string | null;
+                            fileName: string | null;
+                            fileSizeBytes: number | null;
+                            rowCount: number;
+                            errorMessage: string | null;
+                            startedAt: string | unknown;
+                            finishedAt: string | unknown;
+                            createdAt: string;
+                            updatedAt: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Insufficient permissions */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Export job not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exports/{exportId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel export job
+         * @description Best-effort cancellation of an export job.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    exportId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Export job cancellation requested */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            organizationId: string;
+                            createdByUserId: string;
+                            createdByName: string | null;
+                            /** @enum {string} */
+                            entityType: "payments" | "invoices";
+                            /** @enum {string} */
+                            format: "csv" | "xlsx";
+                            /** @enum {string} */
+                            status: "pending" | "processing" | "completed" | "failed" | "cancelled";
+                            /** @enum {string} */
+                            duration: "last_day" | "last_week" | "last_month" | "last_year" | "all_time";
+                            /** Format: uuid */
+                            branchId: string | null;
+                            branchName: string | null;
+                            fileName: string | null;
+                            fileSizeBytes: number | null;
+                            rowCount: number;
+                            errorMessage: string | null;
+                            startedAt: string | unknown;
+                            finishedAt: string | unknown;
+                            createdAt: string;
+                            updatedAt: string;
+                        };
+                    };
+                };
+                /** @description Job cannot be cancelled */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Insufficient permissions */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Export job not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exports/{exportId}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download exported file
+         * @description Downloads the generated export file for a completed export job.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    exportId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Export file stream */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Export job is not ready for download */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Insufficient permissions */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+                /** @description Export job or file not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            success: false;
+                            error: {
+                                message: string;
+                                code: string;
+                                status: number;
+                                details?: {
+                                    field?: string;
+                                    fields?: {
+                                        field: string;
+                                        message?: string;
+                                        value?: unknown;
+                                    }[];
+                                    issues?: {
+                                        field: string;
+                                        message?: string;
+                                    }[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                stack?: string;
+                            };
+                            timestamp: string;
+                            path: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;

@@ -32,49 +32,49 @@ interface DialogContentProps {
   teethDialog: UseTreatmentPlanTeethDialogHook;
 }
 
-function DialogContent({ dialog, teethDialog }: DialogContentProps) {
+function DialogContent(props: DialogContentProps) {
   const { t } = useTranslation();
   const { setActiveIndex } = useDialogStack();
-  const dialogTitle = dialog.isEditMode
+  const dialogTitle = props.dialog.isEditMode
     ? t('patientDetail.treatmentPlanDialog.editTitle')
     : t('patientDetail.treatmentPlanDialog.title');
-  const dialogIcon = dialog.isEditMode ? PencilSimpleIcon : StethoscopeIcon;
-  const visitsErrors = dialog.form.formState.errors.visits;
+  const dialogIcon = props.dialog.isEditMode ? PencilSimpleIcon : StethoscopeIcon;
+  const visitsErrors = props.dialog.form.formState.errors.visits;
   const hasVisitsError =
-    dialog.form.formState.submitCount > 0 &&
+    props.dialog.form.formState.submitCount > 0 &&
     visitsErrors !== undefined &&
     Object.keys(visitsErrors).length > 0;
-  const isSaveDisabled = dialog.showPatientSelect && !dialog.hasPatientSelected;
+  const isSaveDisabled = props.dialog.showPatientSelect && !props.dialog.hasPatientSelected;
   const teethDialogTitle =
-    teethDialog.visitIndex !== null
+    props.teethDialog.visitIndex !== null
       ? `${t('patientDetail.treatmentPlanDialog.teethDiagram')} • ${t(
           'patientDetail.treatmentPlanDialog.visitNumber',
-          { number: teethDialog.visitIndex + 1 }
+          { number: props.teethDialog.visitIndex + 1 }
         )}`
       : t('patientDetail.treatmentPlanDialog.teethDiagram');
   const handleSetupMultipleVisits = () => {
-    dialog.initializeVisits();
+    props.dialog.initializeVisits();
   };
   const handleCloseDialog = () => {
-    dialog.closeDialog();
+    props.dialog.closeDialog();
   };
   const handleConfirmVisits = () => {
-    dialog.confirmVisits();
+    props.dialog.confirmVisits();
   };
   const handleSave = async () => {
-    const step1Fields = dialog.showPatientSelect
+    const step1Fields = props.dialog.showPatientSelect
       ? (['patientId', 'name', 'branchId'] as const)
       : (['name', 'branchId'] as const);
-    const step1Valid = await dialog.form.trigger(step1Fields);
+    const step1Valid = await props.dialog.form.trigger(step1Fields);
     if (step1Valid) {
-      const visitsValid = await dialog.form.trigger('visits');
+      const visitsValid = await props.dialog.form.trigger('visits');
       if (!visitsValid) {
-        dialog.initializeVisits();
+        props.dialog.initializeVisits();
         setActiveIndex(1);
         return;
       }
     }
-    dialog.onSubmit();
+    props.dialog.onSubmit();
   };
   return (
     <DialogStackBody>
@@ -82,7 +82,7 @@ function DialogContent({ dialog, teethDialog }: DialogContentProps) {
         index={0}
         title={dialogTitle}
         icon={dialogIcon}
-        isLoading={dialog.isSubmitting}
+        isLoading={props.dialog.isSubmitting}
         showBackButton={true}
         backLabel={t('patientDetail.treatmentPlanDialog.cancelButton')}
         onBack={handleCloseDialog}
@@ -91,26 +91,26 @@ function DialogContent({ dialog, teethDialog }: DialogContentProps) {
         onNext={handleSave}
       >
         <StepBasicInfo
-          form={dialog.form}
-          visitsConfirmed={dialog.visitsConfirmed}
-          isSubmitting={dialog.isSubmitting}
-          branches={dialog.branches}
-          isBranchesLoading={dialog.isBranchesLoading}
+          form={props.dialog.form}
+          visitsConfirmed={props.dialog.visitsConfirmed}
+          isSubmitting={props.dialog.isSubmitting}
+          branches={props.dialog.branches}
+          isBranchesLoading={props.dialog.isBranchesLoading}
           hasVisitsError={hasVisitsError}
           onSetupMultipleVisits={handleSetupMultipleVisits}
           onEditVisits={handleSetupMultipleVisits}
-          onRemoveVisits={dialog.clearVisits}
-          showPatientSelect={dialog.showPatientSelect}
-          patients={dialog.patients}
-          isPatientsLoading={dialog.isPatientsLoading}
-          showCreateInvoice={dialog.showCreateInvoice}
+          onRemoveVisits={props.dialog.clearVisits}
+          showPatientSelect={props.dialog.showPatientSelect}
+          patients={props.dialog.patients}
+          isPatientsLoading={props.dialog.isPatientsLoading}
+          showCreateInvoice={props.dialog.showCreateInvoice}
         />
       </DialogStackWrapper>
       <DialogStackWrapper
         index={1}
         title={t('patientDetail.treatmentPlanDialog.multipleVisitsTitle')}
         icon={CalendarCheckIcon}
-        isLoading={dialog.isSubmitting}
+        isLoading={props.dialog.isSubmitting}
         onHeaderBack={handleConfirmVisits}
         headerAction={
           <Button
@@ -122,7 +122,7 @@ function DialogContent({ dialog, teethDialog }: DialogContentProps) {
               weight: 'regular',
               className: '!size-4'
             }}
-            onClick={dialog.addVisit}
+            onClick={props.dialog.addVisit}
           >
             {t('patientDetail.treatmentPlanDialog.addNewVisit')}
           </Button>
@@ -136,47 +136,45 @@ function DialogContent({ dialog, teethDialog }: DialogContentProps) {
         onNext={handleConfirmVisits}
       >
         <StepMultipleVisits
-          form={dialog.form}
-          visits={dialog.visits}
-          onRemoveVisit={dialog.removeVisit}
-          onMoveVisit={dialog.moveVisit}
-          onOpenTeethDialog={teethDialog.openForVisit}
-          dentists={dialog.dentists}
-          defaultDentistId={dialog.defaultDentistId}
-          isDentistRole={dialog.isDentistRole}
+          form={props.dialog.form}
+          visits={props.dialog.visits}
+          onRemoveVisit={props.dialog.removeVisit}
+          onMoveVisit={props.dialog.moveVisit}
+          onOpenTeethDialog={props.teethDialog.openForVisit}
+          dentists={props.dialog.dentists}
+          defaultDentistId={props.dialog.defaultDentistId}
+          isDentistRole={props.dialog.isDentistRole}
         />
       </DialogStackWrapper>
       <DialogStackWrapper
         index={2}
         title={teethDialogTitle}
         icon={ToothIcon}
-        isLoading={dialog.isSubmitting}
+        isLoading={props.dialog.isSubmitting}
         showBackButton={true}
         backLabel={t('patientDetail.treatmentPlanDialog.backButton')}
         backAsStackPrevious={true}
         nextLabel={t('patientDetail.teethSchema.done')}
         nextAsStackPrevious={true}
       >
-        <StepTeethDiagram teethDialog={teethDialog} />
+        <StepTeethDiagram teethDialog={props.teethDialog} />
       </DialogStackWrapper>
     </DialogStackBody>
   );
 }
 
-export function AddTreatmentPlanDialog({
-  dialog
-}: AddTreatmentPlanDialogProps) {
-  const teethDialog = useTreatmentPlanTeethDialog({ form: dialog.form });
+export function AddTreatmentPlanDialog(props: AddTreatmentPlanDialogProps) {
+  const teethDialog = useTreatmentPlanTeethDialog({ form: props.dialog.form });
   const handleConfirmVisits = () => {
-    dialog.confirmVisits();
+    props.dialog.confirmVisits();
   };
   return (
-    <Form form={dialog.form} onSubmit={dialog.onSubmit}>
+    <Form form={props.dialog.form} onSubmit={props.dialog.onSubmit}>
       <DialogStack
-        open={dialog.isOpen}
+        open={props.dialog.isOpen}
         onOpenChange={(open) => {
-          if (!open && dialog.isOpen) {
-            dialog.closeDialog();
+          if (!open && props.dialog.isOpen) {
+            props.dialog.closeDialog();
           }
         }}
         onOverlayBack={(activeIndex) => {
@@ -187,7 +185,7 @@ export function AddTreatmentPlanDialog({
         clickable
       >
         <DialogStackOverlay />
-        <DialogContent dialog={dialog} teethDialog={teethDialog} />
+        <DialogContent dialog={props.dialog} teethDialog={teethDialog} />
       </DialogStack>
     </Form>
   );

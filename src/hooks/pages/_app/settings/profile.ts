@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { api } from '@/api';
+import { authClient } from '@/lib/auth-client';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+
+import { handleApiError } from '@/utils/common/handle-api-error';
 
 import { useUserAvatarUpload } from './avatar-upload';
 
@@ -15,6 +18,7 @@ export function useProfile() {
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const [isPasswordDialogOpen, setIsPasswordDialogOpen] = useState(false);
   const [isTwoFactorDialogOpen, setIsTwoFactorDialogOpen] = useState(false);
+  const [isSendingPasswordOtp, setIsSendingPasswordOtp] = useState(false);
   const [isIdCopied, setIsIdCopied] = useState(false);
   const [isCodeCopied, setIsCodeCopied] = useState(false);
   const copyIdTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -99,15 +103,38 @@ export function useProfile() {
   const handleCloseDeleteAccount = useCallback(() => {
     setIsDeletingAccount(false);
   }, []);
-  const handleOpenPasswordDialog = useCallback(() => {
-    setIsPasswordDialogOpen(true);
-  }, []);
+  const handleOpenPasswordDialog = useCallback(async () => {
+    const userEmail = profileData.email;
+    if (!userEmail || isSendingPasswordOtp) {
+      return;
+    }
+    setIsSendingPasswordOtp(true);
+    try {
+      const response = await authClient.emailOtp.sendVerificationOtp({
+        email: userEmail,
+        type: 'forget-password'
+      });
+      if (response.error) {
+        handleApiError(response.error);
+        return;
+      }
+      setIsPasswordDialogOpen(true);
+    } catch (error) {
+      handleApiError(error);
+    } finally {
+      setIsSendingPasswordOtp(false);
+    }
+  }, [profileData.email, isSendingPasswordOtp]);
   const handleClosePasswordDialog = useCallback(() => {
     setIsPasswordDialogOpen(false);
   }, []);
   const handleOpenTwoFactorDialog = useCallback(() => {
+    if (!hasPassword && !isPasswordStatusLoading) {
+      toast.error(t('settings.twoFactor.passwordRequired'));
+      return;
+    }
     setIsTwoFactorDialogOpen(true);
-  }, []);
+  }, [hasPassword, isPasswordStatusLoading, t]);
   const handleCloseTwoFactorDialog = useCallback(() => {
     setIsTwoFactorDialogOpen(false);
   }, []);
@@ -120,6 +147,7 @@ export function useProfile() {
     isTwoFactorDialogOpen,
     hasPassword,
     isPasswordStatusLoading,
+    isSendingPasswordOtp,
     isIdCopied,
     isCodeCopied,
     handleCopyId,

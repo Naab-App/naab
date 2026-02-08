@@ -1,23 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { CloudArrowUpIcon, PackageIcon, XIcon } from '@phosphor-icons/react';
-import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 
-import { LoadingSpinner } from '@/components/common/loading-spinner';
+import { UploadOverlay } from '@/components/common/upload-overlay';
 import { Button } from '@/components/ui/button';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common';
 import { cn } from '@/utils/common';
-
-const OVERLAY_TRANSITION = { duration: 0.3, ease: 'easeOut' } as const;
-
-const SPINNER_TRANSITION = {
-  type: 'spring',
-  stiffness: 300,
-  damping: 22,
-  mass: 0.8
-} as const;
 
 interface ProductImageUploadProps {
   imageUrl?: string | null;
@@ -37,13 +27,15 @@ export function ProductImageUpload(props: ProductImageUploadProps) {
 
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [isLocallyProcessing, setIsLocallyProcessing] = useState(false);
   const [isDragOver, setIsDragOver] = useState(false);
   const previousImageUrlRef = useRef(props.imageUrl);
 
   const isUploading = props.isUploading ?? false;
-  const isUploadDisabled = props.disabled || isUploading || !canUpload;
+  const isUploadDisabled = props.disabled || isUploading || isLocallyProcessing || !canUpload;
   const isDeleteDisabled = props.disabled || isUploading || !canDelete;
   const currentImage = previewUrl ?? props.imageUrl ?? null;
+  const showUploadOverlay = isLocallyProcessing || isUploading;
 
   useEffect(() => {
     if (previousImageUrlRef.current !== props.imageUrl) {
@@ -84,11 +76,14 @@ export function ProductImageUpload(props: ProductImageUploadProps) {
 
       const nextPreviewUrl = URL.createObjectURL(file);
       setPreviewUrl(nextPreviewUrl);
+      setIsLocallyProcessing(true);
 
       try {
         await props.onUpload(file, nextPreviewUrl);
       } catch {
         setPreviewUrl(null);
+      } finally {
+        setIsLocallyProcessing(false);
       }
     },
     [props]
@@ -212,29 +207,13 @@ export function ProductImageUpload(props: ProductImageUploadProps) {
             </div>
           </div>
         )}
-        <AnimatePresence>
-          {isUploading && (
-            <motion.div
-              key="upload-overlay"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={OVERLAY_TRANSITION}
-              className="absolute inset-0 flex items-center justify-center bg-background-base/80 backdrop-blur-sm"
-            >
-              <motion.div
-                initial={{ scale: 0.5, opacity: 0, filter: 'blur(4px)' }}
-                animate={{ scale: 1, opacity: 1, filter: 'blur(0px)' }}
-                exit={{ scale: 0.5, opacity: 0, filter: 'blur(4px)' }}
-                transition={SPINNER_TRANSITION}
-              >
-                <LoadingSpinner size="sm" color="default" removePadding />
-              </motion.div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        <UploadOverlay
+          isVisible={showUploadOverlay}
+          spinnerSize="sm"
+          className="bg-background-base/80"
+        />
       </div>
-      {currentImage && props.onDelete && !isDeleteDisabled && (
+      {currentImage && props.onDelete && !isDeleteDisabled && !showUploadOverlay && (
         <Button
           variant="outline"
           size="equal"

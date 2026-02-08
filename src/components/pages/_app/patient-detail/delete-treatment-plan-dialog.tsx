@@ -1,7 +1,7 @@
 import { WarningIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
-import { DialogWrapper } from '@/components/common';
+import { DeleteConfirmationDialog } from '@/components/common';
 import type { UseDeleteTreatmentPlanDialogHook } from '@/hooks/pages/_app/patient-detail/delete-treatment-plan-dialog';
 
 interface DeleteTreatmentPlanDialogProps {
@@ -20,7 +20,7 @@ export function DeleteTreatmentPlanDialog(
     }
   };
   return (
-    <DialogWrapper
+    <DeleteConfirmationDialog
       open={props.deleteTreatmentPlanDialog.isOpen}
       onOpenChange={handleOpenChange}
       title={t('patientDetail.treatmentPlansTable.delete.title')}
@@ -32,7 +32,6 @@ export function DeleteTreatmentPlanDialog(
       showCloseButton={!props.deleteTreatmentPlanDialog.isDeleting}
       cancelLabel={t('common.cancel')}
       confirmLabel={t('patientDetail.treatmentPlansTable.delete.confirmButton')}
-      confirmVariant="destructive"
       onConfirm={props.deleteTreatmentPlanDialog.confirmDelete}
     >
       <div className="px-6 -mt-3">
@@ -40,6 +39,6 @@ export function DeleteTreatmentPlanDialog(
           {t('patientDetail.treatmentPlansTable.delete.warning')}
         </p>
       </div>
-    </DialogWrapper>
+    </DeleteConfirmationDialog>
   );
 }

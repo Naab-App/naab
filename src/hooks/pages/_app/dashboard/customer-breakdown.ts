@@ -25,8 +25,8 @@ function createItems(t: TFunction): ReadonlyArray<CustomerBreakdownItem> {
     const formattedValue = NUMBER_FORMATTER.format(value);
     return {
       key: status,
-      label: t(meta.labelKey as never),
-      shortLabel: t(meta.shortLabelKey as never),
+      label: t(meta.labelKey),
+      shortLabel: t(meta.shortLabelKey),
       color: meta.color,
       value,
       formattedValue
@@ -62,7 +62,7 @@ function createChartConfig(t: TFunction): ChartConfig {
     const key = status as string;
     const nextAccumulator = accumulator;
     nextAccumulator[key] = {
-      label: t(meta.labelKey as never),
+      label: t(meta.labelKey),
       color: meta.color
     };
     return nextAccumulator;

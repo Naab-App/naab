@@ -127,6 +127,7 @@ export function StepsDialog(props: StepsDialogProps) {
 
   const contextValue = React.useMemo(
     () => ({
+      dialogId: dialogIdRef.current,
       open: open ?? false,
       visualOpen: delayedRootOpen,
       activeStep,

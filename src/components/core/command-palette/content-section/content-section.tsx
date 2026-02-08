@@ -69,7 +69,7 @@ export function ContentSection(props: ContentSectionProps) {
             key={group.id}
             heading={
               <div className="px-2 pt-2 pb-2 text-xs font-medium text-text-tertiary">
-                {translation.t(group.labelKey as never)}
+                {translation.t(group.labelKey)}
               </div>
             }
             className="flex flex-col"
@@ -79,7 +79,7 @@ export function ContentSection(props: ContentSectionProps) {
                 key={item.id}
                 item={item}
                 label={getItemLabel(item.id, item.labelKey, (key) =>
-                  translation.t(key as never)
+                  translation.t(key)
                 )}
                 onSelect={() => props.commandPalette.onSelectItem(item)}
                 onPointerMove={() =>
@@ -89,18 +89,19 @@ export function ContentSection(props: ContentSectionProps) {
             ))}
           </Command.Group>
         ))}
-      {!props.commandPalette.hasResults && !props.commandPalette.isFetching && (
-        <Command.Empty className="h-full flex flex-col items-center justify-center">
-          <Empty>
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <MagnifyingGlassIcon className="size-5" />
-              </EmptyMedia>
-              <EmptyTitle>{translation.t('commandPalette.empty')}</EmptyTitle>
-            </EmptyHeader>
-          </Empty>
-        </Command.Empty>
-      )}
+      {!props.commandPalette.hasResults &&
+        !props.commandPalette.isFetchingVisibleResults && (
+          <Command.Empty className="h-full flex flex-col items-center justify-center">
+            <Empty>
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <MagnifyingGlassIcon className="size-5" />
+                </EmptyMedia>
+                <EmptyTitle>{translation.t('commandPalette.empty')}</EmptyTitle>
+              </EmptyHeader>
+            </Empty>
+          </Command.Empty>
+        )}
     </Command.List>
   );
 }

@@ -2,6 +2,7 @@ import type { KeyboardEvent, MouseEvent } from 'react';
 import { forwardRef } from 'react';
 
 import type { ToothStatus } from './types';
+import type { ToothColorPalette } from './treatment-colors';
 import { cn } from '@/utils/common';
 
 interface ToothSchemaProps {
@@ -9,6 +10,7 @@ interface ToothSchemaProps {
   className?: string;
   size?: number;
   status?: ToothStatus;
+  customColors?: ToothColorPalette;
   isSelected?: boolean;
   onClick?: (
     toothNumber: number,
@@ -25,8 +27,13 @@ const svgStyle = {
 
 const getToothColors = (
   status: ToothStatus = 'healthy',
-  isSelected: boolean = false
+  isSelected: boolean = false,
+  customColors?: ToothColorPalette
 ) => {
+  if (customColors) {
+    return customColors;
+  }
+
   const colors = {
     healthy: {
       fill: 'white',
@@ -56,7 +63,7 @@ const getToothColors = (
 
 function Tooth(props: ToothSchemaProps) {
   const size = props?.size || 30;
-  const colors = getToothColors(props.status, props.isSelected);
+  const colors = getToothColors(props.status, props.isSelected, props.customColors);
   switch (props.tooth) {
     case 11:
       return (
@@ -1016,6 +1023,7 @@ export const ToothSchema = forwardRef<HTMLDivElement, ToothSchemaProps>(
           tooth={props.tooth}
           size={props.size}
           status={props.status}
+          customColors={props.customColors}
           isSelected={props.isSelected}
         />
       </div>

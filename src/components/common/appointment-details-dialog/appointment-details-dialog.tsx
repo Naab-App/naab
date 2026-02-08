@@ -72,7 +72,7 @@ function AppointmentDetailsStepContainer(props: {
   if (!appointment) return null;
 
   const dialogTitle =
-    appointment.title || t('appointmentDetails.defaultTitle' as never);
+    appointment.title || t('appointmentDetails.defaultTitle');
 
   return (
     <AppointmentDetailsStep
@@ -107,7 +107,7 @@ function AttachmentsStep() {
 
   return (
     <StepsDialogStep
-      title={t('patientAttachments.title' as never)}
+      title={t('patientAttachments.title')}
       icon={ImageIcon}
       iconWeight="duotone"
       hideFooter
@@ -123,10 +123,10 @@ function AttachmentsStep() {
                 <ImageIcon className="size-5" weight="duotone" />
               </EmptyMedia>
               <EmptyTitle>
-                {t('patientAttachments.empty.title' as never)}
+                {t('patientAttachments.empty.title')}
               </EmptyTitle>
               <EmptyDescription>
-                {t('patientAttachments.empty.description' as never)}
+                {t('patientAttachments.empty.description')}
               </EmptyDescription>
             </EmptyHeader>
           </Empty>

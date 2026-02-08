@@ -4,10 +4,16 @@ import type { DataTableTabsConfig } from '@/@types/common/data-table';
 import type { DataTableFiltersConfig } from '@/@types/common/data-table-filters';
 import type { DentistListResponse } from '@/api/dentists';
 import type { DentistTabFilter } from '@/schemas/routes/_app/dentists';
-import { UserIcon } from '@phosphor-icons/react';
+import {
+  DotsThreeVerticalIcon,
+  PencilSimpleIcon,
+  TrashIcon,
+  UserIcon
+} from '@phosphor-icons/react';
 import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 
+import { useDeleteDentistDialog } from './dentists/delete-dentist-dialog';
 import {
   type EditDentistData,
   useEditDentistDialog
@@ -15,6 +21,8 @@ import {
 import { useEditStaffDialog } from './staff/edit-staff-dialog';
 import { CopyableText } from '@/components/common';
 import { UserAvatar } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import { Menu, MenuItem, MenuPopup, MenuTrigger } from '@/components/ui/menu';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import type { ServerPaginationConfig } from '@/hooks/common/data-table';
 import { usePermissions } from '@/hooks/common';
@@ -62,12 +70,14 @@ export function useDentists(params: UseDentistsParams) {
   const { t } = useTranslation();
 
   const editDentistDialog = useEditDentistDialog();
+  const deleteDentistDialog = useDeleteDentistDialog();
   const editStaffDialog = useEditStaffDialog({
     dentistsData: params.dentistsData
   });
   const { hasPermission } = usePermissions();
 
   const canUpdateDentist = hasPermission(PERMISSIONS.DENTISTS_UPDATE);
+  const canDeleteDentist = hasPermission(PERMISSIONS.DENTISTS_DELETE);
 
   const data: Dentist[] =
     params.dentistsData.data?.map((dentist) => {
@@ -88,11 +98,41 @@ export function useDentists(params: UseDentistsParams) {
 
   const canViewCommission = canUpdateDentist;
 
-  const columns: ColumnDef<Dentist>[] = [
+  const openEditDialog = useCallback(
+    (dentist: Dentist) => {
+      const editData: EditDentistData = {
+        dentistId: dentist.odataId,
+        userId: dentist.odataUserId,
+        name: dentist.name,
+        email: dentist.email,
+        commissionRate: dentist.commissionRate
+      };
+      editDentistDialog.openDialog(editData);
+    },
+    [editDentistDialog]
+  );
+
+  const handleEditClick = useCallback(
+    (dentist: Dentist, event: React.MouseEvent) => {
+      event.stopPropagation();
+      openEditDialog(dentist);
+    },
+    [openEditDialog]
+  );
+
+  const handleDeleteClick = useCallback(
+    (dentist: Dentist, event: React.MouseEvent) => {
+      event.stopPropagation();
+      deleteDentistDialog.openDialog({ id: dentist.odataId, name: dentist.name });
+    },
+    [deleteDentistDialog]
+  );
+
+  const baseColumns: ColumnDef<Dentist>[] = [
     {
       accessorKey: 'name',
       header: t('dentists.columns.name'),
-      meta: { align: 'left' },
+      meta: { align: 'start' },
       cell: (info) => {
         const dentist = info.row.original;
         return (
@@ -157,6 +197,62 @@ export function useDentists(params: UseDentistsParams) {
       : [])
   ];
 
+  const actionsColumn: ColumnDef<Dentist> = {
+    id: 'actions',
+    header: '',
+    meta: { align: 'end' },
+    cell: (info) => {
+      const dentist = info.row.original;
+      if (!canUpdateDentist && !canDeleteDentist) {
+        return null;
+      }
+      return (
+        <Menu>
+          <MenuTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="equal"
+                className="size-9"
+                aria-label={t('common.menu')}
+              />
+            }
+            onClick={(event) => event.stopPropagation()}
+            onPointerDown={(event) => event.stopPropagation()}
+          >
+            <DotsThreeVerticalIcon className="size-5" />
+          </MenuTrigger>
+          <MenuPopup align="end" className="w-48">
+            {canUpdateDentist ? (
+              <MenuItem
+                className="cursor-pointer"
+                onClick={(event) => handleEditClick(dentist, event)}
+              >
+                <PencilSimpleIcon className="size-4" />
+                {t('common.edit')}
+              </MenuItem>
+            ) : null}
+            {canDeleteDentist ? (
+              <MenuItem
+                className="cursor-pointer"
+                variant="destructive"
+                onClick={(event) => handleDeleteClick(dentist, event)}
+              >
+                <TrashIcon className="size-4" />
+                {t('common.delete')}
+              </MenuItem>
+            ) : null}
+          </MenuPopup>
+        </Menu>
+      );
+    }
+  };
+
+  const columns: ColumnDef<Dentist>[] =
+    canUpdateDentist || canDeleteDentist
+      ? [...baseColumns, actionsColumn]
+      : baseColumns;
+
   const tabs: DataTableTabsConfig<Dentist> = {
     field: 'hasCommission',
     tabs: [
@@ -204,16 +300,9 @@ export function useDentists(params: UseDentistsParams) {
       if (!canUpdateDentist) {
         return;
       }
-      const editData: EditDentistData = {
-        dentistId: dentist.odataId,
-        userId: dentist.odataUserId,
-        name: dentist.name,
-        email: dentist.email,
-        commissionRate: dentist.commissionRate
-      };
-      editDentistDialog.openDialog(editData);
+      openEditDialog(dentist);
     },
-    [editDentistDialog, canUpdateDentist]
+    [openEditDialog, canUpdateDentist]
   );
 
   const { onTabFilterChange } = params;
@@ -231,6 +320,7 @@ export function useDentists(params: UseDentistsParams) {
     labels,
     filtersConfig,
     editDentistDialog,
+    deleteDentistDialog,
     editStaffDialog,
     isFetching: params.isFetching ?? false,
     tabFilter: params.tabFilter ?? 'all',

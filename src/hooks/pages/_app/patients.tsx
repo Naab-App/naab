@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import {
-  CheckCircle,
+  CheckCircleIcon,
   DotsThreeVerticalIcon,
-  MinusCircle,
+  MinusCircleIcon,
   PencilSimpleIcon,
   PlusIcon,
   StethoscopeIcon,
@@ -18,8 +18,8 @@ import type {
   DataTableTabsConfig
 } from '@/@types/common/data-table';
 import type { PatientListResponse } from '@/api/patients';
-import { useAddPatientDialog } from './patients/add-patient-dialog';
 import { useDeletePatientDialog } from './patients/delete-patient-dialog';
+import { usePatientDialog } from './patients/patient-dialog';
 import { useTogglePatientStatusDialog } from './patients/toggle-patient-status-dialog';
 import { CopyableText } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
@@ -30,7 +30,6 @@ import { PERMISSIONS } from '@/constants/core/permissions';
 import type { ServerPaginationConfig } from '@/hooks/common/data-table';
 import { usePermissions } from '@/hooks/common';
 import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
-import { useEditPatientDialog } from '@/hooks/pages/_app/patient-detail/edit-patient-dialog';
 import { formatCurrency } from '@/utils/common';
 
 export type PatientStatus = 'active' | 'inactive';
@@ -71,7 +70,7 @@ export function usePatients(params: UsePatientsParams) {
   const { tab } = useSearch({ from: '/_app/patients' });
   const tabFilter = tab ?? DEFAULT_TAB_FILTER;
 
-  const addPatientDialog = useAddPatientDialog();
+  const addPatientDialog = usePatientDialog();
   const deletePatientDialog = useDeletePatientDialog();
   const patientLimit = useSubscriptionLimit('patients');
   const { hasPermission } = usePermissions();
@@ -80,12 +79,16 @@ export function usePatients(params: UsePatientsParams) {
   const canUpdatePatient = hasPermission(PERMISSIONS.PATIENTS_UPDATE);
   const canDeletePatient = hasPermission(PERMISSIONS.PATIENTS_DELETE);
   const [selectedPatient, setSelectedPatient] = useState<Patient | null>(null);
-  const editPatientDialog = useEditPatientDialog({
-    patientId: selectedPatient?.id ?? '',
-    patientName: selectedPatient?.name ?? '',
-    patientPhone: selectedPatient?.phone ?? null,
-    patientGender: selectedPatient?.gender ?? null,
-    patientDateOfBirth: selectedPatient?.dateOfBirth ?? null,
+  const editPatientDialog = usePatientDialog({
+    patient: selectedPatient
+      ? {
+        patientId: selectedPatient.id,
+        patientName: selectedPatient.name,
+        patientPhone: selectedPatient.phone ?? null,
+        patientGender: selectedPatient.gender ?? null,
+        patientDateOfBirth: selectedPatient.dateOfBirth ?? null
+      }
+      : null,
     onSuccess: () => {
       setSelectedPatient(null);
     }
@@ -146,11 +149,6 @@ export function usePatients(params: UsePatientsParams) {
     [toggleStatusDialog]
   );
 
-  const closeEditPatientDialog = useCallback(() => {
-    editPatientDialog.closeDialog();
-    setSelectedPatient(null);
-  }, [editPatientDialog]);
-
   const baseColumns: ColumnDef<Patient>[] = [
     {
       accessorKey: 'name',
@@ -193,9 +191,9 @@ export function usePatients(params: UsePatientsParams) {
             variant={patient.isActive ? 'success' : 'secondary'}
             icon={
               patient.isActive ? (
-                <CheckCircle weight="bold" />
+                <CheckCircleIcon weight="bold" />
               ) : (
-                <MinusCircle weight="bold" />
+                <MinusCircleIcon weight="bold" />
               )
             }
             className="uppercase tracking-wide"
@@ -278,9 +276,9 @@ export function usePatients(params: UsePatientsParams) {
                 onClick={(event) => handleToggleStatusClick(patient, event)}
               >
                 {patient.isActive ? (
-                  <MinusCircle className="size-4" />
+                  <MinusCircleIcon className="size-4" />
                 ) : (
-                  <CheckCircle className="size-4" />
+                  <CheckCircleIcon className="size-4" />
                 )}
                 {patient.isActive
                   ? t('patients.deactivate.label')
@@ -355,6 +353,9 @@ export function usePatients(params: UsePatientsParams) {
   };
 
   const handleRowClick = (patient: Patient) => {
+    if (!patient.isActive) {
+      return;
+    }
     navigate({ to: '/patients/$patientId', params: { patientId: patient.id } });
   };
 
@@ -366,10 +367,7 @@ export function usePatients(params: UsePatientsParams) {
     labels,
     addPatientDialog,
     deletePatientDialog,
-    editPatientDialog: {
-      ...editPatientDialog,
-      closeDialog: closeEditPatientDialog
-    },
+    editPatientDialog,
     toggleStatusDialog,
     isFetching: params.isFetching ?? false,
     tabFilter,

@@ -64,5 +64,10 @@ export const PERMISSIONS = {
   SUBSCRIPTION_MANAGE: 'subscription:manage',
 
   NOTIFICATIONS_READ: 'notifications:read',
-  NOTIFICATIONS_UPDATE: 'notifications:update'
+  NOTIFICATIONS_UPDATE: 'notifications:update',
+
+  ALLERGIES_CREATE: 'allergies:create',
+  ALLERGIES_READ: 'allergies:read',
+  ALLERGIES_UPDATE: 'allergies:update',
+  ALLERGIES_DELETE: 'allergies:delete'
 } as const satisfies Record<string, Permission>;

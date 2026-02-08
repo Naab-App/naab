@@ -1,4 +1,8 @@
 import type { paths } from '@/@types/generated/api';
+import type {
+  AppointmentListResponse as SharedAppointmentListResponse,
+  AppointmentResponse as SharedAppointmentResponse
+} from '@/api/appointments/types';
 import type { UseQueryOptions } from '@tanstack/react-query';
 
 export type PatientDashboardStatus =
@@ -42,21 +46,19 @@ export type UpdatePatientRequest = UpdatePatientRequestBase & {
   isActive?: boolean;
 };
 export type UpdatePatientResponse = PatientBaseResponse;
+export type RestorePatientResponse = PatientBaseResponse;
 
-export type PatientAppointmentsResponse =
-  paths['/api/v1/appointments']['get']['responses']['200']['content']['application/json'];
+export type PatientAppointmentsResponse = SharedAppointmentListResponse;
 
 export type CreatePatientAppointmentRequest = NonNullable<
   paths['/api/v1/appointments']['post']['requestBody']
 >['content']['application/json'];
-export type CreatePatientAppointmentResponse =
-  paths['/api/v1/appointments']['post']['responses']['201']['content']['application/json'];
+export type CreatePatientAppointmentResponse = SharedAppointmentResponse;
 
 export type UpdatePatientAppointmentRequest = NonNullable<
   paths['/api/v1/appointments/{appointmentId}']['patch']['requestBody']
 >['content']['application/json'];
-export type UpdatePatientAppointmentResponse =
-  paths['/api/v1/appointments/{appointmentId}']['patch']['responses']['200']['content']['application/json'];
+export type UpdatePatientAppointmentResponse = SharedAppointmentResponse;
 
 export type PatientSortBy =
   | 'createdAt'
@@ -74,6 +76,7 @@ export type GetPatientsQueryParams = Omit<
 > & {
   isActive?: boolean;
   status?: PatientDashboardStatus;
+  mustInclude?: string;
   sortBy?: PatientSortBy;
   sortOrder?: 'asc' | 'desc';
 };
@@ -100,6 +103,15 @@ export interface ToothHistoryItem {
   scheduledAt: string | null;
   completedAt: string | null;
   createdAt: string;
+  treatments: ToothHistoryTreatmentItem[];
+}
+
+export interface ToothHistoryTreatmentItem {
+  id: string;
+  name: string;
+  code: string | null;
+  color: string;
+  isActive: boolean;
 }
 
 export interface ToothHistoryResponse {

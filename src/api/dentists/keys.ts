@@ -30,6 +30,7 @@ export const keys = {
   create: ['dentists', 'create'] as const,
   update: ['dentists', 'update'] as const,
   delete: ['dentists', 'delete'] as const,
+  restore: ['dentists', 'restore'] as const,
 
   eligibleMembers: () => [...keys.all, 'eligible-members'] as const,
   promote: ['dentists', 'promote'] as const

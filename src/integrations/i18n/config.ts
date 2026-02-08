@@ -73,4 +73,4 @@ export function getDirection(language: Locale): 'ltr' | 'rtl' {
   return RTL_LANGUAGES.includes(language) ? 'rtl' : 'ltr';
 }
 
-export default i18n;
+export { i18n };

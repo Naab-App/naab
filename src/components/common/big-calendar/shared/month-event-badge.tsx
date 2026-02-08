@@ -7,12 +7,13 @@ import {
 } from 'react';
 
 import type { CalendarEvent } from '@/@types/common/big-calendar';
-import { ToothIcon, UserCircle } from '@phosphor-icons/react';
+import { ToothIcon, UserCircleIcon } from '@phosphor-icons/react';
 import { addMinutes, format, parseISO } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
 
 import { useCalendarContext } from '../calendar-context';
+import { EventHoverActions } from './event-hover-actions';
 import { TruncateText } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/utils/common';
@@ -139,6 +140,9 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
   const handleClick = (event: React.MouseEvent<HTMLDivElement>) => {
     event.stopPropagation();
     if (event.ctrlKey) {
+      if (props.event.isReadOnly) {
+        return;
+      }
       event.preventDefault();
       calendar.toggleEventSelection(props.event);
       return;
@@ -208,7 +212,7 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
   const personBadge = (
     <Badge
       variant="outline"
-      icon={<UserCircle weight="bold" />}
+      icon={<UserCircleIcon weight="bold" />}
       className={cn(
         (isCompact || isMinimal) && 'max-w-full min-w-0 shrink'
       )}
@@ -223,9 +227,10 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
       tabIndex={0}
       aria-pressed={isSelected}
       className={cn(
-        'relative mx-1 flex h-full py-1.5 select-none rounded-md px-1.5 text-xs cursor-pointer',
-        'text-primary border border-primary/15',
+        'group/badge relative mx-1 flex h-full py-1.5 select-none rounded-md px-1.5 text-xs cursor-pointer',
+        'text-primary border border-primary/15 transition-colors',
         isSelected ? 'bg-primary-light-active' : 'bg-primary-light',
+        'hover:bg-primary-light-active/80',
         'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
         props.className
       )}
@@ -233,6 +238,7 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
       onKeyDown={handleKeyDown}
       onClick={handleClick}
     >
+      <EventHoverActions event={props.event} />
       <div
         ref={contentRef}
         className="flex min-h-0 w-full flex-col gap-0.5 overflow-hidden"

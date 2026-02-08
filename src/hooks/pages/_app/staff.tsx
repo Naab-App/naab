@@ -218,7 +218,7 @@ export function useStaff(params: UseStaffParams) {
     {
       accessorKey: 'name',
       header: t('staff.columns.name'),
-      meta: { align: 'left' },
+      meta: { align: 'start' },
       cell: (info) => {
         const staff = info.row.original;
         return (

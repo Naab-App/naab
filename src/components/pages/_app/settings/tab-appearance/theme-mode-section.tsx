@@ -50,7 +50,7 @@ export function ThemeModeSection(props: ThemeModeSectionProps) {
                 }
               >
                 <IconComponent className="size-4" weight="duotone" />
-                <span>{t(option.labelKey as never)}</span>
+                <span>{t(option.labelKey)}</span>
               </TabsTab>
             );
           })}

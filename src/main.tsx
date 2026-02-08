@@ -1,11 +1,15 @@
 import { StrictMode } from 'react';
 
+import '@/config/env';
 import { getDirection, i18n, resolveLocale } from '@/integrations/i18n';
 import { setRouterInstance } from '@/lib/router';
 import { RouterProvider, createRouter } from '@tanstack/react-router';
 import ReactDOM from 'react-dom/client';
+import { useAppUpdateStore } from '@/stores/app-update';
 import { toast } from 'sonner';
 import { registerSW } from 'virtual:pwa-register';
+
+import { CollapsibleDescription } from '@/components/ui/sonner';
 
 import {
   NavigationProgress,
@@ -66,8 +70,14 @@ async function initApp() {
   if ('serviceWorker' in navigator) {
     registerSW({
       onNeedRefresh() {
+        useAppUpdateStore.getState().setUpdateAvailable(true);
         toast(i18n.t('common.newVersionAvailable'), {
-          description: i18n.t('common.refreshToUpdate'),
+          duration: Infinity,
+          description: (
+            <CollapsibleDescription>
+              {i18n.t('common.refreshToUpdate')}
+            </CollapsibleDescription>
+          ),
           action: {
             label: i18n.t('common.refresh'),
             onClick: () => window.location.reload()

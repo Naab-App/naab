@@ -6,6 +6,7 @@ import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 
 import { NotificationItem } from './notification-item';
+import { queryOptions } from './query-options';
 import { Button } from '@/components/ui/button';
 import {
   Empty,
@@ -86,9 +87,9 @@ export function NotificationsPopover() {
   const handleBellAnimationComplete = useCallback(() => {
     setHasNewNotification(false);
   }, [setHasNewNotification]);
-  const { data: notificationsData } = api.notifications.hooks.useGetNotifications({
-    limit: 20
-  });
+  const { data: notificationsData } = api.notifications.hooks.useGetNotifications(
+    queryOptions.listParams
+  );
   const markAsReadMutation = api.notifications.hooks.useMarkAsRead();
   const markAllAsReadMutation = api.notifications.hooks.useMarkAllAsRead();
   const notifications = notificationsData?.data ?? [];

@@ -10,10 +10,8 @@ export function TableLoadingOverlay(props: TableLoadingOverlayProps) {
   return (
     <div
       className={cn(
-        'absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-background/40 backdrop-blur-sm transition-all duration-300 ease-out',
-        props.isActive
-          ? 'opacity-100 visible'
-          : 'opacity-0 invisible pointer-events-none',
+        'absolute inset-0 z-10 flex items-center justify-center pointer-events-none transition-opacity duration-300 ease-out',
+        props.isActive ? 'opacity-100' : 'opacity-0',
         props.className
       )}
       role="status"

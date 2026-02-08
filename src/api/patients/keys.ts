@@ -44,6 +44,7 @@ export const keys = {
   create: ['patients', 'create'] as const,
   update: ['patients', 'update'] as const,
   delete: ['patients', 'delete'] as const,
+  restore: ['patients', 'restore'] as const,
   appointmentCreate: ['patients', 'appointments', 'create'] as const,
   appointmentUpdate: ['patients', 'appointments', 'update'] as const,
   appointmentDelete: ['patients', 'appointments', 'delete'] as const

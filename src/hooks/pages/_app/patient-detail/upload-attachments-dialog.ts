@@ -7,24 +7,15 @@ import type {
   PatientAttachmentListResponse
 } from '@/api/patient-attachments/types';
 import { getPresignedUploadUrlFn, uploadToPresignedUrlFn } from '@/api/uploads';
+import { appEnv } from '@/config/env';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
 import { UPLOAD_CONFIG } from '@/constants/common/upload-config';
 
-const EXTENSION_MIME_MAP: Record<string, string> = {
-  jpg: 'image/jpeg',
-  jpeg: 'image/jpeg',
-  png: 'image/png',
-  gif: 'image/gif',
-  webp: 'image/webp'
-};
-
 function getContentType(file: File): string {
-  if (file.type) return file.type;
-  const extension = file.name.split('.').pop()?.toLowerCase() ?? '';
-  return EXTENSION_MIME_MAP[extension] ?? 'application/octet-stream';
+  return file.type || 'application/octet-stream';
 }
 
 export type PendingUploadStatus = 'uploading' | 'uploaded' | 'error';
@@ -65,7 +56,7 @@ export function useUploadAttachmentsDialog(
   const maxFileSize = UPLOAD_CONFIG.MAX_FILE_SIZE;
 
   const acceptedFileTypes = useMemo(() => {
-    return ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+    return [];
   }, []);
 
   const formatMaxSize = useCallback((bytes: number) => {
@@ -84,19 +75,9 @@ export function useUploadAttachmentsDialog(
         };
       }
 
-      const fileType = getContentType(file).toLowerCase();
-      if (
-        !acceptedFileTypes.some((type) => fileType.match(type.toLowerCase()))
-      ) {
-        return {
-          message: t('fileUpload.invalidFileType'),
-          code: 'INVALID_FILE_TYPE'
-        };
-      }
-
       return null;
     },
-    [maxFileSize, formatMaxSize, t, acceptedFileTypes]
+    [maxFileSize, formatMaxSize, t]
   );
 
   const uploadFileToS3 = useCallback(
@@ -221,7 +202,7 @@ export function useUploadAttachmentsDialog(
         };
 
         const response = await fetch(
-          `${import.meta.env.VITE_API_BASE_URL}/api/v1/patient-attachments`,
+          `${appEnv.VITE_API_BASE_URL}/api/v1/patient-attachments`,
           {
             method: 'POST',
             credentials: 'include',

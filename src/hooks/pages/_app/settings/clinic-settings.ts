@@ -6,9 +6,13 @@ import { toast } from 'sonner';
 
 import { useClinicLogoUpload } from './clinic-logo-upload';
 
+interface UseClinicSettingsParams {
+  isOwner: boolean;
+}
+
 export type ClinicSettingsHook = ReturnType<typeof useClinicSettings>;
 
-export function useClinicSettings() {
+export function useClinicSettings(params: UseClinicSettingsParams) {
   const { t } = useTranslation();
   const [isEditingName, setIsEditingName] = useState(false);
   const [isTransferringOwnership, setIsTransferringOwnership] = useState(false);
@@ -17,6 +21,16 @@ export function useClinicSettings() {
 
   const activeClinicQuery = api.clinics.hooks.useGetActiveClinic();
   const clinic = activeClinicQuery.data;
+
+  const eligibleOwnersQuery = api.clinics.hooks.useGetEligibleOwners({
+    enabled: params.isOwner
+  });
+  const hasEligibleOwners =
+    eligibleOwnersQuery.isLoading ||
+    (eligibleOwnersQuery.data?.owners ?? []).length > 0;
+  const transferDisabledReason = hasEligibleOwners
+    ? null
+    : t('settings.clinic.transferOwnership.noEligibleOwners');
 
   const clinicData = {
     id: clinic?.id ?? '',
@@ -73,6 +87,8 @@ export function useClinicSettings() {
     isEditingName,
     isTransferringOwnership,
     isIdCopied,
+    hasEligibleOwners,
+    transferDisabledReason,
     handleCopyId,
     handleEditName,
     handleCloseEditName,

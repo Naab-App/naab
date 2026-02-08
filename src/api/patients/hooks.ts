@@ -13,7 +13,6 @@ import {
   type PatientOptimisticContext,
   onErrorPatient,
   onMutateCreatePatient,
-  onMutateDeletePatient,
   onMutateUpdatePatient,
   onSettledPatient
 } from './cache-utils';
@@ -30,9 +29,11 @@ import type {
   GetToothHistoryQueryParams,
   PatientDentistsResponse,
   PatientListResponse,
+  PatientAppointmentsResponse,
   PatientResponse,
   PatientSummaryListResponse,
   PatientsQueryOptions,
+  RestorePatientResponse,
   ToothHistoryResponse,
   UpdatePatientAppointmentRequest,
   UpdatePatientAppointmentResponse,
@@ -218,7 +219,9 @@ export const hooks = {
         await functions.deletePatient(patientId);
       },
       onMutate: async (patientId) => {
-        const context = await onMutateDeletePatient(queryClient, patientId);
+        const context = await onMutateUpdatePatient(queryClient, patientId, {
+          isActive: false
+        });
         await options?.onMutate?.(patientId);
         return context;
       },
@@ -238,12 +241,36 @@ export const hooks = {
       }
     });
   },
+
+  useRestorePatient: (
+    options?: MutationCallbacks<RestorePatientResponse, string, undefined>
+  ) => {
+    const queryClient = useQueryClient();
+    return useMutation({
+      mutationKey: keys.restore,
+      mutationFn: (patientId: string) => functions.restorePatient(patientId),
+      onMutate: async (patientId) => {
+        await options?.onMutate?.(patientId);
+        return undefined;
+      },
+      onError: (error, patientId, context) => {
+        options?.onError?.(error, patientId, context);
+      },
+      onSettled: (data, error, patientId, context) => {
+        onSettledPatient(queryClient, patientId);
+        queryClient.invalidateQueries({ queryKey: treatmentPlansKeys.all });
+        queryClient.invalidateQueries({ queryKey: invoicesKeys.all });
+        options?.onSettled?.(data, error, patientId, context);
+      },
+      onSuccess: (data, patientId, context) => {
+        options?.onSuccess?.(data, patientId, context);
+      }
+    });
+  },
   useGetPatientAppointments: (
     patientId: string,
     params?: GetPatientAppointmentsQueryParams,
-    options?: PatientsQueryOptions<
-      Awaited<ReturnType<typeof functions.getPatientAppointments>>
-    >
+    options?: PatientsQueryOptions<PatientAppointmentsResponse>
   ) => {
     return useQuery({
       queryKey: keys.appointmentList(patientId, params),
@@ -283,6 +310,8 @@ export const hooks = {
           status: variables.status ?? 'scheduled',
           notes: variables.notes ?? null,
           cancellationReason: null,
+          isReadOnly: false,
+          readOnlyReasons: [],
           createdAt: nowIso,
           updatedAt: nowIso
         };
@@ -442,8 +471,15 @@ export const hooks = {
             if (!old) return old;
             return {
               ...old,
-              data: old.data.filter((item) => item.id !== appointmentId),
-              meta: { ...old.meta, total: Math.max(0, old.meta.total - 1) }
+              data: old.data.map((item) =>
+                item.id === appointmentId
+                  ? {
+                      ...item,
+                      status: 'cancelled',
+                      updatedAt: new Date().toISOString()
+                    }
+                  : item
+              )
             };
           }
         );

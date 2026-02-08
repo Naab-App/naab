@@ -173,8 +173,13 @@ export function useTabPatientInformation(
         title: t('patientDetail.patientInformation.sections.system'),
         items: systemItems
       },
+      allergies: {
+        title: t('patientAllergies.sectionTitle'),
+        items: patient?.allergies ?? [],
+        hasDangerAllergy: patient?.hasDangerAllergy ?? false
+      },
       attachments: {
-        title: t('patientDetail.attachments.title' as never)
+        title: t('patientDetail.attachments.title')
       }
     }
   };

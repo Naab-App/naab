@@ -30,6 +30,7 @@
   --autofill-bg: #f8feff;
 
   --primary: #2e6acd;
+  --primary-foreground: #ffffff;
   --primary-hover: #2b65c2;
   --primary-active: #d5e1f5;
 
@@ -85,6 +86,7 @@
   --autofill-bg: #11192a;
 
   --primary: #9bb5ff;
+  --primary-foreground: #000000;
   --primary-hover: #b1c4ff;
   --primary-active: #8aa3f4;
 

@@ -69,7 +69,7 @@ export function StockFormPage(props: StockFormPageProps) {
         <Form form={stockFormPage.form} onSubmit={stockFormPage.handleSubmit}>
           <div className="mx-auto max-w-6xl p-6">
             <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_320px]">
-              <div className="space-y-6">
+              <div className="flex flex-col gap-6">
                 <section>
                   <SectionHeader
                     icon={PackageIcon}
@@ -77,15 +77,15 @@ export function StockFormPage(props: StockFormPageProps) {
                     subtitle={t('stock.form.productDetailsSubtitle')}
                   />
                   <Card className="mt-4 overflow-hidden">
-                    <CardContent className="space-y-5">
+                    <CardContent className="flex flex-col gap-5">
                       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                         <FormField
                           control={stockFormPage.form.control}
                           name="name"
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel className="text-sm font-medium">
-                                {t('stock.form.name')} *
+                              <FormLabel required className="text-sm font-medium">
+                                {t('stock.form.name')}
                               </FormLabel>
                               <FormControl>
                                 <Input
@@ -199,8 +199,8 @@ export function StockFormPage(props: StockFormPageProps) {
                           name="assetValue"
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel className="text-sm font-medium">
-                                {t('stock.form.price')} *
+                              <FormLabel required className="text-sm font-medium">
+                                {t('stock.form.price')}
                               </FormLabel>
                               <FormControl>
                                 <Input
@@ -253,7 +253,7 @@ export function StockFormPage(props: StockFormPageProps) {
                   </Card>
                 </section>
               </div>
-              <div className="space-y-4 lg:sticky lg:top-20 lg:self-start">
+              <div className="flex flex-col gap-4 lg:sticky lg:top-20 lg:self-start">
                 <ProductImageUpload
                   imageUrl={stockFormPage.form.watch('imageUrl')}
                   onUpload={stockFormPage.imageUpload.handleUpload}
@@ -266,13 +266,13 @@ export function StockFormPage(props: StockFormPageProps) {
                 />
                 {stockFormPage.branches.length > 0 && (
                   <Card>
-                    <CardContent className="space-y-3">
+                    <CardContent className="flex flex-col gap-3">
                       <h3 className="text-sm font-medium text-text-primary">
                         {t('stock.form.branchStockSimple')}
                       </h3>
-                      <div className="space-y-3">
+                      <div className="flex flex-col gap-3">
                         {stockFormPage.branches.map((branch, index) => (
-                          <div key={branch.id} className="space-y-2">
+                          <div key={branch.id} className="flex flex-col gap-2">
                             <span className="text-sm font-medium text-text-secondary">
                               {branch.name}
                             </span>

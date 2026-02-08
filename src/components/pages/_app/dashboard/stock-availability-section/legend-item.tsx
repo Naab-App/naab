@@ -14,7 +14,7 @@ export function LegendItem(props: LegendItemProps) {
         className="size-2.5 rounded-sm"
         style={{ backgroundColor: props.color }}
       />
-      <span className="text-text-secondary text-xs">{t(props.tLabel as never)}</span>
+      <span className="text-text-secondary text-xs">{t(props.tLabel)}</span>
     </div>
   );
 }

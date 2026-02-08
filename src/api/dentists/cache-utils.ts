@@ -33,7 +33,8 @@ const cacheUtils = createCacheUtils<
   },
   createOptimisticItem: (newDentist) => ({
     id: crypto.randomUUID(),
-    userId: newDentist.userId,
+    memberId: newDentist.memberId,
+    userId: newDentist.memberId,
     organizationId: '',
     licenseNumber: newDentist.licenseNumber ?? null,
     specialization: newDentist.specialization ?? null,
@@ -41,7 +42,7 @@ const cacheUtils = createCacheUtils<
     bio: newDentist.bio ?? null,
     commissionRate: 0,
     user: {
-      id: newDentist.userId,
+      id: newDentist.memberId,
       name: '',
       email: '',
       image: null
@@ -53,10 +54,11 @@ const cacheUtils = createCacheUtils<
     keys: { summaries: dentistsKeys.summaries },
     createOptimisticSummary: (newDentist) => ({
       id: crypto.randomUUID(),
-      userId: newDentist.userId,
+      memberId: newDentist.memberId,
+      userId: newDentist.memberId,
       specialization: newDentist.specialization ?? null,
       user: {
-        id: newDentist.userId,
+        id: newDentist.memberId,
         name: '',
         image: null
       }

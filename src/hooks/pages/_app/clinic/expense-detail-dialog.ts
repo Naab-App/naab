@@ -7,7 +7,7 @@ export function useExpenseDetailDialog() {
   const [isOpen, setIsOpen] = React.useState(false);
   const [expenseId, setExpenseId] = React.useState<string | null>(null);
 
-  const { data: expense, isLoading } = useQuery({
+  const expenseQuery = useQuery({
     ...api.expenses.queryOptions.detail(expenseId ?? ''),
     enabled: !!expenseId && isOpen
   });
@@ -24,8 +24,8 @@ export function useExpenseDetailDialog() {
 
   return {
     isOpen,
-    expense,
-    isLoading,
+    expense: expenseQuery.data,
+    isLoading: expenseQuery.isLoading,
     handleOpen,
     handleClose
   };

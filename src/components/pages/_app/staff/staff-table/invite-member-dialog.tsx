@@ -70,13 +70,13 @@ export function InviteMemberDialog(props: InviteMemberDialogProps) {
         onSubmit={props.inviteMemberDialog.onSubmit}
         className="flex flex-col gap-y-6"
       >
-        <div className="grid gap-5 px-6 text-center">
+        <div className="grid gap-5 px-6">
           <FormField
             control={props.inviteMemberDialog.form.control}
             name="emailOrCode"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>
+                <FormLabel required>
                   {t('staff.inviteMemberDialog.emailOrCodeLabel')}
                 </FormLabel>
                 <FormControl>
@@ -99,7 +99,7 @@ export function InviteMemberDialog(props: InviteMemberDialogProps) {
             name="role"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>{t('staff.inviteMemberDialog.roleLabel')}</FormLabel>
+                <FormLabel required>{t('staff.inviteMemberDialog.roleLabel')}</FormLabel>
                 <FormControl>
                   <Select
                     value={field.value}
@@ -149,7 +149,6 @@ export function InviteMemberDialog(props: InviteMemberDialogProps) {
                 : null
             }
             loading={props.inviteMemberDialog.isSubmitting}
-            loadingProps={{ color: 'white' }}
           >
             {t('staff.inviteMemberDialog.inviteButton')}
           </LimitedButton>

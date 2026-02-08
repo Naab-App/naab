@@ -58,7 +58,7 @@ export function InvoicePaymentsExpansionRow(
 
   const deletePaymentMutation = api.invoices.hooks.useDeleteInvoicePayment({
     onSuccess: () => {
-      toast.success(t('sales.table.paymentHistory.refundSuccess' as never));
+      toast.success(t('sales.table.paymentHistory.refundSuccess'));
       setRefundingPaymentId(null);
       setPendingRefund(null);
     },
@@ -112,9 +112,9 @@ export function InvoicePaymentsExpansionRow(
         onOpenChange={(open) => {
           if (!open) handleCancelRefund();
         }}
-        title={t('sales.table.paymentHistory.refundDialogTitle' as never)}
+        title={t('sales.table.paymentHistory.refundDialogTitle')}
         description={t(
-          'sales.table.paymentHistory.refundDialogDescription' as never,
+          'sales.table.paymentHistory.refundDialogDescription',
           {
             amount: pendingRefund ? formatCurrency(pendingRefund.amount) : ''
           }
@@ -123,16 +123,14 @@ export function InvoicePaymentsExpansionRow(
         isLoading={deletePaymentMutation.isPending}
         showCloseButton={!deletePaymentMutation.isPending}
         cancelLabel={t(
-          'sales.table.paymentHistory.refundDialogCancel' as never
+          'sales.table.paymentHistory.refundDialogCancel'
         )}
         confirmLabel={t(
-          'sales.table.paymentHistory.refundDialogConfirm' as never
+          'sales.table.paymentHistory.refundDialogConfirm'
         )}
         confirmVariant="destructive"
         onConfirm={handleConfirmRefund}
-      >
-        {null}
-      </DialogWrapper>
+      />
     </>
   );
 }

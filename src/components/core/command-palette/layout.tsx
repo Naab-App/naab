@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useMotionValue } from 'framer-motion';
 
 import { useBreakpoint, useSwipeToDismiss } from '@/hooks/common';
 import { useDialogsStore } from '@/stores/dialogs';
+import { useUserPreferencesStore } from '@/stores/user-preferences';
 
 const OVERLAY_ANIMATION = {
   initial: { opacity: 0 },
@@ -27,18 +28,68 @@ const CONTENT_ANIMATION_MOBILE = {
 };
 
 const COMMAND_PALETTE_DIALOG_ID = 'command-palette';
+const LETTER_OR_NUMBER_KEY_PATTERN = /^[\p{L}\p{N}]$/u;
+const EDITABLE_SELECTOR =
+  'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="searchbox"], [role="combobox"]';
+const BLOCKING_DIALOG_SELECTOR =
+  '[data-dms-dialog-open="true"], [data-slot="steps-dialog-content"], [data-slot="dialog-stack-content"], [role="dialog"][aria-modal="true"], [role="alertdialog"][aria-modal="true"]';
+
+function getKeyboardEventTarget(event: KeyboardEvent) {
+  if (event.target instanceof HTMLElement) {
+    return event.target;
+  }
+
+  return document.activeElement instanceof HTMLElement
+    ? document.activeElement
+    : null;
+}
+
+function isEditableElement(element: HTMLElement | null) {
+  if (!element) {
+    return false;
+  }
+
+  return element.closest(EDITABLE_SELECTOR) !== null;
+}
+
+function isTypeToSearchKey(event: KeyboardEvent) {
+  if (event.repeat) {
+    return false;
+  }
+
+  const isAltGraph = event.getModifierState?.('AltGraph') ?? false;
+  if (event.metaKey) {
+    return false;
+  }
+
+  if (!isAltGraph && (event.ctrlKey || event.altKey)) {
+    return false;
+  }
+
+  return LETTER_OR_NUMBER_KEY_PATTERN.test(event.key);
+}
+
+function hasOpenBlockingDialogInDom() {
+  const dialogElements = Array.from(
+    document.querySelectorAll<HTMLElement>(BLOCKING_DIALOG_SELECTOR)
+  );
+
+  return dialogElements.some((element) => {
+    if (element.closest('[data-dms-command-palette-root="true"]')) {
+      return false;
+    }
+
+    return element.getClientRects().length > 0;
+  });
+}
 
 export function CommandPaletteLayout(props: PropsWithChildren) {
   const { isMobile } = useBreakpoint();
   const isOpen = useDialogsStore((state) => state.isOpen('commandPalette'));
-  const openFn = useDialogsStore((state) => state.open);
   const closeFn = useDialogsStore((state) => state.close);
-  const toggleFn = useDialogsStore((state) => state.toggle);
   const contentRef = useRef<HTMLDivElement | null>(null);
 
-  const open = useCallback(() => openFn('commandPalette'), [openFn]);
   const close = useCallback(() => closeFn('commandPalette'), [closeFn]);
-  const toggle = useCallback(() => toggleFn('commandPalette'), [toggleFn]);
 
   useEffect(() => {
     const { registerDialog, unregisterDialog } = useDialogsStore.getState();
@@ -54,13 +105,16 @@ export function CommandPaletteLayout(props: PropsWithChildren) {
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing) {
+        return;
+      }
+
+      const dialogsStore = useDialogsStore.getState();
       const isKShortcut =
         (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k';
       if (isKShortcut) {
         event.preventDefault();
         event.stopPropagation();
-
-        const dialogsStore = useDialogsStore.getState();
 
         if (dialogsStore.isOpen('commandPalette')) {
           dialogsStore.close('commandPalette');
@@ -75,11 +129,38 @@ export function CommandPaletteLayout(props: PropsWithChildren) {
         return;
       }
 
-      if (event.key === 'Escape' && isOpen) {
+      if (event.key === 'Escape' && dialogsStore.isOpen('commandPalette')) {
         event.preventDefault();
         event.stopPropagation();
-        close();
+        dialogsStore.close('commandPalette');
+        return;
       }
+
+      if (!useUserPreferencesStore.getState().appearance.openCommandPaletteOnType) {
+        return;
+      }
+
+      if (dialogsStore.isOpen('commandPalette')) {
+        return;
+      }
+
+      const target = getKeyboardEventTarget(event);
+      if (isEditableElement(target)) {
+        return;
+      }
+
+      if (!isTypeToSearchKey(event)) {
+        return;
+      }
+
+      if (hasOpenBlockingDialogInDom()) {
+        return;
+      }
+
+      event.preventDefault();
+      event.stopPropagation();
+
+      dialogsStore.open('commandPalette', { initialQuery: event.key });
     };
 
     document.addEventListener('keydown', handleKeyDown, { capture: true });
@@ -87,7 +168,7 @@ export function CommandPaletteLayout(props: PropsWithChildren) {
     return () => {
       document.removeEventListener('keydown', handleKeyDown, { capture: true });
     };
-  }, [toggle, open, close, isOpen]);
+  }, []);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -125,6 +206,7 @@ export function CommandPaletteLayout(props: PropsWithChildren) {
             />
             <motion.div
               className="fixed inset-x-0 bottom-0 bg-background-base max-h-[85dvh] overflow-hidden rounded-t-2xl border-t border-border-default shadow-2xl pointer-events-auto"
+              data-dms-command-palette-root="true"
               initial={CONTENT_ANIMATION_MOBILE.initial}
               animate={CONTENT_ANIMATION_MOBILE.animate}
               exit={CONTENT_ANIMATION_MOBILE.exit}
@@ -159,6 +241,7 @@ export function CommandPaletteLayout(props: PropsWithChildren) {
           <div className="fixed inset-0 flex items-start justify-center pt-[20vh] pointer-events-none">
             <motion.div
               className="bg-background-base w-full max-w-2xl overflow-hidden rounded-3xl border border-border-default shadow-2xl pointer-events-auto"
+              data-dms-command-palette-root="true"
               initial={CONTENT_ANIMATION.initial}
               animate={CONTENT_ANIMATION.animate}
               exit={CONTENT_ANIMATION.exit}

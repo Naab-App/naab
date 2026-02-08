@@ -50,7 +50,7 @@ export function SidebarSection(props: SidebarSectionProps) {
           {SIDEBAR_OPTIONS.map((option) => (
             <TabsTab key={option.value} value={option.value}>
               <option.Icon className="size-4" weight="duotone" />
-              <span>{t(option.labelKey as never)}</span>
+              <span>{t(option.labelKey)}</span>
             </TabsTab>
           ))}
         </TabsList>

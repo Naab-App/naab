@@ -10,6 +10,8 @@ import type {
   GetPatientsQueryParams,
   GetPatientsSummaryQueryParams,
   GetToothHistoryQueryParams,
+  PatientAppointmentsResponse,
+  RestorePatientResponse,
   ToothHistoryResponse,
   UpdatePatientAppointmentRequest,
   UpdatePatientAppointmentResponse,
@@ -41,9 +43,12 @@ export async function getPatientFn(patientId: string) {
 }
 
 export async function getPatientDentistsFn(patientId: string) {
-  const response = await apiClient.GET('/api/v1/patients/{patientId}/dentists', {
-    params: { path: { patientId } }
-  });
+  const response = await apiClient.GET(
+    '/api/v1/patients/{patientId}/dentists',
+    {
+      params: { path: { patientId } }
+    }
+  );
   return ensureData(response.data, `/api/v1/patients/${patientId}/dentists`);
 }
 
@@ -72,6 +77,19 @@ export async function deletePatientFn(patientId: string) {
   });
 }
 
+export async function restorePatientFn(patientId: string) {
+  const response = await apiClient.POST(
+    '/api/v1/patients/{patientId}/restore',
+    {
+      params: { path: { patientId } }
+    }
+  );
+  return ensureData(
+    response.data,
+    `/api/v1/patients/${patientId}/restore`
+  ) as RestorePatientResponse;
+}
+
 export async function getPatientAppointmentsFn(
   patientId: string,
   params?: GetPatientAppointmentsQueryParams
@@ -79,7 +97,10 @@ export async function getPatientAppointmentsFn(
   const response = await apiClient.GET('/api/v1/appointments', {
     params: { query: { ...params, patientId } }
   });
-  return ensureData(response.data, '/api/v1/appointments');
+  return ensureData(
+    response.data,
+    '/api/v1/appointments'
+  ) as PatientAppointmentsResponse;
 }
 
 export async function createPatientAppointmentFn(
@@ -139,6 +160,7 @@ export const functions = {
   createPatient: createPatientFn,
   updatePatient: updatePatientFn,
   deletePatient: deletePatientFn,
+  restorePatient: restorePatientFn,
   getPatientAppointments: getPatientAppointmentsFn,
   createPatientAppointment: createPatientAppointmentFn,
   updatePatientAppointment: updatePatientAppointmentFn,

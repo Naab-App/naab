@@ -10,7 +10,7 @@ import { useClinicSettings } from '@/hooks/pages/_app/settings/clinic-settings';
 export function TabClinic() {
   const { t } = useTranslation();
   const { isOwner } = usePermissions();
-  const clinic = useClinicSettings();
+  const clinic = useClinicSettings({ isOwner });
   return (
     <div className="flex flex-col">
       <ClinicLogo
@@ -56,6 +56,8 @@ export function TabClinic() {
           action={{
             label: t('settings.clinic.transferOwnership.action'),
             onClick: clinic.handleTransferOwnership,
+            disabled: !clinic.hasEligibleOwners,
+            disabledReason: clinic.transferDisabledReason,
             variant: 'outline'
           }}
         />
