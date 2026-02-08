@@ -5,6 +5,8 @@ import type {
   AddToothTreatmentRequest,
   CreateVisitRequest,
   GetVisitsQueryParams,
+  SyncVisitInvoicesRequest,
+  SyncVisitInvoicesResponse,
   ToothHistoryResponse,
   ToothTreatmentResponse,
   UpdateToothTreatmentRequest,
@@ -95,6 +97,16 @@ async function getToothHistoryFn(patientId: string) {
   return ensureData(response.data as ToothHistoryResponse | undefined, `/api/v1/visits/patient/${patientId}/tooth-history`);
 }
 
+async function syncVisitInvoicesFn(body: SyncVisitInvoicesRequest) {
+  const response = await apiClient.POST('/api/v1/visits/sync-invoices' as never, {
+    body: body as never,
+  } as never);
+  return ensureData(
+    response.data as SyncVisitInvoicesResponse | undefined,
+    '/api/v1/visits/sync-invoices'
+  );
+}
+
 export const functions = {
   getVisits: getVisitsFn,
   getVisit: getVisitFn,
@@ -105,6 +117,7 @@ export const functions = {
   updateToothTreatment: updateToothTreatmentFn,
   removeToothTreatment: removeToothTreatmentFn,
   getToothHistory: getToothHistoryFn,
+  syncVisitInvoices: syncVisitInvoicesFn,
 };
 
 export {
@@ -117,4 +130,5 @@ export {
   updateToothTreatmentFn,
   removeToothTreatmentFn,
   getToothHistoryFn,
+  syncVisitInvoicesFn,
 };

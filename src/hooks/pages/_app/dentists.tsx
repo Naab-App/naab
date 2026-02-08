@@ -38,6 +38,7 @@ export interface Dentist {
   commissionRate: number;
   hasCommission: boolean;
   avatar?: string;
+  color: string;
 }
 
 interface MemberData {
@@ -92,7 +93,8 @@ export function useDentists(params: UseDentistsParams) {
         email: dentist.user.email ?? '',
         commissionRate,
         hasCommission: commissionRate > 0,
-        avatar: dentist.user.image ?? undefined
+        avatar: dentist.user.image ?? undefined,
+        color: dentist.color
       };
     }) ?? [];
 
@@ -105,7 +107,9 @@ export function useDentists(params: UseDentistsParams) {
         userId: dentist.odataUserId,
         name: dentist.name,
         email: dentist.email,
-        commissionRate: dentist.commissionRate
+        image: dentist.avatar,
+        commissionRate: dentist.commissionRate,
+        color: dentist.color
       };
       editDentistDialog.openDialog(editData);
     },
@@ -141,6 +145,7 @@ export function useDentists(params: UseDentistsParams) {
               name={dentist.name}
               imageUrl={dentist.avatar}
               size="md"
+              style={{ backgroundColor: dentist.color }}
             />
             <span className="font-medium text-text-primary">
               {dentist.name}
@@ -160,7 +165,7 @@ export function useDentists(params: UseDentistsParams) {
         const hasPhone = Boolean(phoneValue);
         const hasEmail = Boolean(emailValue);
         return (
-          <div className="flex flex-col items-center gap-1 text-center">
+          <div className="flex flex-col items-center text-center">
             {hasPhone ? (
               <CopyableText
                 value={phoneValue}
@@ -248,10 +253,7 @@ export function useDentists(params: UseDentistsParams) {
     }
   };
 
-  const columns: ColumnDef<Dentist>[] =
-    canUpdateDentist || canDeleteDentist
-      ? [...baseColumns, actionsColumn]
-      : baseColumns;
+  const columns: ColumnDef<Dentist>[] = baseColumns;
 
   const tabs: DataTableTabsConfig<Dentist> = {
     field: 'hasCommission',

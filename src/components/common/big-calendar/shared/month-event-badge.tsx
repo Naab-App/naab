@@ -2,6 +2,7 @@ import {
   type CSSProperties,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState
 } from 'react';
@@ -17,6 +18,16 @@ import { EventHoverActions } from './event-hover-actions';
 import { TruncateText } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/utils/common';
+
+function lightenHex(hex: string, amount: number): string {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  const lr = Math.round(r + (255 - r) * amount);
+  const lg = Math.round(g + (255 - g) * amount);
+  const lb = Math.round(b + (255 - b) * amount);
+  return `#${lr.toString(16).padStart(2, '0')}${lg.toString(16).padStart(2, '0')}${lb.toString(16).padStart(2, '0')}`;
+}
 
 type MonthEventBadgeVariant = 'default' | 'month-cell';
 
@@ -160,6 +171,14 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
     { locale }
   )}`;
 
+  const isLate = props.event.color === 'gray';
+
+  const doctorColor = useMemo(() => {
+    if (calendar.view !== 'doctor' || isLate || !props.event.dentistId) return null;
+    const doctor = calendar.doctors.find((d) => d.id === props.event.dentistId);
+    return doctor?.color ?? null;
+  }, [calendar.view, calendar.doctors, props.event.dentistId, isLate]);
+
   if (variant === 'month-cell') {
     return (
       <div
@@ -167,10 +186,12 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
         tabIndex={0}
         aria-pressed={isSelected}
         className={cn(
-          'relative mx-1 flex h-full select-none rounded-md px-2 py-1 text-xs cursor-pointer',
-          'text-primary border border-primary/15',
-          isSelected ? 'bg-primary-light-active' : 'bg-primary-light',
-          'hover:bg-primary-light-active/80 transition-colors',
+          'group/badge relative mx-1 flex h-full select-none rounded-md px-2 py-1 text-xs cursor-pointer',
+          isLate
+            ? 'text-text-secondary border border-border-default bg-background-surface hover:bg-background-base transition-colors'
+            : 'text-primary border border-primary/15',
+          !isLate && (isSelected ? 'bg-primary-light-active' : 'bg-primary-light'),
+          !isLate && 'hover:bg-primary-light-active/80',
           'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
           props.className
         )}
@@ -178,6 +199,7 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
         onKeyDown={handleKeyDown}
         onClick={handleClick}
       >
+        <EventHoverActions event={props.event} />
         <div className="flex min-h-0 w-full flex-col gap-0.5 overflow-hidden">
           <TruncateText as="p" className="font-semibold">
             {displayTitle}
@@ -227,14 +249,27 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
       tabIndex={0}
       aria-pressed={isSelected}
       className={cn(
-        'group/badge relative mx-1 flex h-full py-1.5 select-none rounded-md px-1.5 text-xs cursor-pointer',
-        'text-primary border border-primary/15 transition-colors',
-        isSelected ? 'bg-primary-light-active' : 'bg-primary-light',
-        'hover:bg-primary-light-active/80',
+        'group/badge relative mx-1 flex h-full py-1.5 select-none rounded-md px-1.5 text-xs cursor-pointer transition-colors',
+        isLate
+          ? 'text-text-secondary border border-border-default bg-background-surface hover:bg-background-base'
+          : doctorColor
+            ? 'border'
+            : 'text-primary border border-primary/15',
+        !isLate && !doctorColor && (isSelected ? 'bg-primary-light-active' : 'bg-primary-light'),
+        !isLate && !doctorColor && 'hover:bg-primary-light-active/80',
         'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
         props.className
       )}
-      style={props.style}
+      style={{
+        ...props.style,
+        ...(doctorColor
+          ? {
+              color: doctorColor,
+              backgroundColor: lightenHex(doctorColor, isSelected ? 0.8 : 0.88),
+              borderColor: lightenHex(doctorColor, 0.7)
+            }
+          : {})
+      }}
       onKeyDown={handleKeyDown}
       onClick={handleClick}
     >
@@ -250,7 +285,13 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
             </TruncateText>
             {isMinimal && <p className="flex-1 mt-0.5">{timeText}</p>}
           </div>
-          <div className="size-4.5 shrink-0 rounded-lg bg-primary/80 flex justify-center items-center">
+          <div
+            className={cn(
+              'size-4.5 shrink-0 rounded-lg flex justify-center items-center',
+              isLate ? 'bg-neutral-500' : !doctorColor && 'bg-primary/80'
+            )}
+            style={doctorColor ? { backgroundColor: lightenHex(doctorColor, 0.2) } : undefined}
+          >
             <ToothIcon weight="fill" color="white" />
           </div>
         </div>
@@ -267,7 +308,13 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
             </>
           ))}
       </div>
-      <span className="pointer-events-none absolute inset-x-2 bottom-0 rounded-b-lg border-b-2 border-dashed border-primary/50 opacity-0 group-hover:opacity-100" />
+      <span
+        className={cn(
+          'pointer-events-none absolute inset-x-2 bottom-0 rounded-b-lg border-b-2 border-dashed opacity-0 group-hover:opacity-100',
+          isLate ? 'border-border-default' : !doctorColor && 'border-primary/50'
+        )}
+        style={doctorColor ? { borderColor: lightenHex(doctorColor, 0.5) } : undefined}
+      />
     </div>
   );
 }

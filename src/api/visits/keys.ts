@@ -20,6 +20,8 @@ export const keys = {
   addToothTreatment: ['visits', 'tooth-treatments', 'add'] as const,
   updateToothTreatment: ['visits', 'tooth-treatments', 'update'] as const,
   removeToothTreatment: ['visits', 'tooth-treatments', 'remove'] as const,
+
+  syncInvoices: ['visits', 'sync-invoices'] as const,
 };
 
 export const visitsKeys = keys;

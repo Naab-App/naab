@@ -8,7 +8,7 @@ import {
   WarningIcon,
   XCircleIcon
 } from '@phosphor-icons/react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { useTheme } from 'next-themes';
 import { useTranslation } from 'react-i18next';
 import { Toaster as Sonner, type ToasterProps } from 'sonner';
@@ -50,7 +50,8 @@ const TOAST_ICONS = {
 };
 
 const TOAST_CLASS_NAMES = {
-  toast: '!items-start !gap-2 !py-3 !ps-3 !pe-11',
+  toast:
+    '!items-center has-[[data-description]]:!items-start has-[[data-button]]:!items-start !gap-2 !py-3 !ps-3 !pe-11',
   title: '!font-medium !text-text-primary !leading-5',
   description: '!text-text-secondary !font-normal',
   actionButton:
@@ -109,21 +110,21 @@ function CollapsibleDescription(props: CollapsibleDescriptionProps) {
           <CaretDownIcon className="size-3.5" weight="bold" />
         </motion.span>
       </button>
-      <AnimatePresence initial={false}>
-        {isExpanded && (
-          <motion.span
-            id={regionId}
-            role="region"
-            className="block overflow-hidden pt-1"
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={DESCRIPTION_SPRING}
-          >
-            {props.children}
-          </motion.span>
-        )}
-      </AnimatePresence>
+      <motion.span
+        id={regionId}
+        role="region"
+        data-description-region=""
+        className="block overflow-hidden"
+        initial={false}
+        animate={
+          isExpanded
+            ? { height: 'auto', opacity: 1 }
+            : { height: 0, opacity: 0 }
+        }
+        transition={DESCRIPTION_SPRING}
+      >
+        <span className="block pt-1">{props.children}</span>
+      </motion.span>
     </>
   );
 }

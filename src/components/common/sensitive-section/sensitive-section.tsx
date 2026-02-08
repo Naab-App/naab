@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
 import type { useHideNumbers } from '@/hooks/common';
+import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { cn } from '@/utils/common';
 
 type HideNumbersState = ReturnType<typeof useHideNumbers>;
@@ -33,8 +34,17 @@ const SPRING_TRANSITION = {
   mass: 0.8
 };
 
+const INSTANT_TRANSITION = { duration: 0 };
+
 export function SensitiveSection(props: SensitiveSectionProps) {
   const { t } = useTranslation();
+  const reduceMotion = useUserPreferencesStore(
+    (s) => s.appearance.reduceMotion
+  );
+  const transition = reduceMotion ? INSTANT_TRANSITION : SPRING_TRANSITION;
+  const iconTransition = reduceMotion
+    ? INSTANT_TRANSITION
+    : { ...SPRING_TRANSITION, delay: 0.1 };
 
   if (!props.hideNumbers.hideByDefault) {
     return <div className={props.className}>{props.children}</div>;
@@ -51,7 +61,7 @@ export function SensitiveSection(props: SensitiveSectionProps) {
             initial="visible"
             animate="visible"
             exit="hidden"
-            transition={SPRING_TRANSITION}
+            transition={transition}
             onClick={props.hideNumbers.show}
           >
             <motion.div
@@ -60,7 +70,7 @@ export function SensitiveSection(props: SensitiveSectionProps) {
               initial="visible"
               animate="visible"
               exit="hidden"
-              transition={{ ...SPRING_TRANSITION, delay: 0.1 }}
+              transition={iconTransition}
             >
               <div className="flex items-center justify-center size-10 rounded-full bg-background-surface/80 shadow-sm">
                 <EyeIcon className="size-5 text-text-secondary" weight="duotone" />

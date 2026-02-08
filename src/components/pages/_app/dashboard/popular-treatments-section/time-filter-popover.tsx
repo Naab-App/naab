@@ -1,4 +1,7 @@
+import { useState } from 'react';
+
 import { FunnelIcon } from '@phosphor-icons/react';
+import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
@@ -19,14 +22,23 @@ const PERIOD_OPTIONS: Array<{ value: TimePeriod; labelKey: string }> = [
   { value: 'day', labelKey: 'dashboard.popularTreatments.filter.lastDay' },
   { value: 'week', labelKey: 'dashboard.popularTreatments.filter.lastWeek' },
   { value: 'month', labelKey: 'dashboard.popularTreatments.filter.lastMonth' },
-  { value: 'lifetime', labelKey: 'dashboard.popularTreatments.filter.lifetime' },
+  {
+    value: 'lifetime',
+    labelKey: 'dashboard.popularTreatments.filter.lifetime'
+  }
 ];
 
 export function TimeFilterPopover(props: TimeFilterPopoverProps) {
   const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+
+  const handleSelect = (value: TimePeriod) => {
+    props.onPeriodChange(value);
+    setOpen(false);
+  };
 
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
           variant="ghost"
@@ -38,21 +50,35 @@ export function TimeFilterPopover(props: TimeFilterPopoverProps) {
       </PopoverTrigger>
       <PopoverContent align="end" className="w-44 p-1.5">
         <div className="flex flex-col gap-y-0.5">
-          {PERIOD_OPTIONS.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              className={cn(
-                'flex items-center rounded-md px-3 py-2 text-sm transition-colors w-full text-start',
-                props.period === option.value
-                  ? 'bg-primary/10 text-primary font-medium'
-                  : 'text-text-secondary hover:bg-background-muted'
-              )}
-              onClick={() => props.onPeriodChange(option.value)}
-            >
-              {t(option.labelKey)}
-            </button>
-          ))}
+          {PERIOD_OPTIONS.map((option) => {
+            const isSelected = props.period === option.value;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                className={cn(
+                  'relative flex items-center rounded-md px-3 py-2 text-sm w-full text-start',
+                  isSelected
+                    ? 'text-primary font-medium'
+                    : 'text-text-secondary hover:bg-background-muted'
+                )}
+                onClick={() => handleSelect(option.value)}
+              >
+                {isSelected && (
+                  <motion.div
+                    layoutId="time-filter-indicator"
+                    className="absolute inset-0 rounded-md bg-primary/10"
+                    transition={{
+                      type: 'spring',
+                      bounce: 0.15,
+                      duration: 0.35
+                    }}
+                  />
+                )}
+                <span className="relative z-10">{t(option.labelKey)}</span>
+              </button>
+            );
+          })}
         </div>
       </PopoverContent>
     </Popover>

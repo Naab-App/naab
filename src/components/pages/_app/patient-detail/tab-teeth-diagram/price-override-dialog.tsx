@@ -4,6 +4,7 @@ import { CurrencyDollarIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { DialogWrapper } from '@/components/common/dialog-wrapper/dialog-wrapper';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { PriceOverrideState } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 
@@ -74,13 +75,14 @@ export function PriceOverrideDialog(props: PriceOverrideDialogProps) {
         </div>
 
         {hasOverride && (
-          <button
-            type="button"
+          <Button
+            variant="link"
+            size="link"
             onClick={handleReset}
-            className="text-xs text-primary hover:text-primary/80 transition-colors"
+            className="text-xs text-primary hover:text-primary/80"
           >
             {t('teethDiagram.priceOverride.reset', 'Reset to original price')}
-          </button>
+          </Button>
         )}
       </div>
     </DialogWrapper>

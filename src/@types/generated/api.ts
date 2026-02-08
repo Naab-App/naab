@@ -8215,6 +8215,7 @@ export interface paths {
                             memberId: string;
                             userId: string;
                             specialization?: string | null;
+                            color: string;
                             user?: {
                                 id: string;
                                 name: string;
@@ -8417,6 +8418,7 @@ export interface paths {
                                 phone?: string | null;
                                 bio?: string | null;
                                 commissionRate: number;
+                                color: string;
                                 organizationId: string;
                                 user: {
                                     id: string;
@@ -8547,6 +8549,7 @@ export interface paths {
                             phone?: string | null;
                             bio?: string | null;
                             commissionRate: number;
+                            color: string;
                             organizationId: string;
                             user: {
                                 id: string;
@@ -8674,6 +8677,7 @@ export interface paths {
                                 memberId: string;
                                 userId: string;
                                 specialization?: string | null;
+                                color: string;
                                 user: {
                                     id: string;
                                     name: string;
@@ -8929,6 +8933,7 @@ export interface paths {
                             phone?: string | null;
                             bio?: string | null;
                             commissionRate: number;
+                            color: string;
                             organizationId: string;
                             user: {
                                 id: string;
@@ -9088,6 +9093,7 @@ export interface paths {
                             phone?: string | null;
                             bio?: string | null;
                             commissionRate: number;
+                            color: string;
                             organizationId: string;
                             user: {
                                 id: string;
@@ -9423,6 +9429,7 @@ export interface paths {
                         phone?: string | null;
                         bio?: string | null;
                         commissionRate?: number;
+                        color?: string;
                     };
                 };
             };
@@ -9442,6 +9449,7 @@ export interface paths {
                             phone?: string | null;
                             bio?: string | null;
                             commissionRate: number;
+                            color: string;
                             organizationId: string;
                             user: {
                                 id: string;
@@ -9797,6 +9805,7 @@ export interface paths {
                             phone?: string | null;
                             bio?: string | null;
                             commissionRate: number;
+                            color: string;
                             organizationId: string;
                             user: {
                                 id: string;

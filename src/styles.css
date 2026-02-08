@@ -186,17 +186,57 @@
   border-radius: var(--radius-md) !important;
 }
 
-/* Ensure toasts with description toggle have room for the toggle button */
-[data-sonner-toaster] [data-sonner-toast]:has([data-description-toggle]) {
-  padding-bottom: 12px !important;
-  min-height: 68px !important;
+/* 3-row grid: title | description (collapsible) | action + toggle */
+[data-sonner-toaster]
+  [data-sonner-toast]:has([data-action]):has([data-description-toggle]) {
+  row-gap: 0 !important;
 }
 
-/* Collapsible description toggle button */
+[data-sonner-toaster]
+  [data-sonner-toast]:has([data-action]):has([data-description-toggle])
+  [data-content] {
+  display: contents !important;
+}
+
+[data-sonner-toaster]
+  [data-sonner-toast]:has([data-action]):has([data-description-toggle])
+  [data-title] {
+  grid-column: 2 !important;
+}
+
+[data-sonner-toaster]
+  [data-sonner-toast]:has([data-action]):has([data-description-toggle])
+  [data-description-region] {
+  grid-column: 2 !important;
+}
+
+[data-sonner-toaster]
+  [data-sonner-toast]:has([data-description-toggle])
+  [data-button][data-action] {
+  grid-row: auto !important;
+  margin-top: 8px !important;
+}
+
+/* Hide toggle when there's no action (description shown by default) */
+[data-sonner-toaster]
+  [data-sonner-toast]:not(:has([data-action]))
+  [data-description-toggle] {
+  display: none !important;
+}
+
+/* Force-show description when there's no action */
+[data-sonner-toaster]
+  [data-sonner-toast]:not(:has([data-action]))
+  [data-description-region] {
+  height: auto !important;
+  opacity: 1 !important;
+}
+
+/* Collapsible description toggle button (in action row) */
 [data-sonner-toaster] [data-description-toggle] {
   position: absolute !important;
   inset-inline-end: 8px !important;
-  top: 38px !important;
+  bottom: 12px !important;
   width: 24px !important;
   height: 24px !important;
   border-radius: var(--radius-md) !important;

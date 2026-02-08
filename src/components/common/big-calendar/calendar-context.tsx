@@ -13,6 +13,8 @@ export interface CalendarContextValue extends UseBigCalendarReturn {
   onEventPress?: (event: CalendarEvent) => void;
   onEventConfirm?: (event: CalendarEvent) => void;
   onViewPatientPress?: (event: CalendarEvent) => void;
+  onMarkLate?: (event: CalendarEvent) => void;
+  onShowDetails?: (event: CalendarEvent) => void;
   onEventDrop?: (
     event: CalendarEvent,
     newStartDate: Date,

@@ -25,6 +25,7 @@ export {
   updateToothTreatmentFn,
   removeToothTreatmentFn,
   getToothHistoryFn,
+  syncVisitInvoicesFn,
 } from './requests';
 export {
   visitsListQueryOptions,

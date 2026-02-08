@@ -1,9 +1,25 @@
 import { authClient } from '@/lib/auth-client';
+import { useConnectionStore } from '@/stores/connection';
+
+function setBackendDown() {
+  const { issue, setIssue } = useConnectionStore.getState();
+  if (issue !== 'offline') {
+    setIssue('backend-down');
+  }
+}
 
 export const functions = {
   getSession: async () => {
-    const session = await authClient.getSession();
-    return session;
+    try {
+      const session = await authClient.getSession();
+      if (session.error?.status === 404) {
+        setBackendDown();
+      }
+      return session;
+    } catch {
+      setBackendDown();
+      return { data: null, error: null };
+    }
   },
   listAccounts: async () => {
     const accounts = await authClient.listAccounts();

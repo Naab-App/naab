@@ -17,6 +17,7 @@ import { permissions } from './permissions';
 import { stock } from './stock';
 import { subscriptions } from './subscriptions';
 import { treasury } from './treasury';
+import { treatmentPlans } from './treatment-plans';
 import { treatments } from './treatments';
 import { visits } from './visits';
 import { uploads } from './uploads';
@@ -42,6 +43,7 @@ export const api = {
   permissions,
   stock,
   subscriptions,
+  treatmentPlans,
   treatments,
   visits,
   treasury,

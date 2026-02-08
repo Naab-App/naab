@@ -1,4 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 
 import { api } from '@/api';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
@@ -15,8 +17,11 @@ export type TeethDiagramHook = ReturnType<typeof useTeethDiagram>;
 
 export function useTeethDiagram(patientDetail: PatientDetailHook) {
   const patientId = patientDetail.patientId;
+  const { t } = useTranslation();
 
-  const [selectedVisitId, setSelectedVisitId] = useState<string | null>(null);
+  const [selectedVisitId, setSelectedVisitId] = useState<string | null>(
+    patientDetail.initialVisitId ?? null
+  );
   const [selectedToothNumber, setSelectedToothNumber] = useState<number | null>(null);
   const [catalogSearch, setCatalogSearch] = useState('');
   const [priceOverrides, setPriceOverrides] = useState<Map<string, number>>(new Map());
@@ -121,6 +126,14 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
   const updateToothTreatmentMutation = api.visits.hooks.useUpdateToothTreatment();
   const updateVisitMutation = api.visits.hooks.useUpdateVisit();
   const deleteVisitMutation = api.visits.hooks.useDeleteVisit();
+  const syncVisitInvoicesMutation = api.visits.hooks.useSyncVisitInvoices({
+    onSuccess: () => {
+      toast.success(t('teethDiagram.saveSuccess', 'Invoices saved successfully'));
+    },
+    onError: () => {
+      toast.error(t('teethDiagram.saveError', 'Failed to save invoices'));
+    },
+  });
 
   const handleSelectVisit = useCallback((visitId: string | null) => {
     setSelectedVisitId(visitId);
@@ -271,6 +284,10 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     setPriceOverrideDialog(null);
   }, []);
 
+  const handleSyncInvoices = useCallback(() => {
+    syncVisitInvoicesMutation.mutate({ patientId });
+  }, [patientId, syncVisitInvoicesMutation]);
+
   return {
     patientId,
     patient: patientDetail.patient,
@@ -308,6 +325,9 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
 
     dentistOptions,
     branchOptions,
+
+    syncInvoices: handleSyncInvoices,
+    isSyncingInvoices: syncVisitInvoicesMutation.isPending,
 
     isLoading: visitsQuery.isLoading || toothHistoryQuery.isLoading,
   };

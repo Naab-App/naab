@@ -69,7 +69,7 @@ export function DraggableEventBadge(props: DraggableEventBadgeProps) {
   return (
     <div
       ref={combinedRef}
-      className="group relative h-full touch-none"
+      className="group group/badge relative h-full touch-none"
       style={{
         ...style,
         visibility: isMoving ? 'hidden' : 'visible'

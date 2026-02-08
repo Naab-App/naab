@@ -4,7 +4,7 @@ import {
   DotsThreeVerticalIcon,
   PencilSimpleIcon,
   PlusIcon,
-  ShieldWarningIcon,
+  WarningDiamondIcon,
   TrashIcon,
 } from '@phosphor-icons/react';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -137,17 +137,9 @@ export function useAllergies(params: UseAllergiesParams) {
     reValidateMode: 'onChange',
   });
 
-  const createAllergyMutation = api.allergies.hooks.useCreateAllergy({
-    onError: (error) => {
-      toast.error(getApiErrorMessage(error));
-    },
-  });
+  const createAllergyMutation = api.allergies.hooks.useCreateAllergy();
 
-  const updateAllergyMutation = api.allergies.hooks.useUpdateAllergy({
-    onError: (error) => {
-      toast.error(getApiErrorMessage(error));
-    },
-  });
+  const updateAllergyMutation = api.allergies.hooks.useUpdateAllergy();
 
   const deleteAllergyMutation = api.allergies.hooks.useDeleteAllergy({
     onError: (error) => {
@@ -323,10 +315,7 @@ export function useAllergies(params: UseAllergiesParams) {
     },
   };
 
-  const columns: ColumnDef<AllergyRow>[] =
-    canUpdateAllergies || canDeleteAllergies
-      ? [...baseColumns, actionsColumn]
-      : baseColumns;
+  const columns: ColumnDef<AllergyRow>[] = baseColumns;
 
   const tabs: DataTableTabsConfig<AllergyRow> = {
     field: 'dangerLevel',
@@ -358,12 +347,12 @@ export function useAllergies(params: UseAllergiesParams) {
     allTabLabel: t('allergies.tabs.all'),
     entriesKey: 'allergies.labels.entries',
     documentsKey: 'allergies.labels.documents',
-    entriesIcon: ShieldWarningIcon,
+    entriesIcon: WarningDiamondIcon,
     previousLabel: t('allergies.labels.previous'),
     nextLabel: t('allergies.labels.next'),
     emptyTitle: t('allergies.labels.emptyMessage'),
     emptyDescription: t('allergies.labels.emptyDescription'),
-    emptyIcon: ShieldWarningIcon,
+    emptyIcon: WarningDiamondIcon,
     searchPlaceholder: t('allergies.labels.searchPlaceholder'),
   };
 

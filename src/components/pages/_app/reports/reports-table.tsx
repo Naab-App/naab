@@ -3,6 +3,9 @@ import type { ReportsTableHook } from '@/hooks/pages/_app/reports/reports-table'
 
 interface ReportsTableProps {
   reportsTable: ReportsTableHook;
+  onTabPrefetch?: (
+    value: Parameters<ReportsTableHook['handleTabFilterChange']>[0]
+  ) => Promise<void>;
 }
 
 export function ReportsTable(props: ReportsTableProps) {
@@ -15,6 +18,10 @@ export function ReportsTable(props: ReportsTableProps) {
       labels={props.reportsTable.labels}
       isFetching={props.reportsTable.isFetching}
       isLoading={props.reportsTable.isLoading}
+      tabs={props.reportsTable.tabs}
+      tabFilter={props.reportsTable.tabFilter}
+      onTabFilterChange={props.reportsTable.handleTabFilterChange}
+      onTabPrefetch={props.onTabPrefetch}
       searchFields={props.reportsTable.searchFields}
       serverPagination={props.reportsTable.serverPagination}
     />

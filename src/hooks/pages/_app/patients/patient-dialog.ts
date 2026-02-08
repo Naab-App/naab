@@ -109,7 +109,11 @@ export function usePatientDialog(options?: PatientDialogOptions) {
       phone: '',
       gender: null as 'male' | 'female' | null
     };
-  }, [options?.patient]);
+  }, [
+    options?.patient?.patientName,
+    options?.patient?.patientPhone,
+    options?.patient?.patientGender
+  ]);
 
   const form = useForm<PatientFormSchema>({
     defaultValues: defaultFormValues,

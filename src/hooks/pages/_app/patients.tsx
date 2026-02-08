@@ -49,6 +49,7 @@ export interface Patient {
   gender: 'male' | 'female' | 'other' | null;
   dateOfBirth: string | null;
   avatar?: string;
+  allergyIds: string[];
 }
 
 const DEFAULT_TAB_FILTER = 'all';
@@ -86,7 +87,8 @@ export function usePatients(params: UsePatientsParams) {
         patientName: selectedPatient.name,
         patientPhone: selectedPatient.phone ?? null,
         patientGender: selectedPatient.gender ?? null,
-        patientDateOfBirth: selectedPatient.dateOfBirth ?? null
+        patientDateOfBirth: selectedPatient.dateOfBirth ?? null,
+        currentAllergyIds: selectedPatient.allergyIds
       }
       : null,
     onSuccess: () => {
@@ -116,7 +118,8 @@ export function usePatients(params: UsePatientsParams) {
         status: isActive ? 'active' : 'inactive',
         gender: p.gender ?? null,
         dateOfBirth: p.dateOfBirth ?? null,
-        avatar: p.photoUrl ?? undefined
+        avatar: p.photoUrl ?? undefined,
+        allergyIds: p.allergies?.map((a) => a.allergyId) ?? []
       };
     }) ?? [];
 
@@ -301,10 +304,7 @@ export function usePatients(params: UsePatientsParams) {
     }
   };
 
-  const columns: ColumnDef<Patient>[] =
-    canUpdatePatient || canDeletePatient
-      ? [...baseColumns, actionsColumn]
-      : baseColumns;
+  const columns: ColumnDef<Patient>[] = baseColumns;
 
   const tabs: DataTableTabsConfig<Patient> = {
     field: 'status',

@@ -1,26 +1,37 @@
-import { useMemo } from 'react';
+import { useMemo, useRef, useState } from 'react';
 
 import {
   CalendarBlankIcon,
-  CaretDownIcon,
+  CalendarIcon,
   CheckCircleIcon,
+  CheckIcon,
   ClockIcon,
+  PackageIcon,
   PlusIcon,
   TrashIcon,
   UserIcon,
 } from '@phosphor-icons/react';
-import { AnimatePresence, motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 
 import type { VisitResponse } from '@/api/visits/types';
+import { DateTimePicker } from '@/components/common/date-time-picker';
+import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
-import { cn, formatCurrency } from '@/utils/common';
+import type { VisitStockItem } from './tab-teeth-diagram';
+import { cn, formatCurrency, formatDayMonth } from '@/utils/common';
 
 interface SidebarVisitsProps {
   diagram: TeethDiagramHook;
+  onAddStockItems?: (visitId: string) => void;
+  stockItemsMap?: Record<string, VisitStockItem[]>;
 }
 
 const STATUS_CONFIG = {
@@ -31,27 +42,52 @@ const STATUS_CONFIG = {
   cancelled: { icon: ClockIcon, variant: 'destructive' as const },
 } as const;
 
-function formatVisitDate(dateStr: string | null | undefined): string {
-  if (!dateStr) return '';
-  const date = new Date(dateStr);
-  return date.toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
-}
+type DentistOption = TeethDiagramHook['dentistOptions'][number];
 
 function VisitCard(props: {
   visit: VisitResponse;
   isSelected: boolean;
-  isExpanded: boolean;
   onSelect: () => void;
   onDelete: () => void;
+  onUpdateVisit: TeethDiagramHook['updateVisit'];
+  onAddStockItems?: (visitId: string) => void;
+  stockItems: VisitStockItem[];
+  dentists: DentistOption[];
   t: ReturnType<typeof import('react-i18next').useTranslation>['t'];
+  locale: string;
 }) {
-  const { visit, isSelected, isExpanded } = props;
+  const { visit, isSelected } = props;
   const config = STATUS_CONFIG[visit.status] ?? STATUS_CONFIG.draft;
   const StatusIcon = config.icon;
+  const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
+  const [isDentistPopoverOpen, setIsDentistPopoverOpen] = useState(false);
+  const [duration, setDuration] = useState<number>(30);
+  const datePickerTriggerRef = useRef<HTMLButtonElement>(null);
+
+  const dateValue = useMemo(
+    () => (visit.scheduledAt ? new Date(visit.scheduledAt) : null),
+    [visit.scheduledAt]
+  );
+
+  const currentDentist = useMemo(
+    () => props.dentists.find((d) => d.id === visit.dentistId),
+    [props.dentists, visit.dentistId]
+  );
+
+  const handleDateChange = (date: Date | null) => {
+    props.onUpdateVisit(visit.id, {
+      scheduledAt: date ? date.toISOString() : null,
+    });
+  };
+
+  const handleDurationChange = (minutes: number) => {
+    setDuration(minutes);
+  };
+
+  const handleDentistSelect = (dentistId: string) => {
+    props.onUpdateVisit(visit.id, { dentistId });
+    setIsDentistPopoverOpen(false);
+  };
 
   return (
     <div
@@ -65,80 +101,207 @@ function VisitCard(props: {
         }
       }}
       className={cn(
-        'group relative rounded-lg border px-3 py-2.5 cursor-pointer transition-colors duration-150',
+        'group relative w-full rounded-xl border px-4 py-4 text-start cursor-pointer transition-colors duration-150',
         isSelected
           ? 'border-primary/40 bg-primary/5'
           : 'border-border-default/60 bg-background-default hover:border-border-default'
       )}
     >
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <Badge variant={config.variant} className="text-[10px] px-1.5 py-0 shrink-0">
-            <StatusIcon className="size-3" weight="bold" />
-            {props.t(`teethDiagram.visitStatus.${visit.status}`, visit.status)}
-          </Badge>
-          {visit.scheduledAt && (
-            <span className="text-xs text-text-secondary truncate">
-              {formatVisitDate(visit.scheduledAt)}
-            </span>
-          )}
-        </div>
-        <div className="flex items-center gap-1 shrink-0">
-          {visit.status === 'draft' && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                props.onDelete();
-              }}
-              className="opacity-0 group-hover:opacity-100 p-0.5 rounded text-text-tertiary hover:text-error transition-all duration-150"
-            >
-              <TrashIcon className="size-3.5" />
-            </button>
-          )}
-          <motion.div
-            animate={{ rotate: isExpanded ? 180 : 0 }}
-            transition={{ duration: 0.15 }}
+      <div className="flex items-center justify-between gap-1.5">
+        <div className="flex items-center gap-1 min-w-0 flex-1">
+          <Button
+            ref={datePickerTriggerRef}
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="gap-1.5 px-2.5 h-8 text-text-secondary hover:text-text-primary"
+            onClick={(e) => {
+              e.stopPropagation();
+              setIsDatePickerOpen(true);
+            }}
           >
-            <CaretDownIcon className="size-3.5 text-text-tertiary" />
-          </motion.div>
+            <CalendarIcon size={16} weight="duotone" className="shrink-0" />
+            <span className="text-sm font-medium truncate">
+              {visit.scheduledAt
+                ? formatDayMonth(props.locale, visit.scheduledAt)
+                : props.t('treatmentPlanPage.notScheduled')}
+            </span>
+          </Button>
+          <Popover
+            open={isDentistPopoverOpen}
+            onOpenChange={setIsDentistPopoverOpen}
+          >
+            <PopoverTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="gap-1.5 px-2.5 h-8 text-text-secondary hover:text-text-primary"
+                onClick={(e) => e.stopPropagation()}
+              >
+                {currentDentist ? (
+                  <>
+                    <UserAvatar
+                      name={currentDentist.user.name}
+                      imageUrl={currentDentist.user.image}
+                      size="xs"
+                      className="size-5"
+                    />
+                    <span className="text-sm font-medium truncate max-w-24">
+                      {currentDentist.user.name}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <UserIcon
+                      size={16}
+                      weight="duotone"
+                      className="shrink-0"
+                    />
+                    <span className="text-sm font-medium truncate">
+                      {visit.dentistName ?? props.t('common.unknownDoctor')}
+                    </span>
+                  </>
+                )}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent
+              align="start"
+              className="p-1.5 w-56"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex flex-col gap-0.5">
+                {props.dentists.map((dentist) => (
+                  <button
+                    key={dentist.id}
+                    type="button"
+                    className={cn(
+                      'flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-start transition-colors cursor-pointer',
+                      'hover:bg-background-surface',
+                      dentist.id === visit.dentistId && 'bg-primary/5'
+                    )}
+                    onClick={() => handleDentistSelect(dentist.id)}
+                  >
+                    <UserAvatar
+                      name={dentist.user.name}
+                      imageUrl={dentist.user.image}
+                      size="sm"
+                    />
+                    <span className="text-sm font-medium text-text-primary flex-1 min-w-0 truncate">
+                      {dentist.user.name}
+                    </span>
+                    {dentist.id === visit.dentistId && (
+                      <CheckIcon
+                        size={16}
+                        weight="bold"
+                        className="text-primary shrink-0"
+                      />
+                    )}
+                  </button>
+                ))}
+              </div>
+            </PopoverContent>
+          </Popover>
         </div>
+        {visit.status === 'draft' && (
+          <Button
+            variant="ghost"
+            size="equal"
+            className="size-8 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity duration-150"
+            onClick={(e) => {
+              e.stopPropagation();
+              props.onDelete();
+            }}
+          >
+            <TrashIcon className="size-4.5 text-error" />
+          </Button>
+        )}
       </div>
-      {visit.dentistName && (
-        <div className="flex items-center gap-1.5 mt-1.5 text-xs text-text-tertiary">
-          <UserIcon className="size-3" />
-          <span className="truncate">{visit.dentistName}</span>
+      <DateTimePicker
+        open={isDatePickerOpen}
+        onOpenChange={setIsDatePickerOpen}
+        value={dateValue}
+        onChange={handleDateChange}
+        duration={duration}
+        onDurationChange={handleDurationChange}
+        triggerRef={datePickerTriggerRef}
+      />
+      {visit.toothTreatments.length > 0 && (
+        <div className="flex flex-wrap gap-1.5 mt-3">
+          {visit.toothTreatments.slice(0, 3).map((tt) => (
+            <Badge
+              key={tt.id}
+              className="text-[13px] px-2.5 py-0.5 border"
+              style={{
+                backgroundColor: `${tt.treatmentColor}15`,
+                borderColor: `${tt.treatmentColor}40`,
+                color: tt.treatmentColor,
+              }}
+            >
+              #{tt.toothNumber} {tt.treatmentName}
+            </Badge>
+          ))}
+          {visit.toothTreatments.length > 3 && (
+            <Badge className="text-[13px] px-2.5 py-0.5 border border-border-default/60 bg-background-surface text-text-tertiary">
+              {props.t('common.andMore', {
+                count: visit.toothTreatments.length - 3,
+              })}
+            </Badge>
+          )}
         </div>
       )}
-      <AnimatePresence initial={false}>
-        {isExpanded && visit.toothTreatments.length > 0 && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.15 }}
-            className="overflow-hidden"
+      <div className="mt-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2 text-text-tertiary">
+            <PackageIcon size={15} weight="duotone" className="shrink-0" />
+            <span className="text-xs font-medium uppercase tracking-wider">
+              {props.t('teethDiagram.usedItems')}
+            </span>
+          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="gap-1.5 h-7 px-2 text-text-tertiary hover:text-text-primary"
+            onClick={(e) => {
+              e.stopPropagation();
+              props.onAddStockItems?.(visit.id);
+            }}
           >
-            <div className="mt-2 pt-2 border-t border-border-default/40 space-y-1">
-              {visit.toothTreatments.map((tt) => (
-                <div key={tt.id} className="flex items-center gap-2 text-xs text-text-secondary">
-                  <span
-                    className="size-2 rounded-full shrink-0"
-                    style={{ backgroundColor: tt.treatmentColor }}
-                  />
-                  <span className="font-mono text-text-tertiary">#{tt.toothNumber}</span>
-                  <span className="truncate">{tt.treatmentName}</span>
-                </div>
-              ))}
-            </div>
-          </motion.div>
+            <PlusIcon size={14} weight="bold" />
+            <span className="text-xs font-medium">
+              {props.t('teethDiagram.addItems')}
+            </span>
+          </Button>
+        </div>
+        {props.stockItems.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 mt-2">
+            {props.stockItems.map((item) => (
+              <Badge
+                key={item.stockItemId}
+                className="text-[13px] px-2.5 py-0.5 border border-border-default/60 bg-background-surface text-text-secondary"
+              >
+                {item.name}
+                {item.quantity > 1 && (
+                  <span className="text-text-tertiary ms-1">×{item.quantity}</span>
+                )}
+              </Badge>
+            ))}
+          </div>
         )}
-      </AnimatePresence>
-      <div className="flex items-center justify-between mt-1.5">
-        <span className="text-[10px] text-text-tertiary">
-          {visit.toothTreatments.length} {props.t('teethDiagram.treatments', 'treatments')}
-        </span>
-        <span className="text-xs font-medium text-text-primary tabular-nums">
+      </div>
+      <div className="flex items-center justify-between mt-3 pt-3 border-t border-border-default/40">
+        <Badge
+          variant={config.variant}
+          className="text-[13px] px-2.5 py-0.5"
+        >
+          <StatusIcon className="size-4" weight="bold" />
+          {props.t(
+            `teethDiagram.visitStatus.${visit.status}`,
+            visit.status
+          )}
+        </Badge>
+        <span className="text-base font-semibold text-text-primary tabular-nums">
           {formatCurrency(visit.totalPrice)}
         </span>
       </div>
@@ -147,7 +310,7 @@ function VisitCard(props: {
 }
 
 export function SidebarVisits(props: SidebarVisitsProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { diagram } = props;
 
   const sortedVisits = useMemo(() => {
@@ -178,12 +341,18 @@ export function SidebarVisits(props: SidebarVisitsProps) {
         <div className="p-2 space-y-1.5">
           {sortedVisits.length === 0 && !diagram.isLoading && (
             <div className="flex flex-col items-center justify-center py-8 text-center">
-              <CalendarBlankIcon className="size-8 text-text-tertiary/50 mb-2" weight="duotone" />
+              <CalendarBlankIcon
+                className="size-8 text-text-tertiary/50 mb-2"
+                weight="duotone"
+              />
               <p className="text-xs text-text-tertiary">
                 {t('teethDiagram.noVisits', 'No visits yet')}
               </p>
               <p className="text-[10px] text-text-tertiary/60 mt-1">
-                {t('teethDiagram.dropToCreate', 'Drop a treatment on a tooth to start')}
+                {t(
+                  'teethDiagram.dropToCreate',
+                  'Drop a treatment on a tooth to start'
+                )}
               </p>
             </div>
           )}
@@ -192,14 +361,18 @@ export function SidebarVisits(props: SidebarVisitsProps) {
               key={visit.id}
               visit={visit}
               isSelected={diagram.selectedVisitId === visit.id}
-              isExpanded={diagram.selectedVisitId === visit.id}
               onSelect={() =>
                 diagram.selectVisit(
                   diagram.selectedVisitId === visit.id ? null : visit.id
                 )
               }
               onDelete={() => diagram.deleteVisit(visit.id)}
+              onUpdateVisit={diagram.updateVisit}
+              onAddStockItems={props.onAddStockItems}
+              stockItems={props.stockItemsMap?.[visit.id] ?? []}
+              dentists={diagram.dentistOptions}
               t={t}
+              locale={i18n.language}
             />
           ))}
         </div>

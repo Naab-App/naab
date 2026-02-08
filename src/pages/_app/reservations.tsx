@@ -24,6 +24,8 @@ export function ReservationsPage() {
           onTimeSlotWithDoctorPress={reservations.handleTimeSlotWithDoctorPress}
           onEventPress={reservations.handleEventPress}
           onEventConfirm={reservations.handleEventConfirm}
+          onMarkLate={reservations.handleMarkLate}
+          onShowDetails={reservations.handleShowDetails}
           onViewPatientPress={reservations.handleViewPatientPress}
           onEventDrop={reservations.handleEventDrop}
           onEventResize={reservations.handleEventResize}

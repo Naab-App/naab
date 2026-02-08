@@ -60,9 +60,12 @@ export function usePatientDetail(params: UsePatientDetailParams) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const routeParams = useParams({ from: '/_app/patients_/$patientId' });
-  const { tab } = useSearch({ from: '/_app/patients_/$patientId' });
+  const { tab, visitId: visitIdFromSearch } = useSearch({
+    from: '/_app/patients_/$patientId'
+  });
   const patientId = routeParams.patientId;
   const activeTab = tab ?? DEFAULT_PATIENT_TAB;
+  const initialVisitId = visitIdFromSearch ?? undefined;
 
   const [isEditNotesOpen, setIsEditNotesOpen] = useState(false);
   const [isFullScreen, setIsFullScreen] = useState(false);
@@ -154,6 +157,7 @@ export function usePatientDetail(params: UsePatientDetailParams) {
     patientId,
     patient,
     activeTab,
+    initialVisitId,
     setActiveTab: handleSetActiveTab,
     isEditNotesOpen,
     openEditNotesDialog,

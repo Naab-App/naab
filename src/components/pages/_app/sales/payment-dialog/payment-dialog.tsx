@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { CashPaymentStep } from './cash-payment-step';
 import { PaymentSuccessStep } from './payment-success-step';
-import { VisitsTable } from './visits-table';
+import { TreatmentsTable } from './treatments-table';
 import { AppointmentDetailsStep } from '@/components/common/appointment-details-dialog/appointment-details-step';
 import {
   StepsDialog,
@@ -97,7 +97,7 @@ function InvoiceSummaryStep(props: InvoiceSummaryStepProps) {
             </p>
           </div>
         </div>
-        <VisitsTable visits={props.paymentDialog.visits} />
+        <TreatmentsTable treatments={props.paymentDialog.treatments} />
         <div className="flex flex-col gap-2 pt-3 border-t border-border-subtle">
           <div className="flex justify-between items-center">
             <span className="text-sm text-text-secondary">

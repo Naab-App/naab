@@ -1,6 +1,7 @@
 import { motion, useReducedMotion } from 'motion/react';
 
 import { useHideNumbers } from '@/hooks/common';
+import { useUserPreferencesStore } from '@/stores/user-preferences';
 
 type HideNumbersState = ReturnType<typeof useHideNumbers>;
 
@@ -20,7 +21,7 @@ const SWAP_TRANSITION = {
   mass: 0.5
 };
 
-const REDUCED_MOTION_TRANSITION = { duration: 0.12, ease: 'linear' as const };
+const INSTANT_TRANSITION = { duration: 0 };
 const VEIL_TRANSITION = {
   duration: 0.28,
   ease: [0.22, 1, 0.36, 1] as const
@@ -60,26 +61,28 @@ export function SensitiveValue(props: SensitiveValueProps) {
   const fallback = useHideNumbers();
   const hideNumbers = props.hideNumbers ?? fallback;
   const Tag = props.as ?? 'span';
-  const prefersReducedMotion = useReducedMotion();
+  const systemReducedMotion = useReducedMotion();
+  const appReduceMotion = useUserPreferencesStore(
+    (s) => s.appearance.reduceMotion
+  );
+  const shouldReduceMotion = appReduceMotion || systemReducedMotion;
   const phase = hideNumbers.isHidden ? 'obscured' : 'revealed';
 
   if (!hideNumbers.hideByDefault) {
     return <Tag className={props.className}>{props.value}</Tag>;
   }
 
-  const transition = prefersReducedMotion
-    ? REDUCED_MOTION_TRANSITION
-    : SWAP_TRANSITION;
-  const veilTransition = prefersReducedMotion
-    ? REDUCED_MOTION_TRANSITION
+  const transition = shouldReduceMotion ? INSTANT_TRANSITION : SWAP_TRANSITION;
+  const veilTransition = shouldReduceMotion
+    ? INSTANT_TRANSITION
     : VEIL_TRANSITION;
-  const valueVariants = prefersReducedMotion
+  const valueVariants = shouldReduceMotion
     ? REDUCED_VALUE_VARIANTS
     : VALUE_VARIANTS;
-  const maskVariants = prefersReducedMotion
+  const maskVariants = shouldReduceMotion
     ? REDUCED_MASK_VARIANTS
     : MASK_VARIANTS;
-  const veilVariants = prefersReducedMotion
+  const veilVariants = shouldReduceMotion
     ? REDUCED_VEIL_VARIANTS
     : VEIL_VARIANTS;
 

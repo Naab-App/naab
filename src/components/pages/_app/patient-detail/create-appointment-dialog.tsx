@@ -1,11 +1,8 @@
-import {
-  CalendarPlusIcon,
-  ClipboardTextIcon
-} from '@phosphor-icons/react';
+import { CalendarPlusIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { DialogStackWrapper } from '@/components/common/dialog-wrapper';
-import { Form, TruncateText } from '@/components/common';
+import { Form } from '@/components/common';
 import {
   FormControl,
   FormField,
@@ -33,34 +30,16 @@ interface CreateAppointmentDialogProps {
 
 export function CreateAppointmentDialog(props: CreateAppointmentDialogProps) {
   const { t } = useTranslation();
+  const { createAppointmentDialog } = props;
+
   const handleCloseDialog = () => {
-    props.createAppointmentDialog.closeDialog();
+    createAppointmentDialog.closeDialog();
   };
-  return (
-    <SelectTreatmentPlanDialog
-      createAppointmentDialog={props.createAppointmentDialog}
-      t={t}
-      onClose={handleCloseDialog}
-    />
-  );
-}
 
-interface SelectTreatmentPlanDialogProps {
-  createAppointmentDialog: CreateAppointmentDialogHook;
-  t: ReturnType<typeof useTranslation>['t'];
-  onClose: () => void;
-}
-
-function SelectTreatmentPlanDialog(props: SelectTreatmentPlanDialogProps) {
-  const { createAppointmentDialog, t, onClose } = props;
   const selectedPatientId = createAppointmentDialog.form.watch('patientId');
-  const selectedTreatmentPlanId =
-    createAppointmentDialog.form.watch('treatmentPlanId');
-  const hasNoTreatmentPlans = createAppointmentDialog.hasNoTreatmentPlans;
-  const isContinueDisabled =
-    !selectedPatientId ||
-    (!selectedTreatmentPlanId && !hasNoTreatmentPlans) ||
-    createAppointmentDialog.isTreatmentPlansLoading;
+  const isCreateDisabled =
+    !selectedPatientId || createAppointmentDialog.isSubmitting;
+
   return (
     <Form
       form={createAppointmentDialog.form}
@@ -70,7 +49,7 @@ function SelectTreatmentPlanDialog(props: SelectTreatmentPlanDialogProps) {
         open={createAppointmentDialog.isOpen}
         onOpenChange={(open) => {
           if (!open && createAppointmentDialog.isOpen) {
-            onClose();
+            handleCloseDialog();
           }
         }}
         clickable
@@ -80,19 +59,21 @@ function SelectTreatmentPlanDialog(props: SelectTreatmentPlanDialogProps) {
           <DialogStackWrapper
             index={0}
             title={t(
-              'patientDetail.createAppointmentDialog.selectTreatmentPlanTitle'
+              createAppointmentDialog.isEditMode
+                ? 'patientDetail.createAppointmentDialog.editTitle'
+                : 'patientDetail.createAppointmentDialog.title'
             )}
             icon={CalendarPlusIcon}
             showBackButton={true}
             backLabel={t('patientDetail.createAppointmentDialog.cancelButton')}
-            onBack={onClose}
+            onBack={handleCloseDialog}
             nextLabel={t(
-              'patientDetail.createAppointmentDialog.continueToTreatmentPlan'
+              createAppointmentDialog.isEditMode
+                ? 'patientDetail.createAppointmentDialog.updateButton'
+                : 'patientDetail.createAppointmentDialog.createButton'
             )}
-            nextDisabled={isContinueDisabled}
-            onNext={() =>
-              createAppointmentDialog.handleContinueToTreatmentPlan()
-            }
+            nextDisabled={isCreateDisabled}
+            onNext={() => createAppointmentDialog.onSubmit?.()}
           >
             <div className="flex flex-col gap-4 p-4">
               {!createAppointmentDialog.isPatientContext && (
@@ -153,97 +134,6 @@ function SelectTreatmentPlanDialog(props: SelectTreatmentPlanDialogProps) {
                   )}
                 />
               )}
-              <FormField
-                control={createAppointmentDialog.form.control}
-                name="treatmentPlanId"
-                render={({ field }) => (
-                  <FormItem
-                    className={
-                      !createAppointmentDialog.hasPatientSelected
-                        ? 'opacity-50'
-                        : ''
-                    }
-                  >
-                    <FormLabel>
-                      {t(
-                        'patientDetail.createAppointmentDialog.treatmentPlanLabel'
-                      )}
-                    </FormLabel>
-                    <Select
-                      value={field.value ?? ''}
-                      onValueChange={field.onChange}
-                      disabled={!createAppointmentDialog.hasPatientSelected || hasNoTreatmentPlans}
-                    >
-                      <FormControl>
-                        <SelectTrigger className="w-full">
-                          <div className="flex items-center gap-2 min-w-0 flex-1">
-                            <ClipboardTextIcon
-                              size={18}
-                              weight="regular"
-                              className="text-text-tertiary shrink-0"
-                            />
-                            <TruncateText className={`text-start ${!field.value ? 'text-text-tertiary' : ''}`}>
-                              {field.value ? (
-                                <SelectValue
-                                  placeholder={
-                                    hasNoTreatmentPlans
-                                      ? t(
-                                        'patientDetail.createAppointmentDialog.noTreatmentPlansPlaceholder'
-                                      )
-                                      : t(
-                                        'patientDetail.createAppointmentDialog.treatmentPlanPlaceholder'
-                                      )
-                                  }
-                                />
-                              ) : hasNoTreatmentPlans ? (
-                                t(
-                                  'patientDetail.createAppointmentDialog.noTreatmentPlansPlaceholder'
-                                )
-                              ) : (
-                                t(
-                                  'patientDetail.createAppointmentDialog.treatmentPlanPlaceholder'
-                                )
-                              )}
-                            </TruncateText>
-                          </div>
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {createAppointmentDialog.treatmentPlans.length ? (
-                          createAppointmentDialog.treatmentPlans.map((plan) => (
-                            <SelectItem key={plan.id} value={plan.id}>
-                              {plan.title}
-                            </SelectItem>
-                          ))
-                        ) : createAppointmentDialog.isTreatmentPlansLoading ? (
-                          <SelectItem value="loading" disabled>
-                            {t('commandPalette.loading')}
-                          </SelectItem>
-                        ) : createAppointmentDialog.hasPatientSelected ? (
-                          <SelectItem value="empty" disabled>
-                            {t(
-                              'patientDetail.createAppointmentDialog.noTreatmentPlans'
-                            )}
-                          </SelectItem>
-                        ) : (
-                          <SelectItem value="select-patient" disabled>
-                            {t(
-                              'patientDetail.createAppointmentDialog.patientPlaceholder'
-                            )}
-                          </SelectItem>
-                        )}
-                        {createAppointmentDialog.isTreatmentPlansLoading &&
-                          createAppointmentDialog.treatmentPlans.length ? (
-                          <SelectItem value="loading" disabled>
-                            {t('commandPalette.loading')}
-                          </SelectItem>
-                        ) : null}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
             </div>
           </DialogStackWrapper>
         </DialogStackBody>

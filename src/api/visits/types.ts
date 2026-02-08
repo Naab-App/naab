@@ -29,6 +29,7 @@ export interface VisitResponse {
   totalPrice: number;
   dentistName?: string | null;
   toothTreatments: ToothTreatmentResponse[];
+  invoiceId?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -86,6 +87,14 @@ export interface UpdateToothTreatmentRequest {
 export interface GetVisitsQueryParams {
   patientId: string;
   status?: 'draft' | 'scheduled' | 'in_progress' | 'completed' | 'cancelled';
+}
+
+export interface SyncVisitInvoicesRequest {
+  patientId: string;
+}
+
+export interface SyncVisitInvoicesResponse {
+  data: VisitResponse[];
 }
 
 export type VisitsQueryOptions<TData> = Omit<

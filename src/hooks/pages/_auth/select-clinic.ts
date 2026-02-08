@@ -116,27 +116,6 @@ export function useSelectClinic() {
         | undefined;
       const activeOrganizationId = sessionData?.activeOrganizationId ?? null;
       const sessionUser = session?.data?.user ?? null;
-      fetch(
-        'http://127.0.0.1:7242/ingest/403ae093-a17f-42d5-9617-aa54b1d6533e',
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            location: 'select-clinic.ts:handleContinue:afterFetch',
-            message: 'After fetching session and activeClinic',
-            data: {
-              activeOrganizationId,
-              activeClinicId: activeClinic?.id,
-              sessionUserId: sessionUser?.id,
-              sessionDataKeys: Object.keys(session?.data || {})
-            },
-            timestamp: Date.now(),
-            sessionId: 'debug-session',
-            hypothesisId: 'A,C'
-          })
-        }
-      ).catch(() => {});
-      // #endregion
       if (!activeOrganizationId || !activeClinic || !sessionUser) {
         throw new Error('Failed to activate clinic');
       }

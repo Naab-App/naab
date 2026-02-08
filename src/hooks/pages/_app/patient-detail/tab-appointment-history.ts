@@ -10,14 +10,15 @@ import type {
 import { api } from '@/api';
 import type { PatientAppointmentsResponse } from '@/api/patients';
 import { useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
 import { endOfMonth, startOfMonth } from 'date-fns';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common';
+import { useSession } from '@/hooks/common/use-session';
 import {
-  type CreateAppointmentDialogOpenOptions,
-  openCreateAppointmentWithValidation,
   type TransferAppointmentData,
   useDialogsStore
 } from '@/stores/dialogs';
@@ -47,13 +48,14 @@ function generateDoctorColor(index: number): string {
   return DOCTOR_COLORS[index % DOCTOR_COLORS.length];
 }
 
-const STATUS_COLORS: Record<AppointmentStatus, CalendarEvent['color']> = {
+const STATUS_COLORS: Record<AppointmentStatus | 'late', CalendarEvent['color']> = {
   scheduled: 'blue',
   confirmed: 'green',
   in_progress: 'purple',
   completed: 'gray',
   cancelled: 'red',
-  no_show: 'orange'
+  no_show: 'orange',
+  late: 'gray'
 };
 
 export function useTabAppointmentHistory(
@@ -61,6 +63,7 @@ export function useTabAppointmentHistory(
   fallbackPatientName?: string
 ) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const openDialog = useDialogsStore((state) => state.open);
   const closeDialog = useDialogsStore((state) => state.close);
@@ -70,7 +73,47 @@ export function useTabAppointmentHistory(
   const setExtras = useDialogsStore((state) => state.setExtras);
   const storedPreferences = useUserPreferencesStore((state) => state.calendar);
   const { isDentist, dentistId, hasPermission } = usePermissions();
-  const canCreateAppointment = hasPermission(PERMISSIONS.APPOINTMENTS_CREATE);
+  const canEditAppointment = hasPermission(PERMISSIONS.APPOINTMENTS_UPDATE);
+
+  const sessionQuery = useSession();
+  const currentUserId = sessionQuery.data?.user?.id;
+
+  const dentistsSummaryQuery = api.dentists.hooks.useGetDentistsSummary(
+    { page: 1, limit: 100 }
+  );
+  const branchesQuery = api.branches.hooks.useGetBranches(
+    { limit: 100, isActive: true }
+  );
+
+  const dentistOptions = useMemo(
+    () => dentistsSummaryQuery.data?.data ?? [],
+    [dentistsSummaryQuery.data?.data]
+  );
+  const branchOptions = useMemo(
+    () => branchesQuery.data?.data ?? [],
+    [branchesQuery.data?.data]
+  );
+
+  const defaultDentistId = useMemo(() => {
+    if (!currentUserId) return null;
+    return (
+      dentistOptions.find((d) => d.userId === currentUserId)?.id ?? dentistOptions[0]?.id ?? null
+    );
+  }, [currentUserId, dentistOptions]);
+
+  const defaultBranchId = useMemo(
+    () => branchOptions[0]?.id ?? null,
+    [branchOptions]
+  );
+
+  const createVisitMutation = api.visits.hooks.useCreateVisit({
+    onSuccess: () => {
+      toast.success(t('patientDetail.appointmentHistory.visitCreated'));
+    },
+    onError: (error) => {
+      handleApiError(error);
+    },
+  });
 
   const [view, setView] = useState<CalendarView>(storedPreferences.view);
   const [rangeDays, setRangeDays] = useState<RangeDays>(
@@ -174,7 +217,7 @@ export function useTabAppointmentHistory(
         name,
         avatar,
         specialty: doctor.specialization ?? '',
-        color: generateDoctorColor(index)
+        color: doctor.color ?? generateDoctorColor(index)
       });
       userMap.set(doctor.id, {
         id: doctor.id,
@@ -197,6 +240,7 @@ export function useTabAppointmentHistory(
       }`.trim();
       const patientName = patientFullName || resolvedFallbackPatientName;
 
+      const status = appointment.status as keyof typeof STATUS_COLORS;
       return {
         id: appointment.id,
         title: appointment.title ?? null,
@@ -204,11 +248,12 @@ export function useTabAppointmentHistory(
         description: appointment.dentist?.user?.name ?? '',
         startDate: appointment.startTime,
         endDate: appointment.endTime,
-        color: STATUS_COLORS[appointment.status] ?? 'blue',
+        color: STATUS_COLORS[status] ?? 'blue',
         user,
         patientId: appointment.patientId,
         dentistId: appointment.dentistId,
         treatmentPlanId: appointment.treatmentPlanId ?? null,
+        visitId: (appointment as { visitId?: string | null }).visitId ?? null,
         isReadOnly: appointment.isReadOnly ?? false,
         readOnlyReasons: appointment.readOnlyReasons ?? []
       };
@@ -265,6 +310,45 @@ export function useTabAppointmentHistory(
     [canCreateAppointment, queryClient, t]
   );
 
+  const handleMarkLate = useCallback(
+    (event: CalendarEvent) => {
+      if (event.isReadOnly) return;
+
+      const isLate = event.color === 'gray';
+      updateAppointmentMutation.mutate({
+        appointmentId: String(event.id),
+        body: {
+          status: (isLate ? 'scheduled' : 'late') as 'scheduled' | 'late'
+        } as Parameters<typeof updateAppointmentMutation.mutate>[0]['body']
+      });
+    },
+    [updateAppointmentMutation]
+  );
+
+  const handleShowDetails = useCallback(
+    (event: CalendarEvent) => {
+      if (!event.visitId) return;
+
+      navigate({
+        to: '/patients/$patientId',
+        params: { patientId },
+        search: { tab: 'teeth-diagram', visitId: event.visitId }
+      });
+    },
+    [navigate, patientId]
+  );
+
+  const handleViewPatientPress = useCallback(
+    (event: CalendarEvent) => {
+      navigate({
+        to: '/patients/$patientId',
+        params: { patientId },
+        search: { tab: 'patient-information' }
+      });
+    },
+    [navigate, patientId]
+  );
+
   const confirmTransfer = useCallback(() => {
     const data = transferData;
     if (!data) return;
@@ -303,6 +387,9 @@ export function useTabAppointmentHistory(
     handleEventResize,
     handleEventDoctorChange,
     handleTimeSlotPress,
+    handleMarkLate: canEditAppointment ? handleMarkLate : undefined,
+    handleShowDetails,
+    handleViewPatientPress,
     confirmTransfer,
     isLoading: appointmentsQuery.isLoading
   };

@@ -11,6 +11,7 @@ type RawAppointmentResponse =
 export type AppointmentResponse = RawAppointmentResponse & {
   isReadOnly?: boolean;
   readOnlyReasons?: AppointmentReadOnlyReason[];
+  visitId?: string | null;
 };
 
 type RawAppointmentListResponse =

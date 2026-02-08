@@ -520,29 +520,31 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
                   )
                 )}
               </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="equal"
-                roundness="full"
-                onClick={(e) =>
-                  isStarred
-                    ? handleRemoveStarred(customColor.color, e)
-                    : handleRemoveTempColor(
-                      customColor.tempId!,
-                      customColor.color,
-                      e
-                    )
-                }
-                className="absolute -top-1 -end-1 size-4 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
-                title={
-                  isStarred
-                    ? t('settings.appearance.systemColor.unstar')
-                    : t('settings.appearance.systemColor.remove')
-                }
-              >
-                <XIcon className="size-2.5 text-text-secondary" weight="bold" />
-              </Button>
+              {!isSelected && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="equal"
+                  roundness="full"
+                  onClick={(e) =>
+                    isStarred
+                      ? handleRemoveStarred(customColor.color, e)
+                      : handleRemoveTempColor(
+                        customColor.tempId!,
+                        customColor.color,
+                        e
+                      )
+                  }
+                  className="absolute -top-1 -end-1 size-4 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                  title={
+                    isStarred
+                      ? t('settings.appearance.systemColor.unstar')
+                      : t('settings.appearance.systemColor.remove')
+                  }
+                >
+                  <XIcon className="size-2.5 text-text-secondary" weight="bold" />
+                </Button>
+              )}
             </div>
           );
         })}

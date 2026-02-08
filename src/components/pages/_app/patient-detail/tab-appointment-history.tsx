@@ -64,6 +64,9 @@ export function TabAppointmentHistory(props: TabAppointmentHistoryProps) {
             }
             : undefined
         }
+        onMarkLate={tabAppointmentHistory.handleMarkLate}
+        onShowDetails={tabAppointmentHistory.handleShowDetails}
+        onViewPatientPress={tabAppointmentHistory.handleViewPatientPress}
         classNames={{
           header: 'px-4',
           viewContainer: 'flex-1 overflow-hidden'

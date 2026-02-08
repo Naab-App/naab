@@ -8,7 +8,8 @@ export const patientDetailSearchSchema = z.object({
       'appointment-history',
       'invoices'
     ])
-    .optional()
+    .optional(),
+  visitId: z.string().optional()
 });
 
 export type PatientDetailSearch = z.infer<typeof patientDetailSearchSchema>;

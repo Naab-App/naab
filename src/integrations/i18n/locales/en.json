@@ -251,6 +251,7 @@
       "emptyTitle": "No treatments yet",
       "emptyDescription": "Popular treatments will appear here once you add appointments.",
       "used": "used",
+      "showMore": "Show more",
       "totalLabel": "TOTAL",
       "filter": {
         "lastDay": "Last day",
@@ -1348,7 +1349,8 @@
       "FAILED_TO_UNLINK_LAST_ACCOUNT": "Cannot unlink your last sign-in method. Please add another before removing this one.",
       "ACCOUNT_NOT_FOUND": "Account not found. Please check your credentials.",
       "USER_ALREADY_HAS_PASSWORD": "You already have a password set. Please use it to sign in.",
-      "INVITATION_CODE_NOT_FOUND": "No user found with this invitation code. Please check and try again."
+      "INVITATION_CODE_NOT_FOUND": "No user found with this invitation code. Please check and try again.",
+      "EMAIL_DELIVERY_FAILED": "Failed to send email. Please try again later."
     },
     "default": "An error occurred. Please try again."
   },
@@ -1531,9 +1533,10 @@
       "time": "Time"
     },
     "eventActions": {
-      "viewDetails": "View Details",
-      "confirm": "Confirm",
-      "viewPatient": "View Patient"
+      "viewPatient": "View Patient",
+      "markLate": "Mark Late",
+      "markOnTime": "Mark as on time",
+      "showDetails": "Show Details"
     },
     "overflow": {
       "above_one": "{{count}} appointment above",
@@ -1623,6 +1626,8 @@
       "startTimeLabel": "Start time",
       "endTimeLabel": "End time",
       "cancelButton": "Cancel",
+      "createButton": "Create",
+      "updateButton": "Update",
       "saveButton": "Save",
       "validation": {
         "patientRequired": "Patient is required",
@@ -1745,7 +1750,8 @@
       "noTreatmentPlans": "No treatment plans for this patient",
       "noTreatmentPlansDescription": "Create a treatment plan to see doctors' schedules.",
       "unknownPatient": "Patient",
-      "unknownDentist": "Dentist"
+      "unknownDentist": "Dentist",
+      "visitCreated": "Visit created successfully"
     },
     "treatmentPlanDialog": {
       "title": "Add Treatment Plan",
@@ -2744,6 +2750,12 @@
         "date": "Date",
         "noVisits": "No appointments"
       },
+      "treatments": {
+        "treatment": "Treatment",
+        "price": "Price",
+        "total": "Total",
+        "noTreatments": "No treatments"
+      },
       "paymentMethods": {
         "cash": "Cash",
         "creditCard": "Credit card"
@@ -2777,6 +2789,11 @@
   },
   "reports": {
     "title": "Reports",
+    "tabs": {
+      "all": "All",
+      "payments": "Payments",
+      "invoices": "Invoices"
+    },
     "actions": {
       "export": "Export",
       "download": "Download",
@@ -3707,6 +3724,7 @@
     "noVisits": "No visits yet",
     "dropToCreate": "Drop a treatment on a tooth to start",
     "tooth": "Tooth",
+    "treatmentsApplied": "{{count}} treatments applied",
     "activeTreatments": "Active",
     "history": "History",
     "more": "more",
@@ -3736,6 +3754,11 @@
       "sessionPrice": "Session price",
       "save": "Save",
       "reset": "Reset to original price"
-    }
+    },
+    "save": "Save",
+    "saveSuccess": "Invoices saved successfully",
+    "saveError": "Failed to save invoices",
+    "usedItems": "Used Items",
+    "addItems": "Add items"
   }
 }

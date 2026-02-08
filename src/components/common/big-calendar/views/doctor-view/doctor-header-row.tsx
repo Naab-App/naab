@@ -24,10 +24,13 @@ export function DoctorHeaderRow(props: DoctorHeaderRowProps) {
           <div
             key={doctor.id}
             className={cn(
-              'shrink-0 border-e last:border-e-0 h-14 px-3 py-2 bg-background-surface/50',
-              hasNoAppointments && 'bg-muted/50'
+              'shrink-0 border-e last:border-e-0 h-14 px-3 py-2 border-t-2',
+              hasNoAppointments ? 'bg-muted/50' : 'bg-background-surface/50'
             )}
-            style={{ width: `${props.columnWidth}px` }}
+            style={{
+              width: `${props.columnWidth}px`,
+              borderTopColor: doctor.color
+            }}
           >
             <div
               className={cn(

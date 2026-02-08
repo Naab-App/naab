@@ -47,7 +47,8 @@ type ApiAppointmentStatus =
   | 'in_progress'
   | 'completed'
   | 'cancelled'
-  | 'no_show';
+  | 'no_show'
+  | 'late';
 
 function mapStatusToColor(status: ApiAppointmentStatus): EventColor {
   const statusColorMap: Record<ApiAppointmentStatus, EventColor> = {
@@ -56,7 +57,8 @@ function mapStatusToColor(status: ApiAppointmentStatus): EventColor {
     in_progress: 'purple',
     completed: 'gray',
     cancelled: 'red',
-    no_show: 'orange'
+    no_show: 'orange',
+    late: 'gray'
   };
   return statusColorMap[status] ?? 'blue';
 }
@@ -73,7 +75,7 @@ function transformDentistToCalendarDoctor(
     name: dentist.user?.name ?? 'Unknown',
     avatar: dentist.user?.image ?? null,
     specialty: dentist.specialization ?? '',
-    color: generateDoctorColor(index)
+    color: dentist.color ?? generateDoctorColor(index)
   };
 }
 
@@ -105,7 +107,8 @@ function transformAppointmentToCalendarEvent(
     invoiceId: appointment.invoiceId ?? null,
     invoiceStatus: appointment.invoiceStatus ?? null,
     isReadOnly: appointment.isReadOnly ?? false,
-    readOnlyReasons: appointment.readOnlyReasons ?? []
+    readOnlyReasons: appointment.readOnlyReasons ?? [],
+    visitId: appointment.visitId ?? null
   };
 }
 
@@ -303,6 +306,34 @@ export function useReservationsCalendar() {
     [updateAppointment]
   );
 
+  const handleMarkLate = useCallback(
+    (event: CalendarEvent) => {
+      if (event.isReadOnly) return;
+
+      const isLate = event.color === 'gray';
+      updateAppointment.mutate({
+        appointmentId: String(event.id),
+        body: {
+          status: isLate ? 'scheduled' : 'late'
+        } as Parameters<typeof updateAppointment.mutate>[0]['body']
+      });
+    },
+    [updateAppointment]
+  );
+
+  const handleShowDetails = useCallback(
+    (event: CalendarEvent) => {
+      if (!event.patientId || !event.visitId) return;
+
+      navigate({
+        to: '/patients/$patientId',
+        params: { patientId: event.patientId },
+        search: { tab: 'teeth-diagram', visitId: event.visitId }
+      });
+    },
+    [navigate]
+  );
+
   const handleViewPatientPress = useCallback(
     (event: CalendarEvent) => {
       if (!event.patientId) return;
@@ -370,6 +401,8 @@ export function useReservationsCalendar() {
     handleTimeSlotWithDoctorPress,
     handleEventPress: canUpdateAppointment ? handleEventPress : undefined,
     handleEventConfirm: canUpdateAppointment ? handleEventConfirm : undefined,
+    handleMarkLate: canUpdateAppointment ? handleMarkLate : undefined,
+    handleShowDetails: handleShowDetails,
     handleViewPatientPress: hasPermission(PERMISSIONS.PATIENTS_READ)
       ? handleViewPatientPress
       : undefined,

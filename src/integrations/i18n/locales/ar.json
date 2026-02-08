@@ -251,6 +251,7 @@
       "emptyTitle": "لا توجد علاجات بعد",
       "emptyDescription": "ستظهر العلاجات الأكثر شيوعاً هنا",
       "used": "مستخدم",
+      "showMore": "عرض المزيد",
       "totalLabel": "المجموع",
       "filter": {
         "lastDay": "آخر يوم",
@@ -1444,7 +1445,8 @@
       "FAILED_TO_UNLINK_LAST_ACCOUNT": "لا يمكن إلغاء ربط طريقة تسجيل الدخول الأخيرة. يرجى إضافة طريقة أخرى قبل إزالة هذه.",
       "ACCOUNT_NOT_FOUND": "الحساب غير موجود. يرجى التحقق من بياناتك.",
       "USER_ALREADY_HAS_PASSWORD": "لديك كلمة مرور محددة بالفعل. يرجى استخدامها لتسجيل الدخول.",
-      "INVITATION_CODE_NOT_FOUND": "لم يتم العثور على مستخدم بهذا الرمز. يرجى التحقق والمحاولة مرة أخرى."
+      "INVITATION_CODE_NOT_FOUND": "لم يتم العثور على مستخدم بهذا الرمز. يرجى التحقق والمحاولة مرة أخرى.",
+      "EMAIL_DELIVERY_FAILED": "فشل إرسال البريد الإلكتروني. يرجى المحاولة لاحقاً."
     },
     "default": "حدث خطأ. يرجى المحاولة مرة أخرى."
   },
@@ -1659,9 +1661,10 @@
       "time": "الوقت"
     },
     "eventActions": {
-      "viewDetails": "عرض التفاصيل",
-      "confirm": "تأكيد",
-      "viewPatient": "عرض المريض"
+      "viewPatient": "عرض المريض",
+      "markLate": "تحديد كمتأخر",
+      "markOnTime": "تحديد كمنتظم",
+      "showDetails": "عرض التفاصيل"
     },
     "overflow": {
       "above_zero": "لا توجد مواعيد أعلى",
@@ -1759,6 +1762,8 @@
       "startTimeLabel": "وقت البدء",
       "endTimeLabel": "وقت الانتهاء",
       "cancelButton": "إلغاء",
+      "createButton": "إنشاء",
+      "updateButton": "تحديث",
       "saveButton": "حفظ",
       "validation": {
         "patientRequired": "المريض مطلوب",
@@ -1889,7 +1894,8 @@
       "noTreatmentPlans": "لا توجد خطط علاجية لهذا المريض",
       "noTreatmentPlansDescription": "أنشئ خطة علاجية لعرض جداول الأطباء.",
       "unknownPatient": "مريض",
-      "unknownDentist": "طبيب أسنان"
+      "unknownDentist": "طبيب أسنان",
+      "visitCreated": "تم إنشاء الزيارة بنجاح"
     },
     "treatmentPlanDialog": {
       "title": "إضافة خطة علاجية",
@@ -2948,6 +2954,12 @@
         "date": "التاريخ",
         "noVisits": "لا توجد مواعيد"
       },
+      "treatments": {
+        "treatment": "العلاج",
+        "price": "السعر",
+        "total": "الإجمالي",
+        "noTreatments": "لا توجد علاجات"
+      },
       "paymentMethods": {
         "cash": "نقداً",
         "creditCard": "بطاقة ائتمان"
@@ -2981,6 +2993,11 @@
   },
   "reports": {
     "title": "التقارير",
+    "tabs": {
+      "all": "الكل",
+      "payments": "المدفوعات",
+      "invoices": "الفواتير"
+    },
     "actions": {
       "export": "تصدير",
       "download": "تنزيل",
@@ -3987,6 +4004,7 @@
     "noVisits": "لا توجد زيارات بعد",
     "dropToCreate": "انقر على سن لإضافة علاج",
     "tooth": "سن",
+    "treatmentsApplied": "{{count}} علاج مُطبّق",
     "addTreatment": "إضافة علاج",
     "searchAddTreatment": "ابحث وأضف علاجاً...",
     "removeTreatment": "إزالة العلاج",
@@ -4022,6 +4040,11 @@
       "sessionPrice": "سعر الجلسة",
       "save": "حفظ",
       "reset": "إعادة تعيين السعر الأصلي"
-    }
+    },
+    "save": "حفظ",
+    "saveSuccess": "تم حفظ الفواتير بنجاح",
+    "saveError": "فشل حفظ الفواتير",
+    "usedItems": "المواد المستخدمة",
+    "addItems": "إضافة مواد"
   }
 }

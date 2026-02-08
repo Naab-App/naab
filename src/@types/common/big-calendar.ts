@@ -53,6 +53,7 @@ export interface CalendarEvent {
   invoiceStatus?: InvoiceStatus | null;
   isReadOnly?: boolean;
   readOnlyReasons?: Array<'DENTIST_ARCHIVED' | 'PATIENT_ARCHIVED'>;
+  visitId?: string | null;
 }
 
 export interface CalendarCell {
@@ -116,6 +117,8 @@ export interface BigCalendarProps {
   onEventPress?: (event: CalendarEvent) => void;
   onEventConfirm?: (event: CalendarEvent) => void;
   onViewPatientPress?: (event: CalendarEvent) => void;
+  onMarkLate?: (event: CalendarEvent) => void;
+  onShowDetails?: (event: CalendarEvent) => void;
   onEventDrop?: (
     event: CalendarEvent,
     newStartDate: Date,

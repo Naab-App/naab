@@ -10,7 +10,6 @@ import {
 import type { TeethData, ToothTreatmentCatalogMap } from '@/components/common/teeth-schema/types';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
-import { cn } from '@/utils/common';
 
 import { ToothPopoverContent } from './tooth-popover-content';
 
@@ -50,27 +49,13 @@ export function CenterPanel(props: CenterPanelProps) {
     );
   }, [diagram.treatmentsCatalog]);
 
-  const dimmedTeeth = useMemo(() => {
-    if (!diagram.selectedVisitId || !diagram.selectedVisit) return new Set<number>();
-
-    const activeTeeth = new Set<number>();
-    for (const tt of diagram.selectedVisit.toothTreatments) {
-      activeTeeth.add(tt.toothNumber);
-    }
-    return activeTeeth;
-  }, [diagram.selectedVisitId, diagram.selectedVisit]);
-
   const renderToothWrapper = (toothNumber: number, toothElement: ReactNode) => {
-    const isDimmed = diagram.selectedVisitId && dimmedTeeth.size > 0 && !dimmedTeeth.has(toothNumber);
-
     return (
       <Popover key={toothNumber}>
         <PopoverTrigger asChild>
-          <div className={cn(isDimmed && 'opacity-30 transition-opacity duration-200')}>
-            {toothElement}
-          </div>
+          {toothElement}
         </PopoverTrigger>
-        <PopoverContent className="z-50 w-80 max-h-[min(70vh,24rem)] overflow-hidden p-0" sideOffset={8}>
+        <PopoverContent className="z-50 w-96 max-h-[min(80vh,32rem)] overflow-hidden p-0" sideOffset={8}>
           <ToothPopoverContent toothNumber={toothNumber} diagram={diagram} t={t} />
         </PopoverContent>
       </Popover>

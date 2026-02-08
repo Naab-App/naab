@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { invoicesKeys } from '@/api/invoices';
+import type { InvoiceListResponse } from '@/api/invoices/types';
 import { invalidateVisitsAndHistory } from './cache-utils';
 import { keys } from './keys';
 import { functions } from './requests';
@@ -7,6 +9,7 @@ import type {
   AddToothTreatmentRequest,
   CreateVisitRequest,
   GetVisitsQueryParams,
+  SyncVisitInvoicesRequest,
   ToothTreatmentResponse,
   UpdateToothTreatmentRequest,
   UpdateVisitRequest,
@@ -190,6 +193,66 @@ export const hooks = {
       }) => functions.removeToothTreatment(visitId, toothTreatmentId),
       onSuccess: (data, variables) => {
         invalidateVisitsAndHistory(queryClient, variables.patientId, variables.visitId);
+        options?.onSuccess?.(data, variables);
+      },
+      onError: (error, variables) => {
+        options?.onError?.(error, variables);
+      },
+    });
+  },
+
+  useSyncVisitInvoices: (
+    options?: MutationCallbacks<
+      Awaited<ReturnType<typeof functions.syncVisitInvoices>>,
+      SyncVisitInvoicesRequest
+    >
+  ) => {
+    const queryClient = useQueryClient();
+    return useMutation({
+      mutationKey: keys.syncInvoices,
+      mutationFn: functions.syncVisitInvoices,
+      onSuccess: (data, variables) => {
+        const syncedVisits = data.data;
+        const visitTreatmentsMap = new Map<
+          string,
+          { treatments: Array<{ id: string; treatmentName: string; toothNumber: number; effectivePrice: number }>; totalPrice: number }
+        >();
+        for (const v of syncedVisits) {
+          if (v.toothTreatments.length > 0) {
+            visitTreatmentsMap.set(v.id, {
+              treatments: v.toothTreatments.map((t) => ({
+                id: t.id,
+                treatmentName: t.treatmentName,
+                toothNumber: t.toothNumber,
+                effectivePrice: t.effectivePrice,
+              })),
+              totalPrice: v.totalPrice,
+            });
+          }
+        }
+        queryClient.setQueriesData<InvoiceListResponse>(
+          { queryKey: invoicesKeys.lists() },
+          (old) => {
+            if (!old) return old;
+            return {
+              ...old,
+              data: old.data.map((inv) => {
+                const visitId = (inv as Record<string, unknown>).visitId as string | null | undefined;
+                if (!visitId) return inv;
+                const visitData = visitTreatmentsMap.get(visitId);
+                if (!visitData) return inv;
+                return {
+                  ...inv,
+                  treatments: visitData.treatments,
+                  totalAmount: visitData.totalPrice,
+                  balance: visitData.totalPrice - inv.paidAmount,
+                };
+              }),
+            };
+          }
+        );
+        invalidateVisitsAndHistory(queryClient, variables.patientId);
+        queryClient.invalidateQueries({ queryKey: invoicesKeys.all });
         options?.onSuccess?.(data, variables);
       },
       onError: (error, variables) => {

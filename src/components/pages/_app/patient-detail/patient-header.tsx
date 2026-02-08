@@ -6,7 +6,6 @@ import {
   NoteIcon,
   PencilSimpleIcon,
   PhoneIcon,
-  ShieldWarningIcon,
   TrashIcon
 } from '@phosphor-icons/react';
 import { motion } from 'framer-motion';
@@ -80,43 +79,42 @@ export function PatientHeader(props: PatientHeaderProps) {
   return (
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-4 md:px-6 py-4 md:py-6 border-b border-border-default">
       <div className="flex items-center gap-3 md:gap-4">
-        <div className={patient.hasDangerAllergy ? 'rounded-full ring-2 ring-error ring-offset-2' : ''}>
-          <AvatarUpload
-            name={patient.name}
-            imageUrl={patient.avatar}
-            avatarClassName="size-14 md:size-18"
-            initialsClassName="text-xl md:text-2xl font-semibold text-primary"
-            actionLabel={t('patientDetail.avatar.changePhoto')}
-            accept={avatarUpload.accept}
-            disabled={avatarUpload.isDeleting}
-            isUploading={avatarUpload.isUploading}
-            isDeleting={avatarUpload.isDeleting}
-            onValidate={avatarUpload.validateFile}
-            onUpload={avatarUpload.uploadAvatar}
-            onDelete={avatarUpload.deleteAvatar}
-            onError={(error) =>
-              handleApiError(error)
-            }
-          />
+        <div className="relative">
+          <div className={patient.hasDangerAllergy ? 'rounded-full ring-2 ring-error ring-offset-2' : ''}>
+            <AvatarUpload
+              name={patient.name}
+              imageUrl={patient.avatar}
+              avatarClassName="size-14 md:size-18"
+              initialsClassName="text-xl md:text-2xl font-semibold text-primary"
+              actionLabel={t('patientDetail.avatar.changePhoto')}
+              accept={avatarUpload.accept}
+              disabled={avatarUpload.isDeleting}
+              isUploading={avatarUpload.isUploading}
+              isDeleting={avatarUpload.isDeleting}
+              onValidate={avatarUpload.validateFile}
+              onUpload={avatarUpload.uploadAvatar}
+              onDelete={avatarUpload.deleteAvatar}
+              onError={(error) =>
+                handleApiError(error)
+              }
+            />
+          </div>
+          {patient.allergies.length > 0 && (
+            <Badge
+              variant={patient.hasDangerAllergy ? 'destructive' : 'secondary'}
+              className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 text-[10px] leading-tight px-1.5 py-0.5 whitespace-nowrap"
+            >
+              {t('patientAllergies.hasAllergies')}
+            </Badge>
+          )}
         </div>
         <div className="flex flex-col gap-1 items-start min-w-0">
-          <div className="flex items-center gap-2">
-            <TruncateText
-              as="h1"
-              className="text-lg md:text-xl font-semibold text-text-primary max-w-[200px] sm:max-w-[280px] md:max-w-[400px]"
-            >
-              {patient.name}
-            </TruncateText>
-            {patient.allergies.length > 0 && (
-              <Badge
-                variant={patient.hasDangerAllergy ? 'destructive' : 'secondary'}
-                icon={<ShieldWarningIcon weight="bold" />}
-                className="text-xs shrink-0"
-              >
-                {t('patientAllergies.hasAllergies')}
-              </Badge>
-            )}
-          </div>
+          <TruncateText
+            as="h1"
+            className="text-lg md:text-xl font-semibold text-text-primary max-w-[200px] sm:max-w-[280px] md:max-w-[400px]"
+          >
+            {patient.name}
+          </TruncateText>
           <motion.div
             className="flex items-center gap-2 text-xs md:text-sm text-text-secondary bg-background-surface border border-border-default rounded-lg px-2 md:px-3 py-1 md:py-1.5 cursor-pointer"
             initial="initial"

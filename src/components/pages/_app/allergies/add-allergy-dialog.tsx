@@ -1,4 +1,4 @@
-import { ShieldWarningIcon, WarningIcon } from '@phosphor-icons/react';
+import { WarningDiamondIcon, WarningIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { CardSelect } from '@/components/common/card-select/card-select';
@@ -29,7 +29,7 @@ const dangerLevelOptions = [
   {
     value: 'normal' as const,
     label: '',
-    icon: ShieldWarningIcon,
+    icon: WarningDiamondIcon,
   },
 ];
 
@@ -51,11 +51,9 @@ export function AddAllergyDialog(props: AddAllergyDialogProps) {
       open={dialog.isOpen}
       onOpenChange={dialog.closeDialog}
       title={title}
-      icon={ShieldWarningIcon}
+      icon={WarningDiamondIcon}
       isLoading={dialog.isSubmitting}
       hideFooter
-      onEnterSubmit={dialog.onSubmit}
-      isEnterDisabled={() => dialog.isSubmitting}
     >
       <Form form={dialog.form} onSubmit={dialog.onSubmit} className="flex flex-col gap-y-6">
         <div className="grid gap-5 px-6">

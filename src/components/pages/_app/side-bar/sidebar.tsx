@@ -9,11 +9,28 @@ import { SideBarHeader } from './sidebar-header';
 import { UpgradeReminder } from './upgrade-reminder';
 import { useDirection, useSwipeToDismiss } from '@/hooks/common';
 import { useSidebar } from '@/hooks/pages/_app';
+import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { cn } from '@/utils/common';
+
+const INSTANT_TRANSITION = { duration: 0 };
 
 function MobileSidebar() {
   const { isMobileOpen, closeMobile } = useSidebar();
   const direction = useDirection();
+  const reduceMotion = useUserPreferencesStore(
+    (s) => s.appearance.reduceMotion
+  );
+  const translateX = direction === 'rtl' ? '100%' : '-100%';
+  const backdropTransition = reduceMotion ? INSTANT_TRANSITION : { duration: 0.2 };
+  const panelTransition = reduceMotion
+    ? INSTANT_TRANSITION
+    : { duration: 0.25, ease: 'easeOut' as const };
+  const backdropInitial = reduceMotion ? { opacity: 1 } : { opacity: 0 };
+  const backdropAnimate = { opacity: 1 };
+  const backdropExit = { opacity: 0 };
+  const panelInitial = reduceMotion ? { x: 0 } : { x: translateX };
+  const panelAnimate = { x: 0 };
+  const panelExit = reduceMotion ? { x: 0 } : { x: translateX };
 
   const mobileSidebarHook = {
     isOpen: true,
@@ -52,26 +69,24 @@ function MobileSidebar() {
     return () => document.removeEventListener('keydown', handleEscape);
   }, [isMobileOpen, closeMobile]);
 
-  const translateX = direction === 'rtl' ? '100%' : '-100%';
-
   return (
     <div className="md:hidden">
       <AnimatePresence>
         {isMobileOpen && (
           <>
             <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
+              initial={backdropInitial}
+              animate={backdropAnimate}
+              exit={backdropExit}
+              transition={backdropTransition}
               className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm"
               onClick={closeMobile}
             />
             <motion.aside
-              initial={{ x: translateX }}
-              animate={{ x: 0 }}
-              exit={{ x: translateX }}
-              transition={{ duration: 0.25, ease: 'easeOut' }}
+              initial={panelInitial}
+              animate={panelAnimate}
+              exit={panelExit}
+              transition={panelTransition}
               style={{ x: motionValue }}
               {...dragProps}
               className={cn(

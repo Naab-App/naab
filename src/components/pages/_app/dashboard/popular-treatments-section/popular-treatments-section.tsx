@@ -31,10 +31,6 @@ export function PopularTreatmentsSection() {
             {t('dashboard.popularTreatments.subtitle')}
           </p>
         </CardTitle>
-        <TimeFilterPopover
-          period={popularTreatments.period}
-          onPeriodChange={popularTreatments.handlePeriodChange}
-        />
       </CardHeader>
       <CardContent className="flex flex-col gap-y-3 p-0 md:p-0 flex-1">
         {popularTreatments.isLoading ? (
@@ -57,11 +53,11 @@ export function PopularTreatmentsSection() {
           </Empty>
         ) : (
           <>
-            <GaugeChart
+            {/* <GaugeChart
               segments={popularTreatments.gaugeSegments}
               totalLabel={t('dashboard.popularTreatments.totalLabel')}
               totalValue={popularTreatments.totalCount}
-            />
+            /> */}
             <TreatmentList treatments={popularTreatments.treatments} />
           </>
         )}

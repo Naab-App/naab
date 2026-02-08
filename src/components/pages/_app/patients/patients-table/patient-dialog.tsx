@@ -1,5 +1,12 @@
-import { PencilSimpleIcon, UsersIcon, XIcon } from '@phosphor-icons/react';
-import * as PopoverPrimitive from '@radix-ui/react-popover';
+import { useMemo, useRef, useState } from 'react';
+
+import {
+  CheckIcon,
+  MagnifyingGlassIcon,
+  PencilSimpleIcon,
+  UsersIcon,
+  XIcon
+} from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -11,7 +18,6 @@ import {
 import { LimitedButton } from '@/components/common/limited-button';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { DialogCancelButton, DialogFooter } from '@/components/ui/dialog';
 import {
   FormControl,
@@ -22,6 +28,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useBreakpoint } from '@/hooks/common';
 import type { UsePatientDialogHook } from '@/hooks/pages/_app/patients/patient-dialog';
 import { cn } from '@/utils/common';
@@ -175,7 +182,23 @@ interface PatientAllergySelectorProps {
 
 function PatientAllergySelector(props: PatientAllergySelectorProps) {
   const { t } = useTranslation();
-  const { danger, normal, selectedIds, setSelectedIds } = props.allergies;
+  const { all, selectedIds, setSelectedIds } = props.allergies;
+  const [search, setSearch] = useState('');
+  const [isOpen, setIsOpen] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const skipNextCloseRef = useRef(false);
+
+  const selectedAllergies = useMemo(
+    () => all.filter((a) => selectedIds.includes(a.id)),
+    [all, selectedIds]
+  );
+
+  const filteredAllergies = useMemo(() => {
+    const query = search.toLowerCase().trim();
+    if (!query) return all;
+    return all.filter((a) => a.name.toLowerCase().includes(query));
+  }, [all, search]);
 
   const toggleAllergy = (allergyId: string) => {
     setSelectedIds((prev: string[]) =>
@@ -183,106 +206,148 @@ function PatientAllergySelector(props: PatientAllergySelectorProps) {
         ? prev.filter((id: string) => id !== allergyId)
         : [...prev, allergyId]
     );
+    setSearch('');
+    requestAnimationFrame(() => inputRef.current?.focus());
   };
 
-  const selectedAllergies = [...danger, ...normal].filter((a) =>
-    selectedIds.includes(a.id)
-  );
+  const removeAllergy = (allergyId: string) => {
+    setSelectedIds((prev: string[]) =>
+      prev.filter((id: string) => id !== allergyId)
+    );
+    requestAnimationFrame(() => inputRef.current?.focus());
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      setIsOpen(false);
+      setSearch('');
+      inputRef.current?.blur();
+    }
+    if (e.key === 'Backspace' && search === '' && selectedAllergies.length > 0) {
+      const last = selectedAllergies[selectedAllergies.length - 1];
+      if (last) removeAllergy(last.id);
+    }
+  };
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap gap-1.5">
-        {selectedAllergies.map((allergy) => (
-          <Badge
-            key={allergy.id}
-            variant={allergy.dangerLevel === 'danger' ? 'destructive' : 'secondary'}
-            className="gap-1 pe-1"
-          >
-            {allergy.name}
-            <button
-              type="button"
-              className="rounded-full p-0.5 hover:bg-black/10"
-              onClick={() => toggleAllergy(allergy.id)}
-              disabled={props.disabled}
+    <Popover
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open && skipNextCloseRef.current) {
+          skipNextCloseRef.current = false;
+          return;
+        }
+        setIsOpen(open);
+        if (!open) setSearch('');
+      }}
+    >
+      <PopoverTrigger asChild>
+        <div
+          ref={containerRef}
+          role="combobox"
+          aria-expanded={isOpen}
+          className={cn(
+            'flex min-h-10 w-full cursor-text flex-wrap items-center gap-1.5 rounded-lg border border-border-default bg-background-base px-2.5 py-1.5 text-start text-sm transition-all duration-200 hover:border-border-dark focus-within:border-border-dark focus-within:ring-0.4',
+            props.disabled && 'pointer-events-none opacity-50'
+          )}
+          onClick={() => inputRef.current?.focus()}
+          onPointerDown={() => {
+            if (isOpen) skipNextCloseRef.current = true;
+          }}
+        >
+          {selectedAllergies.map((allergy) => (
+            <Badge
+              key={allergy.id}
+              variant={allergy.dangerLevel === 'danger' ? 'destructive' : 'secondary'}
+              className="gap-1 pe-1"
             >
-              <XIcon className="size-3" />
-            </button>
-          </Badge>
-        ))}
-      </div>
-      <PopoverPrimitive.Root>
-        <PopoverPrimitive.Trigger asChild>
-          <button
-            type="button"
-            className={cn(
-              'flex items-center h-8 px-2.5 text-sm gap-x-1.5 w-full justify-start rounded-lg border border-border-default bg-background-base hover:bg-background-surface text-text-secondary',
-              props.disabled && 'opacity-50 pointer-events-none'
-            )}
+              {allergy.name}
+              <button
+                type="button"
+                className="rounded-full p-0.5 hover:bg-black/10"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  removeAllergy(allergy.id);
+                }}
+                onPointerDown={(e) => e.stopPropagation()}
+              >
+                <XIcon className="size-3" />
+              </button>
+            </Badge>
+          ))}
+          <input
+            ref={inputRef}
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            onFocus={() => setIsOpen(true)}
+            onKeyDown={handleKeyDown}
+            placeholder={
+              selectedAllergies.length > 0
+                ? ''
+                : t('patientAllergies.comboboxPlaceholder')
+            }
             disabled={props.disabled}
-          >
-            {t('patientAllergies.comboboxPlaceholder')}
-          </button>
-        </PopoverPrimitive.Trigger>
-        <PopoverPrimitive.Portal>
-          <PopoverPrimitive.Content
-            align="start"
-            sideOffset={4}
-            className="bg-background-base text-popover-foreground z-50 w-72 max-w-sm rounded-xl border p-0 shadow-md outline-hidden data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:slide-out-to-top-2 data-[state=open]:slide-in-from-top-2"
-          >
-            <div className="max-h-60 overflow-y-auto p-1">
-              {danger.length > 0 && (
-                <div className="mb-1">
-                  <p className="px-2 py-1.5 text-xs font-semibold text-error uppercase tracking-wide">
-                    {t('patientAllergies.dangerGroup')}
-                  </p>
-                  {danger.map((allergy) => (
-                    <label
-                      key={allergy.id}
-                      className={cn(
-                        'flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-accent',
-                        selectedIds.includes(allergy.id) && 'bg-accent/50'
-                      )}
-                    >
-                      <Checkbox
-                        checked={selectedIds.includes(allergy.id)}
-                        onCheckedChange={() => toggleAllergy(allergy.id)}
-                      />
-                      <span className="text-text-primary">{allergy.name}</span>
-                    </label>
-                  ))}
-                </div>
-              )}
-              {normal.length > 0 && (
-                <div>
-                  <p className="px-2 py-1.5 text-xs font-semibold text-text-secondary uppercase tracking-wide">
-                    {t('patientAllergies.normalGroup')}
-                  </p>
-                  {normal.map((allergy) => (
-                    <label
-                      key={allergy.id}
-                      className={cn(
-                        'flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-accent',
-                        selectedIds.includes(allergy.id) && 'bg-accent/50'
-                      )}
-                    >
-                      <Checkbox
-                        checked={selectedIds.includes(allergy.id)}
-                        onCheckedChange={() => toggleAllergy(allergy.id)}
-                      />
-                      <span className="text-text-primary">{allergy.name}</span>
-                    </label>
-                  ))}
-                </div>
-              )}
-              {danger.length === 0 && normal.length === 0 && (
-                <p className="px-2 py-4 text-sm text-text-secondary text-center">
-                  {t('patientAllergies.comboboxEmpty')}
-                </p>
-              )}
-            </div>
-          </PopoverPrimitive.Content>
-        </PopoverPrimitive.Portal>
-      </PopoverPrimitive.Root>
-    </div>
+            className="min-w-20 flex-1 bg-transparent text-sm text-text-primary outline-none placeholder:text-text-tertiary"
+          />
+        </div>
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        className="w-(--radix-popover-trigger-width) sm:w-(--radix-popover-trigger-width) max-w-none p-0"
+        onOpenAutoFocus={(e) => e.preventDefault()}
+        onCloseAutoFocus={(e) => e.preventDefault()}
+      >
+        <div className="flex items-center gap-2 border-b border-border-default px-3 py-2.5 sm:hidden">
+          <MagnifyingGlassIcon
+            className="size-4 shrink-0 text-text-tertiary"
+            weight="regular"
+          />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={t('patientAllergies.comboboxPlaceholder')}
+            className="flex-1 bg-transparent text-sm text-text-primary outline-none placeholder:text-text-tertiary"
+            autoFocus
+          />
+        </div>
+        <div className="max-h-48 overflow-y-auto overscroll-contain p-1">
+          {filteredAllergies.length === 0 ? (
+            <p className="py-4 text-center text-sm text-text-secondary">
+              {t('patientAllergies.comboboxEmpty')}
+            </p>
+          ) : (
+            filteredAllergies.map((allergy) => {
+              const isSelected = selectedIds.includes(allergy.id);
+              return (
+                <button
+                  key={allergy.id}
+                  type="button"
+                  onClick={() => toggleAllergy(allergy.id)}
+                  className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm text-text-primary transition-colors hover:bg-secondary/40"
+                >
+                  <span
+                    className={cn(
+                      'size-2.5 rounded-full shrink-0',
+                      allergy.dangerLevel === 'danger'
+                        ? 'bg-error'
+                        : 'bg-border-default'
+                    )}
+                  />
+                  <span className="flex-1 text-start">{allergy.name}</span>
+                  {isSelected && (
+                    <CheckIcon
+                      className="size-4 shrink-0 text-primary"
+                      weight="bold"
+                    />
+                  )}
+                </button>
+              );
+            })
+          )}
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }

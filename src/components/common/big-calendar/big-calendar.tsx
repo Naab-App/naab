@@ -524,6 +524,8 @@ export function BigCalendar(props: BigCalendarProps) {
     onEventPress: handleInternalEventPress,
     onEventConfirm: props.onEventConfirm,
     onViewPatientPress: props.onViewPatientPress,
+    onMarkLate: props.onMarkLate,
+    onShowDetails: props.onShowDetails,
     onEventDrop: props.onEventDrop,
     onEventDoctorChange: props.onEventDoctorChange,
     onEventResize: props.onEventResize,

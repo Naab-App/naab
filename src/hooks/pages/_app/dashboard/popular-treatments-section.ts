@@ -20,8 +20,15 @@ export interface GaugeSegment {
 
 const TREATMENT_COLORS = [
   'var(--primary)',
-  'color-mix(in srgb, var(--primary) 60%, transparent)',
-  'color-mix(in srgb, var(--primary) 30%, transparent)'
+  'color-mix(in srgb, var(--primary) 85%, transparent)',
+  'color-mix(in srgb, var(--primary) 70%, transparent)',
+  'color-mix(in srgb, var(--primary) 58%, transparent)',
+  'color-mix(in srgb, var(--primary) 48%, transparent)',
+  'color-mix(in srgb, var(--primary) 40%, transparent)',
+  'color-mix(in srgb, var(--primary) 33%, transparent)',
+  'color-mix(in srgb, var(--primary) 27%, transparent)',
+  'color-mix(in srgb, var(--primary) 22%, transparent)',
+  'color-mix(in srgb, var(--primary) 18%, transparent)'
 ];
 
 export function usePopularTreatmentsSection() {
@@ -33,10 +40,10 @@ export function usePopularTreatmentsSection() {
       return [];
     }
 
-    const top3 = query.data.data.slice(0, 3);
-    const totalCount = top3.reduce((sum, item) => sum + item.count, 0);
+    const top10 = query.data.data.slice(0, 10);
+    const totalCount = top10.reduce((sum, item) => sum + item.count, 0);
 
-    return top3.map((item, index) => ({
+    return top10.map((item, index) => ({
       title: item.title,
       count: item.count,
       percentage:

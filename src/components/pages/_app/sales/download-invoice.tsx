@@ -171,33 +171,24 @@ export async function downloadInvoice(invoice: InvoiceListItem) {
     effectiveInvoice.balance ?? invoice.balance ?? total - paidAmount,
     0
   );
-  const appointments = invoiceDetails?.appointments ?? [];
-  const splitAmount =
-    appointments.length > 0 ? subtotal / appointments.length : subtotal;
-  const roundedSplit = Number(splitAmount.toFixed(2));
-  const roundedTotal = roundedSplit * (appointments.length || 1);
-  const roundingDiff = Number((subtotal - roundedTotal).toFixed(2));
-  const billItems: InvoiceData['billItems'] =
-    appointments.length > 0
-      ? appointments.map((appointment, index) => ({
-          id: appointment.id,
-          name: appointment.title ?? `Appointment ${index + 1}`,
-          count: 1,
-          amount:
-            index === appointments.length - 1
-              ? Number((roundedSplit + roundingDiff).toFixed(2))
-              : roundedSplit,
-          icon: ''
-        }))
-      : [
-          {
-            id: invoice.id,
-            name: invoice.title || 'Invoice',
-            count: 1,
-            amount: subtotal,
-            icon: ''
-          }
-        ];
+  type RawTreatment = {
+    id: string;
+    treatmentName: string;
+    toothNumber: number;
+    effectivePrice: number;
+  };
+  const detailRecord = invoiceDetails as Record<string, unknown> | null;
+  const invoiceRecord = invoice as Record<string, unknown>;
+  const treatments: InvoiceData['treatments'] = (
+    ((detailRecord?.treatments as RawTreatment[]) ?? []).length > 0
+      ? (detailRecord?.treatments as RawTreatment[])
+      : ((invoiceRecord?.treatments as RawTreatment[]) ?? [])
+  ).map((t) => ({
+    id: t.id,
+    treatmentName: t.treatmentName,
+    toothNumber: t.toothNumber,
+    effectivePrice: t.effectivePrice
+  }));
 
   const effectiveStatus = effectiveInvoice.status ?? invoice.status;
   const effectiveDueDate = effectiveInvoice.dueDate ?? invoice.dueDate;
@@ -226,7 +217,7 @@ export async function downloadInvoice(invoice: InvoiceListItem) {
   };
   const invoiceData: InvoiceData = {
     invoice: invoiceForPdf,
-    billItems,
+    treatments,
     patientName,
     patientAddress: '-',
     clinicName: activeClinic?.name ?? 'Dental Clinic',

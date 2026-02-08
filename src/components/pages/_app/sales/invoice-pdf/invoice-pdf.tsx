@@ -4,14 +4,11 @@ import {
   Font,
   Image,
   Page,
-  Path,
   StyleSheet,
-  Svg,
   Text,
   View
 } from '@react-pdf/renderer';
 
-import type { BillItem } from '@/hooks/pages/_app/sales/payment-dialog';
 import { formatDateLong } from '@/utils/common';
 
 function formatCurrency(amount: number): string {
@@ -23,9 +20,16 @@ function formatCurrency(amount: number): string {
 
 let areInvoiceFontsRegistered = false;
 
+export interface InvoiceTreatmentItem {
+  id: string;
+  treatmentName: string;
+  toothNumber: number;
+  effectivePrice: number;
+}
+
 export interface InvoiceData {
   invoice: InvoiceListItem;
-  billItems: BillItem[];
+  treatments: InvoiceTreatmentItem[];
   patientName: string;
   patientAddress: string;
   clinicName: string;
@@ -103,37 +107,22 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: 700,
     color: '#000000',
-    textAlign: 'left'
-  },
-  invoiceNumber: {
-    fontSize: 11,
-    fontWeight: 500,
-    color: '#333333',
-    marginTop: 4,
-    textAlign: 'left'
-  },
-  logoBox: {
-    width: CLINIC_LOGO_SIZE,
-    height: CLINIC_LOGO_SIZE,
-    backgroundColor: '#1a1a2e',
-    justifyContent: 'center',
-    alignItems: 'center'
+    textAlign: 'center'
   },
   logoImage: {
     width: CLINIC_LOGO_SIZE,
     height: CLINIC_LOGO_SIZE,
-    objectFit: 'cover'
+    objectFit: 'cover',
+    marginBottom: 4
   },
-  issueDateLabel: {
+  headerLabel: {
     fontSize: 9,
-    color: '#666666',
-    textAlign: 'right'
+    color: '#666666'
   },
-  issueDateValue: {
+  headerValue: {
     fontSize: 11,
     color: '#000000',
-    marginTop: 2,
-    textAlign: 'right'
+    marginTop: 2
   },
   divider: {
     height: 3,
@@ -201,16 +190,12 @@ const styles = StyleSheet.create({
     borderBottomColor: '#cccccc'
   },
   tableCol1: {
-    width: '60%',
+    width: '70%',
     textAlign: 'left'
   },
   tableCol2: {
-    width: '20%',
-    textAlign: 'center'
-  },
-  tableCol3: {
-    width: '20%',
-    textAlign: 'center'
+    width: '30%',
+    textAlign: 'right'
   },
   itemName: {
     fontSize: 10,
@@ -278,19 +263,6 @@ function formatInvoiceDate(date: Date): string {
   return formatDateLong('en', date);
 }
 
-function ToothLogo() {
-  return (
-    <View style={styles.logoBox}>
-      <Svg width="28" height="28" viewBox="0 0 256 256">
-        <Path
-          d="M171.46,222.84a8,8,0,0,1-9.73-5.84L141.51,137.8a15.91,15.91,0,0,0-27,0L94.27,217a8,8,0,0,1-15.57-3.81l13.76-56.06A111.69,111.69,0,0,1,64,134.46V88a16,16,0,0,1,16-16h96a16,16,0,0,1,16,16v46.46a111.69,111.69,0,0,1-28.46,22.67l13.76,56.06A8,8,0,0,1,171.46,222.84ZM80,48a8,8,0,0,1,8-8,28,28,0,0,0,28-28,8,8,0,0,1,16,0,28,28,0,0,0,28,28,8,8,0,0,1,0,16H88A8,8,0,0,1,80,48Z"
-          fill="#ffffff"
-        />
-      </Svg>
-    </View>
-  );
-}
-
 interface InvoicePDFProps {
   data: InvoiceData;
 }
@@ -318,8 +290,8 @@ export function InvoicePDF(props: InvoicePDFProps) {
       <Page size="A4" style={styles.page}>
         <View style={styles.header}>
           <View style={styles.headerLeft}>
-            <Text style={styles.clinicName}>{props.data.clinicName}</Text>
-            <Text style={styles.invoiceNumber}>
+            <Text style={styles.headerLabel}>Invoice No.</Text>
+            <Text style={styles.headerValue}>
               {props.data.invoice.invoiceNumber}
             </Text>
           </View>
@@ -327,12 +299,12 @@ export function InvoicePDF(props: InvoicePDFProps) {
             {props.data.clinicLogo ? (
               <Image src={props.data.clinicLogo} style={styles.logoImage} />
             ) : (
-              <ToothLogo />
+              <Text style={styles.clinicName}>{props.data.clinicName}</Text>
             )}
           </View>
           <View style={styles.headerRight}>
-            <Text style={styles.issueDateLabel}>Issue Date</Text>
-            <Text style={styles.issueDateValue}>
+            <Text style={styles.headerLabel}>Issue Date</Text>
+            <Text style={styles.headerValue}>
               {formatInvoiceDate(props.data.invoiceDate)}
             </Text>
           </View>
@@ -382,32 +354,26 @@ export function InvoicePDF(props: InvoicePDFProps) {
         <View style={styles.table}>
           <View style={styles.tableHeader}>
             <Text style={[styles.tableHeaderText, styles.tableCol1]}>
-              Description
+              Treatment
             </Text>
             <Text style={[styles.tableHeaderText, styles.tableCol2]}>
               Price
             </Text>
-            <Text style={[styles.tableHeaderText, styles.tableCol3]}>
-              Amount
-            </Text>
           </View>
-          {props.data.billItems.map((item, index) => (
+          {props.data.treatments.map((treatment, index) => (
             <View
-              key={item.id}
+              key={treatment.id}
               style={
-                index < props.data.billItems.length - 1
+                index < props.data.treatments.length - 1
                   ? [styles.tableRow, styles.tableRowBorder]
                   : styles.tableRow
               }
             >
               <Text style={[styles.itemName, styles.tableCol1]}>
-                {item.name}
+                {treatment.treatmentName}
               </Text>
               <Text style={[styles.tableText, styles.tableCol2]}>
-                {formatCurrency(item.amount)}
-              </Text>
-              <Text style={[styles.tableText, styles.tableCol3]}>
-                {formatCurrency(item.amount)}
+                {formatCurrency(treatment.effectivePrice)}
               </Text>
             </View>
           ))}

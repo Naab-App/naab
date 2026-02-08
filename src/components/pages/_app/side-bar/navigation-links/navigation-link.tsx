@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { buttonVariants } from '@/components/ui/button';
 import { useDirection } from '@/hooks/common';
 import type { SidebarHook } from '@/hooks/pages/_app';
+import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { cn } from '@/utils/common';
 
 function normalizePath(path: string) {
@@ -68,9 +69,21 @@ export function NavigationLink(props: NavigationLinkProps) {
     hasMounted.current = true;
   }
 
+  const reduceMotion = useUserPreferencesStore(
+    (s) => s.appearance.reduceMotion
+  );
   const isSidebarOpen = props.sidebar.isOpen;
   const nestedLinks = props.nestedLinks;
   const hasChildren = nestedLinks && nestedLinks.length > 0;
+  const expandTransition = reduceMotion
+    ? { duration: 0 }
+    : { duration: !shouldAnimate ? 0 : 0.4, ease: [0.4, 0, 0.2, 1] as const };
+  const chevronTransition = reduceMotion
+    ? { duration: 0 }
+    : { duration: 0.3, ease: [0.4, 0, 0.2, 1] as const };
+  const innerTransition = reduceMotion
+    ? { duration: 0 }
+    : { duration: 0.3, ease: [0.4, 0, 0.2, 1] as const };
   const isActive = props.href ? isPathActive(currentPathname, props.href) : false;
   const isChildActive = hasChildren
     ? nestedLinks.some((child) => isPathActive(currentPathname, child.href))
@@ -132,7 +145,7 @@ export function NavigationLink(props: NavigationLinkProps) {
         <motion.div
           initial={false}
           animate={{ rotate: chevronRotation }}
-          transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
+          transition={chevronTransition}
           className="shrink-0"
         >
           <CaretRightIcon className="size-4" weight="bold" />
@@ -164,7 +177,7 @@ export function NavigationLink(props: NavigationLinkProps) {
         <motion.div
           initial={false}
           animate={{ rotate: chevronRotation }}
-          transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
+          transition={chevronTransition}
           className="shrink-0"
         >
           <CaretRightIcon className="size-4" weight="bold" />
@@ -190,10 +203,7 @@ export function NavigationLink(props: NavigationLinkProps) {
               marginTop: 4
             }}
             exit={{ height: 0, opacity: 0, marginTop: 0 }}
-            transition={{
-              duration: !shouldAnimate ? 0 : 0.4,
-              ease: [0.4, 0, 0.2, 1]
-            }}
+            transition={expandTransition}
             className="overflow-hidden"
           >
             <motion.div
@@ -203,7 +213,7 @@ export function NavigationLink(props: NavigationLinkProps) {
                 paddingInlineStart: isSidebarOpen ? 8 : 0,
                 borderInlineStartWidth: isSidebarOpen ? 1 : 0
               }}
-              transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
+              transition={innerTransition}
               className="flex flex-col gap-1 border-s border-border"
             >
               <AnimatePresence>
@@ -217,17 +227,21 @@ export function NavigationLink(props: NavigationLinkProps) {
                     <motion.div
                       key={child.href}
                       initial={
-                        !shouldAnimate
+                        !shouldAnimate || reduceMotion
                           ? false
                           : { opacity: 0, filter: 'blur(2px)' }
                       }
                       animate={{ opacity: 1, filter: 'blur(0px)' }}
                       exit={{ opacity: 0, filter: 'blur(2px)' }}
-                      transition={{
-                        duration: !shouldAnimate ? 0 : 0.2,
-                        delay: !shouldAnimate ? 0 : index * 0.03,
-                        ease: [0.25, 0.46, 0.45, 0.94]
-                      }}
+                      transition={
+                        reduceMotion
+                          ? { duration: 0, delay: 0 }
+                          : {
+                              duration: !shouldAnimate ? 0 : 0.2,
+                              delay: !shouldAnimate ? 0 : index * 0.03,
+                              ease: [0.25, 0.46, 0.45, 0.94] as const
+                            }
+                      }
                     >
                       <Link
                         to={child.href}

@@ -21,7 +21,9 @@ export interface EditDentistData {
   userId: string;
   name: string;
   email: string;
+  image?: string;
   commissionRate: number;
+  color: string;
 }
 
 export function useEditDentistDialog() {
@@ -36,7 +38,8 @@ export function useEditDentistDialog() {
   const formSchema = useMemo(() => createEditDentistFormSchema(t), [t]);
   const form = useForm<EditDentistDialogFormSchema>({
     defaultValues: {
-      commissionRate: 0
+      commissionRate: 0,
+      color: '#4f46e5'
     },
     resolver: zodResolver(formSchema),
     mode: 'onSubmit',
@@ -56,7 +59,8 @@ export function useEditDentistDialog() {
   useEffect(() => {
     if (selectedDentist) {
       form.reset({
-        commissionRate: selectedDentist.commissionRate ?? 0
+        commissionRate: selectedDentist.commissionRate ?? 0,
+        color: selectedDentist.color
       });
     }
   }, [selectedDentist, form]);
@@ -73,19 +77,23 @@ export function useEditDentistDialog() {
     setShowDeleteConfirm(false);
     setTimeout(() => {
       setSelectedDentist(null);
-      form.reset({ commissionRate: 0 });
+      form.reset({ commissionRate: 0, color: '#4f46e5' });
     }, 300);
   };
   const onSubmit = form.handleSubmit(async (values) => {
     if (!selectedDentist) return;
     try {
       const commissionRate = values.commissionRate ?? 0;
-      const hasChanges = commissionRate !== selectedDentist.commissionRate;
-      if (hasChanges) {
+      const color = values.color;
+      const hasCommissionChange =
+        commissionRate !== selectedDentist.commissionRate;
+      const hasColorChange = color !== selectedDentist.color;
+      if (hasCommissionChange || hasColorChange) {
         await updateDentistMutation.mutateAsync({
           dentistId: selectedDentist.dentistId,
           body: {
-            commissionRate
+            ...(hasCommissionChange ? { commissionRate } : {}),
+            ...(hasColorChange ? { color } : {})
           }
         });
       }

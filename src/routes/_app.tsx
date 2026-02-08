@@ -24,7 +24,8 @@ export const Route = createFileRoute('/_app')({
           organizationId: organizationId!,
           userId
         })
-      )
+      ),
+      queryClient.ensureQueryData(api.branches.queryOptions.list())
     ]);
 
     void queryClient.prefetchQuery(api.clinics.queryOptions.activeMemberRole());

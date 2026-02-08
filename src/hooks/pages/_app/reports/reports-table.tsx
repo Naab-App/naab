@@ -1,29 +1,34 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import {
   CheckCircleIcon,
   ClockIcon,
-  DotsThreeVerticalIcon,
   DownloadSimpleIcon,
   FileArrowDownIcon,
   ProhibitIcon,
   WarningCircleIcon,
 } from '@phosphor-icons/react';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
-import type { DataTableAction } from '@/@types/common/data-table';
+import type {
+  DataTableAction,
+  DataTableTabsConfig,
+} from '@/@types/common/data-table';
 import { api } from '@/api';
-import type { ExportJobResponse } from '@/api/exports';
+import type { ExportEntityType, ExportJobResponse } from '@/api/exports';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Menu, MenuItem, MenuPopup, MenuTrigger } from '@/components/ui/menu';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common';
 import { formatDate } from '@/utils/common';
 
 const DEFAULT_PAGE_SIZE = 10;
+const DEFAULT_TAB_FILTER = 'all';
+
+type ReportsTabFilter = 'all' | ExportEntityType;
 
 interface UseReportsTableOptions {
   onOpenExportDialog: () => void;
@@ -60,6 +65,10 @@ export type ReportsTableHook = ReturnType<typeof useReportsTable>;
 
 export function useReportsTable(options: UseReportsTableOptions) {
   const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
+  const { tab } = useSearch({ from: '/_app/reports' });
+  const tabFilter: ReportsTabFilter = tab ?? DEFAULT_TAB_FILTER;
+
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [downloadingExportId, setDownloadingExportId] = useState<string | null>(
@@ -70,9 +79,13 @@ export function useReportsTable(options: UseReportsTableOptions) {
   const sessionQuery = api.auth.hooks.useGetSession();
   const currentUserId = sessionQuery.data?.data?.user?.id ?? null;
 
+  const entityTypeFilter: ExportEntityType | undefined =
+    tabFilter === 'all' ? undefined : tabFilter;
+
   const exportsQuery = api.exports.hooks.useGetExports({
     page,
     limit: pageSize,
+    entityType: entityTypeFilter,
   });
 
   const cancelMutation = api.exports.hooks.useCancelExport({
@@ -127,37 +140,44 @@ export function useReportsTable(options: UseReportsTableOptions) {
     {
       accessorKey: 'createdAt',
       header: t('reports.columns.createdAt'),
+      meta: { align: 'center' },
       cell: (info) => formatDate(i18n.language, info.getValue<string>()),
     },
     {
       accessorKey: 'entityType',
       header: t('reports.columns.entityType'),
+      meta: { align: 'center' },
       cell: (info) => t(`reports.entityType.${info.getValue<string>()}`),
     },
     {
       accessorKey: 'format',
       header: t('reports.columns.format'),
+      meta: { align: 'center' },
       cell: (info) => t(`reports.format.${info.getValue<string>()}`),
     },
     {
       accessorKey: 'branchName',
       header: t('reports.columns.branch'),
+      meta: { align: 'center' },
       cell: (info) =>
         info.getValue<string | null>() ?? t('reports.values.allBranches'),
     },
     {
       accessorKey: 'duration',
       header: t('reports.columns.duration'),
+      meta: { align: 'center' },
       cell: (info) => t(`reports.duration.${info.getValue<string>()}`),
     },
     {
       accessorKey: 'createdByName',
       header: t('reports.columns.createdBy'),
+      meta: { align: 'center' },
       cell: (info) => info.getValue<string | null>() ?? '-',
     },
     {
       accessorKey: 'status',
       header: t('reports.columns.status'),
+      meta: { align: 'center' },
       cell: (info) => {
         const status = info.getValue<ExportJobResponse['status']>();
         const icon =
@@ -186,32 +206,19 @@ export function useReportsTable(options: UseReportsTableOptions) {
       },
     },
     {
-      accessorKey: 'rowCount',
-      header: t('reports.columns.rows'),
-      meta: { align: 'center' },
-      cell: (info) => info.getValue<number>(),
-    },
-    {
       accessorKey: 'fileSizeBytes',
       header: t('reports.columns.fileSize'),
+      meta: { align: 'center' },
       cell: (info) => (
         <span dir="ltr">{formatFileSize(info.getValue<number | null>())}</span>
       ),
-    },
-    {
-      accessorKey: 'finishedAt',
-      header: t('reports.columns.finishedAt'),
-      cell: (info) => {
-        const value = info.getValue<string | null>();
-        return value ? formatDate(i18n.language, value) : '-';
-      },
     },
   ];
 
   const actionsColumn: ColumnDef<ExportJobResponse> = {
     id: 'actions',
     header: '',
-    meta: { align: 'end' },
+    meta: { align: 'center' },
     cell: (info) => {
       const exportJob = info.row.original;
       const canCancel =
@@ -228,49 +235,36 @@ export function useReportsTable(options: UseReportsTableOptions) {
       }
 
       return (
-        <Menu>
-          <MenuTrigger
-            render={
-              <Button
-                variant="ghost"
-                size="equal"
-                className="size-9"
-                aria-label={t('common.menu')}
-              />
-            }
-            onClick={(event) => event.stopPropagation()}
-            onPointerDown={(event) => event.stopPropagation()}
-          >
-            <DotsThreeVerticalIcon className="size-5" />
-          </MenuTrigger>
-          <MenuPopup align="end" className="w-48">
-            {canDownload ? (
-              <MenuItem
-                className="cursor-pointer"
-                disabled={isDownloading}
-                onClick={(event) =>
-                  void handleDownloadExport(exportJob, event as React.MouseEvent)
-                }
-              >
-                <DownloadSimpleIcon className="size-4" />
-                {t('reports.actions.download')}
-              </MenuItem>
-            ) : null}
-            {canCancel ? (
-              <MenuItem
-                className="cursor-pointer"
-                variant="destructive"
-                disabled={cancelMutation.isPending}
-                onClick={(event) =>
-                  handleCancelExport(exportJob, event as React.MouseEvent)
-                }
-              >
-                <ProhibitIcon className="size-4" />
-                {t('reports.actions.cancel')}
-              </MenuItem>
-            ) : null}
-          </MenuPopup>
-        </Menu>
+        <div className="flex items-center gap-1">
+          {canDownload ? (
+            <Button
+              variant="ghost"
+              size="equal"
+              className="size-9"
+              disabled={isDownloading}
+              aria-label={t('reports.actions.download')}
+              onClick={(event) =>
+                void handleDownloadExport(exportJob, event)
+              }
+            >
+              <DownloadSimpleIcon className="size-5" />
+            </Button>
+          ) : null}
+          {canCancel ? (
+            <Button
+              variant="ghost"
+              size="equal"
+              className="size-9 text-error hover:text-error"
+              disabled={cancelMutation.isPending}
+              aria-label={t('reports.actions.cancel')}
+              onClick={(event) =>
+                handleCancelExport(exportJob, event)
+              }
+            >
+              <ProhibitIcon className="size-5" />
+            </Button>
+          ) : null}
+        </div>
       );
     },
   };
@@ -278,6 +272,14 @@ export function useReportsTable(options: UseReportsTableOptions) {
   const columns: ColumnDef<ExportJobResponse>[] = canReadAnyExports
     ? [...baseColumns, actionsColumn]
     : baseColumns;
+
+  const tabs: DataTableTabsConfig<ExportJobResponse> = {
+    field: 'entityType',
+    tabs: [
+      { label: t('reports.tabs.payments'), value: 'payments' },
+      { label: t('reports.tabs.invoices'), value: 'invoices' },
+    ],
+  };
 
   const action: DataTableAction | null = canReadAnyExports
     ? {
@@ -288,6 +290,7 @@ export function useReportsTable(options: UseReportsTableOptions) {
     : null;
 
   const labels = {
+    allTabLabel: t('reports.tabs.all'),
     entriesKey: 'reports.labels.entries',
     documentsKey: 'reports.labels.documents',
     entriesIcon: FileArrowDownIcon,
@@ -299,13 +302,35 @@ export function useReportsTable(options: UseReportsTableOptions) {
     searchPlaceholder: t('reports.labels.searchPlaceholder'),
   };
 
+  useEffect(() => {
+    if (tab) {
+      return;
+    }
+    navigate({
+      to: '/reports',
+      search: (prev) => ({ ...prev, tab: DEFAULT_TAB_FILTER }),
+      replace: true,
+    });
+  }, [navigate, tab]);
+
+  const handleTabFilterChange = (value: ReportsTabFilter) => {
+    setPage(1);
+    navigate({
+      to: '/reports',
+      search: (prev) => ({ ...prev, tab: value }),
+    });
+  };
+
   return {
     columns,
     data: exportsQuery.data?.data ?? [],
+    tabs,
     action,
     labels,
     isLoading: exportsQuery.isLoading,
     isFetching: exportsQuery.isFetching,
+    tabFilter,
+    handleTabFilterChange,
     searchFields: [
       'entityType',
       'format',

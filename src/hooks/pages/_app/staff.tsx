@@ -355,10 +355,7 @@ export function useStaff(params: UseStaffParams) {
     }
   };
 
-  const columns: ColumnDef<StaffMember>[] =
-    canReadStaff || deleteStaffDialog.canManageStaff
-      ? [...baseColumns, actionsColumn]
-      : baseColumns;
+  const columns: ColumnDef<StaffMember>[] = baseColumns;
 
   const tabs: DataTableTabsConfig<StaffMember> = {
     field: 'role',

@@ -8,9 +8,9 @@ import {
   GearIcon,
   HouseIcon,
   IdentificationBadgeIcon,
-  PaletteIcon,
+  PillIcon,
   PackageIcon,
-  ShieldWarningIcon,
+  WarningDiamondIcon,
   StethoscopeIcon,
   UserIcon,
   UsersIcon
@@ -101,12 +101,12 @@ const CLINIC_LINKS: NavigationLinkConfig[] = [
         href: '/stock'
       },
       {
-        icon: PaletteIcon,
+        icon: PillIcon,
         labelKey: 'commandPalette.items.treatments',
         href: '/treatments'
       },
       {
-        icon: ShieldWarningIcon,
+        icon: WarningDiamondIcon,
         labelKey: 'commandPalette.items.allergies',
         href: '/allergies'
       }

@@ -12,7 +12,8 @@ export function createEditDentistFormSchema(t: TFunction) {
       .max(100, {
         message: t('dentists.editDentistDialog.validation.commissionRateMax')
       })
-      .nullish()
+      .nullish(),
+    color: z.string().regex(/^#[0-9a-fA-F]{6}$/)
   });
 }
 

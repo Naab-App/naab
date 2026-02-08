@@ -4,7 +4,7 @@ import {
   CheckCircleIcon,
   DotsThreeVerticalIcon,
   MinusCircleIcon,
-  PaletteIcon,
+  PillIcon,
   PencilSimpleIcon,
   PlusIcon
 } from '@phosphor-icons/react';
@@ -334,12 +334,12 @@ export function useTreatments(params: UseTreatmentsParams) {
     allTabLabel: t('treatments.tabs.all'),
     entriesKey: 'treatments.labels.entries',
     documentsKey: 'treatments.labels.documents',
-    entriesIcon: PaletteIcon,
+    entriesIcon: PillIcon,
     previousLabel: t('treatments.labels.previous'),
     nextLabel: t('treatments.labels.next'),
     emptyTitle: t('treatments.labels.emptyTitle'),
     emptyDescription: t('treatments.labels.emptyDescription'),
-    emptyIcon: PaletteIcon,
+    emptyIcon: PillIcon,
     searchPlaceholder: t('treatments.labels.searchPlaceholder')
   };
 

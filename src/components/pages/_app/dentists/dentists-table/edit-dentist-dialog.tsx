@@ -3,6 +3,8 @@ import {
   PercentIcon,
   WarningIcon
 } from '@phosphor-icons/react';
+import { useState } from 'react';
+import { HexColorInput, HexColorPicker } from 'react-colorful';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -11,6 +13,7 @@ import {
   Form,
   TruncateText
 } from '@/components/common';
+import { UserAvatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { DialogCancelButton, DialogFooter } from '@/components/ui/dialog';
 import {
@@ -21,6 +24,7 @@ import {
   FormMessage
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import type { UseEditDentistDialogHook } from '@/hooks/pages/_app/dentists/edit-dentist-dialog';
 
 interface EditDentistDialogProps {
@@ -30,6 +34,7 @@ interface EditDentistDialogProps {
 export function EditDentistDialog(props: EditDentistDialogProps) {
   const { t } = useTranslation();
   const editDentistDialog = props.editDentistDialog;
+  const [colorPickerOpen, setColorPickerOpen] = useState(false);
 
   if (editDentistDialog.showDeleteConfirm) {
     return (
@@ -75,6 +80,12 @@ export function EditDentistDialog(props: EditDentistDialogProps) {
       >
         <div className="grid gap-5 px-6">
           <div className="flex items-center gap-3 p-3 bg-background-surface rounded-lg border border-border-subtle">
+            <UserAvatar
+              name={editDentistDialog.selectedDentist?.name ?? ''}
+              imageUrl={editDentistDialog.selectedDentist?.image}
+              size="lg"
+              style={{ backgroundColor: editDentistDialog.form.watch('color') }}
+            />
             <div className="flex-1 min-w-0">
               <TruncateText
                 as="p"
@@ -89,6 +100,44 @@ export function EditDentistDialog(props: EditDentistDialogProps) {
                 {editDentistDialog.selectedDentist?.email}
               </TruncateText>
             </div>
+            <FormField
+              control={editDentistDialog.form.control}
+              name="color"
+              render={({ field }) => (
+                <Popover open={colorPickerOpen} onOpenChange={setColorPickerOpen}>
+                  <PopoverTrigger asChild>
+                    <button
+                      type="button"
+                      className="size-9 shrink-0 rounded-full border-2 border-border-default transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      style={{ backgroundColor: field.value }}
+                    />
+                  </PopoverTrigger>
+                  <PopoverContent className="w-64 p-0" align="end">
+                    <div className="flex flex-col gap-3 p-3">
+                      <HexColorPicker
+                        color={field.value}
+                        onChange={field.onChange}
+                        className="w-full!"
+                      />
+                      <div className="flex items-center gap-2">
+                        <div
+                          className="size-9 rounded-lg border border-border-default shrink-0 shadow-sm transition-colors duration-300"
+                          style={{ backgroundColor: field.value }}
+                        />
+                        <div className="flex-1 flex items-center h-9 bg-background-base border border-border-default rounded-lg transition-colors focus-within:border-primary overflow-hidden">
+                          <HexColorInput
+                            color={field.value}
+                            onChange={field.onChange}
+                            prefixed
+                            className="flex-1 h-full px-3 font-mono text-sm uppercase w-full bg-transparent outline-none text-text-primary"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </PopoverContent>
+                </Popover>
+              )}
+            />
           </div>
           <FormField
             control={editDentistDialog.form.control}

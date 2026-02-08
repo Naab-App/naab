@@ -1,5 +1,9 @@
 import type { CalendarEvent } from '@/@types/common/big-calendar';
-import { CheckCircleIcon, EyeIcon, UserIcon } from '@phosphor-icons/react';
+import {
+  ClockIcon,
+  ToothIcon,
+  UserIcon
+} from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { useCalendarContext } from '../calendar-context';
@@ -19,7 +23,6 @@ interface ActionButtonProps {
   label: string;
   icon: React.ReactNode;
   onClick: () => void;
-  variant?: 'default' | 'confirm';
 }
 
 function ActionButton(props: ActionButtonProps) {
@@ -44,8 +47,7 @@ function ActionButton(props: ActionButtonProps) {
             className={cn(
               'flex size-7 items-center justify-center rounded-md transition-colors',
               'hover:bg-foreground/10 active:bg-foreground/15',
-              'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
-              props.variant === 'confirm' && 'text-green-600 dark:text-green-400'
+              'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring'
             )}
             onPointerDown={handlePointerDown}
             onClick={handleClick}
@@ -65,9 +67,9 @@ export function EventHoverActions(props: EventHoverActionsProps) {
 
   const isDragging = calendar.activeEventId !== null;
   const hasActions =
-    calendar.onEventPress ||
-    calendar.onEventConfirm ||
-    calendar.onViewPatientPress;
+    calendar.onViewPatientPress ||
+    calendar.onMarkLate ||
+    calendar.onShowDetails;
 
   if (isDragging || !hasActions) {
     return null;
@@ -75,17 +77,19 @@ export function EventHoverActions(props: EventHoverActionsProps) {
 
   const isReadOnly = props.event.isReadOnly ?? false;
   const hasPatient = Boolean(props.event.patientId);
-
-  const handleViewDetails = () => {
-    calendar.onEventPress?.(props.event);
-  };
-
-  const handleConfirm = () => {
-    calendar.onEventConfirm?.(props.event);
-  };
+  const hasVisitId = Boolean(props.event.visitId);
+  const isLate = props.event.color === 'gray';
 
   const handleViewPatient = () => {
     calendar.onViewPatientPress?.(props.event);
+  };
+
+  const handleMarkLate = () => {
+    calendar.onMarkLate?.(props.event);
+  };
+
+  const handleShowDetails = () => {
+    calendar.onShowDetails?.(props.event);
   };
 
   return (
@@ -99,26 +103,29 @@ export function EventHoverActions(props: EventHoverActionsProps) {
           'pointer-events-none group-hover/badge:pointer-events-auto'
         )}
       >
-        {calendar.onEventPress && (
-          <ActionButton
-            label={t('bigCalendar.eventActions.viewDetails')}
-            icon={<EyeIcon className="size-3.5" weight="bold" />}
-            onClick={handleViewDetails}
-          />
-        )}
-        {calendar.onEventConfirm && !isReadOnly && (
-          <ActionButton
-            label={t('bigCalendar.eventActions.confirm')}
-            icon={<CheckCircleIcon className="size-3.5" weight="bold" />}
-            onClick={handleConfirm}
-            variant="confirm"
-          />
-        )}
         {calendar.onViewPatientPress && hasPatient && (
           <ActionButton
             label={t('bigCalendar.eventActions.viewPatient')}
             icon={<UserIcon className="size-3.5" weight="bold" />}
             onClick={handleViewPatient}
+          />
+        )}
+        {calendar.onMarkLate && !isReadOnly && (
+          <ActionButton
+            label={t(
+              isLate
+                ? 'bigCalendar.eventActions.markOnTime'
+                : 'bigCalendar.eventActions.markLate'
+            )}
+            icon={<ClockIcon className="size-3.5" weight="bold" />}
+            onClick={handleMarkLate}
+          />
+        )}
+        {calendar.onShowDetails && hasVisitId && (
+          <ActionButton
+            label={t('bigCalendar.eventActions.showDetails')}
+            icon={<ToothIcon className="size-3.5" weight="bold" />}
+            onClick={handleShowDetails}
           />
         )}
       </div>

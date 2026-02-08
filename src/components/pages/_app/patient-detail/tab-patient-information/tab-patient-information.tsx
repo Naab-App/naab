@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import {
   PaperclipIcon,
   PhoneIcon,
-  ShieldWarningIcon,
+  WarningDiamondIcon,
   UserCircleIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
@@ -45,7 +45,7 @@ function AllergiesSection(props: AllergiesSectionProps) {
     <section className="flex flex-col gap-3">
       <InformationSection
         icon={
-          <ShieldWarningIcon
+          <WarningDiamondIcon
             weight="duotone"
             className="size-5 text-primary"
           />

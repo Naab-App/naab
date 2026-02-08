@@ -23,6 +23,13 @@ export interface Visit {
   dentistName?: string | null;
 }
 
+export interface InvoiceTreatment {
+  id: string;
+  treatmentName: string;
+  toothNumber: number;
+  effectivePrice: number;
+}
+
 export interface BillItem {
   id: string;
   name: string;
@@ -400,6 +407,26 @@ export function usePaymentDialog() {
     invoiceDetailQuery.data?.appointments
   ]);
 
+  const treatments: InvoiceTreatment[] = useMemo(() => {
+    type RawTreatment = {
+      id: string;
+      treatmentName: string;
+      toothNumber: number;
+      effectivePrice: number;
+    };
+    const invoiceRecord = invoice as Record<string, unknown> | null;
+    const detailRecord = invoiceDetailQuery.data as Record<string, unknown> | undefined;
+    const passedTreatments = (invoiceRecord?.treatments ?? []) as RawTreatment[];
+    const fetchedTreatments = (detailRecord?.treatments ?? []) as RawTreatment[];
+    const source = passedTreatments.length > 0 ? passedTreatments : fetchedTreatments;
+    return source.map((t) => ({
+      id: t.id,
+      treatmentName: t.treatmentName,
+      toothNumber: t.toothNumber,
+      effectivePrice: t.effectivePrice
+    }));
+  }, [invoice, invoiceDetailQuery.data]);
+
   const totalDurationMinutes =
     invoiceDetailQuery.data?.totalDurationMinutes ??
     invoice?.totalDurationMinutes ??
@@ -413,6 +440,7 @@ export function usePaymentDialog() {
     selectedPatientId,
     setSelectedPatientId,
     visits,
+    treatments,
     totalDurationMinutes,
     notes,
     setNotes,
