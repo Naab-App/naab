@@ -91,17 +91,11 @@ export function useSelectClinic() {
       return;
     }
     if (selectedClinicId === activeClinicId) {
-      // #region agent log
-      fetch('http://127.0.0.1:7252/ingest/e708b8b2-a866-421d-8c08-d0328dbfe069',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'select-clinic.ts:SKIP_SWITCH',message:'Skipping switchClinic - already active',data:{selectedClinicId,activeClinicId},hypothesisId:'E',timestamp:Date.now()})}).catch(()=>{});
-      // #endregion
       router.navigate({ to: '/dashboard', replace: true });
       return;
     }
     setIsNavigating(true);
     try {
-      // #region agent log
-      fetch('http://127.0.0.1:7252/ingest/e708b8b2-a866-421d-8c08-d0328dbfe069',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'select-clinic.ts:BEFORE_SWITCH',message:'About to call switchClinic',data:{selectedClinicId,activeClinicId},hypothesisId:'B',timestamp:Date.now()})}).catch(()=>{});
-      // #endregion
       await switchClinic.mutateAsync({ organizationId: selectedClinicId });
       queryClient.removeQueries({ queryKey: api.clinics.keys.active });
       queryClient.removeQueries({ queryKey: api.auth.keys.getSession });
@@ -135,9 +129,6 @@ export function useSelectClinic() {
           enabled: true
         })
       );
-      // #region agent log
-      fetch('http://127.0.0.1:7252/ingest/e708b8b2-a866-421d-8c08-d0328dbfe069',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'select-clinic.ts:BEFORE_NAVIGATE',message:'About to navigate to dashboard',data:{activeOrganizationId,hasActiveClinic:!!activeClinic,hasSessionUser:!!sessionUser},hypothesisId:'B',timestamp:Date.now()})}).catch(()=>{});
-      // #endregion
       router.navigate({ to: '/dashboard', replace: true });
     } catch (error) {
       setIsNavigating(false);
