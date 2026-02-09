@@ -252,7 +252,10 @@ export function useDentists(params: UseDentistsParams) {
     }
   };
 
-  const columns: ColumnDef<Dentist>[] = baseColumns;
+  const columns: ColumnDef<Dentist>[] =
+    canUpdateDentist || canDeleteDentist
+      ? [...baseColumns, actionsColumn]
+      : baseColumns;
 
   const tabs: DataTableTabsConfig<Dentist> = {
     field: 'hasCommission',

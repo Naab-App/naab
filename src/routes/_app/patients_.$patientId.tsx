@@ -13,7 +13,7 @@ import {
   getRangeStartDate
 } from '@/utils/common/big-calendar';
 
-async function ensureAppointmentHistory(patientId: string) {
+async function ensureVisitHistory(patientId: string) {
   const { view, rangeDays } = useUserPreferencesStore.getState().calendar;
   const now = new Date();
 
@@ -28,26 +28,19 @@ async function ensureAppointmentHistory(patientId: string) {
     rangeEnd = getRangeEndDate(rangeStart, rangeDays);
   }
 
-  const params: Record<string, string | number | undefined> = {
-    startDate: rangeStart.toISOString(),
-    endDate: rangeEnd.toISOString(),
-    limit: 100,
-    page: 1
-  };
-
   const permissionsQueries = queryClient.getQueriesData<MyPermissionsResponse>({
     queryKey: [...api.permissions.keys.all, 'my']
   });
   const permissionsData = permissionsQueries[0]?.[1];
   const dentistId = permissionsData?.dentistId ?? null;
 
-  if (dentistId) {
-    params.dentistId = dentistId;
-  }
-
   await Promise.all([
     queryClient.ensureQueryData(
-      api.patients.queryOptions.appointments(patientId, params)
+      api.visits.queryOptions.byDateRange({
+        start: rangeStart.toISOString(),
+        end: rangeEnd.toISOString(),
+        dentistId: dentistId ?? undefined
+      })
     ),
     queryClient.ensureQueryData(
       api.patients.queryOptions.dentists(patientId)
@@ -66,7 +59,7 @@ export const Route = createFileRoute('/_app/patients_/$patientId')({
           ),
         'patient'
       ),
-      ensureAppointmentHistory(patientId)
+      ensureVisitHistory(patientId)
     ]);
     return { patientData };
   },

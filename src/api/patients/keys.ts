@@ -1,5 +1,4 @@
 import type {
-  GetPatientAppointmentsQueryParams,
   GetPatientsQueryParams,
   GetPatientsSummaryQueryParams,
   GetToothHistoryQueryParams
@@ -28,13 +27,6 @@ export const keys = {
   patientDentists: (patientId: string) =>
     [...keys.dentists(), patientId] as const,
 
-  appointments: () => [...keys.all, 'appointments'] as const,
-  appointmentLists: () => [...keys.appointments(), 'list'] as const,
-  appointmentList: (
-    patientId: string,
-    params?: GetPatientAppointmentsQueryParams
-  ) => [...keys.appointmentLists(), patientId, params] as const,
-
   toothHistory: () => [...keys.all, 'tooth-history'] as const,
   patientToothHistory: (
     patientId: string,
@@ -44,10 +36,7 @@ export const keys = {
   create: ['patients', 'create'] as const,
   update: ['patients', 'update'] as const,
   delete: ['patients', 'delete'] as const,
-  restore: ['patients', 'restore'] as const,
-  appointmentCreate: ['patients', 'appointments', 'create'] as const,
-  appointmentUpdate: ['patients', 'appointments', 'update'] as const,
-  appointmentDelete: ['patients', 'appointments', 'delete'] as const
+  restore: ['patients', 'restore'] as const
 };
 
 export const patientsKeys = keys;

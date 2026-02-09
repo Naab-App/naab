@@ -128,7 +128,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
   }, [statusFilter, options?.patientId]);
   const queryParams = useMemo(() => {
     const params: GetInvoicesQueryParams = {
-      include: 'payments,appointments',
+      include: 'payments,visitDetails',
       page,
       limit: pageSize
     };

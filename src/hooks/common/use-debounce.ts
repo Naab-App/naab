@@ -1,17 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useDebouncedValue } from '@tanstack/react-pacer';
 
 export function useDebounce<T>(value: T, delay: number): T {
-  const [debouncedValue, setDebouncedValue] = useState<T>(value);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedValue(value);
-    }, delay);
-
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [value, delay]);
+  const [debouncedValue] = useDebouncedValue(value, { wait: delay }, () => null);
 
   return debouncedValue;
 }

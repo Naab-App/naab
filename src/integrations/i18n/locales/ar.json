@@ -343,6 +343,16 @@
         "session": "الجلسة الثانية"
       }
     },
+    "todayVisits": {
+      "title": "زيارات اليوم",
+      "subtitle": "الزيارات القادمة لليوم",
+      "defaultTreatment": "فحص عام",
+      "unknownDentist": "طبيب غير معروف",
+      "empty": {
+        "title": "لا توجد زيارات مجدولة",
+        "description": "لا توجد زيارات قادمة اليوم."
+      }
+    },
     "totalVisitors": {
       "title": "اجمالي الزوار",
       "subtitle": "تغير الزوار بحسب الفترة الزمنية",
@@ -1667,6 +1677,14 @@
       "date": "التاريخ",
       "time": "الوقت"
     },
+    "navigateToVisit": {
+      "title": "عرض الزيارة",
+      "description": "سيتم توجيهك إلى هذه الزيارة.",
+      "descriptionNoVisit": "هذا الحدث في التقويم غير مرتبط بزيارة.",
+      "confirm": "الذهاب إلى الزيارة",
+      "date": "التاريخ",
+      "time": "الوقت"
+    },
     "eventActions": {
       "viewPatient": "عرض المريض",
       "markLate": "تحديد كمتأخر",
@@ -1695,6 +1713,7 @@
       "teethDiagram": "مخطط الأسنان",
       "treatmentPlans": "خطط العلاج",
       "appointmentHistory": "سجل المواعيد",
+      "visitHistory": "سجل الزيارات",
       "invoices": "الفواتير"
     },
     "createAppointment": "إنشاء موعد",
@@ -1781,6 +1800,45 @@
         "endTimeRequired": "وقت الانتهاء مطلوب",
         "endAfterStart": "يجب أن يكون وقت الانتهاء بعد وقت البدء",
         "missingDentist": "قم بتعيين طبيب قبل إنشاء الموعد",
+        "notesMax": "يجب ألا تتجاوز الملاحظات 200 حرف",
+        "durationMin": "يجب أن تكون المدة 15 دقيقة على الأقل",
+        "durationMax": "يجب ألا تتجاوز المدة 480 دقيقة"
+      }
+    },
+    "createVisitDialog": {
+      "title": "زيارة جديدة",
+      "editTitle": "تعديل الزيارة",
+      "patientLabel": "المريض",
+      "patientPlaceholder": "اختر مريض",
+      "loadingPatient": "جارٍ تحميل المريض...",
+      "noPatientsToast": "لا يوجد لديك أي مرضى حاليًا.",
+      "noPermissionToast": "ليس لديك صلاحية لإنشاء الزيارات.",
+      "noBranchesToast": "لا توجد فروع نشطة. يرجى إضافة فرع أولاً.",
+      "dentistLabel": "الطبيب",
+      "dentistPlaceholder": "اختر طبيب",
+      "branchLabel": "الفرع",
+      "branchPlaceholder": "اختر فرعاً",
+      "titleLabel": "العنوان",
+      "titlePlaceholder": "عنوان الزيارة (اختياري)",
+      "notesLabel": "ملاحظات",
+      "notesPlaceholder": "أضف أي ملاحظات حول الزيارة...",
+      "dateTimeLabel": "التاريخ والوقت",
+      "dateTimePlaceholder": "اختر الموعد",
+      "dateLabel": "التاريخ",
+      "startTimeLabel": "وقت البدء",
+      "endTimeLabel": "وقت الانتهاء",
+      "cancelButton": "إلغاء",
+      "createButton": "إنشاء",
+      "updateButton": "تحديث",
+      "saveButton": "حفظ",
+      "validation": {
+        "patientRequired": "المريض مطلوب",
+        "dentistRequired": "الطبيب مطلوب",
+        "branchRequired": "الفرع مطلوب",
+        "dateRequired": "التاريخ مطلوب",
+        "startTimeRequired": "وقت البدء مطلوب",
+        "endTimeRequired": "وقت الانتهاء مطلوب",
+        "endAfterStart": "يجب أن يكون وقت الانتهاء بعد وقت البدء",
         "notesMax": "يجب ألا تتجاوز الملاحظات 200 حرف",
         "durationMin": "يجب أن تكون المدة 15 دقيقة على الأقل",
         "durationMax": "يجب ألا تتجاوز المدة 480 دقيقة"
@@ -1900,6 +1958,13 @@
       "entriesLabel_other": "موعد معروض",
       "noTreatmentPlans": "لا توجد خطط علاجية لهذا المريض",
       "noTreatmentPlansDescription": "أنشئ خطة علاجية لعرض جداول الأطباء.",
+      "unknownPatient": "مريض",
+      "unknownDentist": "طبيب أسنان",
+      "visitCreated": "تم إنشاء الزيارة بنجاح"
+    },
+    "visitHistory": {
+      "noVisits": "لا توجد زيارات لهذا المريض",
+      "noVisitsDescription": "أنشئ زيارة لتظهر في الجدول.",
       "unknownPatient": "مريض",
       "unknownDentist": "طبيب أسنان",
       "visitCreated": "تم إنشاء الزيارة بنجاح"

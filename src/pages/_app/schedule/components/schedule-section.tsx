@@ -17,13 +17,13 @@ import {
   EmptyMedia,
   EmptyTitle
 } from '@/components/ui/empty';
-import type { GroupedAppointment } from '@/hooks/pages/_app/schedule';
+import type { GroupedVisit } from '@/hooks/pages/_app/schedule';
 import { TimelineDateGroup } from '@/pages/_app/schedule/components/timeline-date-group';
 
 interface ScheduleSectionProps {
   title: string;
   count: number;
-  appointments: GroupedAppointment[];
+  visits: GroupedVisit[];
   defaultExpanded?: boolean;
 }
 
@@ -51,7 +51,7 @@ export function ScheduleSection(props: ScheduleSectionProps) {
             </div>
           </AccordionTrigger>
           <AccordionPanel className="px-3 pb-5 pt-1">
-            {props.appointments.length === 0 ? (
+            {props.visits.length === 0 ? (
               <Empty>
                 <EmptyHeader>
                   <EmptyMedia variant="icon">
@@ -65,12 +65,12 @@ export function ScheduleSection(props: ScheduleSectionProps) {
               </Empty>
             ) : (
               <div className="pt-2">
-                {props.appointments.map((group, index) => (
+                {props.visits.map((group, index) => (
                   <TimelineDateGroup
                     key={group.date.toISOString()}
                     date={group.date}
-                    appointments={group.appointments}
-                    isLast={index === props.appointments.length - 1}
+                    visits={group.visits}
+                    isLast={index === props.visits.length - 1}
                   />
                 ))}
               </div>

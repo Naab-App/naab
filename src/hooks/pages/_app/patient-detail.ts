@@ -9,7 +9,7 @@ import { toast } from 'sonner';
 export type PatientDetailTab =
   | 'patient-information'
   | 'teeth-diagram'
-  | 'appointment-history'
+  | 'visit-history'
   | 'invoices';
 
 const DEFAULT_PATIENT_TAB: PatientDetailTab = 'patient-information';
@@ -64,7 +64,9 @@ export function usePatientDetail(params: UsePatientDetailParams) {
     from: '/_app/patients_/$patientId'
   });
   const patientId = routeParams.patientId;
-  const activeTab = tab ?? DEFAULT_PATIENT_TAB;
+  const normalizedTab =
+    tab === 'appointment-history' ? 'visit-history' : tab;
+  const activeTab = normalizedTab ?? DEFAULT_PATIENT_TAB;
   const initialVisitId = visitIdFromSearch ?? undefined;
 
   const [isEditNotesOpen, setIsEditNotesOpen] = useState(false);

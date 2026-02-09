@@ -1,10 +1,16 @@
-import type { GetVisitsQueryParams } from './types';
+import type { GetVisitsByDateParams, GetVisitsByDateRangeParams, GetVisitsQueryParams } from './types';
 
 export const keys = {
   all: ['visits'] as const,
 
   lists: () => [...keys.all, 'list'] as const,
   list: (params?: GetVisitsQueryParams) => [...keys.lists(), params] as const,
+
+  byDateRange: () => [...keys.all, 'by-date-range'] as const,
+  byDateRangeParams: (params: GetVisitsByDateRangeParams) => [...keys.byDateRange(), params] as const,
+
+  byDate: () => [...keys.all, 'by-date'] as const,
+  byDateParams: (params: GetVisitsByDateParams) => [...keys.byDate(), params] as const,
 
   details: () => [...keys.all, 'detail'] as const,
   detail: (visitId: string) => [...keys.details(), visitId] as const,

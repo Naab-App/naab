@@ -12,8 +12,6 @@ import {
 } from '@/components/ui/empty';
 import { usePopularTreatmentsSection } from '@/hooks/pages/_app/dashboard';
 
-import { GaugeChart } from './gauge-chart';
-import { TimeFilterPopover } from './time-filter-popover';
 import { TreatmentList } from './treatment-list';
 
 export function PopularTreatmentsSection() {

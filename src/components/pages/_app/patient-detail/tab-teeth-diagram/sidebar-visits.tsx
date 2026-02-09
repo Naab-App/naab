@@ -37,9 +37,12 @@ interface SidebarVisitsProps {
 const STATUS_CONFIG = {
   draft: { icon: ClockIcon, variant: 'secondary' as const },
   scheduled: { icon: CalendarBlankIcon, variant: 'secondary' as const },
+  confirmed: { icon: CalendarBlankIcon, variant: 'default' as const },
   in_progress: { icon: ClockIcon, variant: 'default' as const },
   completed: { icon: CheckCircleIcon, variant: 'default' as const },
   cancelled: { icon: ClockIcon, variant: 'destructive' as const },
+  no_show: { icon: ClockIcon, variant: 'warning' as const },
+  late: { icon: ClockIcon, variant: 'warning' as const },
 } as const;
 
 type DentistOption = TeethDiagramHook['dentistOptions'][number];

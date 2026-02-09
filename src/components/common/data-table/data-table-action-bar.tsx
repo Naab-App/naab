@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { DataTableAction } from '@/@types/common/data-table';
 import type { Icon } from '@phosphor-icons/react';
 import { MagnifyingGlassIcon } from '@phosphor-icons/react';
+import { useDebouncer } from '@tanstack/react-pacer';
 import { useTranslation } from 'react-i18next';
 
 import { ColumnSettingsPopover } from './column-settings-popover';
@@ -41,7 +42,14 @@ export function DataTableActionBar<TData>(
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [inputValue, setInputValue] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const searchDebouncer = useDebouncer(
+    (value: string) => {
+      props.dataTable.setSearchQuery(value);
+      props.onSearchChange?.(value);
+    },
+    { wait: DEBOUNCE_MS },
+    () => null
+  );
 
   const entriesKey = props.entriesKey || 'common.dataTable.entries';
   const EntriesIcon = props.entriesIcon;
@@ -57,6 +65,7 @@ export function DataTableActionBar<TData>(
   };
 
   const handleCloseSearch = () => {
+    searchDebouncer.cancel();
     setIsSearchOpen(false);
     setInputValue('');
     props.dataTable.setSearchQuery('');
@@ -66,13 +75,7 @@ export function DataTableActionBar<TData>(
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const value = event.target.value;
     setInputValue(value);
-    if (debounceRef.current) {
-      clearTimeout(debounceRef.current);
-    }
-    debounceRef.current = setTimeout(() => {
-      props.dataTable.setSearchQuery(value);
-      props.onSearchChange?.(value);
-    }, DEBOUNCE_MS);
+    searchDebouncer.maybeExecute(value);
   };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
@@ -86,14 +89,6 @@ export function DataTableActionBar<TData>(
       inputRef.current?.focus();
     }
   }, [isSearchOpen]);
-
-  useEffect(() => {
-    return () => {
-      if (debounceRef.current) {
-        clearTimeout(debounceRef.current);
-      }
-    };
-  }, []);
 
   const mobileSearchButton = (
     <TooltipProvider>

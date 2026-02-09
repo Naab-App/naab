@@ -1,41 +1,39 @@
 import { useMemo } from 'react';
 
 import { api } from '@/api';
-import type { AppointmentListResponse } from '@/api/appointments';
+import type { VisitListResponse } from '@/api/visits/types';
 import { useQuery } from '@tanstack/react-query';
-import { format, isAfter, parseISO, startOfDay } from 'date-fns';
+import { addMinutes, format, isAfter, parseISO, startOfDay } from 'date-fns';
 
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common';
 
-type ApiAppointment = AppointmentListResponse['data'][number];
+type ApiVisit = VisitListResponse['data'][number];
 
-export type AppointmentStatus = ApiAppointment['status'];
-export type InvoiceStatus = NonNullable<ApiAppointment['invoiceStatus']>;
+export type VisitStatus = ApiVisit['status'];
 
-export interface ScheduleAppointment {
+export interface ScheduleVisit {
   id: string;
   startTime: Date;
   endTime: Date;
   title: string;
-  visitInfo: string;
+  treatmentInfo: string;
   branchName: string;
-  status: AppointmentStatus;
-  isMultipleVisits: boolean;
+  status: VisitStatus;
+  isMultipleTreatments: boolean;
   invoiceId: string | null;
-  invoiceStatus: InvoiceStatus | null;
   mockInvoiceAmount: number;
-  raw: ApiAppointment;
+  raw: ApiVisit;
 }
 
-export interface GroupedAppointment {
+export interface GroupedVisit {
   date: Date;
-  appointments: ScheduleAppointment[];
+  visits: ScheduleVisit[];
 }
 
 interface ScheduleSectionData {
   count: number;
-  groups: GroupedAppointment[];
+  groups: GroupedVisit[];
 }
 
 export interface UseSchedulePageResult {
@@ -70,76 +68,64 @@ function buildBranchNameMap(
 }
 
 function groupByDate(
-  appointments: ScheduleAppointment[],
+  visits: ScheduleVisit[],
   options?: { direction?: 'asc' | 'desc' }
-): GroupedAppointment[] {
+): GroupedVisit[] {
   const direction = options?.direction ?? 'asc';
-  const map = new Map<
-    string,
-    { date: Date; appointments: ScheduleAppointment[] }
-  >();
+  const map = new Map<string, { date: Date; visits: ScheduleVisit[] }>();
 
-  appointments.forEach((appointment) => {
-    const date = startOfDay(appointment.startTime);
+  visits.forEach((visit) => {
+    const date = startOfDay(visit.startTime);
     const key = format(date, 'yyyy-MM-dd');
     const existing = map.get(key);
     if (!existing) {
-      map.set(key, { date, appointments: [appointment] });
+      map.set(key, { date, visits: [visit] });
       return;
     }
-    existing.appointments.push(appointment);
+    existing.visits.push(visit);
   });
 
-  const groups = Array.from(map.values())
-    .map((group) => {
-      const sortedAppointments = [...group.appointments].sort(
+  return Array.from(map.values())
+    .map((group) => ({
+      date: group.date,
+      visits: [...group.visits].sort(
         (a, b) => a.startTime.getTime() - b.startTime.getTime()
-      );
-
-      const isMultiple = sortedAppointments.length > 1;
-
-      return {
-        date: group.date,
-        appointments: sortedAppointments.map((appointment) => ({
-          ...appointment,
-          isMultipleVisits: isMultiple
-        }))
-      };
-    })
+      )
+    }))
     .sort((a, b) =>
       direction === 'asc'
         ? a.date.getTime() - b.date.getTime()
         : b.date.getTime() - a.date.getTime()
     );
-
-  return groups;
 }
 
-function transformApiAppointment(
-  appointment: ApiAppointment,
+function transformApiVisit(
+  visit: ApiVisit,
   branchNameMap: Map<string, string>
-): ScheduleAppointment {
-  const startTime = parseISO(appointment.startTime);
-  const endTime = parseISO(appointment.endTime);
-  const title = appointment.title ?? appointment.notes ?? 'Appointment';
+): ScheduleVisit {
+  const startSource = visit.scheduledAt ?? visit.createdAt;
+  const startTime = parseISO(startSource);
+  const endTime = visit.endTime
+    ? parseISO(visit.endTime)
+    : addMinutes(startTime, 30);
 
-  const branchName = appointment.branchId
-    ? (branchNameMap.get(appointment.branchId) ?? '')
+  const title = visit.title ?? visit.notes ?? 'Visit';
+  const branchName = visit.branchId
+    ? (branchNameMap.get(visit.branchId) ?? '')
     : '';
 
   return {
-    id: appointment.id,
+    id: visit.id,
     startTime,
     endTime,
     title,
-    visitInfo: appointment.notes ?? '',
+    treatmentInfo: visit.notes ?? '',
     branchName,
-    status: appointment.status,
-    isMultipleVisits: false,
-    invoiceId: appointment.invoiceId ?? null,
-    invoiceStatus: appointment.invoiceStatus ?? null,
-    mockInvoiceAmount: mockInvoiceAmountFromId(appointment.id),
-    raw: appointment
+    status: visit.status,
+    isMultipleTreatments: visit.toothTreatments.length > 1,
+    invoiceId: visit.invoiceId ?? null,
+    mockInvoiceAmount: mockInvoiceAmountFromId(visit.id),
+    raw: visit
   };
 }
 
@@ -152,8 +138,17 @@ export function useSchedulePage(): UseSchedulePageResult {
     enabled: canReadBranches
   });
 
-  const appointmentsQuery = useQuery({
-    ...api.appointments.queryOptions.list({ limit: 100 }),
+  const now = new Date();
+  const start = new Date(now);
+  start.setDate(start.getDate() - 7);
+  const end = new Date(now);
+  end.setDate(end.getDate() + 30);
+
+  const visitsQuery = useQuery({
+    ...api.visits.queryOptions.byDateRange({
+      start: start.toISOString(),
+      end: end.toISOString()
+    }),
     placeholderData: (previousData) => previousData
   });
 
@@ -162,29 +157,30 @@ export function useSchedulePage(): UseSchedulePageResult {
     return buildBranchNameMap(branches);
   }, [branchesQuery.data?.data]);
 
-  const scheduleAppointments = useMemo(() => {
-    const data = appointmentsQuery.data?.data ?? [];
-    return data.map((appointment) =>
-      transformApiAppointment(appointment, branchNameMap)
-    );
-  }, [appointmentsQuery.data?.data, branchNameMap]);
+  const scheduleVisits = useMemo(() => {
+    const data = visitsQuery.data?.data ?? [];
+    return data.map((visit) => transformApiVisit(visit, branchNameMap));
+  }, [visitsQuery.data?.data, branchNameMap]);
 
   const sections = useMemo(() => {
-    const now = new Date();
-
-    const current = scheduleAppointments.filter(
-      (appointment) => appointment.status === 'in_progress'
+    const current = scheduleVisits.filter(
+      (visit) => visit.status === 'in_progress'
     );
 
-    const upcoming = scheduleAppointments.filter(
-      (appointment) =>
-        (appointment.status === 'scheduled' ||
-          appointment.status === 'confirmed') &&
-        isAfter(appointment.startTime, now)
+    const upcoming = scheduleVisits.filter(
+      (visit) =>
+        (visit.status === 'scheduled' ||
+          visit.status === 'confirmed' ||
+          visit.status === 'draft') &&
+        isAfter(visit.startTime, now)
     );
 
-    const finished = scheduleAppointments.filter(
-      (appointment) => appointment.status === 'completed'
+    const finished = scheduleVisits.filter(
+      (visit) =>
+        visit.status === 'completed' ||
+        visit.status === 'cancelled' ||
+        visit.status === 'no_show' ||
+        visit.status === 'late'
     );
 
     return {
@@ -201,13 +197,11 @@ export function useSchedulePage(): UseSchedulePageResult {
         groups: groupByDate(finished, { direction: 'desc' })
       }
     };
-  }, [scheduleAppointments]);
-
-  const isLoading = appointmentsQuery.isLoading || branchesQuery.isLoading;
+  }, [scheduleVisits, now]);
 
   return {
     ...sections,
-    isLoading,
-    isFetching: appointmentsQuery.isFetching
+    isLoading: visitsQuery.isLoading || branchesQuery.isLoading,
+    isFetching: visitsQuery.isFetching
   };
 }

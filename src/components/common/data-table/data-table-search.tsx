@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { MagnifyingGlassIcon, XIcon } from '@phosphor-icons/react';
+import { useDebouncer } from '@tanstack/react-pacer';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
@@ -25,11 +26,19 @@ export function DataTableSearch<TData>(props: DataTableSearchProps<TData>) {
   const { t } = useTranslation();
   const [inputValue, setInputValue] = useState('');
   const wrapperRef = useRef<HTMLDivElement>(null);
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const searchDebouncer = useDebouncer(
+    (value: string) => {
+      props.dataTable.setSearchQuery(value);
+      props.onSearchChange?.(value);
+    },
+    { wait: DEBOUNCE_MS },
+    () => null
+  );
   const placeholder =
     props.placeholder || t('common.dataTable.searchPlaceholder');
 
   const handleClear = () => {
+    searchDebouncer.cancel();
     setInputValue('');
     props.dataTable.setSearchQuery('');
     props.onSearchChange?.('');
@@ -39,13 +48,7 @@ export function DataTableSearch<TData>(props: DataTableSearchProps<TData>) {
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const value = event.target.value;
     setInputValue(value);
-    if (debounceRef.current) {
-      clearTimeout(debounceRef.current);
-    }
-    debounceRef.current = setTimeout(() => {
-      props.dataTable.setSearchQuery(value);
-      props.onSearchChange?.(value);
-    }, DEBOUNCE_MS);
+    searchDebouncer.maybeExecute(value);
   };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
@@ -53,14 +56,6 @@ export function DataTableSearch<TData>(props: DataTableSearchProps<TData>) {
       handleClear();
     }
   };
-
-  useEffect(() => {
-    return () => {
-      if (debounceRef.current) {
-        clearTimeout(debounceRef.current);
-      }
-    };
-  }, []);
 
   return (
     <div ref={wrapperRef} className="w-44 md:w-70">

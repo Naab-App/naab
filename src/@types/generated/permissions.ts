@@ -7,4 +7,5 @@ type ApiPermission = MyPermissionsResponse['permissions'][number];
 
 export type Permission =
   | ApiPermission
-  | `allergies:${'create' | 'read' | 'update' | 'delete'}`;
+  | `allergies:${'create' | 'read' | 'update' | 'delete'}`
+  | `visits:${'create' | 'read' | 'update' | 'delete'}`;

@@ -5,7 +5,7 @@ import type {
 import type { InvoiceListItem } from '@/api/invoices/types';
 import { create } from 'zustand';
 
-export type CreateAppointmentDialogPatient = {
+export type CreateVisitDialogPatient = {
   id: string;
   firstName: string;
   lastName: string;
@@ -15,7 +15,7 @@ export type CreateAppointmentDialogPatient = {
   organizationId?: string;
 };
 
-export type AppointmentEditData = {
+export type VisitEditData = {
   id: string;
   patientId: string;
   dentistId: string;
@@ -23,21 +23,25 @@ export type AppointmentEditData = {
   endTime: string;
 };
 
-export type CreateAppointmentDialogOpenOptions = {
+export type CreateVisitDialogOpenOptions = {
   date?: Date;
   hour?: number;
   minute?: number;
   patientId?: string;
-  patient?: CreateAppointmentDialogPatient;
+  patient?: CreateVisitDialogPatient;
   dentistId?: string;
-  editData?: AppointmentEditData;
+  editData?: VisitEditData;
 };
 
-export type AppointmentStatus =
-  | 'registered'
+export type VisitStatus =
+  | 'draft'
+  | 'scheduled'
   | 'confirmed'
+  | 'in_progress'
+  | 'completed'
   | 'cancelled'
-  | 'completed';
+  | 'no_show'
+  | 'late';
 
 export type PaymentStatus = 'unpaid' | 'partially_paid' | 'paid';
 
@@ -49,10 +53,10 @@ export type InvoiceStatus =
   | 'overdue'
   | 'cancelled';
 
-export interface AppointmentDetails extends CalendarEvent {
+export interface VisitDetails extends CalendarEvent {
   reservationId: string;
   title?: string;
-  status: AppointmentStatus;
+  status: VisitStatus;
   notes?: string;
   treatment?: string;
   billId?: string;
@@ -71,11 +75,11 @@ export interface AppointmentDetails extends CalendarEvent {
 export interface PaymentDialogPayload {
   invoice: InvoiceListItem;
   defaultStep?: number;
-  source?: 'sales' | 'appointments';
-  appointmentDetails?: AppointmentDetails | null;
+  source?: 'sales' | 'visits';
+  visitDetails?: VisitDetails | null;
 }
 
-export interface TransferAppointmentData {
+export interface TransferVisitData {
   event: CalendarEvent;
   fromDoctor: CalendarDoctor;
   toDoctor: CalendarDoctor;
@@ -92,32 +96,32 @@ export type DialogId =
   | 'keyboardShortcuts'
   | 'switchClinic'
   | 'mobileSidebar'
-  | 'createAppointment'
-  | 'appointmentDetails'
+  | 'createVisit'
+  | 'visitDetails'
   | 'payment'
-  | 'navigateToAppointment'
-  | 'transferAppointment';
+  | 'navigateToVisit'
+  | 'transferVisit';
 
 export type DialogPayloads = {
   commandPalette: CommandPaletteOpenOptions | undefined;
   keyboardShortcuts: undefined;
   switchClinic: undefined;
   mobileSidebar: undefined;
-  createAppointment: CreateAppointmentDialogOpenOptions | undefined;
-  appointmentDetails: AppointmentDetails;
+  createVisit: CreateVisitDialogOpenOptions | undefined;
+  visitDetails: VisitDetails;
   payment: PaymentDialogPayload;
-  navigateToAppointment: CalendarEvent;
-  transferAppointment: TransferAppointmentData;
+  navigateToVisit: CalendarEvent;
+  transferVisit: TransferVisitData;
 };
 
 export type DialogExtras = {
-  createAppointment: { isEditMode: boolean };
+  createVisit: { isEditMode: boolean };
   payment: {
     defaultStep: number;
-    source: 'sales' | 'appointments';
-    appointmentDetails: AppointmentDetails | null;
+    source: 'sales' | 'visits';
+    visitDetails: VisitDetails | null;
   };
-  transferAppointment: { isTransferring: boolean };
+  transferVisit: { isTransferring: boolean };
 };
 
 export type DialogSubmitHandler = {
@@ -167,15 +171,15 @@ const getDefaultExtras = <T extends keyof DialogExtras>(
   id: T
 ): DialogExtras[T] | undefined => {
   switch (id) {
-    case 'createAppointment':
+    case 'createVisit':
       return { isEditMode: false } as DialogExtras[T];
     case 'payment':
       return {
         defaultStep: 0,
         source: 'sales',
-        appointmentDetails: null
+        visitDetails: null
       } as DialogExtras[T];
-    case 'transferAppointment':
+    case 'transferVisit':
       return { isTransferring: false } as DialogExtras[T];
     default:
       return undefined;
@@ -193,8 +197,8 @@ export const useDialogsStore = create<DialogsState>()((set, get) => ({
       const existingEntry = next.get(id);
       let extras = existingEntry?.extras;
 
-      if (id === 'createAppointment') {
-        const opts = payload as CreateAppointmentDialogOpenOptions | undefined;
+      if (id === 'createVisit') {
+        const opts = payload as CreateVisitDialogOpenOptions | undefined;
         extras = { isEditMode: !!opts?.editData };
       } else if (id === 'payment') {
         const opts = payload as PaymentDialogPayload | undefined;
@@ -202,9 +206,9 @@ export const useDialogsStore = create<DialogsState>()((set, get) => ({
         extras = {
           defaultStep: opts?.defaultStep ?? (shouldOpenOnSuccessStep ? 2 : 0),
           source: opts?.source ?? 'sales',
-          appointmentDetails: opts?.appointmentDetails ?? null
+          visitDetails: opts?.visitDetails ?? null
         };
-      } else if (id === 'transferAppointment') {
+      } else if (id === 'transferVisit') {
         extras = { isTransferring: false };
       } else if (!extras && id in getDefaultExtras) {
         extras = getDefaultExtras(id as keyof DialogExtras);

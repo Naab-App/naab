@@ -3,7 +3,6 @@ import { queryOptions as tanstackQueryOptions } from '@tanstack/react-query';
 import { keys } from './keys';
 import { functions } from './requests';
 import type {
-  GetPatientAppointmentsQueryParams,
   GetPatientsQueryParams,
   GetPatientsSummaryQueryParams,
   GetToothHistoryQueryParams
@@ -30,11 +29,6 @@ export const queryOptions = {
       queryKey: keys.patientDentists(patientId),
       queryFn: () => functions.getPatientDentists(patientId)
     }),
-  appointments: (patientId: string, params?: GetPatientAppointmentsQueryParams) =>
-    tanstackQueryOptions({
-      queryKey: keys.appointmentList(patientId, params),
-      queryFn: () => functions.getPatientAppointments(patientId, params)
-    }),
   toothHistory: (patientId: string, params?: GetToothHistoryQueryParams) =>
     tanstackQueryOptions({
       queryKey: keys.patientToothHistory(patientId, params),
@@ -46,5 +40,4 @@ export const patientsListQueryOptions = queryOptions.list;
 export const patientsSummaryQueryOptions = queryOptions.summary;
 export const patientDetailQueryOptions = queryOptions.detail;
 export const patientDentistsQueryOptions = queryOptions.dentists;
-export const patientAppointmentsQueryOptions = queryOptions.appointments;
 export const toothHistoryQueryOptions = queryOptions.toothHistory;

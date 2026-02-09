@@ -13,7 +13,7 @@ export const Route = createFileRoute('/_app/sales')({
       queryClient.ensureQueryData(salesStatsQueryOptions()),
       queryClient.ensureQueryData(
         api.invoices.queryOptions.list({
-          include: 'payments,appointments',
+          include: 'payments,visitDetails',
           page: 1,
           limit: 10
         })

@@ -1,6 +1,6 @@
 import { optimisticallyUpdateDentistCommission } from '@/api/treasury/cache-utils';
 import { treasuryKeys } from '@/api/treasury/keys';
-import { treatmentPlansKeys } from '@/api/treatment-plans/keys';
+import { visitsKeys } from '@/api/visits/keys';
 import {
   useInfiniteQuery,
   useMutation,
@@ -224,7 +224,7 @@ export const hooks = {
       onSettled: (data, error, dentistId, context) => {
         onSettledDentist(queryClient, dentistId);
         queryClient.removeQueries({ queryKey: keys.detail(dentistId) });
-        queryClient.invalidateQueries({ queryKey: treatmentPlansKeys.all });
+        queryClient.invalidateQueries({ queryKey: visitsKeys.all });
         options?.onSettled?.(data, error, dentistId, context);
       },
       onSuccess: (data, dentistId, context) => {
@@ -253,7 +253,7 @@ export const hooks = {
       },
       onSettled: (data, error, dentistId, context) => {
         onSettledDentist(queryClient, dentistId);
-        queryClient.invalidateQueries({ queryKey: treatmentPlansKeys.all });
+        queryClient.invalidateQueries({ queryKey: visitsKeys.all });
         options?.onSettled?.(data, error, dentistId, context);
       },
       onSuccess: (data, dentistId, context) => {

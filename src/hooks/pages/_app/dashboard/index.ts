@@ -1,5 +1,5 @@
 export * from './dashboard';
-export * from './today-appointments-section';
+export * from './today-visits-section';
 export * from './all-customers-table';
 export * from './all-customers-table-filters';
 export * from './customer-breakdown';

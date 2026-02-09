@@ -91,6 +91,7 @@ export interface SubscriptionUsageResponse {
   dentists: UsageDetail;
   patients: UsageDetail;
   appointmentsThisMonth: UsageDetail;
+  visitsThisMonth?: UsageDetail;
   teamMembers: UsageDetail;
   storageMb: UsageDetail;
 }
@@ -100,5 +101,6 @@ export type LimitType =
   | 'dentists'
   | 'patients'
   | 'appointments'
+  | 'visits'
   | 'teamMembers'
   | 'storage';

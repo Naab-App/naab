@@ -17,7 +17,7 @@ export function createPatientFormSchema(t: TFunction) {
       invalidMessage: t('patients.patientDialog.validation.phoneInvalid')
     }),
     gender: z.enum(['male', 'female']).nullable().optional(),
-    age: z.coerce
+    age: z
       .number({
         message: t('patients.patientDialog.validation.ageInvalid')
       })

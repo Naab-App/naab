@@ -53,7 +53,7 @@ export function TreatmentsPage() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const { hasPermission } = usePermissions();
-  const canReadTreatments = hasPermission(PERMISSIONS.TREATMENT_PLANS_READ);
+  const canReadTreatments = hasPermission(PERMISSIONS.VISITS_READ);
   const prevTabRef = useRef(tab);
 
   useEffect(() => {

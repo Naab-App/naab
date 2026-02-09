@@ -23,9 +23,18 @@ export const Route = createFileRoute('/_app/schedule')({
       api.permissions.keys.my({ organizationId, userId })
     ) as MyPermissionsResponse | null;
 
+    const today = new Date();
+    const start = new Date(today);
+    start.setDate(start.getDate() - 7);
+    const end = new Date(today);
+    end.setDate(end.getDate() + 30);
+
     await Promise.all([
       queryClient.ensureQueryData(
-        api.appointments.queryOptions.list({ limit: 100 })
+        api.visits.queryOptions.byDateRange({
+          start: start.toISOString(),
+          end: end.toISOString()
+        })
       ),
       prefetchIfAllowed(
         permissionsData,

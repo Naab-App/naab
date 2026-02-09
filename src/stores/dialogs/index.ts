@@ -1,9 +1,9 @@
 export {
-  type AppointmentDetails,
-  type AppointmentEditData,
-  type AppointmentStatus,
-  type CreateAppointmentDialogOpenOptions,
-  type CreateAppointmentDialogPatient,
+  type VisitDetails,
+  type VisitEditData,
+  type VisitStatus,
+  type CreateVisitDialogOpenOptions,
+  type CreateVisitDialogPatient,
   type DialogExtras,
   type DialogId,
   type DialogPayloads,
@@ -11,21 +11,21 @@ export {
   type InvoiceStatus,
   type PaymentDialogPayload,
   type PaymentStatus,
-  type TransferAppointmentData,
+  type TransferVisitData,
   useDialogsStore
 } from './store';
 
 export {
-  openCreateAppointmentWithValidation,
-  useAppointmentDetailsDialog,
+  openCreateVisitWithValidation,
+  useVisitDetailsDialog,
   useCommandPaletteDialog,
-  useCreateAppointmentDialog,
+  useCreateVisitDialog,
   useDialogInfrastructure,
   useDialogSubmit,
   useKeyboardShortcutsDialog,
   useMobileSidebarDialog,
-  useNavigateToAppointmentDialog,
+  useNavigateToVisitDialog,
   usePaymentDialog,
   useSwitchClinicDialog,
-  useTransferAppointmentDialog
+  useTransferVisitDialog
 } from './selectors';

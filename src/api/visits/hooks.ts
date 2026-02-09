@@ -8,6 +8,8 @@ import { functions } from './requests';
 import type {
   AddToothTreatmentRequest,
   CreateVisitRequest,
+  GetVisitsByDateParams,
+  GetVisitsByDateRangeParams,
   GetVisitsQueryParams,
   SyncVisitInvoicesRequest,
   ToothTreatmentResponse,
@@ -52,6 +54,30 @@ export const hooks = {
       queryKey: keys.list(params),
       queryFn: () => functions.getVisits(params),
       enabled: !!params.patientId,
+      ...options,
+    });
+  },
+
+  useGetVisitsByDateRange: (
+    params: GetVisitsByDateRangeParams,
+    options?: VisitsQueryOptions<Awaited<ReturnType<typeof functions.getVisitsByDateRange>>>
+  ) => {
+    return useQuery({
+      queryKey: keys.byDateRangeParams(params),
+      queryFn: () => functions.getVisitsByDateRange(params),
+      enabled: !!params.start && !!params.end,
+      ...options,
+    });
+  },
+
+  useGetVisitsByDate: (
+    params: GetVisitsByDateParams,
+    options?: VisitsQueryOptions<Awaited<ReturnType<typeof functions.getVisitsByDate>>>
+  ) => {
+    return useQuery({
+      queryKey: keys.byDateParams(params),
+      queryFn: () => functions.getVisitsByDate(params),
+      enabled: !!params.date,
       ...options,
     });
   },

@@ -315,7 +315,10 @@ export function useAllergies(params: UseAllergiesParams) {
     },
   };
 
-  const columns: ColumnDef<AllergyRow>[] = baseColumns;
+  const columns: ColumnDef<AllergyRow>[] =
+    canUpdateAllergies || canDeleteAllergies
+      ? [...baseColumns, actionsColumn]
+      : baseColumns;
 
   const tabs: DataTableTabsConfig<AllergyRow> = {
     field: 'dangerLevel',

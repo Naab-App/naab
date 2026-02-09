@@ -5,6 +5,7 @@ export type LimitType =
   | 'dentists'
   | 'patients'
   | 'appointments'
+  | 'visits'
   | 'teamMembers'
   | 'storage';
 
@@ -52,6 +53,7 @@ export const LIMIT_TYPE_TO_KEY: Record<LimitType, keyof TierLimits> = {
   dentists: 'maxDentists',
   patients: 'maxPatients',
   appointments: 'maxAppointmentsPerMonth',
+  visits: 'maxAppointmentsPerMonth',
   teamMembers: 'maxTeamMembers',
   storage: 'maxStorageMb'
 };

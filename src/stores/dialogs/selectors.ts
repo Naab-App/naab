@@ -14,10 +14,10 @@ import type { TFunction } from 'i18next';
 import { toast } from 'sonner';
 
 import {
-  type AppointmentDetails,
-  type CreateAppointmentDialogOpenOptions,
+  type VisitDetails,
+  type CreateVisitDialogOpenOptions,
   type PaymentDialogPayload,
-  type TransferAppointmentData,
+  type TransferVisitData,
   useDialogsStore
 } from './store';
 
@@ -85,23 +85,23 @@ export const useMobileSidebarDialog = () => {
   );
 };
 
-export const useCreateAppointmentDialog = () => {
-  const isOpen = useDialogsStore((s) => s.isOpen('createAppointment'));
-  const openOptions = useDialogsStore((s) => s.getData('createAppointment'));
-  const extras = useDialogsStore((s) => s.getExtras('createAppointment'));
+export const useCreateVisitDialog = () => {
+  const isOpen = useDialogsStore((s) => s.isOpen('createVisit'));
+  const openOptions = useDialogsStore((s) => s.getData('createVisit'));
+  const extras = useDialogsStore((s) => s.getExtras('createVisit'));
   const openFn = useDialogsStore((s) => s.open);
   const closeFn = useDialogsStore((s) => s.close);
 
   const isEditMode = extras?.isEditMode ?? false;
 
   const open = useCallback(
-    (options?: CreateAppointmentDialogOpenOptions) => {
-      openFn('createAppointment', options);
+    (options?: CreateVisitDialogOpenOptions) => {
+      openFn('createVisit', options);
     },
     [openFn]
   );
 
-  const close = useCallback(() => closeFn('createAppointment'), [closeFn]);
+  const close = useCallback(() => closeFn('createVisit'), [closeFn]);
 
   return useMemo(
     () => ({ isOpen, openOptions, isEditMode, open, close }),
@@ -109,19 +109,22 @@ export const useCreateAppointmentDialog = () => {
   );
 };
 
-interface AppointmentValidationContext {
-  canCreateAppointment?: boolean;
+interface VisitValidationContext {
+  canCreateVisit?: boolean;
 }
 
-export async function openCreateAppointmentWithValidation(
+export async function openCreateVisitWithValidation(
   queryClient: QueryClient,
   t: TFunction,
-  options?: CreateAppointmentDialogOpenOptions,
-  validation?: AppointmentValidationContext
+  options?: CreateVisitDialogOpenOptions,
+  validation?: VisitValidationContext
 ): Promise<boolean> {
-  if (validation?.canCreateAppointment === false) {
+  if (validation?.canCreateVisit === false) {
     toast.error(
-      t('patientDetail.createAppointmentDialog.noPermissionToast')
+      t(
+        'patientDetail.createVisitDialog.noPermissionToast',
+        "You don't have permission to create visits."
+      )
     );
     return false;
   }
@@ -148,7 +151,12 @@ export async function openCreateAppointmentWithValidation(
   }
 
   if (!hasPatients) {
-    toast.error(t('patientDetail.createAppointmentDialog.noPatientsToast'));
+    toast.error(
+      t(
+        'patientDetail.createVisitDialog.noPatientsToast',
+        'You currently do not have any patients.'
+      )
+    );
     return false;
   }
 
@@ -176,7 +184,10 @@ export async function openCreateAppointmentWithValidation(
 
   if (!hasBranches) {
     toast.error(
-      t('patientDetail.createAppointmentDialog.noBranchesToast')
+      t(
+        'patientDetail.createVisitDialog.noBranchesToast',
+        'No active branches available. Please add a branch first.'
+      )
     );
     return false;
   }
@@ -186,44 +197,45 @@ export async function openCreateAppointmentWithValidation(
   );
 
   if (cachedUsage) {
-    const appointmentUsage = cachedUsage.appointmentsThisMonth;
+    const visitUsage =
+      cachedUsage.visitsThisMonth ?? cachedUsage.appointmentsThisMonth;
     if (
-      appointmentUsage &&
-      !appointmentUsage.unlimited &&
-      appointmentUsage.remaining <= 0
+      visitUsage &&
+      !visitUsage.unlimited &&
+      visitUsage.remaining <= 0
     ) {
       toast.error(
-        t('subscriptionLimits.appointments', {
-          used: appointmentUsage.used,
-          limit: appointmentUsage.limit
+        t('subscriptionLimits.visits', {
+          used: visitUsage.used,
+          limit: visitUsage.limit
         })
       );
       return false;
     }
   }
 
-  useDialogsStore.getState().open('createAppointment', options);
+  useDialogsStore.getState().open('createVisit', options);
   return true;
 }
 
-export const useAppointmentDetailsDialog = () => {
-  const isOpen = useDialogsStore((s) => s.isOpen('appointmentDetails'));
-  const appointment = useDialogsStore((s) => s.getData('appointmentDetails'));
+export const useVisitDetailsDialog = () => {
+  const isOpen = useDialogsStore((s) => s.isOpen('visitDetails'));
+  const visit = useDialogsStore((s) => s.getData('visitDetails'));
   const openFn = useDialogsStore((s) => s.open);
   const closeFn = useDialogsStore((s) => s.close);
 
   const open = useCallback(
-    (appointmentData: AppointmentDetails) => {
-      openFn('appointmentDetails', appointmentData);
+    (visitData: VisitDetails) => {
+      openFn('visitDetails', visitData);
     },
     [openFn]
   );
 
-  const close = useCallback(() => closeFn('appointmentDetails'), [closeFn]);
+  const close = useCallback(() => closeFn('visitDetails'), [closeFn]);
 
   return useMemo(
-    () => ({ isOpen, appointment, open, close }),
-    [isOpen, appointment, open, close]
+    () => ({ isOpen, visit, open, close }),
+    [isOpen, visit, open, close]
   );
 };
 
@@ -238,7 +250,7 @@ export const usePaymentDialog = () => {
   const invoice = payloadData?.invoice ?? null;
   const defaultStep = extras?.defaultStep ?? 0;
   const source = extras?.source ?? 'sales';
-  const appointmentDetails = extras?.appointmentDetails ?? null;
+  const visitDetails = extras?.visitDetails ?? null;
 
   const open = useCallback(
     (payload: PaymentDialogPayload) => {
@@ -247,24 +259,24 @@ export const usePaymentDialog = () => {
     [openFn]
   );
 
-  const openFromAppointmentDetails = useCallback(
+  const openFromVisitDetails = useCallback(
     (
-      appointment: AppointmentDetails,
+      visit: VisitDetails,
       invoiceData: PaymentDialogPayload['invoice']
     ) => {
       openFn('payment', {
         invoice: invoiceData,
-        source: 'appointments',
-        appointmentDetails: appointment,
+        source: 'visits',
+        visitDetails: visit,
         defaultStep: 0
       });
     },
     [openFn]
   );
 
-  const setAppointmentDetails = useCallback(
-    (appointment: AppointmentDetails) => {
-      setExtrasFn('payment', { appointmentDetails: appointment });
+  const setVisitDetails = useCallback(
+    (visit: VisitDetails) => {
+      setExtrasFn('payment', { visitDetails: visit });
     },
     [setExtrasFn]
   );
@@ -277,10 +289,10 @@ export const usePaymentDialog = () => {
       invoice,
       defaultStep,
       source,
-      appointmentDetails,
+      visitDetails,
       open,
-      openFromAppointmentDetails,
-      setAppointmentDetails,
+      openFromVisitDetails,
+      setVisitDetails,
       close
     }),
     [
@@ -288,29 +300,29 @@ export const usePaymentDialog = () => {
       invoice,
       defaultStep,
       source,
-      appointmentDetails,
+      visitDetails,
       open,
-      openFromAppointmentDetails,
-      setAppointmentDetails,
+      openFromVisitDetails,
+      setVisitDetails,
       close
     ]
   );
 };
 
-export const useNavigateToAppointmentDialog = () => {
-  const isOpen = useDialogsStore((s) => s.isOpen('navigateToAppointment'));
-  const event = useDialogsStore((s) => s.getData('navigateToAppointment'));
+export const useNavigateToVisitDialog = () => {
+  const isOpen = useDialogsStore((s) => s.isOpen('navigateToVisit'));
+  const event = useDialogsStore((s) => s.getData('navigateToVisit'));
   const openFn = useDialogsStore((s) => s.open);
   const closeFn = useDialogsStore((s) => s.close);
 
   const open = useCallback(
     (eventData: CalendarEvent) => {
-      openFn('navigateToAppointment', eventData);
+      openFn('navigateToVisit', eventData);
     },
     [openFn]
   );
 
-  const close = useCallback(() => closeFn('navigateToAppointment'), [closeFn]);
+  const close = useCallback(() => closeFn('navigateToVisit'), [closeFn]);
 
   return useMemo(
     () => ({ isOpen, event, open, close }),
@@ -318,10 +330,10 @@ export const useNavigateToAppointmentDialog = () => {
   );
 };
 
-export const useTransferAppointmentDialog = () => {
-  const isOpen = useDialogsStore((s) => s.isOpen('transferAppointment'));
-  const transferData = useDialogsStore((s) => s.getData('transferAppointment'));
-  const extras = useDialogsStore((s) => s.getExtras('transferAppointment'));
+export const useTransferVisitDialog = () => {
+  const isOpen = useDialogsStore((s) => s.isOpen('transferVisit'));
+  const transferData = useDialogsStore((s) => s.getData('transferVisit'));
+  const extras = useDialogsStore((s) => s.getExtras('transferVisit'));
   const openFn = useDialogsStore((s) => s.open);
   const closeFn = useDialogsStore((s) => s.close);
   const setExtrasFn = useDialogsStore((s) => s.setExtras);
@@ -329,17 +341,17 @@ export const useTransferAppointmentDialog = () => {
   const isTransferring = extras?.isTransferring ?? false;
 
   const open = useCallback(
-    (data: TransferAppointmentData) => {
-      openFn('transferAppointment', data);
+    (data: TransferVisitData) => {
+      openFn('transferVisit', data);
     },
     [openFn]
   );
 
-  const close = useCallback(() => closeFn('transferAppointment'), [closeFn]);
+  const close = useCallback(() => closeFn('transferVisit'), [closeFn]);
 
   const setIsTransferring = useCallback(
     (transferring: boolean) => {
-      setExtrasFn('transferAppointment', { isTransferring: transferring });
+      setExtrasFn('transferVisit', { isTransferring: transferring });
     },
     [setExtrasFn]
   );

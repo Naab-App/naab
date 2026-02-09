@@ -35,7 +35,6 @@ import { Route as AppDentistsRouteImport } from './routes/_app/dentists'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppClinicRouteImport } from './routes/_app/clinic'
 import { Route as AppBranchesRouteImport } from './routes/_app/branches'
-import { Route as AppAppointmentsRouteImport } from './routes/_app/appointments'
 import { Route as AppAllergiesRouteImport } from './routes/_app/allergies'
 import { Route as AuthAcceptInvitationInvitationIdRouteImport } from './routes/_auth/accept-invitation.$invitationId'
 import { Route as AppStockNewRouteImport } from './routes/_app/stock_.new'
@@ -171,11 +170,6 @@ const AppBranchesRoute = AppBranchesRouteImport.update({
   path: '/branches',
   getParentRoute: () => AppRoute,
 } as any)
-const AppAppointmentsRoute = AppAppointmentsRouteImport.update({
-  id: '/appointments',
-  path: '/appointments',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppAllergiesRoute = AppAllergiesRouteImport.update({
   id: '/allergies',
   path: '/allergies',
@@ -211,7 +205,6 @@ const AppStockStockIdEditRoute = AppStockStockIdEditRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/allergies': typeof AppAllergiesRoute
-  '/appointments': typeof AppAppointmentsRoute
   '/branches': typeof AppBranchesRoute
   '/clinic': typeof AppClinicRoute
   '/dashboard': typeof AppDashboardRoute
@@ -244,7 +237,6 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/allergies': typeof AppAllergiesRoute
-  '/appointments': typeof AppAppointmentsRoute
   '/branches': typeof AppBranchesRoute
   '/clinic': typeof AppClinicRoute
   '/dashboard': typeof AppDashboardRoute
@@ -280,7 +272,6 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/_auth': typeof AuthRouteWithChildren
   '/_app/allergies': typeof AppAllergiesRoute
-  '/_app/appointments': typeof AppAppointmentsRoute
   '/_app/branches': typeof AppBranchesRoute
   '/_app/clinic': typeof AppClinicRoute
   '/_app/dashboard': typeof AppDashboardRoute
@@ -315,7 +306,6 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/allergies'
-    | '/appointments'
     | '/branches'
     | '/clinic'
     | '/dashboard'
@@ -348,7 +338,6 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/allergies'
-    | '/appointments'
     | '/branches'
     | '/clinic'
     | '/dashboard'
@@ -383,7 +372,6 @@ export interface FileRouteTypes {
     | '/_app'
     | '/_auth'
     | '/_app/allergies'
-    | '/_app/appointments'
     | '/_app/branches'
     | '/_app/clinic'
     | '/_app/dashboard'
@@ -604,13 +592,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppBranchesRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/appointments': {
-      id: '/_app/appointments'
-      path: '/appointments'
-      fullPath: '/appointments'
-      preLoaderRoute: typeof AppAppointmentsRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/allergies': {
       id: '/_app/allergies'
       path: '/allergies'
@@ -658,7 +639,6 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteChildren {
   AppAllergiesRoute: typeof AppAllergiesRoute
-  AppAppointmentsRoute: typeof AppAppointmentsRoute
   AppBranchesRoute: typeof AppBranchesRoute
   AppClinicRoute: typeof AppClinicRoute
   AppDashboardRoute: typeof AppDashboardRoute
@@ -682,7 +662,6 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppAllergiesRoute: AppAllergiesRoute,
-  AppAppointmentsRoute: AppAppointmentsRoute,
   AppBranchesRoute: AppBranchesRoute,
   AppClinicRoute: AppClinicRoute,
   AppDashboardRoute: AppDashboardRoute,

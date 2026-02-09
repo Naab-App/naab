@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useThrottler } from '@tanstack/react-pacer';
 
 import { cn } from '@/utils/common';
 
@@ -23,6 +24,8 @@ interface TooltipState {
   y: number;
 }
 
+const TOOLTIP_THROTTLE_MS = 16;
+
 export function SegmentedProgress(props: SegmentedProgressProps) {
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
@@ -30,6 +33,18 @@ export function SegmentedProgress(props: SegmentedProgressProps) {
     null
   );
   const lastPosition = useRef({ x: 0, y: 0 });
+  const tooltipThrottler = useThrottler(
+    (nextTooltip: TooltipState) => {
+      setTooltip(nextTooltip);
+      setDisplayedSegment(nextTooltip.segment);
+    },
+    {
+      wait: TOOLTIP_THROTTLE_MS,
+      leading: true,
+      trailing: true
+    },
+    () => null
+  );
 
   const total = props.segments.reduce((sum, segment) => sum + segment.value, 0);
   const gap = props.gap ?? 'gap-1';
@@ -38,15 +53,15 @@ export function SegmentedProgress(props: SegmentedProgressProps) {
   const handleMouseMove = (e: React.MouseEvent, segment: Segment) => {
     if (!showTooltip) return;
     lastPosition.current = { x: e.clientX, y: e.clientY };
-    setTooltip({
+    tooltipThrottler.maybeExecute({
       segment,
       x: e.clientX,
       y: e.clientY,
     });
-    setDisplayedSegment(segment);
   };
 
   const handleMouseLeave = () => {
+    tooltipThrottler.cancel();
     setTooltip(null);
     setHoveredIndex(null);
   };

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { ColumnDef } from '@tanstack/react-table';
+import { useDebouncer } from '@tanstack/react-pacer';
 
 const DEBOUNCE_DELAY = 600;
 const STORAGE_KEY = 'dms:data-table-preferences:v1';
@@ -235,8 +236,27 @@ export function useColumnSettings<TData>(
     mergeWithSavedPreferences(defaultColumns, readStoredTablePreferences(), tableId)
   );
   const [isSaving, setIsSaving] = useState(false);
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const localColumnsRef = useRef<ColumnInfo[]>([]);
+  const persistDebouncer = useDebouncer(
+    (newColumns: ColumnInfo[]) => {
+      const existingTablePreferences = readStoredTablePreferences();
+
+      const updatedTablePreferences: TablePreferences = {
+        ...existingTablePreferences,
+        [tableId]: {
+          columnOrder: newColumns.map((col) => ({
+            columnId: col.id,
+            visible: col.visible
+          }))
+        }
+      };
+
+      writeStoredTablePreferences(updatedTablePreferences);
+      setIsSaving(false);
+    },
+    { wait: DEBOUNCE_DELAY },
+    () => null
+  );
 
   useEffect(() => {
     const storedPreferences = readStoredTablePreferences();
@@ -256,40 +276,11 @@ export function useColumnSettings<TData>(
 
   const persistToLocalStorage = useCallback(
     (newColumns: ColumnInfo[]) => {
-      if (debounceRef.current) {
-        clearTimeout(debounceRef.current);
-      }
-
       setIsSaving(true);
-      debounceRef.current = setTimeout(() => {
-        const existingTablePreferences = readStoredTablePreferences();
-
-        const updatedTablePreferences: TablePreferences = {
-          ...existingTablePreferences,
-          [tableId]: {
-            columnOrder: newColumns.map((col) => ({
-              columnId: col.id,
-              visible: col.visible
-            }))
-          }
-        };
-
-        writeStoredTablePreferences(updatedTablePreferences);
-        debounceRef.current = null;
-        setIsSaving(false);
-      }, DEBOUNCE_DELAY);
+      persistDebouncer.maybeExecute(newColumns);
     },
-    [tableId]
+    [persistDebouncer]
   );
-
-  useEffect(() => {
-    return () => {
-      if (debounceRef.current) {
-        clearTimeout(debounceRef.current);
-        debounceRef.current = null;
-      }
-    };
-  }, []);
 
   const setColumnVisibility = useCallback(
     (columnId: string, visible: boolean) => {

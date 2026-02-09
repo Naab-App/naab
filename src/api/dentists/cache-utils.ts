@@ -40,6 +40,7 @@ const cacheUtils = createCacheUtils<
     specialization: newDentist.specialization ?? null,
     phone: newDentist.phone ?? null,
     bio: newDentist.bio ?? null,
+    color: '#4F46E5',
     commissionRate: 0,
     user: {
       id: newDentist.memberId,
@@ -57,6 +58,7 @@ const cacheUtils = createCacheUtils<
       memberId: newDentist.memberId,
       userId: newDentist.memberId,
       specialization: newDentist.specialization ?? null,
+      color: '#4F46E5',
       user: {
         id: newDentist.memberId,
         name: '',

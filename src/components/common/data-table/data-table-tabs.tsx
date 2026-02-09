@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 
 import type { DataTableTab } from '@/@types/common/data-table';
+import { useThrottler } from '@tanstack/react-pacer';
 import { toast } from 'sonner';
 
 import { Tabs } from '@/components/common/custom-tabs';
@@ -16,6 +17,8 @@ interface DataTableTabsProps<TData> {
   tabMinWidth?: number;
   tabMaxWidth?: number;
 }
+
+const HOVER_PREFETCH_THROTTLE_MS = 120;
 
 export function DataTableTabs<TData>(props: DataTableTabsProps<TData>) {
   const {
@@ -49,13 +52,24 @@ export function DataTableTabs<TData>(props: DataTableTabsProps<TData>) {
     },
     [activeTab, onTabPrefetch]
   );
+  const hoverPrefetchThrottler = useThrottler(
+    (value: string) => {
+      void prefetchTab(value).catch(() => undefined);
+    },
+    {
+      wait: HOVER_PREFETCH_THROTTLE_MS,
+      leading: true,
+      trailing: true
+    },
+    () => null
+  );
 
   const handleTabHover = useCallback(
     (value: string) => {
-      void prefetchTab(value).catch(() => undefined);
+      hoverPrefetchThrottler.maybeExecute(value);
       onTabHover?.(value);
     },
-    [onTabHover, prefetchTab]
+    [hoverPrefetchThrottler, onTabHover]
   );
 
   const handleTabChange = useCallback(

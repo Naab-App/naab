@@ -4,13 +4,11 @@ import { useTranslation } from 'react-i18next';
 import { CashPaymentStep } from './cash-payment-step';
 import { PaymentSuccessStep } from './payment-success-step';
 import { TreatmentsTable } from './treatments-table';
-import { AppointmentDetailsStep } from '@/components/common/appointment-details-dialog/appointment-details-step';
 import {
   StepsDialog,
   StepsDialogBodyWithIndexProvider,
   StepsDialogContent,
-  StepsDialogStep,
-  useStepsDialog
+  StepsDialogStep
 } from '@/components/common/steps-dialog';
 import type { UsePaymentDialogHook } from '@/hooks/pages/_app/sales/payment-dialog';
 import {
@@ -30,34 +28,6 @@ function getPatientFullName(
   return `${patient.firstName} ${patient.lastName}`;
 }
 
-interface AppointmentDetailsPaymentStepProps {
-  paymentDialog: UsePaymentDialogHook;
-}
-
-function AppointmentDetailsPaymentStep(
-  props: AppointmentDetailsPaymentStepProps
-) {
-  const { t } = useTranslation();
-  const { goNext } = useStepsDialog();
-  const appointment = props.paymentDialog.appointmentDetails;
-
-  if (!appointment) return null;
-  const dialogTitle =
-    appointment.title || t('appointmentDetails.defaultTitle');
-
-  return (
-    <AppointmentDetailsStep
-      appointment={appointment}
-      title={dialogTitle}
-      onOpenInvoice={goNext}
-      onNotesUpdated={props.paymentDialog.updateAppointmentDetails}
-      showAttachmentsNav={false}
-      showBackButton
-      onBack={props.paymentDialog.handleBackToAppointmentDetails}
-    />
-  );
-}
-
 interface InvoiceSummaryStepProps {
   paymentDialog: UsePaymentDialogHook;
   dialogTitle: string;
@@ -66,8 +36,7 @@ interface InvoiceSummaryStepProps {
 
 function InvoiceSummaryStep(props: InvoiceSummaryStepProps) {
   const { t, i18n } = useTranslation();
-  const { goPrevious } = useStepsDialog();
-  const showBackButton = props.paymentDialog.source === 'appointments';
+  const showBackButton = props.paymentDialog.source === 'visits';
 
   return (
     <StepsDialogStep
@@ -76,7 +45,9 @@ function InvoiceSummaryStep(props: InvoiceSummaryStepProps) {
       nextLabel={t('sales.paymentDialog.payWithCash')}
       onNext={props.paymentDialog.selectCashPayment}
       showBackButton={showBackButton}
-      onBack={showBackButton ? goPrevious : undefined}
+      onBack={
+        showBackButton ? props.paymentDialog.handleBackToVisitDetails : undefined
+      }
     >
       <div className="flex flex-col gap-4 px-6 py-4 max-h-[70vh] overflow-y-auto">
         <div className="flex items-start justify-between pb-3 border-b border-border-subtle">
@@ -160,11 +131,6 @@ export function PaymentDialog(props: PaymentDialogProps) {
     >
       <StepsDialogContent className="sm:max-w-[500px]" showCloseButton>
         <StepsDialogBodyWithIndexProvider>
-          {props.paymentDialog.source === 'appointments' ? (
-            <AppointmentDetailsPaymentStep
-              paymentDialog={props.paymentDialog}
-            />
-          ) : null}
           <InvoiceSummaryStep
             paymentDialog={props.paymentDialog}
             dialogTitle={dialogTitle}

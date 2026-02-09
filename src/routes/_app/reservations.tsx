@@ -25,16 +25,23 @@ export const Route = createFileRoute('/_app/reservations')({
     ) as MyPermissionsResponse | null;
 
     const today = new Date();
+    const start = new Date(today);
+    start.setDate(start.getDate() - 7);
+    const end = new Date(today);
+    end.setDate(end.getDate() + 30);
 
-    const appointmentData = await queryClient.ensureQueryData(
-      api.appointments.queryOptions.byDateRange(today)
+    const visitsData = await queryClient.ensureQueryData(
+      api.visits.queryOptions.byDateRange({
+        start: start.toISOString(),
+        end: end.toISOString()
+      })
     );
 
     const dentistIds = [
-      ...new Set(appointmentData.data.map((a) => a.dentistId))
+      ...new Set(visitsData.data.map((v) => v.dentistId))
     ];
     const patientIds = [
-      ...new Set(appointmentData.data.map((a) => a.patientId))
+      ...new Set(visitsData.data.map((v) => v.patientId))
     ];
 
     await Promise.all([

@@ -20,6 +20,11 @@ interface CenterPanelProps {
 export function CenterPanel(props: CenterPanelProps) {
   const { diagram } = props;
   const { t } = useTranslation();
+  const translate = useCallback(
+    (key: string, fallback?: string) =>
+      t(key, { defaultValue: fallback ?? key }),
+    [t]
+  );
 
   const teethData: TeethData = useMemo(() => {
     const data: TeethData = {};
@@ -57,12 +62,16 @@ export function CenterPanel(props: CenterPanelProps) {
             {toothElement}
           </PopoverTrigger>
           <PopoverContent className="z-50 w-96 max-h-[min(80vh,32rem)] overflow-hidden p-0" sideOffset={8}>
-            <ToothPopoverContent toothNumber={toothNumber} diagram={diagram} t={t} />
+            <ToothPopoverContent
+              toothNumber={toothNumber}
+              diagram={diagram}
+              t={translate}
+            />
           </PopoverContent>
         </Popover>
       );
     },
-    [diagram, t]
+    [diagram, translate]
   );
 
   return (

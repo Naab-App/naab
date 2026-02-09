@@ -7,6 +7,7 @@ import {
 } from '@/api/notifications';
 import { appEnv } from '@/config/env';
 import { useQueryClient } from '@tanstack/react-query';
+import { useBatcher } from '@tanstack/react-pacer';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -29,6 +30,16 @@ export function useNotificationsStream() {
   );
   const setHasNewNotification = useNotificationsStore(
     (state) => state.setHasNewNotification
+  );
+  const exportInvalidationBatcher = useBatcher(
+    (_notificationIds: string[]) => {
+      queryClient.invalidateQueries({ queryKey: api.exports.keys.lists() });
+    },
+    {
+      wait: 300,
+      maxSize: 20
+    },
+    () => null
   );
 
   const eventSourceRef = useRef<EventSource | null>(null);
@@ -70,7 +81,7 @@ export function useNotificationsStream() {
         }
 
         if (notification.type === 'export_ready') {
-          queryClient.invalidateQueries({ queryKey: api.exports.keys.lists() });
+          exportInvalidationBatcher.addItem(notification.id);
 
           toast.success(t('notifications.types.exportReady.title'), {
             action: {
@@ -104,7 +115,16 @@ export function useNotificationsStream() {
     return () => {
       clearTimeout(reconnectTimeoutRef.current);
       eventSourceRef.current?.close();
+      exportInvalidationBatcher.cancel();
+      exportInvalidationBatcher.clear();
       setConnectionStatus('disconnected');
     };
-  }, [queryClient, setConnectionStatus, setHasNewNotification, navigate, t]);
+  }, [
+    exportInvalidationBatcher,
+    queryClient,
+    setConnectionStatus,
+    setHasNewNotification,
+    navigate,
+    t
+  ]);
 }

@@ -1,13 +1,27 @@
 import { queryOptions } from '@tanstack/react-query';
 
 import { keys } from './keys';
-import { getToothHistoryFn, getVisitFn, getVisitsFn } from './requests';
-import type { GetVisitsQueryParams } from './types';
+import { getToothHistoryFn, getVisitFn, getVisitsByDateFn, getVisitsByDateRangeFn, getVisitsFn } from './requests';
+import type { GetVisitsByDateParams, GetVisitsByDateRangeParams, GetVisitsQueryParams } from './types';
 
 export function visitsListQueryOptions(params: GetVisitsQueryParams) {
   return queryOptions({
     queryKey: keys.list(params),
     queryFn: () => getVisitsFn(params),
+  });
+}
+
+export function visitsByDateRangeQueryOptions(params: GetVisitsByDateRangeParams) {
+  return queryOptions({
+    queryKey: keys.byDateRangeParams(params),
+    queryFn: () => getVisitsByDateRangeFn(params),
+  });
+}
+
+export function visitsByDateQueryOptions(params: GetVisitsByDateParams) {
+  return queryOptions({
+    queryKey: keys.byDateParams(params),
+    queryFn: () => getVisitsByDateFn(params),
   });
 }
 
@@ -27,6 +41,8 @@ export function toothHistoryQueryOptions(patientId: string) {
 
 export const visitsQueryOptions = {
   list: visitsListQueryOptions,
+  byDateRange: visitsByDateRangeQueryOptions,
+  byDate: visitsByDateQueryOptions,
   detail: visitDetailQueryOptions,
   toothHistory: toothHistoryQueryOptions,
 };

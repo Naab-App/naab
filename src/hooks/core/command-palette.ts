@@ -617,8 +617,8 @@ export function useCommandPalette() {
         icon: CalendarCheckIcon
       },
       {
-        tab: 'appointment-history',
-        labelKey: 'patientDetail.tabs.appointmentHistory',
+        tab: 'visit-history',
+        labelKey: 'patientDetail.tabs.visitHistory',
         icon: CalendarIcon
       },
       {

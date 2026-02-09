@@ -10,8 +10,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
 import {
-  type AppointmentDetails,
   type PaymentDialogPayload,
+  type VisitDetails,
   useDialogsStore
 } from '@/stores/dialogs';
 import { getApiErrorMessage } from '@/utils/common/handle-api-error';
@@ -75,7 +75,7 @@ export function usePaymentDialog() {
   const invoice = paymentData?.invoice ?? null;
   const defaultStep = extras?.defaultStep ?? 0;
   const source = extras?.source ?? 'sales';
-  const appointmentDetails = extras?.appointmentDetails ?? null;
+  const visitDetails = extras?.visitDetails ?? null;
   const [selectedPatientId, setSelectedPatientId] = useState<string>('');
   const [notes, setNotes] = useState<string>('');
   const [showDetails, setShowDetails] = useState(false);
@@ -106,7 +106,7 @@ export function usePaymentDialog() {
       invoice: invoiceData,
       defaultStep: shouldOpenOnSuccessStep ? 2 : 0,
       source: 'sales',
-      appointmentDetails: null
+      visitDetails: null
     };
     openFn('payment', payload);
     setSelectedPatientId(invoiceData.patientId);
@@ -131,23 +131,23 @@ export function usePaymentDialog() {
     setPaymentResult(null);
   };
 
-  const updateAppointmentDetails = (notes: string) => {
-    if (!appointmentDetails) return;
+  const updateVisitDetails = (notes: string) => {
+    if (!visitDetails) return;
     setExtrasFn('payment', {
-      appointmentDetails: {
-        ...appointmentDetails,
+      visitDetails: {
+        ...visitDetails,
         notes
       }
     });
   };
 
-  const handleBackToAppointmentDetails = () => {
-    if (!appointmentDetails) {
+  const handleBackToVisitDetails = () => {
+    if (!visitDetails) {
       closeDialog();
       return;
     }
     closeDialog();
-    openFn('appointmentDetails', appointmentDetails as AppointmentDetails);
+    openFn('visitDetails', visitDetails as VisitDetails);
   };
 
   useEffect(() => {
@@ -375,36 +375,41 @@ export function usePaymentDialog() {
   };
 
   const visits: Visit[] = useMemo(() => {
-    const passedAppointments = (invoice?.appointments ?? []) as Array<{
+    type RawVisit = {
       id: string;
       title?: string | null;
       startTime: string;
       dentistName?: string | null;
-    }>;
-    const fetchedAppointments = (invoiceDetailQuery.data?.appointments ??
-      []) as Array<{
-      id: string;
-      title?: string | null;
-      startTime: string;
-      dentistName?: string | null;
-    }>;
-    if (passedAppointments.length > 0) {
-      return passedAppointments.map((appointment) => ({
-        id: appointment.id,
-        title: appointment.title,
-        startTime: appointment.startTime,
-        dentistName: appointment.dentistName
+    };
+
+    const invoiceRecord = invoice as Record<string, unknown> | null;
+    const detailRecord =
+      invoiceDetailQuery.data as Record<string, unknown> | undefined;
+
+    const passedVisits = ((invoiceRecord?.visits ??
+      invoiceRecord?.appointments ??
+      []) as RawVisit[]);
+    const fetchedVisits = ((detailRecord?.visits ??
+      detailRecord?.appointments ??
+      []) as RawVisit[]);
+
+    if (passedVisits.length > 0) {
+      return passedVisits.map((visit) => ({
+        id: visit.id,
+        title: visit.title,
+        startTime: visit.startTime,
+        dentistName: visit.dentistName
       }));
     }
-    return fetchedAppointments.map((appointment) => ({
-      id: appointment.id,
-      title: appointment.title,
-      startTime: appointment.startTime,
-      dentistName: appointment.dentistName
+    return fetchedVisits.map((visit) => ({
+      id: visit.id,
+      title: visit.title,
+      startTime: visit.startTime,
+      dentistName: visit.dentistName
     }));
   }, [
-    invoice?.appointments,
-    invoiceDetailQuery.data?.appointments
+    invoice,
+    invoiceDetailQuery.data
   ]);
 
   const treatments: InvoiceTreatment[] = useMemo(() => {
@@ -436,7 +441,7 @@ export function usePaymentDialog() {
     isOpen,
     invoice,
     source,
-    appointmentDetails,
+    visitDetails,
     selectedPatientId,
     setSelectedPatientId,
     visits,
@@ -457,8 +462,8 @@ export function usePaymentDialog() {
     defaultStep,
     openDialog,
     closeDialog,
-    updateAppointmentDetails,
-    handleBackToAppointmentDetails,
+    updateVisitDetails,
+    handleBackToVisitDetails,
     toggleShowDetails,
     selectCashPayment,
     selectCreditCardPayment,

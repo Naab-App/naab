@@ -355,7 +355,7 @@ export function useStaff(params: UseStaffParams) {
     }
   };
 
-  const columns: ColumnDef<StaffMember>[] = baseColumns;
+  const columns: ColumnDef<StaffMember>[] = [...baseColumns, actionsColumn];
 
   const tabs: DataTableTabsConfig<StaffMember> = {
     field: 'role',

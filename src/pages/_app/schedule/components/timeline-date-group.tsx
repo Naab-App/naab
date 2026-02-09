@@ -2,14 +2,14 @@ import { format } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
 
-import type { ScheduleAppointment } from '@/hooks/pages/_app/schedule';
-import { AppointmentCard } from '@/pages/_app/schedule/components/appointment-card';
+import type { ScheduleVisit } from '@/hooks/pages/_app/schedule';
 import { SwipeableCardStack } from '@/pages/_app/schedule/components/swipeable-card-stack';
+import { VisitCard } from '@/pages/_app/schedule/components/visit-card';
 import { cn } from '@/utils/common';
 
 interface TimelineDateGroupProps {
   date: Date;
-  appointments: ScheduleAppointment[];
+  visits: ScheduleVisit[];
   isLast: boolean;
 }
 
@@ -36,10 +36,10 @@ export function TimelineDateGroup(props: TimelineDateGroupProps) {
         </div>
 
         <div className="flex-1 min-w-0">
-          {props.appointments.length > 1 ? (
-            <SwipeableCardStack appointments={props.appointments} />
+          {props.visits.length > 1 ? (
+            <SwipeableCardStack visits={props.visits} />
           ) : (
-            <AppointmentCard appointment={props.appointments[0]} />
+            <VisitCard visit={props.visits[0]} />
           )}
         </div>
       </div>

@@ -4,6 +4,8 @@ import { apiClient } from '@/api/openapi-instance';
 import type {
   AddToothTreatmentRequest,
   CreateVisitRequest,
+  GetVisitsByDateParams,
+  GetVisitsByDateRangeParams,
   GetVisitsQueryParams,
   SyncVisitInvoicesRequest,
   SyncVisitInvoicesResponse,
@@ -11,6 +13,7 @@ import type {
   ToothTreatmentResponse,
   UpdateToothTreatmentRequest,
   UpdateVisitRequest,
+  VisitListResponse,
   VisitResponse,
 } from './types';
 
@@ -19,6 +22,20 @@ async function getVisitsFn(params: GetVisitsQueryParams) {
     params: { query: params },
   } as never);
   return ensureData(response.data as { data: VisitResponse[] } | undefined, '/api/v1/visits');
+}
+
+async function getVisitsByDateRangeFn(params: GetVisitsByDateRangeParams) {
+  const response = await apiClient.GET('/api/v1/visits/by-date-range' as never, {
+    params: { query: params },
+  } as never);
+  return ensureData(response.data as VisitListResponse | undefined, '/api/v1/visits/by-date-range');
+}
+
+async function getVisitsByDateFn(params: GetVisitsByDateParams) {
+  const response = await apiClient.GET('/api/v1/visits/by-date' as never, {
+    params: { query: params },
+  } as never);
+  return ensureData(response.data as VisitListResponse | undefined, '/api/v1/visits/by-date');
 }
 
 async function getVisitFn(visitId: string) {
@@ -109,6 +126,8 @@ async function syncVisitInvoicesFn(body: SyncVisitInvoicesRequest) {
 
 export const functions = {
   getVisits: getVisitsFn,
+  getVisitsByDateRange: getVisitsByDateRangeFn,
+  getVisitsByDate: getVisitsByDateFn,
   getVisit: getVisitFn,
   createVisit: createVisitFn,
   updateVisit: updateVisitFn,
@@ -122,6 +141,8 @@ export const functions = {
 
 export {
   getVisitsFn,
+  getVisitsByDateRangeFn,
+  getVisitsByDateFn,
   getVisitFn,
   createVisitFn,
   updateVisitFn,

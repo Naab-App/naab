@@ -1,6 +1,6 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
 
-import { NavigateToAppointmentDialog } from '@/components/common/navigate-to-appointment-dialog';
+import { NavigateToVisitDialog } from '@/components/common/navigate-to-visit-dialog';
 import { PageLayout } from '@/components/common/page-layout';
 import { PermissionGate } from '@/components/common/permission-gate';
 import {
@@ -15,7 +15,7 @@ import {
   TotalVisitorsSection
 } from '@/components/pages/_app/dashboard';
 import { StockAvailabilitySection } from '@/components/pages/_app/dashboard/stock-availability-section/stock-availability-section';
-import { TodayAppointmentsSection } from '@/components/pages/_app/dashboard/today-appointments-section/today-appointments-section';
+import { TodayVisitsSection } from '@/components/pages/_app/dashboard/today-visits-section/today-visits-section';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePricingDialog } from '@/hooks/common/pricing-dialog';
 
@@ -57,8 +57,8 @@ export function DashboardPage() {
           <div className="order-3 xl:col-start-2 xl:row-start-1 xl:row-span-3 flex flex-col gap-2.5 md:gap-4">
             <div className="flex flex-col sm:flex-row xl:flex-col gap-2.5 md:gap-4 sm:items-stretch">
               <div className="w-full sm:w-1/2 xl:w-full sm:flex">
-                <PermissionGate permission={PERMISSIONS.APPOINTMENTS_READ}>
-                  <TodayAppointmentsSection />
+                <PermissionGate permission={PERMISSIONS.VISITS_READ}>
+                  <TodayVisitsSection />
                 </PermissionGate>
               </div>
               <div className="w-full sm:w-1/2 xl:w-full sm:flex">
@@ -90,7 +90,7 @@ export function DashboardPage() {
         onGoToSettings={handleGoToSettings}
       />
       <PricingDialog pricingDialog={pricingDialog} />
-      <NavigateToAppointmentDialog />
+      <NavigateToVisitDialog />
     </PageLayout>
   );
 }

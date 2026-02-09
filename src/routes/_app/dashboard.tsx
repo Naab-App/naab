@@ -33,6 +33,9 @@ export const Route = createFileRoute('/_app/dashboard')({
     );
     seedDashboardCaches(queryClient, initData);
 
+    const today = new Date();
+    const todayStr = today.toISOString().split('T')[0]!;
+
     await Promise.all([
       queryClient.ensureQueryData(api.dashboard.queryOptions.stockOverview()),
       queryClient.ensureQueryData(api.branches.queryOptions.list()),
@@ -44,8 +47,9 @@ export const Route = createFileRoute('/_app/dashboard')({
       myDentistId
         ? prefetchIfAllowed(
           permissionsData,
-          PERMISSIONS.APPOINTMENTS_READ,
-          api.appointments.queryOptions.byDate(new Date(), {
+          PERMISSIONS.VISITS_READ,
+          api.visits.queryOptions.byDate({
+            date: todayStr,
             excludeFinished: true,
             dentistId: myDentistId
           })

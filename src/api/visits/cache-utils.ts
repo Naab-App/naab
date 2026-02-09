@@ -1,6 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
 
-import { appointmentsKeys } from '@/api/appointments/keys';
 import { dashboardKeys } from '@/api/dashboard/keys';
 import { patientsKeys } from '@/api/patients/keys';
 
@@ -17,9 +16,9 @@ export function invalidateToothHistory(queryClient: QueryClient, patientId: stri
   queryClient.invalidateQueries({ queryKey: keys.toothHistoryByPatient(patientId) });
 }
 
-export function invalidateAppointments(queryClient: QueryClient): void {
-  queryClient.invalidateQueries({ queryKey: appointmentsKeys.all });
-  queryClient.invalidateQueries({ queryKey: patientsKeys.appointments() });
+export function invalidateVisitLists(queryClient: QueryClient): void {
+  queryClient.invalidateQueries({ queryKey: keys.all });
+  queryClient.invalidateQueries({ queryKey: patientsKeys.all });
   queryClient.invalidateQueries({ queryKey: dashboardKeys.stats() });
 }
 
@@ -30,5 +29,5 @@ export function invalidateVisitsAndHistory(
 ): void {
   onSettledVisit(queryClient, visitId);
   invalidateToothHistory(queryClient, patientId);
-  invalidateAppointments(queryClient);
+  invalidateVisitLists(queryClient);
 }

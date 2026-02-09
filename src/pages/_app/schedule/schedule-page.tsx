@@ -52,19 +52,19 @@ export function SchedulePage() {
               <ScheduleSection
                 title={t('schedulePage.current')}
                 count={schedule.current.count}
-                appointments={schedule.current.groups}
+                visits={schedule.current.groups}
                 defaultExpanded={currentExpanded}
               />
               <ScheduleSection
                 title={t('schedulePage.upcoming')}
                 count={schedule.upcoming.count}
-                appointments={schedule.upcoming.groups}
+                visits={schedule.upcoming.groups}
                 defaultExpanded={upcomingExpanded}
               />
               <ScheduleSection
                 title={t('schedulePage.finished')}
                 count={schedule.finished.count}
-                appointments={schedule.finished.groups}
+                visits={schedule.finished.groups}
                 defaultExpanded={finishedExpanded}
               />
             </>

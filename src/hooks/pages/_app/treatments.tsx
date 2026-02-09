@@ -94,8 +94,8 @@ export function useTreatments(params: UseTreatmentsParams) {
   const { t } = useTranslation();
   const { hasPermission } = usePermissions();
 
-  const canReadTreatments = hasPermission(PERMISSIONS.TREATMENT_PLANS_READ);
-  const canUpdateTreatments = hasPermission(PERMISSIONS.TREATMENT_PLANS_UPDATE);
+  const canReadTreatments = hasPermission(PERMISSIONS.VISITS_READ);
+  const canUpdateTreatments = hasPermission(PERMISSIONS.VISITS_UPDATE);
 
   const data: TreatmentRow[] =
     params.treatmentsData.data?.map((treatment) => {
@@ -326,7 +326,7 @@ export function useTreatments(params: UseTreatmentsParams) {
       label: t('treatments.action.addTreatment'),
       icon: PlusIcon,
       onClick: openCreateDialog,
-      permission: PERMISSIONS.TREATMENT_PLANS_UPDATE
+      permission: PERMISSIONS.VISITS_UPDATE
     }
     : null;
 

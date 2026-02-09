@@ -1,8 +1,4 @@
 import type { paths } from '@/@types/generated/api';
-import type {
-  AppointmentListResponse as SharedAppointmentListResponse,
-  AppointmentResponse as SharedAppointmentResponse
-} from '@/api/appointments/types';
 import type { UseQueryOptions } from '@tanstack/react-query';
 
 export type PatientDashboardStatus =
@@ -16,6 +12,14 @@ type PatientBaseResponse =
     isActive: boolean;
     status?: PatientDashboardStatus;
     lastVisitAt?: string | null;
+    allergies?: Array<{
+      id: string;
+      allergyId: string;
+      name: string;
+      description: string | null;
+      dangerLevel: 'danger' | 'normal';
+    }>;
+    hasDangerAllergy?: boolean;
   };
 
 type RawPatientListResponse =
@@ -48,18 +52,6 @@ export type UpdatePatientRequest = UpdatePatientRequestBase & {
 export type UpdatePatientResponse = PatientBaseResponse;
 export type RestorePatientResponse = PatientBaseResponse;
 
-export type PatientAppointmentsResponse = SharedAppointmentListResponse;
-
-export type CreatePatientAppointmentRequest = NonNullable<
-  paths['/api/v1/appointments']['post']['requestBody']
->['content']['application/json'];
-export type CreatePatientAppointmentResponse = SharedAppointmentResponse;
-
-export type UpdatePatientAppointmentRequest = NonNullable<
-  paths['/api/v1/appointments/{appointmentId}']['patch']['requestBody']
->['content']['application/json'];
-export type UpdatePatientAppointmentResponse = SharedAppointmentResponse;
-
 export type PatientSortBy =
   | 'createdAt'
   | 'firstName'
@@ -83,9 +75,6 @@ export type GetPatientsQueryParams = Omit<
 
 export type GetPatientsSummaryQueryParams =
   paths['/api/v1/patients/summary']['get']['parameters']['query'];
-
-export type GetPatientAppointmentsQueryParams =
-  paths['/api/v1/appointments']['get']['parameters']['query'];
 
 export type PatientsQueryOptions<TData> = Omit<
   UseQueryOptions<TData, unknown>,

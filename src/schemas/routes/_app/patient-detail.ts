@@ -5,6 +5,7 @@ export const patientDetailSearchSchema = z.object({
     .enum([
       'patient-information',
       'teeth-diagram',
+      'visit-history',
       'appointment-history',
       'invoices'
     ])

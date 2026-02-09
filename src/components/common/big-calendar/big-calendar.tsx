@@ -28,7 +28,7 @@ import { CalendarRangeView } from './views/range-view/calendar-range-view';
 import { useBreakpoint } from '@/hooks/common';
 import { useBigCalendar } from '@/hooks/common/big-calendar';
 import { useDirection } from '@/hooks/common/use-direction';
-import { type AppointmentDetails, useDialogsStore } from '@/stores/dialogs';
+import { useDialogsStore } from '@/stores/dialogs';
 import { cn } from '@/utils/common';
 import {
   DEFAULT_VISIBLE_HOURS,
@@ -123,8 +123,8 @@ export function BigCalendar(props: BigCalendarProps) {
   >(() => new Set());
   const [targetDoctorId, setTargetDoctorId] = useState<string | null>(null);
   const openFn = useDialogsStore((state) => state.open);
-  const openAppointmentDetailsDialog = useCallback(
-    (data: AppointmentDetails) => openFn('appointmentDetails', data),
+  const openNavigateToVisitDialog = useCallback(
+    (event: CalendarEvent) => openFn('navigateToVisit', event),
     [openFn]
   );
 
@@ -474,45 +474,9 @@ export function BigCalendar(props: BigCalendarProps) {
         onEventPress(event);
         return;
       }
-      const statuses: Array<
-        'registered' | 'confirmed' | 'cancelled' | 'completed'
-      > = ['registered', 'confirmed', 'completed'];
-      const paymentStatuses: Array<'unpaid' | 'partially_paid' | 'paid'> = [
-        'unpaid',
-        'partially_paid',
-        'paid'
-      ];
-      const treatmentKeys = [
-        'rootCanal',
-        'toothExtraction',
-        'dentalCleaning',
-        'crownPlacement',
-        'filling'
-      ] as const;
-      const randomTreatmentKey =
-        treatmentKeys[Math.floor(Math.random() * treatmentKeys.length)];
-      const { invoiceId: _invoiceId, invoiceStatus: _invoiceStatus, ...eventWithoutNullables } = event;
-      const appointmentDetails: AppointmentDetails = {
-        ...eventWithoutNullables,
-        title: event.title ?? undefined,
-        invoiceId: event.invoiceId ?? undefined,
-        invoiceStatus: event.invoiceStatus ?? undefined,
-        reservationId: `RSVA${String(event.id).padStart(4, '0')}`,
-        status: statuses[Math.floor(Math.random() * statuses.length)],
-        notes: event.description || t('appointmentDetails.noNotes'),
-        treatment: t(`appointmentDetails.treatments.${randomTreatmentKey}`),
-        paymentStatus:
-          paymentStatuses[Math.floor(Math.random() * paymentStatuses.length)],
-        billId: `#${Math.floor(10000 + Math.random() * 90000)}`,
-        patientPhone: '+1 (409)-832-3913',
-        patientEmail: `${event.patientName.toLowerCase().replace(/\s+/g, '.')}@mail.com`,
-        patientBirthDate: 'January 21, 2002',
-        patientGender: 'male',
-        patientAddress: '4337 Lynn Ogden Lane, Beaumont, TX 77701'
-      };
-      openAppointmentDetailsDialog(appointmentDetails);
+      openNavigateToVisitDialog(event);
     },
-    [onEventPress, openAppointmentDetailsDialog, t]
+    [onEventPress, openNavigateToVisitDialog]
   );
 
   const contextValue = {

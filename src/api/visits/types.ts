@@ -1,5 +1,7 @@
 import type { UseQueryOptions } from '@tanstack/react-query';
 
+export type VisitStatus = 'draft' | 'scheduled' | 'confirmed' | 'in_progress' | 'completed' | 'cancelled' | 'no_show' | 'late';
+
 export interface ToothTreatmentResponse {
   id: string;
   visitId: string;
@@ -23,9 +25,11 @@ export interface VisitResponse {
   organizationId: string;
   title?: string | null;
   notes?: string | null;
-  status: 'draft' | 'scheduled' | 'in_progress' | 'completed' | 'cancelled';
+  status: VisitStatus;
   scheduledAt?: string | null;
+  endTime?: string | null;
   completedAt?: string | null;
+  cancellationReason?: string | null;
   totalPrice: number;
   dentistName?: string | null;
   toothTreatments: ToothTreatmentResponse[];
@@ -64,14 +68,17 @@ export interface CreateVisitRequest {
   title?: string | null;
   notes?: string | null;
   scheduledAt?: string | null;
+  endTime?: string | null;
 }
 
 export interface UpdateVisitRequest {
   title?: string | null;
   notes?: string | null;
-  status?: 'draft' | 'scheduled' | 'in_progress' | 'completed' | 'cancelled';
+  status?: VisitStatus;
   scheduledAt?: string | null;
+  endTime?: string | null;
   dentistId?: string;
+  cancellationReason?: string | null;
 }
 
 export interface AddToothTreatmentRequest {
@@ -86,7 +93,19 @@ export interface UpdateToothTreatmentRequest {
 
 export interface GetVisitsQueryParams {
   patientId: string;
-  status?: 'draft' | 'scheduled' | 'in_progress' | 'completed' | 'cancelled';
+  status?: VisitStatus;
+}
+
+export interface GetVisitsByDateRangeParams {
+  start: string;
+  end: string;
+  dentistId?: string;
+}
+
+export interface GetVisitsByDateParams {
+  date: string;
+  dentistId?: string;
+  excludeFinished?: boolean;
 }
 
 export interface SyncVisitInvoicesRequest {

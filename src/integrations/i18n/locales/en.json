@@ -343,6 +343,16 @@
         "session": "Second session"
       }
     },
+    "todayVisits": {
+      "title": "Today's Visits",
+      "subtitle": "Upcoming visits for today",
+      "defaultTreatment": "General checkup",
+      "unknownDentist": "Unknown Dentist",
+      "empty": {
+        "title": "No visits scheduled",
+        "description": "There are no upcoming visits today."
+      }
+    },
     "totalVisitors": {
       "title": "Total visitors",
       "subtitle": "Visitor change by time period",
@@ -1538,6 +1548,14 @@
       "date": "Date",
       "time": "Time"
     },
+    "navigateToVisit": {
+      "title": "View Visit",
+      "description": "You will be redirected to this patient visit.",
+      "descriptionNoVisit": "This calendar event is not linked to a visit.",
+      "confirm": "Go to Visit",
+      "date": "Date",
+      "time": "Time"
+    },
     "eventActions": {
       "viewPatient": "View Patient",
       "markLate": "Mark Late",
@@ -1558,6 +1576,7 @@
       "teethDiagram": "Teeth Diagram",
       "treatmentPlans": "Treatment Plans",
       "appointmentHistory": "Appointment History",
+      "visitHistory": "Visit History",
       "invoices": "Invoices"
     },
     "createAppointment": "Create Appointment",
@@ -1644,6 +1663,45 @@
         "endTimeRequired": "End time is required",
         "endAfterStart": "End time must be after start time",
         "missingDentist": "Assign a doctor before creating an appointment",
+        "notesMax": "Notes must be at most 200 characters",
+        "durationMin": "Duration must be at least 15 minutes",
+        "durationMax": "Duration must be at most 480 minutes"
+      }
+    },
+    "createVisitDialog": {
+      "title": "New Visit",
+      "editTitle": "Edit Visit",
+      "patientLabel": "Patient",
+      "patientPlaceholder": "Select a patient",
+      "loadingPatient": "Loading patient...",
+      "noPatientsToast": "You currently do not have any patients.",
+      "noPermissionToast": "You don't have permission to create visits.",
+      "noBranchesToast": "No active branches available. Please add a branch first.",
+      "dentistLabel": "Doctor",
+      "dentistPlaceholder": "Select a doctor",
+      "branchLabel": "Branch",
+      "branchPlaceholder": "Select a branch",
+      "titleLabel": "Title",
+      "titlePlaceholder": "Visit title (optional)",
+      "notesLabel": "Notes",
+      "notesPlaceholder": "Add any notes about the visit...",
+      "dateTimeLabel": "Date & Time",
+      "dateTimePlaceholder": "Select date and time",
+      "dateLabel": "Date",
+      "startTimeLabel": "Start time",
+      "endTimeLabel": "End time",
+      "cancelButton": "Cancel",
+      "createButton": "Create",
+      "updateButton": "Update",
+      "saveButton": "Save",
+      "validation": {
+        "patientRequired": "Patient is required",
+        "dentistRequired": "Doctor is required",
+        "branchRequired": "Branch is required",
+        "dateRequired": "Date is required",
+        "startTimeRequired": "Start time is required",
+        "endTimeRequired": "End time is required",
+        "endAfterStart": "End time must be after start time",
         "notesMax": "Notes must be at most 200 characters",
         "durationMin": "Duration must be at least 15 minutes",
         "durationMax": "Duration must be at most 480 minutes"
@@ -1755,6 +1813,13 @@
       "entriesLabel_other": "{{count}} appointments displayed",
       "noTreatmentPlans": "No treatment plans for this patient",
       "noTreatmentPlansDescription": "Create a treatment plan to see doctors' schedules.",
+      "unknownPatient": "Patient",
+      "unknownDentist": "Dentist",
+      "visitCreated": "Visit created successfully"
+    },
+    "visitHistory": {
+      "noVisits": "No visits for this patient",
+      "noVisitsDescription": "Create a visit to see it in the schedule.",
       "unknownPatient": "Patient",
       "unknownDentist": "Dentist",
       "visitCreated": "Visit created successfully"

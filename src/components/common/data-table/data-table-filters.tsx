@@ -9,6 +9,7 @@ import type {
   FilterDropdownConfig
 } from '@/@types/common/data-table-filters';
 import { MagnifyingGlassIcon, XIcon } from '@phosphor-icons/react';
+import { useDebouncer } from '@tanstack/react-pacer';
 import { useTranslation } from 'react-i18next';
 
 import { CompactDateRangePicker } from '@/components/common/compact-date-range-picker';
@@ -46,7 +47,19 @@ export function DataTableFilters<TData>(props: DataTableFiltersProps<TData>) {
   );
   const [dates, setDates] = React.useState<Record<string, Date | null>>({});
   const inputRef = React.useRef<HTMLInputElement>(null);
-  const debounceRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const searchDebouncer = useDebouncer(
+    (value: string) => {
+      dataTable.setSearchQuery(value);
+      onFiltersChange?.({
+        search: value,
+        dropdowns: dropdownValues,
+        dateRanges,
+        dates
+      });
+    },
+    { wait: DEBOUNCE_MS },
+    () => null
+  );
   const placeholder =
     config.searchPlaceholder ?? t('common.dataTable.searchPlaceholder');
   const dropdownFilters = config.filters?.filter(
@@ -61,20 +74,9 @@ export function DataTableFilters<TData>(props: DataTableFiltersProps<TData>) {
   const handleSearchChange = React.useCallback(
     (value: string) => {
       setSearchValue(value);
-      if (debounceRef.current) {
-        clearTimeout(debounceRef.current);
-      }
-      debounceRef.current = setTimeout(() => {
-        dataTable.setSearchQuery(value);
-        onFiltersChange?.({
-          search: value,
-          dropdowns: dropdownValues,
-          dateRanges,
-          dates
-        });
-      }, DEBOUNCE_MS);
+      searchDebouncer.maybeExecute(value);
     },
-    [dataTable, onFiltersChange, dropdownValues, dateRanges, dates]
+    [searchDebouncer]
   );
   const handleDropdownChange = React.useCallback(
     (field: string, value: string) => {
@@ -115,14 +117,6 @@ export function DataTableFilters<TData>(props: DataTableFiltersProps<TData>) {
     },
     [dates, searchValue, dropdownValues, dateRanges, onFiltersChange]
   );
-  React.useEffect(() => {
-    return () => {
-      if (debounceRef.current) {
-        clearTimeout(debounceRef.current);
-      }
-    };
-  }, []);
-
   if (isMobile) {
     return (
       <div className="flex flex-col gap-2">

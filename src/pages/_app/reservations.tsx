@@ -1,7 +1,7 @@
 import { BigCalendar } from '@/components/common/big-calendar';
-import { NavigateToAppointmentDialog } from '@/components/common/navigate-to-appointment-dialog';
+import { NavigateToVisitDialog } from '@/components/common/navigate-to-visit-dialog';
 import { PageLayout } from '@/components/common/page-layout';
-import { TransferAppointmentDialog } from '@/components/common/transfer-appointment-dialog';
+import { TransferVisitDialog } from '@/components/common/transfer-visit-dialog';
 import { useReservationsCalendar } from '@/hooks/pages/_app/reservations';
 
 export function ReservationsPage() {
@@ -35,8 +35,8 @@ export function ReservationsPage() {
           patientsCount={reservations.patientsCount}
         />
       </div>
-      <TransferAppointmentDialog onConfirm={reservations.confirmTransfer} />
-      <NavigateToAppointmentDialog />
+      <TransferVisitDialog onConfirm={reservations.confirmTransfer} />
+      <NavigateToVisitDialog />
     </PageLayout>
   );
 }

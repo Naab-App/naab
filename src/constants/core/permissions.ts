@@ -18,15 +18,10 @@ export const PERMISSIONS = {
   BRANCHES_UPDATE: 'branches:update',
   BRANCHES_DELETE: 'branches:delete',
 
-  APPOINTMENTS_CREATE: 'appointments:create',
-  APPOINTMENTS_READ: 'appointments:read',
-  APPOINTMENTS_UPDATE: 'appointments:update',
-  APPOINTMENTS_DELETE: 'appointments:delete',
-
-  TREATMENT_PLANS_CREATE: 'treatment_plans:create',
-  TREATMENT_PLANS_READ: 'treatment_plans:read',
-  TREATMENT_PLANS_UPDATE: 'treatment_plans:update',
-  TREATMENT_PLANS_DELETE: 'treatment_plans:delete',
+  VISITS_CREATE: 'visits:create',
+  VISITS_READ: 'visits:read',
+  VISITS_UPDATE: 'visits:update',
+  VISITS_DELETE: 'visits:delete',
 
   INVOICES_CREATE: 'invoices:create',
   INVOICES_READ: 'invoices:read',

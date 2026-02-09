@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useThrottler } from '@tanstack/react-pacer';
 
 import type { GaugeSegment } from '@/hooks/pages/_app/dashboard/popular-treatments-section';
 
@@ -24,6 +25,7 @@ const OUTER_RADIUS = 90;
 const INNER_RADIUS = 62;
 const CENTER_X = 100;
 const CENTER_Y = 95;
+const TOOLTIP_THROTTLE_MS = 16;
 
 function polarToCartesian(cx: number, cy: number, radius: number, angleDeg: number) {
   const angleRad = (angleDeg * Math.PI) / 180;
@@ -76,6 +78,18 @@ export function GaugeChart(props: GaugeChartProps) {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const [displayedSegment, setDisplayedSegment] = useState<GaugeSegment | null>(null);
   const lastPosition = useRef({ x: 0, y: 0 });
+  const tooltipThrottler = useThrottler(
+    (nextTooltip: TooltipState) => {
+      setTooltip(nextTooltip);
+      setDisplayedSegment(nextTooltip.segment);
+    },
+    {
+      wait: TOOLTIP_THROTTLE_MS,
+      leading: true,
+      trailing: true
+    },
+    () => null
+  );
 
   const segmentCount = props.segments.length;
   const totalGapDegrees = segmentCount > 1 ? GAP_DEGREES * (segmentCount - 1) : 0;
@@ -99,11 +113,11 @@ export function GaugeChart(props: GaugeChartProps) {
 
   const handleMouseMove = (e: React.MouseEvent, segment: GaugeSegment) => {
     lastPosition.current = { x: e.clientX, y: e.clientY };
-    setTooltip({ segment, x: e.clientX, y: e.clientY });
-    setDisplayedSegment(segment);
+    tooltipThrottler.maybeExecute({ segment, x: e.clientX, y: e.clientY });
   };
 
   const handleMouseLeave = () => {
+    tooltipThrottler.cancel();
     setTooltip(null);
     setHoveredIndex(null);
   };

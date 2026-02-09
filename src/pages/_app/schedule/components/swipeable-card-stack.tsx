@@ -4,12 +4,12 @@ import type { PanInfo } from 'framer-motion';
 import { animate, motion, useMotionValue, useTransform } from 'framer-motion';
 
 import { useDirection } from '@/hooks/common';
-import type { ScheduleAppointment } from '@/hooks/pages/_app/schedule';
-import { AppointmentCard } from '@/pages/_app/schedule/components/appointment-card';
+import type { ScheduleVisit } from '@/hooks/pages/_app/schedule';
+import { VisitCard } from '@/pages/_app/schedule/components/visit-card';
 import { cn } from '@/utils/common';
 
 interface SwipeableCardStackProps {
-  appointments: ScheduleAppointment[];
+  visits: ScheduleVisit[];
 }
 
 const SWIPE_PROGRESS_DISTANCE = 300;
@@ -32,7 +32,7 @@ const CARD_STACK_TRANSITION = {
 } as const;
 
 export function SwipeableCardStack(props: SwipeableCardStackProps) {
-  const total = props.appointments.length;
+  const total = props.visits.length;
   const [activeIndex, setActiveIndex] = useState(0);
   const isAnimatingRef = useRef(false);
 
@@ -128,11 +128,11 @@ export function SwipeableCardStack(props: SwipeableCardStackProps) {
     return Array.from({ length: renderCount }, (_, offset) => {
       const index = (activeIndex + offset) % total;
       return {
-        appointment: props.appointments[index],
+        visit: props.visits[index],
         offset
       };
     });
-  }, [activeIndex, props.appointments, renderCount, total]);
+  }, [activeIndex, props.visits, renderCount, total]);
 
   return (
     <div className="w-full">
@@ -143,7 +143,7 @@ export function SwipeableCardStack(props: SwipeableCardStackProps) {
         {visibleAppointments
           .slice()
           .reverse()
-          .map(({ appointment, offset }) => {
+          .map(({ visit, offset }) => {
             const isTop = offset === 0;
             const isGhost = total > 1 && offset === visibleCount;
 
@@ -166,7 +166,7 @@ export function SwipeableCardStack(props: SwipeableCardStackProps) {
 
             return (
               <motion.div
-                key={`${appointment.id}-${offset}`}
+                key={`${visit.id}-${offset}`}
                 className={cn(
                   'col-start-1 row-start-1',
                   !isTop && 'pointer-events-none'
@@ -190,7 +190,7 @@ export function SwipeableCardStack(props: SwipeableCardStackProps) {
                 transition={CARD_STACK_TRANSITION}
                 whileDrag={isTop ? { scale: 1.02 } : undefined}
               >
-                <AppointmentCard appointment={appointment} />
+                <VisitCard visit={visit} />
               </motion.div>
             );
           })}
