@@ -18,7 +18,10 @@ jobs:
           username: ubuntu
           key: ${{ secrets.EC2_SSH_KEY }}
           command_timeout: 15m
+          script_stop: true
           script: |
+            set -e
+
             # Ensure swap exists (prevents OOM on t2.micro)
             if [ ! -f /swapfile ]; then
               sudo fallocate -l 2G /swapfile
@@ -32,7 +35,9 @@ jobs:
             export BUN_INSTALL="$HOME/.bun"
             export PATH="$BUN_INSTALL/bin:$PATH"
             cd /home/ubuntu/dms-fe
-            git pull origin main
+            git fetch origin main
+            git reset --hard origin/main
+            git clean -fd
             bun install --frozen-lockfile
             VITE_API_BASE_URL=https://api.naab-app.com \
             VITE_WHATSAPP_NUMBER=971506789000 \
