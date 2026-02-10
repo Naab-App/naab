@@ -79,7 +79,13 @@ export const hooks = {
   ) => {
     return useQuery({
       queryKey: keys.dentistPatients(dentistId ?? ''),
-      queryFn: () => functions.getDentistPatientCount(dentistId!),
+      queryFn: () => {
+        if (!dentistId) {
+          return Promise.resolve(0);
+        }
+
+        return functions.getDentistPatientCount(dentistId);
+      },
       enabled: !!dentistId,
       ...options
     });

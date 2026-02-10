@@ -1,5 +1,4 @@
 import { BigCalendar } from '@/components/common/big-calendar';
-import { NavigateToVisitDialog } from '@/components/common/navigate-to-visit-dialog';
 import { PageLayout } from '@/components/common/page-layout';
 import { useReservationsCalendar } from '@/hooks/pages/_app/reservations';
 
@@ -21,6 +20,7 @@ export function ReservationsPage() {
           isFullScreen={reservations.isFullScreen}
           onFullScreenToggle={reservations.handleFullScreenToggle}
           onTimeSlotWithDoctorPress={reservations.handleTimeSlotWithDoctorPress}
+          canCreateInDoctorColumn={reservations.canCreateInDoctorColumn}
           onEventPress={reservations.handleEventPress}
           onEventConfirm={reservations.handleEventConfirm}
           onShowDetails={reservations.handleShowDetails}
@@ -30,10 +30,11 @@ export function ReservationsPage() {
           onEventDoctorChange={reservations.handleEventDoctorChange}
           showViewSwitcher={false}
           showFullScreenButton={true}
+          countValue={reservations.visibleDentistsCount}
+          countLabel={reservations.countLabel}
           patientsCount={reservations.patientsCount}
         />
       </div>
-      <NavigateToVisitDialog />
     </PageLayout>
   );
 }

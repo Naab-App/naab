@@ -4,17 +4,13 @@ import { CrownIcon, UserSwitchIcon } from '@phosphor-icons/react';
 import { REGEXP_ONLY_DIGITS } from 'input-otp';
 import { useTranslation } from 'react-i18next';
 
-import {
-  CountDown,
-  DialogWrapper,
-  Form,
-  TruncateText
-} from '@/components/common';
+import { CountDown, DialogWrapper, Form, TruncateText } from '@/components/common';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { DialogFooter } from '@/components/ui/dialog';
 import {
   FormControl,
+  FormField,
   FormItem,
   FormLabel,
   FormMessage
@@ -42,6 +38,7 @@ function OtpInputField(props: {
     onChange: (value: string) => void;
     onBlur: () => void;
   };
+  fieldRef: (element: HTMLInputElement | null) => void;
   inputRef: React.MutableRefObject<HTMLInputElement | null>;
   otpLength: number;
   onComplete: () => void;
@@ -86,6 +83,7 @@ function OtpInputField(props: {
       ref={(element) => {
         localRef.current = element;
         props.inputRef.current = element;
+        props.fieldRef(element);
       }}
       value={props.field.value ?? ''}
       onChange={props.field.onChange}
@@ -175,6 +173,7 @@ export function TransferOwnershipDialog(props: TransferOwnershipDialogProps) {
     <Form
       key="password-form"
       form={dialog.passwordForm}
+      onSubmit={dialog.onPasswordSubmit}
       className="flex flex-col"
     >
       <div className="px-6 flex flex-col gap-y-4">
@@ -198,21 +197,22 @@ export function TransferOwnershipDialog(props: TransferOwnershipDialogProps) {
         <p className="text-sm text-text-secondary">
           {t('settings.clinic.transferOwnership.passwordDescription')}
         </p>
-        <dialog.passwordForm.Field name="password">
-          {(field) => (
-            <FormItem errors={field.state.meta.errors}>
+        <FormField
+          control={dialog.passwordForm.control}
+          name="password"
+          render={({ field }) => (
+            <FormItem>
               <FormLabel required>
                 {t('settings.clinic.transferOwnership.passwordLabel')}
               </FormLabel>
               <FormControl>
                 <Input
+                  {...field}
                   ref={(element) => {
                     dialog.passwordInputRef.current = element;
+                    field.ref(element);
                   }}
                   type="password"
-                  value={field.state.value}
-                  onChange={(e) => field.handleChange(e.target.value)}
-                  onBlur={field.handleBlur}
                   placeholder={t(
                     'settings.clinic.transferOwnership.passwordPlaceholder'
                   )}
@@ -223,7 +223,7 @@ export function TransferOwnershipDialog(props: TransferOwnershipDialogProps) {
               <FormMessage />
             </FormItem>
           )}
-        </dialog.passwordForm.Field>
+        />
       </div>
       <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
         <Button
@@ -249,35 +249,35 @@ export function TransferOwnershipDialog(props: TransferOwnershipDialogProps) {
   );
 
   const renderOtpStep = () => (
-    <Form key="otp-form" form={dialog.otpForm} className="flex flex-col">
+    <Form
+      key="otp-form"
+      form={dialog.otpForm}
+      onSubmit={dialog.onOtpSubmit}
+      className="flex flex-col"
+    >
       <div className="px-6 flex flex-col gap-y-4">
         <p className="text-sm text-text-secondary text-center">
           {t('settings.clinic.transferOwnership.codeSent')}
         </p>
-        <dialog.otpForm.Field name="code">
-          {(field) => (
-            <FormItem
-              errors={field.state.meta.errors}
-              className="flex w-full flex-col items-center gap-y-3 py-1 px-1"
-            >
+        <FormField
+          control={dialog.otpForm.control}
+          name="code"
+          render={({ field: { ref, ...field } }) => (
+            <FormItem className="flex w-full flex-col items-center gap-y-3 py-1 px-1">
               <FormControl>
                 <OtpInputField
-                  field={{
-                    value: field.state.value,
-                    name: field.name,
-                    onChange: field.handleChange,
-                    onBlur: field.handleBlur
-                  }}
+                  field={field}
+                  fieldRef={ref}
                   inputRef={dialog.inputRef}
                   otpLength={dialog.otpLength}
-                  onComplete={() => dialog.otpForm.handleSubmit()}
+                  onComplete={() => dialog.onOtpSubmit()}
                   isVerifying={dialog.isVerifying}
                   shouldAutoFocus={shouldAutoFocus}
                 />
               </FormControl>
             </FormItem>
           )}
-        </dialog.otpForm.Field>
+        />
         <div className="flex items-center justify-center text-sm text-text-tertiary">
           {dialog.isResendCooldownActive && dialog.resendAvailableAt ? (
             <span className="flex items-center gap-x-1">
@@ -344,9 +344,7 @@ export function TransferOwnershipDialog(props: TransferOwnershipDialogProps) {
                 type="button"
                 variant="primary"
                 className="min-w-18 flex-1"
-                disabled={
-                  !dialog.selectedOwnerId || dialog.eligibleOwners.length === 0
-                }
+                disabled={!dialog.selectedOwnerId || dialog.eligibleOwners.length === 0}
                 onClick={() => dialog.setStep('password')}
               >
                 {t('settings.clinic.transferOwnership.continueButton')}

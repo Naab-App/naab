@@ -140,12 +140,15 @@ export interface BigCalendarProps {
     minute: number,
     doctorId: string
   ) => void;
+  canCreateInDoctorColumn?: (doctorId: string) => boolean;
   onFullScreenToggle?: () => void;
   isFullScreen?: boolean;
   showViewSwitcher?: boolean;
   showDateNavigator?: boolean;
   showFullScreenButton?: boolean;
   showCountSection?: boolean;
+  countValue?: number;
+  countLabel?: string;
   patientsCount?: number;
 }
 

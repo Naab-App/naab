@@ -2,15 +2,10 @@ import {
   CheckCircleIcon,
   MagnifyingGlassIcon,
   MinusCircleIcon,
-  PlusCircleIcon,
-  ToothIcon,
-  XIcon
+  PlusCircleIcon
 } from '@phosphor-icons/react';
 
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { PopoverClose } from '@/components/ui/popover';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 import {
   type TreatmentItem,

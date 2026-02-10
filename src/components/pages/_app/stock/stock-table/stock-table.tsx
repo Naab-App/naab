@@ -27,7 +27,12 @@ export function StockTable(props: StockTableProps) {
     onSearchChange: props.stock.onSearchChange,
     onSortingChange: props.stock.onSortingChange,
     initialSorting: props.stock.initialSorting,
-    customFilter: <StockBranchFilter stockFilters={props.stockFilters} />,
+    customFilter: (
+      <StockBranchFilter
+        stockFilters={props.stockFilters}
+        disabled={props.stock.isFetching}
+      />
+    ),
     serverPagination: props.stock.serverPagination
   };
 

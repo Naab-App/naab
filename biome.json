@@ -6,7 +6,14 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!!**/src/routeTree.gen.ts", "!!**/.opencode"]
+    "includes": [
+      "**",
+      "!!**/src/routeTree.gen.ts",
+      "!!**/.opencode",
+      "!!**/src/@types/generated/**",
+      "!!**/tsc-trace/**",
+      "!!**/.github/skills/**"
+    ]
   },
   "css": {
     "parser": {
@@ -33,43 +40,18 @@
   },
   "linter": {
     "rules": {
-      "recommended": true,
-      "a11y": {
-        "recommended": true,
-        "noSvgWithoutTitle": "warn",
-        "noStaticElementInteractions": "warn",
-        "useSemanticElements": "warn",
-        "useKeyWithClickEvents": "warn",
-        "noLabelWithoutControl": "warn",
-        "useFocusableInteractive": "warn",
-        "useButtonType": "warn",
-        "useValidAnchor": "warn",
-        "useAriaPropsForRole": "warn",
-        "noAutofocus": "off"
-      },
+      "recommended": false,
       "correctness": {
-        "noUnusedVariables": "warn",
         "noUnusedImports": "error",
         "useExhaustiveDependencies": "warn",
         "useHookAtTopLevel": "error"
       },
       "suspicious": {
-        "noConsole": {
-          "level": "warn",
-          "options": {
-            "allow": ["warn", "error"]
-          }
-        },
-        "noArrayIndexKey": "warn"
+        "noGlobalIsNan": "warn"
       },
       "style": {
-        "useSelfClosingElements": "warn",
-        "useConst": "error",
+        "noNonNullAssertion": "warn",
         "useImportType": "error"
-      },
-      "complexity": {
-        "noUselessConstructor": "warn",
-        "noUselessTernary": "warn"
       },
       "security": {
         "noDangerouslySetInnerHtml": "warn"

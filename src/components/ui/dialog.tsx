@@ -31,6 +31,25 @@ const DialogContext = React.createContext<DialogContextValue | null>(null);
 
 const INPUT_AUTOFOCUS_SELECTOR = 'input:not([type="hidden"]), textarea';
 
+type DialogContentPrimitiveProps = React.ComponentProps<
+  typeof DialogPrimitive.Content
+>;
+
+type DialogInteractOutsideEvent = Parameters<
+  NonNullable<DialogContentPrimitiveProps['onInteractOutside']>
+>[0];
+
+type DialogPointerDownOutsideEvent = Parameters<
+  NonNullable<DialogContentPrimitiveProps['onPointerDownOutside']>
+>[0];
+
+function isVariableDropdownTarget(target: EventTarget | null) {
+  return (
+    target instanceof Element &&
+    target.closest('[data-variable-dropdown]') !== null
+  );
+}
+
 const getFirstFocusableInput = (container: HTMLElement) => {
   const candidates = Array.from(
     container.querySelectorAll<HTMLElement>(INPUT_AUTOFOCUS_SELECTOR)
@@ -169,6 +188,8 @@ function DialogContent({
   isLoading = false,
   style,
   onOpenAutoFocus,
+  onInteractOutside,
+  onPointerDownOutside,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean;
@@ -178,7 +199,7 @@ function DialogContent({
   const dialog = React.useContext(DialogContext);
   const dialogId = dialog?.dialogId ?? '';
   const open = dialog?.open ?? false;
-  const onClose = dialog?.onClose ?? (() => { });
+  const onClose = dialog?.onClose ?? (() => {});
   const { isMobile, isTablet } = useBreakpoint();
   const direction = useDirection();
   const shouldAutoFocus = !isMobile && !isTablet;
@@ -217,6 +238,36 @@ function DialogContent({
     [onOpenAutoFocus, shouldAutoFocus]
   );
 
+  const handleInteractOutside = React.useCallback(
+    (event: DialogInteractOutsideEvent) => {
+      onInteractOutside?.(event);
+
+      if (event.defaultPrevented) {
+        return;
+      }
+
+      if (isVariableDropdownTarget(event.target)) {
+        event.preventDefault();
+      }
+    },
+    [onInteractOutside]
+  );
+
+  const handlePointerDownOutside = React.useCallback(
+    (event: DialogPointerDownOutsideEvent) => {
+      onPointerDownOutside?.(event);
+
+      if (event.defaultPrevented) {
+        return;
+      }
+
+      if (isVariableDropdownTarget(event.target)) {
+        event.preventDefault();
+      }
+    },
+    [onPointerDownOutside]
+  );
+
   if (isMobile) {
     return (
       <SheetContext.Provider value={{ sheetId: dialogId, open, onClose }}>
@@ -231,6 +282,8 @@ function DialogContent({
           )}
           showCloseButton={showCloseButton}
           onOpenAutoFocus={handleOpenAutoFocus}
+          onInteractOutside={handleInteractOutside}
+          onPointerDownOutside={handlePointerDownOutside}
           {...props}
         >
           {children}
@@ -264,6 +317,8 @@ function DialogContent({
         data-dms-dialog-open={open ? 'true' : undefined}
         dir={direction}
         onOpenAutoFocus={handleOpenAutoFocus}
+        onInteractOutside={handleInteractOutside}
+        onPointerDownOutside={handlePointerDownOutside}
         className={cn(
           'bg-background fixed z-50 grid w-full gap-6 border shadow-lg',
           'top-[50%] left-[50%] max-h-[85dvh] translate-x-[-50%] translate-y-[-50%] rounded-3xl',
@@ -385,9 +440,9 @@ function DialogCancelButton(
       className={cn(
         'flex full-center gap-x-2 group rounded-lg outline-none focus-visible:ring-0.4 cursor-pointer transition-all border duration-100 py-2 px-4 text-sm h-9',
         variant === 'outline' &&
-        'bg-background-base border-border-default active:bg-background-elevated hover:bg-background-surface',
+          'bg-background-base border-border-default active:bg-background-elevated hover:bg-background-surface',
         variant === 'ghost' &&
-        'border-transparent hover:text-secondary-foreground hover:bg-secondary active:bg-secondary-active focus-visible:bg-secondary',
+          'border-transparent hover:text-secondary-foreground hover:bg-secondary active:bg-secondary-active focus-visible:bg-secondary',
         className
       )}
       {...buttonProps}

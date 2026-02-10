@@ -87,7 +87,12 @@ export function useTabPatientInformation(
                 isPlaceholder: false
               }
             ]
-          : []),
+          : [])
+      ]
+    : [];
+
+  const contactItems: TabPatientInformationItem[] = patient
+    ? [
         {
           label: t('patientDetail.patientInformation.fields.phone'),
           value: getTextValue(patient.phone).value,
@@ -160,6 +165,10 @@ export function useTabPatientInformation(
       personal: {
         title: t('patientDetail.patientInformation.sections.personal'),
         items: personalItems
+      },
+      contact: {
+        title: t('patientDetail.patientInformation.sections.contact'),
+        items: contactItems
       },
       address: {
         title: t('patientDetail.patientInformation.sections.address'),

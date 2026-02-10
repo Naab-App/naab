@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { useForm } from '@tanstack/react-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSearch } from '@tanstack/react-router';
-import { useStore } from '@tanstack/react-store';
+import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { api } from '@/api';
@@ -40,86 +40,12 @@ export function useVerifyOtp() {
   const [isVerifying, setIsVerifying] = useState(false);
   const [isResending, setIsResending] = useState(false);
   const [resendAvailableAt, setResendAvailableAt] = useState<Date | null>(null);
-
-  const verifyOtp = useCallback(
-    async (otp: string) => {
-      if (!email && !isTwoFactorFlow) {
-        handleApiError(new Error('Email address is required for verification'));
-        return;
-      }
-      setIsVerifying(true);
-      try {
-        if (isTwoFactorFlow) {
-          const response = await authClient.twoFactor.verifyOtp({
-            code: otp
-          });
-          if (response.error) {
-            setIsVerifying(false);
-            return handleFormApiError(response.error, { code: 'code' });
-          }
-          await queryClient.invalidateQueries({
-            queryKey: api.auth.keys.getSession
-          });
-          router.navigate({
-            to: '/select-clinic',
-            replace: true
-          });
-        } else if (type === 'reset-password') {
-          const response = await authClient.emailOtp.checkVerificationOtp({
-            email: email!,
-            otp,
-            type: 'forget-password'
-          });
-          if (response.error) {
-            setIsVerifying(false);
-            return handleFormApiError(response.error, {
-              code: 'code',
-              otp: 'code'
-            });
-          }
-          router.navigate({
-            to: '/set-new-password',
-            search: { email, otp },
-            replace: true
-          });
-        } else {
-          const response = await authClient.emailOtp.verifyEmail({
-            email: email!,
-            otp
-          });
-          if (response.error) {
-            setIsVerifying(false);
-            return handleFormApiError(response.error, {
-              code: 'code',
-              otp: 'code'
-            });
-          }
-          await queryClient.invalidateQueries({
-            queryKey: api.auth.keys.getSession
-          });
-          router.navigate({
-            to: '/select-clinic',
-            replace: true
-          });
-        }
-      } catch (error) {
-        setIsVerifying(false);
-        return handleFormApiError(error, { code: 'code', otp: 'code' });
-      }
-    },
-    [email, isTwoFactorFlow, queryClient, router, type]
-  );
-
-  const form = useForm({
-    defaultValues: FORM_DEFAULT_VALUES as VerifyOtpFormSchema,
-    validators: {
-      onSubmit: formSchema
-    },
-    onSubmit: async ({ value }) => {
-      return await verifyOtp(value.code);
-    }
+  const form = useForm<VerifyOtpFormSchema>({
+    defaultValues: FORM_DEFAULT_VALUES,
+    resolver: zodResolver(formSchema),
+    mode: 'onSubmit',
+    reValidateMode: 'onChange'
   });
-
   const inputRef = useRef<HTMLInputElement | null>(null);
   useEffect(() => {
     inputRef.current?.focus();
@@ -136,10 +62,8 @@ export function useVerifyOtp() {
       document.removeEventListener('click', handleClick);
     };
   }, [isVerifying]);
-
-  const code = useStore(form.store, (s) => s.values.code) ?? '';
+  const code = useWatch({ control: form.control, name: 'code' }) ?? '';
   const isOtpComplete = code.length === otpLength;
-
   useEffect(() => {
     if (!resendAvailableAt) {
       return;
@@ -179,7 +103,90 @@ export function useVerifyOtp() {
     };
     sendInitialOtp();
   }, [isTwoFactorFlow]);
+  const verifyOtp = useCallback(
+    async (otp: string) => {
+      if (!email && !isTwoFactorFlow) {
+        handleApiError(new Error('Email address is required for verification'));
+        return;
+      }
+      setIsVerifying(true);
+      try {
+        if (isTwoFactorFlow) {
+          const response = await authClient.twoFactor.verifyOtp({
+            code: otp
+          });
+          if (response.error) {
+            handleFormApiError(response.error, form, { code: 'code' });
+            setIsVerifying(false);
+            return;
+          }
+          await queryClient.invalidateQueries({
+            queryKey: api.auth.keys.getSession
+          });
+          router.navigate({
+            to: '/select-clinic',
+            replace: true
+          });
+        } else if (isResetPasswordFlow) {
+          if (!email) {
+            setIsVerifying(false);
+            return;
+          }
 
+          const response = await authClient.emailOtp.checkVerificationOtp({
+            email,
+            otp,
+            type: 'forget-password'
+          });
+          if (response.error) {
+            handleFormApiError(response.error, form, {
+              code: 'code',
+              otp: 'code'
+            });
+            setIsVerifying(false);
+            return;
+          }
+          router.navigate({
+            to: '/set-new-password',
+            search: { email, otp },
+            replace: true
+          });
+        } else {
+          if (!email) {
+            setIsVerifying(false);
+            return;
+          }
+
+          const response = await authClient.emailOtp.verifyEmail({
+            email,
+            otp
+          });
+          if (response.error) {
+            handleFormApiError(response.error, form, {
+              code: 'code',
+              otp: 'code'
+            });
+            setIsVerifying(false);
+            return;
+          }
+          await queryClient.invalidateQueries({
+            queryKey: api.auth.keys.getSession
+          });
+          router.navigate({
+            to: '/select-clinic',
+            replace: true
+          });
+        }
+      } catch (error) {
+        handleFormApiError(error, form, { code: 'code', otp: 'code' });
+        setIsVerifying(false);
+      }
+    },
+    [email, form, isResetPasswordFlow, isTwoFactorFlow, queryClient, router]
+  );
+  const onSubmit = form.handleSubmit(async (values) => {
+    await verifyOtp(values.code);
+  });
   const onResend = async () => {
     if (!email && !isTwoFactorFlow) {
       return;
@@ -193,11 +200,15 @@ export function useVerifyOtp() {
           return;
         }
       } else {
+        if (!email) {
+          return;
+        }
+
         const otpType = isResetPasswordFlow
           ? 'forget-password'
           : 'email-verification';
         const response = await authClient.emailOtp.sendVerificationOtp({
-          email: email!,
+          email,
           type: otpType
         });
         if (response.error) {
@@ -215,6 +226,7 @@ export function useVerifyOtp() {
   };
   return {
     form,
+    onSubmit,
     otpLength,
     inputRef,
     isOtpComplete,

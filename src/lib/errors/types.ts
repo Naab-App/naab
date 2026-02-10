@@ -1,3 +1,5 @@
+import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
+
 import type { ERROR_CODES } from './constants';
 
 export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];
@@ -69,9 +71,13 @@ export interface ZodErrorDetails {
 
 export type ErrorDisplayMode = 'toast' | 'form' | 'silent';
 
-export interface HandleErrorOptions {
+export interface HandleErrorOptions<
+  TFieldValues extends FieldValues = FieldValues,
+  TTransformedValues extends FieldValues = TFieldValues
+> {
   mode?: ErrorDisplayMode;
-  fieldMap?: Record<string, string>;
+  form?: UseFormReturn<TFieldValues, unknown, TTransformedValues>;
+  fieldMap?: Record<string, Path<TFieldValues>>;
   showToastOnFormError?: boolean;
 }
 

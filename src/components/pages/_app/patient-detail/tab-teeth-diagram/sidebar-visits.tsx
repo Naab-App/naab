@@ -30,6 +30,13 @@ import {
   PopoverTrigger
 } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetTrigger
+} from '@/components/ui/sheet';
+import { useBreakpoint, useDirection } from '@/hooks/common';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 import { useProductPicker } from '@/hooks/pages/_app/stock';
 import { cn, formatCurrency, formatDayMonth } from '@/utils/common';
@@ -307,7 +314,8 @@ const VisitCard = memo(function VisitCard(props: {
                     {productPicker.virtualizer
                       .getVirtualItems()
                       .map((virtualItem) => {
-                        const item = productPicker.filteredItems[virtualItem.index];
+                        const item =
+                          productPicker.filteredItems[virtualItem.index];
                         return (
                           <button
                             key={item.id}
@@ -331,7 +339,10 @@ const VisitCard = memo(function VisitCard(props: {
                               {item.name}
                             </TruncateText>
                             {productPicker.selectedIds.has(item.id) && (
-                              <CheckIcon className="size-4 shrink-0 text-primary" weight="bold" />
+                              <CheckIcon
+                                className="size-4 shrink-0 text-primary"
+                                weight="bold"
+                              />
                             )}
                           </button>
                         );
@@ -420,6 +431,9 @@ const VisitCard = memo(function VisitCard(props: {
 export function SidebarVisits(props: SidebarVisitsProps) {
   const { t, i18n } = useTranslation();
   const { diagram } = props;
+  const { isMobile } = useBreakpoint();
+  const direction = useDirection();
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
   const sortedVisits = useMemo(() => {
     return [...diagram.visits].sort((a, b) => {
@@ -429,56 +443,112 @@ export function SidebarVisits(props: SidebarVisitsProps) {
     });
   }, [diagram.visits]);
 
-  return (
-    <div className="flex flex-col w-90 shrink-0 bg-background-base">
-      <ScrollArea className="flex-1 min-h-0">
-        <div className="p-2 space-y-1.5">
-          <Button
-            variant="outline"
-            size="lgp"
-            className="w-full justify-center gap-1.5 border-dashed"
-            onClick={diagram.createVisit}
-            disabled={diagram.isCreatingVisit}
-          >
-            <PlusIcon className="size-4" weight="bold" />
-            {t('teethDiagram.newVisit', 'New Visit')}
-          </Button>
-          {sortedVisits.length === 0 && !diagram.isLoading && (
-            <div className="flex flex-col items-center justify-center py-8 text-center">
-              <CalendarBlankIcon
-                className="size-8 text-text-tertiary/50 mb-2"
-                weight="duotone"
-              />
-              <p className="text-xs text-text-tertiary">
-                {t('teethDiagram.noVisits', 'No visits yet')}
-              </p>
-              <p className="text-[10px] text-text-tertiary/60 mt-1">
-                {t(
-                  'teethDiagram.dropToCreate',
-                  'Drop a treatment on a tooth to start'
-                )}
-              </p>
-            </div>
-          )}
-          {sortedVisits.map((visit) => (
-            <VisitCard
-              key={visit.id}
-              visit={visit}
-              isSelected={diagram.selectedVisitId === visit.id}
-              onSelect={() => diagram.selectVisit(visit.id)}
-              onDelete={() => diagram.deleteVisit(visit.id)}
-              onUpdateVisit={diagram.updateVisit}
-              selectedStockIds={props.selectedStockIds?.[visit.id] ?? new Set()}
-              onSelectStockItem={(item) => props.onSelectStockItem?.(visit.id, item)}
-              onRemoveStockItem={(itemId) => props.onRemoveStockItem?.(visit.id, itemId)}
-              stockItems={props.stockItemsMap?.[visit.id] ?? []}
-              dentists={diagram.dentistOptions}
-              t={t}
-              locale={i18n.language}
+  const visitsContent = (
+    <ScrollArea className="flex-1 min-h-0">
+      <div className="p-2 space-y-1.5">
+        <Button
+          variant="outline"
+          size="lgp"
+          className="w-full justify-center gap-1.5 border-dashed"
+          onClick={diagram.createVisit}
+          disabled={diagram.isCreatingVisit}
+        >
+          <PlusIcon className="size-4" weight="bold" />
+          {t('teethDiagram.newVisit', 'New Visit')}
+        </Button>
+        {sortedVisits.length === 0 && !diagram.isLoading && (
+          <div className="flex flex-col items-center justify-center py-8 text-center">
+            <CalendarBlankIcon
+              className="size-8 text-text-tertiary/50 mb-2"
+              weight="duotone"
             />
-          ))}
+            <p className="text-xs text-text-tertiary">
+              {t('teethDiagram.noVisits', 'No visits yet')}
+            </p>
+            <p className="text-[10px] text-text-tertiary/60 mt-1">
+              {t(
+                'teethDiagram.dropToCreate',
+                'Drop a treatment on a tooth to start'
+              )}
+            </p>
+          </div>
+        )}
+        {sortedVisits.map((visit) => (
+          <VisitCard
+            key={visit.id}
+            visit={visit}
+            isSelected={diagram.selectedVisitId === visit.id}
+            onSelect={() => diagram.selectVisit(visit.id)}
+            onDelete={() => diagram.deleteVisit(visit.id)}
+            onUpdateVisit={diagram.updateVisit}
+            selectedStockIds={props.selectedStockIds?.[visit.id] ?? new Set()}
+            onSelectStockItem={(item) =>
+              props.onSelectStockItem?.(visit.id, item)
+            }
+            onRemoveStockItem={(itemId) =>
+              props.onRemoveStockItem?.(visit.id, itemId)
+            }
+            stockItems={props.stockItemsMap?.[visit.id] ?? []}
+            dentists={diagram.dentistOptions}
+            t={t}
+            locale={i18n.language}
+          />
+        ))}
+      </div>
+    </ScrollArea>
+  );
+
+  if (!isMobile) {
+    return (
+      <div className="flex flex-col w-90 shrink-0 bg-background-base">
+        {visitsContent}
+      </div>
+    );
+  }
+
+  return (
+    <Sheet open={isMobileSidebarOpen} onOpenChange={setIsMobileSidebarOpen}>
+      <SheetTrigger asChild>
+        <Button
+          type="button"
+          variant="primary"
+          size="equal"
+          roundness="full"
+          className="fixed end-4 z-40 size-12 rounded-full shadow-sm transition-transform duration-200 active:scale-95"
+          style={{ bottom: 'calc(env(safe-area-inset-bottom) + 5rem)' }}
+          aria-label={t('patientDetail.tabs.visitHistory', 'Visit History')}
+        >
+          <CalendarBlankIcon className="size-5" weight="duotone" />
+          <span className="sr-only">
+            {t('patientDetail.tabs.visitHistory', 'Visit History')}
+          </span>
+        </Button>
+      </SheetTrigger>
+      <SheetContent
+        side={direction === 'rtl' ? 'right' : 'left'}
+        className="p-0 w-full max-w-none sm:max-w-none border-0"
+        showCloseButton={false}
+      >
+        <div className="flex h-full min-h-0 flex-col bg-background-base safe-top safe-bottom">
+          <div className="flex shrink-0 items-center border-b border-border-default">
+            <h2 className="px-4 text-base font-semibold text-text-primary">
+              {t('teethDiagram.visits', 'Visits')}
+            </h2>
+            <SheetClose asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="equal"
+                className="ms-auto size-12 rounded-none border-0 border-s border-border-default shadow-none hover:bg-background-surface"
+                aria-label={t('common.close')}
+              >
+                <XIcon className="size-5 text-text-secondary" weight="bold" />
+              </Button>
+            </SheetClose>
+          </div>
+          {visitsContent}
         </div>
-      </ScrollArea>
-    </div>
+      </SheetContent>
+    </Sheet>
   );
 }

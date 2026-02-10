@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { DialogFooter } from '@/components/ui/dialog';
 import {
   FormControl,
+  FormField,
   FormItem,
   FormLabel,
   FormMessage
@@ -29,6 +30,7 @@ function OtpInputField(props: {
     onChange: (value: string) => void;
     onBlur: () => void;
   };
+  fieldRef: (element: HTMLInputElement | null) => void;
   inputRef: React.MutableRefObject<HTMLInputElement | null>;
   otpLength: number;
   onComplete: () => void;
@@ -51,6 +53,7 @@ function OtpInputField(props: {
     const timeoutId = setTimeout(() => {
       requestAnimationFrame(() => {
         focusInput();
+
         setTimeout(focusInput, 100);
       });
     }, 50);
@@ -73,6 +76,7 @@ function OtpInputField(props: {
       ref={(element) => {
         localRef.current = element;
         props.inputRef.current = element;
+        props.fieldRef(element);
       }}
       value={props.field.value ?? ''}
       onChange={props.field.onChange}
@@ -125,24 +129,26 @@ export function TwoFactorDialog(props: TwoFactorDialogProps) {
         <Form
           key="password-form"
           form={twoFactorDialog.passwordForm}
+          onSubmit={twoFactorDialog.onPasswordSubmit}
           className="flex flex-col"
         >
           <div className="px-6 py-4 flex flex-col gap-y-4">
-            <twoFactorDialog.passwordForm.Field name="password">
-              {(field) => (
-                <FormItem errors={field.state.meta.errors}>
+            <FormField
+              control={twoFactorDialog.passwordForm.control}
+              name="password"
+              render={({ field }) => (
+                <FormItem>
                   <FormLabel required>
                     {t(`settings.twoFactor.${dialogKey}.passwordLabel`)}
                   </FormLabel>
                   <FormControl>
                     <Input
+                      {...field}
                       ref={(element) => {
                         twoFactorDialog.passwordInputRef.current = element;
+                        field.ref(element);
                       }}
                       type="password"
-                      value={field.state.value}
-                      onChange={(e) => field.handleChange(e.target.value)}
-                      onBlur={field.handleBlur}
                       placeholder={t(
                         `settings.twoFactor.${dialogKey}.passwordPlaceholder`
                       )}
@@ -153,7 +159,7 @@ export function TwoFactorDialog(props: TwoFactorDialogProps) {
                   <FormMessage />
                 </FormItem>
               )}
-            </twoFactorDialog.passwordForm.Field>
+            />
           </div>
           <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
             <Button
@@ -183,6 +189,7 @@ export function TwoFactorDialog(props: TwoFactorDialogProps) {
       <Form
         key="otp-form"
         form={twoFactorDialog.otpForm}
+        onSubmit={twoFactorDialog.onOtpSubmit}
         className="flex flex-col"
       >
         <div className="px-6 py-4 flex flex-col gap-y-4">
@@ -191,30 +198,25 @@ export function TwoFactorDialog(props: TwoFactorDialogProps) {
               email: props.email
             })}
           </p>
-          <twoFactorDialog.otpForm.Field name="code">
-            {(field) => (
-              <FormItem
-                errors={field.state.meta.errors}
-                className="flex w-full flex-col items-center gap-y-3 py-1 px-1"
-              >
+          <FormField
+            control={twoFactorDialog.otpForm.control}
+            name="code"
+            render={({ field: { ref, ...field } }) => (
+              <FormItem className="flex w-full flex-col items-center gap-y-3 py-1 px-1">
                 <FormControl>
                   <OtpInputField
-                    field={{
-                      value: field.state.value,
-                      name: field.name,
-                      onChange: field.handleChange,
-                      onBlur: field.handleBlur
-                    }}
+                    field={field}
+                    fieldRef={ref}
                     inputRef={twoFactorDialog.inputRef}
                     otpLength={twoFactorDialog.otpLength}
-                    onComplete={() => twoFactorDialog.otpForm.handleSubmit()}
+                    onComplete={() => twoFactorDialog.onOtpSubmit()}
                     isVerifying={twoFactorDialog.isVerifying}
                     shouldAutoFocus={shouldAutoFocus}
                   />
                 </FormControl>
               </FormItem>
             )}
-          </twoFactorDialog.otpForm.Field>
+          />
           <div className="flex items-center justify-center text-sm text-text-tertiary">
             {twoFactorDialog.isResendCooldownActive &&
             twoFactorDialog.resendAvailableAt ? (

@@ -131,18 +131,14 @@ export function usePatientAttachments(options: UsePatientAttachmentsOptions) {
     }
   };
 
-  const getType = (attachment: ApiPatientAttachment): AttachmentType => {
-    return getAttachmentType(attachment.contentType);
-  };
-
   const mappedAttachments = useMemo((): PatientAttachment[] => {
     return attachments.map((att: ApiPatientAttachment) => ({
       ...att,
       name: att.filename,
-      type: getType(att),
+      type: getAttachmentType(att.contentType),
       uploadedAt: att.createdAt
     }));
-  }, [attachments, getType]);
+  }, [attachments]);
 
   return {
     attachments: mappedAttachments,

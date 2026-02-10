@@ -1,3 +1,4 @@
+import type { StaffRole } from '@/schemas/pages/_app/staff/edit-staff-dialog';
 import { EnvelopeSimpleIcon, InfoIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
@@ -6,6 +7,7 @@ import { LimitedButton } from '@/components/common/limited-button';
 import { DialogCancelButton, DialogFooter } from '@/components/ui/dialog';
 import {
   FormControl,
+  FormField,
   FormItem,
   FormLabel,
   FormMessage
@@ -20,7 +22,6 @@ import {
 } from '@/components/ui/select';
 import { useBreakpoint } from '@/hooks/common';
 import type { UseInviteMemberDialogHook } from '@/hooks/pages/_app/staff/invite-member-dialog';
-import type { StaffRole } from '@/schemas/pages/_app/staff/edit-staff-dialog';
 
 interface RoleDescriptionNoteProps {
   role: StaffRole | undefined;
@@ -49,7 +50,7 @@ interface InviteMemberDialogProps {
 
 export function InviteMemberDialog(props: InviteMemberDialogProps) {
   const { t } = useTranslation();
-  const selectedRole = props.inviteMemberDialog.form.state.values.role;
+  const selectedRole = props.inviteMemberDialog.form.watch('role');
   const { isMobile, isTablet } = useBreakpoint();
   const shouldAutoFocus = !isMobile && !isTablet;
 
@@ -61,17 +62,20 @@ export function InviteMemberDialog(props: InviteMemberDialogProps) {
       icon={EnvelopeSimpleIcon}
       isLoading={props.inviteMemberDialog.isSubmitting}
       hideFooter
-      onEnterSubmit={() => props.inviteMemberDialog.form.handleSubmit()}
+      onEnterSubmit={props.inviteMemberDialog.onSubmit}
       isEnterDisabled={() => props.inviteMemberDialog.isSubmitting}
     >
       <Form
         form={props.inviteMemberDialog.form}
+        onSubmit={props.inviteMemberDialog.onSubmit}
         className="flex flex-col gap-y-6"
       >
         <div className="grid gap-5 px-6">
-          <props.inviteMemberDialog.form.Field name="emailOrCode">
-            {(field) => (
-              <FormItem errors={field.state.meta.errors}>
+          <FormField
+            control={props.inviteMemberDialog.form.control}
+            name="emailOrCode"
+            render={({ field }) => (
+              <FormItem>
                 <FormLabel required>
                   {t('staff.inviteMemberDialog.emailOrCodeLabel')}
                 </FormLabel>
@@ -83,27 +87,23 @@ export function InviteMemberDialog(props: InviteMemberDialogProps) {
                       'staff.inviteMemberDialog.emailOrCodePlaceholder'
                     )}
                     disabled={props.inviteMemberDialog.isSubmitting}
-                    value={field.state.value}
-                    onChange={(e) => field.handleChange(e.target.value)}
-                    onBlur={field.handleBlur}
+                    {...field}
                   />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
-          </props.inviteMemberDialog.form.Field>
-          <props.inviteMemberDialog.form.Field name="role">
-            {(field) => (
-              <FormItem errors={field.state.meta.errors}>
-                <FormLabel required>
-                  {t('staff.inviteMemberDialog.roleLabel')}
-                </FormLabel>
+          />
+          <FormField
+            control={props.inviteMemberDialog.form.control}
+            name="role"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel required>{t('staff.inviteMemberDialog.roleLabel')}</FormLabel>
                 <FormControl>
                   <Select
-                    value={field.state.value}
-                    onValueChange={(value: string) =>
-                      field.handleChange(value as typeof field.state.value)
-                    }
+                    value={field.value}
+                    onValueChange={field.onChange}
                     disabled={props.inviteMemberDialog.isSubmitting}
                   >
                     <SelectTrigger className="w-full">
@@ -125,7 +125,7 @@ export function InviteMemberDialog(props: InviteMemberDialogProps) {
                 <FormMessage />
               </FormItem>
             )}
-          </props.inviteMemberDialog.form.Field>
+          />
           <RoleDescriptionNote role={selectedRole} />
         </div>
         <DialogFooter className="px-6 py-5 justify-center sm:justify-center">

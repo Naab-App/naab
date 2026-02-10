@@ -4,19 +4,16 @@ import {
   DotsThreeVerticalIcon,
   PencilSimpleIcon,
   PlusIcon,
+  WarningDiamondIcon,
   TrashIcon,
-  WarningDiamondIcon
 } from '@phosphor-icons/react';
-import { useForm } from '@tanstack/react-form';
 import type { ColumnDef } from '@tanstack/react-table';
+import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
-import type {
-  DataTableAction,
-  DataTableTabsConfig
-} from '@/@types/common/data-table';
+import type { DataTableAction, DataTableTabsConfig } from '@/@types/common/data-table';
 import { api } from '@/api';
 import type { AllergyResponse, DangerLevel } from '@/api/allergies';
 import { Badge } from '@/components/ui/badge';
@@ -25,7 +22,8 @@ import { Menu, MenuItem, MenuPopup, MenuTrigger } from '@/components/ui/menu';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common';
 import type { AllergyTabFilter } from '@/schemas/routes/_app/allergies';
-import { getApiErrorMessage } from '@/utils/common/handle-api-error';
+import { getApiErrorMessage, handleFormApiError } from '@/utils/common/handle-api-error';
+import { zodResolver } from '@hookform/resolvers/zod';
 
 export interface AllergyRow {
   id: string;
@@ -45,26 +43,28 @@ interface UseAllergiesParams {
 
 function createAllergyFormSchema(t: (key: string) => string) {
   return z.object({
-    name: z.string().min(1, t('allergies.addAllergyDialog.nameLabel')).max(100),
+    name: z
+      .string()
+      .min(1, t('allergies.addAllergyDialog.nameLabel'))
+      .max(100),
     dangerLevel: z.enum(['danger', 'normal']),
-    description: z.string().max(500).optional().nullable()
+    description: z.string().max(500).optional().nullable(),
   });
 }
 
-export type AllergyFormSchema = z.infer<
-  ReturnType<typeof createAllergyFormSchema>
->;
+export type AllergyFormSchema = z.infer<ReturnType<typeof createAllergyFormSchema>>;
 
-export type AllergyDialogState = {
+interface AllergyDialogState {
   isOpen: boolean;
   isEditMode: boolean;
   isSubmitting: boolean;
   selectedAllergy: AllergyRow | null;
-  form: ReturnType<typeof useForm>;
+  form: ReturnType<typeof useForm<AllergyFormSchema>>;
   openCreateDialog: () => void;
   openEditDialog: (allergy: AllergyRow) => void;
   closeDialog: () => void;
-};
+  onSubmit: () => void;
+}
 
 interface DeleteDialogState {
   isOpen: boolean;
@@ -81,7 +81,7 @@ function getInitialFormValues(): AllergyFormSchema {
   return {
     name: '',
     dangerLevel: 'normal',
-    description: ''
+    description: '',
   };
 }
 
@@ -89,7 +89,7 @@ function getFormValuesFromAllergy(allergy: AllergyRow): AllergyFormSchema {
   return {
     name: allergy.name,
     dangerLevel: allergy.dangerLevel,
-    description: allergy.description ?? ''
+    description: allergy.description ?? '',
   };
 }
 
@@ -109,7 +109,7 @@ export function useAllergies(params: UseAllergiesParams) {
             const searchLower = params.search.toLowerCase();
             return (
               a.name.toLowerCase().includes(searchLower) ||
-              a.description?.toLowerCase().includes(searchLower)
+              (a.description && a.description.toLowerCase().includes(searchLower))
             );
           }
           return true;
@@ -118,81 +118,45 @@ export function useAllergies(params: UseAllergiesParams) {
           id: a.id,
           name: a.name,
           description: a.description,
-          dangerLevel: a.dangerLevel
+          dangerLevel: a.dangerLevel,
         })),
     [params.allergiesData, params.search]
   );
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [selectedAllergy, setSelectedAllergy] = useState<AllergyRow | null>(
-    null
-  );
+  const [selectedAllergy, setSelectedAllergy] = useState<AllergyRow | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<AllergyRow | null>(null);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
 
   const formSchema = useMemo(() => createAllergyFormSchema(t), [t]);
 
-  const createAllergyMutation = api.allergies.hooks.useCreateAllergy({
-    onSuccess: () => {
-      toast.success(t('allergies.toast.created'));
-    },
-    onError: (error) => {
-      toast.error(getApiErrorMessage(error));
-    }
+  const form = useForm<AllergyFormSchema>({
+    defaultValues: getInitialFormValues(),
+    resolver: zodResolver(formSchema),
+    mode: 'onSubmit',
+    reValidateMode: 'onChange',
   });
 
-  const updateAllergyMutation = api.allergies.hooks.useUpdateAllergy({
-    onSuccess: () => {
-      toast.success(t('allergies.toast.updated'));
-    },
-    onError: (error) => {
-      toast.error(getApiErrorMessage(error));
-    }
-  });
+  const createAllergyMutation = api.allergies.hooks.useCreateAllergy();
+
+  const updateAllergyMutation = api.allergies.hooks.useUpdateAllergy();
 
   const deleteAllergyMutation = api.allergies.hooks.useDeleteAllergy({
     onError: (error) => {
       toast.error(getApiErrorMessage(error));
-    }
-  });
-
-  const form = useForm({
-    defaultValues: getInitialFormValues() as AllergyFormSchema,
-    validators: { onSubmit: formSchema },
-    onSubmit: async ({ value }) => {
-      const payload = {
-        name: value.name.trim(),
-        dangerLevel: value.dangerLevel,
-        description: value.description || null
-      };
-
-      if (selectedAllergy) {
-        updateAllergyMutation.mutate({
-          allergyId: selectedAllergy.id,
-          body: payload
-        });
-      } else {
-        createAllergyMutation.mutate(payload);
-      }
-
-      closeDialog();
-    }
+    },
   });
 
   const openCreateDialog = useCallback(() => {
     setSelectedAllergy(null);
-    form.update({ defaultValues: getInitialFormValues() as AllergyFormSchema });
-    form.reset();
+    form.reset(getInitialFormValues());
     setIsDialogOpen(true);
   }, [form]);
 
   const openEditDialog = useCallback(
     (allergy: AllergyRow) => {
       setSelectedAllergy(allergy);
-      form.update({
-        defaultValues: getFormValuesFromAllergy(allergy) as AllergyFormSchema
-      });
-      form.reset();
+      form.reset(getFormValuesFromAllergy(allergy));
       setIsDialogOpen(true);
     },
     [form]
@@ -202,12 +166,34 @@ export function useAllergies(params: UseAllergiesParams) {
     setIsDialogOpen(false);
     setTimeout(() => {
       setSelectedAllergy(null);
-      form.update({
-        defaultValues: getInitialFormValues() as AllergyFormSchema
-      });
-      form.reset();
+      form.reset(getInitialFormValues());
     }, 300);
   }, [form]);
+
+  const onSubmit = form.handleSubmit(async (values) => {
+    try {
+      const payload = {
+        name: values.name.trim(),
+        dangerLevel: values.dangerLevel,
+        description: values.description || null,
+      };
+
+      if (selectedAllergy) {
+        await updateAllergyMutation.mutateAsync({
+          allergyId: selectedAllergy.id,
+          body: payload,
+        });
+        toast.success(t('allergies.toast.updated'));
+      } else {
+        await createAllergyMutation.mutateAsync(payload);
+        toast.success(t('allergies.toast.created'));
+      }
+
+      closeDialog();
+    } catch (error) {
+      handleFormApiError(error, form);
+    }
+  });
 
   const handleEditClick = useCallback(
     (allergy: AllergyRow, event: React.MouseEvent) => {
@@ -251,10 +237,8 @@ export function useAllergies(params: UseAllergiesParams) {
       accessorKey: 'name',
       header: t('allergies.columns.name'),
       cell: (info) => (
-        <span className="font-medium text-text-primary">
-          {info.getValue<string>()}
-        </span>
-      )
+        <span className="font-medium text-text-primary">{info.getValue<string>()}</span>
+      ),
     },
     {
       accessorKey: 'dangerLevel',
@@ -267,7 +251,7 @@ export function useAllergies(params: UseAllergiesParams) {
             {t(`allergies.dangerLevel.${level}`)}
           </Badge>
         );
-      }
+      },
     },
     {
       accessorKey: 'description',
@@ -279,8 +263,8 @@ export function useAllergies(params: UseAllergiesParams) {
             {desc || '—'}
           </span>
         );
-      }
-    }
+      },
+    },
   ];
 
   const actionsColumn: ColumnDef<AllergyRow> = {
@@ -328,7 +312,7 @@ export function useAllergies(params: UseAllergiesParams) {
           </MenuPopup>
         </Menu>
       );
-    }
+    },
   };
 
   const columns: ColumnDef<AllergyRow>[] =
@@ -340,8 +324,8 @@ export function useAllergies(params: UseAllergiesParams) {
     field: 'dangerLevel',
     tabs: [
       { label: t('allergies.tabs.danger'), value: 'danger' },
-      { label: t('allergies.tabs.normal'), value: 'normal' }
-    ]
+      { label: t('allergies.tabs.normal'), value: 'normal' },
+    ],
   };
 
   const customFilterFn = useCallback(
@@ -358,7 +342,7 @@ export function useAllergies(params: UseAllergiesParams) {
         label: t('allergies.action.addAllergy'),
         icon: PlusIcon,
         onClick: openCreateDialog,
-        permission: PERMISSIONS.ALLERGIES_CREATE
+        permission: PERMISSIONS.ALLERGIES_CREATE,
       }
     : null;
 
@@ -372,7 +356,7 @@ export function useAllergies(params: UseAllergiesParams) {
     emptyTitle: t('allergies.labels.emptyMessage'),
     emptyDescription: t('allergies.labels.emptyDescription'),
     emptyIcon: WarningDiamondIcon,
-    searchPlaceholder: t('allergies.labels.searchPlaceholder')
+    searchPlaceholder: t('allergies.labels.searchPlaceholder'),
   };
 
   const handleRowClick = useCallback(
@@ -383,16 +367,16 @@ export function useAllergies(params: UseAllergiesParams) {
     [canUpdateAllergies, openEditDialog]
   );
 
-  const allergyDialogState = {
+  const allergyDialogState: AllergyDialogState = {
     isOpen: isDialogOpen,
     isEditMode: selectedAllergy !== null,
-    isSubmitting:
-      createAllergyMutation.isPending || updateAllergyMutation.isPending,
+    isSubmitting: createAllergyMutation.isPending || updateAllergyMutation.isPending,
     selectedAllergy,
     form,
     openCreateDialog,
     openEditDialog,
-    closeDialog
+    closeDialog,
+    onSubmit,
   };
 
   const deleteDialogState: DeleteDialogState = {
@@ -404,7 +388,7 @@ export function useAllergies(params: UseAllergiesParams) {
       setIsDeleteOpen(true);
     },
     close: closeDeleteDialog,
-    confirm: confirmDelete
+    confirm: confirmDelete,
   };
 
   return {
@@ -420,6 +404,6 @@ export function useAllergies(params: UseAllergiesParams) {
     handleRowClick,
     onSearchChange: params.onSearchChange,
     allergyDialog: allergyDialogState,
-    deleteDialog: deleteDialogState
+    deleteDialog: deleteDialogState,
   };
 }

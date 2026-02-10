@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 
 import {
   PaperclipIcon,
+  PhoneIcon,
   PlusIcon,
   UserCircleIcon,
   WarningDiamondIcon
@@ -23,7 +24,10 @@ import type {
   PatientDetailHook
 } from '@/hooks/pages/_app/patient-detail';
 import { usePatientAttachments } from '@/hooks/pages/_app/patient-detail/patient-attachments';
-import { useTabPatientInformation } from '@/hooks/pages/_app/patient-detail/tab-patient-information';
+import {
+  type TabPatientInformationItem,
+  useTabPatientInformation
+} from '@/hooks/pages/_app/patient-detail/tab-patient-information';
 import { useUploadAttachmentsDialog } from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog';
 
 import { AttachmentsSection } from './attachments-section';
@@ -38,6 +42,11 @@ interface TabPatientInformationProps {
 interface AllergiesSectionProps {
   title: string;
   items: PatientAllergyItem[];
+}
+
+interface InformationItemsGridProps {
+  items: TabPatientInformationItem[];
+  alignAvailableToEnd?: boolean;
 }
 
 function AllergiesSection(props: AllergiesSectionProps) {
@@ -89,6 +98,57 @@ function AllergiesSection(props: AllergiesSectionProps) {
   );
 }
 
+function InformationItemsGrid(props: InformationItemsGridProps) {
+  return (
+    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-x-6 gap-y-4">
+      {props.items.map((item) => {
+        const textAlignClass =
+          props.alignAvailableToEnd && !item.isPlaceholder
+            ? 'text-end'
+            : 'text-start';
+
+        return (
+          <div
+            key={item.label}
+            className={`flex flex-col gap-1 ${textAlignClass}`}
+          >
+            <span className="text-xs font-medium text-text-secondary">
+              {item.label}
+            </span>
+            {item.href ? (
+              <a
+                href={item.href}
+                dir="ltr"
+                target={
+                  item.href.startsWith('http://') ||
+                  item.href.startsWith('https://')
+                    ? '_blank'
+                    : undefined
+                }
+                rel={
+                  item.href.startsWith('http://') ||
+                  item.href.startsWith('https://')
+                    ? 'noreferrer'
+                    : undefined
+                }
+                className="text-sm text-primary hover:underline"
+              >
+                {item.value}
+              </a>
+            ) : (
+              <span
+                className={`text-sm ${item.isPlaceholder ? 'text-text-tertiary' : 'text-text-primary'}`}
+              >
+                {item.value}
+              </span>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export function TabPatientInformation(props: TabPatientInformationProps) {
   const { t } = useTranslation();
   const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
@@ -132,144 +192,119 @@ export function TabPatientInformation(props: TabPatientInformationProps) {
         isStorageFull={isStorageFull}
       />
       <div className="flex flex-col overflow-y-auto h-full px-0.5 py-4">
-          <section className="flex flex-col gap-3">
+        <section className="flex flex-col gap-3">
+          <InformationSection
+            icon={
+              <UserCircleIcon
+                weight="duotone"
+                className="size-5 text-primary"
+              />
+            }
+            title={sections.personal.title}
+          />
+          <InformationItemsGrid items={sections.personal.items} />
+        </section>
+        <Separator className="my-6" />
+        <section className="flex flex-col gap-3">
+          <InformationSection
+            icon={
+              <PhoneIcon weight="duotone" className="size-5 text-primary" />
+            }
+            title={sections.contact.title}
+          />
+          <InformationItemsGrid
+            items={sections.contact.items}
+            alignAvailableToEnd
+          />
+        </section>
+        {sections.allergies.items.length > 0 && (
+          <>
+            <Separator className="my-6" />
+            <AllergiesSection
+              title={sections.allergies.title}
+              items={sections.allergies.items}
+            />
+          </>
+        )}
+        {canViewAttachments && (
+          <section className="flex flex-col gap-3 flex-1 min-h-0 mt-6 pt-6 border-t">
             <InformationSection
               icon={
-                <UserCircleIcon
+                <PaperclipIcon
                   weight="duotone"
                   className="size-5 text-primary"
                 />
               }
-              title={sections.personal.title}
-            />
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-x-6 gap-y-4">
-              {sections.personal.items.map((item) => (
-                <div
-                  key={item.label}
-                  className="flex flex-col gap-1 text-start"
-                >
-                  <span className="text-xs font-medium text-text-secondary">
-                    {item.label}
-                  </span>
-                  {item.href ? (
-                    <a
-                      href={item.href}
-                      dir="ltr"
-                      target={
-                        item.href.startsWith('http://') ||
-                        item.href.startsWith('https://')
-                          ? '_blank'
-                          : undefined
-                      }
-                      rel={
-                        item.href.startsWith('http://') ||
-                        item.href.startsWith('https://')
-                          ? 'noreferrer'
-                          : undefined
-                      }
-                      className="text-sm text-primary hover:underline"
-                    >
-                      {item.value}
-                    </a>
+              title={sections.attachments.title}
+              action={
+                patientAttachments.attachments.length > 0 ? (
+                  !canUploadAttachments ? (
+                    <Tooltip>
+                      <TooltipTrigger
+                        render={
+                          <span>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              disabled
+                              className="gap-1.5"
+                            >
+                              <PlusIcon className="size-4" weight="bold" />
+                              {t('patientDetail.attachments.uploadButton')}
+                            </Button>
+                          </span>
+                        }
+                      />
+                      <TooltipContent variant="error" className="max-w-xs">
+                        {t('errors.permissionDenied')}
+                      </TooltipContent>
+                    </Tooltip>
+                  ) : isStorageFull ? (
+                    <Tooltip>
+                      <TooltipTrigger
+                        render={
+                          <span>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              disabled
+                              className="gap-1.5"
+                            >
+                              <PlusIcon className="size-4" weight="bold" />
+                              {t('patientDetail.attachments.uploadButton')}
+                            </Button>
+                          </span>
+                        }
+                      />
+                      <TooltipContent variant="error" className="max-w-xs">
+                        {storageLimit.message}
+                      </TooltipContent>
+                    </Tooltip>
                   ) : (
-                    <span
-                      className={`text-sm ${item.isPlaceholder ? 'text-text-tertiary' : 'text-text-primary'}`}
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setIsUploadDialogOpen(true)}
+                      className="gap-1.5"
                     >
-                      {item.value}
-                    </span>
-                  )}
-                </div>
-              ))}
-            </div>
+                      <PlusIcon className="size-4" weight="bold" />
+                      {t('patientDetail.attachments.uploadButton')}
+                    </Button>
+                  )
+                ) : undefined
+              }
+            />
+            <AttachmentsSection
+              patientAttachments={patientAttachments}
+              onUploadClick={() => {
+                if (!canUploadAttachments) return;
+                setIsUploadDialogOpen(true);
+              }}
+              storageLimit={storageLimit}
+            />
           </section>
-          {sections.allergies.items.length > 0 && (
-            <>
-              <Separator className="my-6" />
-              <AllergiesSection
-                title={sections.allergies.title}
-                items={sections.allergies.items}
-              />
-            </>
-          )}
-          {canViewAttachments && (
-            <section className="flex flex-col gap-3 flex-1 min-h-0 mt-6 pt-6 border-t">
-              <InformationSection
-                icon={
-                  <PaperclipIcon
-                    weight="duotone"
-                    className="size-5 text-primary"
-                  />
-                }
-                title={sections.attachments.title}
-                action={
-                  patientAttachments.attachments.length > 0 ? (
-                    !canUploadAttachments ? (
-                      <Tooltip>
-                        <TooltipTrigger
-                          render={
-                            <span>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                disabled
-                                className="gap-1.5"
-                              >
-                                <PlusIcon className="size-4" weight="bold" />
-                                {t('patientDetail.attachments.uploadButton')}
-                              </Button>
-                            </span>
-                          }
-                        />
-                        <TooltipContent variant="error" className="max-w-xs">
-                          {t('errors.permissionDenied')}
-                        </TooltipContent>
-                      </Tooltip>
-                    ) : isStorageFull ? (
-                      <Tooltip>
-                        <TooltipTrigger
-                          render={
-                            <span>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                disabled
-                                className="gap-1.5"
-                              >
-                                <PlusIcon className="size-4" weight="bold" />
-                                {t('patientDetail.attachments.uploadButton')}
-                              </Button>
-                            </span>
-                          }
-                        />
-                        <TooltipContent variant="error" className="max-w-xs">
-                          {storageLimit.message}
-                        </TooltipContent>
-                      </Tooltip>
-                    ) : (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setIsUploadDialogOpen(true)}
-                        className="gap-1.5"
-                      >
-                        <PlusIcon className="size-4" weight="bold" />
-                        {t('patientDetail.attachments.uploadButton')}
-                      </Button>
-                    )
-                  ) : undefined
-                }
-              />
-              <AttachmentsSection
-                patientAttachments={patientAttachments}
-                onUploadClick={() => {
-                  if (!canUploadAttachments) return;
-                  setIsUploadDialogOpen(true);
-                }}
-                storageLimit={storageLimit}
-              />
-            </section>
-          )}
-        </div>
+        )}
+      </div>
       {canViewAttachments && (
         <UploadAttachmentsDialog
           uploadAttachmentsDialog={uploadAttachmentsDialog}

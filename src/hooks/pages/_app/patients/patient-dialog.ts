@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import { useForm } from '@tanstack/react-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
+import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
@@ -13,7 +14,10 @@ import {
   createPatientFormSchema,
   type PatientFormSchema
 } from '@/schemas/pages/_app/patients/patient-dialog';
-import { getApiErrorMessage } from '@/utils/common/handle-api-error';
+import {
+  getApiErrorMessage,
+  handleFormApiError
+} from '@/utils/common/handle-api-error';
 
 export type UsePatientDialogHook = ReturnType<typeof usePatientDialog>;
 
@@ -68,25 +72,26 @@ function dateOfBirthToAge(dateStr: string | null | undefined): number | null {
 export function usePatientDialog(options?: PatientDialogOptions) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const patient = options?.patient ?? null;
+  const patientId = patient?.patientId ?? null;
+  const patientName = patient?.patientName ?? '';
+  const patientPhone = patient?.patientPhone ?? '';
+  const patientGender = patient?.patientGender ?? null;
+  const patientDateOfBirth = patient?.patientDateOfBirth ?? null;
+  const currentAllergyIds = patient?.currentAllergyIds ?? [];
   const [isOpen, setIsOpen] = useState(false);
-  const [selectedAllergyIds, setSelectedAllergyIds] = useState<string[]>(
-    options?.patient?.currentAllergyIds ?? []
-  );
-  const pendingCreateAllergyIdsRef = useRef<string[]>([]);
+  const [selectedAllergyIds, setSelectedAllergyIds] =
+    useState<string[]>(currentAllergyIds);
   const patientLimit = useSubscriptionLimit('patients');
   const isLimitReached = !patientLimit.allowed;
-  const isEditMode = !!options?.patient;
+  const isEditMode = !!patientId;
 
   const allergiesQuery = api.allergies.hooks.useGetAllergies({
     enabled: isOpen
   });
 
   const assignAllergiesMutation =
-    api.allergies.hooks.useAssignPatientAllergies({
-      onError: (error) => {
-        toast.error(getApiErrorMessage(error));
-      }
-    });
+    api.allergies.hooks.useAssignPatientAllergies();
 
   const allAllergies: AllergyResponse[] = allergiesQuery.data?.data ?? [];
 
@@ -99,26 +104,15 @@ export function usePatientDialog(options?: PatientDialogOptions) {
     [allAllergies]
   );
 
-  const originalPhone = options?.patient?.patientPhone ?? '';
-  const formSchema = useMemo(
-    () =>
-      createPatientFormSchema(t, {
-        allowUnchangedLegacyPhone: isEditMode,
-        originalPhone
-      }),
-    [t, isEditMode, originalPhone]
-  );
+  const formSchema = useMemo(() => createPatientFormSchema(t), [t]);
 
   const defaultFormValues = useMemo(() => {
-    if (options?.patient) {
+    if (patientId) {
       return {
-        name: options.patient.patientName,
-        phone: options.patient.patientPhone ?? '',
-        gender:
-          options.patient.patientGender === 'other'
-            ? null
-            : options.patient.patientGender,
-        age: dateOfBirthToAge(options.patient.patientDateOfBirth)
+        name: patientName,
+        phone: patientPhone,
+        gender: patientGender === 'other' ? null : patientGender,
+        age: dateOfBirthToAge(patientDateOfBirth)
       };
     }
     return {
@@ -127,136 +121,159 @@ export function usePatientDialog(options?: PatientDialogOptions) {
       gender: null as 'male' | 'female' | null,
       age: null as number | null
     };
-  }, [
-    options?.patient?.patientName,
-    options?.patient?.patientPhone,
-    options?.patient?.patientGender,
-    options?.patient?.patientDateOfBirth
-  ]);
+  }, [patientDateOfBirth, patientGender, patientId, patientName, patientPhone]);
 
-  const form = useForm({
-    defaultValues: defaultFormValues as PatientFormSchema,
-    validators: {
-      onSubmit: formSchema
-    },
-    onSubmit: async ({ value }) => {
-      const names = splitFullName(value.name);
-      if (!names) {
-        return {
-          fields: {
-            name: t('patients.patientDialog.validation.nameRequired')
-          }
-        };
-      }
-
-      const dateOfBirth =
-        value.age != null ? ageToDateOfBirth(value.age) : null;
-
-      if (isEditMode && options?.patient) {
-        updatePatientMutation.mutate({
-          patientId: options.patient.patientId,
-          body: {
-            firstName: names.firstName,
-            lastName: names.lastName,
-            phone: value.phone?.trim() || null,
-            gender: value.gender ?? null,
-            dateOfBirth
-          }
-        });
-
-        assignAllergiesMutation.mutate({
-          patientId: options.patient.patientId,
-          body: { allergyIds: selectedAllergyIds }
-        });
-
-        setIsOpen(false);
-        options?.onSuccess?.();
-      } else {
-        pendingCreateAllergyIdsRef.current = [...selectedAllergyIds];
-        createPatientMutation.mutate({
-          firstName: names.firstName,
-          lastName: names.lastName,
-          ...(value.phone?.trim() ? { phone: value.phone.trim() } : {}),
-          ...(value.gender ? { gender: value.gender } : {}),
-          ...(dateOfBirth ? { dateOfBirth } : {})
-        });
-
-        setIsOpen(false);
-        setTimeout(() => {
-          form.reset();
-          setSelectedAllergyIds([]);
-        }, 300);
-      }
-    }
+  const form = useForm<PatientFormSchema>({
+    defaultValues: defaultFormValues,
+    resolver: zodResolver(formSchema),
+    mode: 'onSubmit',
+    reValidateMode: 'onChange'
   });
+  const resetForm = form.reset;
+  const setFormError = form.setError;
+  const handleFormSubmit = form.handleSubmit;
 
   useEffect(() => {
-    if (!isOpen) {
+    if (!isOpen || !isEditMode) {
       return;
     }
-    if (isEditMode) {
-      form.update({ defaultValues: defaultFormValues as PatientFormSchema });
-      form.reset();
-      setSelectedAllergyIds(options?.patient?.currentAllergyIds ?? []);
-    }
-    // biome-ignore lint/correctness/useExhaustiveDependencies: intentional subset of deps
-  }, [
-    defaultFormValues,
-    form,
-    isOpen,
-    isEditMode,
-    options?.patient?.currentAllergyIds
-  ]);
+
+    resetForm(defaultFormValues);
+    setSelectedAllergyIds((prev) => {
+      if (
+        prev.length === currentAllergyIds.length &&
+        prev.every((id, index) => id === currentAllergyIds[index])
+      ) {
+        return prev;
+      }
+      return [...currentAllergyIds];
+    });
+  }, [currentAllergyIds, defaultFormValues, isEditMode, isOpen, resetForm]);
 
   const createPatientMutation = api.patients.hooks.useCreatePatient({
-    onSuccess: (createdPatient) => {
+    onSuccess: () => {
       refetchNotifications(queryClient);
-      const allergyIds = pendingCreateAllergyIdsRef.current;
-      if (allergyIds.length > 0 && createdPatient.id) {
-        assignAllergiesMutation.mutate({
-          patientId: createdPatient.id,
-          body: { allergyIds }
-        });
-      }
     },
     onError: (error) => {
       toast.error(getApiErrorMessage(error));
-    },
-    onSettled: () => {
-      pendingCreateAllergyIdsRef.current = [];
     }
   });
 
   const updatePatientMutation = api.patients.hooks.useUpdatePatient({
-    onError: (error) => {
-      toast.error(getApiErrorMessage(error));
+    onSuccess: () => {
+      setIsOpen(false);
+      options?.onSuccess?.();
     }
   });
 
-  const openDialog = () => {
-    setIsOpen(true);
-  };
+  const openDialog = useCallback(() => setIsOpen(true), []);
 
-  const closeDialog = () => {
+  const closeDialog = useCallback(() => {
     setIsOpen(false);
     setTimeout(() => {
-      form.update({ defaultValues: defaultFormValues as PatientFormSchema });
-      form.reset();
+      resetForm(defaultFormValues);
       if (!isEditMode) {
         setSelectedAllergyIds([]);
       }
     }, 300);
-  };
+  }, [defaultFormValues, isEditMode, resetForm]);
+
+  const submitHandler = useCallback(
+    async (values: PatientFormSchema) => {
+      const names = splitFullName(values.name);
+      if (!names) {
+        setFormError('name', {
+          type: 'manual',
+          message: t('patients.patientDialog.validation.nameRequired')
+        });
+        return;
+      }
+
+      const dateOfBirth =
+        values.age != null ? ageToDateOfBirth(values.age) : null;
+
+      if (isEditMode && patientId) {
+        try {
+          await updatePatientMutation.mutateAsync({
+            patientId,
+            body: {
+              firstName: names.firstName,
+              lastName: names.lastName,
+              phone: values.phone?.trim() || null,
+              gender: values.gender ?? null,
+              dateOfBirth
+            }
+          });
+
+          await assignAllergiesMutation.mutateAsync({
+            patientId,
+            body: { allergyIds: selectedAllergyIds }
+          });
+        } catch (error) {
+          handleFormApiError(error, form);
+        }
+      } else {
+        const allergyIdsToAssign = [...selectedAllergyIds];
+
+        createPatientMutation.mutate(
+          {
+            firstName: names.firstName,
+            lastName: names.lastName,
+            ...(values.phone?.trim() ? { phone: values.phone.trim() } : {}),
+            ...(values.gender ? { gender: values.gender } : {}),
+            ...(dateOfBirth ? { dateOfBirth } : {})
+          },
+          {
+            onSuccess: (created) => {
+              if (allergyIdsToAssign.length === 0 || !created.id) {
+                return;
+              }
+
+              assignAllergiesMutation.mutate({
+                patientId: created.id,
+                body: { allergyIds: allergyIdsToAssign }
+              });
+            }
+          }
+        );
+
+        setIsOpen(false);
+        setTimeout(() => {
+          resetForm(defaultFormValues);
+          setSelectedAllergyIds([]);
+        }, 300);
+      }
+    },
+    [
+      assignAllergiesMutation,
+      createPatientMutation,
+      defaultFormValues,
+      form,
+      isEditMode,
+      patientId,
+      resetForm,
+      selectedAllergyIds,
+      setFormError,
+      t,
+      updatePatientMutation
+    ]
+  );
+
+  const onSubmit = useMemo(
+    () => handleFormSubmit(submitHandler),
+    [handleFormSubmit, submitHandler]
+  );
 
   const isSubmitting = isEditMode
     ? updatePatientMutation.isPending || assignAllergiesMutation.isPending
-    : createPatientMutation.isPending;
+    : false;
 
   return {
     isOpen,
     openDialog,
     closeDialog,
     form,
+    onSubmit,
     isSubmitting,
     isEditMode,
     patientLimit,

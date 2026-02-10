@@ -8,24 +8,35 @@ import { queryClient } from '@/integrations/tanstack-query/root-provider';
 
 export const Route = createFileRoute('/_app')({
   loader: async () => {
-    const session = queryClient.getQueryData(api.auth.keys.getSession) as
-      | Awaited<ReturnType<typeof api.auth.functions.getSession>>
-      | undefined;
+    const session = await queryClient.ensureQueryData(
+      api.auth.queryOptions.session()
+    );
     const sessionData = session?.data?.session as
       | { activeOrganizationId?: string | null }
       | undefined;
     const organizationId = sessionData?.activeOrganizationId ?? null;
     const userId = session?.data?.user?.id ?? null;
 
+    const activeClinicPromise = queryClient.ensureQueryData(
+      api.clinics.queryOptions.active()
+    );
+    const branchesPromise = queryClient.ensureQueryData(
+      api.branches.queryOptions.list()
+    );
+    const permissionsPromise =
+      organizationId && userId
+        ? queryClient.ensureQueryData(
+            api.permissions.queryOptions.my({
+              organizationId,
+              userId
+            })
+          )
+        : Promise.resolve(null);
+
     const [activeClinic] = await Promise.all([
-      queryClient.ensureQueryData(api.clinics.queryOptions.active()),
-      queryClient.ensureQueryData(
-        api.permissions.queryOptions.my({
-          organizationId: organizationId!,
-          userId
-        })
-      ),
-      queryClient.ensureQueryData(api.branches.queryOptions.list())
+      activeClinicPromise,
+      branchesPromise,
+      permissionsPromise
     ]);
 
     void queryClient.prefetchQuery(api.clinics.queryOptions.activeMemberRole());

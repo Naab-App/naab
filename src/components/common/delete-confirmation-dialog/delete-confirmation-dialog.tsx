@@ -11,7 +11,7 @@ interface DeleteConfirmationDialogProps {
   onOpenChange: (open: boolean) => void;
   title: string;
   description?: string;
-  onConfirm: () => void;
+  onConfirm: () => void | Promise<void>;
   icon?: Icon;
   isLoading?: boolean;
   showCloseButton?: boolean;
@@ -28,6 +28,15 @@ export function DeleteConfirmationDialog(props: DeleteConfirmationDialogProps) {
   const { t } = useTranslation();
   const isLoading = props.isLoading ?? false;
   const showCloseButton = props.showCloseButton ?? !isLoading;
+  const handleConfirm = () => {
+    try {
+      const onConfirmResult = props.onConfirm();
+      void Promise.resolve(onConfirmResult).catch(() => void 0);
+    } catch {
+      void 0;
+    }
+    props.onOpenChange(false);
+  };
 
   return (
     <DialogWrapper
@@ -44,7 +53,7 @@ export function DeleteConfirmationDialog(props: DeleteConfirmationDialogProps) {
       confirmLabel={props.confirmLabel ?? t('common.delete')}
       confirmVariant={props.confirmVariant ?? 'destructive'}
       confirmDisabled={props.confirmDisabled}
-      onConfirm={props.onConfirm}
+      onConfirm={handleConfirm}
     >
       {props.children}
     </DialogWrapper>

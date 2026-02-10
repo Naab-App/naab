@@ -6,6 +6,7 @@ import { LimitedButton } from '@/components/common/limited-button';
 import { DialogCancelButton, DialogFooter } from '@/components/ui/dialog';
 import {
   FormControl,
+  FormField,
   FormItem,
   FormLabel,
   FormMessage
@@ -43,34 +44,38 @@ export function AddBranchDialog(props: AddBranchDialogProps) {
       icon={dialogIcon}
       isLoading={props.addBranchDialog.isSubmitting}
       hideFooter
-      onEnterSubmit={() => props.addBranchDialog.form.handleSubmit()}
+      onEnterSubmit={props.addBranchDialog.onSubmit}
       isEnterDisabled={() => props.addBranchDialog.isSubmitting}
     >
-      <Form form={props.addBranchDialog.form} className="flex flex-col gap-y-6">
+      <Form
+        form={props.addBranchDialog.form}
+        onSubmit={props.addBranchDialog.onSubmit}
+        className="flex flex-col gap-y-6"
+      >
         <div className="grid gap-5 px-6">
-          <props.addBranchDialog.form.Field name="name">
-            {(field) => (
-              <FormItem errors={field.state.meta.errors}>
-                <FormLabel required>
-                  {t('branches.addBranchDialog.nameLabel')}
-                </FormLabel>
+          <FormField
+            control={props.addBranchDialog.form.control}
+            name="name"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel required>{t('branches.addBranchDialog.nameLabel')}</FormLabel>
                 <FormControl>
                   <Input
                     autoFocus={shouldAutoFocus}
                     placeholder={t('branches.addBranchDialog.namePlaceholder')}
                     disabled={props.addBranchDialog.isSubmitting}
-                    value={field.state.value}
-                    onChange={(e) => field.handleChange(e.target.value)}
-                    onBlur={field.handleBlur}
+                    {...field}
                   />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
-          </props.addBranchDialog.form.Field>
-          <props.addBranchDialog.form.Field name="phone">
-            {(field) => (
-              <FormItem errors={field.state.meta.errors}>
+          />
+          <FormField
+            control={props.addBranchDialog.form.control}
+            name="phone"
+            render={({ field }) => (
+              <FormItem>
                 <FormLabel>
                   {t('branches.addBranchDialog.phoneLabel')}
                 </FormLabel>
@@ -78,17 +83,18 @@ export function AddBranchDialog(props: AddBranchDialogProps) {
                   <PhoneInput
                     placeholder={t('branches.addBranchDialog.phonePlaceholder')}
                     disabled={props.addBranchDialog.isSubmitting}
-                    value={field.state.value}
-                    onChange={field.handleChange}
+                    {...field}
                   />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
-          </props.addBranchDialog.form.Field>
-          <props.addBranchDialog.form.Field name="address">
-            {(field) => (
-              <FormItem errors={field.state.meta.errors}>
+          />
+          <FormField
+            control={props.addBranchDialog.form.control}
+            name="address"
+            render={({ field }) => (
+              <FormItem>
                 <FormLabel>
                   {t('branches.addBranchDialog.addressLabel')}
                 </FormLabel>
@@ -98,15 +104,13 @@ export function AddBranchDialog(props: AddBranchDialogProps) {
                       'branches.addBranchDialog.addressPlaceholder'
                     )}
                     disabled={props.addBranchDialog.isSubmitting}
-                    value={field.state.value}
-                    onChange={(e) => field.handleChange(e.target.value)}
-                    onBlur={field.handleBlur}
+                    {...field}
                   />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
-          </props.addBranchDialog.form.Field>
+          />
         </div>
         <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
           <DialogCancelButton

@@ -986,6 +986,7 @@
     "discardChanges": "تراجع",
     "resources": {
       "patients": "المرضى",
+      "visits": "الزيارات",
       "dentists": "الأطباء",
       "branches": "الفروع",
       "appointments": "المواعيد",
@@ -995,6 +996,7 @@
       "uploads": "المرفقات",
       "roles": "الأدوار",
       "staff": "الفريق",
+      "staff_roles": "الفريق والأدوار",
       "treasury": "الخزينة",
       "stock": "المخزون"
     },
@@ -1626,6 +1628,7 @@
     "noDoctorsDescription": "أضف أطباء لعرض جداولهم",
     "upcomingAppointments": "المواعيد القادمة",
     "upcomingVisits": "الزيارات القادمة",
+    "visibleDentists": "الأطباء الظاهرون",
     "deleteSelected": "حذف المحدد",
     "weekViewNotAvailable": "العرض متعدد الأيام غير متاح على الشاشات الصغيرة.",
     "switchToOtherView": "يرجى التبديل إلى عرض يوم واحد أو العرض الشهري.",

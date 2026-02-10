@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 
-import { useForm } from '@tanstack/react-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
@@ -28,36 +29,18 @@ export function useEditNotesDialog(options: EditNotesDialogOptions) {
 
   const formSchema = useMemo(() => createEditNotesFormSchema(t), [t]);
 
-  const form = useForm({
+  const form = useForm<EditNotesDialogFormSchema>({
     defaultValues: {
       notes: options.currentNotes
-    } as EditNotesDialogFormSchema,
-    validators: {
-      onSubmit: formSchema
     },
-    onSubmit: async ({ value }) => {
-      if (value.notes === options.currentNotes) {
-        options.onClose();
-        return;
-      }
-      options.onClose();
-      updatePatientMutation.mutate({
-        patientId: options.patientId,
-        body: {
-          notes: value.notes
-        }
-      });
-    }
+    resolver: zodResolver(formSchema),
+    mode: 'onSubmit',
+    reValidateMode: 'onChange'
   });
 
   useEffect(() => {
     if (options.isOpen) {
-      form.update({
-        defaultValues: {
-          notes: options.currentNotes
-        } as EditNotesDialogFormSchema
-      });
-      form.reset();
+      form.reset({ notes: options.currentNotes });
     }
   }, [options.isOpen, options.currentNotes, form]);
 
@@ -82,19 +65,27 @@ export function useEditNotesDialog(options: EditNotesDialogOptions) {
 
   const handleClose = () => {
     options.onClose();
-    setTimeout(() => {
-      form.update({
-        defaultValues: {
-          notes: options.currentNotes
-        } as EditNotesDialogFormSchema
-      });
-      form.reset();
-    }, 300);
+    setTimeout(() => form.reset({ notes: options.currentNotes }), 300);
   };
+
+  const onSubmit = form.handleSubmit((values) => {
+    if (values.notes === options.currentNotes) {
+      options.onClose();
+      return;
+    }
+    options.onClose();
+    updatePatientMutation.mutate({
+      patientId: options.patientId,
+      body: {
+        notes: values.notes
+      }
+    });
+  });
 
   return {
     form,
     notesInputRef,
+    onSubmit,
     handleClose,
     isSubmitting: updatePatientMutation.isPending
   };

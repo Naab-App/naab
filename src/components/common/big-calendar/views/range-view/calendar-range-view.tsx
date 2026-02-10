@@ -511,7 +511,7 @@ export function CalendarRangeView() {
                           return (
                             <div
                               key={event.id}
-                              className="absolute z-10 px-0.5 py-1 hover:z-20"
+                              className="absolute z-10 px-0.5 py-1 hover:z-[15]"
                               style={style}
                             >
                               <DraggableEventBadge

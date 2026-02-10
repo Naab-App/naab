@@ -55,14 +55,6 @@ export function PermissionHeader(props: PermissionHeaderProps) {
                 {t('staff.roles.dentist')}
               </Badge>
             )}
-            {staffDetail.hasCustomPermissions && (
-              <Badge
-                variant="default"
-                className="hidden md:inline-flex bg-amber-500/10 text-amber-600 border-amber-500/20"
-              >
-                {t('staffPermissions.customPermissions')}
-              </Badge>
-            )}
           </div>
           <TruncateText as="p" className="text-sm text-text-secondary mt-0.5">
             {selectedMember.email}

@@ -68,6 +68,15 @@ export function StockPage() {
 
   const restockDialog = useRestockDialog();
   const stockFilters = useStockFilters();
+  const prevBranchIdRef = useRef(stockFilters.selectedBranchId);
+
+  useEffect(() => {
+    if (prevBranchIdRef.current === stockFilters.selectedBranchId) {
+      return;
+    }
+    prevBranchIdRef.current = stockFilters.selectedBranchId;
+    setPage(1);
+  }, [stockFilters.selectedBranchId]);
 
   const buildStockQueryParams = useCallback(
     (

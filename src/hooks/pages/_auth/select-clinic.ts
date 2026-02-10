@@ -189,12 +189,20 @@ export function useSelectClinic() {
   );
 
   const clinicsList =
-    getClinics.data?.map((clinic) => ({
-      id: clinic.id,
-      name: clinic.name,
-      ownerName: clinic.ownerName,
-      hasAccess: clinic.hasAccess
-    })) ?? [];
+    getClinics.data?.flatMap((clinic) => {
+      if (!clinic.id) {
+        return [];
+      }
+
+      return [
+        {
+          id: clinic.id,
+          name: clinic.name,
+          ownerName: clinic.ownerName,
+          hasAccess: clinic.hasAccess
+        }
+      ];
+    }) ?? [];
 
   const activeClinics = clinicsList;
 
@@ -212,8 +220,8 @@ export function useSelectClinic() {
     })),
     ...clinicsList.map((clinic) => ({
       type: 'clinic' as const,
-      id: clinic.id!,
-      organizationId: clinic.id!,
+      id: clinic.id,
+      organizationId: clinic.id,
       name: clinic.name,
       ownerName: clinic.ownerName,
       hasAccess: clinic.hasAccess

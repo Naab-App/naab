@@ -13,18 +13,27 @@ import { prefetchIfAllowed } from '@/utils/core';
 export const Route = createFileRoute('/_app/dashboard')({
   validateSearch: dashboardSearchSchema,
   loader: withRouteErrorHandling(async () => {
-    const session = queryClient.getQueryData(api.auth.keys.getSession) as
+    const session = await queryClient.ensureQueryData(
+      api.auth.queryOptions.session()
+    );
+    const sessionPayload = session as
       | Awaited<ReturnType<typeof api.auth.functions.getSession>>
       | undefined;
-    const sessionData = session?.data?.session as
+    const sessionData = sessionPayload?.data?.session as
       | { activeOrganizationId?: string | null }
       | undefined;
     const organizationId = sessionData?.activeOrganizationId ?? null;
-    const userId = session?.data?.user?.id ?? null;
+    const userId = sessionPayload?.data?.user?.id ?? null;
 
-    const permissionsData = queryClient.getQueryData(
-      api.permissions.keys.my({ organizationId, userId })
-    ) as MyPermissionsResponse | null;
+    const permissionsData =
+      organizationId && userId
+        ? ((await queryClient.ensureQueryData(
+            api.permissions.queryOptions.my({
+              organizationId,
+              userId
+            })
+          )) as MyPermissionsResponse)
+        : null;
 
     const myDentistId = permissionsData?.dentistId ?? null;
 
@@ -34,7 +43,7 @@ export const Route = createFileRoute('/_app/dashboard')({
     seedDashboardCaches(queryClient, initData);
 
     const today = new Date();
-    const todayStr = today.toISOString().split('T')[0]!;
+    const todayStr = today.toISOString().slice(0, 10);
 
     await Promise.all([
       queryClient.ensureQueryData(api.dashboard.queryOptions.stockOverview()),
@@ -50,6 +59,7 @@ export const Route = createFileRoute('/_app/dashboard')({
         api.visits.queryOptions.byDate({
           date: todayStr,
           excludeFinished: true,
+          upcomingOnly: true,
           dentistId: myDentistId ?? undefined
         })
       )

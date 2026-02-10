@@ -215,6 +215,7 @@ function TreatmentHistorySection(props: {
 }) {
   const { diagram, t } = props;
   const history = diagram.filteredToothHistory;
+  const selectedToothNumber = diagram.selectedToothNumber;
 
   const grouped = useMemo(() => {
     const groups: Record<string, typeof history> = {};
@@ -236,9 +237,9 @@ function TreatmentHistorySection(props: {
 
   return (
     <div className="space-y-3">
-      {diagram.selectedToothNumber && (
+      {selectedToothNumber && (
         <div className="flex items-center gap-2">
-          <Badge variant="default">#{diagram.selectedToothNumber}</Badge>
+          <Badge variant="default">#{selectedToothNumber}</Badge>
           <span className="text-xs text-primary flex-1">
             {t('teethDiagram.filteringByTooth', 'Filtering by tooth')}
           </span>
@@ -246,7 +247,7 @@ function TreatmentHistorySection(props: {
             variant="ghost"
             size="equal"
             className="size-6"
-            onClick={() => diagram.selectTooth(diagram.selectedToothNumber!)}
+            onClick={() => diagram.selectTooth(selectedToothNumber)}
           >
             <XIcon className="size-3.5" weight="bold" />
           </Button>

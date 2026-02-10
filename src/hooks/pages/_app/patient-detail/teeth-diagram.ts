@@ -345,7 +345,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
   }, []);
 
   const handleSyncInvoices = useCallback(() => {
-    syncVisitInvoicesMutation.mutate({ patientId });
+    return syncVisitInvoicesMutation.mutateAsync({ patientId });
   }, [patientId, syncVisitInvoicesMutation]);
 
   return {

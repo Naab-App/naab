@@ -56,3 +56,7 @@ export function createAddTreatmentFormSchema(t: TFunction) {
 export type AddTreatmentDialogFormSchema = z.infer<
   ReturnType<typeof createAddTreatmentFormSchema>
 >;
+
+export type AddTreatmentDialogFormInputSchema = z.input<
+  ReturnType<typeof createAddTreatmentFormSchema>
+>;

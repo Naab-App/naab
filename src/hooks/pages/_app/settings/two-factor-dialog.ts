@@ -1,23 +1,23 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { useForm } from '@tanstack/react-form';
+import { api } from '@/api';
+import { authClient } from '@/lib/auth-client';
+import {
+  type TwoFactorPasswordFormSchema,
+  createTwoFactorPasswordFormSchema
+} from '@/schemas/pages/_app/settings';
+import {
+  TWO_FACTOR_OTP_LENGTH,
+  type VerifyOtpFormSchema,
+  createVerifyOtpFormSchema
+} from '@/schemas/pages/_auth/verify-otp';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
-import { useStore } from '@tanstack/react-store';
+import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
-import { api } from '@/api';
 import { useBreakpoint } from '@/hooks/common';
-import { authClient } from '@/lib/auth-client';
-import {
-  createTwoFactorPasswordFormSchema,
-  type TwoFactorPasswordFormSchema
-} from '@/schemas/pages/_app/settings';
-import {
-  createVerifyOtpFormSchema,
-  TWO_FACTOR_OTP_LENGTH,
-  type VerifyOtpFormSchema
-} from '@/schemas/pages/_auth/verify-otp';
 import {
   handleApiError,
   handleFormApiError
@@ -57,48 +57,26 @@ export function useTwoFactorDialog(props: UseTwoFactorDialogProps) {
   const [storedPassword, setStoredPassword] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const passwordInputRef = useRef<HTMLInputElement | null>(null);
-
-  const otpForm = useForm({
-    defaultValues: { code: '' } as VerifyOtpFormSchema,
-    validators: {
-      onSubmit: otpFormSchema
-    },
-    onSubmit: async ({ value }) => {
-      if (isEnabled) {
-        return await verifyDisableOtp(value.code);
-      } else {
-        return await verifyEnableOtp(value.code);
-      }
-    }
+  const otpForm = useForm<VerifyOtpFormSchema>({
+    defaultValues: { code: '' },
+    resolver: zodResolver(otpFormSchema),
+    mode: 'onSubmit',
+    reValidateMode: 'onChange'
   });
-
-  const passwordForm = useForm({
-    defaultValues: { password: '' } as TwoFactorPasswordFormSchema,
-    validators: {
-      onSubmit: passwordFormSchema
-    },
-    onSubmit: async ({ value }) => {
-      if (isEnabled) {
-        await sendCodeForDisable(value.password);
-      } else {
-        await sendCodeForEnable(value.password);
-      }
-    }
+  const passwordForm = useForm<TwoFactorPasswordFormSchema>({
+    defaultValues: { password: '' },
+    resolver: zodResolver(passwordFormSchema),
+    mode: 'onSubmit',
+    reValidateMode: 'onChange'
   });
-
-  const code = useStore(otpForm.store, (s) => s.values.code) ?? '';
+  const code = useWatch({ control: otpForm.control, name: 'code' }) ?? '';
   const isOtpComplete = code.length === TWO_FACTOR_OTP_LENGTH;
   const isResendCooldownActive = Boolean(resendAvailableAt);
-
   useEffect(() => {
     if (!isOpen) {
       setStep('password');
-      otpForm.update({ defaultValues: { code: '' } as VerifyOtpFormSchema });
-      otpForm.reset();
-      passwordForm.update({
-        defaultValues: { password: '' } as TwoFactorPasswordFormSchema
-      });
-      passwordForm.reset();
+      otpForm.reset({ code: '' });
+      passwordForm.reset({ password: '' });
       setResendAvailableAt(null);
       setStoredPassword(null);
       setIsSendingCode(false);
@@ -126,7 +104,6 @@ export function useTwoFactorDialog(props: UseTwoFactorDialogProps) {
       };
     }
   }, [isVerifying, step]);
-
   useEffect(() => {
     if (!resendAvailableAt) {
       return;
@@ -143,35 +120,37 @@ export function useTwoFactorDialog(props: UseTwoFactorDialogProps) {
       window.clearTimeout(timeoutId);
     };
   }, [resendAvailableAt]);
-
-  const sendCodeForEnable = useCallback(async (password: string) => {
-    setIsSendingCode(true);
-    try {
-      const enableResponse = await authClient.twoFactor.enable({
-        password
-      });
-      if (enableResponse.error) {
-        setIsSendingCode(false);
-        return handleFormApiError(enableResponse.error);
-      }
-      const sendOtpResponse = await authClient.twoFactor.sendOtp();
-      if (sendOtpResponse.error) {
-        handleApiError(sendOtpResponse.error);
-        setIsSendingCode(false);
+  const sendCodeForEnable = useCallback(
+    async (password: string) => {
+      setIsSendingCode(true);
+      try {
+        const enableResponse = await authClient.twoFactor.enable({
+          password
+        });
+        if (enableResponse.error) {
+          handleFormApiError(enableResponse.error, passwordForm);
+          setIsSendingCode(false);
+          return false;
+        }
+        const sendOtpResponse = await authClient.twoFactor.sendOtp();
+        if (sendOtpResponse.error) {
+          handleApiError(sendOtpResponse.error);
+          setIsSendingCode(false);
+          return false;
+        }
+        setStep('verify');
+        const nextAvailableAt = Date.now() + RESEND_COOLDOWN_MS;
+        setResendAvailableAt(new Date(nextAvailableAt));
+        return true;
+      } catch (error) {
+        handleApiError(error);
         return false;
+      } finally {
+        setIsSendingCode(false);
       }
-      setStep('verify');
-      const nextAvailableAt = Date.now() + RESEND_COOLDOWN_MS;
-      setResendAvailableAt(new Date(nextAvailableAt));
-      return true;
-    } catch (error) {
-      handleApiError(error);
-      return false;
-    } finally {
-      setIsSendingCode(false);
-    }
-  }, []);
-
+    },
+    [passwordForm]
+  );
   const sendCodeForDisable = useCallback(async (password: string) => {
     setIsSendingCode(true);
     try {
@@ -195,7 +174,13 @@ export function useTwoFactorDialog(props: UseTwoFactorDialogProps) {
       setIsSendingCode(false);
     }
   }, []);
-
+  const onPasswordSubmit = passwordForm.handleSubmit(async (values) => {
+    if (isEnabled) {
+      await sendCodeForDisable(values.password);
+    } else {
+      await sendCodeForEnable(values.password);
+    }
+  });
   const onResend = useCallback(async () => {
     setIsSendingCode(true);
     try {
@@ -212,7 +197,6 @@ export function useTwoFactorDialog(props: UseTwoFactorDialogProps) {
       setIsSendingCode(false);
     }
   }, []);
-
   const verifyEnableOtp = useCallback(
     async (otp: string) => {
       setIsVerifying(true);
@@ -221,11 +205,12 @@ export function useTwoFactorDialog(props: UseTwoFactorDialogProps) {
           code: otp
         });
         if (response.error) {
-          setIsVerifying(false);
-          return handleFormApiError(response.error, {
+          handleFormApiError(response.error, otpForm, {
             code: 'code',
             otp: 'code'
           });
+          setIsVerifying(false);
+          return;
         }
         toast.success(t('settings.twoFactor.enableDialog.success'));
         await queryClient.invalidateQueries({
@@ -233,13 +218,12 @@ export function useTwoFactorDialog(props: UseTwoFactorDialogProps) {
         });
         onClose();
       } catch (error) {
+        handleFormApiError(error, otpForm, { code: 'code', otp: 'code' });
         setIsVerifying(false);
-        return handleFormApiError(error, { code: 'code', otp: 'code' });
       }
     },
-    [onClose, queryClient, t]
+    [onClose, otpForm, queryClient, t]
   );
-
   const verifyDisableOtp = useCallback(
     async (otp: string) => {
       setIsVerifying(true);
@@ -248,11 +232,12 @@ export function useTwoFactorDialog(props: UseTwoFactorDialogProps) {
           code: otp
         });
         if (verifyResponse.error) {
-          setIsVerifying(false);
-          return handleFormApiError(verifyResponse.error, {
+          handleFormApiError(verifyResponse.error, otpForm, {
             code: 'code',
             otp: 'code'
           });
+          setIsVerifying(false);
+          return;
         }
         if (!storedPassword) {
           setIsVerifying(false);
@@ -262,11 +247,12 @@ export function useTwoFactorDialog(props: UseTwoFactorDialogProps) {
           password: storedPassword
         });
         if (disableResponse.error) {
-          setIsVerifying(false);
-          return handleFormApiError(disableResponse.error, {
+          handleFormApiError(disableResponse.error, otpForm, {
             code: 'code',
             otp: 'code'
           });
+          setIsVerifying(false);
+          return;
         }
         toast.success(t('settings.twoFactor.disableDialog.success'));
         await queryClient.invalidateQueries({
@@ -274,20 +260,25 @@ export function useTwoFactorDialog(props: UseTwoFactorDialogProps) {
         });
         onClose();
       } catch (error) {
+        handleFormApiError(error, otpForm, { code: 'code', otp: 'code' });
         setIsVerifying(false);
-        return handleFormApiError(error, { code: 'code', otp: 'code' });
       }
     },
-    [onClose, queryClient, storedPassword, t]
+    [onClose, otpForm, queryClient, storedPassword, t]
   );
-
+  const onOtpSubmit = otpForm.handleSubmit(async (values) => {
+    if (isEnabled) {
+      await verifyDisableOtp(values.code);
+    } else {
+      await verifyEnableOtp(values.code);
+    }
+  });
   const handleClose = useCallback(() => {
     if (isSendingCode || isVerifying) {
       return;
     }
     onClose();
   }, [isSendingCode, isVerifying, onClose]);
-
   return {
     otpForm,
     passwordForm,
@@ -300,7 +291,9 @@ export function useTwoFactorDialog(props: UseTwoFactorDialogProps) {
     inputRef,
     passwordInputRef,
     otpLength: TWO_FACTOR_OTP_LENGTH,
+    onPasswordSubmit,
     onResend,
+    onOtpSubmit,
     handleClose
   };
 }

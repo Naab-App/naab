@@ -1,14 +1,18 @@
-import { FloppyDiskIcon, PackageIcon } from '@phosphor-icons/react';
+import {
+  FloppyDiskIcon,
+  PackageIcon
+} from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
-import { TruncateText } from '@/components/common';
 import { CreatableCombobox } from '@/components/common/creatable-combobox';
 import { Form } from '@/components/common/form-wrapper';
 import { ProductImageUpload } from '@/components/common/product-image-upload';
+import { TruncateText } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import {
   FormControl,
+  FormField,
   FormItem,
   FormLabel,
   FormMessage
@@ -16,8 +20,8 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import {
-  type StockFormPageProps,
-  useStockFormPage
+  useStockFormPage,
+  type StockFormPageProps
 } from '@/hooks/pages/_app/stock/stock-form';
 
 import { SectionHeader } from './section-header';
@@ -25,7 +29,6 @@ import { SectionHeader } from './section-header';
 export function StockFormPage(props: StockFormPageProps) {
   const { t } = useTranslation();
   const stockFormPage = useStockFormPage(props);
-  const imageUrl = stockFormPage.form.state.values.imageUrl as string | null;
 
   return (
     <div className="flex h-full flex-col bg-background-base">
@@ -54,7 +57,7 @@ export function StockFormPage(props: StockFormPageProps) {
             size="lg"
             loading={stockFormPage.isLoading}
             disabled={!stockFormPage.hasChanges}
-            onClick={() => stockFormPage.form.handleSubmit()}
+            onClick={stockFormPage.handleSubmit}
             className="shrink-0 md:min-w-32"
           >
             <FloppyDiskIcon className="size-5 md:hidden" weight="bold" />
@@ -63,7 +66,7 @@ export function StockFormPage(props: StockFormPageProps) {
         </div>
       </header>
       <div className="flex-1 overflow-auto">
-        <Form form={stockFormPage.form}>
+        <Form form={stockFormPage.form} onSubmit={stockFormPage.handleSubmit}>
           <div className="mx-auto max-w-6xl p-6">
             <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_320px]">
               <div className="flex flex-col gap-6">
@@ -76,13 +79,12 @@ export function StockFormPage(props: StockFormPageProps) {
                   <Card className="mt-4 overflow-hidden">
                     <CardContent className="flex flex-col gap-5">
                       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                        <stockFormPage.form.Field name="name">
-                          {(field) => (
-                            <FormItem errors={field.state.meta.errors}>
-                              <FormLabel
-                                required
-                                className="text-sm font-medium"
-                              >
+                        <FormField
+                          control={stockFormPage.form.control}
+                          name="name"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel required className="text-sm font-medium">
                                 {t('stock.form.name')}
                               </FormLabel>
                               <FormControl>
@@ -90,29 +92,27 @@ export function StockFormPage(props: StockFormPageProps) {
                                   autoFocus
                                   placeholder={t('stock.form.namePlaceholder')}
                                   className="h-11"
-                                  value={field.state.value as string}
-                                  onChange={(e) =>
-                                    field.handleChange(e.target.value)
-                                  }
-                                  onBlur={field.handleBlur}
+                                  {...field}
                                 />
                               </FormControl>
                               <FormMessage />
                             </FormItem>
                           )}
-                        </stockFormPage.form.Field>
-                        <stockFormPage.form.Field name="category">
-                          {(field) => (
-                            <FormItem errors={field.state.meta.errors}>
+                        />
+                        <FormField
+                          control={stockFormPage.form.control}
+                          name="category"
+                          render={({ field }) => (
+                            <FormItem>
                               <FormLabel className="text-sm font-medium">
                                 {t('stock.form.category')}
                               </FormLabel>
                               <FormControl>
                                 <CreatableCombobox
                                   options={stockFormPage.categories}
-                                  value={field.state.value as string}
+                                  value={field.value}
                                   onChange={(val) => {
-                                    field.handleChange(val);
+                                    field.onChange(val);
                                   }}
                                   placeholder={t(
                                     'stock.form.categoryPlaceholder'
@@ -123,12 +123,14 @@ export function StockFormPage(props: StockFormPageProps) {
                               <FormMessage />
                             </FormItem>
                           )}
-                        </stockFormPage.form.Field>
+                        />
                       </div>
                       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                        <stockFormPage.form.Field name="sku">
-                          {(field) => (
-                            <FormItem errors={field.state.meta.errors}>
+                        <FormField
+                          control={stockFormPage.form.control}
+                          name="sku"
+                          render={({ field }) => (
+                            <FormItem>
                               <FormLabel className="text-sm font-medium">
                                 {t('stock.form.sku')}
                               </FormLabel>
@@ -136,29 +138,27 @@ export function StockFormPage(props: StockFormPageProps) {
                                 <Input
                                   placeholder={t('stock.form.skuPlaceholder')}
                                   className="h-11"
-                                  value={field.state.value as string}
-                                  onChange={(e) =>
-                                    field.handleChange(e.target.value)
-                                  }
-                                  onBlur={field.handleBlur}
+                                  {...field}
                                 />
                               </FormControl>
                               <FormMessage />
                             </FormItem>
                           )}
-                        </stockFormPage.form.Field>
-                        <stockFormPage.form.Field name="vendor">
-                          {(field) => (
-                            <FormItem errors={field.state.meta.errors}>
+                        />
+                        <FormField
+                          control={stockFormPage.form.control}
+                          name="vendor"
+                          render={({ field }) => (
+                            <FormItem>
                               <FormLabel className="text-sm font-medium">
                                 {t('stock.form.vendor')}
                               </FormLabel>
                               <FormControl>
                                 <CreatableCombobox
                                   options={stockFormPage.vendors}
-                                  value={field.state.value as string}
+                                  value={field.value}
                                   onChange={(val) => {
-                                    field.handleChange(val);
+                                    field.onChange(val);
                                   }}
                                   placeholder={t(
                                     'stock.form.vendorPlaceholder'
@@ -169,11 +169,13 @@ export function StockFormPage(props: StockFormPageProps) {
                               <FormMessage />
                             </FormItem>
                           )}
-                        </stockFormPage.form.Field>
+                        />
                       </div>
-                      <stockFormPage.form.Field name="description">
-                        {(field) => (
-                          <FormItem errors={field.state.meta.errors}>
+                      <FormField
+                        control={stockFormPage.form.control}
+                        name="description"
+                        render={({ field }) => (
+                          <FormItem>
                             <FormLabel className="text-sm font-medium">
                               {t('stock.form.description')}
                             </FormLabel>
@@ -184,25 +186,20 @@ export function StockFormPage(props: StockFormPageProps) {
                                 )}
                                 className="min-h-24 resize-none"
                                 maxLength={2000}
-                                value={field.state.value as string}
-                                onChange={(e) =>
-                                  field.handleChange(e.target.value)
-                                }
-                                onBlur={field.handleBlur}
+                                {...field}
                               />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
                         )}
-                      </stockFormPage.form.Field>
+                      />
                       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                        <stockFormPage.form.Field name="assetValue">
-                          {(field) => (
-                            <FormItem errors={field.state.meta.errors}>
-                              <FormLabel
-                                required
-                                className="text-sm font-medium"
-                              >
+                        <FormField
+                          control={stockFormPage.form.control}
+                          name="assetValue"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel required className="text-sm font-medium">
                                 {t('stock.form.price')}
                               </FormLabel>
                               <FormControl>
@@ -210,25 +207,25 @@ export function StockFormPage(props: StockFormPageProps) {
                                   type="number"
                                   placeholder="0"
                                   className="h-11"
-                                  value={
-                                    (field.state.value as number | null) ?? ''
-                                  }
+                                  {...field}
+                                  value={field.value ?? ''}
                                   onChange={(e) => {
                                     const value = e.target.value;
-                                    field.handleChange(
+                                    field.onChange(
                                       value === '' ? null : parseFloat(value)
                                     );
                                   }}
-                                  onBlur={field.handleBlur}
                                 />
                               </FormControl>
                               <FormMessage />
                             </FormItem>
                           )}
-                        </stockFormPage.form.Field>
-                        <stockFormPage.form.Field name="lowStockThreshold">
-                          {(field) => (
-                            <FormItem errors={field.state.meta.errors}>
+                        />
+                        <FormField
+                          control={stockFormPage.form.control}
+                          name="lowStockThreshold"
+                          render={({ field }) => (
+                            <FormItem>
                               <FormLabel className="text-sm font-medium">
                                 {t('stock.form.lowStockThreshold')}
                               </FormLabel>
@@ -237,22 +234,20 @@ export function StockFormPage(props: StockFormPageProps) {
                                   type="number"
                                   placeholder="5"
                                   className="h-11"
-                                  value={
-                                    (field.state.value as number | null) ?? ''
-                                  }
+                                  {...field}
+                                  value={field.value ?? ''}
                                   onChange={(e) => {
                                     const value = e.target.value;
-                                    field.handleChange(
-                                      value === '' ? null : parseInt(value, 10)
+                                    field.onChange(
+                                      value === '' ? null : parseInt(value)
                                     );
                                   }}
-                                  onBlur={field.handleBlur}
                                 />
                               </FormControl>
                               <FormMessage />
                             </FormItem>
                           )}
-                        </stockFormPage.form.Field>
+                        />
                       </div>
                     </CardContent>
                   </Card>
@@ -260,10 +255,10 @@ export function StockFormPage(props: StockFormPageProps) {
               </div>
               <div className="flex flex-col gap-4 lg:sticky lg:top-20 lg:self-start">
                 <ProductImageUpload
-                  imageUrl={imageUrl}
+                  imageUrl={stockFormPage.form.watch('imageUrl')}
                   onUpload={stockFormPage.imageUpload.handleUpload}
                   onDelete={
-                    imageUrl
+                    stockFormPage.form.watch('imageUrl')
                       ? stockFormPage.imageUpload.handleDelete
                       : undefined
                   }
@@ -281,27 +276,24 @@ export function StockFormPage(props: StockFormPageProps) {
                             <span className="text-sm font-medium text-text-secondary">
                               {branch.name}
                             </span>
-                            <stockFormPage.form.Field
-                              name={`branchStocks[${index}].quantity`}
-                            >
-                              {(field) => (
+                            <FormField
+                              control={stockFormPage.form.control}
+                              name={`branchStocks.${index}.quantity`}
+                              render={({ field }) => (
                                 <Input
                                   type="number"
                                   placeholder={t('stock.form.quantity')}
                                   className="h-9"
-                                  value={
-                                    (field.state.value as number | null) ?? ''
-                                  }
+                                  value={field.value ?? ''}
                                   onChange={(e) => {
                                     const value = e.target.value;
-                                    field.handleChange(
-                                      value === '' ? null : parseInt(value, 10)
+                                    field.onChange(
+                                      value === '' ? null : parseInt(value)
                                     );
                                   }}
-                                  onBlur={field.handleBlur}
                                 />
                               )}
-                            </stockFormPage.form.Field>
+                            />
                           </div>
                         ))}
                       </div>

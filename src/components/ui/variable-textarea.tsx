@@ -68,7 +68,7 @@ function FloatingList(props: FloatingListProps) {
     <div
       data-variable-dropdown
       ref={listRef}
-      className="fixed z-50 min-w-52 max-h-64 overflow-y-auto rounded-lg border border-border-default bg-background-base p-1 shadow-lg"
+      className="fixed z-50 min-w-52 max-h-64 overflow-y-auto rounded-md border border-border-default bg-background-base p-1 shadow-lg"
       style={{ top: props.position.top, left: props.position.left }}
     >
       {props.header}
@@ -77,13 +77,14 @@ function FloatingList(props: FloatingListProps) {
           <div
             key={item.id}
             className={cn(
-              'flex items-center gap-2 rounded-md px-2.5 py-1.5 cursor-pointer text-sm transition-colors',
+              'flex items-center gap-2 rounded-sm px-2.5 py-1.5 cursor-pointer text-sm transition-colors',
               index === props.selectedIndex
                 ? 'bg-secondary text-text-primary'
                 : 'text-text-secondary hover:bg-secondary/50'
             )}
             onMouseDown={(e) => {
               e.preventDefault();
+              e.stopPropagation();
               props.onSelect(index);
             }}
             onMouseEnter={() => props.onHover(index)}
@@ -169,13 +170,13 @@ function VariableTextarea(props: VariableTextareaProps) {
       </div>
       <div
         data-variable-toolbar
-        className="flex gap-1.5 overflow-x-auto pb-0.5"
+        className="hide-scrollbar flex gap-1.5 overflow-x-auto pb-0.5"
       >
         {props.variables.map((variable) => (
           <button
             key={variable.id}
             type="button"
-            className="flex items-center gap-1 rounded-full border border-border-default bg-background-base px-2.5 py-1 text-xs font-medium text-text-secondary hover:bg-secondary hover:text-text-primary transition-colors shrink-0"
+            className="flex items-center gap-1 rounded-md border border-border-default bg-background-base px-2.5 py-1 text-xs font-medium text-text-secondary hover:bg-secondary hover:text-text-primary transition-colors shrink-0"
             onMouseDown={(e) => {
               e.preventDefault();
               vt.insertVariableFromToolbar(variable.id, e.currentTarget);

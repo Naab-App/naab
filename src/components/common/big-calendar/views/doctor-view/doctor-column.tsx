@@ -27,6 +27,7 @@ interface DoctorColumnProps {
   selectedDate: Date;
   columnWidth: number;
   onTimeSlotClick?: (doctorId: string, hour: number, minute: number) => void;
+  canCreateInThisColumn?: boolean;
   activeEvent: CalendarEvent | null;
   dragType: 'move' | 'resize' | null;
   snappedDeltaMinutes: number;
@@ -52,8 +53,14 @@ export function DoctorColumn(props: DoctorColumnProps) {
     () => calculateOverlapPositions(props.events),
     [props.events]
   );
+  const canCreateInThisColumn = Boolean(
+    props.onTimeSlotClick && props.canCreateInThisColumn
+  );
 
   const handleTimeSlotClick = (hour: number, minute: number) => {
+    if (!canCreateInThisColumn) {
+      return;
+    }
     props.onTimeSlotClick?.(props.doctor.id, hour, minute);
   };
 
@@ -93,37 +100,59 @@ export function DoctorColumn(props: DoctorColumnProps) {
                 <div className="pointer-events-none absolute inset-x-0 top-0 border-b" />
               )}
               <div
-                className="group absolute inset-x-0 top-0 cursor-pointer transition-colors 2xl:hover:bg-accent active:bg-accent"
+                className={cn(
+                  'absolute inset-x-0 top-0 transition-colors',
+                  canCreateInThisColumn
+                    ? 'group cursor-pointer 2xl:hover:bg-accent active:bg-accent'
+                    : 'cursor-default'
+                )}
                 style={{ height: `${PIXELS_PER_HOUR / 2}px` }}
-                onClick={() => handleTimeSlotClick(hour, 0)}
+                onClick={
+                  canCreateInThisColumn
+                    ? () => handleTimeSlotClick(hour, 0)
+                    : undefined
+                }
               >
-                <div className="hidden h-full items-center justify-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100 2xl:flex">
-                  <PlusIcon
-                    className="size-4 text-muted-foreground"
-                    weight="bold"
-                  />
-                  <span className="hidden sm:inline text-xs font-medium text-muted-foreground">
-                    {t('bigCalendar.addVisit')}
-                  </span>
-                </div>
+                {canCreateInThisColumn && (
+                  <div className="hidden h-full items-center justify-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100 2xl:flex">
+                    <PlusIcon
+                      className="size-4 text-muted-foreground"
+                      weight="bold"
+                    />
+                    <span className="hidden sm:inline text-xs font-medium text-muted-foreground">
+                      {t('bigCalendar.addVisit')}
+                    </span>
+                  </div>
+                )}
               </div>
               <div
-                className="group absolute inset-x-0 cursor-pointer transition-colors 2xl:hover:bg-accent active:bg-accent"
+                className={cn(
+                  'absolute inset-x-0 transition-colors',
+                  canCreateInThisColumn
+                    ? 'group cursor-pointer 2xl:hover:bg-accent active:bg-accent'
+                    : 'cursor-default'
+                )}
                 style={{
                   top: `${PIXELS_PER_HOUR / 2}px`,
                   height: `${PIXELS_PER_HOUR / 2}px`
                 }}
-                onClick={() => handleTimeSlotClick(hour, 30)}
+                onClick={
+                  canCreateInThisColumn
+                    ? () => handleTimeSlotClick(hour, 30)
+                    : undefined
+                }
               >
-                <div className="hidden h-full items-center justify-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100 2xl:flex">
-                  <PlusIcon
-                    className="size-4 text-muted-foreground"
-                    weight="bold"
-                  />
-                  <span className="hidden sm:inline text-xs font-medium text-muted-foreground">
-                    {t('bigCalendar.addVisit')}
-                  </span>
-                </div>
+                {canCreateInThisColumn && (
+                  <div className="hidden h-full items-center justify-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100 2xl:flex">
+                    <PlusIcon
+                      className="size-4 text-muted-foreground"
+                      weight="bold"
+                    />
+                    <span className="hidden sm:inline text-xs font-medium text-muted-foreground">
+                      {t('bigCalendar.addVisit')}
+                    </span>
+                  </div>
+                )}
               </div>
               <div className="pointer-events-none absolute inset-x-0 top-1/2 border-b border-dashed opacity-30" />
             </div>
@@ -142,7 +171,7 @@ export function DoctorColumn(props: DoctorColumnProps) {
           return (
             <div
               key={event.id}
-              className="absolute z-[5] px-0.5 py-1 hover:z-20"
+              className="absolute z-[5] px-0.5 py-1 hover:z-[15]"
               style={style}
             >
               <DraggableEventBadge

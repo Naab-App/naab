@@ -127,6 +127,13 @@ function appendTextSegment(parent: Node, text: string) {
   });
 }
 
+function normalizeVariableSearchText(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[_\s]+/g, ' ')
+    .trim();
+}
+
 function buildEditorContent(
   value: string,
   variableMap: Map<string, VariableDefinition>
@@ -136,12 +143,17 @@ function buildEditorContent(
   let lastIndex = 0;
   let match: RegExpExecArray | null;
 
-  // biome-ignore lint/suspicious/noAssignInExpressions: standard regex exec loop pattern
   while ((match = regex.exec(value)) !== null) {
     const textBefore = value.slice(lastIndex, match.index);
     if (textBefore) appendTextSegment(fragment, textBefore);
 
-    const variableId = match[1]!;
+    const variableId = match[1];
+    if (!variableId) {
+      fragment.appendChild(document.createTextNode(match[0]));
+      lastIndex = regex.lastIndex;
+      continue;
+    }
+
     const metadata = match[2];
     const variable = variableMap.get(variableId);
 
@@ -165,7 +177,10 @@ function buildEditorContent(
   return fragment;
 }
 
-function findDollarTrigger(editor: HTMLDivElement): TriggerInfo | null {
+function findDollarTrigger(
+  editor: HTMLDivElement,
+  options: { allowSingleSpaces?: boolean } = {}
+): TriggerInfo | null {
   const selection = window.getSelection();
   if (!selection || selection.rangeCount === 0) return null;
 
@@ -184,7 +199,11 @@ function findDollarTrigger(editor: HTMLDivElement): TriggerInfo | null {
   if (dollarIndex === -1) return null;
 
   const query = beforeCursor.slice(dollarIndex + 1).replace(/\u200B/g, '');
-  if (/\s/.test(query)) return null;
+  if (options.allowSingleSpaces) {
+    if (/[\t\n\r]/.test(query) || / {2,}/.test(query)) return null;
+  } else if (/\s/.test(query)) {
+    return null;
+  }
 
   return {
     query,
@@ -315,11 +334,12 @@ export function useVariableTextarea(params: UseVariableTextareaParams) {
         hasFollowUp: false
       }));
     }
-    const q = dropdown.query.toLowerCase();
+    const normalizedQuery = normalizeVariableSearchText(dropdown.query);
     return params.variables
       .filter(
         (v) =>
-          v.id.toLowerCase().includes(q) || v.label.toLowerCase().includes(q)
+          normalizeVariableSearchText(v.id).includes(normalizedQuery) ||
+          normalizeVariableSearchText(v.label).includes(normalizedQuery)
       )
       .map((v) => ({
         id: v.id,
@@ -351,7 +371,6 @@ export function useVariableTextarea(params: UseVariableTextareaParams) {
       editor.appendChild(buildEditorContent(params.value, variableMap));
       lastValueRef.current = params.value;
     }
-    // biome-ignore lint/correctness/useExhaustiveDependencies: intentional subset of deps
   }, [params.value, variableMap]);
 
   React.useEffect(() => {
@@ -479,7 +498,9 @@ export function useVariableTextarea(params: UseVariableTextareaParams) {
 
     if (dropdown.mode === 'followUp') return;
 
-    const trigger = findDollarTrigger(editor);
+    const trigger = findDollarTrigger(editor, {
+      allowSingleSpaces: dropdown.isOpen
+    });
     if (trigger) {
       triggerInfoRef.current = trigger;
       const position = getDropdownPosition(editor);
@@ -496,7 +517,7 @@ export function useVariableTextarea(params: UseVariableTextareaParams) {
     } else {
       closeDropdown();
     }
-  }, [syncAndNotify, dropdown.mode, closeDropdown]);
+  }, [syncAndNotify, dropdown.mode, dropdown.isOpen, closeDropdown]);
 
   const handleKeyDown = React.useCallback(
     (e: React.KeyboardEvent<HTMLDivElement>) => {

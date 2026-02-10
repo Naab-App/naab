@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 
-import { useForm } from '@tanstack/react-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
@@ -15,10 +16,7 @@ import {
   type EditStaffDialogFormSchema,
   type StaffRole
 } from '@/schemas/pages/_app/staff/edit-staff-dialog';
-import {
-  handleApiError,
-  handleFormApiError
-} from '@/utils/common/handle-api-error';
+import { handleFormApiError } from '@/utils/common/handle-api-error';
 
 export type UseEditStaffDialogHook = ReturnType<typeof useEditStaffDialog>;
 
@@ -59,34 +57,13 @@ export function useEditStaffDialog(params: UseEditStaffDialogParams) {
 
   const formSchema = useMemo(() => createEditStaffFormSchema(t), [t]);
 
-  const form = useForm({
+  const form = useForm<EditStaffDialogFormSchema>({
     defaultValues: {
-      role: 'dentist' as StaffRole
-    } as EditStaffDialogFormSchema,
-    validators: {
-      onSubmit: formSchema
+      role: 'dentist'
     },
-    onSubmit: async ({ value }) => {
-      if (!selectedStaff) return;
-
-      if (pendingDentistRemoval && isDentist) {
-        setShowRemoveDentistConfirm(true);
-        return;
-      }
-
-      try {
-        if (value.role !== selectedStaff.currentRole) {
-          await updateMemberRoleMutation.mutateAsync({
-            role: value.role,
-            memberId: selectedStaff.memberId,
-            organizationId: activeClinicQuery.data?.id ?? null
-          });
-        }
-        closeDialog();
-      } catch (error) {
-        return handleFormApiError(error);
-      }
-    }
+    resolver: zodResolver(formSchema),
+    mode: 'onSubmit',
+    reValidateMode: 'onChange'
   });
 
   const updateMemberRoleMutation = api.clinics.hooks.useUpdateClinicMemberRole({
@@ -161,10 +138,7 @@ export function useEditStaffDialog(params: UseEditStaffDialogParams) {
       return;
     }
     setSelectedStaff(staff);
-    form.update({
-      defaultValues: { role: staff.currentRole } as EditStaffDialogFormSchema
-    });
-    form.reset();
+    form.reset({ role: staff.currentRole });
     setPendingDentistRemoval(false);
     setIsOpen(true);
   };
@@ -176,14 +150,31 @@ export function useEditStaffDialog(params: UseEditStaffDialogParams) {
     setPendingDentistRemoval(false);
     setTimeout(() => {
       setSelectedStaff(null);
-      form.update({
-        defaultValues: {
-          role: 'dentist' as StaffRole
-        } as EditStaffDialogFormSchema
-      });
-      form.reset();
+      form.reset({ role: 'dentist' });
     }, 300);
   };
+
+  const onSubmit = form.handleSubmit(async (values) => {
+    if (!selectedStaff) return;
+
+    if (pendingDentistRemoval && isDentist) {
+      setShowRemoveDentistConfirm(true);
+      return;
+    }
+
+    try {
+      if (values.role !== selectedStaff.currentRole) {
+        await updateMemberRoleMutation.mutateAsync({
+          role: values.role,
+          memberId: selectedStaff.memberId,
+          organizationId: activeClinicQuery.data?.id ?? null
+        });
+      }
+      closeDialog();
+    } catch (error) {
+      handleFormApiError(error, form);
+    }
+  });
 
   const handleRemove = async () => {
     if (!selectedStaff) return;
@@ -194,7 +185,7 @@ export function useEditStaffDialog(params: UseEditStaffDialogParams) {
         organizationId: activeClinicQuery.data?.id ?? null
       });
     } catch (error) {
-      handleApiError(error);
+      handleFormApiError(error, form);
     }
   };
 
@@ -206,9 +197,9 @@ export function useEditStaffDialog(params: UseEditStaffDialogParams) {
         memberId: selectedStaff.memberId
       });
     } catch (error) {
-      handleApiError(error);
+      handleFormApiError(error, form);
     }
-  }, [promoteMemberMutation, selectedStaff]);
+  }, [form, promoteMemberMutation, selectedStaff]);
 
   const handleRemoveFromDentists = async () => {
     if (!selectedStaff || !dentistId) return;
@@ -216,17 +207,17 @@ export function useEditStaffDialog(params: UseEditStaffDialogParams) {
     try {
       await deleteDentistMutation.mutateAsync(dentistId);
 
-      const currentRole = form.getFieldValue('role');
-      if (currentRole !== selectedStaff.currentRole) {
+      const values = form.getValues();
+      if (values.role !== selectedStaff.currentRole) {
         await updateMemberRoleMutation.mutateAsync({
-          role: currentRole,
+          role: values.role,
           memberId: selectedStaff.memberId,
           organizationId: activeClinicQuery.data?.id ?? null
         });
       }
       closeDialog();
     } catch (error) {
-      handleApiError(error);
+      handleFormApiError(error, form);
     }
   };
 
@@ -254,6 +245,7 @@ export function useEditStaffDialog(params: UseEditStaffDialogParams) {
     openDialog,
     closeDialog,
     form,
+    onSubmit,
     isSubmitting,
     selectedStaff,
     showRemoveConfirm,

@@ -193,9 +193,14 @@ export function useUploadAttachmentsDialog(
 
     const results = await Promise.allSettled(
       uploadedFiles.map(async (upload) => {
+        const key = upload.s3Key;
+        if (!key) {
+          throw new Error('Missing upload key');
+        }
+
         const attachmentData: CreatePatientAttachmentRequest = {
           patientId: options.patientId,
-          key: upload.s3Key!,
+          key,
           filename: upload.file.name,
           contentType: upload.contentType,
           size: upload.file.size

@@ -1,13 +1,10 @@
 import { useTranslation } from 'react-i18next';
 
-import type { CalendarEvent } from '@/@types/common/big-calendar';
 import { BigCalendar } from '@/components/common/big-calendar';
-import { NavigateToVisitDialog } from '@/components/common/navigate-to-visit-dialog';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { useBreakpoint, usePermissions } from '@/hooks/common';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { useTabVisitHistory } from '@/hooks/pages/_app/patient-detail/tab-visit-history';
-import { useDialogsStore } from '@/stores/dialogs';
 
 interface TabVisitHistoryProps {
   patientDetail: PatientDetailHook;
@@ -26,9 +23,6 @@ export function TabVisitHistory(props: TabVisitHistoryProps) {
     patientDetail.patientId,
     patientName
   );
-  const openFn = useDialogsStore((state) => state.open);
-  const openNavigateToVisitDialog = (event: CalendarEvent) =>
-    openFn('navigateToVisit', event);
 
   const { hasPermission } = usePermissions();
   const canEditVisit = hasPermission(PERMISSIONS.VISITS_UPDATE);
@@ -65,12 +59,7 @@ export function TabVisitHistory(props: TabVisitHistoryProps) {
           }
         }}
         onEventPress={
-          canEditVisit
-            ? (event: CalendarEvent) => {
-                if (!event.patientId || !event.visitId) return;
-                openNavigateToVisitDialog(event);
-              }
-            : undefined
+          canEditVisit ? tabVisitHistory.handleShowDetails : undefined
         }
         onShowDetails={tabVisitHistory.handleShowDetails}
         onViewPatientPress={tabVisitHistory.handleViewPatientPress}
@@ -84,7 +73,6 @@ export function TabVisitHistory(props: TabVisitHistoryProps) {
         onFullScreenToggle={patientDetail.toggleFullScreen}
         patientsCount={1}
       />
-      <NavigateToVisitDialog />
     </div>
   );
 }

@@ -88,9 +88,14 @@ async function checkRoutePermission(
     return;
   }
 
+  const activeOrganizationId = session.activeOrganizationId;
+  if (!activeOrganizationId) {
+    throw redirect({ to: '/select-clinic', replace: true });
+  }
+
   const permissionsData = await queryClient.ensureQueryData(
     api.permissions.queryOptions.my({
-      organizationId: session.activeOrganizationId!,
+      organizationId: activeOrganizationId,
       userId: session.user?.id ?? null
     })
   );

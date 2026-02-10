@@ -41,6 +41,20 @@ function handleEnterKey(event: KeyboardEvent, target: HTMLElement | null) {
     return false;
   if (target?.tagName === 'TEXTAREA') return false;
 
+  const activeElement =
+    document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null;
+
+  if (
+    target?.isContentEditable ||
+    target?.closest?.('[contenteditable="true"], [role="textbox"]') ||
+    activeElement?.isContentEditable ||
+    activeElement?.closest('[contenteditable="true"], [role="textbox"]')
+  ) {
+    return false;
+  }
+
   const dialogsStore = useDialogsStore.getState();
   const topHandler = dialogsStore.getTopSubmitHandler();
 

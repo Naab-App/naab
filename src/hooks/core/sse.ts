@@ -62,7 +62,7 @@ function handleNotificationEvent(
 }
 
 function handlePermissionChangedEvent(deps: SSEHandlerDeps): void {
-  deps.queryClient.resetQueries({ queryKey: api.permissions.keys.all });
+  deps.queryClient.invalidateQueries({ queryKey: api.permissions.keys.all });
   toast.info(deps.t('notifications.types.permissionChanged.title'));
   deps.navigate({ to: '/dashboard', replace: true });
 }

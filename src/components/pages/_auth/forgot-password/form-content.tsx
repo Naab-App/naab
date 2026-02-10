@@ -1,9 +1,11 @@
+import type { ForgotPasswordFormSchema } from '@/schemas/pages/_auth/forgot-password';
 import { useTranslation } from 'react-i18next';
 
 import { Form } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import {
   FormControl,
+  FormField,
   FormItem,
   FormLabel,
   FormMessage
@@ -18,13 +20,17 @@ interface FormContentProps {
 export function FormContent(props: FormContentProps) {
   const { t } = useTranslation();
   return (
-    <Form form={props.forgotPassword.form} className="flex flex-col gap-y-4">
-      <props.forgotPassword.form.Field name="email">
-        {(field) => (
-          <FormItem errors={field.state.meta.errors}>
-            <FormLabel required>
-              {t('forgotPassword.formContent.emailLabel')}
-            </FormLabel>
+    <Form<ForgotPasswordFormSchema>
+      form={props.forgotPassword.form}
+      onSubmit={props.forgotPassword.onSubmit}
+      className="flex flex-col gap-y-4"
+    >
+      <FormField
+        control={props.forgotPassword.form.control}
+        name="email"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel required>{t('forgotPassword.formContent.emailLabel')}</FormLabel>
             <FormControl>
               <Input
                 id="email"
@@ -34,15 +40,13 @@ export function FormContent(props: FormContentProps) {
                 autoComplete="email"
                 autoFocus
                 disabled={props.forgotPassword.isLoading}
-                value={field.state.value}
-                onChange={(e) => field.handleChange(e.target.value)}
-                onBlur={field.handleBlur}
+                {...field}
               />
             </FormControl>
             <FormMessage />
           </FormItem>
         )}
-      </props.forgotPassword.form.Field>
+      />
       <Button
         variant="primary"
         className="font-medium"

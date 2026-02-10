@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 
 import { REGEXP_ONLY_DIGITS } from 'input-otp';
 
-import { FormControl, FormItem } from '@/components/ui/form';
+import { FormControl, FormField, FormItem } from '@/components/ui/form';
 import {
   InputOTP,
   InputOTPGroup,
@@ -28,25 +28,25 @@ export function OtpInput(props: OtpInputProps) {
     };
   }, [verifyEmail.isVerifying, verifyEmail.inputRef]);
   return (
-    <verifyEmail.form.Field name="code">
-      {(field) => (
-        <FormItem
-          className="flex w-full flex-col items-center gap-y-3 py-1 px-1"
-          errors={field.state.meta.errors}
-        >
+    <FormField
+      control={verifyEmail.form.control}
+      name="code"
+      render={({ field }) => (
+        <FormItem className="flex w-full flex-col items-center gap-y-3 py-1 px-1">
           <FormControl>
             <InputOTP
               ref={(element) => {
                 verifyEmail.inputRef.current = element;
+                field.ref(element);
               }}
-              value={(field.state.value as string) ?? ''}
+              value={field.value ?? ''}
               onChange={(value) => {
-                field.handleChange(value);
+                field.onChange(value);
               }}
               onComplete={() => {
-                verifyEmail.form.handleSubmit();
+                verifyEmail.onSubmit();
               }}
-              onBlur={field.handleBlur}
+              onBlur={field.onBlur}
               maxLength={verifyEmail.otpLength}
               autoFocus
               autoComplete="one-time-code"
@@ -70,6 +70,6 @@ export function OtpInput(props: OtpInputProps) {
           </FormControl>
         </FormItem>
       )}
-    </verifyEmail.form.Field>
+    />
   );
 }

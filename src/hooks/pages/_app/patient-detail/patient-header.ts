@@ -1,0 +1,185 @@
+import { useMemo, useState } from 'react';
+
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
+
+import { api } from '@/api';
+import { PERMISSIONS } from '@/constants/core/permissions';
+import type { BadgeStackItem } from '@/hooks/common';
+import { useBadgeStack, usePermissions } from '@/hooks/common';
+import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
+import { usePatientAvatarUpload } from '@/hooks/pages/_app/patient-detail/avatar-upload';
+import { useUploadAttachmentsDialog } from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog';
+import { usePatientDialog } from '@/hooks/pages/_app/patients/patient-dialog';
+import { useSendSmsDialog } from '@/stores/dialogs';
+import { handleApiError } from '@/utils/common/handle-api-error';
+
+type ContactAction = 'call' | 'email' | null;
+
+export type PatientHeaderHook = ReturnType<typeof usePatientHeader>;
+
+interface UsePatientHeaderOptions {
+  patientDetail: PatientDetailHook;
+}
+
+export function usePatientHeader(options: UsePatientHeaderOptions) {
+  const { t } = useTranslation();
+  const [isDeletePatientOpen, setIsDeletePatientOpen] = useState(false);
+  const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
+  const [isQrDialogOpen, setIsQrDialogOpen] = useState(false);
+
+  const patient = options.patientDetail.patient;
+
+  const regenerateLinkMutation = api.patients.hooks.useRegenerateLink({
+    onSuccess: () => {
+      toast.success(t('patientDetail.linkCode.regenerateSuccess'));
+    },
+    onError: (error) => handleApiError(error)
+  });
+
+  const { hasPermission } = usePermissions();
+  const canEditPatient = hasPermission(PERMISSIONS.PATIENTS_UPDATE);
+  const canDeletePatient = hasPermission(PERMISSIONS.PATIENTS_DELETE);
+  const canUploadAttachments = hasPermission(PERMISSIONS.UPLOADS_CREATE);
+  const showActionsMenu = canEditPatient || canDeletePatient;
+
+  const badgeItems = useMemo((): BadgeStackItem[] => {
+    const items: BadgeStackItem[] = [];
+
+    if ((patient?.allergies.length ?? 0) > 0) {
+      items.push({
+        key: 'allergies',
+        variant: patient?.hasDangerAllergy ? 'destructive' : 'secondary',
+        label: t('patientAllergies.hasAllergies')
+      });
+    }
+
+    if (patient?.isOftenLate) {
+      items.push({
+        key: 'often-late',
+        variant: 'warning',
+        label: t('patientDetail.badges.oftenLate')
+      });
+    }
+
+    return items;
+  }, [
+    patient?.allergies.length,
+    patient?.hasDangerAllergy,
+    patient?.isOftenLate,
+    t
+  ]);
+
+  const badgeStack = useBadgeStack({ items: badgeItems });
+
+  const avatarUpload = usePatientAvatarUpload({
+    patientId: options.patientDetail.patientId,
+    currentPhotoUrl: patient?.avatar ?? null
+  });
+
+  const currentAllergyIds = useMemo(
+    () => patient?.allergies.map((allergy) => allergy.allergyId) ?? [],
+    [patient?.allergies]
+  );
+
+  const editPatientDialog = usePatientDialog({
+    patient: {
+      patientId: options.patientDetail.patientId,
+      patientName: patient?.name ?? '',
+      patientPhone: patient?.phone ?? null,
+      patientGender: patient?.gender ?? null,
+      patientDateOfBirth: patient?.dateOfBirth ?? null,
+      currentAllergyIds
+    }
+  });
+
+  const uploadAttachmentsDialog = useUploadAttachmentsDialog({
+    patientId: options.patientDetail.patientId,
+    isOpen: isUploadDialogOpen,
+    setOpen: setIsUploadDialogOpen,
+    canUpload: canUploadAttachments
+  });
+
+  const sendSmsDialog = useSendSmsDialog();
+  const patientPhone = patient?.phone?.trim() ?? '';
+  const patientEmail = patient?.email?.trim() ?? '';
+  const hasPhone = Boolean(patientPhone);
+  const hasEmail = Boolean(patientEmail);
+  const contactAction: ContactAction = hasPhone
+    ? 'call'
+    : hasEmail
+      ? 'email'
+      : null;
+
+  const handleContactAction = () => {
+    if (contactAction === 'call') {
+      window.location.href = `tel:${patientPhone}`;
+      return;
+    }
+
+    if (contactAction === 'email') {
+      window.location.href = `mailto:${patientEmail}`;
+    }
+  };
+
+  const handleOpenSendSmsDialog = () => {
+    if (!hasPhone || !patient) {
+      return;
+    }
+
+    sendSmsDialog.open({
+      patientId: options.patientDetail.patientId,
+      patientName: patient.name,
+      patientPhone
+    });
+  };
+
+  const openDeletePatientDialog = () => setIsDeletePatientOpen(true);
+  const closeDeletePatientDialog = () => setIsDeletePatientOpen(false);
+  const openUploadDialog = () => setIsUploadDialogOpen(true);
+  const openQrDialog = () => setIsQrDialogOpen(true);
+
+  const handleQrDialogOpenChange = (open: boolean) => {
+    setIsQrDialogOpen(open);
+  };
+
+  const handleCopyLinkCode = () => {
+    if (patient?.linkCode) {
+      navigator.clipboard.writeText(patient.linkCode);
+      toast.success(t('patientDetail.linkCode.copied'));
+    }
+  };
+
+  const handleRegenerateLink = () => {
+    regenerateLinkMutation.mutate(options.patientDetail.patientId);
+  };
+
+  return {
+    patient,
+    patientDetail: options.patientDetail,
+    badgeStack,
+    avatarUpload,
+    regenerateLinkMutation,
+    editPatientDialog,
+    uploadAttachmentsDialog,
+    canEditPatient,
+    canDeletePatient,
+    canUploadAttachments,
+    showActionsMenu,
+    contactAction,
+    patientPhone,
+    patientEmail,
+    hasPhone,
+    isDeletePatientOpen,
+    isQrDialogOpen,
+    openDeletePatientDialog,
+    closeDeletePatientDialog,
+    openUploadDialog,
+    openQrDialog,
+    handleQrDialogOpenChange,
+    handleContactAction,
+    handleOpenSendSmsDialog,
+    handleCopyLinkCode,
+    handleRegenerateLink
+  };
+}

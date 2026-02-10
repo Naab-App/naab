@@ -9,7 +9,8 @@ import type { DentistListResponse } from '@/api/dentists';
 import type {
   GroupedPermissionsResponse,
   MemberPermissionsResponse,
-  PermissionGroup
+  PermissionGroup,
+  PermissionItem
 } from '@/api/permissions/types';
 
 function areStringSetsEqual(a: Set<string>, b: Set<string>) {
@@ -21,6 +22,102 @@ function areStringSetsEqual(a: Set<string>, b: Set<string>) {
   }
 
   return true;
+}
+
+const PERMISSION_DEPENDENCY_ORDER = [
+  'read',
+  'create',
+  'update',
+  'delete',
+  'manage'
+] as const;
+
+const MERGED_RESOURCE_KEY = 'staff_roles';
+const RESOURCES_TO_MERGE = new Set(['staff', 'roles']);
+
+function getDependencyResourceKey(resource: string) {
+  if (RESOURCES_TO_MERGE.has(resource)) {
+    return MERGED_RESOURCE_KEY;
+  }
+
+  return resource;
+}
+
+function mergeStaffAndRolesForDisplay(
+  groups: PermissionGroup[]
+): PermissionGroup[] {
+  const mergedPermissions = groups
+    .filter((group) => RESOURCES_TO_MERGE.has(group.resource))
+    .flatMap((group) => group.permissions);
+
+  const displayGroups = groups.filter(
+    (group) => !RESOURCES_TO_MERGE.has(group.resource)
+  );
+
+  if (mergedPermissions.length === 0) {
+    return displayGroups;
+  }
+
+  const permissionsByAction = new Map<string, PermissionItem>();
+
+  for (const permission of mergedPermissions) {
+    const existingPermission = permissionsByAction.get(permission.action);
+    const shouldReplaceExisting =
+      !existingPermission ||
+      (existingPermission.resource === 'staff' &&
+        permission.resource === 'roles');
+
+    if (shouldReplaceExisting) {
+      permissionsByAction.set(permission.action, permission);
+    }
+  }
+
+  displayGroups.push({
+    resource: MERGED_RESOURCE_KEY,
+    permissions: [...permissionsByAction.values()]
+  });
+
+  return displayGroups;
+}
+
+function buildPermissionActionsMap(groups: PermissionGroup[]) {
+  const permissionsByResource = new Map<string, Map<string, Set<string>>>();
+
+  for (const group of groups) {
+    const dependencyResource = getDependencyResourceKey(group.resource);
+    const actionMap =
+      permissionsByResource.get(dependencyResource) ??
+      new Map<string, Set<string>>();
+
+    for (const permission of group.permissions) {
+      const actionPermissions =
+        actionMap.get(permission.action) ?? new Set<string>();
+      actionPermissions.add(permission.name);
+      actionMap.set(permission.action, actionPermissions);
+    }
+
+    permissionsByResource.set(dependencyResource, actionMap);
+  }
+
+  return permissionsByResource;
+}
+
+function setActionPermissions(
+  permissions: Set<string>,
+  actionPermissions: Set<string> | undefined,
+  enabled: boolean
+) {
+  if (!actionPermissions) {
+    return;
+  }
+
+  for (const actionPermission of actionPermissions) {
+    if (enabled) {
+      permissions.add(actionPermission);
+    } else {
+      permissions.delete(actionPermission);
+    }
+  }
 }
 
 interface UseMembersData {
@@ -116,9 +213,17 @@ export function useStaffDetail(params: UseStaffDetailParams) {
     return allMembers.find((m) => m.id === selectedMemberId) ?? null;
   }, [allMembers, selectedMemberId]);
 
-  const permissionGroups: PermissionGroup[] = useMemo(() => {
+  const rawPermissionGroups: PermissionGroup[] = useMemo(() => {
     return params.groupedPermissions?.groups ?? [];
   }, [params.groupedPermissions]);
+
+  const permissionGroups: PermissionGroup[] = useMemo(() => {
+    return mergeStaffAndRolesForDisplay(rawPermissionGroups);
+  }, [rawPermissionGroups]);
+
+  const permissionActionsMap = useMemo(() => {
+    return buildPermissionActionsMap(rawPermissionGroups);
+  }, [rawPermissionGroups]);
 
   const serverPermissions = useMemo(() => {
     const perms = params.memberPermissions?.permissions ?? [];
@@ -164,10 +269,56 @@ export function useStaffDetail(params: UseStaffDetailParams) {
         ? new Set(pendingPermissions)
         : new Set(serverPermissions);
 
-      if (currentPermissions.has(permissionName)) {
-        currentPermissions.delete(permissionName);
+      const [resource, action] = permissionName.split(':');
+      const dependencyResource = resource
+        ? getDependencyResourceKey(resource)
+        : undefined;
+      const actionMap = dependencyResource
+        ? permissionActionsMap.get(dependencyResource)
+        : undefined;
+      const actionPermissions = actionMap?.get(action);
+
+      if (!actionMap || !actionPermissions) {
+        if (currentPermissions.has(permissionName)) {
+          currentPermissions.delete(permissionName);
+        } else {
+          currentPermissions.add(permissionName);
+        }
       } else {
-        currentPermissions.add(permissionName);
+        const isActionEnabled = currentPermissions.has(permissionName);
+        const actionIndex = PERMISSION_DEPENDENCY_ORDER.findIndex(
+          (orderedAction) => orderedAction === action
+        );
+
+        if (isActionEnabled) {
+          if (actionIndex === -1) {
+            setActionPermissions(currentPermissions, actionPermissions, false);
+          } else {
+            for (
+              let index = actionIndex;
+              index < PERMISSION_DEPENDENCY_ORDER.length;
+              index++
+            ) {
+              setActionPermissions(
+                currentPermissions,
+                actionMap.get(PERMISSION_DEPENDENCY_ORDER[index]),
+                false
+              );
+            }
+          }
+        } else {
+          if (actionIndex === -1) {
+            setActionPermissions(currentPermissions, actionPermissions, true);
+          } else {
+            for (let index = 0; index <= actionIndex; index++) {
+              setActionPermissions(
+                currentPermissions,
+                actionMap.get(PERMISSION_DEPENDENCY_ORDER[index]),
+                true
+              );
+            }
+          }
+        }
       }
 
       setPendingPermissions(
@@ -176,7 +327,7 @@ export function useStaffDetail(params: UseStaffDetailParams) {
           : currentPermissions
       );
     },
-    [pendingPermissions, serverPermissions]
+    [pendingPermissions, permissionActionsMap, serverPermissions]
   );
 
   const handleSaveChanges = useCallback(() => {

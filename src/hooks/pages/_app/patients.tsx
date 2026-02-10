@@ -127,7 +127,7 @@ export function usePatients(params: UsePatientsParams) {
       setSelectedPatient(patient);
       editPatientDialog.openDialog();
     },
-    [editPatientDialog, selectedPatient?.id]
+    [editPatientDialog]
   );
 
   const baseColumns: ColumnDef<Patient>[] = [

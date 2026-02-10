@@ -148,11 +148,12 @@ export function DataTableActionBar<TData>(
           </div>
         </div>
         <div className="flex items-center gap-2 md:gap-3">
-          {!props.hideFilterUI && (isMobile ? mobileSearchButton : desktopSearchInput)}
+          {!props.hideFilterUI &&
+            (isMobile ? mobileSearchButton : desktopSearchInput)}
           {!props.hideFilterUI && props.advancedFilters && (
             <AdvancedFilterTrigger advancedFilters={props.advancedFilters} />
           )}
-          {!props.hideFilterUI && props.customFilter}
+          {props.customFilter}
           {props.columnSettings && (
             <ColumnSettingsPopover columnSettings={props.columnSettings} />
           )}

@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
 
+import { zodResolver } from '@hookform/resolvers/zod';
 import type { Icon } from '@phosphor-icons/react';
 import { ArrowLeftIcon, ArrowRightIcon } from '@phosphor-icons/react';
-import { useForm } from '@tanstack/react-form';
 import { useNavigate } from '@tanstack/react-router';
-import { useStore } from '@tanstack/react-store';
+import type { UseFormReturn } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
@@ -13,6 +14,7 @@ import type { StockItemResponse } from '@/api/stock';
 import { getPublicUrlFromPresignedUrl } from '@/api/uploads/requests';
 import {
   createStockFormSchema,
+  type StockFormInputSchema,
   type StockFormSchema
 } from '@/schemas/pages/_app/stock/stock-form';
 
@@ -76,8 +78,8 @@ export interface StockFormPageProps {
   mode: 'create' | 'edit';
 }
 
-export interface StockFormPageHook {
-  form: ReturnType<typeof useForm>;
+interface StockFormPageHook {
+  form: UseFormReturn<StockFormInputSchema, unknown, StockFormSchema>;
   imageUpload: ReturnType<typeof useStockFormImage>;
   categories: string[];
   vendors: string[];
@@ -86,10 +88,11 @@ export interface StockFormPageHook {
   hasChanges: boolean;
   pageTitle: string;
   BackIcon: Icon;
+  handleSubmit: () => void;
   handleNavigateBack: () => void;
 }
 
-export function useStockFormPage(props: StockFormPageProps) {
+export function useStockFormPage(props: StockFormPageProps): StockFormPageHook {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
 
@@ -133,7 +136,7 @@ export function useStockFormPage(props: StockFormPageProps) {
 
   const existingBranchStocks = props.stockItem?.branchStocks ?? [];
 
-  const getDefaultBranchStocks = (): StockFormSchema['branchStocks'] => {
+  const getDefaultBranchStocks = (): StockFormInputSchema['branchStocks'] => {
     return branches.map((branch) => {
       const existing = existingBranchStocks.find(
         (bs) => bs.branchId === branch.id
@@ -147,7 +150,7 @@ export function useStockFormPage(props: StockFormPageProps) {
 
   const formSchema = useMemo(() => createStockFormSchema(t), [t]);
 
-  const form = useForm({
+  const form = useForm<StockFormInputSchema, unknown, StockFormSchema>({
     defaultValues: {
       name: props.stockItem?.name ?? '',
       category: props.stockItem?.category ?? '',
@@ -160,76 +163,77 @@ export function useStockFormPage(props: StockFormPageProps) {
         (props.stockItem as StockItemResponse & { lowStockThreshold?: number })
           ?.lowStockThreshold ?? 5,
       branchStocks: getDefaultBranchStocks()
-    } as StockFormSchema,
-    validators: {
-      onSubmit: formSchema
     },
-    onSubmit: async ({ value }) => {
-      const basePayload = {
-        name: value.name,
-        category: value.category || null,
-        imageUrl: value.imageUrl || null,
-        sku: value.sku || null,
-        vendor: value.vendor || null,
-        description: value.description || null,
-        assetValue: value.assetValue ?? 0,
-        lowStockThreshold: value.lowStockThreshold ?? 5
-      };
-
-      if (props.mode === 'create') {
-        const branchStocksPayload = value.branchStocks
-          .filter((bs) => bs.quantity !== null && bs.quantity > 0)
-          .map((bs) => ({
-            branchId: bs.branchId,
-            quantity: bs.quantity ?? 0
-          }));
-
-        createMutation.mutate({
-          ...basePayload,
-          branchStocks:
-            branchStocksPayload.length > 0 ? branchStocksPayload : undefined
-        });
-      } else if (props.stockItem) {
-        updateMutation.mutate({
-          stockItemId: props.stockItem.id,
-          body: basePayload
-        });
-
-        for (const branchStock of value.branchStocks) {
-          const existing = existingBranchStocks.find(
-            (bs) => bs.branchId === branchStock.branchId
-          );
-          const newQuantity = branchStock.quantity ?? 0;
-
-          if (existing) {
-            if (existing.quantity !== newQuantity) {
-              updateBranchStockMutation.mutate({
-                stockItemId: props.stockItem.id,
-                branchId: branchStock.branchId,
-                body: { quantity: newQuantity }
-              });
-            }
-          } else if (newQuantity > 0) {
-            addBranchStockMutation.mutate({
-              stockItemId: props.stockItem.id,
-              body: {
-                branchId: branchStock.branchId,
-                quantity: newQuantity
-              }
-            });
-          }
-        }
-
-        toast.success(t('stock.form.updateSuccess'));
-        navigate({ to: '/stock' });
-      }
-    }
+    resolver: zodResolver(formSchema),
+    mode: 'onSubmit',
+    reValidateMode: 'onChange'
   });
 
-  const imageUrl = useStore(form.store, (s) => s.values.imageUrl);
   const imageUpload = useStockFormImage({
-    currentImageUrl: imageUrl,
-    onImageChange: (url) => form.setFieldValue('imageUrl', url)
+    currentImageUrl: form.watch('imageUrl'),
+    onImageChange: (url) =>
+      form.setValue('imageUrl', url, { shouldDirty: true })
+  });
+
+  const handleSubmit = form.handleSubmit((data) => {
+    const basePayload = {
+      name: data.name,
+      category: data.category || null,
+      imageUrl: data.imageUrl || null,
+      sku: data.sku || null,
+      vendor: data.vendor || null,
+      description: data.description || null,
+      assetValue: data.assetValue ?? 0,
+      lowStockThreshold: data.lowStockThreshold ?? 5
+    };
+
+    if (props.mode === 'create') {
+      const branchStocksPayload = data.branchStocks
+        .filter((bs) => bs.quantity !== null && bs.quantity > 0)
+        .map((bs) => ({
+          branchId: bs.branchId,
+          quantity: bs.quantity ?? 0
+        }));
+
+      createMutation.mutate({
+        ...basePayload,
+        branchStocks:
+          branchStocksPayload.length > 0 ? branchStocksPayload : undefined
+      });
+    } else if (props.stockItem) {
+      updateMutation.mutate({
+        stockItemId: props.stockItem.id,
+        body: basePayload
+      });
+
+      for (const branchStock of data.branchStocks) {
+        const existing = existingBranchStocks.find(
+          (bs) => bs.branchId === branchStock.branchId
+        );
+        const newQuantity = branchStock.quantity ?? 0;
+
+        if (existing) {
+          if (existing.quantity !== newQuantity) {
+            updateBranchStockMutation.mutate({
+              stockItemId: props.stockItem.id,
+              branchId: branchStock.branchId,
+              body: { quantity: newQuantity }
+            });
+          }
+        } else if (newQuantity > 0) {
+          addBranchStockMutation.mutate({
+            stockItemId: props.stockItem.id,
+            body: {
+              branchId: branchStock.branchId,
+              quantity: newQuantity
+            }
+          });
+        }
+      }
+
+      toast.success(t('stock.form.updateSuccess'));
+      navigate({ to: '/stock' });
+    }
   });
 
   const isLoading =
@@ -237,7 +241,7 @@ export function useStockFormPage(props: StockFormPageProps) {
     updateMutation.isPending ||
     addBranchStockMutation.isPending ||
     updateBranchStockMutation.isPending;
-  const hasChanges = useStore(form.store, (s) => s.isDirty);
+  const hasChanges = form.formState.isDirty;
 
   const pageTitle =
     props.mode === 'create'
@@ -258,6 +262,7 @@ export function useStockFormPage(props: StockFormPageProps) {
     hasChanges,
     pageTitle,
     BackIcon,
+    handleSubmit,
     handleNavigateBack
   };
 }

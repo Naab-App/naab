@@ -1,3 +1,5 @@
+import { useEffect, useMemo, useState } from 'react';
+
 import { DatabaseIcon, TrashIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
@@ -22,6 +24,29 @@ export function CalendarHeader() {
   const hasSelection = calendar.selectedEventIds.size > 0;
   const canDelete = Boolean(calendar.onEventsDelete);
   const showCountSection = calendar.showCountSection ?? true;
+  const [now, setNow] = useState(() => Date.now());
+  const upcomingAndOngoingCount = useMemo(
+    () =>
+      calendar.events.reduce((count, event) => {
+        const endDateTime = Date.parse(event.endDate);
+        if (!Number.isFinite(endDateTime)) {
+          return count;
+        }
+        return endDateTime > now ? count + 1 : count;
+      }, 0),
+    [calendar.events, now]
+  );
+  const countValue = calendar.countValue ?? upcomingAndOngoingCount;
+  const countLabel = calendar.countLabel ?? t('bigCalendar.upcomingVisits');
+
+  useEffect(() => {
+    const intervalId = window.setInterval(() => {
+      setNow(Date.now());
+    }, 30000);
+    return () => {
+      window.clearInterval(intervalId);
+    };
+  }, []);
 
   return (
     <div
@@ -41,10 +66,10 @@ export function CalendarHeader() {
           </div>
           <div className="flex items-center gap-x-1 text-sm text-text-tertiary">
             <p className="text-lg md:text-2xl font-semibold text-text-primary">
-              {calendar.selectedEventIds.size}
+              {countValue}
             </p>
             <p className="mt-0.5 text-xs md:text-sm hidden sm:block">
-              {t('bigCalendar.upcomingVisits')}
+              {countLabel}
             </p>
           </div>
         </div>

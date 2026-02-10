@@ -258,7 +258,7 @@ export function DataTablePage<
           entriesIcon={props.labels?.entriesIcon}
           searchPlaceholder={props.labels?.searchPlaceholder}
           onSearchChange={props.onSearchChange}
-          customFilter={HIDE_FILTER_UI ? undefined : props.customFilter}
+          customFilter={props.customFilter}
           columnSettings={props.tableId ? columnSettings : undefined}
           advancedFilters={
             HIDE_FILTER_UI

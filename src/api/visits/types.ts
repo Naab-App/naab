@@ -113,6 +113,7 @@ export interface GetVisitsByDateParams {
   date: string;
   dentistId?: string;
   excludeFinished?: boolean;
+  upcomingOnly?: boolean;
 }
 
 export interface SyncVisitInvoicesRequest {

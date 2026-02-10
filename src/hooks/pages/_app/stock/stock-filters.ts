@@ -8,7 +8,9 @@ export type StockFiltersHook = ReturnType<typeof useStockFilters>;
 
 export function useStockFilters() {
   const navigate = useNavigate();
-  const { branchId } = useSearch({ from: '/_app/stock' });
+  const { branchId, category, tab, vendor } = useSearch({
+    from: '/_app/stock'
+  });
 
   const { data: branchesData } = api.branches.hooks.useGetBranches(
     { isActive: true },
@@ -29,16 +31,26 @@ export function useStockFilters() {
     if (!branchId && defaultBranchId) {
       navigate({
         to: '/stock',
-        search: { branchId: defaultBranchId },
+        search: {
+          tab,
+          category,
+          vendor,
+          branchId: defaultBranchId
+        },
         replace: true
       });
     }
-  }, [branchId, defaultBranchId, navigate]);
+  }, [branchId, category, defaultBranchId, navigate, tab, vendor]);
 
   const handleBranchChange = (value: string) => {
     navigate({
       to: '/stock',
-      search: { branchId: value }
+      search: {
+        tab,
+        category,
+        vendor,
+        branchId: value
+      }
     });
   };
 

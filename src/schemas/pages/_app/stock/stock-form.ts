@@ -28,3 +28,6 @@ export function createStockFormSchema(t: TFunction) {
 }
 
 export type StockFormSchema = z.infer<ReturnType<typeof createStockFormSchema>>;
+export type StockFormInputSchema = z.input<
+  ReturnType<typeof createStockFormSchema>
+>;

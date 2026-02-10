@@ -1,19 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { useForm } from '@tanstack/react-form';
-import { useQueryClient } from '@tanstack/react-query';
-import { useRouter, useSearch } from '@tanstack/react-router';
-import { useStore } from '@tanstack/react-store';
-import { useTranslation } from 'react-i18next';
-
 import { api } from '@/api';
-import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/verify-email';
 import { authClient } from '@/lib/auth-client';
 import {
-  createVerifyEmailFormSchema,
   OTP_LENGTH,
-  type VerifyEmailFormSchema
+  type VerifyEmailFormSchema,
+  createVerifyEmailFormSchema
 } from '@/schemas/pages/_auth/verify-email';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useQueryClient } from '@tanstack/react-query';
+import { useRouter, useSearch } from '@tanstack/react-router';
+import { useForm, useWatch } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
+
+import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/verify-email';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 const RESEND_COOLDOWN_MS = 60_000;
@@ -32,46 +32,11 @@ export function useVerifyEmail() {
   const [isResending, setIsResending] = useState(false);
   const [resendAvailableAt, setResendAvailableAt] = useState<Date | null>(null);
 
-  const verifyOtp = useCallback(
-    async (otp: string) => {
-      if (!email) {
-        handleApiError(new Error('Email address is required for verification'));
-        return;
-      }
-      setIsVerifying(true);
-      try {
-        const response = await authClient.emailOtp.verifyEmail({
-          email,
-          otp
-        });
-        if (response.error) {
-          handleApiError(response.error);
-          setIsVerifying(false);
-          return;
-        }
-        await queryClient.invalidateQueries({
-          queryKey: api.auth.keys.getSession
-        });
-        router.navigate({
-          to: '/select-clinic',
-          replace: true
-        });
-      } catch (error) {
-        handleApiError(error);
-        setIsVerifying(false);
-      }
-    },
-    [email, queryClient, router]
-  );
-
-  const form = useForm({
-    defaultValues: FORM_DEFAULT_VALUES as VerifyEmailFormSchema,
-    validators: {
-      onSubmit: formSchema
-    },
-    onSubmit: async ({ value }) => {
-      await verifyOtp(value.code);
-    }
+  const form = useForm<VerifyEmailFormSchema>({
+    defaultValues: FORM_DEFAULT_VALUES,
+    resolver: zodResolver(formSchema),
+    mode: 'onSubmit',
+    reValidateMode: 'onChange'
   });
 
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -80,7 +45,7 @@ export function useVerifyEmail() {
     inputRef.current?.focus();
   }, []);
 
-  const code = useStore(form.store, (s) => s.values.code) ?? '';
+  const code = useWatch({ control: form.control, name: 'code' }) ?? '';
   const isOtpComplete = code.length === OTP_LENGTH;
 
   useEffect(() => {
@@ -102,6 +67,40 @@ export function useVerifyEmail() {
 
   const hasEmail = Boolean(email);
   const isResendCooldownActive = Boolean(resendAvailableAt);
+
+  const verifyOtp = useCallback(
+    async (otp: string) => {
+      if (!email) {
+        handleApiError(new Error('Email address is required for verification'));
+        return;
+      }
+      setIsVerifying(true);
+      try {
+        const response = await authClient.emailOtp.verifyEmail({
+          email,
+          otp
+        });
+        if (response.error) {
+          handleApiError(response.error);
+          setIsVerifying(false);
+          return;
+        }
+        await queryClient.invalidateQueries({ queryKey: api.auth.keys.getSession });
+        router.navigate({
+          to: '/select-clinic',
+          replace: true
+        });
+      } catch (error) {
+        handleApiError(error);
+        setIsVerifying(false);
+      }
+    },
+    [email, queryClient, router]
+  );
+
+  const onSubmit = form.handleSubmit(async (values) => {
+    await verifyOtp(values.code);
+  });
 
   const onResend = async () => {
     if (!email) {
@@ -128,6 +127,7 @@ export function useVerifyEmail() {
 
   return {
     form,
+    onSubmit,
     otpLength: OTP_LENGTH,
     inputRef,
     isOtpComplete,

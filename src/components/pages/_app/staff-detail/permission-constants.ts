@@ -23,12 +23,19 @@ export const PERMISSION_CATEGORIES: PermissionCategory[] = [
   {
     key: 'billing',
     labelKey: 'staffPermissions.categories.billing',
-    resources: ['invoices', 'payments', 'treasury']
+    resources: ['invoices', 'payments']
   },
   {
     key: 'management',
     labelKey: 'staffPermissions.categories.management',
-    resources: ['dentists', 'branches', 'staff', 'roles', 'stock', 'uploads']
+    resources: [
+      'dentists',
+      'branches',
+      'staff_roles',
+      'stock',
+      'uploads',
+      'treasury'
+    ]
   }
 ];
 

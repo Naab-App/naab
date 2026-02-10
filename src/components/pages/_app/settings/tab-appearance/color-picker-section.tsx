@@ -484,6 +484,7 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
           const isSelected =
             value.toLowerCase() === customColor.color.toLowerCase();
           const isStarred = customColor.source === 'starred';
+          const tempId = customColor.tempId;
           const customSwatchForeground = getContrastForeground(
             customColor.color
           );
@@ -511,18 +512,25 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
                 variant="ghost"
                 size="equal"
                 roundness="full"
-                onClick={(e) =>
-                  isStarred
-                    ? handleStarredColorClick(
-                        customColor.color,
-                        getButtonCenterCoords(e)
-                      )
-                    : handleTempColorClick(
-                        customColor.tempId!,
-                        customColor.color,
-                        getButtonCenterCoords(e)
-                      )
-                }
+                onClick={(e) => {
+                  if (isStarred) {
+                    handleStarredColorClick(
+                      customColor.color,
+                      getButtonCenterCoords(e)
+                    );
+                    return;
+                  }
+
+                  if (!tempId) {
+                    return;
+                  }
+
+                  handleTempColorClick(
+                    tempId,
+                    customColor.color,
+                    getButtonCenterCoords(e)
+                  );
+                }}
                 className={cn(
                   'size-8 p-0 transition-all duration-200 hover:scale-110',
                   !isStarred &&
@@ -563,15 +571,18 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
                   variant="outline"
                   size="equal"
                   roundness="full"
-                  onClick={(e) =>
-                    isStarred
-                      ? handleRemoveStarred(customColor.color, e)
-                      : handleRemoveTempColor(
-                          customColor.tempId!,
-                          customColor.color,
-                          e
-                        )
-                  }
+                  onClick={(e) => {
+                    if (isStarred) {
+                      handleRemoveStarred(customColor.color, e);
+                      return;
+                    }
+
+                    if (!tempId) {
+                      return;
+                    }
+
+                    handleRemoveTempColor(tempId, customColor.color, e);
+                  }}
                   className="absolute -top-1 -end-1 size-4 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
                   title={
                     isStarred

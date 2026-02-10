@@ -76,7 +76,7 @@ export function PermissionTable(props: PermissionTableProps) {
       <Table containerClassName="rounded-none overflow-visible">
         <TableHeader>
           <TableRow className="bg-accent-primary/10 hover:bg-accent-primary/10 border-b border-border-default">
-            <TableHead className="text-start font-semibold text-text-primary py-3 px-4 w-[180px]">
+            <TableHead className="text-start font-semibold text-text-primary py-3 px-4 w-[220px] min-w-[220px]">
               {t(category.labelKey)}
             </TableHead>
             {actions.map((action) => (
@@ -98,7 +98,7 @@ export function PermissionTable(props: PermissionTableProps) {
                 index === sortedGroups.length - 1 && 'border-b-0'
               )}
             >
-              <TableCell className="font-medium text-text-primary px-4">
+              <TableCell className="font-medium text-text-primary px-4 w-[220px] min-w-[220px]">
                 {t(`staffPermissions.resources.${group.resource}`)}
               </TableCell>
               {actions.map((action) => {

@@ -1,15 +1,13 @@
 import { useCallback, useMemo } from 'react';
 
 import { useQuery } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
 import { addMinutes, parseISO } from 'date-fns';
 
-import type { CalendarEvent } from '@/@types/common/big-calendar';
 import { api } from '@/api';
 import type { VisitListResponse, VisitStatus } from '@/api/visits/types';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common';
-import { useDialogsStore } from '@/stores/dialogs';
-import { isVisitLate, mapVisitStatusToColor } from '@/utils/common';
 
 type ApiVisit = VisitListResponse['data'][number];
 
@@ -27,8 +25,12 @@ export interface TodayVisit {
 function transformApiVisitToTodayVisit(visit: ApiVisit): TodayVisit {
   const patientName = visit.title ?? '';
   const dentistName = visit.dentistName ?? '';
-  const startTime = visit.scheduledAt ? parseISO(visit.scheduledAt) : new Date();
-  const endTime = visit.endTime ? parseISO(visit.endTime) : addMinutes(startTime, 30);
+  const startTime = visit.scheduledAt
+    ? parseISO(visit.scheduledAt)
+    : new Date();
+  const endTime = visit.endTime
+    ? parseISO(visit.endTime)
+    : addMinutes(startTime, 30);
 
   return {
     id: visit.id,
@@ -42,38 +44,12 @@ function transformApiVisitToTodayVisit(visit: ApiVisit): TodayVisit {
   };
 }
 
-function transformToCalendarEvent(visit: ApiVisit): CalendarEvent {
-  const patientName = visit.title ?? 'Unknown Patient';
-  const late = isVisitLate(visit.status, visit.scheduledAt);
-  const startDate = visit.scheduledAt ?? new Date().toISOString();
-  const endDate =
-    visit.endTime ?? addMinutes(new Date(startDate), 30).toISOString();
-
-  return {
-    id: visit.id,
-    startDate,
-    endDate,
-    patientName,
-    color: late ? 'orange' : mapVisitStatusToColor(visit.status),
-    description: visit.notes ?? '',
-    dentistId: visit.dentistId,
-    patientId: visit.patientId,
-    user: {
-      id: visit.dentistId,
-      name: visit.dentistName ?? '',
-      picturePath: null
-    },
-    visitId: visit.id,
-    isLate: late
-  };
-}
-
 export type TodayVisitsSectionHook = ReturnType<typeof useTodayVisitsSection>;
 
 export function useTodayVisitsSection() {
-  const openDialog = useDialogsStore((state) => state.open);
+  const navigate = useNavigate();
   const { hasPermission, dentistId } = usePermissions();
-  const todayStr = useMemo(() => new Date().toISOString().split('T')[0]!, []);
+  const todayStr = useMemo(() => new Date().toISOString().slice(0, 10), []);
 
   const canRead = hasPermission(PERMISSIONS.VISITS_READ);
 
@@ -81,6 +57,7 @@ export function useTodayVisitsSection() {
     ...api.visits.queryOptions.byDate({
       date: todayStr,
       excludeFinished: true,
+      upcomingOnly: true,
       dentistId: dentistId ?? undefined
     }),
     enabled: canRead,
@@ -89,6 +66,7 @@ export function useTodayVisitsSection() {
 
   const visits = useMemo(() => {
     if (!visitsQuery.data) return [];
+    const nowTimestamp = Date.now();
     return visitsQuery.data.data
       .filter(
         (v) =>
@@ -97,18 +75,22 @@ export function useTodayVisitsSection() {
           v.status !== 'completed'
       )
       .map(transformApiVisitToTodayVisit)
+      .filter((v) => v.endTime.getTime() >= nowTimestamp)
       .sort((a, b) => a.startTime.getTime() - b.startTime.getTime());
   }, [visitsQuery.data]);
 
   const handleVisitClick = useCallback(
     (visit: TodayVisit) => {
       const apiVisit = visitsQuery.data?.data.find((v) => v.id === visit.id);
-      if (!apiVisit) return;
+      if (!apiVisit?.patientId) return;
 
-      const calendarEvent = transformToCalendarEvent(apiVisit);
-      openDialog('navigateToVisit', calendarEvent);
+      navigate({
+        to: '/patients/$patientId',
+        params: { patientId: apiVisit.patientId },
+        search: { tab: 'teeth-diagram', visitId: apiVisit.id }
+      });
     },
-    [openDialog, visitsQuery.data]
+    [navigate, visitsQuery.data]
   );
 
   return {

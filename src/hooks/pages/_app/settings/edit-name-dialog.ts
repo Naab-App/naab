@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 
-import { useForm } from '@tanstack/react-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { api } from '@/api';
@@ -27,30 +28,18 @@ export function useEditNameDialog(options: EditNameDialogOptions) {
 
   const formSchema = useMemo(() => createEditNameFormSchema(t), [t]);
 
-  const form = useForm({
+  const form = useForm<EditNameDialogFormSchema>({
     defaultValues: {
       name: options.currentName
-    } as EditNameDialogFormSchema,
-    validators: {
-      onSubmit: formSchema
     },
-    onSubmit: async ({ value }) => {
-      try {
-        await updateUserMutation.mutateAsync({
-          name: value.name
-        });
-      } catch (error) {
-        return handleFormApiError(error);
-      }
-    }
+    resolver: zodResolver(formSchema),
+    mode: 'onSubmit',
+    reValidateMode: 'onChange'
   });
 
   useEffect(() => {
     if (options.isOpen) {
-      form.update({
-        defaultValues: { name: options.currentName } as EditNameDialogFormSchema
-      });
-      form.reset();
+      form.reset({ name: options.currentName });
     }
   }, [options.isOpen, options.currentName, form]);
 
@@ -75,17 +64,23 @@ export function useEditNameDialog(options: EditNameDialogOptions) {
 
   const handleClose = () => {
     options.onClose();
-    setTimeout(() => {
-      form.update({
-        defaultValues: { name: options.currentName } as EditNameDialogFormSchema
-      });
-      form.reset();
-    }, 300);
+    setTimeout(() => form.reset({ name: options.currentName }), 300);
   };
+
+  const onSubmit = form.handleSubmit(async (values) => {
+    try {
+      await updateUserMutation.mutateAsync({
+        name: values.name
+      });
+    } catch (error) {
+      handleFormApiError(error, form);
+    }
+  });
 
   return {
     form,
     nameInputRef,
+    onSubmit,
     handleClose,
     isSubmitting: updateUserMutation.isPending
   };

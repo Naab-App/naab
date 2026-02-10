@@ -1,6 +1,7 @@
 import { Suspense, useCallback, useState } from 'react';
 
 import {
+  BellIcon,
   BuildingOfficeIcon,
   CaretDownIcon,
   CaretLeftIcon,
@@ -242,7 +243,18 @@ export function AppHeader() {
           onPointerEnter={prefetchNotificationsPopover}
           onFocusCapture={prefetchNotificationsPopover}
         >
-          <Suspense fallback={<div className="size-16" aria-hidden />}>
+          <Suspense
+            fallback={
+              <Button
+                className="size-16 hover:bg-primary/5 rounded-none active:bg-primary/8 p-0"
+                variant="ghost"
+                size="equal"
+                aria-label={t('common.tooltips.notifications')}
+              >
+                <BellIcon className="size-6 text-text-secondary" />
+              </Button>
+            }
+          >
             <LazyNotificationsPopover />
           </Suspense>
         </div>

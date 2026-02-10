@@ -104,11 +104,19 @@ export function useSwitchClinicModal() {
     router.navigate({ to: '/create-clinic' });
   };
   const clinicsList =
-    getClinics.data?.map((clinic) => ({
-      id: clinic.id,
-      name: clinic.name,
-      ownerName: clinic.ownerName
-    })) ?? [];
+    getClinics.data?.flatMap((clinic) => {
+      if (!clinic.id) {
+        return [];
+      }
+
+      return [
+        {
+          id: clinic.id,
+          name: clinic.name,
+          ownerName: clinic.ownerName
+        }
+      ];
+    }) ?? [];
   const pendingInvitations =
     userInvitationsQuery.data
       ?.filter((inv) => inv.status === 'pending')
@@ -193,8 +201,8 @@ export function useSwitchClinicModal() {
     })),
     ...clinicsList.map((clinic) => ({
       type: 'clinic' as const,
-      id: clinic.id!,
-      organizationId: clinic.id!,
+      id: clinic.id,
+      organizationId: clinic.id,
       name: clinic.name,
       ownerName: clinic.ownerName
     }))

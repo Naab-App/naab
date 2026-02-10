@@ -169,9 +169,19 @@ export function CalendarDoctorView() {
           if (clientX !== undefined) {
             const currentX = clientX + event.delta.x;
             const hoveredDoctorId = getDoctorIdFromPosition(currentX);
-            setDragOverDoctorId(hoveredDoctorId);
-            calendar.setTargetDoctorId(hoveredDoctorId);
-            if (hoveredDoctorId) {
+            const canTransferBetweenDoctors = Boolean(
+              calendar.onEventDoctorChange
+            );
+            const effectiveHoverDoctorId = canTransferBetweenDoctors
+              ? hoveredDoctorId
+              : (calendarEvent.dentistId ?? null);
+
+            setDragOverDoctorId(effectiveHoverDoctorId);
+            calendar.setTargetDoctorId(
+              canTransferBetweenDoctors ? hoveredDoctorId : null
+            );
+
+            if (canTransferBetweenDoctors && hoveredDoctorId) {
               effectiveDentistId = hoveredDoctorId;
             }
           }
@@ -281,6 +291,16 @@ export function CalendarDoctorView() {
       onTimeSlotWithDoctorPress?.(selectedDate, hour, minute, doctorId);
     },
     [onTimeSlotWithDoctorPress, selectedDate]
+  );
+
+  const canCreateInDoctorColumn = useCallback(
+    (doctorId: string) => {
+      if (!onTimeSlotWithDoctorPress) {
+        return false;
+      }
+      return calendar.canCreateInDoctorColumn?.(doctorId) ?? true;
+    },
+    [calendar, onTimeSlotWithDoctorPress]
   );
 
   useEffect(() => {
@@ -409,6 +429,7 @@ export function CalendarDoctorView() {
                     selectedDate={selectedDate}
                     columnWidth={columnWidth}
                     onTimeSlotClick={handleTimeSlotClick}
+                    canCreateInThisColumn={canCreateInDoctorColumn(doctor.id)}
                     activeEvent={activeEvent}
                     dragType={dragType}
                     snappedDeltaMinutes={snappedDeltaMinutes}

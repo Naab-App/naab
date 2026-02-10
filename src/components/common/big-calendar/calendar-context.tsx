@@ -35,6 +35,7 @@ export interface CalendarContextValue extends UseBigCalendarReturn {
     minute: number,
     doctorId: string
   ) => void;
+  canCreateInDoctorColumn?: (doctorId: string) => boolean;
   onFullScreenToggle?: () => void;
   isFullScreen?: boolean;
   classNames?: BigCalendarProps['classNames'];
@@ -43,6 +44,8 @@ export interface CalendarContextValue extends UseBigCalendarReturn {
   showDateNavigator: boolean;
   showFullScreenButton: boolean;
   showCountSection?: boolean;
+  countValue?: number;
+  countLabel?: string;
   patientsCount?: number;
   selectedEventIds: Set<CalendarEvent['id']>;
   isEventSelected: (eventId: CalendarEvent['id']) => boolean;

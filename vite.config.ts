@@ -104,8 +104,7 @@ export default defineConfig({
           'vendor-tanstack': [
             '@tanstack/react-query',
             '@tanstack/react-router',
-            '@tanstack/react-table',
-            '@tanstack/react-form'
+            '@tanstack/react-table'
           ],
           'vendor-ui': ['radix-ui', 'motion'],
           'vendor-charts': ['recharts']

@@ -41,7 +41,9 @@ function ImagePreviewDialog(dialogProps: {
   onOpenChange: (open: boolean) => void;
   patientAttachments: PatientAttachmentsHook;
 }) {
-  if (!dialogProps.attachment) return null;
+  const attachment = dialogProps.attachment;
+  if (!attachment) return null;
+
   return (
     <Dialog open={dialogProps.open} onOpenChange={dialogProps.onOpenChange}>
       <DialogContent
@@ -55,9 +57,7 @@ function ImagePreviewDialog(dialogProps: {
               size="sm"
               className="size-9 p-0 rounded-full bg-black/50 hover:bg-black/70 text-white border-0 backdrop-blur-sm"
               onClick={() =>
-                dialogProps.patientAttachments.handleDownload(
-                  dialogProps.attachment!
-                )
+                dialogProps.patientAttachments.handleDownload(attachment)
               }
             >
               <DownloadSimpleIcon className="size-5" weight="bold" />
@@ -74,19 +74,17 @@ function ImagePreviewDialog(dialogProps: {
           </div>
           <div className="relative max-w-[90vw] max-h-[85vh] overflow-hidden rounded-2xl">
             <img
-              src={dialogProps.attachment.url}
-              alt={dialogProps.attachment.name}
+              src={attachment.url}
+              alt={attachment.name}
               className="max-w-full max-h-[85vh] object-contain rounded-2xl"
             />
           </div>
           <div className="absolute bottom-0 inset-x-0 bg-linear-to-t from-black/70 to-transparent p-4 pt-12 rounded-b-2xl">
             <TruncateText as="p" className="text-white text-sm font-medium">
-              {dialogProps.attachment.name}
+              {attachment.name}
             </TruncateText>
             <p className="text-white/70 text-xs">
-              {dialogProps.patientAttachments.formatFileSize(
-                dialogProps.attachment.size
-              )}
+              {dialogProps.patientAttachments.formatFileSize(attachment.size)}
             </p>
           </div>
         </div>

@@ -21,17 +21,14 @@ import { Button } from '@/components/ui/button';
 import { DialogCancelButton, DialogFooter } from '@/components/ui/dialog';
 import {
   FormControl,
+  FormField,
   FormItem,
   FormLabel,
   FormMessage
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger
-} from '@/components/ui/popover';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useBreakpoint } from '@/hooks/common';
 import type { UsePatientDialogHook } from '@/hooks/pages/_app/patients/patient-dialog';
 import { cn } from '@/utils/common';
@@ -64,14 +61,20 @@ export function PatientDialog(props: PatientDialogProps) {
       icon={icon}
       isLoading={dialog.isSubmitting}
       hideFooter
-      onEnterSubmit={() => dialog.form.handleSubmit()}
+      onEnterSubmit={dialog.onSubmit}
       isEnterDisabled={() => dialog.isSubmitting}
     >
-      <Form form={dialog.form} className="flex flex-col gap-y-6">
+      <Form
+        form={dialog.form}
+        onSubmit={dialog.onSubmit}
+        className="flex flex-col gap-y-6"
+      >
         <div className="grid gap-5 px-6">
-          <dialog.form.Field name="name">
-            {(field) => (
-              <FormItem errors={field.state.meta.errors}>
+          <FormField
+            control={dialog.form.control}
+            name="name"
+            render={({ field }) => (
+              <FormItem>
                 <FormLabel required>
                   {t('patients.patientDialog.nameLabel')}
                 </FormLabel>
@@ -80,71 +83,81 @@ export function PatientDialog(props: PatientDialogProps) {
                     autoFocus={shouldAutoFocus}
                     placeholder={t('patients.patientDialog.namePlaceholder')}
                     disabled={dialog.isSubmitting}
-                    value={field.state.value as string}
-                    onChange={(e) => field.handleChange(e.target.value)}
-                    onBlur={field.handleBlur}
+                    {...field}
                   />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
-          </dialog.form.Field>
-          <dialog.form.Field name="gender">
-            {(field) => (
-              <FormItem errors={field.state.meta.errors}>
-                <FormLabel>{t('patients.patientDialog.genderLabel')}</FormLabel>
+          />
+          <FormField
+            control={dialog.form.control}
+            name="gender"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>
+                  {t('patients.patientDialog.genderLabel')}
+                </FormLabel>
                 <FormControl>
                   <GenderSelect
-                    value={
-                      field.state.value as 'male' | 'female' | null | undefined
-                    }
-                    onChange={(value) => field.handleChange(value)}
+                    value={field.value}
+                    onChange={field.onChange}
                     disabled={dialog.isSubmitting}
                   />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
-          </dialog.form.Field>
-          <dialog.form.Field name="phone">
-            {(field) => (
-              <FormItem errors={field.state.meta.errors}>
-                <FormLabel>{t('patients.patientDialog.phoneLabel')}</FormLabel>
-                <FormControl>
-                  <PhoneInput
-                    placeholder={t('patients.patientDialog.phonePlaceholder')}
-                    disabled={dialog.isSubmitting}
-                    value={field.state.value as string}
-                    onChange={(value: string) => field.handleChange(value)}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          </dialog.form.Field>
-          <dialog.form.Field name="age">
-            {(field) => (
-              <FormItem errors={field.state.meta.errors}>
-                <FormLabel>{t('patients.patientDialog.ageLabel')}</FormLabel>
-                <FormControl>
-                  <Input
-                    className="w-full"
-                    type="number"
-                    max={150}
-                    placeholder={t('patients.patientDialog.agePlaceholder')}
-                    disabled={dialog.isSubmitting}
-                    value={(field.state.value as number | null) ?? ''}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      field.handleChange(val === '' ? null : Number(val));
-                    }}
-                    onBlur={field.handleBlur}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          </dialog.form.Field>
+          />
+          <div className="grid grid-cols-[1fr_auto] gap-4">
+            <FormField
+              control={dialog.form.control}
+              name="phone"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>
+                    {t('patients.patientDialog.phoneLabel')}
+                  </FormLabel>
+                  <FormControl>
+                    <PhoneInput
+                      placeholder={t('patients.patientDialog.phonePlaceholder')}
+                      disabled={dialog.isSubmitting}
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={dialog.form.control}
+              name="age"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>
+                    {t('patients.patientDialog.ageLabel')}
+                  </FormLabel>
+                  <FormControl>
+                    <Input
+                      className="w-40"
+                      type="number"
+                      min={0}
+                      max={150}
+                      placeholder={t('patients.patientDialog.agePlaceholder')}
+                      disabled={dialog.isSubmitting}
+                      {...field}
+                      value={field.value ?? ''}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        field.onChange(val === '' ? null : Number(val));
+                      }}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
           <div>
             <Label className="mb-2 block">
               {t('patientAllergies.sectionTitle')}
@@ -237,11 +250,7 @@ function PatientAllergySelector(props: PatientAllergySelectorProps) {
       setSearch('');
       inputRef.current?.blur();
     }
-    if (
-      e.key === 'Backspace' &&
-      search === '' &&
-      selectedAllergies.length > 0
-    ) {
+    if (e.key === 'Backspace' && search === '' && selectedAllergies.length > 0) {
       const last = selectedAllergies[selectedAllergies.length - 1];
       if (last) removeAllergy(last.id);
     }
@@ -273,9 +282,7 @@ function PatientAllergySelector(props: PatientAllergySelectorProps) {
           {selectedAllergies.map((allergy) => (
             <Badge
               key={allergy.id}
-              variant={
-                allergy.dangerLevel === 'danger' ? 'destructive' : 'secondary'
-              }
+              variant={allergy.dangerLevel === 'danger' ? 'destructive' : 'secondary'}
               className="gap-1 pe-1"
             >
               {allergy.name}

@@ -13,7 +13,7 @@ import {
   getRangeStartDate
 } from '@/utils/common/big-calendar';
 
-async function ensureVisitHistory(patientId: string) {
+async function ensureVisitHistory() {
   const { view, rangeDays } = useUserPreferencesStore.getState().calendar;
   const now = new Date();
 
@@ -34,21 +34,45 @@ async function ensureVisitHistory(patientId: string) {
   const permissionsData = permissionsQueries[0]?.[1];
   const dentistId = permissionsData?.dentistId ?? null;
 
+  await queryClient.ensureQueryData(
+    api.visits.queryOptions.byDateRange({
+      start: rangeStart.toISOString(),
+      end: rangeEnd.toISOString(),
+      dentistId: dentistId ?? undefined
+    })
+  );
+}
+
+async function ensurePatientDentists(patientId: string) {
+  await queryClient.ensureQueryData(
+    api.patients.queryOptions.dentists(patientId)
+  );
+}
+
+async function ensureTeethDiagramData(patientId: string) {
   await Promise.all([
     queryClient.ensureQueryData(
-      api.visits.queryOptions.byDateRange({
-        start: rangeStart.toISOString(),
-        end: rangeEnd.toISOString(),
-        dentistId: dentistId ?? undefined
-      })
+      api.visits.queryOptions.toothHistory(patientId)
     ),
-    queryClient.ensureQueryData(api.patients.queryOptions.dentists(patientId))
+    queryClient.ensureQueryData(api.visits.queryOptions.list({ patientId }))
   ]);
 }
 
 export const Route = createFileRoute('/_app/patients_/$patientId')({
-  loader: async ({ params }) => {
+  loaderDeps: ({ search }) => ({
+    isTeethDiagramTab: search.tab === 'teeth-diagram'
+  }),
+  loader: async ({ params, deps }) => {
     const patientId = params.patientId;
+    const prefetches: Promise<unknown>[] = [
+      ensureVisitHistory(),
+      ensurePatientDentists(patientId)
+    ];
+
+    if (deps.isTeethDiagramTab) {
+      prefetches.push(ensureTeethDiagramData(patientId));
+    }
+
     const [patientData] = await Promise.all([
       handleResourceNotFound(
         () =>
@@ -57,7 +81,7 @@ export const Route = createFileRoute('/_app/patients_/$patientId')({
           ),
         'patient'
       ),
-      ensureVisitHistory(patientId)
+      ...prefetches
     ]);
     return { patientData };
   },

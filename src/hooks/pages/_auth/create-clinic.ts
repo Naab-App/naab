@@ -1,18 +1,18 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
-import { useForm } from '@tanstack/react-form';
-import { useQueryClient } from '@tanstack/react-query';
-import { useRouter } from '@tanstack/react-router';
-import { useStore } from '@tanstack/react-store';
-import { useTranslation } from 'react-i18next';
-
 import { api } from '@/api';
-import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/create-clinic';
-import { useSession } from '@/hooks/common/use-session';
 import {
   type CreateClinicFormSchema,
   createClinicFormSchema
 } from '@/schemas/pages/_auth/create-clinic';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useQueryClient } from '@tanstack/react-query';
+import { useRouter } from '@tanstack/react-router';
+import { useForm, useWatch } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
+
+import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/create-clinic';
+import { useSession } from '@/hooks/common/use-session';
 import { clearQueryCacheExceptAuth } from '@/utils/common';
 import { handleFormApiError } from '@/utils/common/handle-api-error';
 
@@ -39,29 +39,11 @@ export function useCreateClinic() {
 
   const formSchema = useMemo(() => createClinicFormSchema(t), [t]);
 
-  const form = useForm({
-    defaultValues: FORM_DEFAULT_VALUES as CreateClinicFormSchema,
-    validators: {
-      onSubmit: formSchema
-    },
-    onSubmit: async ({ value }) => {
-      const generatedSlug = generateSlug(value.clinicName);
-      const slug =
-        generatedSlug || `clinic-${fallbackSlugId.replace(/:/g, '')}`;
-
-      try {
-        await createClinicMutation.mutateAsync({
-          name: value.clinicName,
-          slug
-        });
-        await clearQueryCacheExceptAuth(queryClient);
-        router.clearCache();
-        setIsNavigating(true);
-        router.navigate({ to: '/dashboard', replace: true });
-      } catch (error) {
-        return handleFormApiError(error);
-      }
-    }
+  const form = useForm<CreateClinicFormSchema>({
+    defaultValues: FORM_DEFAULT_VALUES,
+    resolver: zodResolver(formSchema),
+    mode: 'onSubmit',
+    reValidateMode: 'onChange'
   });
 
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -92,11 +74,33 @@ export function useCreateClinic() {
     inputRef.current?.focus();
   }, []);
 
-  const clinicName = useStore(form.store, (s) => s.values.clinicName) || '';
+  const onSubmit = form.handleSubmit((values) => {
+    const generatedSlug = generateSlug(values.clinicName);
+    const slug = generatedSlug || `clinic-${fallbackSlugId.replace(/:/g, '')}`;
+
+    createClinicMutation.mutate(
+      { name: values.clinicName, slug },
+      {
+        onSuccess: async () => {
+          await clearQueryCacheExceptAuth(queryClient);
+          router.clearCache();
+
+          setIsNavigating(true);
+          router.navigate({ to: '/dashboard', replace: true });
+        },
+        onError: (error) => {
+          handleFormApiError(error, form);
+        }
+      }
+    );
+  });
+
+  const clinicName =
+    useWatch({ control: form.control, name: 'clinicName' }) || '';
 
   const isLoading = createClinicMutation.isPending || isNavigating;
 
-  const isValid = clinicName.length > 0 && !isLoading;
+  const isValid = form.formState.isValid && clinicName.length > 0 && !isLoading;
 
   const profile = {
     name: session.data?.user?.name || '',
@@ -105,6 +109,7 @@ export function useCreateClinic() {
 
   return {
     form,
+    onSubmit,
     inputRef,
     isValid,
     isLoading,

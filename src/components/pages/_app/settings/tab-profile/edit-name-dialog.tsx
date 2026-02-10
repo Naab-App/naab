@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { DialogCancelButton, DialogFooter } from '@/components/ui/dialog';
 import {
   FormControl,
+  FormField,
   FormItem,
   FormLabel,
   FormMessage
@@ -38,32 +39,37 @@ export function EditNameDialog(props: EditNameDialogProps) {
       icon={UserIcon}
       isLoading={editNameDialog.isSubmitting}
       hideFooter
-      onEnterSubmit={() => editNameDialog.form.handleSubmit()}
+      onEnterSubmit={editNameDialog.onSubmit}
       isEnterDisabled={() => editNameDialog.isSubmitting}
     >
-      <Form form={editNameDialog.form} className="flex flex-col gap-y-6">
+      <Form
+        form={editNameDialog.form}
+        onSubmit={editNameDialog.onSubmit}
+        className="flex flex-col gap-y-6"
+      >
         <div className="grid gap-5 px-6">
-          <editNameDialog.form.Field name="name">
-            {(field) => (
-              <FormItem errors={field.state.meta.errors}>
-                <FormLabel required>
-                  {t('settings.editNameDialog.nameLabel')}
-                </FormLabel>
+          <FormField
+            control={editNameDialog.form.control}
+            name="name"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel required>{t('settings.editNameDialog.nameLabel')}</FormLabel>
                 <FormControl>
                   <Input
                     autoFocus={shouldAutoFocus}
                     placeholder={t('settings.editNameDialog.namePlaceholder')}
                     disabled={editNameDialog.isSubmitting}
-                    value={field.state.value}
-                    onChange={(e) => field.handleChange(e.target.value)}
-                    onBlur={field.handleBlur}
-                    ref={editNameDialog.nameInputRef}
+                    {...field}
+                    ref={(element) => {
+                      field.ref(element);
+                      editNameDialog.nameInputRef.current = element;
+                    }}
                   />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
-          </editNameDialog.form.Field>
+          />
         </div>
         <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
           <DialogCancelButton

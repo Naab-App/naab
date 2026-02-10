@@ -30,6 +30,7 @@ const TREATMENT_COLORS = [
   'color-mix(in srgb, var(--primary) 22%, transparent)',
   'color-mix(in srgb, var(--primary) 18%, transparent)'
 ];
+const DEFAULT_TREATMENT_COLOR = 'var(--primary)';
 
 export function usePopularTreatmentsSection() {
   const query = api.dashboard.hooks.useGetPopularTreatments();
@@ -50,7 +51,7 @@ export function usePopularTreatmentsSection() {
       count: item.count,
       percentage:
         totalCount > 0 ? Math.round((item.count / totalCount) * 100) : 0,
-      color: TREATMENT_COLORS[index] ?? TREATMENT_COLORS[0]!
+      color: TREATMENT_COLORS[index] ?? DEFAULT_TREATMENT_COLOR
     }));
   }, [query.data]);
 

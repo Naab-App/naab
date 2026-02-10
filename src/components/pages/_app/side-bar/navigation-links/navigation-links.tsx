@@ -124,6 +124,9 @@ const SETTINGS_LINKS: NavigationLinkConfig[] = [
 ];
 
 function getLinkKey(link: NavigationLinkConfig) {
+  if (link.children?.length) {
+    return link.labelKey;
+  }
   return link.href ?? link.labelKey;
 }
 

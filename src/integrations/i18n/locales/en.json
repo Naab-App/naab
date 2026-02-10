@@ -932,6 +932,7 @@
     "discardChanges": "Discard",
     "resources": {
       "patients": "Patients",
+      "visits": "Visits",
       "dentists": "Dentists",
       "branches": "Branches",
       "appointments": "Appointments",
@@ -941,6 +942,7 @@
       "uploads": "Uploads",
       "roles": "Roles",
       "staff": "Staff",
+      "staff_roles": "Staff & Roles",
       "treasury": "Treasury",
       "stock": "Stock"
     },
@@ -1528,6 +1530,7 @@
     "noDoctorsDescription": "Add doctors to see their schedules",
     "upcomingAppointments": "Upcoming Appointments",
     "upcomingVisits": "Upcoming Visits",
+    "visibleDentists": "Visible dentists",
     "deleteSelected": "Delete selected",
     "weekViewNotAvailable": "Multi-day view is not available on smaller devices.",
     "switchToOtherView": "Please switch to the 1-day or monthly view.",

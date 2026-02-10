@@ -20,8 +20,7 @@ import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common';
 import {
   type CreateVisitDialogOpenOptions,
-  openCreateVisitWithValidation,
-  useDialogsStore
+  openCreateVisitWithValidation
 } from '@/stores/dialogs';
 import { isVisitLate, mapVisitStatusToColor } from '@/utils/common';
 import { resolveCreationSlot } from '@/utils/common/big-calendar';
@@ -61,13 +60,19 @@ function transformDentistToCalendarDoctor(
   };
 }
 
-function transformVisitToCalendarEvent(visit: ApiVisit): CalendarEvent {
+function transformVisitToCalendarEvent(
+  visit: ApiVisit,
+  isReadOnly = false
+): CalendarEvent {
   const patientName = visit.title ?? 'Unknown Patient';
   const late = isVisitLate(visit.status, visit.scheduledAt);
   const startDate = visit.scheduledAt ?? new Date().toISOString();
   const endDate =
     visit.endTime ??
-    addMinutes(new Date(startDate), DEFAULT_VISIT_DURATION_MINUTES).toISOString();
+    addMinutes(
+      new Date(startDate),
+      DEFAULT_VISIT_DURATION_MINUTES
+    ).toISOString();
 
   return {
     id: visit.id,
@@ -87,7 +92,7 @@ function transformVisitToCalendarEvent(visit: ApiVisit): CalendarEvent {
     },
     invoiceId: visit.invoiceId ?? null,
     invoiceStatus: null,
-    isReadOnly: false,
+    isReadOnly,
     readOnlyReasons: [],
     isLate: late
   };
@@ -114,14 +119,41 @@ export function useReservationsCalendar() {
   const queryClient = useQueryClient();
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [isFullScreen, setIsFullScreen] = useState(false);
-  const { dentistId } = useSearch({ from: '/_app/reservations' });
+  const { dentistId: selectedDentistId } = useSearch({
+    from: '/_app/reservations'
+  });
   const navigate = useNavigate();
   const updateVisit = api.visits.hooks.useUpdateVisit();
-  const { hasPermission } = usePermissions();
+  const {
+    hasPermission,
+    role,
+    dentistId: currentUserDentistId
+  } = usePermissions();
   const canReadDentists = hasPermission(PERMISSIONS.DENTISTS_READ);
   const canReadPatients = hasPermission(PERMISSIONS.PATIENTS_READ);
   const canCreateVisit = hasPermission(PERMISSIONS.VISITS_CREATE);
   const canUpdateVisit = hasPermission(PERMISSIONS.VISITS_UPDATE);
+  const isDentistRole = role.toLowerCase() === 'dentist';
+
+  const canInteractWithDentist = useCallback(
+    (targetDentistId?: string | null) => {
+      if (!isDentistRole) {
+        return true;
+      }
+      if (!currentUserDentistId || !targetDentistId) {
+        return false;
+      }
+      return targetDentistId === currentUserDentistId;
+    },
+    [currentUserDentistId, isDentistRole]
+  );
+
+  const canCreateVisitForDentist = useCallback(
+    (targetDentistId: string) => {
+      return canCreateVisit && canInteractWithDentist(targetDentistId);
+    },
+    [canCreateVisit, canInteractWithDentist]
+  );
 
   const baseDate = startOfDay(selectedDate);
   const start = new Date(baseDate);
@@ -138,11 +170,20 @@ export function useReservationsCalendar() {
   });
 
   const mustIncludeDentistIds = useMemo(() => {
-    if (!visitsQuery.data) return '';
-    return [...new Set(visitsQuery.data.data.map((v) => v.dentistId))].join(
-      ','
+    const dentistIds = new Set<string>(
+      visitsQuery.data?.data.map((visit) => visit.dentistId) ?? []
     );
-  }, [visitsQuery.data]);
+
+    if (selectedDentistId) {
+      dentistIds.add(selectedDentistId);
+    }
+
+    if (currentUserDentistId) {
+      dentistIds.add(currentUserDentistId);
+    }
+
+    return Array.from(dentistIds).join(',');
+  }, [currentUserDentistId, selectedDentistId, visitsQuery.data]);
 
   const mustIncludePatientIds = useMemo(() => {
     if (!visitsQuery.data) return '';
@@ -169,12 +210,12 @@ export function useReservationsCalendar() {
     const allDoctors = (dentistsQuery.data?.data ?? []).map(
       transformDentistToCalendarDoctor
     );
-    if (!dentistId) {
+    if (!selectedDentistId) {
       return allDoctors;
     }
 
     const selectedIndex = allDoctors.findIndex(
-      (doctor) => doctor.id === dentistId
+      (doctor) => doctor.id === selectedDentistId
     );
     if (selectedIndex === -1) {
       return allDoctors;
@@ -186,12 +227,17 @@ export function useReservationsCalendar() {
       ...allDoctors.slice(0, selectedIndex),
       ...allDoctors.slice(selectedIndex + 1)
     ];
-  }, [dentistId, dentistsQuery.data]);
+  }, [selectedDentistId, dentistsQuery.data]);
+  const visibleDentistsCount = doctors.length;
 
   const events = useMemo(() => {
     if (!visitsQuery.data) return [];
-    return visitsQuery.data.data.map(transformVisitToCalendarEvent);
-  }, [visitsQuery.data]);
+    return visitsQuery.data.data.map((visit) => {
+      const isReadOnly =
+        !canUpdateVisit || !canInteractWithDentist(visit.dentistId);
+      return transformVisitToCalendarEvent(visit, isReadOnly);
+    });
+  }, [canInteractWithDentist, canUpdateVisit, visitsQuery.data]);
 
   const users: CalendarUser[] = useMemo(() => {
     return doctors.map((doctor) => ({
@@ -211,6 +257,10 @@ export function useReservationsCalendar() {
 
   const handleTimeSlotWithDoctorPress = useCallback(
     (date: Date, hour: number, minute: number, doctorId: string) => {
+      const canCreateForSelectedDoctor = canCreateVisitForDentist(doctorId);
+      if (!canCreateForSelectedDoctor) {
+        return;
+      }
       const requestedStart = new Date(date);
       requestedStart.setHours(hour, minute, 0, 0);
       const resolvedSlot = resolveCreationSlot(
@@ -228,19 +278,29 @@ export function useReservationsCalendar() {
           minute: resolvedSlot.startDate.getMinutes(),
           dentistId: doctorId
         } as CreateVisitDialogOpenOptions,
-        { canCreateVisit }
+        { canCreateVisit: canCreateForSelectedDoctor }
       );
     },
-    [canCreateVisit, events, queryClient, t]
+    [canCreateVisitForDentist, events, queryClient, t]
   );
 
-  const handleEventPress = useCallback((event: CalendarEvent) => {
-    useDialogsStore.getState().open('navigateToVisit', event);
-  }, []);
+  const handleEventPress = useCallback(
+    (event: CalendarEvent) => {
+      if (!event.patientId || !event.visitId) return;
+
+      navigate({
+        to: '/patients/$patientId',
+        params: { patientId: event.patientId },
+        search: { tab: 'teeth-diagram', visitId: event.visitId }
+      });
+    },
+    [navigate]
+  );
 
   const handleEventDrop = useCallback(
     (event: CalendarEvent, newStartDate: Date, newEndDate: Date) => {
       if (event.isReadOnly) return;
+      if (!canInteractWithDentist(event.dentistId)) return;
       if (!event.visitId) return;
       if (!event.patientId) return;
 
@@ -253,12 +313,13 @@ export function useReservationsCalendar() {
         patientId: event.patientId
       });
     },
-    [updateVisit]
+    [canInteractWithDentist, updateVisit]
   );
 
   const handleEventResize = useCallback(
     (event: CalendarEvent, newEndDate: Date) => {
       if (event.isReadOnly) return;
+      if (!canInteractWithDentist(event.dentistId)) return;
       if (!event.visitId) return;
       if (!event.patientId) return;
 
@@ -270,7 +331,7 @@ export function useReservationsCalendar() {
         patientId: event.patientId
       });
     },
-    [updateVisit]
+    [canInteractWithDentist, updateVisit]
   );
 
   const handleEventDoctorChange = useCallback(
@@ -281,6 +342,8 @@ export function useReservationsCalendar() {
       newEndDate: Date
     ) => {
       if (event.isReadOnly) return;
+      if (!canInteractWithDentist(event.dentistId)) return;
+      if (!canInteractWithDentist(newDoctorId)) return;
       if (!event.visitId) return;
       if (!event.patientId) return;
 
@@ -308,12 +371,13 @@ export function useReservationsCalendar() {
         }
       );
     },
-    [doctors, updateVisit, t]
+    [canInteractWithDentist, doctors, updateVisit, t]
   );
 
   const handleEventConfirm = useCallback(
     (event: CalendarEvent) => {
       if (event.isReadOnly) return;
+      if (!canInteractWithDentist(event.dentistId)) return;
       if (!event.visitId) return;
       if (!event.patientId) return;
 
@@ -323,7 +387,7 @@ export function useReservationsCalendar() {
         patientId: event.patientId
       });
     },
-    [updateVisit]
+    [canInteractWithDentist, updateVisit]
   );
 
   const handleShowDetails = useCallback(
@@ -362,7 +426,12 @@ export function useReservationsCalendar() {
     isLoading: visitsQuery.isLoading,
     handleSelectedDateChange,
     handleFullScreenToggle,
-    handleTimeSlotWithDoctorPress,
+    handleTimeSlotWithDoctorPress: canCreateVisit
+      ? handleTimeSlotWithDoctorPress
+      : undefined,
+    canCreateInDoctorColumn: canCreateVisit
+      ? canCreateVisitForDentist
+      : undefined,
     handleEventPress: canUpdateVisit ? handleEventPress : undefined,
     handleEventConfirm: canUpdateVisit ? handleEventConfirm : undefined,
     handleShowDetails: handleShowDetails,
@@ -371,9 +440,10 @@ export function useReservationsCalendar() {
       : undefined,
     handleEventDrop: canUpdateVisit ? handleEventDrop : undefined,
     handleEventResize: canUpdateVisit ? handleEventResize : undefined,
-    handleEventDoctorChange: canUpdateVisit
-      ? handleEventDoctorChange
-      : undefined,
-    patientsCount
+    handleEventDoctorChange:
+      canUpdateVisit && !isDentistRole ? handleEventDoctorChange : undefined,
+    patientsCount,
+    visibleDentistsCount,
+    countLabel: t('bigCalendar.visibleDentists', 'Visible dentists')
   };
 }

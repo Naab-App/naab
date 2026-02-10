@@ -1,6 +1,5 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
 
-import { NavigateToVisitDialog } from '@/components/common/navigate-to-visit-dialog';
 import { PageLayout } from '@/components/common/page-layout';
 import { PermissionGate } from '@/components/common/permission-gate';
 import {
@@ -90,7 +89,6 @@ export function DashboardPage() {
         onGoToSettings={handleGoToSettings}
       />
       <PricingDialog pricingDialog={pricingDialog} />
-      <NavigateToVisitDialog />
     </PageLayout>
   );
 }

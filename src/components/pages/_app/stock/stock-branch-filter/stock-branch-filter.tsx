@@ -13,6 +13,7 @@ import type { StockFiltersHook } from '@/hooks/pages/_app/stock';
 
 interface StockBranchFilterProps {
   stockFilters: StockFiltersHook;
+  disabled?: boolean;
 }
 
 export function StockBranchFilter(props: StockBranchFilterProps) {
@@ -24,8 +25,12 @@ export function StockBranchFilter(props: StockBranchFilterProps) {
       <Select
         value={props.stockFilters.selectedBranchId}
         onValueChange={props.stockFilters.handleBranchChange}
+        disabled={props.disabled}
       >
-        <SelectTrigger className="h-9 w-9 px-0 items-center justify-center shrink-0 [&>svg:last-child]:hidden">
+        <SelectTrigger
+          disabled={props.disabled}
+          className="h-9 w-9 px-0 items-center justify-center shrink-0 [&>svg:last-child]:hidden"
+        >
           <BuildingsIcon className="size-4" weight="bold" />
         </SelectTrigger>
         <SelectContent align="end">
@@ -43,8 +48,9 @@ export function StockBranchFilter(props: StockBranchFilterProps) {
     <Select
       value={props.stockFilters.selectedBranchId}
       onValueChange={props.stockFilters.handleBranchChange}
+      disabled={props.disabled}
     >
-      <SelectTrigger className="min-w-40">
+      <SelectTrigger disabled={props.disabled} className="min-w-40">
         <SelectValue placeholder={t('stock.filters.selectBranch')} />
       </SelectTrigger>
       <SelectContent align="end">
