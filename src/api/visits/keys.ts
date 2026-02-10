@@ -33,7 +33,8 @@ export const keys = {
   updateToothTreatment: ['visits', 'tooth-treatments', 'update'] as const,
   removeToothTreatment: ['visits', 'tooth-treatments', 'remove'] as const,
 
-  syncInvoices: ['visits', 'sync-invoices'] as const
+  syncInvoices: ['visits', 'sync-invoices'] as const,
+  batchSync: ['visits', 'batch-sync'] as const
 };
 
 export const visitsKeys = keys;

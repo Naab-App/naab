@@ -3,6 +3,8 @@ import { apiClient } from '@/api/openapi-instance';
 
 import type {
   AddToothTreatmentRequest,
+  BatchSyncRequest,
+  BatchSyncResponse,
   CreateVisitRequest,
   GetVisitsByDateParams,
   GetVisitsByDateRangeParams,
@@ -178,6 +180,19 @@ async function syncVisitInvoicesFn(body: SyncVisitInvoicesRequest) {
   );
 }
 
+async function batchSyncFn(body: BatchSyncRequest) {
+  const response = await apiClient.POST(
+    '/api/v1/visits/batch-sync' as never,
+    {
+      body: body as never
+    } as never
+  );
+  return ensureData(
+    response.data as BatchSyncResponse | undefined,
+    '/api/v1/visits/batch-sync'
+  );
+}
+
 export const functions = {
   getVisits: getVisitsFn,
   getVisitsByDateRange: getVisitsByDateRangeFn,
@@ -190,7 +205,8 @@ export const functions = {
   updateToothTreatment: updateToothTreatmentFn,
   removeToothTreatment: removeToothTreatmentFn,
   getToothHistory: getToothHistoryFn,
-  syncVisitInvoices: syncVisitInvoicesFn
+  syncVisitInvoices: syncVisitInvoicesFn,
+  batchSync: batchSyncFn
 };
 
 export {
@@ -205,5 +221,6 @@ export {
   updateToothTreatmentFn,
   removeToothTreatmentFn,
   getToothHistoryFn,
-  syncVisitInvoicesFn
+  syncVisitInvoicesFn,
+  batchSyncFn
 };

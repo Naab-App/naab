@@ -15,6 +15,8 @@ import { keys } from './keys';
 import { functions } from './requests';
 import type {
   AddToothTreatmentRequest,
+  BatchSyncRequest,
+  BatchSyncResponse,
   CreateVisitRequest,
   GetVisitsByDateParams,
   GetVisitsByDateRangeParams,
@@ -205,6 +207,7 @@ export const hooks = {
           totalPrice: 0,
           dentistName: null,
           toothTreatments: [],
+          stockItems: [],
           invoiceId: null,
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString()
@@ -634,6 +637,43 @@ export const hooks = {
         options?.onSuccess?.(data, variables);
       },
       onError: (error, variables) => {
+        options?.onError?.(error, variables);
+      }
+    });
+  },
+
+  useBatchSyncVisits: (
+    options?: MutationCallbacks<BatchSyncResponse, BatchSyncRequest>
+  ) => {
+    const queryClient = useQueryClient();
+    return useMutation({
+      mutationKey: keys.batchSync,
+      mutationFn: functions.batchSync,
+      onMutate: async (): Promise<VisitOptimisticContext> => {
+        await queryClient.cancelQueries({ queryKey: keys.all, exact: false });
+        const previousLists = saveVisitLists(queryClient);
+        const previousDentistPatientCounts = new Map<
+          string,
+          number | undefined
+        >();
+
+        return { previousLists, previousDentistPatientCounts };
+      },
+      onSuccess: (data, variables) => {
+        invalidateVisitsAndHistory(queryClient, variables.patientId);
+        queryClient.invalidateQueries({ queryKey: invoicesKeys.lists() });
+        options?.onSuccess?.(data, variables);
+      },
+      onError: (error, variables, context) => {
+        if (context?.previousLists) {
+          restoreVisitLists(queryClient, context.previousLists);
+        }
+        if (context?.previousDentistPatientCounts) {
+          restoreDentistPatientCounts(
+            queryClient,
+            context.previousDentistPatientCounts
+          );
+        }
         options?.onError?.(error, variables);
       }
     });

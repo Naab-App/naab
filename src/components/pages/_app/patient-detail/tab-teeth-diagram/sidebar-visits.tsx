@@ -1,5 +1,6 @@
 import { memo, useMemo, useRef, useState } from 'react';
 
+import { addMinutes } from 'date-fns';
 import {
   CalendarBlankIcon,
   CalendarIcon,
@@ -62,6 +63,8 @@ const STATUS_CONFIG = {
   late: { icon: ClockIcon, variant: 'warning' as const }
 } as const;
 
+const DEFAULT_DURATION_MINUTES = 30;
+
 type DentistOption = TeethDiagramHook['dentistOptions'][number];
 
 const VisitCard = memo(function VisitCard(props: {
@@ -98,6 +101,15 @@ const VisitCard = memo(function VisitCard(props: {
     [visit.scheduledAt]
   );
 
+  const initialDuration = useMemo(() => {
+    if (!visit.scheduledAt || !visit.endTime) return DEFAULT_DURATION_MINUTES;
+    const start = new Date(visit.scheduledAt);
+    const end = new Date(visit.endTime);
+    return Math.round((end.getTime() - start.getTime()) / 60000);
+  }, [visit.scheduledAt, visit.endTime]);
+
+  const [duration, setDuration] = useState(initialDuration);
+
   const currentDentist = useMemo(
     () => props.dentists.find((d) => d.id === visit.dentistId),
     [props.dentists, visit.dentistId]
@@ -107,9 +119,28 @@ const VisitCard = memo(function VisitCard(props: {
   const hasTreatments = visit.toothTreatments.length > 0;
 
   const handleDateChange = (date: Date | null) => {
+    if (!date) {
+      props.onUpdateVisit(visit.id, {
+        scheduledAt: null,
+        endTime: null
+      });
+      return;
+    }
+    const endDate = addMinutes(date, duration);
     props.onUpdateVisit(visit.id, {
-      scheduledAt: date ? date.toISOString() : null
+      scheduledAt: date.toISOString(),
+      endTime: endDate.toISOString()
     });
+  };
+
+  const handleDurationChange = (minutes: number) => {
+    setDuration(minutes);
+    if (dateValue) {
+      const endDate = addMinutes(dateValue, minutes);
+      props.onUpdateVisit(visit.id, {
+        endTime: endDate.toISOString()
+      });
+    }
   };
 
   const handleDentistSelect = (dentistId: string) => {
@@ -244,6 +275,8 @@ const VisitCard = memo(function VisitCard(props: {
         onOpenChange={setIsDatePickerOpen}
         value={dateValue}
         onChange={handleDateChange}
+        duration={duration}
+        onDurationChange={handleDurationChange}
         triggerRef={datePickerTriggerRef}
       />
       <div className="flex items-center gap-1 mt-1.5">

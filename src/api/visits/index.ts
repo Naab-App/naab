@@ -22,6 +22,7 @@ export {
 } from './query-options';
 export {
   addToothTreatmentFn,
+  batchSyncFn,
   createVisitFn,
   deleteVisitFn,
   getToothHistoryFn,

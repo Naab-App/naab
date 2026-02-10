@@ -24,6 +24,19 @@ export interface ToothTreatmentResponse {
   updatedAt: string;
 }
 
+export interface VisitStockItemResponse {
+  id: string;
+  visitId: string;
+  stockItemId: string;
+  stockItemName: string;
+  stockItemImageUrl?: string | null;
+  quantity: number;
+  unitPrice: number;
+  totalPrice: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface VisitResponse {
   id: string;
   patientId: string;
@@ -40,6 +53,7 @@ export interface VisitResponse {
   totalPrice: number;
   dentistName?: string | null;
   toothTreatments: ToothTreatmentResponse[];
+  stockItems: VisitStockItemResponse[];
   invoiceId?: string | null;
   createdAt: string;
   updatedAt: string;
@@ -122,6 +136,29 @@ export interface SyncVisitInvoicesRequest {
 
 export interface SyncVisitInvoicesResponse {
   data: VisitResponse[];
+}
+
+export interface BatchSyncOperations {
+  createVisits?: CreateVisitRequest[];
+  updateVisits?: { visitId: string; body: UpdateVisitRequest }[];
+  deleteVisitIds?: string[];
+  addTreatments?: { visitId: string; body: AddToothTreatmentRequest }[];
+  removeTreatmentIds?: string[];
+  updateTreatments?: { toothTreatmentId: string; priceOverride: number | null }[];
+  addStockItems?: { visitId: string; stockItemId: string; quantity: number }[];
+  removeStockItemIds?: string[];
+  updateStockItems?: { id: string; quantity: number }[];
+}
+
+export interface BatchSyncRequest {
+  patientId: string;
+  operations: BatchSyncOperations;
+  syncInvoices?: boolean;
+}
+
+export interface BatchSyncResponse {
+  data: VisitResponse[];
+  createdVisitIds: string[];
 }
 
 export type VisitsQueryOptions<TData> = Omit<
