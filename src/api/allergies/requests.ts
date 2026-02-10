@@ -6,16 +6,20 @@ import type {
   AllergyResponse,
   AssignPatientAllergiesRequest,
   CreateAllergyRequest,
+  GetAllergiesQueryParams,
   PatientAllergiesResponse,
   UpdateAllergyRequest
 } from './types';
 
-async function getAllergiesFn() {
+async function getAllergiesFn(params?: GetAllergiesQueryParams) {
   const response = await (
     apiClient as never as {
-      GET: (url: string) => Promise<{ data: AllergyListResponse | undefined }>;
+      GET: (
+        url: string,
+        opts?: { params?: { query?: GetAllergiesQueryParams } }
+      ) => Promise<{ data: AllergyListResponse | undefined }>;
     }
-  ).GET('/api/v1/allergies');
+  ).GET('/api/v1/allergies', params ? { params: { query: params } } : undefined);
   return ensureData(response.data, '/api/v1/allergies') as AllergyListResponse;
 }
 

@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 
 import { api } from '@/api';
+import type { GetAllergiesQueryParams } from '@/api/allergies';
 import { PageLayout } from '@/components/common/page-layout';
 import { AllergiesTable } from '@/components/pages/_app/allergies';
 import { PERMISSIONS } from '@/constants/core/permissions';
@@ -12,7 +14,17 @@ import type { AllergyTabFilter } from '@/schemas/routes/_app/allergies';
 
 const DEFAULT_TAB_FILTER: AllergyTabFilter = 'all';
 
+function buildAllergiesQueryParams(
+  tabValue: AllergyTabFilter | undefined
+): GetAllergiesQueryParams | undefined {
+  if (!tabValue || tabValue === 'all') {
+    return undefined;
+  }
+  return { dangerLevel: tabValue };
+}
+
 export function AllergiesPage() {
+  const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { tab } = useSearch({ from: '/_app/allergies' });
   const tabFilter = tab ?? DEFAULT_TAB_FILTER;
@@ -28,7 +40,9 @@ export function AllergiesPage() {
     prevTabRef.current = tab;
   }, [tab]);
 
-  const allergiesQuery = api.allergies.hooks.useGetAllergies({
+  const queryParams = buildAllergiesQueryParams(tabFilter);
+
+  const allergiesQuery = api.allergies.hooks.useGetAllergies(queryParams, {
     enabled: canReadAllergies
   });
 
@@ -53,6 +67,18 @@ export function AllergiesPage() {
     [navigate]
   );
 
+  const prefetchTabData = useCallback(
+    async (value: AllergyTabFilter) => {
+      if (!canReadAllergies) {
+        return;
+      }
+      await queryClient.ensureQueryData(
+        api.allergies.queryOptions.list(buildAllergiesQueryParams(value))
+      );
+    },
+    [canReadAllergies, queryClient]
+  );
+
   const handleSearchChange = useCallback((value: string) => {
     setSearch(value);
   }, []);
@@ -68,7 +94,7 @@ export function AllergiesPage() {
 
   return (
     <PageLayout>
-      <AllergiesTable allergies={allergies} />
+      <AllergiesTable allergies={allergies} onTabPrefetch={prefetchTabData} />
     </PageLayout>
   );
 }

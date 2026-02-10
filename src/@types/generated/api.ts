@@ -14766,6 +14766,7 @@ export interface paths {
             parameters: {
                 query?: {
                     isActive?: "true" | "false";
+                    search?: string;
                 };
                 header?: never;
                 path?: never;

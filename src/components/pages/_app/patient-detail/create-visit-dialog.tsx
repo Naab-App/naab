@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 
 import { Form } from '@/components/common';
 import { DialogStackWrapper } from '@/components/common/dialog-wrapper';
-import { Input } from '@/components/ui/input';
 import {
   FormControl,
   FormField,
@@ -132,118 +131,6 @@ export function CreateVisitDialog(props: CreateVisitDialogProps) {
                   )}
                 />
               )}
-
-              <FormField
-                control={createVisitDialog.form.control}
-                name="dentistId"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel required>
-                      {t('patientDetail.createVisitDialog.dentistLabel', 'Doctor')}
-                    </FormLabel>
-                    <Select value={field.value ?? ''} onValueChange={field.onChange}>
-                      <FormControl>
-                        <SelectTrigger className="w-full">
-                          <SelectValue
-                            placeholder={t(
-                              'patientDetail.createVisitDialog.dentistPlaceholder',
-                              'Select a doctor'
-                            )}
-                          />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {createVisitDialog.dentists.map((dentist) => (
-                          <SelectItem key={dentist.id} value={dentist.id}>
-                            {dentist.user.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={createVisitDialog.form.control}
-                name="branchId"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel required>
-                      {t('patientDetail.createVisitDialog.branchLabel', 'Branch')}
-                    </FormLabel>
-                    <Select value={field.value ?? ''} onValueChange={field.onChange}>
-                      <FormControl>
-                        <SelectTrigger className="w-full">
-                          <SelectValue
-                            placeholder={t(
-                              'patientDetail.createVisitDialog.branchPlaceholder',
-                              'Select a branch'
-                            )}
-                          />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {createVisitDialog.branches.map((branch) => (
-                          <SelectItem key={branch.id} value={branch.id}>
-                            {branch.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <FormField
-                  control={createVisitDialog.form.control}
-                  name="date"
-                  render={({ field }) => (
-                    <FormItem className="sm:col-span-1">
-                      <FormLabel required>
-                        {t('patientDetail.createVisitDialog.dateLabel', 'Date')}
-                      </FormLabel>
-                      <FormControl>
-                        <Input type="date" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={createVisitDialog.form.control}
-                  name="startTime"
-                  render={({ field }) => (
-                    <FormItem className="sm:col-span-1">
-                      <FormLabel required>
-                        {t('patientDetail.createVisitDialog.startTimeLabel', 'Start time')}
-                      </FormLabel>
-                      <FormControl>
-                        <Input type="time" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={createVisitDialog.form.control}
-                  name="endTime"
-                  render={({ field }) => (
-                    <FormItem className="sm:col-span-1">
-                      <FormLabel required>
-                        {t('patientDetail.createVisitDialog.endTimeLabel', 'End time')}
-                      </FormLabel>
-                      <FormControl>
-                        <Input type="time" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
             </div>
           </DialogStackWrapper>
         </DialogStackBody>

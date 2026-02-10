@@ -23,6 +23,10 @@ interface HiddenEvent {
   topPixels: number;
 }
 
+interface PositionedEvent extends HiddenEvent {
+  bottomPixels: number;
+}
+
 interface OverflowIndicatorsProps {
   scrollAreaRef: RefObject<HTMLDivElement | null>;
   events: CalendarEvent[];
@@ -42,7 +46,17 @@ const EVENT_COLOR_CLASSES: Record<EventColor, string> = {
 
 const SCROLL_PADDING = PIXELS_PER_HOUR;
 
+const VIEWPORT_SELECTOR = '[data-slot="scroll-area-viewport"]';
+
 const SQUIRCLE_STYLE = { cornerShape: 'squircle' } as React.CSSProperties;
+
+function getScrollViewport(
+  scrollAreaRef: RefObject<HTMLDivElement | null>
+): HTMLElement | null {
+  const scrollArea = scrollAreaRef.current;
+  if (!scrollArea) return null;
+  return scrollArea.querySelector(VIEWPORT_SELECTOR) as HTMLElement | null;
+}
 
 function getEventPixelPosition(
   event: CalendarEvent,
@@ -72,13 +86,10 @@ function useOverflowDetection(
     viewportHeight: 0
   });
 
-  const getViewport = useCallback((): HTMLElement | null => {
-    const scrollArea = scrollAreaRef.current;
-    if (!scrollArea) return null;
-    return scrollArea.querySelector(
-      '[data-slot="scroll-area-viewport"]'
-    ) as HTMLElement | null;
-  }, [scrollAreaRef]);
+  const getViewport = useCallback(
+    () => getScrollViewport(scrollAreaRef),
+    [scrollAreaRef]
+  );
 
   const updateScrollState = useCallback(() => {
     const viewport = getViewport();
@@ -126,6 +137,23 @@ function useOverflowDetection(
     };
   }, [getViewport, updateScrollState]);
 
+  const positionedEvents = useMemo<PositionedEvent[]>(() => {
+    return events
+      .map((event) => {
+        const { topPixels, bottomPixels } = getEventPixelPosition(
+          event,
+          earliestEventHour
+        );
+        return {
+          id: event.id,
+          color: event.color,
+          topPixels,
+          bottomPixels
+        };
+      })
+      .sort((a, b) => a.topPixels - b.topPixels);
+  }, [events, earliestEventHour]);
+
   const { aboveEvents, belowEvents } = useMemo(() => {
     const above: HiddenEvent[] = [];
     const below: HiddenEvent[] = [];
@@ -133,14 +161,15 @@ function useOverflowDetection(
     const { scrollTop, viewportHeight } = scrollState;
     if (viewportHeight === 0) return { aboveEvents: above, belowEvents: below };
 
-    const effectiveScrollTop = scrollTop + headerOffset;
-    const effectiveBottom = scrollTop + viewportHeight;
+    const safeHeaderOffset = Math.max(0, headerOffset);
+    const effectiveScrollTop = Math.max(0, scrollTop);
+    const effectiveBottom = Math.max(
+      effectiveScrollTop,
+      scrollTop + viewportHeight - safeHeaderOffset
+    );
 
-    for (const event of events) {
-      const { topPixels, bottomPixels } = getEventPixelPosition(
-        event,
-        earliestEventHour
-      );
+    for (const event of positionedEvents) {
+      const { topPixels, bottomPixels } = event;
 
       if (bottomPixels <= effectiveScrollTop) {
         above.push({ id: event.id, color: event.color, topPixels });
@@ -149,11 +178,8 @@ function useOverflowDetection(
       }
     }
 
-    above.sort((a, b) => a.topPixels - b.topPixels);
-    below.sort((a, b) => a.topPixels - b.topPixels);
-
     return { aboveEvents: above, belowEvents: below };
-  }, [events, earliestEventHour, scrollState, headerOffset]);
+  }, [positionedEvents, scrollState, headerOffset]);
 
   return { aboveEvents, belowEvents };
 }
@@ -252,7 +278,7 @@ function IndicatorStrip(props: IndicatorStripProps) {
 }
 
 export function OverflowIndicators(props: OverflowIndicatorsProps) {
-  const headerOffset = props.headerOffset ?? 0;
+  const headerOffset = Math.max(0, props.headerOffset ?? 0);
 
   const { aboveEvents, belowEvents } = useOverflowDetection(
     props.scrollAreaRef,
@@ -263,34 +289,20 @@ export function OverflowIndicators(props: OverflowIndicatorsProps) {
 
   const handleScrollToEvents = useCallback(
     (direction: Direction) => {
-      const scrollArea = props.scrollAreaRef.current;
-      if (!scrollArea) return;
-
-      const viewport = scrollArea.querySelector(
-        '[data-slot="scroll-area-viewport"]'
-      ) as HTMLElement | null;
+      const viewport = getScrollViewport(props.scrollAreaRef);
       if (!viewport) return;
 
       const targetEvents = direction === 'above' ? aboveEvents : belowEvents;
       if (targetEvents.length === 0) return;
 
-      if (direction === 'above') {
-        const lastAboveEvent = targetEvents[targetEvents.length - 1];
-        const targetScroll = Math.max(
-          0,
-          lastAboveEvent.topPixels - headerOffset - SCROLL_PADDING
-        );
-        viewport.scrollTo({ top: targetScroll, behavior: 'smooth' });
-      } else {
-        const firstBelowEvent = targetEvents[0];
-        const targetScroll = Math.max(
-          0,
-          firstBelowEvent.topPixels - viewport.clientHeight + SCROLL_PADDING
-        );
-        viewport.scrollTo({ top: targetScroll, behavior: 'smooth' });
-      }
+      const anchorEvent =
+        direction === 'above'
+          ? targetEvents[targetEvents.length - 1]
+          : targetEvents[0];
+      const targetScroll = Math.max(0, anchorEvent.topPixels - SCROLL_PADDING);
+      viewport.scrollTo({ top: targetScroll, behavior: 'smooth' });
     },
-    [props.scrollAreaRef, aboveEvents, belowEvents, headerOffset]
+    [props.scrollAreaRef, aboveEvents, belowEvents]
   );
 
   const hasAbove = aboveEvents.length > 0;

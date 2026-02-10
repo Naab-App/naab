@@ -11,8 +11,10 @@ export interface CalendarContextValue extends UseBigCalendarReturn {
   disableDragDrop: boolean;
   onEventPress?: (event: CalendarEvent) => void;
   onEventConfirm?: (event: CalendarEvent) => void;
+  onEventStatusToggle?: (event: CalendarEvent) => void;
   onViewPatientPress?: (event: CalendarEvent) => void;
   onMarkLate?: (event: CalendarEvent) => void;
+  onPayInvoicePress?: (event: CalendarEvent) => void;
   onShowDetails?: (event: CalendarEvent) => void;
   onEventDrop?: (
     event: CalendarEvent,

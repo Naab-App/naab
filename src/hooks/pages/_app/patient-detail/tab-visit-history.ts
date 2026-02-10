@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 
+import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import {
   addMinutes,
@@ -19,17 +20,26 @@ import type {
   RangeDays
 } from '@/@types/common/big-calendar';
 import { api } from '@/api';
+import type { InvoiceListItem } from '@/api/invoices/types';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common';
+import { usePaymentDialog } from '@/hooks/pages/_app/sales';
 import { useSession } from '@/hooks/common/use-session';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
-import { isVisitLate, mapVisitStatusToColor } from '@/utils/common';
+import {
+  isVisitInvoiceLocked,
+  isVisitLate,
+  mapVisitStatusToColor
+} from '@/utils/common';
 import {
   getRangeEndDate,
   getRangeStartDate,
   resolveCreationSlot
 } from '@/utils/common/big-calendar';
-import { handleApiError } from '@/utils/common/handle-api-error';
+import {
+  getApiErrorMessage,
+  handleApiError
+} from '@/utils/common/handle-api-error';
 
 const DOCTOR_COLORS = [
   '#4f46e5',
@@ -59,13 +69,17 @@ export function useTabVisitHistory(
   fallbackPatientName?: string
 ) {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const paymentDialog = usePaymentDialog();
   const storedPreferences = useUserPreferencesStore((state) => state.calendar);
   const { hasPermission } = usePermissions();
 
   const canCreateVisit = hasPermission(PERMISSIONS.VISITS_CREATE);
   const canEditVisit = hasPermission(PERMISSIONS.VISITS_UPDATE);
   const canReadDentists = hasPermission(PERMISSIONS.DENTISTS_READ);
+  const canReadInvoices = hasPermission(PERMISSIONS.INVOICES_READ);
+  const canCreatePayments = hasPermission(PERMISSIONS.PAYMENTS_CREATE);
 
   const sessionQuery = useSession();
   const currentUserId = sessionQuery.data?.user?.id;
@@ -234,7 +248,10 @@ export function useTabVisitHistory(
             DEFAULT_VISIT_DURATION_MINUTES
           ).toISOString();
 
-        const late = isVisitLate(visit.status, visit.scheduledAt);
+        const late = isVisitLate(visit.status, visit.endTime);
+        const isLockedByInvoice = isVisitInvoiceLocked(visit.invoiceStatus);
+        const calendarStatus =
+          late || visit.status !== 'late' ? visit.status : 'scheduled';
 
         return {
           id: visit.id,
@@ -243,12 +260,15 @@ export function useTabVisitHistory(
           description: visit.notes ?? '',
           startDate,
           endDate,
-          color: late ? 'orange' : mapVisitStatusToColor(visit.status),
+          color: late ? 'orange' : mapVisitStatusToColor(calendarStatus),
           user,
           patientId: visit.patientId,
           dentistId: visit.dentistId,
           visitId: visit.id,
-          isReadOnly: false,
+          status: calendarStatus,
+          invoiceId: visit.invoiceId ?? null,
+          invoiceStatus: visit.invoiceStatus ?? null,
+          isReadOnly: isLockedByInvoice,
           readOnlyReasons: [],
           isLate: late
         };
@@ -363,13 +383,7 @@ export function useTabVisitHistory(
         endTime: resolvedSlot.endDate.toISOString()
       });
     },
-    [
-      patientId,
-      defaultBranchId,
-      defaultDentistId,
-      events,
-      createVisitMutation
-    ]
+    [patientId, defaultBranchId, defaultDentistId, events, createVisitMutation]
   );
 
   const handleTimeSlotPress = useCallback(
@@ -399,6 +413,52 @@ export function useTabVisitHistory(
     [navigate, patientId]
   );
 
+  const handleEventStatusToggle = useCallback(
+    (event: CalendarEvent) => {
+      if (event.isReadOnly) return;
+      if (!event.visitId || !event.patientId) return;
+
+      const isCompleted = event.status === 'completed';
+      const newStatus = isCompleted ? 'late' : 'completed';
+
+      updateVisitMutation.mutate(
+        {
+          visitId: event.visitId,
+          body: { status: newStatus },
+          patientId: event.patientId
+        },
+        {
+          onSuccess: () => {
+            const messageKey = isCompleted
+              ? 'reservations.lateToast.success'
+              : 'reservations.completeToast.success';
+            toast.success(t(messageKey));
+          }
+        }
+      );
+    },
+    [t, updateVisitMutation]
+  );
+
+  const handlePayInvoicePress = useCallback(
+    async (event: CalendarEvent) => {
+      if (!event.invoiceId) return;
+      if (event.invoiceStatus === 'paid' || event.invoiceStatus === 'cancelled') {
+        return;
+      }
+
+      try {
+        const invoice = await queryClient.ensureQueryData(
+          api.invoices.queryOptions.detail(event.invoiceId)
+        );
+        paymentDialog.openDialog(invoice as InvoiceListItem);
+      } catch (error) {
+        toast.error(getApiErrorMessage(error));
+      }
+    },
+    [paymentDialog, queryClient]
+  );
+
   const handleViewPatientPress = useCallback(() => {
     navigate({
       to: '/patients/$patientId',
@@ -420,12 +480,15 @@ export function useTabVisitHistory(
     handleEventDrop: canEditVisit ? handleEventDrop : undefined,
     handleEventResize: canEditVisit ? handleEventResize : undefined,
     handleEventDoctorChange: canEditVisit ? handleEventDoctorChange : undefined,
+    handleEventStatusToggle: canEditVisit ? handleEventStatusToggle : undefined,
     handleTimeSlotPress: canCreateVisit ? handleTimeSlotPress : undefined,
     handleTimeSlotWithDoctorPress: canCreateVisit
       ? handleTimeSlotWithDoctorPress
       : undefined,
     handleShowDetails,
     handleViewPatientPress,
+    handlePayInvoicePress:
+      canReadInvoices && canCreatePayments ? handlePayInvoicePress : undefined,
     isLoading: visitsQuery.isLoading
   };
 }

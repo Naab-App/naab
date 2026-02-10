@@ -6,6 +6,9 @@ import { DeleteAllergyDialog } from './delete-allergy-dialog';
 
 interface AllergiesTableProps {
   allergies: AllergiesHook;
+  onTabPrefetch?: (
+    value: Parameters<AllergiesHook['handleTabFilterChange']>[0]
+  ) => Promise<void>;
 }
 
 export function AllergiesTable(props: AllergiesTableProps) {
@@ -21,9 +24,9 @@ export function AllergiesTable(props: AllergiesTableProps) {
         labels={props.allergies.labels}
         tabFilter={props.allergies.tabFilter}
         onTabFilterChange={props.allergies.handleTabFilterChange}
+        onTabPrefetch={props.onTabPrefetch}
         onRowClick={props.allergies.handleRowClick}
         onSearchChange={props.allergies.onSearchChange}
-        customFilterFn={props.allergies.customFilterFn}
       />
       <AddAllergyDialog allergyDialog={props.allergies.allergyDialog} />
       <DeleteAllergyDialog deleteDialog={props.allergies.deleteDialog} />

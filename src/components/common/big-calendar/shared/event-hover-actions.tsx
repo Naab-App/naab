@@ -1,4 +1,10 @@
-import { ToothIcon, UserIcon } from '@phosphor-icons/react';
+import {
+  CheckIcon,
+  ClockIcon,
+  ReceiptIcon,
+  ToothIcon,
+  UserIcon
+} from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import type { CalendarEvent } from '@/@types/common/big-calendar';
@@ -11,6 +17,8 @@ import {
 import { cn } from '@/utils/common';
 
 import { useCalendarContext } from '../calendar-context';
+
+const COMPLETABLE_STATUSES = ['draft', 'scheduled', 'confirmed', 'in_progress', 'late'];
 
 interface EventHoverActionsProps {
   event: CalendarEvent;
@@ -63,7 +71,12 @@ export function EventHoverActions(props: EventHoverActionsProps) {
   const calendar = useCalendarContext();
 
   const isDragging = calendar.activeEventId !== null;
-  const hasActions = calendar.onViewPatientPress || calendar.onShowDetails;
+  const hasActions =
+    calendar.onViewPatientPress ||
+    calendar.onShowDetails ||
+    calendar.onEventStatusToggle ||
+    calendar.onMarkLate ||
+    calendar.onPayInvoicePress;
 
   if (isDragging || !hasActions) {
     return null;
@@ -71,6 +84,22 @@ export function EventHoverActions(props: EventHoverActionsProps) {
 
   const hasPatient = Boolean(props.event.patientId);
   const hasVisitId = Boolean(props.event.visitId);
+  const status = props.event.status;
+  const isReadOnly = props.event.isReadOnly;
+  const isCompleted = status === 'completed';
+
+  const canComplete =
+    hasVisitId &&
+    status &&
+    COMPLETABLE_STATUSES.includes(status) &&
+    !isReadOnly;
+
+  const canMarkLate = hasVisitId && isCompleted && !isReadOnly;
+  const hasPayableInvoice = Boolean(props.event.invoiceId);
+  const canPayInvoice =
+    hasPayableInvoice &&
+    props.event.invoiceStatus !== 'paid' &&
+    props.event.invoiceStatus !== 'cancelled';
 
   const handleViewPatient = () => {
     calendar.onViewPatientPress?.(props.event);
@@ -78,6 +107,21 @@ export function EventHoverActions(props: EventHoverActionsProps) {
 
   const handleShowDetails = () => {
     calendar.onShowDetails?.(props.event);
+  };
+
+  const handleMarkComplete = () => {
+    calendar.onEventStatusToggle?.(props.event);
+  };
+
+  const handleMarkLate = () => {
+    calendar.onMarkLate?.(props.event);
+    if (!calendar.onMarkLate) {
+      calendar.onEventStatusToggle?.(props.event);
+    }
+  };
+
+  const handlePayInvoice = () => {
+    calendar.onPayInvoicePress?.(props.event);
   };
 
   return (
@@ -91,6 +135,27 @@ export function EventHoverActions(props: EventHoverActionsProps) {
           'pointer-events-none group-hover/badge:pointer-events-auto'
         )}
       >
+        {calendar.onEventStatusToggle && canComplete && (
+          <ActionButton
+            label={t('bigCalendar.eventActions.markComplete')}
+            icon={<CheckIcon className="size-3.5" weight="bold" />}
+            onClick={handleMarkComplete}
+          />
+        )}
+        {(calendar.onMarkLate || calendar.onEventStatusToggle) && canMarkLate && (
+          <ActionButton
+            label={t('bigCalendar.eventActions.markLate')}
+            icon={<ClockIcon className="size-3.5" weight="bold" />}
+            onClick={handleMarkLate}
+          />
+        )}
+        {calendar.onPayInvoicePress && canPayInvoice && (
+          <ActionButton
+            label={t('bigCalendar.eventActions.payInvoice', 'Pay Invoice')}
+            icon={<ReceiptIcon className="size-3.5" weight="bold" />}
+            onClick={handlePayInvoice}
+          />
+        )}
         {calendar.onViewPatientPress && hasPatient && (
           <ActionButton
             label={t('bigCalendar.eventActions.viewPatient')}

@@ -15,15 +15,22 @@ import type {
 } from '@/@types/common/big-calendar';
 import { api } from '@/api';
 import type { DentistListResponse } from '@/api/dentists';
+import type { InvoiceListItem } from '@/api/invoices/types';
 import type { VisitListResponse } from '@/api/visits/types';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common';
+import { usePaymentDialog } from '@/hooks/pages/_app/sales';
 import {
   type CreateVisitDialogOpenOptions,
   openCreateVisitWithValidation
 } from '@/stores/dialogs';
-import { isVisitLate, mapVisitStatusToColor } from '@/utils/common';
+import {
+  isVisitInvoiceLocked,
+  isVisitLate,
+  mapVisitStatusToColor
+} from '@/utils/common';
 import { resolveCreationSlot } from '@/utils/common/big-calendar';
+import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 
 const DOCTOR_COLORS = [
   '#4f46e5',
@@ -72,7 +79,10 @@ function transformVisitToCalendarEvent(
   isReadOnly = false
 ): CalendarEvent {
   const patientName = visit.title ?? 'Unknown Patient';
-  const late = isVisitLate(visit.status, visit.scheduledAt);
+  const late = isVisitLate(visit.status, visit.endTime);
+  const isLockedByInvoice = isVisitInvoiceLocked(visit.invoiceStatus);
+  const calendarStatus =
+    late || visit.status !== 'late' ? visit.status : 'scheduled';
   const startDate = visit.scheduledAt ?? new Date().toISOString();
   const endDate =
     visit.endTime ??
@@ -87,7 +97,7 @@ function transformVisitToCalendarEvent(
     startDate,
     endDate,
     patientName,
-    color: late ? 'orange' : mapVisitStatusToColor(visit.status),
+    color: mapVisitStatusToColor(calendarStatus),
     description: visit.notes ?? '',
     dentistId: visit.dentistId,
     patientId: visit.patientId,
@@ -98,10 +108,11 @@ function transformVisitToCalendarEvent(
       picturePath: null
     },
     invoiceId: visit.invoiceId ?? null,
-    invoiceStatus: null,
-    isReadOnly,
+    invoiceStatus: visit.invoiceStatus ?? null,
+    isReadOnly: isReadOnly || isLockedByInvoice,
     readOnlyReasons: [],
-    isLate: late
+    isLate: late,
+    status: calendarStatus
   };
 }
 
@@ -124,6 +135,7 @@ export type ReservationsCalendarHook = ReturnType<
 export function useReservationsCalendar() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const paymentDialog = usePaymentDialog();
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [isFullScreen, setIsFullScreen] = useState(false);
   const { dentistId: selectedDentistId } = useSearch({
@@ -142,6 +154,8 @@ export function useReservationsCalendar() {
   const canReadPatients = hasPermission(PERMISSIONS.PATIENTS_READ);
   const canCreateVisit = hasPermission(PERMISSIONS.VISITS_CREATE);
   const canUpdateVisit = hasPermission(PERMISSIONS.VISITS_UPDATE);
+  const canReadInvoices = hasPermission(PERMISSIONS.INVOICES_READ);
+  const canCreatePayments = hasPermission(PERMISSIONS.PAYMENTS_CREATE);
   const isDentistRole = role.toLowerCase() === 'dentist';
 
   const canInteractWithDentist = useCallback(
@@ -392,6 +406,35 @@ export function useReservationsCalendar() {
     [canInteractWithDentist, updateVisit]
   );
 
+  const handleEventStatusToggle = useCallback(
+    (event: CalendarEvent) => {
+      if (event.isReadOnly) return;
+      if (!canInteractWithDentist(event.dentistId)) return;
+      if (!event.visitId) return;
+      if (!event.patientId) return;
+
+      const isCompleted = event.status === 'completed';
+      const newStatus = isCompleted ? 'late' : 'completed';
+
+      updateVisit.mutate(
+        {
+          visitId: String(event.visitId),
+          body: { status: newStatus },
+          patientId: event.patientId
+        },
+        {
+          onSuccess: () => {
+            const messageKey = isCompleted
+              ? 'reservations.lateToast.success'
+              : 'reservations.completeToast.success';
+            toast.success(t(messageKey));
+          }
+        }
+      );
+    },
+    [canInteractWithDentist, updateVisit, t]
+  );
+
   const handleShowDetails = useCallback(
     (event: CalendarEvent) => {
       if (!event.patientId || !event.visitId) return;
@@ -417,6 +460,25 @@ export function useReservationsCalendar() {
     [navigate]
   );
 
+  const handlePayInvoicePress = useCallback(
+    async (event: CalendarEvent) => {
+      if (!event.invoiceId) return;
+      if (event.invoiceStatus === 'paid' || event.invoiceStatus === 'cancelled') {
+        return;
+      }
+
+      try {
+        const invoice = await queryClient.ensureQueryData(
+          api.invoices.queryOptions.detail(event.invoiceId)
+        );
+        paymentDialog.openDialog(invoice as InvoiceListItem);
+      } catch (error) {
+        toast.error(getApiErrorMessage(error));
+      }
+    },
+    [paymentDialog, queryClient]
+  );
+
   return {
     events,
     users,
@@ -436,10 +498,15 @@ export function useReservationsCalendar() {
       : undefined,
     handleEventPress: canUpdateVisit ? handleEventPress : undefined,
     handleEventConfirm: canUpdateVisit ? handleEventConfirm : undefined,
+    handleEventStatusToggle: canUpdateVisit
+      ? handleEventStatusToggle
+      : undefined,
     handleShowDetails: handleShowDetails,
     handleViewPatientPress: hasPermission(PERMISSIONS.PATIENTS_READ)
       ? handleViewPatientPress
       : undefined,
+    handlePayInvoicePress:
+      canReadInvoices && canCreatePayments ? handlePayInvoicePress : undefined,
     handleEventDrop: canUpdateVisit ? handleEventDrop : undefined,
     handleEventResize: canUpdateVisit ? handleEventResize : undefined,
     handleEventDoctorChange:

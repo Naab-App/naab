@@ -58,9 +58,21 @@ async function ensureTeethDiagramData(patientId: string) {
   ]);
 }
 
+async function ensureInvoicesData(patientId: string) {
+  await queryClient.ensureQueryData(
+    api.invoices.queryOptions.list({
+      patientId,
+      include: 'payments,visitDetails',
+      page: 1,
+      limit: 10
+    })
+  );
+}
+
 export const Route = createFileRoute('/_app/patients_/$patientId')({
   loaderDeps: ({ search }) => ({
-    isTeethDiagramTab: search.tab === 'teeth-diagram'
+    isTeethDiagramTab: search.tab === 'teeth-diagram',
+    isInvoicesTab: search.tab === 'invoices'
   }),
   loader: async ({ params, deps }) => {
     const patientId = params.patientId;
@@ -71,6 +83,10 @@ export const Route = createFileRoute('/_app/patients_/$patientId')({
 
     if (deps.isTeethDiagramTab) {
       prefetches.push(ensureTeethDiagramData(patientId));
+    }
+
+    if (deps.isInvoicesTab) {
+      prefetches.push(ensureInvoicesData(patientId));
     }
 
     const [patientData] = await Promise.all([

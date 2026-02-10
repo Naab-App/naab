@@ -23,7 +23,7 @@ import type {
 import { useBreakpoint } from '@/hooks/common';
 import { useBigCalendar } from '@/hooks/common/big-calendar';
 import { useDirection } from '@/hooks/common/use-direction';
-import { cn } from '@/utils/common';
+import { cn, isVisitInvoiceLocked } from '@/utils/common';
 import {
   calculateSnappedMoveMinutes,
   calculateSnappedResizeMinutes,
@@ -62,6 +62,21 @@ const DEFAULT_DRAG_DURATION_MINUTES = MINUTES_PER_SNAP * 2;
 const PENDING_RESIZE_CONFIRMATION_MS = 2000;
 const PENDING_OVERRIDE_EXPIRATION_MS = 30000;
 
+function isEventEditLocked(event: CalendarEvent | null | undefined): boolean {
+  if (!event) return false;
+  return Boolean(event.isReadOnly) || isVisitInvoiceLocked(event.invoiceStatus);
+}
+
+function applyEventReadOnlyLock(event: CalendarEvent): CalendarEvent {
+  if (event.isReadOnly || !isVisitInvoiceLocked(event.invoiceStatus)) {
+    return event;
+  }
+  return {
+    ...event,
+    isReadOnly: true
+  };
+}
+
 function getMoveDurationMinutes(calendarEvent: CalendarEvent): number {
   const originalStart = parseISO(calendarEvent.startDate);
   const originalEnd = parseISO(calendarEvent.endDate);
@@ -83,7 +98,11 @@ function DragMoveMonitor(props: DragMoveMonitorProps) {
         | 'resize'
         | undefined;
 
-      if (type === 'move' && calendarEvent) {
+      if (
+        type === 'move' &&
+        calendarEvent &&
+        !isEventEditLocked(calendarEvent)
+      ) {
         const originalStart = parseISO(calendarEvent.startDate);
         const duration = getMoveDurationMinutes(calendarEvent);
         const events = props.getEvents();
@@ -226,7 +245,7 @@ export function BigCalendar(props: BigCalendarProps) {
       | (() => number)
       | undefined;
 
-    if (!calendarEvent || !type) {
+    if (!calendarEvent || !type || isEventEditLocked(calendarEvent)) {
       return;
     }
 
@@ -250,6 +269,13 @@ export function BigCalendar(props: BigCalendarProps) {
         | undefined;
 
       setIsDraggingEvent(false);
+
+      if (calendarEvent && isEventEditLocked(calendarEvent)) {
+        setActiveEvent(null);
+        setTargetDoctorId(null);
+        setPreviewDeltaMinutes(0);
+        return;
+      }
 
       if (type === 'move') {
         const gridElement = document.querySelector(
@@ -517,12 +543,15 @@ export function BigCalendar(props: BigCalendarProps) {
     badgeVariant: props.badgeVariant ?? 'colored'
   });
 
-  const selectedEvents = useMemo(() => {
-    if (selectedEventIds.size === 0) return [];
-    return calendarState.events.filter((event) =>
-      selectedEventIds.has(event.id)
-    );
-  }, [calendarState.events, selectedEventIds]);
+  const eventsWithEditLock = useMemo(
+    () => calendarState.events.map(applyEventReadOnlyLock),
+    [calendarState.events]
+  );
+
+  const filteredEventsWithEditLock = useMemo(
+    () => calendarState.filteredEvents.map(applyEventReadOnlyLock),
+    [calendarState.filteredEvents]
+  );
 
   const applyPendingOverrides = useCallback(
     (event: CalendarEvent): CalendarEvent => {
@@ -558,12 +587,12 @@ export function BigCalendar(props: BigCalendarProps) {
 
   const eventsWithOverrides = useMemo(() => {
     if (pendingMoves.size === 0 && pendingResizes.size === 0) {
-      return calendarState.events;
+      return eventsWithEditLock;
     }
-    return calendarState.events.map(applyPendingOverrides);
+    return eventsWithEditLock.map(applyPendingOverrides);
   }, [
     applyPendingOverrides,
-    calendarState.events,
+    eventsWithEditLock,
     pendingMoves.size,
     pendingResizes.size
   ]);
@@ -574,7 +603,7 @@ export function BigCalendar(props: BigCalendarProps) {
 
   const filteredEventsWithOverrides = useMemo(() => {
     if (pendingMoves.size === 0 && pendingResizes.size === 0) {
-      return calendarState.filteredEvents;
+      return filteredEventsWithEditLock;
     }
     return filterEventsByView(
       eventsWithOverrides,
@@ -585,7 +614,7 @@ export function BigCalendar(props: BigCalendarProps) {
       calendarState.rangeDays
     );
   }, [
-    calendarState.filteredEvents,
+    filteredEventsWithEditLock,
     calendarState.rangeDays,
     calendarState.selectedDate,
     calendarState.selectedUserId,
@@ -595,6 +624,13 @@ export function BigCalendar(props: BigCalendarProps) {
     pendingMoves.size,
     pendingResizes.size
   ]);
+
+  const selectedEvents = useMemo(() => {
+    if (selectedEventIds.size === 0) return [];
+    return eventsWithOverrides.filter((event) =>
+      selectedEventIds.has(event.id)
+    );
+  }, [eventsWithOverrides, selectedEventIds]);
 
   const isEventSelected = useCallback(
     (eventId: CalendarEvent['id']) => selectedEventIds.has(eventId),
@@ -619,7 +655,9 @@ export function BigCalendar(props: BigCalendarProps) {
 
   const deleteSelectedEvents = useCallback(() => {
     if (!onEventsDelete || selectedEventIds.size === 0) return;
-    const deletableEvents = selectedEvents.filter((event) => !event.isReadOnly);
+    const deletableEvents = selectedEvents.filter(
+      (event) => !isEventEditLocked(event)
+    );
     if (deletableEvents.length === 0) return;
     onEventsDelete(deletableEvents);
     clearSelectedEvents();
@@ -654,8 +692,10 @@ export function BigCalendar(props: BigCalendarProps) {
     disableDragDrop: props.disableDragDrop ?? false,
     onEventPress: handleInternalEventPress,
     onEventConfirm: props.onEventConfirm,
+    onEventStatusToggle: props.onEventStatusToggle,
     onViewPatientPress: props.onViewPatientPress,
     onMarkLate: props.onMarkLate,
+    onPayInvoicePress: props.onPayInvoicePress,
     onShowDetails: props.onShowDetails,
     onEventDrop: props.onEventDrop,
     onEventDoctorChange: props.onEventDoctorChange,
@@ -895,12 +935,6 @@ export function BigCalendar(props: BigCalendarProps) {
       onDragCancel={handleDragCancel}
     >
       <CalendarContext.Provider value={contextValue}>
-        <DragMoveMonitor
-          onPreviewDeltaChange={handlePreviewDeltaChange}
-          calculateSnappedMinutes={calculateSnappedMinutes}
-          getEvents={getEventsForDrag}
-          getTargetDoctorId={getTargetDoctorId}
-        />
         <div
           ref={rootRef}
           className={cn(
@@ -923,6 +957,12 @@ export function BigCalendar(props: BigCalendarProps) {
             {calendarState.view === 'range' && <CalendarRangeView />}
             {calendarState.view === 'doctor' && <CalendarDoctorView />}
           </div>
+          <DragMoveMonitor
+            onPreviewDeltaChange={handlePreviewDeltaChange}
+            calculateSnappedMinutes={calculateSnappedMinutes}
+            getEvents={getEventsForDrag}
+            getTargetDoctorId={getTargetDoctorId}
+          />
           {props.isFullScreen && !isBelow('2xl') && (
             <AnimatePresence>
               {!hideEscapeHint && (

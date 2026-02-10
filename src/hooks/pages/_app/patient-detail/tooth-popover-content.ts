@@ -2,7 +2,10 @@ import { useCallback, useMemo, useState } from 'react';
 
 import { useVirtualizer } from '@tanstack/react-virtual';
 
+import { api } from '@/api';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
+
+import { useDebounce } from '../../../common';
 
 interface AddedTreatmentInfo {
   toothTreatmentId: string;
@@ -31,6 +34,7 @@ interface UseToothPopoverContentOptions {
 
 const TREATMENT_ROW_HEIGHT = 44;
 const SECTION_HEADER_HEIGHT = 36;
+const SEARCH_DEBOUNCE_MS = 300;
 
 export function useToothPopoverContent(options: UseToothPopoverContentOptions) {
   const { toothNumber, diagram } = options;
@@ -38,6 +42,22 @@ export function useToothPopoverContent(options: UseToothPopoverContentOptions) {
   const [scrollElement, setScrollElement] = useState<HTMLDivElement | null>(
     null
   );
+
+  const debouncedSearch = useDebounce(search.trim(), SEARCH_DEBOUNCE_MS);
+
+  const treatmentsQuery = api.treatments.hooks.useGetTreatmentsSummary(
+    {
+      isActive: 'true',
+      search: debouncedSearch || undefined
+    },
+    {
+      placeholderData: (previousData) => previousData
+    }
+  );
+
+  const treatmentsCatalog = useMemo(() => {
+    return treatmentsQuery.data?.data ?? [];
+  }, [treatmentsQuery.data]);
 
   const addedInfo = useMemo(() => {
     const map = new Map<string, AddedTreatmentInfo>();
@@ -59,18 +79,10 @@ export function useToothPopoverContent(options: UseToothPopoverContentOptions) {
   const addedCount = addedInfo.size;
 
   const listItems = useMemo(() => {
-    const q = search.trim().toLowerCase();
     const addedItems: TreatmentItem[] = [];
     const availableItems: TreatmentItem[] = [];
 
-    for (const tr of diagram.treatmentsCatalog) {
-      if (
-        q &&
-        !tr.name.toLowerCase().includes(q) &&
-        !tr.code?.toLowerCase().includes(q)
-      )
-        continue;
-
+    for (const tr of treatmentsCatalog) {
       const added = addedInfo.get(tr.id);
       const overridePrice = diagram.priceOverrides.get(tr.id);
 
@@ -114,7 +126,7 @@ export function useToothPopoverContent(options: UseToothPopoverContentOptions) {
     }
 
     return items;
-  }, [diagram.treatmentsCatalog, addedInfo, search, diagram.priceOverrides]);
+  }, [treatmentsCatalog, addedInfo, diagram.priceOverrides]);
 
   const virtualizer = useVirtualizer({
     count: listItems.length,
@@ -143,6 +155,7 @@ export function useToothPopoverContent(options: UseToothPopoverContentOptions) {
   );
 
   const hasResults = listItems.some((item) => item.type === 'treatment');
+  const isSearching = treatmentsQuery.isFetching && debouncedSearch !== '';
 
   return {
     search,
@@ -152,7 +165,8 @@ export function useToothPopoverContent(options: UseToothPopoverContentOptions) {
     virtualizer,
     setScrollElement,
     handleToggleTreatment,
-    hasResults
+    hasResults,
+    isSearching
   };
 }
 

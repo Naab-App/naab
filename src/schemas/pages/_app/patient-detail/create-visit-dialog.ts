@@ -17,32 +17,8 @@ export function createVisitFormSchema(t: TFunction) {
             'Patient is required'
           )
         }),
-      dentistId: z
-        .string({
-          message: t(
-            'patientDetail.createVisitDialog.validation.dentistRequired',
-            'Doctor is required'
-          )
-        })
-        .min(1, {
-          message: t(
-            'patientDetail.createVisitDialog.validation.dentistRequired',
-            'Doctor is required'
-          )
-        }),
-      branchId: z
-        .string({
-          message: t(
-            'patientDetail.createVisitDialog.validation.branchRequired',
-            'Branch is required'
-          )
-        })
-        .min(1, {
-          message: t(
-            'patientDetail.createVisitDialog.validation.branchRequired',
-            'Branch is required'
-          )
-        }),
+      dentistId: z.string().optional().default(''),
+      branchId: z.string().optional().default(''),
       title: z.string().optional(),
       notes: z
         .string()
@@ -69,45 +45,9 @@ export function createVisitFormSchema(t: TFunction) {
           )
         })
         .optional(),
-      date: z
-        .string({
-          message: t(
-            'patientDetail.createVisitDialog.validation.dateRequired',
-            'Date is required'
-          )
-        })
-        .min(1, {
-          message: t(
-            'patientDetail.createVisitDialog.validation.dateRequired',
-            'Date is required'
-          )
-        }),
-      startTime: z
-        .string({
-          message: t(
-            'patientDetail.createVisitDialog.validation.startTimeRequired',
-            'Start time is required'
-          )
-        })
-        .min(1, {
-          message: t(
-            'patientDetail.createVisitDialog.validation.startTimeRequired',
-            'Start time is required'
-          )
-        }),
-      endTime: z
-        .string({
-          message: t(
-            'patientDetail.createVisitDialog.validation.endTimeRequired',
-            'End time is required'
-          )
-        })
-        .min(1, {
-          message: t(
-            'patientDetail.createVisitDialog.validation.endTimeRequired',
-            'End time is required'
-          )
-        })
+      date: z.string().optional().default(''),
+      startTime: z.string().optional().default(''),
+      endTime: z.string().optional().default('')
     })
     .refine(
       (values) => {

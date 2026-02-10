@@ -328,15 +328,6 @@ export function useAllergies(params: UseAllergiesParams) {
     ],
   };
 
-  const customFilterFn = useCallback(
-    (item: AllergyRow, filterValue: string) => {
-      if (filterValue === 'danger') return item.dangerLevel === 'danger';
-      if (filterValue === 'normal') return item.dangerLevel === 'normal';
-      return true;
-    },
-    []
-  );
-
   const action: DataTableAction | null = canCreateAllergies
     ? {
         label: t('allergies.action.addAllergy'),
@@ -397,7 +388,6 @@ export function useAllergies(params: UseAllergiesParams) {
     tabs,
     action,
     labels,
-    customFilterFn,
     isFetching: params.isFetching ?? false,
     tabFilter: params.tabFilter ?? 'all',
     handleTabFilterChange: params.onTabFilterChange,

@@ -7,8 +7,8 @@ import {
   useState
 } from 'react';
 
-import { ToothIcon, UserCircleIcon } from '@phosphor-icons/react';
-import { addMinutes, format, parseISO } from 'date-fns';
+import { ClockIcon, ToothIcon, UserCircleIcon } from '@phosphor-icons/react';
+import { addMinutes, differenceInMinutes, format, parseISO } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
 
@@ -72,6 +72,9 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
   const isRecalculatingRef = useRef(false);
   const [layout, setLayout] = useState<BadgeLayout>('full');
   const [_layoutTick, setLayoutTick] = useState(0);
+
+  const durationMinutes = differenceInMinutes(end, start);
+  const isShortEvent = durationMinutes <= 20;
 
   const triggerLayoutRecalc = useCallback(() => {
     isRecalculatingRef.current = true;
@@ -183,7 +186,7 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
         className={cn(
           'group/badge relative mx-1 flex h-full select-none rounded-md px-2 py-1 text-xs cursor-pointer',
           isLate
-            ? 'text-text-secondary border border-border-default bg-background-surface hover:bg-background-base transition-colors'
+            ? 'text-rose-700 border border-rose-300 bg-rose-50 hover:bg-rose-100 transition-colors dark:text-rose-300 dark:border-rose-800 dark:bg-rose-950 dark:hover:bg-rose-900'
             : 'text-primary border border-primary/15',
           !isLate &&
             (isSelected ? 'bg-primary-light-active' : 'bg-primary-light'),
@@ -197,10 +200,18 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
       >
         <EventHoverActions event={props.event} />
         <div className="flex min-h-0 w-full flex-col gap-0.5 overflow-hidden">
-          <TruncateText as="p" className="font-semibold">
-            {displayTitle}
-          </TruncateText>
-          <TruncateText className="text-text-secondary">
+          <div className="flex items-center gap-1">
+            <TruncateText as="p" className="font-semibold">
+              {displayTitle}
+            </TruncateText>
+            {isLate && (
+              <Badge variant="destructive" className="h-4 px-1 text-[10px] shrink-0">
+                <ClockIcon className="size-2.5 me-0.5" weight="bold" />
+                {t('bigCalendar.late')}
+              </Badge>
+            )}
+          </div>
+          <TruncateText className={cn(isLate ? 'text-rose-600 dark:text-rose-400' : 'text-text-secondary')}>
             {timeLabel}
           </TruncateText>
         </div>
@@ -209,12 +220,12 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
   }
 
   const isCompact = layout === 'compact';
-  const isMinimal = layout === 'minimal';
+  const isMinimal = layout === 'minimal' || isShortEvent;
 
   const timeText = (
     <TruncateText
       className={cn(
-        'text-text-secondary',
+        isLate ? 'text-rose-600 dark:text-rose-400' : 'text-text-secondary',
         (isCompact || isMinimal) && 'min-w-0'
       )}
     >
@@ -237,6 +248,12 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
     </Badge>
   );
 
+  const topEndIcon = isLate ? (
+    <ClockIcon weight="fill" color="white" />
+  ) : (
+    <ToothIcon weight="fill" color="white" />
+  );
+
   return (
     <div
       role="button"
@@ -245,7 +262,7 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
       className={cn(
         'group/badge relative mx-1 flex h-full py-1.5 select-none rounded-md px-1.5 text-xs cursor-pointer transition-colors',
         isLate
-          ? 'text-text-secondary border border-border-default bg-background-surface hover:bg-background-base'
+          ? 'text-rose-700 border border-rose-300 bg-rose-50 hover:bg-rose-100 dark:text-rose-300 dark:border-rose-800 dark:bg-rose-950 dark:hover:bg-rose-900'
           : doctorColor
             ? 'border'
             : 'text-primary border border-primary/15',
@@ -258,7 +275,7 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
       )}
       style={{
         ...props.style,
-        ...(doctorColor
+        ...(!isLate && doctorColor
           ? {
               color: doctorColor,
               backgroundColor: lightenHex(doctorColor, isSelected ? 0.8 : 0.88),
@@ -275,24 +292,29 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
         className="flex min-h-0 w-full flex-col gap-0.5 overflow-hidden"
       >
         <div className="flex w-full items-start gap-x-1">
-          <div className="flex-1 flex flex-row gap-x-1.5">
+          <div className="flex-1 flex flex-row gap-x-1.5 items-center min-w-0">
             <TruncateText as="p" className="min-w-fit font-semibold">
               {displayTitle}
             </TruncateText>
-            {isMinimal && <p className="flex-1 mt-0.5">{timeText}</p>}
+            {isMinimal && (
+              <>
+                <span className="shrink-0">{timeText}</span>
+                <span className="min-w-0 shrink">{personBadge}</span>
+              </>
+            )}
           </div>
           <div
             className={cn(
               'size-4.5 shrink-0 rounded-lg flex justify-center items-center',
-              isLate ? 'bg-neutral-500' : !doctorColor && 'bg-primary/80'
+              isLate ? 'bg-rose-500' : !doctorColor && 'bg-primary/80'
             )}
             style={
-              doctorColor
+              !isLate && doctorColor
                 ? { backgroundColor: lightenHex(doctorColor, 0.2) }
                 : undefined
             }
           >
-            <ToothIcon weight="fill" color="white" />
+            {topEndIcon}
           </div>
         </div>
         {!isMinimal &&
@@ -311,10 +333,10 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
       <span
         className={cn(
           'pointer-events-none absolute inset-x-2 bottom-0 rounded-b-lg border-b-2 border-dashed opacity-0 group-hover:opacity-100',
-          isLate ? 'border-border-default' : !doctorColor && 'border-primary/50'
+          isLate ? 'border-rose-400' : !doctorColor && 'border-primary/50'
         )}
         style={
-          doctorColor
+          !isLate && doctorColor
             ? { borderColor: lightenHex(doctorColor, 0.5) }
             : undefined
         }

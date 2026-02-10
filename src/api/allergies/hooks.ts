@@ -14,15 +14,19 @@ import type {
   AllergyResponse,
   AssignPatientAllergiesRequest,
   CreateAllergyRequest,
+  GetAllergiesQueryParams,
   PatientAllergiesResponse,
   UpdateAllergyRequest
 } from './types';
 
 export const hooks = {
-  useGetAllergies: (options?: AllergiesQueryOptions<AllergyListResponse>) => {
+  useGetAllergies: (
+    params?: GetAllergiesQueryParams,
+    options?: AllergiesQueryOptions<AllergyListResponse>
+  ) => {
     return useQuery({
-      queryKey: allergiesKeys.list(),
-      queryFn: () => functions.getAllergies(),
+      queryKey: allergiesKeys.list(params),
+      queryFn: () => functions.getAllergies(params),
       ...options
     });
   },

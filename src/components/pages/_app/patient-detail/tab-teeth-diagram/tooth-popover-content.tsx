@@ -1,5 +1,6 @@
 import {
   CheckCircleIcon,
+  CircleNotchIcon,
   MagnifyingGlassIcon,
   MinusCircleIcon,
   PlusCircleIcon
@@ -152,7 +153,13 @@ export function ToothPopoverContent(props: ToothPopoverContentProps) {
             'teethDiagram.searchTreatments',
             'Search treatments...'
           )}
-          prefixIcon={<MagnifyingGlassIcon className="size-4" />}
+          prefixIcon={
+            toothPopoverContent.isSearching ? (
+              <CircleNotchIcon className="size-4 animate-spin" />
+            ) : (
+              <MagnifyingGlassIcon className="size-4" />
+            )
+          }
         />
       </div>
       {toothPopoverContent.hasResults ? (

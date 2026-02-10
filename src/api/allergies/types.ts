@@ -2,6 +2,10 @@ import type { UseQueryOptions } from '@tanstack/react-query';
 
 export type DangerLevel = 'danger' | 'normal';
 
+export interface GetAllergiesQueryParams {
+  dangerLevel?: DangerLevel;
+}
+
 export interface AllergyResponse {
   id: string;
   name: string;

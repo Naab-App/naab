@@ -61,8 +61,12 @@ export function TabVisitHistory(props: TabVisitHistoryProps) {
         onEventPress={
           canEditVisit ? tabVisitHistory.handleShowDetails : undefined
         }
+        onEventStatusToggle={
+          canEditVisit ? tabVisitHistory.handleEventStatusToggle : undefined
+        }
         onShowDetails={tabVisitHistory.handleShowDetails}
         onViewPatientPress={tabVisitHistory.handleViewPatientPress}
+        onPayInvoicePress={tabVisitHistory.handlePayInvoicePress}
         classNames={{
           header: 'px-4',
           viewContainer: 'flex-1 overflow-hidden'

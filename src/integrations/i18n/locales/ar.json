@@ -1655,6 +1655,7 @@
     "untitledAppointment": "موعد",
     "untitledVisit": "زيارة",
     "unknownPatient": "مريض غير معروف",
+    "late": "متأخر",
     "navigateToAppointment": {
       "title": "عرض الموعد",
       "description": "سيتم توجيهك إلى صفحة خطة العلاج لعرض وتعديل هذا الموعد.",
@@ -1675,6 +1676,8 @@
       "viewPatient": "عرض المريض",
       "markLate": "تحديد كمتأخر",
       "markOnTime": "تحديد كمنتظم",
+      "markComplete": "تحديد كمكتمل",
+      "payInvoice": "دفع الفاتورة",
       "showDetails": "عرض التفاصيل"
     },
     "overflow": {
@@ -2873,6 +2876,12 @@
     "doctorNoAppointmentsToday": "لا توجد مواعيد لهذا الطبيب اليوم",
     "transferToast": {
       "success": "تم نقل الموعد إلى {{doctorName}}"
+    },
+    "completeToast": {
+      "success": "تم تحديد الزيارة كمكتملة"
+    },
+    "lateToast": {
+      "success": "تم تحديد الزيارة كمتأخرة"
     }
   },
   "sales": {
@@ -4128,7 +4137,12 @@
     "saveSuccess": "تم حفظ الفواتير بنجاح",
     "saveError": "فشل حفظ الفواتير",
     "usedItems": "المواد المستخدمة",
-    "addItems": "إضافة مواد"
+    "addItems": "إضافة مواد",
+    "payInvoice": "دفع الفاتورة",
+    "visitLocked": "الزيارة مقفلة بسبب الدفع",
+    "invoiceStatus": {
+      "partial": "مدفوع جزئياً"
+    }
   },
   "variableTextarea": {
     "noResults": "لا توجد متغيرات",

@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
@@ -50,6 +50,7 @@ export function useTodayVisitsSection() {
   const navigate = useNavigate();
   const { hasPermission, dentistId } = usePermissions();
   const todayStr = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const [now, setNow] = useState(() => Date.now());
 
   const canRead = hasPermission(PERMISSIONS.VISITS_READ);
 
@@ -66,7 +67,6 @@ export function useTodayVisitsSection() {
 
   const visits = useMemo(() => {
     if (!visitsQuery.data) return [];
-    const nowTimestamp = Date.now();
     return visitsQuery.data.data
       .filter(
         (v) =>
@@ -75,9 +75,28 @@ export function useTodayVisitsSection() {
           v.status !== 'completed'
       )
       .map(transformApiVisitToTodayVisit)
-      .filter((v) => v.endTime.getTime() >= nowTimestamp)
+      .filter((v) => v.startTime.getTime() > now)
       .sort((a, b) => a.startTime.getTime() - b.startTime.getTime());
-  }, [visitsQuery.data]);
+  }, [visitsQuery.data, now]);
+
+  useEffect(() => {
+    if (visits.length === 0) return;
+
+    const nextVisitStartTime = visits[0]?.startTime.getTime();
+    if (!nextVisitStartTime) return;
+
+    const timeUntilNextStart = nextVisitStartTime - Date.now();
+    if (timeUntilNextStart <= 0) {
+      setNow(Date.now());
+      return;
+    }
+
+    const timerId = setTimeout(() => {
+      setNow(Date.now());
+    }, timeUntilNextStart + 100);
+
+    return () => clearTimeout(timerId);
+  }, [visits]);
 
   const handleVisitClick = useCallback(
     (visit: TodayVisit) => {

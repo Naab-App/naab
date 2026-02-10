@@ -1,5 +1,6 @@
-import { memo, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useMemo, useRef, useState } from 'react';
 
+import { useQueryClient } from '@tanstack/react-query';
 import { addMinutes } from 'date-fns';
 import {
   CalendarBlankIcon,
@@ -10,13 +11,17 @@ import {
   MagnifyingGlassIcon,
   PackageIcon,
   PlusIcon,
+  ReceiptIcon,
   SpinnerIcon,
   ToothIcon,
   UserIcon,
   XIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 
+import { api } from '@/api';
+import type { InvoiceListItem } from '@/api/invoices/types';
 import type { StockItemListItem } from '@/api/stock/types';
 import type { VisitResponse } from '@/api/visits/types';
 import { TruncateText } from '@/components/common';
@@ -44,8 +49,10 @@ import {
 } from '@/components/ui/tooltip';
 import { useBreakpoint, useDirection } from '@/hooks/common';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
+import { usePaymentDialog } from '@/hooks/pages/_app/sales';
 import { useProductPicker } from '@/hooks/pages/_app/stock';
 import { cn, formatCurrency, formatDayMonth } from '@/utils/common';
+import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 
 import type { VisitStockItem } from './tab-teeth-diagram';
 
@@ -78,6 +85,7 @@ const VisitCard = memo(function VisitCard(props: {
   isLocked: boolean;
   onSelect: () => void;
   onDelete: () => void;
+  onPayInvoice?: () => Promise<void>;
   onUpdateVisit: TeethDiagramHook['updateVisit'];
   selectedStockIds: Set<string>;
   onSelectStockItem: (item: StockItemListItem) => void;
@@ -93,6 +101,7 @@ const VisitCard = memo(function VisitCard(props: {
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
   const [isDentistPopoverOpen, setIsDentistPopoverOpen] = useState(false);
   const [isTreatmentsPopoverOpen, setIsTreatmentsPopoverOpen] = useState(false);
+  const [isPayingInvoice, setIsPayingInvoice] = useState(false);
   const datePickerTriggerRef = useRef<HTMLButtonElement>(null);
 
   const productPicker = useProductPicker({
@@ -123,6 +132,12 @@ const VisitCard = memo(function VisitCard(props: {
 
   const hasStockItems = props.stockItems.length > 0;
   const hasTreatments = visit.toothTreatments.length > 0;
+  const canPayInvoice =
+    Boolean(visit.invoiceId) &&
+    visit.invoiceStatus !== 'paid' &&
+    visit.invoiceStatus !== 'cancelled' &&
+    !visit.id.startsWith('temp-') &&
+    Boolean(props.onPayInvoice);
 
   const handleDateChange = (date: Date | null) => {
     if (!date) {
@@ -152,6 +167,20 @@ const VisitCard = memo(function VisitCard(props: {
   const handleDentistSelect = (dentistId: string) => {
     props.onUpdateVisit(visit.id, { dentistId });
     setIsDentistPopoverOpen(false);
+  };
+
+  const handlePayInvoice = async (event: React.MouseEvent<HTMLButtonElement>) => {
+    event.stopPropagation();
+    if (!canPayInvoice || !props.onPayInvoice || isPayingInvoice) {
+      return;
+    }
+
+    setIsPayingInvoice(true);
+    try {
+      await props.onPayInvoice();
+    } finally {
+      setIsPayingInvoice(false);
+    }
   };
 
   return (
@@ -494,6 +523,19 @@ const VisitCard = memo(function VisitCard(props: {
               {props.t(`teethDiagram.visitStatus.${visit.status}`, visit.status)}
             </Badge>
           )}
+          {canPayInvoice && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-7 gap-1.5 px-2.5 text-xs"
+              loading={isPayingInvoice}
+              onClick={handlePayInvoice}
+            >
+              <ReceiptIcon className="size-3.5" weight="duotone" />
+              {props.t('teethDiagram.payInvoice', 'Pay Invoice')}
+            </Button>
+          )}
         </div>
         <span className="text-base font-semibold text-text-primary tabular-nums">
           {formatCurrency(visit.totalPrice)}
@@ -506,9 +548,30 @@ const VisitCard = memo(function VisitCard(props: {
 export function SidebarVisits(props: SidebarVisitsProps) {
   const { t, i18n } = useTranslation();
   const { diagram } = props;
+  const queryClient = useQueryClient();
+  const paymentDialog = usePaymentDialog();
   const { isMobile } = useBreakpoint();
   const direction = useDirection();
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+
+  const handlePayInvoice = useCallback(
+    async (visit: VisitResponse) => {
+      if (!visit.invoiceId) return;
+      if (visit.invoiceStatus === 'paid' || visit.invoiceStatus === 'cancelled') {
+        return;
+      }
+
+      try {
+        const invoice = await queryClient.ensureQueryData(
+          api.invoices.queryOptions.detail(visit.invoiceId)
+        );
+        paymentDialog.openDialog(invoice as InvoiceListItem);
+      } catch (error) {
+        toast.error(getApiErrorMessage(error));
+      }
+    },
+    [paymentDialog, queryClient]
+  );
 
   const sortedVisits = useMemo(() => {
     return [...diagram.visits].sort((a, b) => {
@@ -556,6 +619,7 @@ export function SidebarVisits(props: SidebarVisitsProps) {
             isLocked={diagram.isVisitLocked(visit)}
             onSelect={() => diagram.selectVisit(visit.id)}
             onDelete={() => diagram.deleteVisit(visit.id)}
+            onPayInvoice={() => handlePayInvoice(visit)}
             onUpdateVisit={diagram.updateVisit}
             selectedStockIds={props.selectedStockIds?.[visit.id] ?? new Set()}
             onSelectStockItem={(item) =>

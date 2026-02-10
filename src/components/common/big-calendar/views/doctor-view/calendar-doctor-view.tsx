@@ -41,7 +41,7 @@ import { DoctorColumn } from './doctor-column';
 import { DoctorHeaderRow } from './doctor-header-row';
 
 const TIME_COLUMN_WIDTH = 72;
-const MIN_COLUMN_WIDTH = 180;
+const MIN_COLUMN_WIDTH = 240;
 
 export function CalendarDoctorView() {
   const { t, i18n } = useTranslation();
@@ -61,7 +61,8 @@ export function CalendarDoctorView() {
   const [dragOverDoctorId, setDragOverDoctorId] = useState<string | null>(null);
 
   const locale = i18n.language === 'ar' ? ar : enUS;
-  const doctors = useMemo(() => calendar.doctors ?? [], [calendar.doctors]);
+  const allDoctors = useMemo(() => calendar.doctors ?? [], [calendar.doctors]);
+  const doctors = allDoctors;
   const selectedDate = calendar.selectedDate;
   const onTimeSlotWithDoctorPress = calendar.onTimeSlotWithDoctorPress;
   const isTodaySelected = isToday(selectedDate);
@@ -307,10 +308,21 @@ export function CalendarDoctorView() {
     const updateColumnWidth = () => {
       const container = containerRef.current;
       if (!container) return;
-      const availableWidth = container.offsetWidth - TIME_COLUMN_WIDTH;
+      const availableWidth = Math.max(
+        container.offsetWidth - TIME_COLUMN_WIDTH,
+        MIN_COLUMN_WIDTH
+      );
+      const visibleDoctorSlots = Math.max(
+        1,
+        Math.floor(availableWidth / MIN_COLUMN_WIDTH)
+      );
+      const visibleDoctorCount = Math.max(
+        1,
+        Math.min(visibleDoctorSlots, allDoctors.length)
+      );
       const calculatedWidth = Math.max(
         MIN_COLUMN_WIDTH,
-        Math.floor(availableWidth / Math.max(doctors.length, 1))
+        Math.floor(availableWidth / visibleDoctorCount)
       );
       setColumnWidth(calculatedWidth);
     };
@@ -321,7 +333,7 @@ export function CalendarDoctorView() {
       observer.observe(containerRef.current);
     }
     return () => observer.disconnect();
-  }, [doctors.length]);
+  }, [allDoctors.length]);
 
   useEffect(() => {
     if (hasScrolledToNow.current || !isTodaySelected) return;
@@ -341,7 +353,7 @@ export function CalendarDoctorView() {
     hasScrolledToNow.current = true;
   }, [isTodaySelected]);
 
-  if (doctors.length === 0) {
+  if (allDoctors.length === 0) {
     const emptyOverride = calendar.renderers?.doctorViewEmptyState;
     const emptyTitle = emptyOverride?.title ?? t('bigCalendar.noDoctors');
     const emptyDescription =
@@ -386,7 +398,7 @@ export function CalendarDoctorView() {
                   {format(selectedDate, 'EEE d', { locale })}
                 </span>
               </div>
-              <div className="flex">
+              <div className="flex relative shrink-0">
                 <DoctorHeaderRow
                   doctors={doctors}
                   eventsByDoctorId={eventsByDoctorId}
@@ -417,7 +429,7 @@ export function CalendarDoctorView() {
                   </div>
                 ))}
               </div>
-              <div className="flex relative">
+              <div className="flex relative shrink-0">
                 {doctors.map((doctor) => (
                   <DoctorColumn
                     key={doctor.id}

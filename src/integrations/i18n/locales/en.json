@@ -1553,6 +1553,7 @@
     "untitledAppointment": "Appointment",
     "untitledVisit": "Visit",
     "unknownPatient": "Unknown Patient",
+    "late": "Late",
     "navigateToAppointment": {
       "title": "View Appointment",
       "description": "You will be redirected to the treatment plan page to view and edit this appointment.",
@@ -1573,6 +1574,8 @@
       "viewPatient": "View Patient",
       "markLate": "Mark Late",
       "markOnTime": "Mark as on time",
+      "markComplete": "Mark Complete",
+      "payInvoice": "Pay Invoice",
       "showDetails": "Show Details"
     },
     "overflow": {
@@ -2703,6 +2706,12 @@
     "doctorNoAppointmentsToday": "This doctor has no appointments today",
     "transferToast": {
       "success": "Appointment transferred to {{doctorName}}"
+    },
+    "completeToast": {
+      "success": "Visit marked as complete"
+    },
+    "lateToast": {
+      "success": "Visit marked as late"
     }
   },
   "sales": {
@@ -3868,7 +3877,12 @@
     "saveSuccess": "Invoices saved successfully",
     "saveError": "Failed to save invoices",
     "usedItems": "Used Items",
-    "addItems": "Add items"
+    "addItems": "Add items",
+    "payInvoice": "Pay Invoice",
+    "visitLocked": "Visit is locked due to payment",
+    "invoiceStatus": {
+      "partial": "Partially Paid"
+    }
   },
   "variableTextarea": {
     "noResults": "No variables found",

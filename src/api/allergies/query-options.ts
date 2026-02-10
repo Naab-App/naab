@@ -3,12 +3,13 @@ import { queryOptions as tanstackQueryOptions } from '@tanstack/react-query';
 import { GC_TIME, STALE_TIME } from '../common';
 import { allergiesKeys } from './keys';
 import { functions } from './requests';
+import type { GetAllergiesQueryParams } from './types';
 
 export const queryOptions = {
-  list: () =>
+  list: (params?: GetAllergiesQueryParams) =>
     tanstackQueryOptions({
-      queryKey: allergiesKeys.list(),
-      queryFn: () => functions.getAllergies(),
+      queryKey: allergiesKeys.list(params),
+      queryFn: () => functions.getAllergies(params),
       staleTime: STALE_TIME.STATIC,
       gcTime: GC_TIME.LONG
     }),

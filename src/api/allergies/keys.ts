@@ -1,8 +1,11 @@
+import type { GetAllergiesQueryParams } from './types';
+
 export const allergiesKeys = {
   all: ['allergies'] as const,
 
   lists: () => [...allergiesKeys.all, 'list'] as const,
-  list: () => [...allergiesKeys.lists()] as const,
+  list: (params?: GetAllergiesQueryParams) =>
+    [...allergiesKeys.lists(), params] as const,
 
   patientAllergies: () => [...allergiesKeys.all, 'patient'] as const,
   patientAllergyList: (patientId: string) =>

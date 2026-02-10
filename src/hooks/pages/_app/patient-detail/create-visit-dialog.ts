@@ -23,7 +23,7 @@ import {
 } from '@/stores/dialogs';
 import { handleFormApiError } from '@/utils/common/handle-api-error';
 
-const DEFAULT_DURATION_MINUTES = 30;
+const DEFAULT_DURATION_MINUTES = 15;
 
 interface UseCreateVisitDialogOptions {
   defaultPatientId?: string;

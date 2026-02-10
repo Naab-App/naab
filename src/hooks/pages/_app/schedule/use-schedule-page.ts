@@ -5,7 +5,6 @@ import {
   addMinutes,
   format,
   isAfter,
-  isPast,
   parseISO,
   startOfDay
 } from 'date-fns';
@@ -14,6 +13,7 @@ import { api } from '@/api';
 import type { VisitListResponse } from '@/api/visits/types';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common';
+import { isVisitLate } from '@/utils/common';
 
 type ApiVisit = VisitListResponse['data'][number];
 
@@ -125,10 +125,9 @@ function transformApiVisit(
     ? (branchNameMap.get(visit.branchId) ?? '')
     : '';
 
-  const isLate =
-    visit.status === 'scheduled' && visit.scheduledAt
-      ? isPast(parseISO(visit.scheduledAt))
-      : false;
+  const isLate = isVisitLate(visit.status, visit.endTime);
+  const displayStatus =
+    isLate ? 'late' : visit.status === 'late' ? 'scheduled' : visit.status;
 
   return {
     id: visit.id,
@@ -138,7 +137,7 @@ function transformApiVisit(
     treatmentInfo: visit.notes ?? '',
     branchName,
     status: visit.status,
-    displayStatus: isLate ? 'late' : visit.status,
+    displayStatus,
     isLate,
     isMultipleTreatments: visit.toothTreatments.length > 1,
     invoiceId: visit.invoiceId ?? null,
@@ -183,23 +182,23 @@ export function useSchedulePage(): UseSchedulePageResult {
 
   const sections = useMemo(() => {
     const current = scheduleVisits.filter(
-      (visit) => visit.status === 'in_progress' || visit.isLate
+      (visit) =>
+        visit.displayStatus === 'in_progress' || visit.displayStatus === 'late'
     );
 
     const upcoming = scheduleVisits.filter(
       (visit) =>
-        !visit.isLate &&
-        (visit.status === 'scheduled' ||
-          visit.status === 'confirmed' ||
-          visit.status === 'draft') &&
+        (visit.displayStatus === 'scheduled' ||
+          visit.displayStatus === 'confirmed' ||
+          visit.displayStatus === 'draft') &&
         isAfter(visit.startTime, now)
     );
 
     const finished = scheduleVisits.filter(
       (visit) =>
-        visit.status === 'completed' ||
-        visit.status === 'cancelled' ||
-        visit.status === 'no_show'
+        visit.displayStatus === 'completed' ||
+        visit.displayStatus === 'cancelled' ||
+        visit.displayStatus === 'no_show'
     );
 
     return {
