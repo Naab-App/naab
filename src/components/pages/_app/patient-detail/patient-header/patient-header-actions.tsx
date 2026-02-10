@@ -1,20 +1,9 @@
-import {
-  ChatCircleDotsIcon,
-  DotsThreeVerticalIcon,
-  EnvelopeSimpleIcon,
-  FileArrowUpIcon,
-  PencilSimpleIcon,
-  PhoneIcon,
-  TrashIcon
-} from '@phosphor-icons/react';
+import { FileArrowUpIcon, PhoneIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
-import { Menu, MenuItem, MenuPopup, MenuTrigger } from '@/components/ui/menu';
 import { Tooltip, TooltipPopup, TooltipTrigger } from '@/components/ui/tooltip';
 import type { PatientHeaderHook } from '@/hooks/pages/_app/patient-detail';
-
-import { PatientHeaderLinkCodeActions } from './patient-header-link-code-actions';
 
 interface PatientHeaderActionsProps {
   patientHeader: PatientHeaderHook;
@@ -29,8 +18,8 @@ export function PatientHeaderActions(props: PatientHeaderActionsProps) {
 
   return (
     <div className="flex items-center gap-2 self-end sm:self-auto">
-      <PatientHeaderLinkCodeActions patientHeader={props.patientHeader} />
-      {props.patientHeader.contactAction && (
+      {/* <PatientHeaderLinkCodeActions patientHeader={props.patientHeader} /> */}
+      {props.patientHeader.contactAction === 'call' && (
         <Tooltip>
           <TooltipTrigger
             render={
@@ -42,32 +31,17 @@ export function PatientHeaderActions(props: PatientHeaderActionsProps) {
               />
             }
           >
-            {props.patientHeader.contactAction === 'call' ? (
-              <>
-                <PhoneIcon className="size-5" weight="duotone" />
-                <span className="hidden sm:inline">
-                  {t('patientDetail.callAction')}
-                </span>
-              </>
-            ) : (
-              <>
-                <EnvelopeSimpleIcon className="size-5" weight="duotone" />
-                <span className="hidden sm:inline">
-                  {t('patientDetail.emailAction')}
-                </span>
-              </>
-            )}
+            <PhoneIcon className="size-5" weight="duotone" />
+            <span className="hidden sm:inline">
+              {t('patientDetail.callAction')}
+            </span>
           </TooltipTrigger>
           <TooltipPopup>
-            <span dir="ltr">
-              {props.patientHeader.contactAction === 'call'
-                ? props.patientHeader.patientPhone
-                : props.patientHeader.patientEmail}
-            </span>
+            <span dir="ltr">{props.patientHeader.patientPhone}</span>
           </TooltipPopup>
         </Tooltip>
       )}
-      {props.patientHeader.hasPhone && (
+      {/* {props.patientHeader.hasPhone && (
         <Tooltip>
           <TooltipTrigger
             render={
@@ -86,7 +60,7 @@ export function PatientHeaderActions(props: PatientHeaderActionsProps) {
           </TooltipTrigger>
           <TooltipPopup>{t('sendSms.title', 'Send SMS')}</TooltipPopup>
         </Tooltip>
-      )}
+      )} */}
       {props.patientHeader.canUploadAttachments && (
         <Button
           variant="outline"
@@ -100,7 +74,7 @@ export function PatientHeaderActions(props: PatientHeaderActionsProps) {
           </span>
         </Button>
       )}
-      {props.patientHeader.showActionsMenu && (
+      {/* {props.patientHeader.showActionsMenu && (
         <Menu>
           <MenuTrigger render={<Button variant="outline" size="equal" />}>
             <DotsThreeVerticalIcon className="size-5" />
@@ -128,7 +102,7 @@ export function PatientHeaderActions(props: PatientHeaderActionsProps) {
             )}
           </MenuPopup>
         </Menu>
-      )}
+      )} */}
     </div>
   );
 }

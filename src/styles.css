@@ -148,6 +148,7 @@
   width: auto;
   height: auto;
   margin: 0;
+  margin-inline-end: 8px;
 }
 
 [data-sonner-toaster] [data-sonner-toast] [data-content] {
@@ -205,6 +206,7 @@
 [data-sonner-toaster] [data-sonner-toast]:has([data-action]) [data-icon] {
   grid-row: 1;
   grid-column: 1;
+  margin-inline-end: 0;
 }
 
 [data-sonner-toaster] [data-sonner-toast]:has([data-action]) [data-content] {

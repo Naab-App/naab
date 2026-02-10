@@ -47,7 +47,7 @@ const TOAST_ICONS = {
 };
 
 const TOAST_CLASS_NAMES = {
-  toast: '!items-center !gap-2 !py-3 !px-3',
+  toast: '!items-center !gap-0 !py-3 !px-3',
   content: '!flex-1',
   title: '!font-medium !text-text-primary !leading-5',
   actionButton: '!hidden',

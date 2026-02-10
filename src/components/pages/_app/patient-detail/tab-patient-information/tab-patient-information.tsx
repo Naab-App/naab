@@ -112,7 +112,7 @@ function InformationItemsGrid(props: InformationItemsGridProps) {
             key={item.label}
             className={`flex flex-col gap-1 ${textAlignClass}`}
           >
-            <span className="text-xs font-medium text-text-secondary">
+            <span className="text-xs font-medium text-text-secondary text-start">
               {item.label}
             </span>
             {item.href ? (
