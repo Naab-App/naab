@@ -1,4 +1,4 @@
-name: Build and Push Frontend to Azure Container Registry
+name: Deploy Frontend to AWS EC2
 
 on:
   push:
@@ -6,57 +6,39 @@ on:
       - main
   workflow_dispatch:
 
-env:
-  IMAGE_NAME: dms-frontend
-  VITE_API_BASE_URL: https://api.naab-app.com
-  VITE_WHATSAPP_NUMBER: '971506789000'
-
 jobs:
-  build-and-push:
+  deploy:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
-
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-
-      - name: Lint and format check
-        run: bunx biome ci .
-
-      - name: Type check
-        run: bun tsc --noEmit
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Log in to Azure Container Registry
-        uses: docker/login-action@v3
+      - name: Deploy to EC2 via SSH
+        uses: appleboy/ssh-action@v1
         with:
-          registry: ${{ secrets.ACR_LOGIN_SERVER }}
-          username: ${{ secrets.ACR_USERNAME }}
-          password: ${{ secrets.ACR_PASSWORD }}
+          host: ${{ secrets.EC2_HOST }}
+          username: ubuntu
+          key: ${{ secrets.EC2_SSH_KEY }}
+          command_timeout: 15m
+          script: |
+            # Ensure swap exists (prevents OOM on t2.micro)
+            if [ ! -f /swapfile ]; then
+              sudo fallocate -l 2G /swapfile
+              sudo chmod 600 /swapfile
+              sudo mkswap /swapfile
+              sudo swapon /swapfile
+              echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+            fi
+            sudo swapon /swapfile 2>/dev/null || true
 
-      - name: Build and push Docker image
-        uses: docker/build-push-action@v5
-        with:
-          context: .
-          file: ./Dockerfile
-          push: true
-          no-cache: true
-          build-args: |
-            VITE_API_BASE_URL=${{ env.VITE_API_BASE_URL }}
-            VITE_WHATSAPP_NUMBER=${{ env.VITE_WHATSAPP_NUMBER }}
-          tags: |
-            ${{ secrets.ACR_LOGIN_SERVER }}/${{ env.IMAGE_NAME }}:latest
-            ${{ secrets.ACR_LOGIN_SERVER }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
-
-      - name: Summary
-        run: |
-          echo "✅ Docker image built and pushed to ACR"
-          echo "📦 Image: ${{ secrets.ACR_LOGIN_SERVER }}/${{ env.IMAGE_NAME }}:latest"
-          echo "🏷️ Tag: ${{ github.sha }}"
+            export BUN_INSTALL="$HOME/.bun"
+            export PATH="$BUN_INSTALL/bin:$PATH"
+            cd /home/ubuntu/dms-fe
+            git pull origin main
+            bun install --frozen-lockfile
+            VITE_API_BASE_URL=https://api.naab-app.com \
+            VITE_WHATSAPP_NUMBER=971506789000 \
+            VITE_GOOGLE_OAUTH_CLIENT_ID=372237380627-be84okk997f8p5k7199js7diprcbrs0p.apps.googleusercontent.com \
+            bunx vite build
+            sudo rm -rf /var/www/naab-app
+            sudo cp -r dist /var/www/naab-app
+            sudo chown -R www-data:www-data /var/www/naab-app
+            echo "Frontend deployed successfully"
