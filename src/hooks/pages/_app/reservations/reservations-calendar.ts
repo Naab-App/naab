@@ -40,6 +40,13 @@ const DOCTOR_COLORS = [
 const DEFAULT_VISIT_DURATION_MINUTES = 30;
 const DEFAULT_CREATE_DIALOG_DURATION_MINUTES = 15;
 
+function buildMustIncludeParam(ids: Array<string | null | undefined>): string {
+  const uniqueSortedIds = Array.from(
+    new Set(ids.filter((id): id is string => Boolean(id)))
+  ).sort();
+  return uniqueSortedIds.join(',');
+}
+
 function generateDoctorColor(index: number): string {
   return DOCTOR_COLORS[index % DOCTOR_COLORS.length];
 }
@@ -123,7 +130,9 @@ export function useReservationsCalendar() {
     from: '/_app/reservations'
   });
   const navigate = useNavigate();
-  const updateVisit = api.visits.hooks.useUpdateVisit();
+  const updateVisit = api.visits.hooks.useUpdateVisit({
+    invalidateOnSuccess: false
+  });
   const {
     hasPermission,
     role,
@@ -170,25 +179,16 @@ export function useReservationsCalendar() {
   });
 
   const mustIncludeDentistIds = useMemo(() => {
-    const dentistIds = new Set<string>(
-      visitsQuery.data?.data.map((visit) => visit.dentistId) ?? []
-    );
-
-    if (selectedDentistId) {
-      dentistIds.add(selectedDentistId);
-    }
-
-    if (currentUserDentistId) {
-      dentistIds.add(currentUserDentistId);
-    }
-
-    return Array.from(dentistIds).join(',');
+    return buildMustIncludeParam([
+      ...(visitsQuery.data?.data.map((visit) => visit.dentistId) ?? []),
+      selectedDentistId,
+      currentUserDentistId
+    ]);
   }, [currentUserDentistId, selectedDentistId, visitsQuery.data]);
 
   const mustIncludePatientIds = useMemo(() => {
-    if (!visitsQuery.data) return '';
-    return [...new Set(visitsQuery.data.data.map((v) => v.patientId))].join(
-      ','
+    return buildMustIncludeParam(
+      visitsQuery.data?.data.map((visit) => visit.patientId) ?? []
     );
   }, [visitsQuery.data]);
 
@@ -196,13 +196,15 @@ export function useReservationsCalendar() {
     ...api.dentists.queryOptions.list(
       mustIncludeDentistIds ? { mustInclude: mustIncludeDentistIds } : undefined
     ),
-    enabled: canReadDentists
+    enabled: canReadDentists,
+    placeholderData: (previousData) => previousData
   });
   const patientsQuery = useQuery({
     ...api.patients.queryOptions.list(
       mustIncludePatientIds ? { mustInclude: mustIncludePatientIds } : undefined
     ),
-    enabled: canReadPatients
+    enabled: canReadPatients,
+    placeholderData: (previousData) => previousData
   });
   const patientsCount = patientsQuery.data?.data?.length ?? 0;
 

@@ -10,6 +10,10 @@ import { reservationsSearchSchema } from '@/schemas/routes/_app/reservations';
 import { withRouteErrorHandling } from '@/utils/common';
 import { prefetchIfAllowed } from '@/utils/core';
 
+function buildMustIncludeParam(ids: string[]): string {
+  return Array.from(new Set(ids)).sort().join(',');
+}
+
 export const Route = createFileRoute('/_app/reservations')({
   loader: withRouteErrorHandling(async () => {
     const session = queryClient.getQueryData(api.auth.keys.getSession) as
@@ -38,22 +42,26 @@ export const Route = createFileRoute('/_app/reservations')({
       })
     );
 
-    const dentistIds = [...new Set(visitsData.data.map((v) => v.dentistId))];
-    const patientIds = [...new Set(visitsData.data.map((v) => v.patientId))];
+    const dentistMustInclude = buildMustIncludeParam(
+      visitsData.data.map((visit) => visit.dentistId)
+    );
+    const patientMustInclude = buildMustIncludeParam(
+      visitsData.data.map((visit) => visit.patientId)
+    );
 
     await Promise.all([
       prefetchIfAllowed(
         permissionsData,
         PERMISSIONS.DENTISTS_READ,
         api.dentists.queryOptions.list(
-          dentistIds.length ? { mustInclude: dentistIds.join(',') } : undefined
+          dentistMustInclude ? { mustInclude: dentistMustInclude } : undefined
         )
       ),
       prefetchIfAllowed(
         permissionsData,
         PERMISSIONS.PATIENTS_READ,
         api.patients.queryOptions.list(
-          patientIds.length ? { mustInclude: patientIds.join(',') } : undefined
+          patientMustInclude ? { mustInclude: patientMustInclude } : undefined
         )
       )
     ]);

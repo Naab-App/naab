@@ -34,6 +34,17 @@ interface MutationCallbacks<TData, TVariables> {
   onError?: (error: Error, variables: TVariables) => void;
 }
 
+type UpdateVisitVariables = {
+  visitId: string;
+  body: UpdateVisitRequest;
+  patientId: string;
+};
+
+interface UpdateVisitMutationOptions
+  extends MutationCallbacks<VisitResponse, UpdateVisitVariables> {
+  invalidateOnSuccess?: boolean;
+}
+
 interface VisitOptimisticContext {
   previousLists: Map<string, VisitListResponse>;
   previousDentistPatientCounts: Map<string, number | undefined>;
@@ -235,23 +246,12 @@ export const hooks = {
     });
   },
 
-  useUpdateVisit: (
-    options?: MutationCallbacks<
-      VisitResponse,
-      { visitId: string; body: UpdateVisitRequest; patientId: string }
-    >
-  ) => {
+  useUpdateVisit: (options?: UpdateVisitMutationOptions) => {
     const queryClient = useQueryClient();
     return useMutation({
       mutationKey: keys.update,
-      mutationFn: ({
-        visitId,
-        body
-      }: {
-        visitId: string;
-        body: UpdateVisitRequest;
-        patientId: string;
-      }) => functions.updateVisit(visitId, body),
+      mutationFn: ({ visitId, body }: UpdateVisitVariables) =>
+        functions.updateVisit(visitId, body),
       onMutate: async (variables): Promise<VisitOptimisticContext> => {
         await queryClient.cancelQueries({ queryKey: keys.all, exact: false });
         const previousLists = saveVisitLists(queryClient);
@@ -355,11 +355,13 @@ export const hooks = {
         };
       },
       onSuccess: (data, variables) => {
-        invalidateVisitsAndHistory(
-          queryClient,
-          variables.patientId,
-          variables.visitId
-        );
+        if (options?.invalidateOnSuccess !== false) {
+          invalidateVisitsAndHistory(
+            queryClient,
+            variables.patientId,
+            variables.visitId
+          );
+        }
         options?.onSuccess?.(data, variables);
       },
       onError: (error, variables, context) => {
