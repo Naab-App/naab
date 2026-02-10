@@ -1,19 +1,18 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+
+import { useForm } from '@tanstack/react-form';
+import { useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 
 import { api } from '@/api';
 import type { AllergyResponse } from '@/api/allergies';
 import { refetchNotifications } from '@/api/notifications';
+import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
 import {
   type AddPatientDialogFormSchema,
   createAddPatientFormSchema
 } from '@/schemas/pages/_app/patients/add-patient-dialog';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useQueryClient } from '@tanstack/react-query';
-import { useForm } from 'react-hook-form';
-import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
-
-import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
 import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 
 export type UseAddPatientDialogHook = ReturnType<typeof useAddPatientDialog>;
@@ -38,18 +37,33 @@ function formatDateToISO(date: Date | null | undefined): string | undefined {
   return `${year}-${month}-${day}`;
 }
 
+function ageToDateOfBirth(age: string | undefined): Date | null {
+  if (!age || age.trim() === '') return null;
+  const ageNum = Number(age);
+  if (Number.isNaN(ageNum) || ageNum < 0) return null;
+  const today = new Date();
+  const birthYear = today.getFullYear() - ageNum;
+  return new Date(birthYear, 0, 1);
+}
+
 export function useAddPatientDialog() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [isOpen, setIsOpen] = useState(false);
   const [selectedAllergyIds, setSelectedAllergyIds] = useState<string[]>([]);
+  const pendingAllergyIdsRef = useRef<string[]>([]);
   const patientLimit = useSubscriptionLimit('patients');
   const isLimitReached = !patientLimit.allowed;
 
   const allergiesQuery = api.allergies.hooks.useGetAllergies({
-    enabled: isOpen,
+    enabled: isOpen
   });
-  const assignAllergiesMutation = api.allergies.hooks.useAssignPatientAllergies();
+  const assignAllergiesMutation =
+    api.allergies.hooks.useAssignPatientAllergies({
+      onError: (error) => {
+        toast.error(getApiErrorMessage(error));
+      }
+    });
 
   const allAllergies: AllergyResponse[] = allergiesQuery.data?.data ?? [];
   const dangerAllergies = useMemo(
@@ -63,34 +77,62 @@ export function useAddPatientDialog() {
 
   const formSchema = useMemo(() => createAddPatientFormSchema(t), [t]);
 
-  const form = useForm<AddPatientDialogFormSchema>({
-    defaultValues: {
-      name: '',
-      phone: '',
-      gender: null,
-      dateOfBirth: null
+  const defaultValues: AddPatientDialogFormSchema = {
+    name: '',
+    age: '',
+    phone: '',
+    gender: null,
+    dateOfBirth: null
+  };
+
+  const form = useForm({
+    defaultValues,
+    validators: {
+      onSubmit: formSchema
     },
-    resolver: zodResolver(formSchema),
-    mode: 'onSubmit',
-    reValidateMode: 'onChange'
+    onSubmit: async ({ value }) => {
+      const names = splitFullName(value.name);
+      if (!names) {
+        return {
+          fields: { name: 'Invalid name format' }
+        };
+      }
+
+      const dateOfBirth = value.dateOfBirth ?? ageToDateOfBirth(value.age);
+      pendingAllergyIdsRef.current = [...selectedAllergyIds];
+
+      createPatientMutation.mutate({
+        firstName: names.firstName,
+        lastName: names.lastName,
+        ...(value.phone?.trim() ? { phone: value.phone.trim() } : {}),
+        ...(value.gender ? { gender: value.gender } : {}),
+        ...(dateOfBirth ? { dateOfBirth: formatDateToISO(dateOfBirth) } : {})
+      });
+
+      setIsOpen(false);
+      setTimeout(() => {
+        form.reset();
+        setSelectedAllergyIds([]);
+      }, 300);
+    }
   });
 
   const createPatientMutation = api.patients.hooks.useCreatePatient({
-    onSuccess: async (data) => {
+    onSuccess: (data) => {
       refetchNotifications(queryClient);
-      if (selectedAllergyIds.length > 0 && data?.id) {
-        try {
-          await assignAllergiesMutation.mutateAsync({
-            patientId: data.id,
-            body: { allergyIds: selectedAllergyIds },
-          });
-        } catch {
-          void 0;
-        }
+      const allergyIds = pendingAllergyIdsRef.current;
+      if (allergyIds.length > 0 && data?.id) {
+        assignAllergiesMutation.mutate({
+          patientId: data.id,
+          body: { allergyIds }
+        });
       }
     },
     onError: (error) => {
       toast.error(getApiErrorMessage(error));
+    },
+    onSettled: () => {
+      pendingAllergyIdsRef.current = [];
     }
   });
 
@@ -104,39 +146,11 @@ export function useAddPatientDialog() {
     }, 300);
   };
 
-  const onSubmit = form.handleSubmit((values) => {
-    const names = splitFullName(values.name);
-    if (!names) {
-      form.setError('name', {
-        type: 'manual',
-        message: 'Invalid name format'
-      });
-      return;
-    }
-
-    createPatientMutation.mutate({
-      firstName: names.firstName,
-      lastName: names.lastName,
-      ...(values.phone?.trim() ? { phone: values.phone.trim() } : {}),
-      ...(values.gender ? { gender: values.gender } : {}),
-      ...(values.dateOfBirth
-        ? { dateOfBirth: formatDateToISO(values.dateOfBirth) }
-        : {})
-    });
-
-    setIsOpen(false);
-    setTimeout(() => {
-      form.reset();
-      setSelectedAllergyIds([]);
-    }, 300);
-  });
-
   return {
     isOpen,
     openDialog,
     closeDialog,
     form,
-    onSubmit,
     isSubmitting: createPatientMutation.isPending,
     patientLimit,
     isLimitReached,
@@ -146,7 +160,7 @@ export function useAddPatientDialog() {
       normal: normalAllergies,
       selectedIds: selectedAllergyIds,
       setSelectedIds: setSelectedAllergyIds,
-      isLoading: allergiesQuery.isLoading,
-    },
+      isLoading: allergiesQuery.isLoading
+    }
   };
 }

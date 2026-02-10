@@ -3,7 +3,7 @@ import { memo, useCallback, useEffect, useId, useMemo, useState } from 'react';
 import type { Container, SingleOrMultiple } from '@tsparticles/engine';
 import Particles, { initParticlesEngine } from '@tsparticles/react';
 import { loadSlim } from '@tsparticles/slim';
-import { motion, useAnimation } from 'framer-motion';
+import { motion, useAnimation } from 'motion/react';
 
 import { cn } from '@/utils/common';
 
@@ -30,7 +30,9 @@ interface SparklesCoreProps {
   particleDensity?: number;
 }
 
-export const SparklesCore = memo(function SparklesCore(props: SparklesCoreProps) {
+export const SparklesCore = memo(function SparklesCore(
+  props: SparklesCoreProps
+) {
   const [init, setInit] = useState(false);
   const [particlesReady, setParticlesReady] = useState(false);
 
@@ -53,17 +55,20 @@ export const SparklesCore = memo(function SparklesCore(props: SparklesCoreProps)
       controls.start({
         opacity: 1,
         transition: {
-          duration: 1,
-        },
+          duration: 1
+        }
       });
     }
   }, [particlesReady, controls]);
 
-  const particlesLoaded = useCallback(async (container?: Container): Promise<void> => {
-    if (container) {
-      setParticlesReady(true);
-    }
-  }, []);
+  const particlesLoaded = useCallback(
+    async (container?: Container): Promise<void> => {
+      if (container) {
+        setParticlesReady(true);
+      }
+    },
+    []
+  );
 
   const particlesOptions = useMemo(() => {
     const backgroundColor = props.background ?? '#0d47a1';

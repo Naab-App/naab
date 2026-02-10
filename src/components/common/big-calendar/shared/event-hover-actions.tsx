@@ -1,12 +1,7 @@
-import type { CalendarEvent } from '@/@types/common/big-calendar';
-import {
-  ClockIcon,
-  ToothIcon,
-  UserIcon
-} from '@phosphor-icons/react';
+import { ToothIcon, UserIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
-import { useCalendarContext } from '../calendar-context';
+import type { CalendarEvent } from '@/@types/common/big-calendar';
 import {
   Tooltip,
   TooltipContent,
@@ -14,6 +9,8 @@ import {
   TooltipTrigger
 } from '@/components/ui/tooltip';
 import { cn } from '@/utils/common';
+
+import { useCalendarContext } from '../calendar-context';
 
 interface EventHoverActionsProps {
   event: CalendarEvent;
@@ -66,26 +63,17 @@ export function EventHoverActions(props: EventHoverActionsProps) {
   const calendar = useCalendarContext();
 
   const isDragging = calendar.activeEventId !== null;
-  const hasActions =
-    calendar.onViewPatientPress ||
-    calendar.onMarkLate ||
-    calendar.onShowDetails;
+  const hasActions = calendar.onViewPatientPress || calendar.onShowDetails;
 
   if (isDragging || !hasActions) {
     return null;
   }
 
-  const isReadOnly = props.event.isReadOnly ?? false;
   const hasPatient = Boolean(props.event.patientId);
   const hasVisitId = Boolean(props.event.visitId);
-  const isLate = props.event.color === 'gray';
 
   const handleViewPatient = () => {
     calendar.onViewPatientPress?.(props.event);
-  };
-
-  const handleMarkLate = () => {
-    calendar.onMarkLate?.(props.event);
   };
 
   const handleShowDetails = () => {
@@ -108,17 +96,6 @@ export function EventHoverActions(props: EventHoverActionsProps) {
             label={t('bigCalendar.eventActions.viewPatient')}
             icon={<UserIcon className="size-3.5" weight="bold" />}
             onClick={handleViewPatient}
-          />
-        )}
-        {calendar.onMarkLate && !isReadOnly && (
-          <ActionButton
-            label={t(
-              isLate
-                ? 'bigCalendar.eventActions.markOnTime'
-                : 'bigCalendar.eventActions.markLate'
-            )}
-            icon={<ClockIcon className="size-3.5" weight="bold" />}
-            onClick={handleMarkLate}
           />
         )}
         {calendar.onShowDetails && hasVisitId && (

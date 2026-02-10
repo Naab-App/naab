@@ -41,7 +41,9 @@ export const hooks = {
   },
   useGetCashFlow: (
     period: CashFlowPeriod = 'weekly',
-    options?: DashboardQueryOptions<Awaited<ReturnType<typeof functions.getCashFlow>>>
+    options?: DashboardQueryOptions<
+      Awaited<ReturnType<typeof functions.getCashFlow>>
+    >
   ) => {
     return useQuery({
       queryKey: keys.cashFlow(period),
@@ -50,7 +52,9 @@ export const hooks = {
     });
   },
   useGetSalesStats: (
-    options?: DashboardQueryOptions<Awaited<ReturnType<typeof functions.getSalesStats>>>
+    options?: DashboardQueryOptions<
+      Awaited<ReturnType<typeof functions.getSalesStats>>
+    >
   ) => {
     return useQuery({
       queryKey: keys.salesStats(),
@@ -59,11 +63,24 @@ export const hooks = {
     });
   },
   useGetStockOverview: (
-    options?: DashboardQueryOptions<Awaited<ReturnType<typeof functions.getStockOverview>>>
+    options?: DashboardQueryOptions<
+      Awaited<ReturnType<typeof functions.getStockOverview>>
+    >
   ) => {
     return useQuery({
       queryKey: keys.stockOverview(),
       queryFn: () => functions.getStockOverview(),
+      ...options
+    });
+  },
+  useGetDentistPatientCount: (
+    dentistId: string | null,
+    options?: DashboardQueryOptions<number>
+  ) => {
+    return useQuery({
+      queryKey: keys.dentistPatients(dentistId ?? ''),
+      queryFn: () => functions.getDentistPatientCount(dentistId!),
+      enabled: !!dentistId,
       ...options
     });
   }

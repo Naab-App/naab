@@ -1,12 +1,12 @@
 import { useMemo } from 'react';
 
+import type { TFunction } from 'i18next';
+import { useTranslation } from 'react-i18next';
+
 import type {
   CustomerBreakdownChartDatum,
   CustomerBreakdownItem
 } from '@/@types/pages/_app/dashboard';
-import type { TFunction } from 'i18next';
-import { useTranslation } from 'react-i18next';
-
 import type { ChartConfig } from '@/components/ui/chart';
 import {
   CUSTOMER_BREAKDOWN_DEFAULT_COUNTS,
@@ -89,10 +89,7 @@ export function useCustomerBreakdown() {
     [totalLabel]
   );
 
-  const chartConfig = useMemo<ChartConfig>(
-    () => createChartConfig(t),
-    [t]
-  );
+  const chartConfig = useMemo<ChartConfig>(() => createChartConfig(t), [t]);
 
   const totalFormatted = useMemo(() => NUMBER_FORMATTER.format(total), [total]);
 

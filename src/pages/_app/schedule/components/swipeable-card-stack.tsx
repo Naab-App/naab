@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 
-import type { PanInfo } from 'framer-motion';
-import { animate, motion, useMotionValue, useTransform } from 'framer-motion';
+import type { PanInfo } from 'motion/react';
+import { animate, motion, useMotionValue, useTransform } from 'motion/react';
 
 import { useDirection } from '@/hooks/common';
 import type { ScheduleVisit } from '@/hooks/pages/_app/schedule';
@@ -124,7 +124,7 @@ export function SwipeableCardStack(props: SwipeableCardStackProps) {
     [advanceSign, animateAwayAndAdvance, animateBackToCenter]
   );
 
-  const visibleAppointments = useMemo(() => {
+  const visibleVisits = useMemo(() => {
     return Array.from({ length: renderCount }, (_, offset) => {
       const index = (activeIndex + offset) % total;
       return {
@@ -140,7 +140,7 @@ export function SwipeableCardStack(props: SwipeableCardStackProps) {
         className="grid"
         style={{ paddingBottom: (renderCount - 1) * CARD_Y_OFFSET }}
       >
-        {visibleAppointments
+        {visibleVisits
           .slice()
           .reverse()
           .map(({ visit, offset }) => {

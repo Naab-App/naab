@@ -8,7 +8,6 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { DialogCancelButton, DialogFooter } from '@/components/ui/dialog';
 import {
   FormControl,
-  FormField,
   FormItem,
   FormLabel,
   FormMessage
@@ -40,70 +39,65 @@ export function AddTreatmentDialog(props: AddTreatmentDialogProps) {
       icon={ToothIcon}
       isLoading={dialog.isSubmitting}
       hideFooter
-      onEnterSubmit={dialog.onSubmit}
+      onEnterSubmit={() => dialog.form.handleSubmit()}
       isEnterDisabled={() => dialog.isSubmitting}
     >
-      <Form
-        form={dialog.form}
-        onSubmit={dialog.onSubmit}
-        className="flex flex-col gap-y-6"
-      >
+      <Form form={dialog.form} className="flex flex-col gap-y-6">
         <div className="grid gap-5 px-6">
-          <FormField
-            control={dialog.form.control}
-            name="name"
-            render={({ field }) => (
-              <FormItem>
+          <dialog.form.Field name="name">
+            {(field) => (
+              <FormItem errors={field.state.meta.errors}>
                 <FormLabel required>
                   {t('treatments.addTreatmentDialog.nameLabel')}
                 </FormLabel>
                 <FormControl>
                   <Input
                     autoFocus
-                    placeholder={t('treatments.addTreatmentDialog.namePlaceholder')}
+                    placeholder={t(
+                      'treatments.addTreatmentDialog.namePlaceholder'
+                    )}
                     disabled={dialog.isSubmitting}
-                    {...field}
+                    value={field.state.value as string}
+                    onChange={(e) => field.handleChange(e.target.value)}
+                    onBlur={field.handleBlur}
                   />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
-            />
+          </dialog.form.Field>
           <div className="grid gap-4 md:grid-cols-2">
-            <FormField
-              control={dialog.form.control}
-              name="price"
-              render={({ field }) => (
-                <FormItem>
+            <dialog.form.Field name="price">
+              {(field) => (
+                <FormItem errors={field.state.meta.errors}>
                   <FormLabel required>
                     {t('treatments.addTreatmentDialog.priceLabel')}
                   </FormLabel>
                   <FormControl>
                     <Input
                       type="number"
-                      min={0}
                       step={1}
                       disabled={dialog.isSubmitting}
-                      value={field.value ?? ''}
+                      value={(field.state.value as number | null) ?? ''}
                       onChange={(event) => {
-                        const nextValue = event.target.value;
-                        field.onChange(
-                          nextValue === '' ? undefined : Number(nextValue)
+                        const nextValue = event.target.valueAsNumber;
+                        field.handleChange(
+                          Number.isNaN(nextValue) ? null : nextValue
                         );
                       }}
-                      placeholder={t('treatments.addTreatmentDialog.pricePlaceholder')}
+                      onBlur={field.handleBlur}
+                      placeholder={t(
+                        'treatments.addTreatmentDialog.pricePlaceholder'
+                      )}
                     />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
-            />
-
-            <FormField
-              control={dialog.form.control}
-              name="color"
-              render={({ field }) => (
-                <FormItem>
+            </dialog.form.Field>
+            <dialog.form.Field name="color">
+              {(field) => (
+                <FormItem errors={field.state.meta.errors}>
                   <FormLabel required>
                     {t('treatments.addTreatmentDialog.colorLabel')}
                   </FormLabel>
@@ -119,16 +113,20 @@ export function AddTreatmentDialog(props: AddTreatmentDialogProps) {
                           <span className="inline-flex items-center gap-2.5">
                             <span
                               className="size-6 rounded-full border border-black/10 shadow-sm"
-                              style={{ backgroundColor: field.value }}
+                              style={{
+                                backgroundColor: field.state.value as string
+                              }}
                               aria-hidden
                             />
                             <span className="font-mono text-sm uppercase text-text-primary">
-                              {field.value}
+                              {field.state.value as string}
                             </span>
                           </span>
                           <CaretDownIcon className="size-4 text-text-tertiary" />
                           <span className="sr-only">
-                            {t('treatments.addTreatmentDialog.colorPickerLabel')}
+                            {t(
+                              'treatments.addTreatmentDialog.colorPickerLabel'
+                            )}
                           </span>
                         </Button>
                       </PopoverTrigger>
@@ -136,9 +134,9 @@ export function AddTreatmentDialog(props: AddTreatmentDialogProps) {
                         <div className="flex flex-col">
                           <div className="p-3">
                             <HexColorPicker
-                              color={field.value}
+                              color={field.state.value as string}
                               onChange={(nextColor) =>
-                                field.onChange(nextColor.toUpperCase())
+                                field.handleChange(nextColor.toUpperCase())
                               }
                               className="w-full!"
                             />
@@ -146,9 +144,9 @@ export function AddTreatmentDialog(props: AddTreatmentDialogProps) {
                           <div className="px-3 pb-3">
                             <div className="flex items-center h-10 rounded-lg border border-border-default bg-background-base overflow-hidden">
                               <HexColorInput
-                                color={field.value}
+                                color={field.state.value as string}
                                 onChange={(nextColor) =>
-                                  field.onChange(nextColor.toUpperCase())
+                                  field.handleChange(nextColor.toUpperCase())
                                 }
                                 prefixed
                                 className="w-full h-full px-3 font-mono text-sm uppercase bg-transparent outline-none text-text-primary"
@@ -162,27 +160,26 @@ export function AddTreatmentDialog(props: AddTreatmentDialogProps) {
                   <FormMessage />
                 </FormItem>
               )}
-            />
+            </dialog.form.Field>
           </div>
-
           {dialog.isEditMode && (
-            <FormField
-              control={dialog.form.control}
-              name="isActive"
-              render={({ field }) => (
-                <FormItem>
+            <dialog.form.Field name="isActive">
+              {(field) => (
+                <FormItem errors={field.state.meta.errors}>
                   <FormLabel>
                     {t('treatments.addTreatmentDialog.statusLabel')}
                   </FormLabel>
                   <FormControl>
                     <label className="inline-flex cursor-pointer items-center gap-3 rounded-lg border border-border-default bg-background-surface px-3 py-2.5">
                       <Checkbox
-                        checked={field.value}
-                        onCheckedChange={(checked) => field.onChange(Boolean(checked))}
+                        checked={field.state.value as boolean}
+                        onCheckedChange={(checked) =>
+                          field.handleChange(Boolean(checked))
+                        }
                         disabled={dialog.isSubmitting}
                       />
                       <span className="text-sm text-text-primary">
-                        {field.value
+                        {field.state.value
                           ? t('treatments.status.active')
                           : t('treatments.status.inactive')}
                       </span>
@@ -191,10 +188,9 @@ export function AddTreatmentDialog(props: AddTreatmentDialogProps) {
                   <FormMessage />
                 </FormItem>
               )}
-            />
+            </dialog.form.Field>
           )}
         </div>
-
         <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
           <DialogCancelButton
             className="min-w-18 flex-1"

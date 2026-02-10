@@ -180,31 +180,14 @@ export const API_ERROR_CONFIG: ApiErrorConfig = {
       403: 'apiErrors.dentists.update.noPermission',
       404: 'apiErrors.dentists.notFound'
     },
-    '/api/v1/appointments': {
-      400: 'apiErrors.appointments.create.badRequest',
-      403: 'apiErrors.appointments.create.limitReached'
+    '/api/v1/visits': {
+      400: 'apiErrors.visits.create.badRequest',
+      403: 'apiErrors.visits.create.limitReached'
     },
-    '/api/v1/appointments/{appointmentId}': {
-      400: 'apiErrors.appointments.update.badRequest',
-      403: 'apiErrors.appointments.update.noPermission',
-      404: 'apiErrors.appointments.notFound'
-    },
-    '/api/v1/treatment-plans': {
-      400: 'apiErrors.treatmentPlans.create.badRequest',
-      403: 'apiErrors.treatmentPlans.create.noPermission'
-    },
-    '/api/v1/treatment-plans/{treatmentPlanId}': {
-      400: 'apiErrors.treatmentPlans.update.badRequest',
-      403: 'apiErrors.treatmentPlans.update.noPermission',
-      404: 'apiErrors.treatmentPlans.notFound'
-    },
-    '/api/v1/treatment-plans/{treatmentPlanId}/procedures': {
-      400: 'apiErrors.procedures.create.badRequest',
-      404: 'apiErrors.procedures.create.planNotFound'
-    },
-    '/api/v1/treatment-plans/{treatmentPlanId}/procedures/{procedureId}': {
-      400: 'apiErrors.procedures.update.badRequest',
-      404: 'apiErrors.procedures.notFound'
+    '/api/v1/visits/{visitId}': {
+      400: 'apiErrors.visits.update.badRequest',
+      403: 'apiErrors.visits.update.noPermission',
+      404: 'apiErrors.visits.notFound'
     },
     '/api/v1/invoices': {
       400: 'apiErrors.invoices.create.badRequest',

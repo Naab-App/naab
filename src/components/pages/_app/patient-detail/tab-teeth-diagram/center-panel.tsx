@@ -4,11 +4,18 @@ import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
-  TeethSchema,
   buildTreatmentCatalogMap,
+  TeethSchema
 } from '@/components/common/teeth-schema';
-import type { TeethData, ToothTreatmentCatalogMap } from '@/components/common/teeth-schema/types';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import type {
+  TeethData,
+  ToothTreatmentCatalogMap
+} from '@/components/common/teeth-schema/types';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger
+} from '@/components/ui/popover';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 
 import { ToothPopoverContent } from './tooth-popover-content';
@@ -35,7 +42,7 @@ export function CenterPanel(props: CenterPanelProps) {
       data[num] = {
         toothNumber: num,
         status: 'healthy' as const,
-        treatmentIds: info.treatmentIds,
+        treatmentIds: info.treatmentIds
       };
     }
 
@@ -44,13 +51,21 @@ export function CenterPanel(props: CenterPanelProps) {
 
   const treatmentCatalogMap: ToothTreatmentCatalogMap = useMemo(() => {
     return buildTreatmentCatalogMap(
-      diagram.treatmentsCatalog.map((item: { id: string; name: string; code?: string | null; color: string; isActive?: boolean }) => ({
-        id: item.id,
-        name: item.name,
-        code: item.code ?? null,
-        color: item.color,
-        isActive: item.isActive !== false,
-      }))
+      diagram.treatmentsCatalog.map(
+        (item: {
+          id: string;
+          name: string;
+          code?: string | null;
+          color: string;
+          isActive?: boolean;
+        }) => ({
+          id: item.id,
+          name: item.name,
+          code: item.code ?? null,
+          color: item.color,
+          isActive: item.isActive !== false
+        })
+      )
     );
   }, [diagram.treatmentsCatalog]);
 
@@ -58,10 +73,11 @@ export function CenterPanel(props: CenterPanelProps) {
     (toothNumber: number, toothElement: ReactNode) => {
       return (
         <Popover key={toothNumber}>
-          <PopoverTrigger asChild>
-            {toothElement}
-          </PopoverTrigger>
-          <PopoverContent className="z-50 w-96 max-h-[min(80vh,32rem)] overflow-hidden p-0" sideOffset={8}>
+          <PopoverTrigger asChild>{toothElement}</PopoverTrigger>
+          <PopoverContent
+            className="z-50 w-96 max-h-[min(80vh,32rem)] overflow-hidden p-0"
+            sideOffset={8}
+          >
             <ToothPopoverContent
               toothNumber={toothNumber}
               diagram={diagram}

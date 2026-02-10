@@ -3,24 +3,25 @@
 import * as React from 'react';
 
 import { ArrowLeftIcon, XIcon } from '@phosphor-icons/react';
-import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'motion/react';
+import { Dialog as DialogPrimitive } from 'radix-ui';
 
-import {
-  LOADING_ANIMATION,
-  type StepConfig,
-  StepsDialogContext,
-  getFirstFocusableInput
-} from './context';
-import {
-  StepsDialogOverlay,
-  StepsDialogPortal
-} from './steps-dialog-primitives';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { Button } from '@/components/ui/button';
 import { useBreakpoint, useDirection } from '@/hooks/common';
 import { useDialogSubmit } from '@/hooks/common/use-dialog-submit';
 import { cn } from '@/utils/common';
+
+import {
+  getFirstFocusableInput,
+  LOADING_ANIMATION,
+  type StepConfig,
+  StepsDialogContext
+} from './context';
+import {
+  StepsDialogOverlay,
+  StepsDialogPortal
+} from './steps-dialog-primitives';
 
 interface StepsDialogContentProps
   extends React.ComponentProps<typeof DialogPrimitive.Content> {

@@ -1,9 +1,10 @@
-import { appEnv } from '@/config/env';
-import { navigateTo } from '@/lib/router';
 import createClient from 'openapi-fetch';
 
-import type { paths } from '../@types/generated/api';
+import { appEnv } from '@/config/env';
+import { navigateTo } from '@/lib/router';
 import { useConnectionStore } from '@/stores/connection';
+
+import type { paths } from '../@types/generated/api';
 
 interface HttpError extends Error {
   response: {

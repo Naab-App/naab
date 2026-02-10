@@ -7,6 +7,7 @@ import type {
   GetPatientsQueryParams,
   GetPatientsSummaryQueryParams,
   GetToothHistoryQueryParams,
+  RegenerateLinkResponse,
   RestorePatientResponse,
   ToothHistoryResponse,
   UpdatePatientRequest,
@@ -100,6 +101,21 @@ export async function getToothHistoryFn(
   ) as ToothHistoryResponse;
 }
 
+export async function regenerateLinkFn(
+  patientId: string
+): Promise<RegenerateLinkResponse> {
+  const response = await apiClient.POST(
+    '/api/v1/patients/{patientId}/regenerate-link' as never,
+    {
+      params: { path: { patientId } }
+    } as never
+  );
+  return ensureData(
+    (response as { data: RegenerateLinkResponse }).data,
+    `/api/v1/patients/${patientId}/regenerate-link`
+  ) as RegenerateLinkResponse;
+}
+
 export const functions = {
   getPatients: getPatientsFn,
   getPatientsSummary: getPatientsSummaryFn,
@@ -109,5 +125,6 @@ export const functions = {
   updatePatient: updatePatientFn,
   deletePatient: deletePatientFn,
   restorePatient: restorePatientFn,
-  getToothHistory: getToothHistoryFn
+  getToothHistory: getToothHistoryFn,
+  regenerateLink: regenerateLinkFn
 };

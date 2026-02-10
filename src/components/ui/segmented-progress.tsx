@@ -1,7 +1,8 @@
-import { AnimatePresence, motion } from 'framer-motion';
 import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+
 import { useThrottler } from '@tanstack/react-pacer';
+import { AnimatePresence, motion } from 'motion/react';
 
 import { cn } from '@/utils/common';
 
@@ -56,7 +57,7 @@ export function SegmentedProgress(props: SegmentedProgressProps) {
     tooltipThrottler.maybeExecute({
       segment,
       x: e.clientX,
-      y: e.clientY,
+      y: e.clientY
     });
   };
 
@@ -95,7 +96,7 @@ export function SegmentedProgress(props: SegmentedProgressProps) {
               className="py-2 cursor-pointer"
               style={{
                 flex: `${segment.value} 1 0%`,
-                minWidth: '6%',
+                minWidth: '6%'
               }}
               onMouseEnter={() => setHoveredIndex(index)}
               onMouseMove={(e) => handleMouseMove(e, segment)}
@@ -105,7 +106,7 @@ export function SegmentedProgress(props: SegmentedProgressProps) {
                 style={{
                   backgroundColor: segment.color,
                   filter: isHovered ? 'brightness(1.25)' : 'brightness(1)',
-                  transition: 'filter 150ms ease-out',
+                  transition: 'filter 150ms ease-out'
                 }}
               />
             </div>
@@ -118,12 +119,12 @@ export function SegmentedProgress(props: SegmentedProgressProps) {
           className="pointer-events-none fixed z-50 rounded-md bg-background-surface px-2.5 py-1.5 text-xs shadow-md border border-border"
           style={{
             left: tooltip?.x ?? lastPosition.current.x,
-            top: (tooltip?.y ?? lastPosition.current.y) - 32,
+            top: (tooltip?.y ?? lastPosition.current.y) - 32
           }}
           initial={false}
           animate={{
             opacity: tooltip ? 1 : 0,
-            y: tooltip ? 0 : 4,
+            y: tooltip ? 0 : 4
           }}
           transition={{ duration: 0.15, ease: 'easeOut' }}
         >
@@ -132,7 +133,7 @@ export function SegmentedProgress(props: SegmentedProgressProps) {
               className="size-2.5 rounded-sm"
               style={{
                 backgroundColor: displayedSegment?.color ?? 'transparent',
-                transition: 'background-color 200ms ease-out',
+                transition: 'background-color 200ms ease-out'
               }}
             />
             <div className="relative overflow-hidden">

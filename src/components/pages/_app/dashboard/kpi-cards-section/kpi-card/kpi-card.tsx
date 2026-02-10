@@ -1,10 +1,11 @@
-import { type Icon } from '@phosphor-icons/react';
+import type { Icon } from '@phosphor-icons/react';
 
-import { KpiCardContent } from './kpi-card-content';
-import { KpiCardHeader } from './kpi-card-header';
 import { Card } from '@/components/ui/card';
 import { useHideNumbers } from '@/hooks/common';
 import { cn } from '@/utils/common';
+
+import { KpiCardContent } from './kpi-card-content';
+import { KpiCardHeader } from './kpi-card-header';
 
 export interface KpiCardProps {
   title: string;
@@ -35,7 +36,11 @@ export function KpiCard(props: KpiCardProps) {
         icon={props.icon}
         change={props.change}
       />
-      <KpiCardContent value={props.value} description={props.description} hideNumbers={hideNumbers} />
+      <KpiCardContent
+        value={props.value}
+        description={props.description}
+        hideNumbers={hideNumbers}
+      />
     </Card>
   );
 }

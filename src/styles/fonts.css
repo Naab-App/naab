@@ -27,14 +27,14 @@
   --text-7xl--line-height: 1;
 }
 
-[data-font-size='small'] {
+[data-font-size="small"] {
   --font-scale: 0.9;
 }
 
-[data-font-size='medium'] {
+[data-font-size="medium"] {
   --font-scale: 1;
 }
 
-[data-font-size='large'] {
+[data-font-size="large"] {
   --font-scale: 1.1;
 }

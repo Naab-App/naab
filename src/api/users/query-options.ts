@@ -1,5 +1,6 @@
 import { queryOptions as tanstackQueryOptions } from '@tanstack/react-query';
 
+import { GC_TIME, STALE_TIME } from '../common';
 import { keys } from './keys';
 import { functions } from './requests';
 
@@ -7,7 +8,9 @@ export const queryOptions = {
   accountInfo: () =>
     tanstackQueryOptions({
       queryKey: keys.accountInfo,
-      queryFn: functions.getAccountInfo
+      queryFn: functions.getAccountInfo,
+      staleTime: STALE_TIME.LONG,
+      gcTime: GC_TIME.LONG
     })
 };
 

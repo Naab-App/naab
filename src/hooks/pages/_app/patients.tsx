@@ -11,23 +11,25 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 
+import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
 import type {
   DataTableAction,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
 import type { PatientListResponse } from '@/api/patients';
+import { CopyableText } from '@/components/common';
+import { UserAvatar } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { PERMISSIONS } from '@/constants/core/permissions';
+import { usePermissions } from '@/hooks/common';
+import type { ServerPaginationConfig } from '@/hooks/common/data-table';
+import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
+import { formatCurrency } from '@/utils/common';
+
 import { useDeletePatientDialog } from './patients/delete-patient-dialog';
 import { usePatientDialog } from './patients/patient-dialog';
 import { useTogglePatientStatusDialog } from './patients/toggle-patient-status-dialog';
-import { CopyableText } from '@/components/common';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { UserAvatar } from '@/components/ui/avatar';
-import { PERMISSIONS } from '@/constants/core/permissions';
-import type { ServerPaginationConfig } from '@/hooks/common/data-table';
-import { usePermissions } from '@/hooks/common';
-import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
-import { formatCurrency } from '@/utils/common';
 
 export type PatientStatus = 'active' | 'inactive';
 
@@ -79,13 +81,13 @@ export function usePatients(params: UsePatientsParams) {
   const editPatientDialog = usePatientDialog({
     patient: selectedPatient
       ? {
-        patientId: selectedPatient.id,
-        patientName: selectedPatient.name,
-        patientPhone: selectedPatient.phone ?? null,
-        patientGender: selectedPatient.gender ?? null,
-        patientDateOfBirth: selectedPatient.dateOfBirth ?? null,
-        currentAllergyIds: selectedPatient.allergyIds
-      }
+          patientId: selectedPatient.id,
+          patientName: selectedPatient.name,
+          patientPhone: selectedPatient.phone ?? null,
+          patientGender: selectedPatient.gender ?? null,
+          patientDateOfBirth: selectedPatient.dateOfBirth ?? null,
+          currentAllergyIds: selectedPatient.allergyIds
+        }
       : null,
     onSuccess: () => {
       setSelectedPatient(null);
@@ -125,7 +127,7 @@ export function usePatients(params: UsePatientsParams) {
       setSelectedPatient(patient);
       editPatientDialog.openDialog();
     },
-    [editPatientDialog]
+    [editPatientDialog, selectedPatient?.id]
   );
 
   const baseColumns: ColumnDef<Patient>[] = [
@@ -252,13 +254,13 @@ export function usePatients(params: UsePatientsParams) {
 
   const action: DataTableAction | null = canCreatePatient
     ? {
-      label: t('patients.action.addPatient'),
-      icon: PlusIcon,
-      onClick: addPatientDialog.openDialog,
-      disabled: !patientLimit.allowed,
-      disabledReason: patientLimit.message ?? undefined,
-      permission: PERMISSIONS.PATIENTS_CREATE
-    }
+        label: t('patients.action.addPatient'),
+        icon: PlusIcon,
+        onClick: () => addPatientDialog.openDialog(),
+        disabled: !patientLimit.allowed,
+        disabledReason: patientLimit.message ?? undefined,
+        permission: PERMISSIONS.PATIENTS_CREATE
+      }
     : null;
 
   const labels = {
@@ -296,12 +298,40 @@ export function usePatients(params: UsePatientsParams) {
     navigate({ to: '/patients/$patientId', params: { patientId: patient.id } });
   };
 
+  const filterFields: FilterFieldDefinition[] = [
+    { id: 'name', label: t('patients.columns.name'), type: 'string' },
+    { id: 'phone', label: t('patients.columns.phone'), type: 'string' },
+    {
+      id: 'status',
+      label: t('patients.columns.status'),
+      type: 'enum',
+      options: [
+        { label: t('patients.status.active'), value: 'active' },
+        { label: t('patients.status.inactive'), value: 'inactive' }
+      ]
+    },
+    { id: 'totalPaid', label: t('patients.columns.totalPaid'), type: 'number' },
+    {
+      id: 'totalUnpaid',
+      label: t('patients.columns.totalUnpaid'),
+      type: 'number'
+    },
+    {
+      id: 'isActive',
+      label: t('patients.columns.status'),
+      type: 'boolean'
+    },
+    { id: 'email', label: t('patients.columns.email'), type: 'string' },
+    { id: 'address', label: t('patients.columns.address'), type: 'string' }
+  ];
+
   return {
     columns,
     data,
     tabs,
     action,
     labels,
+    filterFields,
     addPatientDialog,
     deletePatientDialog,
     editPatientDialog,

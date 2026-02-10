@@ -4,8 +4,8 @@ import { keys } from './keys';
 import { queryOptions } from './query-options';
 import { functions } from './requests';
 
-export * from './types';
 export type { TreatmentOptimisticContext } from './cache-utils';
+export * from './types';
 
 export const treatments = {
   hooks,
@@ -17,14 +17,14 @@ export const treatments = {
 
 export { treatmentsKeys } from './keys';
 export {
+  treatmentDetailQueryOptions,
+  treatmentsListQueryOptions,
+  treatmentsSummaryQueryOptions
+} from './query-options';
+export {
+  createTreatmentFn,
+  getTreatmentFn,
   getTreatmentsFn,
   getTreatmentsSummaryFn,
-  getTreatmentFn,
-  createTreatmentFn,
   updateTreatmentFn
 } from './requests';
-export {
-  treatmentsListQueryOptions,
-  treatmentsSummaryQueryOptions,
-  treatmentDetailQueryOptions
-} from './query-options';

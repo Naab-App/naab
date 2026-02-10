@@ -2,9 +2,9 @@ import { BuildingsIcon, ShoppingCartIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import type { Expense } from '@/api/expenses/types';
+import { TruncateText } from '@/components/common';
 import { DialogWrapper } from '@/components/common/dialog-wrapper';
 import { ProductImage } from '@/components/common/product-image';
-import { TruncateText } from '@/components/common';
 import {
   Table,
   TableBody,
@@ -48,7 +48,10 @@ export function ExpenseDetailDialog(props: ExpenseDetailDialogProps) {
         <div className="flex flex-col gap-4 px-6 pb-6">
           <div className="flex items-center gap-3 rounded-xl border border-border-default px-4 py-3">
             <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-secondary">
-              <BuildingsIcon className="size-5 text-text-secondary" weight="duotone" />
+              <BuildingsIcon
+                className="size-5 text-text-secondary"
+                weight="duotone"
+              />
             </div>
             <div className="min-w-0 flex-1">
               <TruncateText
@@ -57,10 +60,7 @@ export function ExpenseDetailDialog(props: ExpenseDetailDialogProps) {
               >
                 {props.expense.branchName || t('clinic.expenseDetail.noBranch')}
               </TruncateText>
-              <TruncateText
-                as="p"
-                className="text-xs text-text-tertiary"
-              >
+              <TruncateText as="p" className="text-xs text-text-tertiary">
                 {categoryLabel}
               </TruncateText>
             </div>
@@ -75,7 +75,9 @@ export function ExpenseDetailDialog(props: ExpenseDetailDialogProps) {
           </div>
           {props.expense.notes && (
             <div className="rounded-lg bg-secondary/50 p-3">
-              <p className="text-sm text-text-secondary">{props.expense.notes}</p>
+              <p className="text-sm text-text-secondary">
+                {props.expense.notes}
+              </p>
             </div>
           )}
           {props.expense.items && props.expense.items.length > 0 && (

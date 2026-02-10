@@ -45,9 +45,13 @@ export function TabInvoices(props: TabInvoicesProps) {
         <div className="shrink-0 mt-auto">
           <DataTablePagination
             dataTable={patientInvoicesTable.dataTable}
-            previousLabel={patientInvoicesTable.invoicesTable.labels.previousLabel}
+            previousLabel={
+              patientInvoicesTable.invoicesTable.labels.previousLabel
+            }
             nextLabel={patientInvoicesTable.invoicesTable.labels.nextLabel}
-            documentsKey={patientInvoicesTable.invoicesTable.labels.documentsKey}
+            documentsKey={
+              patientInvoicesTable.invoicesTable.labels.documentsKey
+            }
           />
         </div>
       </div>

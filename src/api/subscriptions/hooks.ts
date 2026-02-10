@@ -6,10 +6,10 @@ import {
 } from '@tanstack/react-query';
 
 import {
-  type SubscriptionOptimisticContext,
   onErrorSubscription,
   onMutateSubscriptionAction,
-  onSettledSubscription
+  onSettledSubscription,
+  type SubscriptionOptimisticContext
 } from './cache-utils';
 import { keys } from './keys';
 import { functions } from './requests';

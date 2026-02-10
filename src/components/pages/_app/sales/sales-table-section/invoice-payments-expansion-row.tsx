@@ -1,17 +1,18 @@
 import { useState } from 'react';
 
-import { api } from '@/api';
-import type { InvoicePayment } from '@/api/invoices/types';
 import { ArrowCounterClockwiseIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
-import { PaymentHistoryRow } from './payment-history-row';
+import { api } from '@/api';
+import type { InvoicePayment } from '@/api/invoices/types';
 import { DialogWrapper } from '@/components/common/dialog-wrapper';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common';
 import type { PaymentRecord } from '@/hooks/pages/_app/sales/sales-table';
 import { formatCurrency, handleApiError } from '@/utils/common';
+
+import { PaymentHistoryRow } from './payment-history-row';
 
 interface InvoicePaymentsExpansionRowProps {
   payments?: InvoicePayment[];
@@ -25,7 +26,6 @@ interface PendingRefund {
 }
 
 function mapInvoicePaymentToRecord(payment: InvoicePayment): PaymentRecord {
-
   const paymentWithNumber = payment as InvoicePayment & {
     paymentNumber?: number;
   };
@@ -113,21 +113,14 @@ export function InvoicePaymentsExpansionRow(
           if (!open) handleCancelRefund();
         }}
         title={t('sales.table.paymentHistory.refundDialogTitle')}
-        description={t(
-          'sales.table.paymentHistory.refundDialogDescription',
-          {
-            amount: pendingRefund ? formatCurrency(pendingRefund.amount) : ''
-          }
-        )}
+        description={t('sales.table.paymentHistory.refundDialogDescription', {
+          amount: pendingRefund ? formatCurrency(pendingRefund.amount) : ''
+        })}
         icon={ArrowCounterClockwiseIcon}
         isLoading={deletePaymentMutation.isPending}
         showCloseButton={!deletePaymentMutation.isPending}
-        cancelLabel={t(
-          'sales.table.paymentHistory.refundDialogCancel'
-        )}
-        confirmLabel={t(
-          'sales.table.paymentHistory.refundDialogConfirm'
-        )}
+        cancelLabel={t('sales.table.paymentHistory.refundDialogCancel')}
+        confirmLabel={t('sales.table.paymentHistory.refundDialogConfirm')}
         confirmVariant="destructive"
         onConfirm={handleConfirmRefund}
       />

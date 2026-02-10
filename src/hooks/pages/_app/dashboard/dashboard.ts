@@ -1,12 +1,12 @@
 import { useState } from 'react';
+
+import { useQueryClient } from '@tanstack/react-query';
+import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 
 import { setLoggingOutGlobal } from '@/api/openapi-instance';
 import { authClient } from '@/lib/auth-client';
-import { useQueryClient } from '@tanstack/react-query';
-import { useRouter } from '@tanstack/react-router';
-import { toast } from 'sonner';
-
 import { useAuthStore } from '@/stores/auth';
 
 export type DashboardHook = ReturnType<typeof useDashboard>;
@@ -26,9 +26,7 @@ export function useDashboard() {
       await authClient.signOut();
     } catch (error) {
       const errorMessage =
-        error instanceof Error
-          ? error.message
-          : t('errors.signOutFailed');
+        error instanceof Error ? error.message : t('errors.signOutFailed');
       toast.error(errorMessage);
     }
     queryClient.cancelQueries();

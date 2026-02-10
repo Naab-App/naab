@@ -1,9 +1,7 @@
-import type {
-  CalendarDoctor,
-  CalendarEvent
-} from '@/@types/common/big-calendar';
-import type { InvoiceListItem } from '@/api/invoices/types';
 import { create } from 'zustand';
+
+import type { CalendarEvent } from '@/@types/common/big-calendar';
+import type { InvoiceListItem } from '@/api/invoices/types';
 
 export type CreateVisitDialogPatient = {
   id: string;
@@ -43,6 +41,13 @@ export type VisitStatus =
   | 'no_show'
   | 'late';
 
+export type VisitWriteStatus =
+  | 'draft'
+  | 'scheduled'
+  | 'in_progress'
+  | 'completed'
+  | 'cancelled';
+
 export type PaymentStatus = 'unpaid' | 'partially_paid' | 'paid';
 
 export type InvoiceStatus =
@@ -79,16 +84,14 @@ export interface PaymentDialogPayload {
   visitDetails?: VisitDetails | null;
 }
 
-export interface TransferVisitData {
-  event: CalendarEvent;
-  fromDoctor: CalendarDoctor;
-  toDoctor: CalendarDoctor;
-  newStartDate: Date;
-  newEndDate: Date;
-}
-
 export interface CommandPaletteOpenOptions {
   initialQuery?: string;
+}
+
+export interface SendSmsDialogPayload {
+  patientId: string;
+  patientName: string;
+  patientPhone: string;
 }
 
 export type DialogId =
@@ -100,7 +103,7 @@ export type DialogId =
   | 'visitDetails'
   | 'payment'
   | 'navigateToVisit'
-  | 'transferVisit';
+  | 'sendSms';
 
 export type DialogPayloads = {
   commandPalette: CommandPaletteOpenOptions | undefined;
@@ -111,7 +114,7 @@ export type DialogPayloads = {
   visitDetails: VisitDetails;
   payment: PaymentDialogPayload;
   navigateToVisit: CalendarEvent;
-  transferVisit: TransferVisitData;
+  sendSms: SendSmsDialogPayload;
 };
 
 export type DialogExtras = {
@@ -121,7 +124,6 @@ export type DialogExtras = {
     source: 'sales' | 'visits';
     visitDetails: VisitDetails | null;
   };
-  transferVisit: { isTransferring: boolean };
 };
 
 export type DialogSubmitHandler = {
@@ -179,8 +181,6 @@ const getDefaultExtras = <T extends keyof DialogExtras>(
         source: 'sales',
         visitDetails: null
       } as DialogExtras[T];
-    case 'transferVisit':
-      return { isTransferring: false } as DialogExtras[T];
     default:
       return undefined;
   }
@@ -208,8 +208,6 @@ export const useDialogsStore = create<DialogsState>()((set, get) => ({
           source: opts?.source ?? 'sales',
           visitDetails: opts?.visitDetails ?? null
         };
-      } else if (id === 'transferVisit') {
-        extras = { isTransferring: false };
       } else if (!extras && id in getDefaultExtras) {
         extras = getDefaultExtras(id as keyof DialogExtras);
       }

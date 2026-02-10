@@ -7,22 +7,23 @@ import {
   GearIcon,
   HouseIcon,
   type Icon,
-  PaletteIcon,
   PackageIcon,
+  PaletteIcon,
   StethoscopeIcon,
   UserIcon,
-  UsersIcon
+  UsersIcon,
+  WarningDiamondIcon
 } from '@phosphor-icons/react';
+import type { QueryClient } from '@tanstack/react-query';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
 import { api } from '@/api';
-import { useDirection } from '@/hooks/common';
-import type { QueryClient } from '@tanstack/react-query';
 import type { ListClinicStaffResponse } from '@/api/clinics';
 import type { PatientResponse } from '@/api/patients';
 import type { StockItemResponse } from '@/api/stock';
+import { useDirection } from '@/hooks/common';
 
 export interface BreadcrumbItem {
   href: string;
@@ -40,7 +41,6 @@ interface BreadcrumbsHook {
 
 type BreadcrumbLabelKey =
   | 'commandPalette.items.patients'
-  | 'commandPalette.items.appointments'
   | 'commandPalette.items.dentists'
   | 'commandPalette.items.reservations'
   | 'commandPalette.items.sales'
@@ -51,6 +51,7 @@ type BreadcrumbLabelKey =
   | 'commandPalette.items.settings'
   | 'commandPalette.items.clinic'
   | 'commandPalette.items.treatments'
+  | 'commandPalette.items.allergies'
   | 'commandPalette.items.stock'
   | 'breadcrumbs.patient'
   | 'breadcrumbs.newStock'
@@ -65,8 +66,8 @@ const ROUTE_METADATA: Record<
     labelKey: 'commandPalette.items.patients',
     icon: UsersIcon
   },
-  '/appointments': {
-    labelKey: 'commandPalette.items.appointments',
+  '/schedule': {
+    labelKey: 'commandPalette.items.reservations',
     icon: CalendarIcon
   },
   '/dentists': {
@@ -108,6 +109,10 @@ const ROUTE_METADATA: Record<
   '/treatments': {
     labelKey: 'commandPalette.items.treatments',
     icon: PaletteIcon
+  },
+  '/allergies': {
+    labelKey: 'commandPalette.items.allergies',
+    icon: WarningDiamondIcon
   },
   '/stock': {
     labelKey: 'commandPalette.items.stock',
@@ -152,10 +157,9 @@ function resolveStaffMemberName(
   queryClient: QueryClient,
   memberId: string
 ): ResolvedName {
-  const allStaffQueries =
-    queryClient.getQueriesData<ListClinicStaffResponse>({
-      queryKey: api.clinics.keys.staff()
-    });
+  const allStaffQueries = queryClient.getQueriesData<ListClinicStaffResponse>({
+    queryKey: api.clinics.keys.staff()
+  });
   for (const [, data] of allStaffQueries) {
     if (!data?.members) continue;
     const member = data.members.find((m) => m.id === memberId);

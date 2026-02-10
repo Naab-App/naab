@@ -1,6 +1,6 @@
 import { REGEXP_ONLY_DIGITS } from 'input-otp';
 
-import { FormControl, FormField, FormItem } from '@/components/ui/form';
+import { FormControl, FormItem } from '@/components/ui/form';
 import {
   InputOTP,
   InputOTPGroup,
@@ -16,25 +16,25 @@ export function OtpInput(props: OtpInputProps) {
   const verifyOtp = props.verifyOtp;
 
   return (
-    <FormField
-      control={verifyOtp.form.control}
-      name="code"
-      render={({ field }) => (
-        <FormItem className="flex w-full flex-col items-center gap-y-3 py-1 px-1">
+    <verifyOtp.form.Field name="code">
+      {(field) => (
+        <FormItem
+          className="flex w-full flex-col items-center gap-y-3 py-1 px-1"
+          errors={field.state.meta.errors}
+        >
           <FormControl>
             <InputOTP
               ref={(element) => {
                 verifyOtp.inputRef.current = element;
-                field.ref(element);
               }}
-              value={field.value ?? ''}
+              value={(field.state.value as string) ?? ''}
               onChange={(value) => {
-                field.onChange(value);
+                field.handleChange(value);
               }}
               onComplete={() => {
-                verifyOtp.onSubmit();
+                verifyOtp.form.handleSubmit();
               }}
-              onBlur={field.onBlur}
+              onBlur={field.handleBlur}
               maxLength={verifyOtp.otpLength}
               autoFocus
               autoComplete="one-time-code"
@@ -56,6 +56,6 @@ export function OtpInput(props: OtpInputProps) {
           </FormControl>
         </FormItem>
       )}
-    />
+    </verifyOtp.form.Field>
   );
 }

@@ -257,7 +257,12 @@ export function createCacheUtils<
   }
 
   function onSettled(queryClient: QueryClient, id?: string): void {
-    queryClient.invalidateQueries({ queryKey: keys.all });
+    queryClient.invalidateQueries({ queryKey: keys.lists() });
+    if (summary) {
+      queryClient.invalidateQueries({
+        queryKey: summary.keys.summaries()
+      });
+    }
     if (id) {
       queryClient.invalidateQueries({ queryKey: keys.detail(id) });
     }

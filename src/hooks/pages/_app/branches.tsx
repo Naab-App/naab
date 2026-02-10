@@ -1,10 +1,5 @@
 import { useCallback, useEffect, useMemo } from 'react';
 
-import type {
-  DataTableAction,
-  DataTableTabsConfig
-} from '@/@types/common/data-table';
-import type { BranchListResponse } from '@/api/branches';
 import {
   BuildingsIcon,
   CheckCircleIcon,
@@ -15,14 +10,20 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 
-import { useAddBranchDialog } from './branches/add-branch-dialog';
+import type {
+  DataTableAction,
+  DataTableTabsConfig
+} from '@/@types/common/data-table';
+import type { BranchListResponse } from '@/api/branches';
 import { CopyableText } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
 import { PERMISSIONS } from '@/constants/core/permissions';
-import type { ServerPaginationConfig } from '@/hooks/common/data-table';
 import { usePermissions } from '@/hooks/common';
+import type { ServerPaginationConfig } from '@/hooks/common/data-table';
 import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
 import { formatDate } from '@/utils/common';
+
+import { useAddBranchDialog } from './branches/add-branch-dialog';
 
 export type BranchStatus = 'active' | 'inactive';
 
@@ -164,13 +165,13 @@ export function useBranches(params: UseBranchesParams) {
 
   const action: DataTableAction | null = canCreateBranch
     ? {
-      label: t('branches.action.addBranch'),
-      icon: PlusIcon,
-      onClick: () => addBranchDialog.openDialog(),
-      disabled: !branchLimit.allowed,
-      disabledReason: branchLimit.message ?? undefined,
-      permission: PERMISSIONS.BRANCHES_CREATE
-    }
+        label: t('branches.action.addBranch'),
+        icon: PlusIcon,
+        onClick: () => addBranchDialog.openDialog(),
+        disabled: !branchLimit.allowed,
+        disabledReason: branchLimit.message ?? undefined,
+        permission: PERMISSIONS.BRANCHES_CREATE
+      }
     : null;
 
   const labels = {

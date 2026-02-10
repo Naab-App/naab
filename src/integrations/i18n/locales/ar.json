@@ -100,7 +100,42 @@
       "visibleColumnsSummary": "{{visible}} من {{total}} مرئي",
       "autoSaveStatusSaving": "جارٍ حفظ التغييرات...",
       "autoSaveStatusSaved": "تم حفظ التغييرات",
-      "clearSearchToReorder": "امسح البحث لإعادة ترتيب الأعمدة"
+      "clearSearchToReorder": "امسح البحث لإعادة ترتيب الأعمدة",
+      "shownInTable": "معروض في الجدول",
+      "hiddenFromTable": "مخفي من الجدول"
+    },
+    "advancedFilter": {
+      "where": "حيث",
+      "and": "و",
+      "or": "أو",
+      "filter": "تصفية",
+      "addFilterRule": "إضافة قاعدة تصفية",
+      "addFilterGroup": "إضافة مجموعة تصفية",
+      "deleteFilter": "حذف التصفية",
+      "remove": "إزالة",
+      "duplicate": "تكرار",
+      "turnIntoGroup": "تحويل إلى مجموعة",
+      "value": "القيمة",
+      "operators": {
+        "contains": "يحتوي على",
+        "notContains": "لا يحتوي على",
+        "equals": "يساوي",
+        "notEquals": "لا يساوي",
+        "startsWith": "يبدأ بـ",
+        "endsWith": "ينتهي بـ",
+        "isEmpty": "فارغ",
+        "isNotEmpty": "غير فارغ",
+        "greaterThan": "أكبر من",
+        "greaterThanOrEqual": "أكبر من أو يساوي",
+        "lessThan": "أقل من",
+        "lessThanOrEqual": "أقل من أو يساوي",
+        "isTrue": "صحيح",
+        "isFalse": "خاطئ",
+        "is": "هو",
+        "isNot": "ليس",
+        "isAnyOf": "أي من",
+        "isNoneOf": "ليس أي من"
+      }
     },
     "backendDown": {
       "title": "السيرفر غير متاح",
@@ -243,19 +278,12 @@
     "popularTreatments": {
       "title": "العلاجات الأكثر شيوعاً",
       "subtitle": "العلاجات الأكثر استخداماً حسب التكرار",
-      "appointments": "المواعيد",
-      "empty": "لا توجد بيانات متاحة",
       "emptyTitle": "لا توجد علاجات بعد",
       "emptyDescription": "ستظهر العلاجات الأكثر شيوعاً هنا",
       "used": "مستخدم",
       "showMore": "عرض المزيد",
       "totalLabel": "المجموع",
-      "filter": {
-        "lastDay": "آخر يوم",
-        "lastWeek": "آخر أسبوع",
-        "lastMonth": "آخر شهر",
-        "lifetime": "الكل"
-      }
+      "viewAll": "عرض الكل"
     },
     "greeting": "مرحباً بعودتك، د. أحمد",
     "kpiCards": {
@@ -267,9 +295,9 @@
         "title": "الفواتير المستحقة",
         "description": "إجمالي المبالغ المستحقة"
       },
-      "activeVisits": {
-        "title": "الزيارات النشطة",
-        "description": "قيد التنفيذ"
+      "myPatients": {
+        "title": "مرضاي",
+        "description": "المرضى من الزيارات"
       }
     },
     "customerBreakdown": {
@@ -348,6 +376,7 @@
       "subtitle": "الزيارات القادمة لليوم",
       "defaultTreatment": "فحص عام",
       "unknownDentist": "طبيب غير معروف",
+      "happeningNow": "الآن",
       "empty": {
         "title": "لا توجد زيارات مجدولة",
         "description": "لا توجد زيارات قادمة اليوم."
@@ -493,7 +522,9 @@
       "submitButton": "تسجيل الدخول",
       "separator": "أو",
       "googleButton": "متابعة باستخدام جوجل",
-      "googleLogoAlt": "شعار جوجل"
+      "googleLogoAlt": "شعار جوجل",
+      "facebookButton": "متابعة باستخدام فيسبوك",
+      "facebookLogoAlt": "شعار فيسبوك"
     },
     "formFooter": {
       "accountPrompt": "ليس لديك حساب؟",
@@ -524,7 +555,9 @@
       "submitButton": "إنشاء حساب",
       "separator": "أو",
       "googleButton": "متابعة باستخدام جوجل",
-      "googleLogoAlt": "شعار جوجل"
+      "googleLogoAlt": "شعار جوجل",
+      "facebookButton": "متابعة باستخدام فيسبوك",
+      "facebookLogoAlt": "شعار فيسبوك"
     },
     "formFooter": {
       "accountPrompt": "هل لديك حساب بالفعل؟",
@@ -788,7 +821,8 @@
       "validation": {
         "roleRequired": "يرجى اختيار الدور",
         "commissionRateMin": "يجب أن تكون نسبة العمولة 0% على الأقل",
-        "commissionRateMax": "يجب ألا تتجاوز نسبة العمولة 100%"
+        "commissionRateMax": "يجب ألا تتجاوز نسبة العمولة 100%",
+        "commissionRateInteger": "يجب أن تكون نسبة العمولة رقماً صحيحاً (بدون كسور عشرية)"
       }
     },
     "employment": {
@@ -979,66 +1013,6 @@
       "manage": "إدارة"
     }
   },
-  "branches": {
-    "columns": {
-      "name": "اسم الفرع",
-      "phone": "الهاتف",
-      "address": "العنوان",
-      "createdAt": "تاريخ الإنشاء",
-      "status": "الحالة"
-    },
-    "tabs": {
-      "all": "جميع الفروع",
-      "active": "نشط",
-      "inactive": "غير نشط"
-    },
-    "action": {
-      "addBranch": "إضافة فرع"
-    },
-    "labels": {
-      "entries_zero": "فرع",
-      "entries_one": "فرع",
-      "entries_two": "فرعان",
-      "entries_few": "فروع",
-      "entries_many": "فرعاً",
-      "entries_other": "فرع",
-      "documents": "{{count}} فرع",
-      "documents_zero": "{{count}} فروع",
-      "documents_one": "{{count}} فرع",
-      "documents_two": "{{count}} فروع",
-      "documents_few": "{{count}} فروع",
-      "documents_many": "{{count}} فرع",
-      "documents_other": "{{count}} فرع",
-      "previous": "السابق",
-      "next": "التالي",
-      "emptyMessage": "لا توجد فروع.",
-      "emptyDescription": "أنشئ فرعاً للبدء.",
-      "searchPlaceholder": "البحث في الفروع..."
-    },
-    "status": {
-      "active": "نشط",
-      "inactive": "غير نشط"
-    },
-    "addBranchDialog": {
-      "title": "إضافة فرع جديد",
-      "editTitle": "تعديل الفرع",
-      "nameLabel": "اسم الفرع",
-      "namePlaceholder": "أدخل اسم الفرع",
-      "phoneLabel": "الهاتف",
-      "phonePlaceholder": "أدخل رقم الهاتف",
-      "addressLabel": "العنوان",
-      "addressPlaceholder": "أدخل العنوان",
-      "isActiveLabel": "فرع نشط",
-      "cancelButton": "إلغاء",
-      "saveButton": "حفظ",
-      "updateButton": "تحديث",
-      "validation": {
-        "nameRequired": "الرجاء إدخال اسم الفرع",
-        "nameMin": "يجب أن يكون اسم الفرع حرفين على الأقل",
-        "nameMax": "يجب ألا يتجاوز اسم الفرع 100 حرف"
-      }
-    }
-  },
   "patients": {
     "columns": {
       "name": "اسم المريض",
@@ -1104,6 +1078,8 @@
       "description": "أدخل معلومات المريض الجديد. انقر حفظ عند الانتهاء.",
       "nameLabel": "الاسم",
       "namePlaceholder": "أدخل اسم المريض",
+      "ageLabel": "العمر",
+      "agePlaceholder": "أدخل العمر",
       "phoneLabel": "رقم الهاتف",
       "phonePlaceholder": "أدخل رقم الهاتف",
       "genderLabel": "الجنس",
@@ -1119,7 +1095,10 @@
         "nameRequired": "الرجاء إدخال اسم المريض",
         "nameMin": "يجب أن يكون اسم المريض 3 أحرف على الأقل",
         "nameMax": "يجب ألا يتجاوز اسم المريض 100 حرفاً",
-        "phoneInvalid": "رقم الهاتف غير صالح"
+        "phoneInvalid": "رقم الهاتف غير صالح",
+        "ageInvalid": "الرجاء إدخال عمر صالح",
+        "ageMin": "لا يمكن أن يكون العمر سالبًا",
+        "ageMax": "يجب ألا يتجاوز العمر 150"
       }
     },
     "patientDialog": {
@@ -1356,9 +1335,9 @@
     "oauth": {
       "access_denied": "لقد ألغيت عملية تسجيل الدخول. يرجى المحاولة مرة أخرى.",
       "invalid_request": "طلب تسجيل دخول غير صالح. يرجى المحاولة مرة أخرى.",
-      "server_error": "تسجيل الدخول بحساب Google غير متاح مؤقتاً. يرجى المحاولة لاحقاً.",
-      "temporarily_unavailable": "تسجيل الدخول بحساب Google غير متاح مؤقتاً. يرجى المحاولة لاحقاً.",
-      "default": "فشل تسجيل الدخول بحساب Google. يرجى المحاولة مرة أخرى."
+      "server_error": "تسجيل الدخول غير متاح مؤقتاً. يرجى المحاولة لاحقاً.",
+      "temporarily_unavailable": "تسجيل الدخول غير متاح مؤقتاً. يرجى المحاولة لاحقاً.",
+      "default": "فشل تسجيل الدخول. يرجى المحاولة مرة أخرى."
     },
     "codes": {
       "BAD_REQUEST": "طلب غير صالح. يرجى التحقق من المدخلات والمحاولة مرة أخرى.",
@@ -1463,8 +1442,7 @@
       "USER_ALREADY_HAS_PASSWORD": "لديك كلمة مرور محددة بالفعل. يرجى استخدامها لتسجيل الدخول.",
       "INVITATION_CODE_NOT_FOUND": "لم يتم العثور على مستخدم بهذا الرمز. يرجى التحقق والمحاولة مرة أخرى.",
       "EMAIL_DELIVERY_FAILED": "فشل إرسال البريد الإلكتروني. يرجى المحاولة لاحقاً."
-    },
-    "default": "حدث خطأ. يرجى المحاولة مرة أخرى."
+    }
   },
   "subscriptionLimits": {
     "branches": "لقد وصلت للحد الأقصى من الفروع",
@@ -1643,9 +1621,11 @@
     "viewByMonth": "عرض الشهر",
     "viewByDoctor": "عرض الأطباء",
     "doctorNoAppointmentsToday": "لا توجد مواعيد لهذا الطبيب",
+    "doctorNoVisitsToday": "لا توجد زيارات لهذا الطبيب",
     "noDoctors": "لا يوجد أطباء",
     "noDoctorsDescription": "أضف أطباء لعرض جداولهم",
     "upcomingAppointments": "المواعيد القادمة",
+    "upcomingVisits": "الزيارات القادمة",
     "deleteSelected": "حذف المحدد",
     "weekViewNotAvailable": "العرض متعدد الأيام غير متاح على الشاشات الصغيرة.",
     "switchToOtherView": "يرجى التبديل إلى عرض يوم واحد أو العرض الشهري.",
@@ -1668,7 +1648,10 @@
       "appointmentMoved": "تم نقل الموعد إلى أقرب وقت متاح لتجنب التعارضات."
     },
     "addAppointment": "إضافة موعد",
+    "addVisit": "إضافة زيارة",
     "untitledAppointment": "موعد",
+    "untitledVisit": "زيارة",
+    "unknownPatient": "مريض غير معروف",
     "navigateToAppointment": {
       "title": "عرض الموعد",
       "description": "سيتم توجيهك إلى صفحة خطة العلاج لعرض وتعديل هذا الموعد.",
@@ -1720,6 +1703,7 @@
     "createTreatmentPlan": "إنشاء خطة علاجية",
     "callAction": "اتصال",
     "emailAction": "بريد إلكتروني",
+    "uploadFilesAction": "رفع ملفات",
     "edit": "تعديل المريض",
     "delete": "حذف المريض",
     "editPatientDialog": {
@@ -1727,6 +1711,17 @@
       "saveButton": "حفظ التغييرات"
     },
     "deleteSuccess": "تم حذف المريض بنجاح",
+    "linkCode": {
+      "linked": "مرتبط",
+      "unlinked": "غير مرتبط",
+      "copied": "تم نسخ رمز الدعوة",
+      "copyTooltip": "نسخ رمز الدعوة",
+      "showQr": "عرض رمز QR",
+      "regenerate": "تجديد رمز الربط",
+      "regenerateSuccess": "تم تجديد رمز الربط بنجاح",
+      "qrTitle": "رمز QR للمريض",
+      "qrDescription": "يمكن للمريض مسح رمز QR هذا من تطبيقه للجوال لربط حسابه، أو إدخال رمز الدعوة يدوياً."
+    },
     "deleteDialog": {
       "title": "حذف المريض؟",
       "description": "سيتم أرشفة الحجوزات السابقة للمريض {{name}} في السجل، وسيتم حذف الحجوزات القادمة التي لم تحدث بعد فقط بشكل نهائي.",
@@ -1743,6 +1738,10 @@
       "invalidType": "نوع الملف غير مدعوم. الأنواع المسموحة: {{types}}",
       "fileTooLarge": "حجم الصورة كبير جداً. الحد الأقصى: {{size}} ميجابايت",
       "uploadFailed": "تعذر رفع الصورة. يرجى المحاولة مرة أخرى."
+    },
+    "badges": {
+      "oftenLate": "تأخر متكرر",
+      "cycleBadges": "عرض الشارة التالية"
     },
     "editNotesDialog": {
       "title": "تعديل الملاحظات",
@@ -2869,16 +2868,18 @@
     "today": "اليوم",
     "noAppointments": "لا توجد مواعيد لهذا اليوم",
     "doctorNoAppointmentsToday": "لا توجد مواعيد لهذا الطبيب اليوم",
-    "transferDialog": {
-      "title": "نقل الموعد",
-      "description": "نقل موعد {{patientName}} إلى طبيب آخر",
-      "from": "من",
-      "to": "إلى",
-      "cancelButton": "إلغاء",
-      "confirmButton": "نقل"
+    "transferToast": {
+      "success": "تم نقل الموعد إلى {{doctorName}}"
     }
   },
   "sales": {
+    "tabs": {
+      "all": "الكل",
+      "pending": "قيد الانتظار",
+      "partial": "مدفوع جزئياً",
+      "paid": "مدفوع",
+      "overdue": "متأخر"
+    },
     "stats": {
       "totalSales": {
         "title": "إجمالي المبيعات"
@@ -3333,9 +3334,10 @@
         "title": "تهانينا!",
         "description": "لقد أضفت أول مريض إلى النظام"
       },
-      "appointmentAssigned": {
-        "title": "تم تعيين موعد جديد",
-        "description": "قام {{assignedBy}} بتعيين موعد لك مع {{patientName}}"
+      "visitAssigned": {
+        "title": "تم تعيين زيارة جديدة",
+        "description": "قام {{assignedBy}} بتعيين زيارة لك مع {{patientName}}",
+        "action": "عرض الجدول"
       },
       "permissionChanged": {
         "title": "تم تحديث الصلاحيات",
@@ -3755,9 +3757,9 @@
       "title": "إضافة علاج",
       "editTitle": "تعديل العلاج",
       "nameLabel": "الاسم",
-      "namePlaceholder": "مثال: حشوة تجميلية",
+      "namePlaceholder": "حشوة تجميلية",
       "priceLabel": "السعر",
-      "pricePlaceholder": "مثال: 250",
+      "pricePlaceholder": "250",
       "descriptionLabel": "الوصف",
       "descriptionPlaceholder": "ملاحظات اختيارية حول هذا العلاج",
       "colorLabel": "اللون",
@@ -3797,7 +3799,7 @@
     "addVisit": "إضافة زيارة",
     "visitNumber": "زيارة #{{number}}",
     "visitTitle": "عنوان الزيارة",
-    "visitTitlePlaceholder": "مثال: علاج قناة الجذر",
+    "visitTitlePlaceholder": "علاج قناة الجذر",
     "visitDescription": "الوصف",
     "visitDescriptionPlaceholder": "تفاصيل حول هذه الزيارة...",
     "dateTime": "التاريخ والوقت",
@@ -4036,7 +4038,7 @@
     "addAllergyDialog": {
       "title": "إضافة حساسية",
       "nameLabel": "الاسم",
-      "namePlaceholder": "مثال: بنسلين",
+      "namePlaceholder": "بنسلين",
       "dangerLevelLabel": "مستوى الخطورة",
       "descriptionLabel": "الوصف",
       "descriptionPlaceholder": "وصف الحساسية...",
@@ -4072,6 +4074,7 @@
   },
   "teethDiagram": {
     "visits": "الزيارات",
+    "newVisit": "زيارة جديدة",
     "treatments": "علاجات",
     "showAllVisits": "عرض جميع الزيارات",
     "noVisits": "لا توجد زيارات بعد",
@@ -4084,6 +4087,7 @@
     "totalPrice": "المجموع",
     "activeTreatments": "علاجات نشطة",
     "addedTreatments": "مُضافة",
+    "availableTreatments": "متاحة",
     "notAddedTreatments": "غير مُضافة",
     "history": "السجل",
     "more": "المزيد",
@@ -4102,9 +4106,12 @@
     "visitStatus": {
       "draft": "مسودة",
       "scheduled": "مجدولة",
+      "confirmed": "مؤكدة",
       "in_progress": "قيد التنفيذ",
       "completed": "مكتملة",
-      "cancelled": "ملغاة"
+      "cancelled": "ملغاة",
+      "no_show": "لم يحضر",
+      "late": "متأخر"
     },
     "priceOverride": {
       "title": "تعيين سعر الجلسة",
@@ -4119,5 +4126,26 @@
     "saveError": "فشل حفظ الفواتير",
     "usedItems": "المواد المستخدمة",
     "addItems": "إضافة مواد"
+  },
+  "variableTextarea": {
+    "noResults": "لا توجد متغيرات",
+    "selectVisit": "اختر زيارة",
+    "variables": {
+      "patientName": "اسم المريض",
+      "clinicName": "اسم العيادة",
+      "visitDate": "تاريخ الزيارة",
+      "currentDate": "التاريخ الحالي",
+      "lastVisitDate": "تاريخ آخر زيارة"
+    }
+  },
+  "sendSms": {
+    "title": "إرسال رسالة نصية",
+    "description": "إرسال رسالة نصية إلى المريض",
+    "recipientLabel": "المستلم",
+    "messageLabel": "الرسالة",
+    "messagePlaceholder": "اكتب رسالتك...",
+    "send": "إرسال الرسالة",
+    "cancel": "إلغاء",
+    "noPhone": "هذا المريض ليس لديه رقم هاتف."
   }
 }

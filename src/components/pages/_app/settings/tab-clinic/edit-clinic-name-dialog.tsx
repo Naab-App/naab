@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button';
 import { DialogCancelButton, DialogFooter } from '@/components/ui/dialog';
 import {
   FormControl,
-  FormField,
   FormItem,
   FormLabel,
   FormMessage
@@ -39,37 +38,33 @@ export function EditClinicNameDialog(props: EditClinicNameDialogProps) {
       isLoading={dialog.isLoading}
       showCloseButton={!dialog.isLoading}
       hideFooter
-      onEnterSubmit={dialog.onSubmit}
+      onEnterSubmit={() => dialog.form.handleSubmit()}
       isEnterDisabled={() => dialog.isLoading}
     >
-      <Form
-        form={dialog.form}
-        onSubmit={dialog.onSubmit}
-        className="flex flex-col gap-y-6"
-      >
+      <Form form={dialog.form} className="flex flex-col gap-y-6">
         <div className="grid gap-5 px-6">
-          <FormField
-            control={dialog.form.control}
-            name="name"
-            render={({ field }) => (
-              <FormItem>
+          <dialog.form.Field name="name">
+            {(field) => (
+              <FormItem errors={field.state.meta.errors}>
                 <FormLabel required>
                   {t('settings.clinic.editNameDialog.label')}
                 </FormLabel>
                 <FormControl>
                   <Input
-                    {...field}
                     placeholder={t(
                       'settings.clinic.editNameDialog.placeholder'
                     )}
                     autoFocus={shouldAutoFocus}
                     disabled={dialog.isLoading}
+                    value={field.state.value}
+                    onChange={(e) => field.handleChange(e.target.value)}
+                    onBlur={field.handleBlur}
                   />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
-          />
+          </dialog.form.Field>
         </div>
         <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
           <DialogCancelButton

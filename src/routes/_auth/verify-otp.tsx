@@ -1,7 +1,7 @@
-import { verifyOtpSearchSchema } from '@/schemas/routes/_auth/verify-otp';
 import { createFileRoute, redirect } from '@tanstack/react-router';
 
 import { VerifyOtpPage } from '@/pages/_auth';
+import { verifyOtpSearchSchema } from '@/schemas/routes/_auth/verify-otp';
 
 export const Route = createFileRoute('/_auth/verify-otp')({
   component: VerifyOtpPage,

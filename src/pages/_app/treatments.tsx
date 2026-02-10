@@ -27,11 +27,7 @@ const treatmentSortFieldMap = {
   status: 'isActive'
 } as const;
 
-type TreatmentSortField =
-  | 'createdAt'
-  | 'name'
-  | 'price'
-  | 'isActive';
+type TreatmentSortField = 'createdAt' | 'name' | 'price' | 'isActive';
 
 function getIsActiveFilter(tab: TreatmentTabFilter): boolean | undefined {
   if (tab === 'active') {
@@ -107,7 +103,10 @@ export function TreatmentsPage() {
 
   const handleTabFilterChange = useCallback(
     (value: TreatmentTabFilter) => {
-      navigate({ to: '/treatments', search: (prev) => ({ ...prev, tab: value }) });
+      navigate({
+        to: '/treatments',
+        search: (prev) => ({ ...prev, tab: value })
+      });
     },
     [navigate]
   );
@@ -166,7 +165,10 @@ export function TreatmentsPage() {
 
   return (
     <PageLayout>
-      <TreatmentsTable treatments={treatments} onTabPrefetch={prefetchTabData} />
+      <TreatmentsTable
+        treatments={treatments}
+        onTabPrefetch={prefetchTabData}
+      />
     </PageLayout>
   );
 }

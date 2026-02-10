@@ -3,8 +3,8 @@ import { keys } from './keys';
 import { queryOptions } from './query-options';
 import { functions } from './requests';
 
-export * from './types';
 export * from './cache-utils';
+export * from './types';
 
 export const users = {
   hooks,
@@ -14,14 +14,14 @@ export const users = {
 };
 
 export { usersKeys } from './keys';
+export { accountInfoQueryOptions } from './query-options';
 export {
-  getAccountInfoFn,
-  updateUserFn,
-  deleteUserFn,
   changeEmailFn,
   changePasswordFn,
-  sendVerificationEmailFn,
+  deleteUserFn,
+  getAccountInfoFn,
   requestPasswordResetFn,
-  resetPasswordFn
+  resetPasswordFn,
+  sendVerificationEmailFn,
+  updateUserFn
 } from './requests';
-export { accountInfoQueryOptions } from './query-options';

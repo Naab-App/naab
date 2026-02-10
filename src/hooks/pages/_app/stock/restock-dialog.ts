@@ -1,9 +1,10 @@
 import * as React from 'react';
 
-import { api } from '@/api';
-import type { BulkRestockItem, StockItemListItem } from '@/api/stock/types';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+
+import { api } from '@/api';
+import type { BulkRestockItem, StockItemListItem } from '@/api/stock/types';
 
 interface RestockItem extends BulkRestockItem {
   name: string;

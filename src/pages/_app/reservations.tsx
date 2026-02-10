@@ -1,7 +1,6 @@
 import { BigCalendar } from '@/components/common/big-calendar';
 import { NavigateToVisitDialog } from '@/components/common/navigate-to-visit-dialog';
 import { PageLayout } from '@/components/common/page-layout';
-import { TransferVisitDialog } from '@/components/common/transfer-visit-dialog';
 import { useReservationsCalendar } from '@/hooks/pages/_app/reservations';
 
 export function ReservationsPage() {
@@ -24,7 +23,6 @@ export function ReservationsPage() {
           onTimeSlotWithDoctorPress={reservations.handleTimeSlotWithDoctorPress}
           onEventPress={reservations.handleEventPress}
           onEventConfirm={reservations.handleEventConfirm}
-          onMarkLate={reservations.handleMarkLate}
           onShowDetails={reservations.handleShowDetails}
           onViewPatientPress={reservations.handleViewPatientPress}
           onEventDrop={reservations.handleEventDrop}
@@ -35,7 +33,6 @@ export function ReservationsPage() {
           patientsCount={reservations.patientsCount}
         />
       </div>
-      <TransferVisitDialog onConfirm={reservations.confirmTransfer} />
       <NavigateToVisitDialog />
     </PageLayout>
   );

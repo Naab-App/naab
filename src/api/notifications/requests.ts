@@ -17,15 +17,7 @@ async function getNotificationsFn(
     throw new Error('No data returned from get notifications');
   }
 
-  const unreadCount =
-    'unreadCount' in response.data && typeof response.data.unreadCount === 'number'
-      ? response.data.unreadCount
-      : response.data.data.filter((notification) => !notification.isRead).length;
-
-  return {
-    ...response.data,
-    unreadCount
-  };
+  return response.data;
 }
 
 async function markAsReadFn(

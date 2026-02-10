@@ -1,17 +1,18 @@
 import { useTranslation } from 'react-i18next';
 
-import { CommandPaletteOnTypeSection } from './command-palette-on-type-section';
+import { Button } from '@/components/ui/button';
+import { Separator } from '@/components/ui/separator';
+import { useBreakpoint } from '@/hooks/common';
+import type { SettingsHook } from '@/hooks/pages/_app/settings';
+
 import { ColorPickerSection } from './color-picker-section';
+import { CommandPaletteOnTypeSection } from './command-palette-on-type-section';
 import { FontSizeSection } from './font-size-section';
 import { HideNumbersSection } from './hide-numbers-section';
 import { LanguageSection } from './language-section';
 import { ReduceMotionSection } from './reduce-motion-section';
 import { SidebarSection } from './sidebar-section';
 import { ThemeModeSection } from './theme-mode-section';
-import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
-import { useBreakpoint } from '@/hooks/common';
-import type { SettingsHook } from '@/hooks/pages/_app/settings';
 
 interface TabAppearanceProps {
   settings: SettingsHook;

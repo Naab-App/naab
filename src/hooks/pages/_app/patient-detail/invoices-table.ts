@@ -1,5 +1,4 @@
 import type { InvoiceListItem } from '@/api/invoices/types';
-
 import { useDataTable } from '@/hooks/common/data-table';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import {

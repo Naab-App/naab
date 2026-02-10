@@ -1,24 +1,27 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 
+import type { Icon } from '@phosphor-icons/react';
+import type { ColumnDef, SortingState } from '@tanstack/react-table';
+
+import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
 import type {
   DataTableAction,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
-import type { Icon } from '@phosphor-icons/react';
-import type { ColumnDef, SortingState } from '@tanstack/react-table';
-
-import { DataTableActionBar } from './data-table-action-bar';
-import { DataTableCore } from './data-table-core';
-import { DataTablePagination } from './data-table-pagination';
-import { DataTableTabs } from './data-table-tabs';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { TableLoadingOverlay } from '@/components/common/table-loading-overlay';
 import {
   type ServerPaginationConfig,
   useDataTable
 } from '@/hooks/common/data-table';
+import { useAdvancedFilters } from '@/hooks/common/use-advanced-filters';
 import { useColumnSettings } from '@/hooks/common/use-column-settings';
 import { cn } from '@/utils/common';
+
+import { DataTableActionBar } from './data-table-action-bar';
+import { DataTableCore } from './data-table-core';
+import { DataTablePagination } from './data-table-pagination';
+import { DataTableTabs } from './data-table-tabs';
 
 interface DataTablePageLabels {
   allTabLabel?: string;
@@ -57,7 +60,10 @@ interface DataTablePageProps<TData, TValue, TTab extends string = string> {
   initialSorting?: SortingState;
   onSortingChange?: (sorting: SortingState) => void;
   serverPagination?: ServerPaginationConfig;
+  filterFields?: FilterFieldDefinition[];
 }
+
+const HIDE_FILTER_UI = true;
 
 function getColumnId<TData, TValue>(column: ColumnDef<TData, TValue>): string {
   if ('accessorKey' in column && column.accessorKey) {
@@ -90,7 +96,24 @@ export function DataTablePage<
 
   const shouldHoldData =
     isDataFetching && props.data.length === 0 && stableData.length > 0;
-  const tableData = shouldHoldData ? stableData : props.data;
+  const rawTableData = shouldHoldData ? stableData : props.data;
+
+  const advancedFilters = useAdvancedFilters({
+    fields: props.filterFields ?? []
+  });
+
+  const tableData = useMemo(() => {
+    if (!advancedFilters.isActive || !props.filterFields?.length) {
+      return rawTableData;
+    }
+    return advancedFilters.filterData(rawTableData);
+  }, [
+    rawTableData,
+    advancedFilters.isActive,
+    advancedFilters.filterData,
+    props.filterFields?.length,
+    advancedFilters
+  ]);
 
   const columnSettings = useColumnSettings({
     tableId: props.tableId ?? 'default',
@@ -217,7 +240,9 @@ export function DataTablePage<
           tabs={props.tabs.tabs}
           onTabPrefetch={
             props.onTabPrefetch
-              ? (value) => props.onTabPrefetch!(value as TTab)
+              ? async (value) => {
+                  await props.onTabPrefetch?.(value as TTab);
+                }
               : undefined
           }
           allLabel={props.labels?.allTabLabel}
@@ -233,8 +258,16 @@ export function DataTablePage<
           entriesIcon={props.labels?.entriesIcon}
           searchPlaceholder={props.labels?.searchPlaceholder}
           onSearchChange={props.onSearchChange}
-          customFilter={props.customFilter}
+          customFilter={HIDE_FILTER_UI ? undefined : props.customFilter}
           columnSettings={props.tableId ? columnSettings : undefined}
+          advancedFilters={
+            HIDE_FILTER_UI
+              ? undefined
+              : props.filterFields?.length
+                ? advancedFilters
+                : undefined
+          }
+          hideFilterUI={HIDE_FILTER_UI}
         />
       </div>
       <div className="mt-3 md:mt-6 flex-1 min-h-0 relative">

@@ -17,9 +17,7 @@ export function SalesPage() {
             <SalesStatsSection />
           </div>
           <div className="flex-1 min-h-0">
-            <SalesTableSection
-              onOpenExportDialog={exportDialog.openDialog}
-            />
+            <SalesTableSection onOpenExportDialog={exportDialog.openDialog} />
           </div>
           <ExportDialog exportDialog={exportDialog} />
         </div>

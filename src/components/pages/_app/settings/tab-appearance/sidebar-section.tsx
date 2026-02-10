@@ -5,9 +5,10 @@ import {
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
-import { AppearanceSection } from './appearance-section';
 import { Tabs, TabsList, TabsTab } from '@/components/ui/tabs';
 import type { SidebarPreference } from '@/stores/user-preferences';
+
+import { AppearanceSection } from './appearance-section';
 
 interface SidebarSectionProps {
   value: SidebarPreference;

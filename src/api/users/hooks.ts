@@ -1,4 +1,3 @@
-import { api } from '@/api';
 import {
   type UseQueryOptions,
   useMutation,
@@ -6,11 +5,13 @@ import {
   useQueryClient
 } from '@tanstack/react-query';
 
+import { api } from '@/api';
+
 import {
-  type UserOptimisticContext,
   onErrorUser,
   onMutateUserAction,
-  onSettledUser
+  onSettledUser,
+  type UserOptimisticContext
 } from './cache-utils';
 import { keys } from './keys';
 import { functions } from './requests';

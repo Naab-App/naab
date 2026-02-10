@@ -1,6 +1,5 @@
 import * as React from 'react';
 
-import type { DateRange } from '@/@types/common/data-table-filters';
 import {
   CalendarIcon,
   CaretLeftIcon,
@@ -9,6 +8,7 @@ import {
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
+import type { DateRange } from '@/@types/common/data-table-filters';
 import { Button } from '@/components/ui/button';
 import {
   Popover,

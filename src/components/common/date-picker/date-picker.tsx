@@ -1,5 +1,4 @@
 import * as React from 'react';
-
 import * as ReactDOM from 'react-dom';
 
 import {
@@ -53,7 +52,6 @@ export function DatePicker(props: DatePickerProps) {
     locale: i18n.language === 'ar' ? 'ar-SA' : 'en-US'
   });
 
-
   React.useLayoutEffect(() => {
     if (open && triggerRef.current) {
       const triggerRect = triggerRef.current.getBoundingClientRect();
@@ -83,7 +81,6 @@ export function DatePicker(props: DatePickerProps) {
     }
   }, [open]);
 
-
   React.useEffect(() => {
     if (open && position && !isVisible) {
       const frame = requestAnimationFrame(() => {
@@ -92,7 +89,6 @@ export function DatePicker(props: DatePickerProps) {
       return () => cancelAnimationFrame(frame);
     }
   }, [open, position, isVisible]);
-
 
   React.useEffect(() => {
     if (!open) return;
@@ -150,10 +146,10 @@ export function DatePicker(props: DatePickerProps) {
 
   const positionStyle: React.CSSProperties | undefined = position
     ? {
-      left: position.left,
-      ...(position.top !== undefined && { top: position.top }),
-      ...(position.bottom !== undefined && { bottom: position.bottom })
-    }
+        left: position.left,
+        ...(position.top !== undefined && { top: position.top }),
+        ...(position.bottom !== undefined && { bottom: position.bottom })
+      }
     : undefined;
 
   return (

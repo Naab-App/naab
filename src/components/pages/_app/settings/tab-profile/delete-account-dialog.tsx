@@ -1,4 +1,8 @@
-import { CheckCircleIcon, TrashIcon, WarningCircleIcon } from '@phosphor-icons/react';
+import {
+  CheckCircleIcon,
+  TrashIcon,
+  WarningCircleIcon
+} from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { DialogWrapper } from '@/components/common';
@@ -46,7 +50,10 @@ export function DeleteAccountDialog(props: DeleteAccountDialogProps) {
         <>
           <div className="flex flex-col gap-5 px-6">
             <Alert variant="error">
-              <WarningCircleIcon className="size-4 shrink-0 mt-0.5" weight="fill" />
+              <WarningCircleIcon
+                className="size-4 shrink-0 mt-0.5"
+                weight="fill"
+              />
               <div className="flex flex-col gap-1">
                 <AlertTitle>
                   {t('settings.deleteAccount.warningTitle')}

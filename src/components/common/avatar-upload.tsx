@@ -1,3 +1,5 @@
+import { memo } from 'react';
+
 import { UserIcon, XIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
@@ -7,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common';
 import { useAvatarUpload } from '@/hooks/common/avatar-upload';
+import { useCachedImageSrc } from '@/hooks/common/use-cached-image-src';
 import { cn } from '@/utils/common';
 
 interface AvatarUploadProps {
@@ -30,7 +33,9 @@ interface AvatarUploadProps {
   isDeleting?: boolean;
 }
 
-export function AvatarUpload(props: AvatarUploadProps) {
+export const AvatarUpload = memo(function AvatarUpload(
+  props: AvatarUploadProps
+) {
   const { t } = useTranslation();
   const { hasPermission, isPermissionsReady } = usePermissions();
   const canUpload = hasPermission(PERMISSIONS.UPLOADS_CREATE);
@@ -52,11 +57,13 @@ export function AvatarUpload(props: AvatarUploadProps) {
   const actionLabel = props.actionLabel ?? 'Change photo';
   const accept = props.accept ?? 'image/*';
   const isUploading = props.isUploading ?? false;
-  const showUploadOverlay =
-    avatarUpload.isLocallyProcessing || isUploading;
+  const showUploadOverlay = avatarUpload.isLocallyProcessing || isUploading;
   const label = isUploadPermissionDenied
     ? t('errors.permissionDenied')
     : (props.disabledReason ?? actionLabel);
+  const currentImageSrc = useCachedImageSrc(avatarUpload.currentImage, {
+    keepPreviousWhileLoading: true
+  });
 
   return (
     <div className={cn('group relative inline-flex', props.className)}>
@@ -76,10 +83,11 @@ export function AvatarUpload(props: AvatarUploadProps) {
         onClick={avatarUpload.handlePickFile}
         onKeyDown={avatarUpload.handleKeyDown}
       >
-        {avatarUpload.currentImage ? (
+        {currentImageSrc ? (
           <img
-            src={avatarUpload.currentImage}
+            src={currentImageSrc}
             alt={props.name}
+            loading="lazy"
             className={cn('size-full object-cover', props.imageClassName)}
           />
         ) : (
@@ -113,14 +121,14 @@ export function AvatarUpload(props: AvatarUploadProps) {
             variant="ghost"
             size="equal"
             roundness="full"
-            className="absolute -top-1 -start-1 size-6 bg-red-50 border border-red-200 shadow-sm opacity-0 group-hover:opacity-100 hover:bg-red-100 transition-all duration-200 z-10"
+            className="absolute -top-1 -end-1 size-6 bg-red-50 border border-red-200 shadow-sm opacity-100 2xl:opacity-0 2xl:pointer-events-none 2xl:group-hover:opacity-100 2xl:group-hover:pointer-events-auto hover:bg-red-100 transition-all duration-200 z-10 p-[5px]"
             onClick={(e) => {
               e.stopPropagation();
               avatarUpload.openDeleteDialog();
             }}
             aria-label="Delete photo"
           >
-            <XIcon className="size-3.5 text-error" weight="bold" />
+            <XIcon className="size-4 text-error" weight="bold" />
           </Button>
         )}
       <DeleteConfirmationDialog
@@ -145,4 +153,4 @@ export function AvatarUpload(props: AvatarUploadProps) {
       />
     </div>
   );
-}
+});

@@ -5,7 +5,9 @@ export function createEditDentistFormSchema(t: TFunction) {
   return z.object({
     commissionRate: z
       .number()
-      .int()
+      .int({
+        message: t('dentists.editDentistDialog.validation.commissionRateInteger')
+      })
       .min(0, {
         message: t('dentists.editDentistDialog.validation.commissionRateMin')
       })

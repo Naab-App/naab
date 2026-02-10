@@ -1,10 +1,10 @@
-import { useCallback, useRef } from 'react';
 import type {
   PointerEvent as ReactPointerEvent,
   TouchEvent as ReactTouchEvent
 } from 'react';
+import { useCallback, useRef } from 'react';
 
-import type { PanInfo } from 'framer-motion';
+import type { PanInfo } from 'motion/react';
 
 type SwipeDirection = 'up' | 'down' | 'left' | 'right';
 

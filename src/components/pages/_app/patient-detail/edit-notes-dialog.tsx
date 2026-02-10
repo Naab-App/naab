@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button';
 import { DialogCancelButton, DialogFooter } from '@/components/ui/dialog';
 import {
   FormControl,
-  FormField,
   FormItem,
   FormLabel,
   FormMessage
@@ -41,17 +40,11 @@ export function EditNotesDialog(props: EditNotesDialogProps) {
       icon={NoteIcon}
       hideFooter
     >
-      <Form
-        form={editNotesDialog.form}
-        onSubmit={editNotesDialog.onSubmit}
-        className="flex flex-col gap-y-6"
-      >
+      <Form form={editNotesDialog.form} className="flex flex-col gap-y-6">
         <div className="grid gap-5 px-6">
-          <FormField
-            control={editNotesDialog.form.control}
-            name="notes"
-            render={({ field }) => (
-              <FormItem>
+          <editNotesDialog.form.Field name="notes">
+            {(field) => (
+              <FormItem errors={field.state.meta.errors}>
                 <FormLabel>
                   {t('patientDetail.editNotesDialog.notesLabel')}
                 </FormLabel>
@@ -62,17 +55,16 @@ export function EditNotesDialog(props: EditNotesDialogProps) {
                       'patientDetail.editNotesDialog.notesPlaceholder'
                     )}
                     className="min-h-[120px] resize-none"
-                    {...field}
-                    ref={(element) => {
-                      field.ref(element);
-                      editNotesDialog.notesInputRef.current = element;
-                    }}
+                    value={field.state.value}
+                    onChange={(e) => field.handleChange(e.target.value)}
+                    onBlur={field.handleBlur}
+                    ref={editNotesDialog.notesInputRef}
                   />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
-          />
+          </editNotesDialog.form.Field>
         </div>
         <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
           <DialogCancelButton

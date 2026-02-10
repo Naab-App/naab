@@ -97,22 +97,22 @@
   background-size: 13px 13px;
 }
 
-html[dir='rtl'] .font-special {
-  font-family: 'Amiri', serif;
+html[dir="rtl"] .font-special {
+  font-family: "Amiri", serif;
 }
-html[dir='ltr'] .font-special {
-  font-family: 'PT Serif', serif;
+html[dir="ltr"] .font-special {
+  font-family: "PT Serif", serif;
 }
 
 /* Email and password inputs: content is always LTR, but placeholder follows document direction */
-html[dir='rtl'] input[type='email'][dir='ltr']::placeholder,
-html[dir='rtl'] input[type='password'][dir='ltr']::placeholder {
+html[dir="rtl"] input[type="email"][dir="ltr"]::placeholder,
+html[dir="rtl"] input[type="password"][dir="ltr"]::placeholder {
   direction: rtl;
   text-align: right;
 }
 
-html[dir='ltr'] input[type='email'][dir='ltr']::placeholder,
-html[dir='ltr'] input[type='password'][dir='ltr']::placeholder {
+html[dir="ltr"] input[type="email"][dir="ltr"]::placeholder,
+html[dir="ltr"] input[type="password"][dir="ltr"]::placeholder {
   direction: ltr;
   text-align: left;
 }
@@ -122,15 +122,15 @@ input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus,
 input:-webkit-autofill:active {
-  -webkit-box-shadow: 0 0 0px 1000px var(--color-secondary-hover) inset !important;
-  -webkit-text-fill-color: var(--color-text-primary) !important;
-  caret-color: var(--color-text-primary) !important;
+  -webkit-box-shadow: 0 0 0px 1000px var(--color-secondary-hover) inset;
+  -webkit-text-fill-color: var(--color-text-primary);
+  caret-color: var(--color-text-primary);
   transition: background-color 5000s ease-in-out 0s;
 }
 
 /* Apply autofill background to parent wrapper when input is autofilled */
 div:has(> input:-webkit-autofill) {
-  background-color: var(--color-secondary-hover) !important;
+  background-color: var(--color-secondary-hover);
 }
 
 /* =============================================================================
@@ -165,157 +165,157 @@ div:has(> input:-webkit-autofill) {
    ============================================================================= */
 
 /* Microsoft Edge & IE - Password Reveal Eye Icon (MOST IMPORTANT) */
-input[type='password']::-ms-reveal,
+input[type="password"]::-ms-reveal,
 input::-ms-reveal {
-  display: none !important;
-  visibility: hidden !important;
-  opacity: 0 !important;
-  pointer-events: none !important;
-  width: 0 !important;
-  height: 0 !important;
-  min-width: 0 !important;
-  min-height: 0 !important;
-  max-width: 0 !important;
-  max-height: 0 !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  border: 0 !important;
-  overflow: hidden !important;
-  position: absolute !important;
-  right: -9999px !important;
-  clip: rect(0, 0, 0, 0) !important;
-  clip-path: inset(50%) !important;
-  appearance: none !important;
-  -webkit-appearance: none !important;
-  -moz-appearance: none !important;
+  display: none;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  width: 0;
+  height: 0;
+  min-width: 0;
+  min-height: 0;
+  max-width: 0;
+  max-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  position: absolute;
+  right: -9999px;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
 }
 
 /* Microsoft Edge & IE - Clear Button (X icon) */
-input[type='password']::-ms-clear,
+input[type="password"]::-ms-clear,
 input::-ms-clear {
-  display: none !important;
-  visibility: hidden !important;
-  opacity: 0 !important;
-  pointer-events: none !important;
-  width: 0 !important;
-  height: 0 !important;
-  min-width: 0 !important;
-  min-height: 0 !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  border: 0 !important;
-  overflow: hidden !important;
-  position: absolute !important;
-  right: -9999px !important;
-  clip: rect(0, 0, 0, 0) !important;
+  display: none;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  width: 0;
+  height: 0;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  position: absolute;
+  right: -9999px;
+  clip: rect(0, 0, 0, 0);
 }
 
 /* Webkit - Credentials Autofill Button */
-input[type='password']::-webkit-credentials-auto-fill-button {
-  display: none !important;
-  visibility: hidden !important;
-  opacity: 0 !important;
-  pointer-events: none !important;
-  position: absolute !important;
-  right: -9999px !important;
-  width: 0 !important;
-  height: 0 !important;
-  min-width: 0 !important;
-  min-height: 0 !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  clip: rect(0, 0, 0, 0) !important;
+input[type="password"]::-webkit-credentials-auto-fill-button {
+  display: none;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  position: absolute;
+  right: -9999px;
+  width: 0;
+  height: 0;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  clip: rect(0, 0, 0, 0);
 }
 
 /* Webkit - Contacts Autofill Button */
-input[type='password']::-webkit-contacts-auto-fill-button {
-  display: none !important;
-  visibility: hidden !important;
-  opacity: 0 !important;
-  pointer-events: none !important;
+input[type="password"]::-webkit-contacts-auto-fill-button {
+  display: none;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* Webkit - Strong Password Autofill Button */
-input[type='password']::-webkit-strong-password-auto-fill-button {
-  display: none !important;
-  visibility: hidden !important;
-  opacity: 0 !important;
-  pointer-events: none !important;
+input[type="password"]::-webkit-strong-password-auto-fill-button {
+  display: none;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* Webkit - Caps Lock Indicator */
-input[type='password']::-webkit-caps-lock-indicator {
-  display: none !important;
-  visibility: hidden !important;
-  opacity: 0 !important;
+input[type="password"]::-webkit-caps-lock-indicator {
+  display: none;
+  visibility: hidden;
+  opacity: 0;
 }
 
 /* Webkit - Inner/Outer Spin Buttons (shouldn't appear on password but just in case) */
-input[type='password']::-webkit-inner-spin-button,
-input[type='password']::-webkit-outer-spin-button {
-  display: none !important;
-  -webkit-appearance: none !important;
-  margin: 0 !important;
+input[type="password"]::-webkit-inner-spin-button,
+input[type="password"]::-webkit-outer-spin-button {
+  display: none;
+  -webkit-appearance: none;
+  margin: 0;
 }
 
 /* Legacy class-based selectors (backwards compatibility) */
 .password-input-hide-reveal::-ms-reveal,
 .password-input-hide-reveal::-ms-clear,
 .password-input-hide-reveal::-webkit-credentials-auto-fill-button {
-  display: none !important;
-  visibility: hidden !important;
-  opacity: 0 !important;
-  width: 0 !important;
-  height: 0 !important;
-  pointer-events: none !important;
-  position: absolute !important;
-  right: -9999px !important;
+  display: none;
+  visibility: hidden;
+  opacity: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  position: absolute;
+  right: -9999px;
 }
 
 /* Empty state icon hover animation
    Tailwind v4 uses CSS custom properties for transforms which don't 
    interpolate by default. This CSS handles the rotation transition directly. */
-[data-slot='empty-media'][data-variant='icon'] > [aria-hidden='true'] {
+[data-slot="empty-media"][data-variant="icon"] > [aria-hidden="true"] {
   transition: rotate 300ms ease-out;
 }
 
-[data-slot='empty-media'][data-variant='icon']
-  > [aria-hidden='true']:first-child {
+[data-slot="empty-media"][data-variant="icon"]
+  > [aria-hidden="true"]:first-child {
   rotate: -10deg;
 }
 
-[data-slot='empty-media'][data-variant='icon']
-  > [aria-hidden='true']:nth-child(2) {
+[data-slot="empty-media"][data-variant="icon"]
+  > [aria-hidden="true"]:nth-child(2) {
   rotate: 10deg;
 }
 
-[data-slot='empty-media'][data-variant='icon'] > div:last-child {
+[data-slot="empty-media"][data-variant="icon"] > div:last-child {
   transition: scale 300ms ease-out;
 }
 
 .group\/card:hover
-  [data-slot='empty-media'][data-variant='icon']
-  > [aria-hidden='true']:first-child,
+  [data-slot="empty-media"][data-variant="icon"]
+  > [aria-hidden="true"]:first-child,
 .group\/table:hover
-  [data-slot='empty-media'][data-variant='icon']
-  > [aria-hidden='true']:first-child {
+  [data-slot="empty-media"][data-variant="icon"]
+  > [aria-hidden="true"]:first-child {
   rotate: -16deg;
 }
 
 .group\/card:hover
-  [data-slot='empty-media'][data-variant='icon']
-  > [aria-hidden='true']:nth-child(2),
+  [data-slot="empty-media"][data-variant="icon"]
+  > [aria-hidden="true"]:nth-child(2),
 .group\/table:hover
-  [data-slot='empty-media'][data-variant='icon']
-  > [aria-hidden='true']:nth-child(2) {
+  [data-slot="empty-media"][data-variant="icon"]
+  > [aria-hidden="true"]:nth-child(2) {
   rotate: 16deg;
 }
 
 .group\/card:hover
-  [data-slot='empty-media'][data-variant='icon']
+  [data-slot="empty-media"][data-variant="icon"]
   > div:last-child,
 .group\/table:hover
-  [data-slot='empty-media'][data-variant='icon']
+  [data-slot="empty-media"][data-variant="icon"]
   > div:last-child {
   scale: 1.05;
 }

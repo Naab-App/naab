@@ -1,4 +1,4 @@
-import * as React from 'react';
+import type * as React from 'react';
 
 import {
   CheckCircleIcon,
@@ -22,7 +22,7 @@ const TOAST_ICONS = {
     </span>
   ),
   error: (
-    <span className={`${ICON_WRAPPER} bg-error/10`}>
+    <span className={`${ICON_WRAPPER} bg-error/10 self-start`}>
       <XCircleIcon className="size-4.5 text-error" weight="duotone" />
     </span>
   ),
@@ -47,12 +47,12 @@ const TOAST_ICONS = {
 };
 
 const TOAST_CLASS_NAMES = {
-  toast: '!items-center !gap-2 !py-3 !ps-3 !pe-11',
+  toast: '!items-center !gap-2 !py-3 !px-3',
+  content: '!flex-1',
   title: '!font-medium !text-text-primary !leading-5',
-  actionButton:
-    '!bg-transparent !text-text-secondary hover:!text-text-primary hover:!bg-secondary !border-0 !rounded-lg !font-medium !transition-colors !duration-150',
-  cancelButton:
-    '!bg-background-surface !text-text-secondary !border-border-default !rounded-lg !font-medium'
+  actionButton: '!hidden',
+  cancelButton: '!hidden',
+  closeButton: '!hidden'
 };
 
 const TOAST_STYLE = {
@@ -75,7 +75,6 @@ function Toaster(props: ToasterProps) {
       theme={theme as ToasterProps['theme']}
       dir={direction}
       position={position}
-      closeButton
       icons={TOAST_ICONS}
       toastOptions={{ classNames: TOAST_CLASS_NAMES }}
       style={TOAST_STYLE}

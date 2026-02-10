@@ -9,30 +9,34 @@ import { withRouteErrorHandling } from '@/utils/common';
 import { prefetchIfAllowed } from '@/utils/core';
 
 export const Route = createFileRoute('/_app/staff_/$memberId')({
-  loader: withRouteErrorHandling<{ params: { memberId: string } }>(async ({ params }) => {
-    const session = queryClient.getQueryData(api.auth.keys.getSession) as
-      | Awaited<ReturnType<typeof api.auth.functions.getSession>>
-      | undefined;
-    const sessionData = session?.data?.session as
-      | { activeOrganizationId?: string | null }
-      | undefined;
-    const organizationId = sessionData?.activeOrganizationId ?? null;
-    const userId = session?.data?.user?.id ?? null;
+  loader: withRouteErrorHandling<{ params: { memberId: string } }>(
+    async ({ params }) => {
+      const session = queryClient.getQueryData(api.auth.keys.getSession) as
+        | Awaited<ReturnType<typeof api.auth.functions.getSession>>
+        | undefined;
+      const sessionData = session?.data?.session as
+        | { activeOrganizationId?: string | null }
+        | undefined;
+      const organizationId = sessionData?.activeOrganizationId ?? null;
+      const userId = session?.data?.user?.id ?? null;
 
-    const permissionsData = queryClient.getQueryData(
-      api.permissions.keys.my({ organizationId, userId })
-    ) as MyPermissionsResponse | null;
+      const permissionsData = queryClient.getQueryData(
+        api.permissions.keys.my({ organizationId, userId })
+      ) as MyPermissionsResponse | null;
 
-    await Promise.all([
-      prefetchIfAllowed(
-        permissionsData,
-        PERMISSIONS.DENTISTS_READ,
-        api.dentists.queryOptions.list()
-      ),
-      queryClient.ensureQueryData(api.permissions.queryOptions.grouped()),
-      queryClient.ensureQueryData(api.permissions.queryOptions.member(params.memberId)),
-      queryClient.ensureQueryData(api.clinics.queryOptions.staffList())
-    ]);
-  }),
+      await Promise.all([
+        prefetchIfAllowed(
+          permissionsData,
+          PERMISSIONS.DENTISTS_READ,
+          api.dentists.queryOptions.list()
+        ),
+        queryClient.ensureQueryData(api.permissions.queryOptions.grouped()),
+        queryClient.ensureQueryData(
+          api.permissions.queryOptions.member(params.memberId)
+        ),
+        queryClient.ensureQueryData(api.clinics.queryOptions.staffList())
+      ]);
+    }
+  ),
   component: StaffDetailPage
 });

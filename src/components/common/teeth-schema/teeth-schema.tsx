@@ -1,13 +1,10 @@
 import type { ReactNode } from 'react';
 
+import { cn } from '@/utils/common';
+
 import { ToothSchema } from './tooth-schema';
 import { resolveToothPaletteFromTreatments } from './treatment-colors';
-import type {
-  TeethData,
-  ToothStatus,
-  ToothTreatmentCatalogMap
-} from './types';
-import { cn } from '@/utils/common';
+import type { TeethData, ToothStatus, ToothTreatmentCatalogMap } from './types';
 
 interface TeethSchemaProps {
   selectedTooth?: number | null;
@@ -75,7 +72,7 @@ export function TeethSchema(props: TeethSchemaProps) {
   const isHorizontal = orientation === 'horizontal';
 
   const getStatus = (toothNumber: number): ToothStatus => {
-    if (teethData && teethData[toothNumber]) {
+    if (teethData?.[toothNumber]) {
       return teethData[toothNumber].status;
     }
     return getToothStatus ? getToothStatus(toothNumber) : 'healthy';
@@ -92,7 +89,7 @@ export function TeethSchema(props: TeethSchemaProps) {
         className={cn(
           'relative h-114 w-68',
           isHorizontal &&
-          'rotate-90 origin-center scale-[0.55] sm:scale-[0.70] md:scale-[0.85] relative left-0 top-0.5'
+            'rotate-90 origin-center scale-[0.55] sm:scale-[0.70] md:scale-[0.85] relative left-0 top-0.5'
         )}
       >
         {TEETH_CONFIG.map((config) => {

@@ -1,13 +1,9 @@
 import * as React from 'react';
-
 import * as ReactDOM from 'react-dom';
 
 import { WarningCircleIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
-import { CalendarPicker } from './calendar-picker';
-import { DurationInput } from './duration-input';
-import { DurationTiles } from './duration-tiles';
 import { DateTimeInput } from '@/components/common/date-time-input';
 import { Button } from '@/components/ui/button';
 import {
@@ -20,6 +16,10 @@ import { useBreakpoint } from '@/hooks/common';
 import { useDateTimePicker } from '@/hooks/common/date-time-picker';
 import { useDialogSubmit } from '@/hooks/common/use-dialog-submit';
 import { cn } from '@/utils/common';
+
+import { CalendarPicker } from './calendar-picker';
+import { DurationInput } from './duration-input';
+import { DurationTiles } from './duration-tiles';
 
 type DateTimePickerMode = 'date' | 'time' | 'datetime';
 
@@ -232,7 +232,15 @@ export function DateTimePicker(props: DateTimePickerProps) {
       setConflictError(null);
       onOpenChange(false);
     });
-  }, [dateTimePicker, onChange, onDurationChange, onOpenChange, showDuration, onBeforeApply, defaultDuration]);
+  }, [
+    dateTimePicker,
+    onChange,
+    onDurationChange,
+    onOpenChange,
+    showDuration,
+    onBeforeApply,
+    defaultDuration
+  ]);
 
   const isDurationMissing =
     showDuration && dateTimePicker.selectedDuration === undefined;
@@ -378,7 +386,11 @@ export function DateTimePicker(props: DateTimePickerProps) {
           </div>
           {conflictError && (
             <div className="flex items-center gap-2 px-4 py-3 border-t border-error/20 bg-error/5">
-              <WarningCircleIcon size={18} weight="fill" className="text-error shrink-0" />
+              <WarningCircleIcon
+                size={18}
+                weight="fill"
+                className="text-error shrink-0"
+              />
               <span className="text-sm text-error">{conflictError}</span>
             </div>
           )}
@@ -490,7 +502,11 @@ export function DateTimePicker(props: DateTimePickerProps) {
         </div>
         {conflictError && (
           <div className="flex items-center gap-2 px-4 py-2.5 border-t border-error/20 bg-error/5">
-            <WarningCircleIcon size={16} weight="fill" className="text-error shrink-0" />
+            <WarningCircleIcon
+              size={16}
+              weight="fill"
+              className="text-error shrink-0"
+            />
             <span className="text-sm text-error">{conflictError}</span>
           </div>
         )}

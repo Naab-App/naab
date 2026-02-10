@@ -1,19 +1,19 @@
 import { useMemo, useRef, useState } from 'react';
 
-import {
-  DndContext,
-  KeyboardSensor,
-  PointerSensor,
-  TouchSensor,
-  closestCenter,
-  useSensor,
-  useSensors
-} from '@dnd-kit/core';
 import type {
   DragCancelEvent,
   DragEndEvent,
   DragMoveEvent,
   DragStartEvent
+} from '@dnd-kit/core';
+import {
+  closestCenter,
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  TouchSensor,
+  useSensor,
+  useSensors
 } from '@dnd-kit/core';
 import {
   restrictToFirstScrollableAncestor,
@@ -31,11 +31,11 @@ import {
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
-import { ColumnSettingsItem } from './column-settings-item';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
   Popover,
+  PopoverClose,
   PopoverContent,
   PopoverTrigger
 } from '@/components/ui/popover';
@@ -50,12 +50,44 @@ import {
 import type { UseColumnSettingsReturn } from '@/hooks/common/use-column-settings';
 import { cn } from '@/utils/common';
 
+import { ColumnSettingsItem } from './column-settings-item';
+
 interface ColumnSettingsPopoverProps {
   columnSettings: UseColumnSettingsReturn;
 }
 
 interface ColumnSettingsContentProps {
   columnSettings: UseColumnSettingsReturn;
+}
+
+interface ColumnGroupHeaderProps {
+  title: string;
+  actionLabel: string;
+  onAction: () => void;
+  actionDisabled?: boolean;
+}
+
+function ColumnGroupHeader(props: ColumnGroupHeaderProps) {
+  return (
+    <div className="flex items-center justify-between px-2 pt-2.5 pb-1">
+      <span className="text-xs font-medium text-text-tertiary">
+        {props.title}
+      </span>
+      <button
+        type="button"
+        className={cn(
+          'text-xs font-medium text-primary transition-colors cursor-pointer',
+          props.actionDisabled
+            ? 'cursor-not-allowed opacity-40'
+            : 'hover:text-primary/80'
+        )}
+        onClick={props.onAction}
+        disabled={props.actionDisabled}
+      >
+        {props.actionLabel}
+      </button>
+    </div>
+  );
 }
 
 function ColumnSettingsLoadingState() {
@@ -111,6 +143,16 @@ function ColumnSettingsContent(props: ColumnSettingsContentProps) {
       );
     });
   }, [props.columnSettings.columns, normalizedSearch]);
+
+  const visibleColumns = useMemo(
+    () => filteredColumns.filter((col) => col.visible),
+    [filteredColumns]
+  );
+
+  const hiddenColumns = useMemo(
+    () => filteredColumns.filter((col) => !col.visible),
+    [filteredColumns]
+  );
 
   const isReorderDisabled =
     props.columnSettings.isLoading || normalizedSearch.length > 0;
@@ -183,11 +225,12 @@ function ColumnSettingsContent(props: ColumnSettingsContentProps) {
     scrollViewportRef.current = null;
   };
 
-  const columnIds = filteredColumns.map((col) => col.id);
+  const visibleColumnIds = visibleColumns.map((col) => col.id);
+  const hiddenColumnIds = hiddenColumns.map((col) => col.id);
 
   return (
-    <div className="flex h-full flex-col pb-2">
-      <div className="px-3 pt-3 pb-2">
+    <div className="flex h-full flex-col">
+      <div className="px-3 pt-2.5 pb-1.5">
         <Input
           value={searchValue}
           onChange={(event) => setSearchValue(event.target.value)}
@@ -223,7 +266,6 @@ function ColumnSettingsContent(props: ColumnSettingsContentProps) {
           }
         />
       </div>
-
       <DndContext
         sensors={sensors}
         collisionDetection={closestCenter}
@@ -238,7 +280,7 @@ function ColumnSettingsContent(props: ColumnSettingsContentProps) {
           data-column-settings-scroll-area
           className="max-h-96 flex-1 overscroll-y-contain"
         >
-          <div className="px-1">
+          <div className="px-1 pb-1">
             {props.columnSettings.isLoading ? (
               <ColumnSettingsLoadingState />
             ) : filteredColumns.length === 0 ? (
@@ -246,31 +288,76 @@ function ColumnSettingsContent(props: ColumnSettingsContentProps) {
                 {t('common.dataTable.noMatchingColumns')}
               </div>
             ) : (
-              <div className="flex flex-col">
-                <SortableContext
-                  items={columnIds}
-                  strategy={verticalListSortingStrategy}
-                >
-                  {filteredColumns.map((column) => (
-                    <ColumnSettingsItem
-                      key={column.id}
-                      id={column.id}
-                      header={column.header}
-                      visible={column.visible}
-                      toggleDisabled={
-                        column.visible && props.columnSettings.visibleCount <= 1
+              <>
+                {visibleColumns.length > 0 && (
+                  <div>
+                    <ColumnGroupHeader
+                      title={t('common.dataTable.shownInTable')}
+                      actionLabel={t('common.dataTable.hideAllColumns')}
+                      onAction={() =>
+                        props.columnSettings.setAllVisibility(false)
                       }
-                      sortableDisabled={isReorderDisabled}
-                      onToggleVisibility={() =>
-                        props.columnSettings.setColumnVisibility(
-                          column.id,
-                          !column.visible
-                        )
+                      actionDisabled={props.columnSettings.visibleCount <= 1}
+                    />
+                    <SortableContext
+                      items={visibleColumnIds}
+                      strategy={verticalListSortingStrategy}
+                    >
+                      {visibleColumns.map((column) => (
+                        <ColumnSettingsItem
+                          key={column.id}
+                          id={column.id}
+                          header={column.header}
+                          visible={column.visible}
+                          toggleDisabled={
+                            column.visible &&
+                            props.columnSettings.visibleCount <= 1
+                          }
+                          sortableDisabled={isReorderDisabled}
+                          onToggleVisibility={() =>
+                            props.columnSettings.setColumnVisibility(
+                              column.id,
+                              !column.visible
+                            )
+                          }
+                        />
+                      ))}
+                    </SortableContext>
+                  </div>
+                )}
+                {hiddenColumns.length > 0 && (
+                  <div>
+                    <ColumnGroupHeader
+                      title={t('common.dataTable.hiddenFromTable')}
+                      actionLabel={t('common.dataTable.showAllColumns')}
+                      onAction={() =>
+                        props.columnSettings.setAllVisibility(true)
                       }
                     />
-                  ))}
-                </SortableContext>
-              </div>
+                    <SortableContext
+                      items={hiddenColumnIds}
+                      strategy={verticalListSortingStrategy}
+                    >
+                      {hiddenColumns.map((column) => (
+                        <ColumnSettingsItem
+                          key={column.id}
+                          id={column.id}
+                          header={column.header}
+                          visible={column.visible}
+                          toggleDisabled={false}
+                          sortableDisabled
+                          onToggleVisibility={() =>
+                            props.columnSettings.setColumnVisibility(
+                              column.id,
+                              !column.visible
+                            )
+                          }
+                        />
+                      ))}
+                    </SortableContext>
+                  </div>
+                )}
+              </>
             )}
           </div>
         </ScrollArea>
@@ -296,15 +383,31 @@ export function ColumnSettingsPopover(props: ColumnSettingsPopoverProps) {
             )}
             aria-label={t('common.dataTable.columnSettings')}
           >
-            <SlidersHorizontalIcon
-              className="size-4.5 shrink-0"
-            />
+            <SlidersHorizontalIcon className="size-4.5 shrink-0" />
           </Button>
         </PopoverTrigger>
         <PopoverContent
           align="end"
+          showMobileCloseButton={false}
           className="w-[calc(100vw-2rem)] p-0 overflow-hidden md:w-70"
         >
+          <div className="md:hidden flex items-center justify-between px-4 py-3 border-b border-border-default">
+            <span className="text-base font-semibold text-text-primary">
+              {t('common.dataTable.columnSettings')}
+            </span>
+            <PopoverClose asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="equal"
+                className="size-8"
+                aria-label={t('common.close')}
+                onClick={() => setIsOpen(false)}
+              >
+                <XIcon className="size-4.5 text-text-secondary" weight="bold" />
+              </Button>
+            </PopoverClose>
+          </div>
           <ColumnSettingsContent columnSettings={props.columnSettings} />
         </PopoverContent>
       </Popover>

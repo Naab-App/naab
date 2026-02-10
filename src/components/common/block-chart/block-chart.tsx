@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { BlockChartColumn } from './block-chart-column';
 import { BlockChartXAxis } from './block-chart-x-axis';
 import { BlockChartYAxis } from './block-chart-y-axis';
-import { type BlockChartProps } from './types';
+import type { BlockChartProps } from './types';
 
 const DEFAULT_BLOCK_SIZE = 22;
 const DEFAULT_GAP = 3;
@@ -17,7 +17,7 @@ const getNiceStep = (value: number) => {
   }
 
   const exponent = Math.floor(Math.log10(value));
-  const base = Math.pow(10, exponent);
+  const base = 10 ** exponent;
   const fraction = value / base;
 
   if (fraction <= 1) return base;
@@ -86,7 +86,7 @@ export function BlockChart(props: BlockChartProps) {
 
   useEffect(() => {
     updateChartRect();
-  }, [updateChartRect, containerWidth, isRtl, yAxisPosition, blockSize, gap]);
+  }, [updateChartRect]);
 
   const yAxisWidth = showYAxis ? 32 : 0;
   const availableWidth = Math.max(0, containerWidth - yAxisWidth - gap);

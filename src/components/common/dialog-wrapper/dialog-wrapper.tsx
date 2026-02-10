@@ -4,7 +4,6 @@ import type { Icon } from '@phosphor-icons/react';
 
 import { TruncateText } from '@/components/common';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/utils/common';
 import {
   Dialog,
   DialogCancelButton,
@@ -14,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog';
+import { cn } from '@/utils/common';
 
 interface DialogWrapperProps {
   open: boolean;
@@ -46,10 +46,14 @@ export function DialogWrapper(props: DialogWrapperProps) {
   const confirmType = props.confirmType ?? 'button';
   const confirmVariant = props.confirmVariant ?? 'primary';
 
+  const handleOpenChange = (open: boolean) => {
+    props.onOpenChange(open);
+  };
+
   return (
     <Dialog
       open={props.open}
-      onOpenChange={props.onOpenChange}
+      onOpenChange={handleOpenChange}
       onEnterSubmit={props.onEnterSubmit ?? props.onConfirm}
       isEnterDisabled={
         props.isEnterDisabled ??
@@ -59,7 +63,10 @@ export function DialogWrapper(props: DialogWrapperProps) {
       }
     >
       <DialogContent
-        className={cn(`${maxWidth} p-0 overflow-hidden`, props.contentClassName)}
+        className={cn(
+          `${maxWidth} p-0 overflow-hidden`,
+          props.contentClassName
+        )}
         isLoading={props.isLoading}
         showCloseButton={showCloseButton}
       >

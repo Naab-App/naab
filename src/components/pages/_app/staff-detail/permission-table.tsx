@@ -108,10 +108,7 @@ export function PermissionTable(props: PermissionTableProps) {
                   : false;
 
                 return (
-                  <TableCell
-                    key={action}
-                    className="text-center py-3 px-0"
-                  >
+                  <TableCell key={action} className="text-center py-3 px-0">
                     {permission ? (
                       <div className="flex justify-center">
                         <Checkbox

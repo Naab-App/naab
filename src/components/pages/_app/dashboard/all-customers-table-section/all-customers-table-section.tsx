@@ -1,8 +1,5 @@
 import { useTranslation } from 'react-i18next';
 
-import { AllCustomersTableFilters } from './filters';
-import { AllCustomersTableDataTable } from './table-content';
-import { AllCustomersTableFooter } from './table-footer';
 import { TableLoadingOverlay } from '@/components/common/table-loading-overlay';
 import {
   Card,
@@ -13,6 +10,10 @@ import {
 } from '@/components/ui/card';
 import { useAllCustomersTable } from '@/hooks/pages/_app/dashboard/all-customers-table';
 import { cn } from '@/utils/common';
+
+import { AllCustomersTableFilters } from './filters';
+import { AllCustomersTableDataTable } from './table-content';
+import { AllCustomersTableFooter } from './table-footer';
 
 export function AllCustomersTableSection() {
   const { t } = useTranslation();

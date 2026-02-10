@@ -1,10 +1,11 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
 import { api } from '@/api';
-import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { useSession } from '@/hooks/common/use-session';
+import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 
 export interface PriceOverrideState {
   treatmentId: string;
@@ -22,20 +23,27 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
   const [selectedVisitId, setSelectedVisitId] = useState<string | null>(
     patientDetail.initialVisitId ?? null
   );
-  const [selectedToothNumber, setSelectedToothNumber] = useState<number | null>(null);
+  const [selectedToothNumber, setSelectedToothNumber] = useState<number | null>(
+    null
+  );
   const [catalogSearch, setCatalogSearch] = useState('');
-  const [priceOverrides, setPriceOverrides] = useState<Map<string, number>>(new Map());
-  const [priceOverrideDialog, setPriceOverrideDialog] = useState<PriceOverrideState | null>(null);
+  const [priceOverrides, setPriceOverrides] = useState<Map<string, number>>(
+    new Map()
+  );
+  const [priceOverrideDialog, setPriceOverrideDialog] =
+    useState<PriceOverrideState | null>(null);
 
   const sessionQuery = useSession();
   const currentUserId = sessionQuery.data?.user?.id;
 
-  const dentistsSummaryQuery = api.dentists.hooks.useGetDentistsSummary(
-    { page: 1, limit: 100 }
-  );
-  const branchesQuery = api.branches.hooks.useGetBranches(
-    { limit: 100, isActive: true }
-  );
+  const dentistsSummaryQuery = api.dentists.hooks.useGetDentistsSummary({
+    page: 1,
+    limit: 100
+  });
+  const branchesQuery = api.branches.hooks.useGetBranches({
+    limit: 100,
+    isActive: true
+  });
 
   const dentistOptions = useMemo(
     () => dentistsSummaryQuery.data?.data ?? [],
@@ -49,7 +57,9 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
   const defaultDentistId = useMemo(() => {
     if (!currentUserId) return null;
     return (
-      dentistOptions.find((d) => d.userId === currentUserId)?.id ?? dentistOptions[0]?.id ?? null
+      dentistOptions.find((d) => d.userId === currentUserId)?.id ??
+      dentistOptions[0]?.id ??
+      null
     );
   }, [currentUserId, dentistOptions]);
 
@@ -62,7 +72,24 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
   const toothHistoryQuery = api.visits.hooks.useGetToothHistory(patientId);
   const treatmentsSummaryQuery = api.treatments.hooks.useGetTreatmentsSummary();
 
-  const visits = useMemo(() => visitsQuery.data?.data ?? [], [visitsQuery.data]);
+  const visits = useMemo(
+    () => visitsQuery.data?.data ?? [],
+    [visitsQuery.data]
+  );
+
+  useEffect(() => {
+    if (visits.length > 0 && !selectedVisitId) {
+      const sortedVisits = [...visits].sort((a, b) => {
+        const dateA = new Date(a.createdAt).getTime();
+        const dateB = new Date(b.createdAt).getTime();
+        return dateA - dateB;
+      });
+      const firstVisit = sortedVisits[0];
+      if (firstVisit) {
+        setSelectedVisitId(firstVisit.id);
+      }
+    }
+  }, [visits, selectedVisitId]);
 
   const selectedVisit = useMemo(
     () => visits.find((v) => v.id === selectedVisitId) ?? null,
@@ -85,7 +112,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     return treatmentsCatalog.filter(
       (t: { name: string; code?: string | null }) =>
         t.name.toLowerCase().includes(search) ||
-        (t.code && t.code.toLowerCase().includes(search))
+        t.code?.toLowerCase().includes(search)
     );
   }, [treatmentsCatalog, catalogSearch]);
 
@@ -109,7 +136,10 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       for (const v of visits) {
         for (const tt of v.toothTreatments) {
           if (!map[tt.toothNumber]) {
-            map[tt.toothNumber] = { color: tt.treatmentColor, treatmentIds: [] };
+            map[tt.toothNumber] = {
+              color: tt.treatmentColor,
+              treatmentIds: []
+            };
           }
           map[tt.toothNumber].treatmentIds.push(tt.treatmentId);
           map[tt.toothNumber].color = tt.treatmentColor;
@@ -122,17 +152,21 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
 
   const createVisitMutation = api.visits.hooks.useCreateVisit();
   const addToothTreatmentMutation = api.visits.hooks.useAddToothTreatment();
-  const removeToothTreatmentMutation = api.visits.hooks.useRemoveToothTreatment();
-  const updateToothTreatmentMutation = api.visits.hooks.useUpdateToothTreatment();
+  const removeToothTreatmentMutation =
+    api.visits.hooks.useRemoveToothTreatment();
+  const updateToothTreatmentMutation =
+    api.visits.hooks.useUpdateToothTreatment();
   const updateVisitMutation = api.visits.hooks.useUpdateVisit();
   const deleteVisitMutation = api.visits.hooks.useDeleteVisit();
   const syncVisitInvoicesMutation = api.visits.hooks.useSyncVisitInvoices({
     onSuccess: () => {
-      toast.success(t('teethDiagram.saveSuccess', 'Invoices saved successfully'));
+      toast.success(
+        t('teethDiagram.saveSuccess', 'Invoices saved successfully')
+      );
     },
     onError: () => {
       toast.error(t('teethDiagram.saveError', 'Failed to save invoices'));
-    },
+    }
   });
 
   const handleSelectVisit = useCallback((visitId: string | null) => {
@@ -141,7 +175,9 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
   }, []);
 
   const handleSelectTooth = useCallback((toothNumber: number) => {
-    setSelectedToothNumber((prev) => (prev === toothNumber ? null : toothNumber));
+    setSelectedToothNumber((prev) =>
+      prev === toothNumber ? null : toothNumber
+    );
   }, []);
 
   const handleAddTreatmentToTooth = useCallback(
@@ -152,7 +188,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
         addToothTreatmentMutation.mutate({
           visitId: selectedVisitId,
           body: { toothNumber, treatmentId, priceOverride },
-          patientId,
+          patientId
         });
         return;
       }
@@ -163,7 +199,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
         addToothTreatmentMutation.mutate({
           visitId: draftVisit.id,
           body: { toothNumber, treatmentId, priceOverride },
-          patientId,
+          patientId
         });
         return;
       }
@@ -177,7 +213,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
           patientId,
           dentistId,
           branchId,
-          scheduledAt: new Date().toISOString(),
+          scheduledAt: new Date().toISOString()
         },
         {
           onSuccess: (newVisit) => {
@@ -185,9 +221,9 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
             addToothTreatmentMutation.mutate({
               visitId: newVisit.id,
               body: { toothNumber, treatmentId, priceOverride },
-              patientId,
+              patientId
             });
-          },
+          }
         }
       );
     },
@@ -199,7 +235,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       defaultDentistId,
       priceOverrides,
       addToothTreatmentMutation,
-      createVisitMutation,
+      createVisitMutation
     ]
   );
 
@@ -208,7 +244,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       removeToothTreatmentMutation.mutate({
         visitId,
         toothTreatmentId,
-        patientId,
+        patientId
       });
     },
     [removeToothTreatmentMutation, patientId]
@@ -220,14 +256,17 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
         visitId,
         toothTreatmentId,
         body: { priceOverride: newPrice },
-        patientId,
+        patientId
       });
     },
     [updateToothTreatmentMutation, patientId]
   );
 
   const handleUpdateVisit = useCallback(
-    (visitId: string, body: Parameters<typeof updateVisitMutation.mutate>[0]['body']) => {
+    (
+      visitId: string,
+      body: Parameters<typeof updateVisitMutation.mutate>[0]['body']
+    ) => {
       updateVisitMutation.mutate({ visitId, body, patientId });
     },
     [updateVisitMutation, patientId]
@@ -236,11 +275,29 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
   const handleDeleteVisit = useCallback(
     (visitId: string) => {
       if (selectedVisitId === visitId) {
-        setSelectedVisitId(null);
+        const sortedVisits = [...visits].sort((a, b) => {
+          const dateA = new Date(a.createdAt).getTime();
+          const dateB = new Date(b.createdAt).getTime();
+          return dateA - dateB;
+        });
+        const currentIndex = sortedVisits.findIndex((v) => v.id === visitId);
+        const remainingVisits = sortedVisits.filter((v) => v.id !== visitId);
+
+        if (remainingVisits.length > 0) {
+          const newIndex = Math.min(currentIndex, remainingVisits.length - 1);
+          const previousIndex = Math.max(0, newIndex - 1);
+          const nextVisit =
+            currentIndex > 0
+              ? remainingVisits[previousIndex]
+              : remainingVisits[0];
+          setSelectedVisitId(nextVisit?.id ?? null);
+        } else {
+          setSelectedVisitId(null);
+        }
       }
       deleteVisitMutation.mutate({ visitId, patientId });
     },
-    [deleteVisitMutation, patientId, selectedVisitId]
+    [deleteVisitMutation, patientId, selectedVisitId, visits]
   );
 
   const handleCreateVisit = useCallback(() => {
@@ -253,28 +310,31 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
         patientId,
         dentistId,
         branchId,
-        scheduledAt: new Date().toISOString(),
+        scheduledAt: new Date().toISOString()
       },
       {
         onSuccess: (newVisit) => {
           setSelectedVisitId(newVisit.id);
-        },
+        }
       }
     );
   }, [patientId, defaultBranchId, defaultDentistId, createVisitMutation]);
 
-  const handleSetPriceOverride = useCallback((treatmentId: string, price: number | null) => {
-    setPriceOverrides((prev) => {
-      const next = new Map(prev);
-      if (price === null) {
-        next.delete(treatmentId);
-      } else {
-        next.set(treatmentId, price);
-      }
-      return next;
-    });
-    setPriceOverrideDialog(null);
-  }, []);
+  const handleSetPriceOverride = useCallback(
+    (treatmentId: string, price: number | null) => {
+      setPriceOverrides((prev) => {
+        const next = new Map(prev);
+        if (price === null) {
+          next.delete(treatmentId);
+        } else {
+          next.set(treatmentId, price);
+        }
+        return next;
+      });
+      setPriceOverrideDialog(null);
+    },
+    []
+  );
 
   const openPriceOverrideDialog = useCallback((state: PriceOverrideState) => {
     setPriceOverrideDialog(state);
@@ -329,6 +389,6 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     syncInvoices: handleSyncInvoices,
     isSyncingInvoices: syncVisitInvoicesMutation.isPending,
 
-    isLoading: visitsQuery.isLoading || toothHistoryQuery.isLoading,
+    isLoading: visitsQuery.isLoading || toothHistoryQuery.isLoading
   };
 }

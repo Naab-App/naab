@@ -1,6 +1,7 @@
-import { PlanCardCompact } from './plan-card-compact';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import type { BillingHook } from '@/hooks/pages/_app/settings/billing';
+
+import { PlanCardCompact } from './plan-card-compact';
 
 interface SubscriptionPlansProps {
   billing: BillingHook;

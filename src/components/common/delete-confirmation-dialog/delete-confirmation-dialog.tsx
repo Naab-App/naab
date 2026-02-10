@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
-import { TrashIcon } from '@phosphor-icons/react';
 import type { Icon } from '@phosphor-icons/react';
+import { TrashIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { DialogWrapper } from '@/components/common/dialog-wrapper';

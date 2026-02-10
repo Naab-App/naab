@@ -100,8 +100,6 @@ export function useExportDialog(params?: UseExportDialogParams) {
   const createExportMutation = api.exports.hooks.useCreateExport({
     onSuccess: () => {
       toast.info(t('reports.exportDialog.submitSuccess'));
-      setIsOpen(false);
-      resetForm();
     },
     onError: () => {
       toast.error(t('reports.exportDialog.submitFailed'));
@@ -116,6 +114,8 @@ export function useExportDialog(params?: UseExportDialogParams) {
       ...(branchId !== ALL_BRANCHES_VALUE ? { branchId } : {})
     };
     createExportMutation.mutate(payload);
+    setIsOpen(false);
+    resetForm();
   };
 
   const handleDurationChange = (value: string) => {

@@ -38,7 +38,8 @@ function hexToRgb(hex: string): { r: number; g: number; b: number } | null {
 }
 
 function rgbToHex(r: number, g: number, b: number): string {
-  const toHex = (value: number) => clamp(value, 0, 255).toString(16).padStart(2, '0');
+  const toHex = (value: number) =>
+    clamp(value, 0, 255).toString(16).padStart(2, '0');
   return `#${toHex(r)}${toHex(g)}${toHex(b)}`.toUpperCase();
 }
 

@@ -1,8 +1,5 @@
 import { Suspense, useCallback, useState } from 'react';
 
-import { api } from '@/api';
-import { setLoggingOutGlobal } from '@/api/openapi-instance';
-import { authClient } from '@/lib/auth-client';
 import {
   BuildingOfficeIcon,
   CaretDownIcon,
@@ -17,14 +14,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
-import { UserAvatar } from '../ui/avatar';
-import { Menu, MenuGroup, MenuItem, MenuPopup, MenuTrigger } from '../ui/menu';
-import { Separator } from '../ui/separator';
-import {
-  LazyNotificationsPopover,
-  preloadNotificationsPopover,
-  queryOptions as notificationsPopoverQueryOptions
-} from './notifications-popover/query-options';
+import { api } from '@/api';
+import { setLoggingOutGlobal } from '@/api/openapi-instance';
 import { TruncateText } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import {
@@ -35,10 +26,20 @@ import {
 } from '@/components/ui/sheet';
 import { useBreakpoint, useSession } from '@/hooks/common';
 import { useBreadcrumbs } from '@/hooks/core/breadcrumbs';
+import { authClient } from '@/lib/auth-client';
 import { useAuthStore } from '@/stores/auth';
 import { useDialogsStore } from '@/stores/dialogs';
 import { useUnsavedChangesStore } from '@/stores/unsaved-changes';
 import { cn } from '@/utils/common';
+
+import { UserAvatar } from '../ui/avatar';
+import { Menu, MenuGroup, MenuItem, MenuPopup, MenuTrigger } from '../ui/menu';
+import { Separator } from '../ui/separator';
+import {
+  LazyNotificationsPopover,
+  queryOptions as notificationsPopoverQueryOptions,
+  preloadNotificationsPopover
+} from './notifications-popover/query-options';
 
 export function AppHeader() {
   const breadcrumbs = useBreadcrumbs();
@@ -92,22 +93,15 @@ export function AppHeader() {
 
   const profileHeader = (
     <div className="flex items-center gap-3 px-3 py-3 border-b border-border">
-      <UserAvatar
-        name={userName}
-        imageUrl={userImage}
-        size="lg"
-      />
-      <div className="flex flex-col min-w-0">
+      <UserAvatar name={userName} imageUrl={userImage} size="lg" />
+      <div className="flex flex-col">
         <TruncateText
           as="p"
           className="text-base font-medium text-text-primary"
         >
           {user?.name || t('settings.profile.noName')}
         </TruncateText>
-        <TruncateText
-          as="p"
-          className="text-sm text-text-tertiary"
-        >
+        <TruncateText as="p" className="text-sm text-text-tertiary max-w-46">
           {userEmail}
         </TruncateText>
       </div>
@@ -261,18 +255,10 @@ export function AppHeader() {
                 variant="ghost"
                 size="equal"
               >
-                <UserAvatar
-                  name={userName}
-                  imageUrl={userImage}
-                  size="sm"
-                />
+                <UserAvatar name={userName} imageUrl={userImage} size="sm" />
               </Button>
             </SheetTrigger>
-            <SheetContent
-              side="bottom"
-              className="p-0"
-              showCloseButton={false}
-            >
+            <SheetContent side="bottom" className="p-0" showCloseButton={false}>
               {mobileMenuContent}
             </SheetContent>
           </Sheet>
@@ -282,11 +268,7 @@ export function AppHeader() {
               className="h-14 md:h-16 p-0 hover:bg-primary/5 rounded-none active:bg-primary/8 px-3 md:ps-3 md:pe-5 flex items-center gap-2 cursor-pointer outline-none"
               render={<button type="button" />}
             >
-              <UserAvatar
-                name={userName}
-                imageUrl={userImage}
-                size="md"
-              />
+              <UserAvatar name={userName} imageUrl={userImage} size="md" />
               <div className="hidden md:flex flex-col items-start max-w-32">
                 <TruncateText
                   as="p"
@@ -298,10 +280,7 @@ export function AppHeader() {
                   as="p"
                   className="text-xs text-text-tertiary group-hover:text-text-secondary duration-200 transition-colors"
                 >
-                  {t(
-                    `settings.profile.roles.${memberRole}`,
-                    memberRole
-                  )}
+                  {t(`settings.profile.roles.${memberRole}`, memberRole)}
                 </TruncateText>
               </div>
               <CaretDownIcon className="hidden md:block size-4.5 text-text-tertiary ms-1.5 group-hover:text-text-secondary duration-200 transition-colors" />

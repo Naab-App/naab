@@ -8,8 +8,7 @@ export const keys = {
   all: ['patients'] as const,
 
   lists: () => [...keys.all, 'list'] as const,
-  list: (params?: GetPatientsQueryParams) =>
-    [...keys.lists(), params] as const,
+  list: (params?: GetPatientsQueryParams) => [...keys.lists(), params] as const,
 
   summaries: () => [...keys.all, 'summary'] as const,
   summary: (params?: GetPatientsSummaryQueryParams) =>
@@ -20,8 +19,7 @@ export const keys = {
     [...keys.infiniteSummaries(), { search }] as const,
 
   details: () => [...keys.all, 'detail'] as const,
-  detail: (patientId: string) =>
-    [...keys.details(), patientId] as const,
+  detail: (patientId: string) => [...keys.details(), patientId] as const,
 
   dentists: () => [...keys.all, 'dentists'] as const,
   patientDentists: (patientId: string) =>

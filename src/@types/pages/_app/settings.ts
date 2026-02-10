@@ -2,7 +2,6 @@ import type { Icon } from '@phosphor-icons/react';
 
 import type { LanguagePreference } from '@/integrations/i18n/config';
 import type { AppearanceFormSchema } from '@/schemas/pages/_app/settings';
-
 import type { FontSize, ThemeMode } from '@/stores/user-preferences';
 
 export type SettingsTab =

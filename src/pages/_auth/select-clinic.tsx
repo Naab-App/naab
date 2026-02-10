@@ -21,7 +21,7 @@ export function SelectClinicPage() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectClinic.canContinue, selectClinic.handleContinue]);
+  }, [selectClinic.canContinue, selectClinic.handleContinue, selectClinic]);
 
   return (
     <AuthPageWrapper>

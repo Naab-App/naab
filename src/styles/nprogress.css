@@ -11,10 +11,10 @@
     0 0 5px color-mix(in srgb, var(--primary) 50%, transparent);
 }
 
-[dir='rtl'] #nprogress .bar {
+[dir="rtl"] #nprogress .bar {
   scale: -1 1;
 }
 
-[dir='rtl'] #nprogress .peg {
+[dir="rtl"] #nprogress .peg {
   scale: -1 1;
 }

@@ -1,10 +1,11 @@
-import { CaretDownIcon } from '@phosphor-icons/react';
-import { AnimatePresence, motion } from 'framer-motion';
 import { useRef, useState } from 'react';
+
+import { CaretDownIcon } from '@phosphor-icons/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 
 import { TruncateText } from '@/components/common';
-import type { TreatmentItem } from '@/hooks/pages/_app/dashboard/popular-treatments-section';
+import type { TreatmentItem } from '@/hooks/pages/_app/dashboard';
 import { getContrastForeground } from '@/utils/common/apply-preferences';
 
 const COLLAPSED_COUNT = 4;
@@ -38,9 +39,7 @@ export function TreatmentList(props: TreatmentListProps) {
         className="flex flex-col gap-y-1.5 overflow-hidden"
         initial={false}
         animate={{
-          height: !hasMore || isExpanded
-            ? 'auto'
-            : collapsedHeight,
+          height: !hasMore || isExpanded ? 'auto' : collapsedHeight
         }}
         transition={{ duration: 1, ease: [0.4, 0, 0.2, 1] }}
       >
@@ -94,7 +93,7 @@ function TreatmentListItem(props: TreatmentListItemProps) {
           className="inline-flex items-center justify-center rounded-lg px-2.5 py-1 text-xs font-semibold tabular-nums min-w-10"
           style={{
             backgroundColor: props.treatment.color,
-            color: getContrastForeground(props.treatment.color),
+            color: getContrastForeground(props.treatment.color)
           }}
         >
           {props.treatment.percentage}%

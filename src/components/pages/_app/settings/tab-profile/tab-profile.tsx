@@ -1,13 +1,14 @@
 import { useTranslation } from 'react-i18next';
 
+import { useProfile } from '@/hooks/pages/_app/settings/profile';
+import { useAppUpdateStore } from '@/stores/app-update';
+
 import { DeleteAccountDialog } from './delete-account-dialog';
 import { EditNameDialog } from './edit-name-dialog';
 import { PasswordDialog } from './password-dialog';
 import { ProfileAvatar } from './profile-avatar';
 import { ProfileRow } from './profile-row';
 import { TwoFactorDialog } from './two-factor-dialog';
-import { useProfile } from '@/hooks/pages/_app/settings/profile';
-import { useAppUpdateStore } from '@/stores/app-update';
 
 export function TabProfile() {
   const { t } = useTranslation();

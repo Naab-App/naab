@@ -1,6 +1,7 @@
-import { i18n } from '@/integrations/i18n';
 import { redirect } from '@tanstack/react-router';
 import { toast } from 'sonner';
+
+import { i18n } from '@/integrations/i18n';
 
 export async function handleResourceNotFound<T>(
   fetchFn: () => Promise<T>,

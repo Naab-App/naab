@@ -1,23 +1,23 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { api } from '@/api';
-import { authClient } from '@/lib/auth-client';
-import {
-  type PasswordDialogFormSchema,
-  createPasswordDialogFormSchema
-} from '@/schemas/pages/_app/settings';
-import {
-  EMAIL_OTP_LENGTH,
-  type VerifyOtpFormSchema,
-  createVerifyOtpFormSchema
-} from '@/schemas/pages/_auth/verify-otp';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm } from '@tanstack/react-form';
 import { useQueryClient } from '@tanstack/react-query';
-import { useForm, useWatch } from 'react-hook-form';
+import { useStore } from '@tanstack/react-store';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
+import { api } from '@/api';
 import { useBreakpoint } from '@/hooks/common';
+import { authClient } from '@/lib/auth-client';
+import {
+  createPasswordDialogFormSchema,
+  type PasswordDialogFormSchema
+} from '@/schemas/pages/_app/settings';
+import {
+  createVerifyOtpFormSchema,
+  EMAIL_OTP_LENGTH,
+  type VerifyOtpFormSchema
+} from '@/schemas/pages/_auth/verify-otp';
 import {
   getApiError,
   handleApiError,
@@ -81,20 +81,30 @@ export function usePasswordDialog(props: UsePasswordDialogProps) {
     [t]
   );
 
-  const otpForm = useForm<VerifyOtpFormSchema>({
-    defaultValues: { code: '' },
-    resolver: zodResolver(otpFormSchema),
-    mode: 'onSubmit',
-    reValidateMode: 'onChange'
-  });
-  const passwordForm = useForm<PasswordDialogFormSchema>({
-    defaultValues: { password: '', confirmPassword: '' },
-    resolver: zodResolver(passwordFormSchema),
-    mode: 'onSubmit',
-    reValidateMode: 'onChange'
+  const otpForm = useForm({
+    defaultValues: { code: '' } as VerifyOtpFormSchema,
+    validators: {
+      onSubmit: otpFormSchema
+    },
+    onSubmit: async ({ value }) => {
+      return await verifyOtp(value.code);
+    }
   });
 
-  const code = useWatch({ control: otpForm.control, name: 'code' }) ?? '';
+  const passwordForm = useForm({
+    defaultValues: {
+      password: '',
+      confirmPassword: ''
+    } as PasswordDialogFormSchema,
+    validators: {
+      onSubmit: passwordFormSchema
+    },
+    onSubmit: async ({ value }) => {
+      await submitPassword(value.password);
+    }
+  });
+
+  const code = useStore(otpForm.store, (s) => s.values.code) ?? '';
   const isOtpComplete = code.length === EMAIL_OTP_LENGTH;
   const isBusy = isSendingCode || isVerifyingOtp || isSubmittingPassword;
   const isResendCooldownActive = Boolean(resendAvailableAt);
@@ -127,8 +137,15 @@ export function usePasswordDialog(props: UsePasswordDialogProps) {
   useEffect(() => {
     if (!isOpen) {
       setStep('verify');
-      otpForm.reset({ code: '' });
-      passwordForm.reset({ password: '', confirmPassword: '' });
+      otpForm.update({ defaultValues: { code: '' } as VerifyOtpFormSchema });
+      otpForm.reset();
+      passwordForm.update({
+        defaultValues: {
+          password: '',
+          confirmPassword: ''
+        } as PasswordDialogFormSchema
+      });
+      passwordForm.reset();
       setResendAvailableAt(null);
       setVerifiedOtp(null);
       setIsSendingCode(false);
@@ -204,16 +221,17 @@ export function usePasswordDialog(props: UsePasswordDialogProps) {
           type: 'forget-password'
         });
         if (response.error) {
-          handleFormApiError(response.error, otpForm, {
+          setIsVerifyingOtp(false);
+          return handleFormApiError(response.error, {
             code: 'code',
             otp: 'code'
           });
-          return;
         }
         setVerifiedOtp(otp);
         setStep('password');
       } catch (error) {
-        handleFormApiError(error, otpForm, {
+        setIsVerifyingOtp(false);
+        return handleFormApiError(error, {
           code: 'code',
           otp: 'code'
         });
@@ -221,12 +239,8 @@ export function usePasswordDialog(props: UsePasswordDialogProps) {
         setIsVerifyingOtp(false);
       }
     },
-    [email, otpForm]
+    [email]
   );
-
-  const onOtpSubmit = otpForm.handleSubmit(async (values) => {
-    await verifyOtp(values.code);
-  });
 
   const submitPassword = useCallback(
     async (newPassword: string) => {
@@ -244,15 +258,15 @@ export function usePasswordDialog(props: UsePasswordDialogProps) {
           if (isOtpStepError(response.error)) {
             setStep('verify');
             setVerifiedOtp(null);
-            otpForm.setValue('code', '');
-            handleFormApiError(response.error, otpForm, {
+            otpForm.setFieldValue('code', '');
+            setIsSubmittingPassword(false);
+            return handleFormApiError(response.error, {
               code: 'code',
               otp: 'code'
             });
-            return;
           }
-          handleFormApiError(response.error, passwordForm);
-          return;
+          setIsSubmittingPassword(false);
+          return handleFormApiError(response.error);
         }
         toast.success(
           t(
@@ -272,33 +286,21 @@ export function usePasswordDialog(props: UsePasswordDialogProps) {
         if (isOtpStepError(error)) {
           setStep('verify');
           setVerifiedOtp(null);
-          otpForm.setValue('code', '');
-          handleFormApiError(error, otpForm, {
+          otpForm.setFieldValue('code', '');
+          setIsSubmittingPassword(false);
+          return handleFormApiError(error, {
             code: 'code',
             otp: 'code'
           });
-          return;
         }
-        handleFormApiError(error, passwordForm);
+        setIsSubmittingPassword(false);
+        return handleFormApiError(error);
       } finally {
         setIsSubmittingPassword(false);
       }
     },
-    [
-      email,
-      hasPassword,
-      onClose,
-      otpForm,
-      passwordForm,
-      queryClient,
-      t,
-      verifiedOtp
-    ]
+    [email, hasPassword, onClose, otpForm, queryClient, t, verifiedOtp]
   );
-
-  const onPasswordSubmit = passwordForm.handleSubmit(async (values) => {
-    await submitPassword(values.password);
-  });
 
   const onResend = useCallback(async () => {
     await sendOtp();
@@ -324,8 +326,6 @@ export function usePasswordDialog(props: UsePasswordDialogProps) {
     otpLength: EMAIL_OTP_LENGTH,
     isResendCooldownActive,
     resendAvailableAt,
-    onOtpSubmit,
-    onPasswordSubmit,
     onResend,
     handleClose
   };

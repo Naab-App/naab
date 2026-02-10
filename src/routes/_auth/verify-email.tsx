@@ -1,5 +1,6 @@
-import { verifyEmailSearchSchema } from '@/schemas/routes/_auth/verify-email';
 import { createFileRoute, redirect } from '@tanstack/react-router';
+
+import { verifyEmailSearchSchema } from '@/schemas/routes/_auth/verify-email';
 
 export const Route = createFileRoute('/_auth/verify-email')({
   validateSearch: verifyEmailSearchSchema,

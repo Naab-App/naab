@@ -1,10 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 
 import { notificationsKeys } from './keys';
-import type {
-  NotificationListResponse,
-  NotificationResponse
-} from './types';
+import type { NotificationListResponse, NotificationResponse } from './types';
 
 export interface NotificationOptimisticContext {
   previousLists: Map<string, NotificationListResponse>;

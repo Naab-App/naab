@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react';
+
 import {
   BuildingsIcon,
   CaretDownIcon,
@@ -5,14 +7,11 @@ import {
   PackageIcon
 } from '@phosphor-icons/react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { ProductPicker } from './product-picker';
-import { RestockTable } from './restock-table';
 import { api } from '@/api';
-import { DialogWrapper } from '@/components/common/dialog-wrapper';
 import { TruncateText } from '@/components/common';
+import { DialogWrapper } from '@/components/common/dialog-wrapper';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import {
@@ -23,6 +22,9 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import type { useRestockDialog } from '@/hooks/pages/_app/stock';
 import { cn, formatCurrency } from '@/utils/common';
+
+import { ProductPicker } from './product-picker';
+import { RestockTable } from './restock-table';
 
 interface Branch {
   id: string;
@@ -42,7 +44,9 @@ function BranchSelector(props: BranchSelectorProps) {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
 
-  const selectedBranch = props.branches.find((b) => b.id === props.selectedBranchId);
+  const selectedBranch = props.branches.find(
+    (b) => b.id === props.selectedBranchId
+  );
 
   const handleSelect = (branchId: string) => {
     props.onSelect(branchId);
@@ -65,7 +69,10 @@ function BranchSelector(props: BranchSelectorProps) {
               props.hasError ? 'bg-error/10' : 'bg-secondary'
             )}
           >
-            <BuildingsIcon className="size-5 text-text-secondary" weight="duotone" />
+            <BuildingsIcon
+              className="size-5 text-text-secondary"
+              weight="duotone"
+            />
           </div>
           <div className="flex-1 min-w-0">
             {selectedBranch ? (
@@ -76,10 +83,7 @@ function BranchSelector(props: BranchSelectorProps) {
                 >
                   {selectedBranch.name}
                 </TruncateText>
-                <TruncateText
-                  as="p"
-                  className="text-xs text-text-tertiary"
-                >
+                <TruncateText as="p" className="text-xs text-text-tertiary">
                   {selectedBranch.address || t('switchClinic.modal.noAddress')}
                 </TruncateText>
               </>
@@ -114,7 +118,10 @@ function BranchSelector(props: BranchSelectorProps) {
                 )}
               >
                 <div className="size-8 rounded-lg bg-secondary flex items-center justify-center shrink-0">
-                  <BuildingsIcon className="size-4 text-text-secondary" weight="duotone" />
+                  <BuildingsIcon
+                    className="size-4 text-text-secondary"
+                    weight="duotone"
+                  />
                 </div>
                 <div className="flex-1 min-w-0">
                   <TruncateText
@@ -123,15 +130,15 @@ function BranchSelector(props: BranchSelectorProps) {
                   >
                     {branch.name}
                   </TruncateText>
-                  <TruncateText
-                    as="p"
-                    className="text-xs text-text-tertiary"
-                  >
+                  <TruncateText as="p" className="text-xs text-text-tertiary">
                     {branch.address || t('switchClinic.modal.noAddress')}
                   </TruncateText>
                 </div>
                 {isSelected && (
-                  <CheckIcon className="size-4 text-primary shrink-0" weight="bold" />
+                  <CheckIcon
+                    className="size-4 text-primary shrink-0"
+                    weight="bold"
+                  />
                 )}
               </button>
             );
@@ -153,10 +160,9 @@ export function RestockDialog(props: RestockDialogProps) {
   const restockDialog = props.restockDialog;
   const hasPreloadedBranches = props.branches !== undefined;
 
-  const { data: branchesData } = api.branches.hooks.useGetBranches(
-    undefined,
-    { enabled: restockDialog.isOpen && !hasPreloadedBranches }
-  );
+  const { data: branchesData } = api.branches.hooks.useGetBranches(undefined, {
+    enabled: restockDialog.isOpen && !hasPreloadedBranches
+  });
   const branches = props.branches ?? branchesData?.data ?? [];
 
   const selectedIds = new Set(restockDialog.itemsMap.keys());
@@ -164,7 +170,10 @@ export function RestockDialog(props: RestockDialogProps) {
   useEffect(() => {
     if (restockDialog.isOpen && restockDialog.selectedBranchId) {
       queryClient.prefetchQuery(
-        api.stock.queryOptions.list({ branchId: restockDialog.selectedBranchId, limit: 100 })
+        api.stock.queryOptions.list({
+          branchId: restockDialog.selectedBranchId,
+          limit: 100
+        })
       );
     }
   }, [queryClient, restockDialog.isOpen, restockDialog.selectedBranchId]);
@@ -231,8 +240,8 @@ export function RestockDialog(props: RestockDialogProps) {
           <Label htmlFor="recordExpense" className="cursor-pointer font-medium">
             {restockDialog.totalExpenseAmount > 0
               ? t('stock.restockDialog.recordExpenseWithAmount', {
-                amount: formatCurrency(restockDialog.totalExpenseAmount)
-              })
+                  amount: formatCurrency(restockDialog.totalExpenseAmount)
+                })
               : t('stock.restockDialog.recordExpense')}
           </Label>
         </div>

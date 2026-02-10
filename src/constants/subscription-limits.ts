@@ -4,7 +4,6 @@ export type LimitType =
   | 'branches'
   | 'dentists'
   | 'patients'
-  | 'appointments'
   | 'visits'
   | 'teamMembers'
   | 'storage';
@@ -13,7 +12,7 @@ export interface TierLimits {
   maxBranches: number;
   maxDentists: number;
   maxPatients: number;
-  maxAppointmentsPerMonth: number;
+  maxVisitsPerMonth: number;
   maxStorageMb: number;
   maxTeamMembers: number;
 }
@@ -26,7 +25,7 @@ export const SUBSCRIPTION_LIMITS: Record<
     maxBranches: 1,
     maxDentists: 5,
     maxPatients: 500,
-    maxAppointmentsPerMonth: 500,
+    maxVisitsPerMonth: 500,
     maxStorageMb: 2048,
     maxTeamMembers: 5
   },
@@ -34,7 +33,7 @@ export const SUBSCRIPTION_LIMITS: Record<
     maxBranches: 3,
     maxDentists: 15,
     maxPatients: 2000,
-    maxAppointmentsPerMonth: 2000,
+    maxVisitsPerMonth: 2000,
     maxStorageMb: 10240,
     maxTeamMembers: 15
   },
@@ -42,7 +41,7 @@ export const SUBSCRIPTION_LIMITS: Record<
     maxBranches: -1,
     maxDentists: -1,
     maxPatients: -1,
-    maxAppointmentsPerMonth: -1,
+    maxVisitsPerMonth: -1,
     maxStorageMb: -1,
     maxTeamMembers: -1
   }
@@ -52,8 +51,7 @@ export const LIMIT_TYPE_TO_KEY: Record<LimitType, keyof TierLimits> = {
   branches: 'maxBranches',
   dentists: 'maxDentists',
   patients: 'maxPatients',
-  appointments: 'maxAppointmentsPerMonth',
-  visits: 'maxAppointmentsPerMonth',
+  visits: 'maxVisitsPerMonth',
   teamMembers: 'maxTeamMembers',
   storage: 'maxStorageMb'
 };

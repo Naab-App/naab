@@ -1,4 +1,4 @@
-import { Suspense, lazy } from 'react';
+import { lazy, Suspense } from 'react';
 
 import { TrendUpIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
@@ -15,7 +15,9 @@ import {
 import { useCustomerBreakdown } from '@/hooks/pages/_app/dashboard/customer-breakdown';
 
 const CustomerBreakdownChart = lazy(() =>
-  import('./radial-chart-content').then((m) => ({ default: m.RadialChartContent }))
+  import('./radial-chart-content').then((m) => ({
+    default: m.RadialChartContent
+  }))
 );
 
 function ChartLoading() {

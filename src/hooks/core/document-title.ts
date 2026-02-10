@@ -15,5 +15,5 @@ export function useDocumentTitle() {
     const fullTitle =
       pageTitle === appName ? appName : `${pageTitle} | ${appName}`;
     document.title = fullTitle;
-  }, [appName, pageTitle, translation.i18n.language]);
+  }, [appName, pageTitle]);
 }

@@ -1,9 +1,8 @@
-import type { CalendarEvent } from '@/@types/common/big-calendar';
 import { useTranslation } from 'react-i18next';
 
+import type { CalendarEvent } from '@/@types/common/big-calendar';
 import { BigCalendar } from '@/components/common/big-calendar';
 import { NavigateToVisitDialog } from '@/components/common/navigate-to-visit-dialog';
-import { TransferVisitDialog } from '@/components/common/transfer-visit-dialog';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { useBreakpoint, usePermissions } from '@/hooks/common';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
@@ -23,7 +22,10 @@ export function TabVisitHistory(props: TabVisitHistoryProps) {
     ? `${patient.firstName} ${patient.lastName}`.trim()
     : undefined;
 
-  const tabVisitHistory = useTabVisitHistory(patientDetail.patientId, patientName);
+  const tabVisitHistory = useTabVisitHistory(
+    patientDetail.patientId,
+    patientName
+  );
   const openFn = useDialogsStore((state) => state.open);
   const openNavigateToVisitDialog = (event: CalendarEvent) =>
     openFn('navigateToVisit', event);
@@ -47,10 +49,15 @@ export function TabVisitHistory(props: TabVisitHistoryProps) {
         onEventResize={tabVisitHistory.handleEventResize}
         onEventDoctorChange={tabVisitHistory.handleEventDoctorChange}
         onTimeSlotPress={tabVisitHistory.handleTimeSlotPress}
-        onTimeSlotWithDoctorPress={tabVisitHistory.handleTimeSlotWithDoctorPress}
+        onTimeSlotWithDoctorPress={
+          tabVisitHistory.handleTimeSlotWithDoctorPress
+        }
         renderers={{
           doctorViewEmptyState: {
-            title: t('patientDetail.visitHistory.noVisits', 'No visits for this patient'),
+            title: t(
+              'patientDetail.visitHistory.noVisits',
+              'No visits for this patient'
+            ),
             description: t(
               'patientDetail.visitHistory.noVisitsDescription',
               'Create a visit to see it in the schedule.'
@@ -65,7 +72,6 @@ export function TabVisitHistory(props: TabVisitHistoryProps) {
               }
             : undefined
         }
-        onMarkLate={tabVisitHistory.handleMarkLate}
         onShowDetails={tabVisitHistory.handleShowDetails}
         onViewPatientPress={tabVisitHistory.handleViewPatientPress}
         classNames={{
@@ -78,7 +84,6 @@ export function TabVisitHistory(props: TabVisitHistoryProps) {
         onFullScreenToggle={patientDetail.toggleFullScreen}
         patientsCount={1}
       />
-      <TransferVisitDialog onConfirm={tabVisitHistory.confirmTransfer} />
       <NavigateToVisitDialog />
     </div>
   );

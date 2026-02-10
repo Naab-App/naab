@@ -6,7 +6,7 @@ export const patientDetailSearchSchema = z.object({
       'patient-information',
       'teeth-diagram',
       'visit-history',
-      'appointment-history',
+
       'invoices'
     ])
     .optional(),

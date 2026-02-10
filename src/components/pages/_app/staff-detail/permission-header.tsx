@@ -1,10 +1,13 @@
-import { ArrowCounterClockwiseIcon, FloppyDiskIcon } from '@phosphor-icons/react';
+import {
+  ArrowCounterClockwiseIcon,
+  FloppyDiskIcon
+} from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { TruncateText } from '@/components/common';
+import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { UserAvatar } from '@/components/ui/avatar';
 import type { UseStaffDetailHook } from '@/hooks/pages/_app/staff-detail';
 
 interface PermissionHeaderProps {
@@ -53,15 +56,15 @@ export function PermissionHeader(props: PermissionHeaderProps) {
               </Badge>
             )}
             {staffDetail.hasCustomPermissions && (
-              <Badge variant="default" className="hidden md:inline-flex bg-amber-500/10 text-amber-600 border-amber-500/20">
+              <Badge
+                variant="default"
+                className="hidden md:inline-flex bg-amber-500/10 text-amber-600 border-amber-500/20"
+              >
                 {t('staffPermissions.customPermissions')}
               </Badge>
             )}
           </div>
-          <TruncateText
-            as="p"
-            className="text-sm text-text-secondary mt-0.5"
-          >
+          <TruncateText as="p" className="text-sm text-text-secondary mt-0.5">
             {selectedMember.email}
           </TruncateText>
         </div>
@@ -76,7 +79,9 @@ export function PermissionHeader(props: PermissionHeaderProps) {
             className="md:px-4"
           >
             <ArrowCounterClockwiseIcon className="size-4 md:hidden" />
-            <span className="hidden md:inline">{t('staffPermissions.discardChanges')}</span>
+            <span className="hidden md:inline">
+              {t('staffPermissions.discardChanges')}
+            </span>
           </Button>
         )}
         {!isOwner && (
@@ -88,7 +93,9 @@ export function PermissionHeader(props: PermissionHeaderProps) {
             className="md:px-4"
           >
             <FloppyDiskIcon className="size-4 md:hidden" />
-            <span className="hidden md:inline">{t('staffPermissions.saveChanges')}</span>
+            <span className="hidden md:inline">
+              {t('staffPermissions.saveChanges')}
+            </span>
           </Button>
         )}
       </div>

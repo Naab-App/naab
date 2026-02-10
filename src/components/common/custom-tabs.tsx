@@ -1,6 +1,6 @@
 import * as React from 'react';
 
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 
 import { TruncateText } from '@/components/common';
 import { useTabIndicator } from '@/hooks/common/custom-tabs';
@@ -44,7 +44,12 @@ export function Tabs(props: TabsProps) {
   });
 
   return (
-    <div className={cn('border-b border-border-default overflow-x-auto hide-scrollbar w-[110%] mb-px max-md:mb-2', !props.noNegativeMargin && '-ms-4')}>
+    <div
+      className={cn(
+        'border-b border-border-default overflow-x-auto hide-scrollbar w-[110%] mb-px max-md:mb-2',
+        !props.noNegativeMargin && '-ms-4'
+      )}
+    >
       <div
         ref={containerRef}
         className={cn('relative flex', !hasWidthConstraints && 'min-w-max')}

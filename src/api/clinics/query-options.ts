@@ -1,5 +1,6 @@
 import { queryOptions as tanstackQueryOptions } from '@tanstack/react-query';
 
+import { GC_TIME, STALE_TIME } from '../common';
 import { keys } from './keys';
 import { functions } from './requests';
 import type { ListClinicStaffParams } from './types';
@@ -8,42 +9,58 @@ export const queryOptions = {
   list: () =>
     tanstackQueryOptions({
       queryKey: keys.list(),
-      queryFn: functions.getClinics
+      queryFn: functions.getClinics,
+      staleTime: STALE_TIME.LONG,
+      gcTime: GC_TIME.LONG
     }),
   active: () =>
     tanstackQueryOptions({
       queryKey: keys.active,
-      queryFn: functions.getActiveClinic
+      queryFn: functions.getActiveClinic,
+      staleTime: STALE_TIME.LONG,
+      gcTime: GC_TIME.LONG
     }),
   activeMemberRole: () =>
     tanstackQueryOptions({
       queryKey: keys.activeMemberRole,
-      queryFn: functions.getActiveClinicMemberRole
+      queryFn: functions.getActiveClinicMemberRole,
+      staleTime: STALE_TIME.LONG,
+      gcTime: GC_TIME.LONG
     }),
   membersList: () =>
     tanstackQueryOptions({
       queryKey: keys.membersList(),
-      queryFn: functions.listClinicMembers
+      queryFn: functions.listClinicMembers,
+      staleTime: STALE_TIME.DEFAULT,
+      gcTime: GC_TIME.DEFAULT
     }),
   withOwner: () =>
     tanstackQueryOptions({
       queryKey: keys.listWithOwner(),
-      queryFn: functions.getClinicsWithOwner
+      queryFn: functions.getClinicsWithOwner,
+      staleTime: STALE_TIME.LONG,
+      gcTime: GC_TIME.LONG
     }),
   userInvitations: () =>
     tanstackQueryOptions({
       queryKey: keys.userInvitations,
-      queryFn: functions.listUserInvitations
+      queryFn: functions.listUserInvitations,
+      staleTime: STALE_TIME.DEFAULT,
+      gcTime: GC_TIME.DEFAULT
     }),
   staffList: (params?: ListClinicStaffParams) =>
     tanstackQueryOptions({
       queryKey: keys.staffList(params),
-      queryFn: () => functions.listClinicStaff(params)
+      queryFn: () => functions.listClinicStaff(params),
+      staleTime: STALE_TIME.DEFAULT,
+      gcTime: GC_TIME.DEFAULT
     }),
   eligibleOwners: () =>
     tanstackQueryOptions({
       queryKey: keys.eligibleOwners(),
-      queryFn: functions.getEligibleOwners
+      queryFn: functions.getEligibleOwners,
+      staleTime: STALE_TIME.LONG,
+      gcTime: GC_TIME.LONG
     })
 };
 

@@ -1,11 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
-  type TreatmentOptimisticContext,
   onErrorTreatment,
   onMutateCreateTreatment,
   onMutateUpdateTreatment,
-  onSettledTreatment
+  onSettledTreatment,
+  type TreatmentOptimisticContext
 } from './cache-utils';
 import { keys } from './keys';
 import { functions } from './requests';
@@ -94,7 +94,10 @@ export const hooks = {
       mutationKey: keys.create,
       mutationFn: functions.createTreatment,
       onMutate: async (newTreatment) => {
-        const context = await onMutateCreateTreatment(queryClient, newTreatment);
+        const context = await onMutateCreateTreatment(
+          queryClient,
+          newTreatment
+        );
         await options?.onMutate?.(newTreatment);
         return context;
       },

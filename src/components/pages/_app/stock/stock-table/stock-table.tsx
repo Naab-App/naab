@@ -19,6 +19,7 @@ export function StockTable(props: StockTableProps) {
     tabs: props.stock.tabs,
     action: props.stock.action ?? undefined,
     labels: props.stock.labels,
+    filterFields: props.stock.filterFields,
     onRowClick: props.stock.handleRowClick,
     tabFilter: props.stock.tabFilter,
     onTabFilterChange: props.stock.handleTabFilterChange,

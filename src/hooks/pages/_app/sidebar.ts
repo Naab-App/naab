@@ -18,7 +18,6 @@ function resolveInitialOpen(
       return false;
     case 'remember':
       return sidebarLastOpen;
-    case 'open':
     default:
       return true;
   }

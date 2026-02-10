@@ -1,4 +1,4 @@
-import { type BlockChartBlockProps } from './types';
+import type { BlockChartBlockProps } from './types';
 
 export function BlockChartBlock(props: BlockChartBlockProps) {
   return (

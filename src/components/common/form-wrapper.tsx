@@ -1,22 +1,28 @@
-import type { FormEventHandler } from 'react';
+import { cn } from '@/utils/common';
 
-import { type FieldValues, type UseFormReturn } from 'react-hook-form';
-
-import { Form as ReactHookForm } from '../ui/form';
-
-interface FormWrapperProps<T extends FieldValues> {
-  form: UseFormReturn<T, unknown, unknown>;
+interface FormWrapperProps {
+  form: { handleSubmit: () => void };
   children: React.ReactNode;
-  onSubmit?: FormEventHandler;
+  onSubmit?: () => void;
   className?: string;
 }
 
-export function Form<T extends FieldValues>(props: FormWrapperProps<T>) {
+export function Form(props: FormWrapperProps) {
   return (
-    <ReactHookForm {...props.form}>
-      <form onSubmit={props.onSubmit} className={props.className} noValidate>
-        {props.children}
-      </form>
-    </ReactHookForm>
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (props.onSubmit) {
+          props.onSubmit();
+        } else {
+          props.form.handleSubmit();
+        }
+      }}
+      className={cn(props.className)}
+      noValidate
+    >
+      {props.children}
+    </form>
   );
 }

@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import type { ColumnDef } from '@tanstack/react-table';
 import { useDebouncer } from '@tanstack/react-pacer';
+import type { ColumnDef } from '@tanstack/react-table';
+import { toast } from 'sonner';
+
+import { i18n } from '@/integrations/i18n';
 
 const DEBOUNCE_DELAY = 600;
 const STORAGE_KEY = 'dms:data-table-preferences:v1';
+const MIN_VISIBLE_COLUMNS_TOAST_ID = 'column-settings-min-visible';
 
 interface TableColumnPreference {
   columnId: string;
@@ -153,6 +157,12 @@ function getColumnHeader<TData>(column: ColumnDef<TData, unknown>): string {
   return getColumnId(column);
 }
 
+function isUtilityColumn(columnId: string, columnHeader: string): boolean {
+  return (
+    columnId === '' || columnId === 'actions' || columnHeader.trim() === ''
+  );
+}
+
 function buildDefaultColumns<TData>(
   rawColumns: ColumnDef<TData, unknown>[]
 ): ColumnInfo[] {
@@ -162,7 +172,7 @@ function buildDefaultColumns<TData>(
       header: getColumnHeader(col),
       visible: true
     }))
-    .filter((col) => col.id !== '' && col.id !== 'actions');
+    .filter((col) => !isUtilityColumn(col.id, col.header));
 }
 
 function mergeWithSavedPreferences(
@@ -233,7 +243,11 @@ export function useColumnSettings<TData>(
   );
 
   const [localColumns, setLocalColumns] = useState<ColumnInfo[]>(() =>
-    mergeWithSavedPreferences(defaultColumns, readStoredTablePreferences(), tableId)
+    mergeWithSavedPreferences(
+      defaultColumns,
+      readStoredTablePreferences(),
+      tableId
+    )
   );
   const [isSaving, setIsSaving] = useState(false);
   const localColumnsRef = useRef<ColumnInfo[]>([]);
@@ -284,19 +298,24 @@ export function useColumnSettings<TData>(
 
   const setColumnVisibility = useCallback(
     (columnId: string, visible: boolean) => {
+      const currentColumns = localColumnsRef.current;
+      const target = currentColumns.find((col) => col.id === columnId);
+
+      if (!target || target.visible === visible) {
+        return;
+      }
+
+      if (!visible && target.visible) {
+        const visibleCount = currentColumns.filter((col) => col.visible).length;
+        if (visibleCount <= 1) {
+          toast.error(i18n.t('common.dataTable.keepOneColumnVisible'), {
+            id: MIN_VISIBLE_COLUMNS_TOAST_ID
+          });
+          return;
+        }
+      }
+
       setLocalColumns((prev) => {
-        const target = prev.find((col) => col.id === columnId);
-        if (!target || target.visible === visible) {
-          return prev;
-        }
-
-        if (!visible) {
-          const visibleCount = prev.filter((col) => col.visible).length;
-          if (target.visible && visibleCount <= 1) {
-            return prev;
-          }
-        }
-
         const newColumns = prev.map((col) =>
           col.id === columnId ? { ...col, visible } : col
         );
@@ -314,6 +333,17 @@ export function useColumnSettings<TData>(
 
   const setAllVisibility = useCallback(
     (visible: boolean) => {
+      if (!visible) {
+        const currentColumns = localColumnsRef.current;
+        const visibleCount = currentColumns.filter((col) => col.visible).length;
+        if (visibleCount <= 1) {
+          toast.error(i18n.t('common.dataTable.keepOneColumnVisible'), {
+            id: MIN_VISIBLE_COLUMNS_TOAST_ID
+          });
+          return;
+        }
+      }
+
       setLocalColumns((prev) => {
         if (prev.length === 0) {
           return prev;

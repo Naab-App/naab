@@ -1,13 +1,14 @@
 import { useCallback, useMemo, useState } from 'react';
 
+import { useForm } from '@tanstack/react-form';
+import { useStore } from '@tanstack/react-store';
+import { useTranslation } from 'react-i18next';
+
 import {
   CASH_PAYMENT_MAX_AMOUNT,
   type CashPaymentFormSchema,
   createCashPaymentSchema
 } from '@/schemas/pages/_app/sales';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
-import { useTranslation } from 'react-i18next';
 
 import type { UsePaymentDialogHook } from './payment-dialog';
 
@@ -23,34 +24,35 @@ export function useCashPaymentStep(options: UseCashPaymentStepOptions) {
 
   const schema = useMemo(() => createCashPaymentSchema(t), [t]);
 
-  const form = useForm<CashPaymentFormSchema>({
+  const form = useForm({
     defaultValues: {
       amount: 0
-    },
-    resolver: zodResolver(schema),
-    mode: 'onSubmit',
-    reValidateMode: 'onSubmit'
+    } as CashPaymentFormSchema,
+    validators: {
+      onSubmit: schema
+    }
   });
 
   const handleAmountChange = useCallback(
     (value: string) => {
       const numericValue = parseFloat(value) || 0;
-      form.setValue('amount', numericValue);
+      form.setFieldValue('amount', numericValue);
       options.paymentDialog.setCashAmount(value);
 
       if (numericValue > 0 && hasError) {
         setHasError(false);
-        form.clearErrors('amount');
       }
     },
     [form, options.paymentDialog, hasError]
   );
 
   const validate = useCallback(async (): Promise<boolean> => {
-    const isValid = await form.trigger('amount');
+    const amount = form.getFieldValue('amount');
+    const result = schema.safeParse({ amount });
+    const isValid = result.success;
     setHasError(!isValid);
     return isValid;
-  }, [form]);
+  }, [form, schema]);
 
   const handleSubmit = useCallback(async (): Promise<boolean> => {
     const isValid = await validate();
@@ -62,7 +64,9 @@ export function useCashPaymentStep(options: UseCashPaymentStepOptions) {
     return options.paymentDialog.handlePayOptimistic();
   }, [validate, options.paymentDialog]);
 
-  const errorMessage = form.formState.errors.amount?.message;
+  const formErrors = useStore(form.store, (s) => s.errors);
+  const errorMessage =
+    formErrors.length > 0 ? String(formErrors[0]) : undefined;
 
   const isLoading = options.paymentDialog.isPaymentPending;
 

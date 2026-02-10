@@ -35,7 +35,10 @@ export function SimpleDatePicker(props: SimpleDatePickerProps) {
   }, [props.value, props.label, i18n.language, t]);
 
   return (
-    <Popover open={simpleDatePicker.isOpen} onOpenChange={simpleDatePicker.setIsOpen}>
+    <Popover
+      open={simpleDatePicker.isOpen}
+      onOpenChange={simpleDatePicker.setIsOpen}
+    >
       <PopoverTrigger asChild>
         <Button
           variant="outline"
@@ -51,7 +54,9 @@ export function SimpleDatePicker(props: SimpleDatePickerProps) {
               role="button"
               tabIndex={0}
               onClick={simpleDatePicker.handleClear}
-              onKeyDown={(e) => e.key === 'Enter' && simpleDatePicker.handleClear(e)}
+              onKeyDown={(e) =>
+                e.key === 'Enter' && simpleDatePicker.handleClear(e)
+              }
               className="ms-1 rounded-full hover:bg-background-elevated p-0.5"
             >
               <XIcon className="size-3" weight="bold" />

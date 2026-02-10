@@ -1,12 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
-  type PatientAttachmentOptimisticContext,
   onErrorPatientAttachment,
   onMutateCreatePatientAttachment,
   onMutateDeletePatientAttachment,
   onMutateUpdatePatientAttachment,
-  onSettledPatientAttachment
+  onSettledPatientAttachment,
+  type PatientAttachmentOptimisticContext
 } from './cache-utils';
 import { keys } from './keys';
 import { functions } from './requests';
@@ -147,7 +147,11 @@ export const hooks = {
       },
       onError: (error, variables, context) => {
         if (context) {
-          onErrorPatientAttachment(queryClient, variables.attachmentId, context);
+          onErrorPatientAttachment(
+            queryClient,
+            variables.attachmentId,
+            context
+          );
         }
         options?.onError?.(error, variables, context);
       },
@@ -194,7 +198,11 @@ export const hooks = {
       },
       onError: (error, variables, context) => {
         if (context) {
-          onErrorPatientAttachment(queryClient, variables.attachmentId, context);
+          onErrorPatientAttachment(
+            queryClient,
+            variables.attachmentId,
+            context
+          );
         }
         options?.onError?.(error, variables, context);
       },

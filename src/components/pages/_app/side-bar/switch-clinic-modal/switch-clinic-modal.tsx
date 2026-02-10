@@ -1,11 +1,12 @@
 import { SpinnerIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
+import { Dialog, DialogContent } from '@/components/ui/dialog';
+import type { SwitchClinicModalHook } from '@/hooks/pages/_app/side-bar/switch-clinic-modal';
+
 import { ClinicList } from './clinic-list';
 import { ModalFooter } from './modal-footer';
 import { ModalHeader } from './modal-header';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
-import type { SwitchClinicModalHook } from '@/hooks/pages/_app/side-bar/switch-clinic-modal';
 
 interface SwitchClinicModalProps {
   switchClinicModal: SwitchClinicModalHook;

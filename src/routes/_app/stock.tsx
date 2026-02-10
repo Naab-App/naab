@@ -1,9 +1,9 @@
-import { api } from '@/api';
-import { queryClient } from '@/integrations/tanstack-query/root-provider';
-import { stockSearchSchema } from '@/schemas/routes/_app/stock';
 import { createFileRoute } from '@tanstack/react-router';
 
+import { api } from '@/api';
+import { queryClient } from '@/integrations/tanstack-query/root-provider';
 import { StockPage } from '@/pages/_app/stock';
+import { stockSearchSchema } from '@/schemas/routes/_app/stock';
 import { withRouteErrorHandling } from '@/utils/common';
 
 export const Route = createFileRoute('/_app/stock')({

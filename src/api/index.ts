@@ -17,10 +17,10 @@ import { stock } from './stock';
 import { subscriptions } from './subscriptions';
 import { treasury } from './treasury';
 import { treatments } from './treatments';
-import { visits } from './visits';
 import { uploads } from './uploads';
 import { userPreferences } from './user-preferences';
 import { users } from './users';
+import { visits } from './visits';
 
 export const api = {
   accountDeletion,
@@ -47,4 +47,5 @@ export const api = {
   userPreferences,
   users
 };
+
 export { apiClient } from './openapi-instance';

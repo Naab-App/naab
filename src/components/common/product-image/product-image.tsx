@@ -1,5 +1,5 @@
 import { PackageIcon } from '@phosphor-icons/react';
-import { type VariantProps, cva } from 'class-variance-authority';
+import { cva, type VariantProps } from 'class-variance-authority';
 
 import { cn } from '@/utils/common';
 
@@ -42,16 +42,25 @@ interface ProductImageProps extends VariantProps<typeof productImageVariants> {
 
 export function ProductImage(props: ProductImageProps) {
   return (
-    <div className={cn(productImageVariants({ size: props.size }), props.className)}>
+    <div
+      className={cn(
+        productImageVariants({ size: props.size }),
+        props.className
+      )}
+    >
       {props.imageUrl ? (
         <img
           src={props.imageUrl}
           alt={props.name}
+          loading="lazy"
           className="size-full object-cover"
         />
       ) : (
         <PackageIcon
-          className={cn(iconSizeVariants({ size: props.size }), 'text-text-secondary')}
+          className={cn(
+            iconSizeVariants({ size: props.size }),
+            'text-text-secondary'
+          )}
           weight="duotone"
         />
       )}

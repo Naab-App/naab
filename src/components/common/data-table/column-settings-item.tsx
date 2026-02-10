@@ -1,6 +1,10 @@
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { DotsSixVerticalIcon, EyeIcon, EyeSlashIcon } from '@phosphor-icons/react';
+import {
+  DotsSixVerticalIcon,
+  EyeIcon,
+  EyeSlashIcon
+} from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { TruncateText } from '@/components/common/truncate-text';
@@ -38,7 +42,7 @@ export function ColumnSettingsItem(props: ColumnSettingsItemProps) {
         'group flex items-center gap-2 rounded-md px-2 py-1.5 touch-none transition-colors',
         sortable.isDragging
           ? 'bg-background-surface'
-          : 'hover:bg-background-surface/80',
+          : 'hover:bg-background-surface',
         !props.visible && !sortable.isDragging && 'opacity-60',
         props.sortableDisabled
           ? 'cursor-default'
@@ -75,7 +79,6 @@ export function ColumnSettingsItem(props: ColumnSettingsItemProps) {
           e.stopPropagation();
           props.onToggleVisibility();
         }}
-        disabled={props.toggleDisabled}
         aria-label={
           props.visible
             ? t('common.dataTable.hideColumn')

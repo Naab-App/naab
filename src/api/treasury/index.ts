@@ -3,8 +3,8 @@ import { keys } from './keys';
 import { queryOptions } from './query-options';
 import { functions } from './requests';
 
-export * from './types';
 export * from './cache-utils';
+export * from './types';
 
 export const treasury = {
   hooks,
@@ -14,8 +14,8 @@ export const treasury = {
 };
 
 export { treasuryKeys } from './keys';
-export { getTreasuryBalanceFn, getTreasurySummaryFn } from './requests';
 export {
   treasuryBalanceQueryOptions,
   treasurySummaryQueryOptions
 } from './query-options';
+export { getTreasuryBalanceFn, getTreasurySummaryFn } from './requests';

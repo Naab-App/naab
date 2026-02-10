@@ -1,3 +1,5 @@
+import { useEffect, useMemo, useState } from 'react';
+
 import {
   ReceiptIcon,
   ShoppingCartIcon,
@@ -6,13 +8,16 @@ import {
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef, SortingState } from '@tanstack/react-table';
-import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { DataTableTabsConfig } from '@/@types/common/data-table';
 import { api } from '@/api';
 import type { Expense } from '@/api/expenses/types';
-import type { DentistEarning, RecentTransaction, TreasurySummaryResponse } from '@/api/treasury/types';
+import type {
+  DentistEarning,
+  RecentTransaction,
+  TreasurySummaryResponse
+} from '@/api/treasury/types';
 import { TruncateText } from '@/components/common';
 import { formatCurrency, formatDate } from '@/utils/common';
 
@@ -25,7 +30,9 @@ export function useClinicTables() {
   const { tab } = useSearch({ from: '/_app/clinic' });
   const tabFilter = (tab as ClinicTabFilter) ?? DEFAULT_TAB_FILTER;
   const [dentistSorting, setDentistSorting] = useState<SortingState>([]);
-  const [transactionSorting, setTransactionSorting] = useState<SortingState>([]);
+  const [transactionSorting, setTransactionSorting] = useState<SortingState>(
+    []
+  );
 
   useEffect(() => {
     if (tab) {
@@ -41,7 +48,11 @@ export function useClinicTables() {
   const summaryQuery = useQuery({
     ...api.treasury.queryOptions.summary(),
     placeholderData: keepPreviousData
-  }) as { data: TreasurySummaryResponse | undefined; isLoading: boolean; isFetching: boolean };
+  }) as {
+    data: TreasurySummaryResponse | undefined;
+    isLoading: boolean;
+    isFetching: boolean;
+  };
 
   const expensesQuery = useQuery({
     ...api.expenses.queryOptions.list({ limit: 50 }),
@@ -66,7 +77,9 @@ export function useClinicTables() {
         size: 100,
         meta: { align: 'center' },
         cell: (info) => (
-          <span className="text-text-secondary">{info.getValue<number>()}%</span>
+          <span className="text-text-secondary">
+            {info.getValue<number>()}%
+          </span>
         )
       },
       {
@@ -223,7 +236,9 @@ export function useClinicTables() {
     [t, i18n.language]
   );
 
-  const tabs: DataTableTabsConfig<DentistEarning | RecentTransaction | Expense> = {
+  const tabs: DataTableTabsConfig<
+    DentistEarning | RecentTransaction | Expense
+  > = {
     field: '_tabType' as never,
     tabs: [
       {

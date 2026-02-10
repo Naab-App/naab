@@ -1,7 +1,7 @@
-import { signInSearchSchema } from '@/schemas/routes/_auth/sign-in';
 import { createFileRoute } from '@tanstack/react-router';
 
 import { SignInPage } from '@/pages/_auth';
+import { signInSearchSchema } from '@/schemas/routes/_auth/sign-in';
 
 export const Route = createFileRoute('/_auth/sign-in')({
   component: SignInPage,

@@ -2,7 +2,6 @@ import { KeyboardIcon } from '@phosphor-icons/react';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
-import { ShortcutRow } from './shortcut-row';
 import { DialogWrapper } from '@/components/common/dialog-wrapper';
 import { Button } from '@/components/ui/button';
 import { Kbd, KbdGroup } from '@/components/ui/kbd';
@@ -17,6 +16,8 @@ import { useKeyboardShortcut } from '@/hooks/core/keyboard-shortcuts';
 import { useIsTablePage } from '@/hooks/core/use-is-table-page';
 import { useDialogsStore } from '@/stores/dialogs';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
+
+import { ShortcutRow } from './shortcut-row';
 
 interface ShortcutGroup {
   titleKey: string;
@@ -100,7 +101,6 @@ export function KeyboardShortcutsDialog() {
       } else if (currentTheme === 'dark') {
         setTheme('light');
       } else {
-
         const systemPrefersDark = window.matchMedia(
           '(prefers-color-scheme: dark)'
         ).matches;

@@ -24,7 +24,9 @@ export function ClinicSwitcher(props: ClinicSwitcherProps) {
   };
 
   const handlePrefetchUserInvitations = () => {
-    void queryClient.ensureQueryData(api.clinics.queryOptions.userInvitations());
+    void queryClient.ensureQueryData(
+      api.clinics.queryOptions.userInvitations()
+    );
   };
 
   return (
@@ -51,16 +53,10 @@ export function ClinicSwitcher(props: ClinicSwitcherProps) {
             props.sidebar.isOpen ? 'opacity-100' : 'opacity-0'
           )}
         >
-          <TruncateText
-            as="p"
-            className="text-sm max-w-40"
-          >
+          <TruncateText as="p" className="text-sm max-w-40">
             {switchClinicModal.activeClinic?.name ?? '...'}
           </TruncateText>
-          <TruncateText
-            as="p"
-            className="text-xs text-text-tertiary max-w-40"
-          >
+          <TruncateText as="p" className="text-xs text-text-tertiary max-w-40">
             {t('settings.billing.limits.branches', {
               count: switchClinicModal.branchCount
             })}

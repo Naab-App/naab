@@ -1,5 +1,9 @@
 import * as React from 'react';
 
+import { MagnifyingGlassIcon, XIcon } from '@phosphor-icons/react';
+import { useDebouncer } from '@tanstack/react-pacer';
+import { useTranslation } from 'react-i18next';
+
 import type {
   ActiveFilters,
   DataTableFiltersConfig,
@@ -8,10 +12,6 @@ import type {
   FilterDateRangeConfig,
   FilterDropdownConfig
 } from '@/@types/common/data-table-filters';
-import { MagnifyingGlassIcon, XIcon } from '@phosphor-icons/react';
-import { useDebouncer } from '@tanstack/react-pacer';
-import { useTranslation } from 'react-i18next';
-
 import { CompactDateRangePicker } from '@/components/common/compact-date-range-picker';
 import { SimpleDatePicker } from '@/components/common/simple-date-picker';
 import { Button } from '@/components/ui/button';

@@ -1,10 +1,11 @@
-import { dashboardKeys } from '@/api/dashboard/keys';
+import type { QueryClient } from '@tanstack/react-query';
+
+import { invalidateSalesRelatedStats } from '@/api/dashboard/cache-utils';
 import { patientsKeys } from '@/api/patients/keys';
 import { treasuryKeys } from '@/api/treasury/keys';
 import { visitsKeys } from '@/api/visits/keys';
-import type { QueryClient } from '@tanstack/react-query';
 
-import { type OptimisticContext, createCacheUtils } from '../common';
+import { createCacheUtils, type OptimisticContext } from '../common';
 import { invoicesKeys } from './keys';
 import type {
   CreateInvoiceRequest,
@@ -45,11 +46,7 @@ export function onSettledInvoice(
   invoiceId?: string
 ): void {
   cacheUtils.onSettled(queryClient, invoiceId);
-  queryClient.invalidateQueries({ queryKey: dashboardKeys.stats() });
-  queryClient.invalidateQueries({ queryKey: dashboardKeys.salesStats() });
-  queryClient.invalidateQueries({
-    queryKey: [...dashboardKeys.all, 'cash-flow']
-  });
+  invalidateSalesRelatedStats(queryClient);
   queryClient.invalidateQueries({ queryKey: patientsKeys.lists() });
   queryClient.invalidateQueries({ queryKey: visitsKeys.lists() });
   queryClient.invalidateQueries({ queryKey: treasuryKeys.all });

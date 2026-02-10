@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useQueryClient } from '@tanstack/react-query';
-import { api } from '@/api';
-import { createEmptyPaginatedResponse } from '@/api/common';
-import type { GetDentistsQueryParams } from '@/api/dentists';
-import type { DentistTabFilter } from '@/schemas/routes/_app/dentists';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { SortingState } from '@tanstack/react-table';
 
+import { api } from '@/api';
+import { createEmptyPaginatedResponse } from '@/api/common';
+import type { GetDentistsQueryParams } from '@/api/dentists';
 import { PageLayout } from '@/components/common/page-layout';
 import { DentistsTable } from '@/components/pages/_app/dentists';
 import { PERMISSIONS } from '@/constants/core/permissions';
@@ -17,6 +16,7 @@ import {
   usePermissions
 } from '@/hooks/common';
 import { useDentists } from '@/hooks/pages/_app/dentists';
+import type { DentistTabFilter } from '@/schemas/routes/_app/dentists';
 
 const dentistSortFieldMap = {
   name: 'name',
@@ -111,7 +111,10 @@ export function DentistsPage() {
 
   const handleTabFilterChange = useCallback(
     (value: DentistTabFilter) => {
-      navigate({ to: '/dentists', search: (prev) => ({ ...prev, tab: value }) });
+      navigate({
+        to: '/dentists',
+        search: (prev) => ({ ...prev, tab: value })
+      });
     },
     [navigate]
   );
@@ -150,7 +153,8 @@ export function DentistsPage() {
   );
 
   const dentists = useDentists({
-    dentistsData: dentistsData ?? createEmptyPaginatedResponse({ limit: pageSize }),
+    dentistsData:
+      dentistsData ?? createEmptyPaginatedResponse({ limit: pageSize }),
     membersData: staffQuery.data?.members ?? [],
     isFetching: dentistsQuery.isFetching,
     onSearchChange: handleSearchChange,

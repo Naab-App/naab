@@ -112,7 +112,9 @@ export function createVisitFormSchema(t: TFunction) {
     .refine(
       (values) => {
         if (!values.startTime || !values.endTime) return true;
-        const [startHour, startMinute] = values.startTime.split(':').map(Number);
+        const [startHour, startMinute] = values.startTime
+          .split(':')
+          .map(Number);
         const [endHour, endMinute] = values.endTime.split(':').map(Number);
         const startTotal = startHour * 60 + startMinute;
         const endTotal = endHour * 60 + endMinute;

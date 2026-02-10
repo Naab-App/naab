@@ -3,8 +3,8 @@ import { keys } from './keys';
 import { queryOptions } from './query-options';
 import { functions } from './requests';
 
-export * from './types';
 export * from './cache-utils';
+export * from './types';
 
 export const branches = {
   hooks,
@@ -15,13 +15,13 @@ export const branches = {
 
 export { branchesKeys } from './keys';
 export {
+  branchDetailQueryOptions,
+  branchesListQueryOptions
+} from './query-options';
+export {
+  createBranchFn,
+  deleteBranchFn,
   getBranchesFn,
   getBranchFn,
-  createBranchFn,
-  updateBranchFn,
-  deleteBranchFn
+  updateBranchFn
 } from './requests';
-export {
-  branchesListQueryOptions,
-  branchDetailQueryOptions
-} from './query-options';

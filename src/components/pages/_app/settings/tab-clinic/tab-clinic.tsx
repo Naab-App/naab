@@ -1,11 +1,12 @@
 import { useTranslation } from 'react-i18next';
 
+import { usePermissions } from '@/hooks/common';
+import { useClinicSettings } from '@/hooks/pages/_app/settings/clinic-settings';
+
+import { ProfileRow } from '../tab-profile/profile-row';
 import { ClinicLogo } from './clinic-logo';
 import { EditClinicNameDialog } from './edit-clinic-name-dialog';
 import { TransferOwnershipDialog } from './transfer-ownership-dialog';
-import { ProfileRow } from '../tab-profile/profile-row';
-import { usePermissions } from '@/hooks/common';
-import { useClinicSettings } from '@/hooks/pages/_app/settings/clinic-settings';
 
 export function TabClinic() {
   const { t } = useTranslation();
@@ -24,9 +25,9 @@ export function TabClinic() {
         action={
           isOwner
             ? {
-              label: t('settings.clinic.change'),
-              onClick: clinic.handleEditName
-            }
+                label: t('settings.clinic.change'),
+                onClick: clinic.handleEditName
+              }
             : undefined
         }
       />

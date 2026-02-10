@@ -1,8 +1,5 @@
 import { useCallback } from 'react';
 
-import type { DataTableTabsConfig } from '@/@types/common/data-table';
-import type { DentistListResponse } from '@/api/dentists';
-import type { DentistTabFilter } from '@/schemas/routes/_app/dentists';
 import {
   DotsThreeVerticalIcon,
   PencilSimpleIcon,
@@ -12,20 +9,24 @@ import {
 import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 
+import type { DataTableTabsConfig } from '@/@types/common/data-table';
+import type { DentistListResponse } from '@/api/dentists';
+import { CopyableText } from '@/components/common';
+import { UserAvatar } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import { Menu, MenuItem, MenuPopup, MenuTrigger } from '@/components/ui/menu';
+import { PERMISSIONS } from '@/constants/core/permissions';
+import { usePermissions } from '@/hooks/common';
+import type { ServerPaginationConfig } from '@/hooks/common/data-table';
+import type { DentistTabFilter } from '@/schemas/routes/_app/dentists';
+import { cn } from '@/utils/common';
+
 import { useDeleteDentistDialog } from './dentists/delete-dentist-dialog';
 import {
   type EditDentistData,
   useEditDentistDialog
 } from './dentists/edit-dentist-dialog';
 import { useEditStaffDialog } from './staff/edit-staff-dialog';
-import { CopyableText } from '@/components/common';
-import { UserAvatar } from '@/components/ui/avatar';
-import { Button } from '@/components/ui/button';
-import { Menu, MenuItem, MenuPopup, MenuTrigger } from '@/components/ui/menu';
-import { PERMISSIONS } from '@/constants/core/permissions';
-import type { ServerPaginationConfig } from '@/hooks/common/data-table';
-import { usePermissions } from '@/hooks/common';
-import { cn } from '@/utils/common';
 
 export interface Dentist {
   id: string;
@@ -126,7 +127,10 @@ export function useDentists(params: UseDentistsParams) {
   const handleDeleteClick = useCallback(
     (dentist: Dentist, event: React.MouseEvent) => {
       event.stopPropagation();
-      deleteDentistDialog.openDialog({ id: dentist.odataId, name: dentist.name });
+      deleteDentistDialog.openDialog({
+        id: dentist.odataId,
+        name: dentist.name
+      });
     },
     [deleteDentistDialog]
   );
@@ -186,18 +190,18 @@ export function useDentists(params: UseDentistsParams) {
     },
     ...(canViewCommission
       ? [
-        {
-          accessorKey: 'commissionRate',
-          header: t('dentists.columns.commissionRate'),
-          meta: { align: 'center', hideOnMobile: true },
-          cell: (info: { getValue: <T>() => T }) => {
-            const rate = info.getValue<number>();
-            return (
-              <span className="text-text-primary font-medium">{rate}%</span>
-            );
-          }
-        } as ColumnDef<Dentist>
-      ]
+          {
+            accessorKey: 'commissionRate',
+            header: t('dentists.columns.commissionRate'),
+            meta: { align: 'center', hideOnMobile: true },
+            cell: (info: { getValue: <T>() => T }) => {
+              const rate = info.getValue<number>();
+              return (
+                <span className="text-text-primary font-medium">{rate}%</span>
+              );
+            }
+          } as ColumnDef<Dentist>
+        ]
       : [])
   ];
 

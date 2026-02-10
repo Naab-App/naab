@@ -1,6 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
 
-import { type OptimisticContext, createCacheUtils } from '../common';
+import { createCacheUtils, type OptimisticContext } from '../common';
 import { patientAttachmentsKeys } from './keys';
 import type {
   CreatePatientAttachmentRequest,
@@ -54,17 +54,25 @@ export async function onMutateDeletePatientAttachment(
   attachmentId: string,
   patientId: string
 ): Promise<PatientAttachmentOptimisticContext> {
-  await queryClient.cancelQueries({ queryKey: patientAttachmentsKeys.detail(attachmentId) });
-  await queryClient.cancelQueries({ queryKey: patientAttachmentsKeys.lists(), exact: false });
-  await queryClient.cancelQueries({ queryKey: patientAttachmentsKeys.byPatient(patientId) });
+  await queryClient.cancelQueries({
+    queryKey: patientAttachmentsKeys.detail(attachmentId)
+  });
+  await queryClient.cancelQueries({
+    queryKey: patientAttachmentsKeys.lists(),
+    exact: false
+  });
+  await queryClient.cancelQueries({
+    queryKey: patientAttachmentsKeys.byPatient(patientId)
+  });
 
   const previousDetail = queryClient.getQueryData<PatientAttachmentResponse>(
     patientAttachmentsKeys.detail(attachmentId)
   );
 
-  const allListQueries = queryClient.getQueriesData<PatientAttachmentListResponse>({
-    queryKey: patientAttachmentsKeys.lists()
-  });
+  const allListQueries =
+    queryClient.getQueriesData<PatientAttachmentListResponse>({
+      queryKey: patientAttachmentsKeys.lists()
+    });
   const previousLists = new Map(
     allListQueries
       .filter(([, data]) => data !== undefined)
@@ -86,7 +94,9 @@ export async function onMutateDeletePatientAttachment(
     }
   );
 
-  queryClient.removeQueries({ queryKey: patientAttachmentsKeys.detail(attachmentId) });
+  queryClient.removeQueries({
+    queryKey: patientAttachmentsKeys.detail(attachmentId)
+  });
 
   return { previousDetail, previousLists };
 }

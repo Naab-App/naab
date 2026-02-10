@@ -4,7 +4,7 @@ import {
   StethoscopeIcon,
   XIcon
 } from '@phosphor-icons/react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 
 import { Badge } from '@/components/ui/badge';

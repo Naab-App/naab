@@ -46,10 +46,7 @@ async function createInvoiceFn(body: CreateInvoiceRequest) {
   return response.data as CreateInvoiceResponse;
 }
 
-async function updateInvoiceFn(
-  invoiceId: string,
-  body: UpdateInvoiceRequest
-) {
+async function updateInvoiceFn(invoiceId: string, body: UpdateInvoiceRequest) {
   const response = await apiClient.PATCH('/api/v1/invoices/{invoiceId}', {
     params: { path: { invoiceId } },
     body
@@ -105,10 +102,7 @@ async function addInvoicePaymentFn(
   return response.data as AddInvoicePaymentResponse;
 }
 
-async function deleteInvoicePaymentFn(
-  invoiceId: string,
-  paymentId: string
-) {
+async function deleteInvoicePaymentFn(invoiceId: string, paymentId: string) {
   const response = await apiClient.DELETE(
     '/api/v1/invoices/{invoiceId}/payments/{paymentId}',
     {

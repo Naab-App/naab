@@ -18857,7 +18857,7 @@ export interface paths {
                                 userId: string;
                                 organizationId: string;
                                 /** @enum {string} */
-                                type: "invoice_created" | "payment_received" | "first_patient" | "appointment_assigned" | "permission_changed" | "export_ready";
+                                type: "invoice_created" | "payment_received" | "first_patient" | "visit_assigned" | "permission_changed" | "export_ready";
                                 titleKey: string;
                                 descriptionKey: string;
                                 metadata: {
@@ -18875,6 +18875,7 @@ export interface paths {
                                 hasNextPage: boolean;
                                 hasPrevPage: boolean;
                             };
+                            unreadCount: number;
                         };
                     };
                 };

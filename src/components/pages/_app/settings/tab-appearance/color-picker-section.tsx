@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react';
 
 import {
   CheckIcon,
@@ -11,7 +18,6 @@ import { HexColorInput, HexColorPicker } from 'react-colorful';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
-import { AppearanceSection } from './appearance-section';
 import { Button } from '@/components/ui/button';
 import {
   Popover,
@@ -25,11 +31,13 @@ import {
 } from '@/components/ui/tooltip';
 import { COLOR_OPTIONS } from '@/constants/pages/_app/settings';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
-import {
-  getContrastForeground,
-  type ColorTransitionCoords
-} from '@/utils/common/apply-preferences';
 import { cn } from '@/utils/common';
+import {
+  type ColorTransitionCoords,
+  getContrastForeground
+} from '@/utils/common/apply-preferences';
+
+import { AppearanceSection } from './appearance-section';
 
 interface ColorPickerSectionProps {
   value: string;
@@ -77,7 +85,9 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
   const [editingStarredColor, setEditingStarredColor] = useState<string | null>(
     null
   );
-  const [tempCustomColors, setTempCustomColors] = useState<TempCustomColor[]>([]);
+  const [tempCustomColors, setTempCustomColors] = useState<TempCustomColor[]>(
+    []
+  );
   const [activeAnchorKey, setActiveAnchorKey] = useState<string | null>(null);
   const [anchorPosition, setAnchorPosition] = useState({ left: 0 });
 
@@ -100,14 +110,17 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
     return newOrder;
   }, []);
 
-  const createTempCustomColor = useCallback((color: string): TempCustomColor => {
-    tempColorIdRef.current += 1;
-    return {
-      id: `temp-${tempColorIdRef.current}`,
-      color,
-      order: getCustomColorOrder(color)
-    };
-  }, [getCustomColorOrder]);
+  const createTempCustomColor = useCallback(
+    (color: string): TempCustomColor => {
+      tempColorIdRef.current += 1;
+      return {
+        id: `temp-${tempColorIdRef.current}`,
+        color,
+        order: getCustomColorOrder(color)
+      };
+    },
+    [getCustomColorOrder]
+  );
 
   const starredColors = useUserPreferencesStore(
     (state) => state.appearance.starredColors ?? EMPTY_STARRED_COLORS
@@ -167,7 +180,9 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
 
     setTempCustomColors((prev) => {
       if (
-        prev.some((tempColor) => tempColor.color.toLowerCase() === normalizedValue)
+        prev.some(
+          (tempColor) => tempColor.color.toLowerCase() === normalizedValue
+        )
       ) {
         return prev;
       }
@@ -193,7 +208,7 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
     const newLeft = buttonRect.left - containerRect.left + buttonRect.width / 2;
 
     setAnchorPosition({ left: newLeft });
-  }, [activeAnchorKey, starredColors, tempCustomColors]);
+  }, [activeAnchorKey]);
 
   const visibleCustomColors = useMemo((): VisibleCustomColor[] => {
     const customColors: VisibleCustomColor[] = [];
@@ -241,7 +256,9 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
   const handleColorChange = useCallback(
     (color: string, coords?: ColorTransitionCoords) => {
       setLocalColor(color);
-      onChange(color, coords);
+      if (color.toLowerCase() !== value.toLowerCase()) {
+        onChange(color, coords);
+      }
 
       const pendingAddColor = pendingAddColorRef.current;
       if (pendingAddColor !== null) {
@@ -285,7 +302,8 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
       tempCustomColors,
       starredColors,
       createTempCustomColor,
-      isCustomColorLimitReached
+      isCustomColorLimitReached,
+      value
     ]
   );
 
@@ -326,12 +344,14 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
       editingTempColorRef.current = null;
       pendingAddColorRef.current = null;
       setLocalColor(color);
-      onChange(color, coords);
+      if (color.toLowerCase() !== value.toLowerCase()) {
+        onChange(color, coords);
+      }
       setEditingStarredColor(color);
       setActiveAnchorKey(`starred-${color}`);
       if (!isOpen) setIsOpen(true);
     },
-    [onChange, isOpen]
+    [onChange, isOpen, value]
   );
 
   const handleTempColorClick = useCallback(
@@ -339,12 +359,14 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
       editingTempColorRef.current = tempColorId;
       pendingAddColorRef.current = null;
       setLocalColor(color);
-      onChange(color, coords);
+      if (color.toLowerCase() !== value.toLowerCase()) {
+        onChange(color, coords);
+      }
       setEditingStarredColor(null);
       setActiveAnchorKey(`temp-${tempColorId}`);
       if (!isOpen) setIsOpen(true);
     },
-    [onChange, isOpen]
+    [onChange, isOpen, value]
   );
 
   const handleAddNewClick = useCallback(() => {
@@ -374,7 +396,8 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
       toggleStarredColor(localColor);
       setTempCustomColors((prev) =>
         prev.filter(
-          (tempColor) => tempColor.color.toLowerCase() !== localColor.toLowerCase()
+          (tempColor) =>
+            tempColor.color.toLowerCase() !== localColor.toLowerCase()
         )
       );
       editingTempColorRef.current = null;
@@ -389,7 +412,9 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
       if (color.toLowerCase() === value.toLowerCase()) {
         setTempCustomColors((prev) => {
           if (
-            prev.some((item) => item.color.toLowerCase() === color.toLowerCase())
+            prev.some(
+              (item) => item.color.toLowerCase() === color.toLowerCase()
+            )
           ) {
             return prev;
           }
@@ -423,8 +448,7 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
     >
       <div ref={containerRef} className="relative flex items-center gap-x-2">
         {COLOR_OPTIONS.map((color) => {
-          const isSelected =
-            value.toLowerCase() === color.value.toLowerCase();
+          const isSelected = value.toLowerCase() === color.value.toLowerCase();
           const swatchForeground = getContrastForeground(color.value);
           return (
             <Button
@@ -457,9 +481,12 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
           );
         })}
         {visibleCustomColors.map((customColor) => {
-          const isSelected = value.toLowerCase() === customColor.color.toLowerCase();
+          const isSelected =
+            value.toLowerCase() === customColor.color.toLowerCase();
           const isStarred = customColor.source === 'starred';
-          const customSwatchForeground = getContrastForeground(customColor.color);
+          const customSwatchForeground = getContrastForeground(
+            customColor.color
+          );
           const buttonTitle = isStarred
             ? t('settings.appearance.systemColor.starred')
             : t('settings.appearance.systemColor.custom');
@@ -486,17 +513,27 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
                 roundness="full"
                 onClick={(e) =>
                   isStarred
-                    ? handleStarredColorClick(customColor.color, getButtonCenterCoords(e))
+                    ? handleStarredColorClick(
+                        customColor.color,
+                        getButtonCenterCoords(e)
+                      )
                     : handleTempColorClick(
-                      customColor.tempId!,
-                      customColor.color,
-                      getButtonCenterCoords(e)
-                    )
+                        customColor.tempId!,
+                        customColor.color,
+                        getButtonCenterCoords(e)
+                      )
                 }
                 className={cn(
                   'size-8 p-0 transition-all duration-200 hover:scale-110',
-                  !isStarred && 'border-2 border-dashed border-white/50',
-                  isSelected && 'ring-2 ring-offset-2 ring-offset-background-base'
+                  !isStarred &&
+                    cn(
+                      'border-2 border-dashed',
+                      customSwatchForeground === '#ffffff'
+                        ? 'border-white/50'
+                        : 'border-black/20'
+                    ),
+                  isSelected &&
+                    'ring-2 ring-offset-2 ring-offset-background-base'
                 )}
                 style={{
                   backgroundColor: customColor.color,
@@ -530,10 +567,10 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
                     isStarred
                       ? handleRemoveStarred(customColor.color, e)
                       : handleRemoveTempColor(
-                        customColor.tempId!,
-                        customColor.color,
-                        e
-                      )
+                          customColor.tempId!,
+                          customColor.color,
+                          e
+                        )
                   }
                   className="absolute -top-1 -end-1 size-4 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
                   title={
@@ -542,7 +579,10 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
                       : t('settings.appearance.systemColor.remove')
                   }
                 >
-                  <XIcon className="size-2.5 text-text-secondary" weight="bold" />
+                  <XIcon
+                    className="size-2.5 text-text-secondary"
+                    weight="bold"
+                  />
                 </Button>
               )}
             </div>
@@ -553,7 +593,11 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
             render={
               <div
                 ref={(el) => {
-                  if (el) buttonRefs.current.set('add-new', el as unknown as HTMLButtonElement);
+                  if (el)
+                    buttonRefs.current.set(
+                      'add-new',
+                      el as unknown as HTMLButtonElement
+                    );
                   else buttonRefs.current.delete('add-new');
                 }}
               />
@@ -610,7 +654,7 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
                     className={cn(
                       'size-10 transition-all duration-200 hover:scale-105 shrink-0',
                       (isCurrentColorStarred || editingStarredColor) &&
-                      'border-amber-400 bg-amber-50 dark:bg-amber-950/30'
+                        'border-amber-400 bg-amber-50 dark:bg-amber-950/30'
                     )}
                     title={
                       editingStarredColor

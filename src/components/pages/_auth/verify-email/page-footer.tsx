@@ -19,11 +19,7 @@ export function PageFooter(props: PageFooterProps) {
         size="xl"
         type="submit"
         className="w-full font-medium"
-        disabled={
-          !verifyEmail.isOtpComplete ||
-          verifyEmail.form.formState.isSubmitting ||
-          verifyEmail.isVerifying
-        }
+        disabled={!verifyEmail.isOtpComplete || verifyEmail.isVerifying}
         loading={verifyEmail.isVerifying}
       >
         {t('verifyEmail.pageFooter.verifyButton')}

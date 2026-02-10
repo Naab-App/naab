@@ -152,13 +152,7 @@ const IMAGE_EXTENSIONS = new Set([
 ]);
 
 const WORD_EXTENSIONS = new Set(['doc', 'docx', 'odt', 'rtf']);
-const SPREADSHEET_EXTENSIONS = new Set([
-  'xls',
-  'xlsx',
-  'csv',
-  'ods',
-  'tsv'
-]);
+const SPREADSHEET_EXTENSIONS = new Set(['xls', 'xlsx', 'csv', 'ods', 'tsv']);
 const PRESENTATION_EXTENSIONS = new Set(['ppt', 'pptx', 'odp', 'key']);
 const ARCHIVE_EXTENSIONS = new Set([
   'zip',
@@ -169,14 +163,7 @@ const ARCHIVE_EXTENSIONS = new Set([
   'bz2',
   'xz'
 ]);
-const AUDIO_EXTENSIONS = new Set([
-  'mp3',
-  'wav',
-  'aac',
-  'ogg',
-  'm4a',
-  'flac'
-]);
+const AUDIO_EXTENSIONS = new Set(['mp3', 'wav', 'aac', 'ogg', 'm4a', 'flac']);
 const VIDEO_EXTENSIONS = new Set([
   'mp4',
   'mov',
@@ -245,7 +232,11 @@ function resolveFileKind(options: AttachmentAppearanceOptions): FileVisualKind {
     return 'lab_result';
   }
 
-  if (type === 'image' || mime.startsWith('image/') || IMAGE_EXTENSIONS.has(extension)) {
+  if (
+    type === 'image' ||
+    mime.startsWith('image/') ||
+    IMAGE_EXTENSIONS.has(extension)
+  ) {
     return 'image';
   }
 
@@ -255,12 +246,7 @@ function resolveFileKind(options: AttachmentAppearanceOptions): FileVisualKind {
 
   if (
     WORD_EXTENSIONS.has(extension) ||
-    includesAny(mime, [
-      'word',
-      'wordprocessingml',
-      'opendocument.text',
-      'rtf'
-    ])
+    includesAny(mime, ['word', 'wordprocessingml', 'opendocument.text', 'rtf'])
   ) {
     return 'word';
   }

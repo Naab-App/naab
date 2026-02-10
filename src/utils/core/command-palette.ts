@@ -1,6 +1,6 @@
-import type { DeepSearchConfig } from '@/@types/core/command-palette';
 import type { TFunction } from 'i18next';
 
+import type { DeepSearchConfig } from '@/@types/core/command-palette';
 import type {
   CommandPaletteGroup,
   CommandPaletteItem

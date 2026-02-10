@@ -1,15 +1,14 @@
 import { useEffect, useMemo, useRef } from 'react';
 
-import { api } from '@/api';
-import {
-  type EditNameDialogFormSchema,
-  createEditNameFormSchema
-} from '@/schemas/pages/_app/settings/edit-name-dialog';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { useForm } from '@tanstack/react-form';
 import { useTranslation } from 'react-i18next';
 
+import { api } from '@/api';
 import { useBreakpoint } from '@/hooks/common';
+import {
+  createEditNameFormSchema,
+  type EditNameDialogFormSchema
+} from '@/schemas/pages/_app/settings/edit-name-dialog';
 import { handleFormApiError } from '@/utils/common/handle-api-error';
 
 export type EditNameDialogHook = ReturnType<typeof useEditNameDialog>;
@@ -28,18 +27,30 @@ export function useEditNameDialog(options: EditNameDialogOptions) {
 
   const formSchema = useMemo(() => createEditNameFormSchema(t), [t]);
 
-  const form = useForm<EditNameDialogFormSchema>({
+  const form = useForm({
     defaultValues: {
       name: options.currentName
+    } as EditNameDialogFormSchema,
+    validators: {
+      onSubmit: formSchema
     },
-    resolver: zodResolver(formSchema),
-    mode: 'onSubmit',
-    reValidateMode: 'onChange'
+    onSubmit: async ({ value }) => {
+      try {
+        await updateUserMutation.mutateAsync({
+          name: value.name
+        });
+      } catch (error) {
+        return handleFormApiError(error);
+      }
+    }
   });
 
   useEffect(() => {
     if (options.isOpen) {
-      form.reset({ name: options.currentName });
+      form.update({
+        defaultValues: { name: options.currentName } as EditNameDialogFormSchema
+      });
+      form.reset();
     }
   }, [options.isOpen, options.currentName, form]);
 
@@ -54,7 +65,7 @@ export function useEditNameDialog(options: EditNameDialogOptions) {
     const valueLength = input.value.length;
     input.focus();
     input.setSelectionRange(valueLength, valueLength);
-  }, [options.isOpen, options.currentName, shouldAutoFocus]);
+  }, [options.isOpen, shouldAutoFocus]);
 
   const updateUserMutation = api.users.hooks.useUpdateUser({
     onSuccess: () => {
@@ -64,23 +75,17 @@ export function useEditNameDialog(options: EditNameDialogOptions) {
 
   const handleClose = () => {
     options.onClose();
-    setTimeout(() => form.reset({ name: options.currentName }), 300);
-  };
-
-  const onSubmit = form.handleSubmit(async (values) => {
-    try {
-      await updateUserMutation.mutateAsync({
-        name: values.name
+    setTimeout(() => {
+      form.update({
+        defaultValues: { name: options.currentName } as EditNameDialogFormSchema
       });
-    } catch (error) {
-      handleFormApiError(error, form);
-    }
-  });
+      form.reset();
+    }, 300);
+  };
 
   return {
     form,
     nameInputRef,
-    onSubmit,
     handleClose,
     isSubmitting: updateUserMutation.isPending
   };

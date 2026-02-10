@@ -1,5 +1,5 @@
 import { getRouteApi } from '@tanstack/react-router';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'motion/react';
 
 import { PageLayout } from '@/components/common/page-layout';
 import {

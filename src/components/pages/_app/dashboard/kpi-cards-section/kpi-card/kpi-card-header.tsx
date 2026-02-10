@@ -1,4 +1,4 @@
-import { type Icon } from '@phosphor-icons/react';
+import type { Icon } from '@phosphor-icons/react';
 
 import { TruncateText } from '@/components/common';
 import { CardHeader } from '@/components/ui/card';

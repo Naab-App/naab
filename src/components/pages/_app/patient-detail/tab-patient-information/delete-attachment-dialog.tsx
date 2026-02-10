@@ -20,7 +20,9 @@ interface DeleteAttachmentDialogProps {
 
 export function DeleteAttachmentDialog(props: DeleteAttachmentDialogProps) {
   const { t } = useTranslation();
-  const displayName = truncateFilename(props.patientAttachments.pendingDeleteName);
+  const displayName = truncateFilename(
+    props.patientAttachments.pendingDeleteName
+  );
   const handleOpenChange = (open: boolean) => {
     if (!open && !props.patientAttachments.isDeleting) {
       props.patientAttachments.cancelDelete();
@@ -31,10 +33,9 @@ export function DeleteAttachmentDialog(props: DeleteAttachmentDialogProps) {
       open={props.patientAttachments.isDeleteDialogOpen}
       onOpenChange={handleOpenChange}
       title={t('patientDetail.attachments.deleteDialog.title')}
-      description={t(
-        'patientDetail.attachments.deleteDialog.description',
-        { name: displayName }
-      )}
+      description={t('patientDetail.attachments.deleteDialog.description', {
+        name: displayName
+      })}
       isLoading={props.patientAttachments.isDeleting}
       showCloseButton={!props.patientAttachments.isDeleting}
       cancelLabel={t('patientDetail.attachments.deleteDialog.cancelButton')}

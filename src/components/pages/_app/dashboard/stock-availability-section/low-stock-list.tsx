@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next';
 
-import { type LowStockBranchItem, StockItem } from './stock-item';
 import { Skeleton } from '@/components/ui/skeleton';
+
+import { type LowStockBranchItem, StockItem } from './stock-item';
 
 interface LowStockListProps {
   items: LowStockBranchItem[];

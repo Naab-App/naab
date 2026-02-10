@@ -16,9 +16,9 @@ export function AllCustomersTableFooter(props: AllCustomersTableFooterProps) {
     <div className="flex flex-row w-full items-center justify-between gap-2 md:gap-3 border-t border-border-default pt-3 md:pt-4 text-sm md:text-sm text-text-secondary">
       <span className="text-start shrink-0">
         {t('dashboard.allCustomers.pagination.summary', {
-          start: table.startEntry,
-          end: table.endEntry,
-          total: table.filteredCount
+          start: String(table.startEntry),
+          end: String(table.endEntry),
+          total: String(table.filteredCount)
         })}
       </span>
       <div className="flex items-center gap-1.5 md:gap-2">

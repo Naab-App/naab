@@ -1,7 +1,7 @@
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { useForm } from 'react-hook-form';
+
+import { useForm } from '@tanstack/react-form';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
@@ -13,7 +13,7 @@ import {
   type AddBranchDialogFormSchema,
   createAddBranchFormSchema
 } from '@/schemas/pages/_app/branches/add-branch-dialog';
-import { getApiErrorMessage } from '@/utils/common/handle-api-error';
+import { handleFormApiError } from '@/utils/common/handle-api-error';
 
 export type BranchToEdit = BranchListResponse['data'][number];
 
@@ -31,16 +31,49 @@ export function useAddBranchDialog() {
 
   const formSchema = useMemo(() => createAddBranchFormSchema(t), [t]);
 
-  const form = useForm<AddBranchDialogFormSchema>({
-    defaultValues: {
-      name: '',
-      phone: '',
-      address: '',
-      isActive: true
+  const defaultValues: AddBranchDialogFormSchema = {
+    name: '',
+    phone: '',
+    address: '',
+    isActive: true
+  };
+
+  const form = useForm({
+    defaultValues,
+    validators: {
+      onSubmit: formSchema
     },
-    resolver: zodResolver(formSchema),
-    mode: 'onSubmit',
-    reValidateMode: 'onChange'
+    onSubmit: async ({ value }) => {
+      try {
+        if (isEditMode && editingBranch) {
+          await updateBranchMutation.mutateAsync({
+            branchId: editingBranch.id,
+            body: {
+              name: value.name,
+              ...(value.phone?.trim() ? { phone: value.phone.trim() } : {}),
+              ...(value.address?.trim() ? { address: value.address.trim() } : {}),
+              isActive: value.isActive
+            }
+          });
+        } else {
+          await createBranchMutation.mutateAsync({
+            name: value.name,
+            code: value.name.toLowerCase().replace(/\s+/g, '-').slice(0, 20),
+            ...(value.phone?.trim() ? { phone: value.phone.trim() } : {}),
+            ...(value.address?.trim() ? { address: value.address.trim() } : {}),
+            isActive: value.isActive
+          });
+        }
+
+        setIsOpen(false);
+        setTimeout(() => {
+          form.reset();
+          setEditingBranch(null);
+        }, 300);
+      } catch (error) {
+        return handleFormApiError(error);
+      }
+    }
   });
 
   const createBranchMutation = api.branches.hooks.useCreateBranch({
@@ -70,14 +103,13 @@ export function useAddBranchDialog() {
     onSuccess: () => {
       toast.success(t('toast.success.branchCreated'));
     },
-    onError: (error) => {
+    onError: () => {
       if (previousActiveClinicRef.current) {
         queryClient.setQueryData<GetActiveClinicResponse>(
           api.clinics.keys.active,
           previousActiveClinicRef.current
         );
       }
-      toast.error(getApiErrorMessage(error));
     },
     onSettled: () => {
       previousActiveClinicRef.current = null;
@@ -90,9 +122,6 @@ export function useAddBranchDialog() {
   const updateBranchMutation = api.branches.hooks.useUpdateBranch({
     onSuccess: () => {
       toast.success(t('toast.success.branchUpdated'));
-    },
-    onError: (error) => {
-      toast.error(getApiErrorMessage(error));
     }
   });
 
@@ -100,20 +129,19 @@ export function useAddBranchDialog() {
     (branch?: BranchToEdit) => {
       if (branch) {
         setEditingBranch(branch);
-        form.reset({
-          name: branch.name,
-          phone: branch.phone ?? '',
-          address: branch.address ?? '',
-          isActive: branch.isActive
+        form.update({
+          defaultValues: {
+            name: branch.name,
+            phone: branch.phone ?? '',
+            address: branch.address ?? '',
+            isActive: branch.isActive
+          }
         });
+        form.reset();
       } else {
         setEditingBranch(null);
-        form.reset({
-          name: '',
-          phone: '',
-          address: '',
-          isActive: true
-        });
+        form.update({ defaultValues });
+        form.reset();
       }
       setIsOpen(true);
     },
@@ -121,42 +149,16 @@ export function useAddBranchDialog() {
   );
 
   const closeDialog = useCallback(() => {
-    setIsOpen(false);
-    setTimeout(() => {
-      form.reset();
-      setEditingBranch(null);
-    }, 300);
-  }, [form]);
-
-  const onSubmit = form.handleSubmit((values) => {
-    if (isEditMode && editingBranch) {
-      updateBranchMutation.mutate({
-        branchId: editingBranch.id,
-        body: {
-          name: values.name,
-          ...(values.phone?.trim() ? { phone: values.phone.trim() } : {}),
-          ...(values.address?.trim()
-            ? { address: values.address.trim() }
-            : {}),
-          isActive: values.isActive
-        }
-      });
-    } else {
-      createBranchMutation.mutate({
-        name: values.name,
-        code: values.name.toLowerCase().replace(/\s+/g, '-').slice(0, 20),
-        ...(values.phone?.trim() ? { phone: values.phone.trim() } : {}),
-        ...(values.address?.trim() ? { address: values.address.trim() } : {}),
-        isActive: values.isActive
-      });
+    if (createBranchMutation.isPending || updateBranchMutation.isPending) {
+      return;
     }
-
     setIsOpen(false);
     setTimeout(() => {
+      form.update({ defaultValues });
       form.reset();
       setEditingBranch(null);
     }, 300);
-  });
+  }, [form, createBranchMutation.isPending, updateBranchMutation.isPending]);
 
   return {
     isOpen,
@@ -165,7 +167,6 @@ export function useAddBranchDialog() {
     openDialog,
     closeDialog,
     form,
-    onSubmit,
     isSubmitting:
       createBranchMutation.isPending || updateBranchMutation.isPending,
     branchLimit,

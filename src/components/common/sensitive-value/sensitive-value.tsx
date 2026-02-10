@@ -29,12 +29,22 @@ const VEIL_TRANSITION = {
 
 const VALUE_VARIANTS = {
   revealed: { opacity: 1, y: 0, scale: 1, clipPath: 'inset(0% 0% 0% 0%)' },
-  obscured: { opacity: 0, y: 10, scale: 0.985, clipPath: 'inset(0% 0% 100% 0%)' }
+  obscured: {
+    opacity: 0,
+    y: 10,
+    scale: 0.985,
+    clipPath: 'inset(0% 0% 100% 0%)'
+  }
 };
 
 const MASK_VARIANTS = {
   obscured: { opacity: 1, y: 0, scale: 1, clipPath: 'inset(0% 0% 0% 0%)' },
-  revealed: { opacity: 0, y: -10, scale: 1.015, clipPath: 'inset(100% 0% 0% 0%)' }
+  revealed: {
+    opacity: 0,
+    y: -10,
+    scale: 1.015,
+    clipPath: 'inset(100% 0% 0% 0%)'
+  }
 };
 
 const VEIL_VARIANTS = {

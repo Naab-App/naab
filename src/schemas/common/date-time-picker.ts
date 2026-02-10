@@ -3,17 +3,17 @@ import type { TFunction } from 'i18next';
 import z from 'zod';
 
 export function createDateInputSchema(t: TFunction) {
-  return z.string().regex(
-    /^(0[1-9]|1[0-2])\s*\/\s*(0[1-9]|[12]\d|3[01])\s*\/\s*\d{4}$/,
-    { message: t('common.dateTimePicker.validation.invalidDateFormat') }
-  );
+  return z
+    .string()
+    .regex(/^(0[1-9]|1[0-2])\s*\/\s*(0[1-9]|[12]\d|3[01])\s*\/\s*\d{4}$/, {
+      message: t('common.dateTimePicker.validation.invalidDateFormat')
+    });
 }
 
 export function createTimeInputSchema(t: TFunction) {
-  return z.string().regex(
-    /^(0[1-9]|1[0-2])\s*:\s*([0-5]\d)\s*(AM|PM|ص|م)$/i,
-    { message: t('common.dateTimePicker.validation.invalidTimeFormat') }
-  );
+  return z.string().regex(/^(0[1-9]|1[0-2])\s*:\s*([0-5]\d)\s*(AM|PM|ص|م)$/i, {
+    message: t('common.dateTimePicker.validation.invalidTimeFormat')
+  });
 }
 
 export function createDateTimePickerSchema(t: TFunction) {
@@ -171,9 +171,7 @@ export function parseFlexibleDate(
         }
         return resultDate;
       }
-    } catch {
-      continue;
-    }
+    } catch {}
   }
 
   return null;

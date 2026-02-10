@@ -11,24 +11,24 @@ export const visits = {
   keys,
   queryOptions: visitsQueryOptions,
   functions,
-  cacheUtils,
+  cacheUtils
 };
 
 export { visitsKeys } from './keys';
 export {
-  getVisitsFn,
-  getVisitFn,
-  createVisitFn,
-  updateVisitFn,
-  deleteVisitFn,
-  addToothTreatmentFn,
-  updateToothTreatmentFn,
-  removeToothTreatmentFn,
-  getToothHistoryFn,
-  syncVisitInvoicesFn,
-} from './requests';
-export {
-  visitsListQueryOptions,
-  visitDetailQueryOptions,
   toothHistoryQueryOptions,
+  visitDetailQueryOptions,
+  visitsListQueryOptions
 } from './query-options';
+export {
+  addToothTreatmentFn,
+  createVisitFn,
+  deleteVisitFn,
+  getToothHistoryFn,
+  getVisitFn,
+  getVisitsFn,
+  removeToothTreatmentFn,
+  syncVisitInvoicesFn,
+  updateToothTreatmentFn,
+  updateVisitFn
+} from './requests';

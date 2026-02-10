@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { api } from '@/api';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
+import { api } from '@/api';
 import { useDialogsStore } from '@/stores/dialogs';
 import { clearQueryCacheExceptAuth } from '@/utils/common';
 import { handleApiError } from '@/utils/common/handle-api-error';

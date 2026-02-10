@@ -1,7 +1,18 @@
 export {
-  type VisitDetails,
-  type VisitEditData,
-  type VisitStatus,
+  openCreateVisitWithValidation,
+  useCommandPaletteDialog,
+  useCreateVisitDialog,
+  useDialogInfrastructure,
+  useDialogSubmit,
+  useKeyboardShortcutsDialog,
+  useMobileSidebarDialog,
+  useNavigateToVisitDialog,
+  usePaymentDialog,
+  useSendSmsDialog,
+  useSwitchClinicDialog,
+  useVisitDetailsDialog
+} from './selectors';
+export {
   type CreateVisitDialogOpenOptions,
   type CreateVisitDialogPatient,
   type DialogExtras,
@@ -11,21 +22,10 @@ export {
   type InvoiceStatus,
   type PaymentDialogPayload,
   type PaymentStatus,
-  type TransferVisitData,
-  useDialogsStore
+  type SendSmsDialogPayload,
+  useDialogsStore,
+  type VisitDetails,
+  type VisitEditData,
+  type VisitStatus,
+  type VisitWriteStatus
 } from './store';
-
-export {
-  openCreateVisitWithValidation,
-  useVisitDetailsDialog,
-  useCommandPaletteDialog,
-  useCreateVisitDialog,
-  useDialogInfrastructure,
-  useDialogSubmit,
-  useKeyboardShortcutsDialog,
-  useMobileSidebarDialog,
-  useNavigateToVisitDialog,
-  usePaymentDialog,
-  useSwitchClinicDialog,
-  useTransferVisitDialog
-} from './selectors';

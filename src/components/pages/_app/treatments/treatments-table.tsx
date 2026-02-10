@@ -1,7 +1,8 @@
-import { AddTreatmentDialog } from './add-treatment-dialog';
 import { DataTablePage } from '@/components/common/data-table';
 import type { TreatmentsHook } from '@/hooks/pages/_app/treatments';
 import type { TreatmentTabFilter } from '@/schemas/routes/_app/treatments';
+
+import { AddTreatmentDialog } from './add-treatment-dialog';
 
 interface TreatmentsTableProps {
   treatments: TreatmentsHook;
@@ -29,7 +30,9 @@ export function TreatmentsTable(props: TreatmentsTableProps) {
         customFilterFn={props.treatments.customFilterFn}
         serverPagination={props.treatments.serverPagination}
       />
-      <AddTreatmentDialog addTreatmentDialog={props.treatments.addTreatmentDialog} />
+      <AddTreatmentDialog
+        addTreatmentDialog={props.treatments.addTreatmentDialog}
+      />
     </>
   );
 }

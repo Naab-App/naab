@@ -62,7 +62,9 @@ if (!i18n.isInitialized) {
     });
 }
 
-export function resolveLanguagePreference(preference: LanguagePreference): Locale {
+export function resolveLanguagePreference(
+  preference: LanguagePreference
+): Locale {
   if (preference === 'system') {
     return resolveLocale(navigator.language);
   }

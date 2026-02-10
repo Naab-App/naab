@@ -1,12 +1,13 @@
 import { MonitorIcon, MoonIcon, SunIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
-import { AppearanceSection } from './appearance-section';
 import { Tabs, TabsList, TabsTab } from '@/components/ui/tabs';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { THEME_MODE_OPTIONS } from '@/constants/pages/_app/settings';
 import { usePermissions } from '@/hooks/common';
 import type { ThemeMode } from '@/stores/user-preferences';
+
+import { AppearanceSection } from './appearance-section';
 
 interface ThemeModeSectionProps {
   value: ThemeMode;

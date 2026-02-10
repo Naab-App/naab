@@ -1,7 +1,3 @@
-import type {
-  NotificationResponse,
-  NotificationType
-} from '@/api/notifications';
 import {
   CalendarPlusIcon,
   CoinsIcon,
@@ -14,6 +10,10 @@ import { formatDistanceToNow } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
 
+import type {
+  NotificationResponse,
+  NotificationType
+} from '@/api/notifications';
 import { cn } from '@/utils/common';
 
 interface NotificationItemProps {
@@ -25,7 +25,7 @@ const NOTIFICATION_ICONS: Record<NotificationType, typeof ReceiptIcon> = {
   invoice_created: ReceiptIcon,
   payment_received: CoinsIcon,
   first_patient: TrophyIcon,
-  appointment_assigned: CalendarPlusIcon,
+  visit_assigned: CalendarPlusIcon,
   permission_changed: ShieldCheckIcon,
   export_ready: FileArrowDownIcon
 };
@@ -34,7 +34,7 @@ const NOTIFICATION_COLORS: Record<NotificationType, string> = {
   invoice_created: 'text-blue-500 bg-blue-500/10',
   payment_received: 'text-green-500 bg-green-500/10',
   first_patient: 'text-amber-500 bg-amber-500/10',
-  appointment_assigned: 'text-violet-500 bg-violet-500/10',
+  visit_assigned: 'text-violet-500 bg-violet-500/10',
   permission_changed: 'text-orange-500 bg-orange-500/10',
   export_ready: 'text-cyan-600 bg-cyan-500/10'
 };

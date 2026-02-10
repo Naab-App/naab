@@ -28,9 +28,12 @@ async function getGroupedPermissionsFn() {
 }
 
 async function getMemberPermissionsFn(memberId: string) {
-  const response = await apiClient.GET('/api/v1/roles/members/{memberId}/permissions', {
-    params: { path: { memberId } }
-  });
+  const response = await apiClient.GET(
+    '/api/v1/roles/members/{memberId}/permissions',
+    {
+      params: { path: { memberId } }
+    }
+  );
 
   if (response.data === undefined) {
     throw new Error('No data returned from get member permissions');
@@ -43,10 +46,13 @@ async function setMemberPermissionsFn(
   memberId: string,
   body: SetMemberPermissionsRequest
 ) {
-  const response = await apiClient.PUT('/api/v1/roles/members/{memberId}/permissions', {
-    params: { path: { memberId } },
-    body
-  });
+  const response = await apiClient.PUT(
+    '/api/v1/roles/members/{memberId}/permissions',
+    {
+      params: { path: { memberId } },
+      body
+    }
+  );
 
   if (response.data === undefined) {
     throw new Error('No data returned from set member permissions');
@@ -56,9 +62,12 @@ async function setMemberPermissionsFn(
 }
 
 async function resetMemberPermissionsFn(memberId: string) {
-  const response = await apiClient.DELETE('/api/v1/roles/members/{memberId}/permissions', {
-    params: { path: { memberId } }
-  });
+  const response = await apiClient.DELETE(
+    '/api/v1/roles/members/{memberId}/permissions',
+    {
+      params: { path: { memberId } }
+    }
+  );
 
   if (response.data === undefined) {
     throw new Error('No data returned from reset member permissions');

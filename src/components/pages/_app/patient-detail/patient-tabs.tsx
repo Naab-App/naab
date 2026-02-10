@@ -1,14 +1,15 @@
 import { useTranslation } from 'react-i18next';
 
-import { TabInvoices } from './tab-invoices';
-import { TabPatientInformation } from './tab-patient-information';
-import { TabVisitHistory } from './tab-visit-history';
-import { TabTeethDiagram } from './tab-teeth-diagram';
 import { type Tab, Tabs } from '@/components/common/custom-tabs';
 import type {
   PatientDetailHook,
   PatientDetailTab
 } from '@/hooks/pages/_app/patient-detail';
+
+import { TabInvoices } from './tab-invoices';
+import { TabPatientInformation } from './tab-patient-information';
+import { TabTeethDiagram } from './tab-teeth-diagram';
+import { TabVisitHistory } from './tab-visit-history';
 
 interface PatientTabsProps {
   patientDetail: PatientDetailHook;
@@ -24,12 +25,12 @@ export function PatientTabs(props: PatientTabsProps) {
     },
     { label: t('patientDetail.tabs.invoices'), value: 'invoices' },
     {
-      label: t('patientDetail.tabs.teethDiagram', 'Teeth Diagram'),
-      value: 'teeth-diagram'
-    },
-    {
       label: t('patientDetail.tabs.visitHistory', 'Visit History'),
       value: 'visit-history'
+    },
+    {
+      label: t('patientDetail.tabs.teethDiagram', 'Teeth Diagram'),
+      value: 'teeth-diagram'
     }
   ];
   const handleTabChange = (value: string) => {
@@ -50,7 +51,13 @@ export function PatientTabs(props: PatientTabsProps) {
     }
   };
   return (
-    <div className={isTeethDiagram ? 'flex flex-col h-full overflow-hidden' : 'flex flex-col h-full overflow-hidden px-4 pb-4'}>
+    <div
+      className={
+        isTeethDiagram
+          ? 'flex flex-col h-full overflow-hidden'
+          : 'flex flex-col h-full overflow-hidden px-4 pb-4'
+      }
+    >
       <Tabs
         tabs={tabs}
         activeTab={props.patientDetail.activeTab}

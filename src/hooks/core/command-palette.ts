@@ -7,13 +7,6 @@ import {
   useState
 } from 'react';
 
-import type {
-  CommandPaletteLevelState,
-  CommandPaletteRootLevel,
-  DeepSearchConfig
-} from '@/@types/core/command-palette';
-import type { SettingsTab } from '@/@types/pages/_app/settings';
-import { api } from '@/api';
 import {
   CalendarCheckIcon,
   CalendarIcon,
@@ -26,6 +19,13 @@ import {
 import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
+import type {
+  CommandPaletteLevelState,
+  CommandPaletteRootLevel,
+  DeepSearchConfig
+} from '@/@types/core/command-palette';
+import type { SettingsTab } from '@/@types/pages/_app/settings';
+import { api } from '@/api';
 import type {
   CommandPaletteGroup,
   CommandPaletteItem
@@ -730,13 +730,15 @@ export function useCommandPalette() {
   const rawGroups = useMemo<CommandPaletteGroup[]>(() => {
     switch (currentLevel.type) {
       case 'root': {
+        const shouldFilterRootNavigation =
+          normalizeQuery(currentLevel.query).length >= MIN_SEARCH_LENGTH;
         const filteredGroups = filterGroups({
           groups: augmentedRootGroups,
-          query: currentLevel.query,
+          query: shouldFilterRootNavigation ? currentLevel.query : '',
           t
         });
 
-        if (currentLevel.query.trim().length > 0) {
+        if (shouldFilterRootNavigation) {
           const deepSearchResults = getDeepSearchItems({
             configs: deepSearchConfigs,
             query: currentLevel.query,
@@ -910,10 +912,27 @@ export function useCommandPalette() {
     groups: CommandPaletteGroup[];
   } | null>(null);
 
+  const isWaitingForSearchData =
+    (isPatientsResultsScope &&
+      patientsSearchQuery !== undefined &&
+      !patientsSummaryQuery.data &&
+      !patientsSummaryQuery.isError) ||
+    (isDentistsResultsScope &&
+      dentistsSearchQuery !== undefined &&
+      !dentistsSummaryQuery.data &&
+      !dentistsSummaryQuery.isError) ||
+    (isStaffResultsScope && !staffQuery.data && !staffQuery.isError);
+
   const shouldKeepPreviousResults =
     hasActiveSearchQuery &&
     retainedGroupsRef.current !== null &&
-    (isSearchTransitioning || isFetchingVisibleResults);
+    (isSearchTransitioning ||
+      isFetchingVisibleResults ||
+      isWaitingForSearchData);
+  const shouldUpdateRetainedGroups =
+    !isSearchTransitioning &&
+    !isFetchingVisibleResults &&
+    !isWaitingForSearchData;
 
   const levelRetentionKey = useMemo(() => {
     switch (currentLevel.type) {
@@ -927,16 +946,14 @@ export function useCommandPalette() {
   }, [currentLevel]);
 
   useEffect(() => {
-    if (
-      hasActiveSearchQuery &&
-      rawGroups.some((group) => group.items.length > 0)
-    ) {
-      retainedGroupsRef.current = {
-        key: levelRetentionKey,
-        groups: rawGroups
-      };
+    if (!shouldUpdateRetainedGroups) {
+      return;
     }
-  }, [hasActiveSearchQuery, levelRetentionKey, rawGroups]);
+    retainedGroupsRef.current = {
+      key: levelRetentionKey,
+      groups: rawGroups
+    };
+  }, [levelRetentionKey, rawGroups, shouldUpdateRetainedGroups]);
 
   const groups = useMemo<CommandPaletteGroup[]>(() => {
     const hasRawResults = rawGroups.some((group) => group.items.length > 0);
@@ -1064,14 +1081,7 @@ export function useCommandPalette() {
       event.stopPropagation();
       goBack();
     },
-    [
-      backKey,
-      canGoBack,
-      currentLevel.query.length,
-      drillInKey,
-      goBack,
-      openSubLevel
-    ]
+    [canGoBack, currentLevel.query.length, goBack, openSubLevel]
   );
 
   return {

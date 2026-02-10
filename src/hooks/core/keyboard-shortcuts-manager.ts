@@ -7,8 +7,8 @@ import { useKeyboardShortcutsStore } from '@/stores/keyboard-shortcuts';
 
 const EDITABLE_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
 
-function normalizeKey(key: string) {
-  return key.toLowerCase();
+function normalizeKey(key: string | undefined) {
+  return key?.toLowerCase() ?? '';
 }
 
 function isEditableElement(element: HTMLElement | null) {

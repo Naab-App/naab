@@ -12,8 +12,8 @@ export const uploads = {
 
 export { uploadsKeys } from './keys';
 export {
-  getPresignedUploadUrlFn,
-  uploadToPresignedUrlFn,
   deleteFileFn,
-  getPublicUrlFromPresignedUrl
+  getPresignedUploadUrlFn,
+  getPublicUrlFromPresignedUrl,
+  uploadToPresignedUrlFn
 } from './requests';

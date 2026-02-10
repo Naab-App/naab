@@ -29,7 +29,9 @@ export function RestockTable(props: RestockTableProps) {
     <Table className="w-full table-fixed min-w-0!">
       <TableHeader className="block w-full">
         <TableRow className="flex w-full">
-          <TableHead className="flex-1 text-start flex items-center">{t('stock.restockDialog.productName')}</TableHead>
+          <TableHead className="flex-1 text-start flex items-center">
+            {t('stock.restockDialog.productName')}
+          </TableHead>
           <TableHead className="w-32 text-center flex items-center justify-center">
             {t('stock.restockDialog.amount')}
           </TableHead>

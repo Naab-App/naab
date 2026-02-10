@@ -17,4 +17,7 @@ export interface ToothTreatmentCatalogItem {
   isActive: boolean;
 }
 
-export type ToothTreatmentCatalogMap = Record<string, ToothTreatmentCatalogItem>;
+export type ToothTreatmentCatalogMap = Record<
+  string,
+  ToothTreatmentCatalogItem
+>;

@@ -1,27 +1,27 @@
 import { useEffect, useMemo, useState } from 'react';
 
-import { api } from '@/api';
-import { setLoggingOutGlobal } from '@/api/openapi-instance';
-import { authClient } from '@/lib/auth-client';
-import {
-  type SignInFormSchema,
-  createSignInFormSchema
-} from '@/schemas/pages/_auth/sign-in';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm } from '@tanstack/react-form';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSearch } from '@tanstack/react-router';
-import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
-import { useInvitationData } from './use-invitation-data';
+import { api } from '@/api';
+import { setLoggingOutGlobal } from '@/api/openapi-instance';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/sign-in';
+import { authClient } from '@/lib/auth-client';
+import {
+  createSignInFormSchema,
+  type SignInFormSchema
+} from '@/schemas/pages/_auth/sign-in';
 import { useAuthStore } from '@/stores/auth';
 import {
   getOAuthErrorMessage,
   handleApiError,
   handleFormApiError
 } from '@/utils/common/handle-api-error';
+
+import { useInvitationData } from './use-invitation-data';
 
 export type SignInHook = ReturnType<typeof useSignIn>;
 
@@ -36,6 +36,7 @@ export function useSignIn() {
   } = useSearch({ from: '/_auth/sign-in' });
   const [isEmailLoading, setIsEmailLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const [isFacebookLoading, setIsFacebookLoading] = useState(false);
   const { invitation, isLoading: isInvitationLoading } =
     useInvitationData(invitationId);
 
@@ -48,6 +49,7 @@ export function useSignIn() {
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
         setIsGoogleLoading(false);
+        setIsFacebookLoading(false);
       }
     };
     document.addEventListener('visibilitychange', handleVisibilityChange);
@@ -72,83 +74,85 @@ export function useSignIn() {
 
   const formSchema = useMemo(() => createSignInFormSchema(t), [t]);
 
-  const form = useForm<SignInFormSchema>({
-    defaultValues: FORM_DEFAULT_VALUES,
-    resolver: zodResolver(formSchema),
-    mode: 'onSubmit',
-    reValidateMode: 'onChange'
-  });
-
-  useEffect(() => {
-    if (invitation?.email) {
-      form.setValue('email', invitation.email);
-    }
-  }, [invitation?.email, form]);
-
-  const onSubmit = form.handleSubmit(async (values) => {
-    setIsEmailLoading(true);
-    try {
-      const response = await authClient.signIn.email({
-        email: values.email,
-        password: values.password
-      });
-      if (response.error) {
-        const errorCode = (response.error as { code?: string })?.code;
-        if (errorCode === 'EMAIL_NOT_VERIFIED') {
-          const otpResponse = await authClient.emailOtp.sendVerificationOtp({
-            email: values.email,
-            type: 'email-verification'
-          });
-          if (otpResponse.error) {
-            handleFormApiError(otpResponse.error, form);
-            setIsEmailLoading(false);
+  const form = useForm({
+    defaultValues: FORM_DEFAULT_VALUES as SignInFormSchema,
+    validators: {
+      onSubmit: formSchema
+    },
+    onSubmit: async ({ value }) => {
+      setIsEmailLoading(true);
+      try {
+        const response = await authClient.signIn.email({
+          email: value.email,
+          password: value.password
+        });
+        if (response.error) {
+          const errorCode = (response.error as { code?: string })?.code;
+          if (errorCode === 'EMAIL_NOT_VERIFIED') {
+            const otpResponse = await authClient.emailOtp.sendVerificationOtp({
+              email: value.email,
+              type: 'email-verification'
+            });
+            if (otpResponse.error) {
+              setIsEmailLoading(false);
+              return handleFormApiError(otpResponse.error);
+            }
+            router.navigate({
+              to: '/verify-otp',
+              search: {
+                email: value.email,
+                type: 'email-verification',
+                invitationId
+              },
+              replace: true
+            });
             return;
           }
+          setIsEmailLoading(false);
+          return handleFormApiError(response.error);
+        }
+        if (
+          (response.data as { twoFactorRedirect?: boolean })?.twoFactorRedirect
+        ) {
           router.navigate({
             to: '/verify-otp',
-            search: {
-              email: values.email,
-              type: 'email-verification',
-              invitationId
-            },
+            search: { email: value.email, type: 'two-factor', invitationId },
             replace: true
           });
           return;
         }
-        handleFormApiError(response.error, form);
-        setIsEmailLoading(false);
-        return;
-      }
-      if (
-        (response.data as { twoFactorRedirect?: boolean })?.twoFactorRedirect
-      ) {
+        queryClient.removeQueries({ queryKey: api.auth.keys.getSession });
+
         router.navigate({
-          to: '/verify-otp',
-          search: { email: values.email, type: 'two-factor', invitationId },
+          to: '/select-clinic',
           replace: true
         });
-        return;
+      } catch (error) {
+        setIsEmailLoading(false);
+        return handleFormApiError(error);
       }
-      queryClient.removeQueries({ queryKey: api.auth.keys.getSession });
-
-      router.navigate({
-        to: '/select-clinic',
-        replace: true
-      });
-    } catch (error) {
-      handleFormApiError(error, form);
-      setIsEmailLoading(false);
     }
   });
+
+  useEffect(() => {
+    if (invitation?.email) {
+      form.setFieldValue('email', invitation.email);
+    }
+  }, [invitation?.email, form]);
+
+  const buildOAuthCallbacks = () => {
+    const baseUrl = window.location.origin;
+    const errorCallbackUrl = invitationId
+      ? `${baseUrl}/sign-in?invitationId=${invitationId}`
+      : `${baseUrl}/sign-in`;
+    const callbackUrl = `${baseUrl}/select-clinic`;
+    return { callbackUrl, errorCallbackUrl };
+  };
 
   const onGoogleLogin = async () => {
     setIsGoogleLoading(true);
     try {
-      const baseUrl = window.location.origin;
-      const errorCallbackUrl = invitationId
-        ? `${baseUrl}/sign-in?invitationId=${invitationId}`
-        : `${baseUrl}/sign-in`;
-      const callbackUrl = `${baseUrl}/select-clinic`;
+      const { callbackUrl, errorCallbackUrl } = buildOAuthCallbacks();
       const response = await authClient.signIn.social({
         provider: 'google',
         callbackURL: callbackUrl,
@@ -164,12 +168,32 @@ export function useSignIn() {
     }
   };
 
+  const onFacebookLogin = async () => {
+    setIsFacebookLoading(true);
+    try {
+      const { callbackUrl, errorCallbackUrl } = buildOAuthCallbacks();
+      const response = await authClient.signIn.social({
+        provider: 'facebook',
+        callbackURL: callbackUrl,
+        errorCallbackURL: errorCallbackUrl
+      });
+      if (response?.error) {
+        handleApiError(response.error);
+        setIsFacebookLoading(false);
+      }
+    } catch (error) {
+      handleApiError(error);
+      setIsFacebookLoading(false);
+    }
+  };
+
   return {
     form,
-    onSubmit,
     onGoogleLogin,
+    onFacebookLogin,
     isEmailLoading,
     isGoogleLoading,
+    isFacebookLoading,
     invitationId,
     invitation,
     isInvitationLoading

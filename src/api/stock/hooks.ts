@@ -8,7 +8,6 @@ import {
 import { getNextPageParam } from '../common';
 import {
   type BulkRestockOptimisticContext,
-  type StockOptimisticContext,
   onErrorBulkRestock,
   onErrorStock,
   onMutateBulkRestock,
@@ -16,7 +15,8 @@ import {
   onMutateDeleteStock,
   onMutateUpdateStock,
   onSettledBulkRestock,
-  onSettledStock
+  onSettledStock,
+  type StockOptimisticContext
 } from './cache-utils';
 import { keys } from './keys';
 import { functions } from './requests';

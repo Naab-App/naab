@@ -1,8 +1,5 @@
 import { useCallback, useEffect, useMemo } from 'react';
 
-import type { DataTableTabsConfig } from '@/@types/common/data-table';
-import type { DentistListResponse } from '@/api/dentists';
-import type { StaffRole } from '@/schemas/pages/_app/staff/edit-staff-dialog';
 import {
   DotsThreeVerticalIcon,
   IdentificationBadgeIcon,
@@ -15,19 +12,23 @@ import { formatDistanceToNow } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
 
+import type { DataTableTabsConfig } from '@/@types/common/data-table';
+import type { DentistListResponse } from '@/api/dentists';
+import { UserAvatar } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Menu, MenuItem, MenuPopup, MenuTrigger } from '@/components/ui/menu';
+import { PERMISSIONS } from '@/constants/core/permissions';
+import { usePermissions } from '@/hooks/common';
+import type { ServerPaginationConfig } from '@/hooks/common/data-table';
+import type { StaffRole } from '@/schemas/pages/_app/staff/edit-staff-dialog';
+
 import {
   type DeleteStaffData,
   useDeleteStaffDialog
 } from './staff/delete-staff-dialog';
 import { useEditStaffDialog } from './staff/edit-staff-dialog';
 import { useInviteMemberDialog } from './staff/invite-member-dialog';
-import { UserAvatar } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Menu, MenuItem, MenuPopup, MenuTrigger } from '@/components/ui/menu';
-import { PERMISSIONS } from '@/constants/core/permissions';
-import type { ServerPaginationConfig } from '@/hooks/common/data-table';
-import { usePermissions } from '@/hooks/common';
 
 const DEFAULT_TAB_FILTER = 'all';
 

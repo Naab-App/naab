@@ -1,12 +1,11 @@
 import { useEffect } from 'react';
 
 import {
-  i18n,
   getDirection,
+  i18n,
   resolveLanguagePreference,
   resolveLocale
 } from '@/integrations/i18n/config';
-
 import { useGlobalStore } from '@/stores/global';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 

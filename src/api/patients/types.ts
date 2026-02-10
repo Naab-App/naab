@@ -1,5 +1,6 @@
-import type { paths } from '@/@types/generated/api';
 import type { UseQueryOptions } from '@tanstack/react-query';
+
+import type { paths } from '@/@types/generated/api';
 
 export type PatientDashboardStatus =
   | 'active'
@@ -20,6 +21,7 @@ type PatientBaseResponse =
       dangerLevel: 'danger' | 'normal';
     }>;
     hasDangerAllergy?: boolean;
+    lateVisitCount?: number;
   };
 
 type RawPatientListResponse =
@@ -84,13 +86,13 @@ export type PatientsQueryOptions<TData> = Omit<
 export interface ToothHistoryItem {
   toothNumber: number;
   status: 'healthy' | 'warning' | 'danger';
-  comment: string | null;
-  procedureName: string;
-  procedureId: string;
-  treatmentPlanId: string;
-  treatmentPlanTitle: string;
-  scheduledAt: string | null;
-  completedAt: string | null;
+  comment?: string | null;
+  procedureName?: string;
+  procedureId?: string;
+  visitId?: string;
+  visitTitle?: string;
+  scheduledAt?: string | null;
+  completedAt?: string | null;
   createdAt: string;
   treatments: ToothHistoryTreatmentItem[];
 }
@@ -109,4 +111,9 @@ export interface ToothHistoryResponse {
 
 export interface GetToothHistoryQueryParams {
   toothNumber?: number;
+}
+
+export interface RegenerateLinkResponse {
+  linkCode: string;
+  linkToken: string;
 }

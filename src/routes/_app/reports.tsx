@@ -11,10 +11,10 @@ export const Route = createFileRoute('/_app/reports')({
     await queryClient.ensureQueryData(
       api.exports.queryOptions.list({
         page: 1,
-        limit: 10,
+        limit: 10
       })
     );
   }),
   component: ReportsPage,
-  validateSearch: reportsSearchSchema,
+  validateSearch: reportsSearchSchema
 });

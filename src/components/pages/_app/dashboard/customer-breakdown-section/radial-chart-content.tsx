@@ -1,4 +1,3 @@
-import type { CustomerBreakdownChartDatum } from '@/@types/pages/_app/dashboard';
 import {
   Label,
   type LabelProps,
@@ -8,6 +7,7 @@ import {
   ResponsiveContainer
 } from 'recharts';
 
+import type { CustomerBreakdownChartDatum } from '@/@types/pages/_app/dashboard';
 import {
   type ChartConfig,
   ChartContainer,

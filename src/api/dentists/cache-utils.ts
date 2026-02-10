@@ -1,4 +1,4 @@
-import { type OptimisticContext, createCacheUtils } from '../common';
+import { createCacheUtils, type OptimisticContext } from '../common';
 import { dentistsKeys } from './keys';
 import type {
   CreateDentistRequest,

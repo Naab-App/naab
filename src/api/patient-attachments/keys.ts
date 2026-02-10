@@ -8,8 +8,7 @@ export const keys = {
     [...keys.lists(), params] as const,
 
   details: () => [...keys.all, 'detail'] as const,
-  detail: (attachmentId: string) =>
-    [...keys.details(), attachmentId] as const,
+  detail: (attachmentId: string) => [...keys.details(), attachmentId] as const,
 
   byPatient: (patientId: string) =>
     [...keys.all, 'patient', patientId] as const,

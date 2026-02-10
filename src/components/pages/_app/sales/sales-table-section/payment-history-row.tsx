@@ -20,7 +20,7 @@ interface PaymentHistoryRowProps {
 }
 
 function formatCurrency(amount: number): string {
-  return '₪' + amount.toLocaleString('en-US', { minimumFractionDigits: 2 });
+  return `₪${amount.toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
 }
 
 export function PaymentHistoryRow(props: PaymentHistoryRowProps) {

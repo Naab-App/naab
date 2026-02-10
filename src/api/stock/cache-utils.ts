@@ -1,6 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
 
-import { type OptimisticContext, createCacheUtils } from '../common';
+import { createCacheUtils, type OptimisticContext } from '../common';
 import { dashboardKeys } from '../dashboard/keys';
 import type { CashFlowResponse } from '../dashboard/types';
 import { expenseKeys } from '../expenses/keys';
@@ -56,7 +56,8 @@ const cacheUtils = createCacheUtils<
     description: newStock.description ?? null,
     tags: newStock.tags ?? null,
     assetValue: newStock.assetValue ?? 0,
-    lowStockThreshold: newStock.lowStockThreshold ?? DEFAULT_LOW_STOCK_THRESHOLD,
+    lowStockThreshold:
+      newStock.lowStockThreshold ?? DEFAULT_LOW_STOCK_THRESHOLD,
     totalQuantity: 0,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString()
@@ -345,6 +346,7 @@ export function onSettledBulkRestock(
   queryClient.invalidateQueries({ queryKey: stockKeys.branchStocks() });
   if (recordExpense) {
     queryClient.invalidateQueries({ queryKey: expenseKeys.lists() });
-    queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
+    queryClient.invalidateQueries({ queryKey: dashboardKeys.stats() });
+    queryClient.invalidateQueries({ queryKey: dashboardKeys.stockOverview() });
   }
 }

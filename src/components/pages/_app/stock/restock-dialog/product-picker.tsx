@@ -1,11 +1,16 @@
 import { MagnifyingGlassIcon, SpinnerIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
-import { ProductPickerItem } from './product-picker-item';
 import type { StockItemListItem } from '@/api/stock/types';
 import { Button } from '@/components/ui/button';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger
+} from '@/components/ui/popover';
 import { useProductPicker } from '@/hooks/pages/_app/stock';
+
+import { ProductPickerItem } from './product-picker-item';
 
 interface ProductPickerProps {
   branchId: string;
@@ -29,11 +34,7 @@ export function ProductPicker(props: ProductPickerProps) {
       onOpenChange={productPicker.handleOpenChange}
     >
       <PopoverTrigger asChild>
-        <Button
-          variant="primary"
-          size="sm"
-          disabled={!props.branchId}
-        >
+        <Button variant="primary" size="sm" disabled={!props.branchId}>
           {t('stock.restockDialog.addProduct')}
         </Button>
       </PopoverTrigger>
@@ -75,24 +76,30 @@ export function ProductPicker(props: ProductPickerProps) {
             <>
               <div
                 className="relative w-full"
-                style={{ height: `${productPicker.virtualizer.getTotalSize()}px` }}
+                style={{
+                  height: `${productPicker.virtualizer.getTotalSize()}px`
+                }}
               >
-                {productPicker.virtualizer.getVirtualItems().map((virtualItem) => {
-                  const item = productPicker.filteredItems[virtualItem.index];
-                  return (
-                    <ProductPickerItem
-                      key={item.id}
-                      item={item}
-                      isHighlighted={virtualItem.index === productPicker.highlightedIndex}
-                      isSelected={productPicker.selectedIds.has(item.id)}
-                      onSelect={productPicker.handleSelect}
-                      style={{
-                        height: `${virtualItem.size}px`,
-                        transform: `translateY(${virtualItem.start}px)`
-                      }}
-                    />
-                  );
-                })}
+                {productPicker.virtualizer
+                  .getVirtualItems()
+                  .map((virtualItem) => {
+                    const item = productPicker.filteredItems[virtualItem.index];
+                    return (
+                      <ProductPickerItem
+                        key={item.id}
+                        item={item}
+                        isHighlighted={
+                          virtualItem.index === productPicker.highlightedIndex
+                        }
+                        isSelected={productPicker.selectedIds.has(item.id)}
+                        onSelect={productPicker.handleSelect}
+                        style={{
+                          height: `${virtualItem.size}px`,
+                          transform: `translateY(${virtualItem.start}px)`
+                        }}
+                      />
+                    );
+                  })}
               </div>
               {productPicker.isFetchingNextPage && (
                 <div className="flex items-center justify-center gap-2 py-3 text-sm text-text-secondary">

@@ -1,6 +1,6 @@
-import type { BillingPlan, BillingPlanId } from '@/@types/pages/_app/settings';
 import { useTranslation } from 'react-i18next';
 
+import type { BillingPlan, BillingPlanId } from '@/@types/pages/_app/settings';
 import { Button } from '@/components/ui/button';
 import { cn, openWhatsApp } from '@/utils/common';
 

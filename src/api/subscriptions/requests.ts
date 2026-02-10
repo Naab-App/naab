@@ -71,12 +71,13 @@ async function getSubscriptionUsageFn(): Promise<SubscriptionUsageResponse> {
     throw new Error('No data returned from subscription usage');
   }
 
+  const data = response.data as Record<string, UsageDetail>;
   return {
-    branches: response.data.branches,
-    dentists: response.data.dentists,
-    patients: response.data.patients,
-    appointmentsThisMonth: response.data.appointments,
-    teamMembers: response.data.teamMembers,
+    branches: data.branches,
+    dentists: data.dentists,
+    patients: data.patients,
+    visitsThisMonth: data.visits,
+    teamMembers: data.teamMembers,
     storageMb: EMPTY_USAGE_DETAIL
   };
 }

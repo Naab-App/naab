@@ -1,18 +1,18 @@
 import { Fragment, useCallback, useMemo } from 'react';
 
+import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
 import {
+  closestCenter,
   DndContext,
   PointerSensor,
   TouchSensor,
-  closestCenter,
   useSensor,
   useSensors
 } from '@dnd-kit/core';
-import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
 import { restrictToHorizontalAxis } from '@dnd-kit/modifiers';
 import {
-  SortableContext,
-  horizontalListSortingStrategy
+  horizontalListSortingStrategy,
+  SortableContext
 } from '@dnd-kit/sortable';
 import {
   CaretDownIcon,
@@ -21,7 +21,6 @@ import {
 } from '@phosphor-icons/react';
 import { flexRender } from '@tanstack/react-table';
 
-import { InvoicePaymentsExpansionRow } from './invoice-payments-expansion-row';
 import type { InvoiceListItem } from '@/api/invoices/types';
 import { TruncateText } from '@/components/common';
 import { DraggableTableHeader } from '@/components/common/data-table/draggable-table-header';
@@ -44,6 +43,8 @@ import {
 import { useBreakpoint } from '@/hooks/common';
 import type { DataTableHook } from '@/hooks/common/data-table';
 import { cn } from '@/utils/common';
+
+import { InvoicePaymentsExpansionRow } from './invoice-payments-expansion-row';
 
 function isHiddenOnMobile(meta?: unknown): boolean {
   return Boolean((meta as { hideOnMobile?: boolean })?.hideOnMobile);
@@ -120,7 +121,7 @@ export function SalesDataTable(props: SalesDataTableProps) {
         props.onColumnReorder?.(String(active.id), String(over.id));
       }
     },
-    [props.onColumnReorder]
+    [props.onColumnReorder, props]
   );
 
   const handleDragCancel = useCallback(() => {
@@ -483,8 +484,7 @@ export function SalesDataTable(props: SalesDataTableProps) {
                     const width =
                       columnSizing.widths[cell.column.id] ??
                       fallbackColumnWidth;
-                    const cellMinWidth =
-                      columnSizing.minWidths[cell.column.id];
+                    const cellMinWidth = columnSizing.minWidths[cell.column.id];
 
                     return (
                       <TableCell

@@ -1,4 +1,9 @@
-import { CheckIcon, CheckSquareIcon, ClockIcon, ToothIcon } from '@phosphor-icons/react';
+import {
+  CheckIcon,
+  CheckSquareIcon,
+  ClockIcon,
+  ToothIcon
+} from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { TeethSchema } from '@/components/common/teeth-schema/teeth-schema';
@@ -73,8 +78,9 @@ function TreatmentCard(props: TreatmentCardProps) {
           </div>
         </div>
         <div
-          className={`flex items-center gap-1 text-sm font-medium ${isDone ? 'text-green-600' : 'text-amber-500'
-            }`}
+          className={`flex items-center gap-1 text-sm font-medium ${
+            isDone ? 'text-green-600' : 'text-amber-500'
+          }`}
         >
           {isDone ? (
             <CheckIcon weight="bold" className="h-4 w-4" />
@@ -101,10 +107,11 @@ function TreatmentCard(props: TreatmentCardProps) {
               key={index}
               className="flex items-center gap-2 rounded-lg bg-background-base px-3 py-2"
             >
-              <CheckSquareIcon weight="fill" className="h-4 w-4 text-primary/60" />
-              <span className="text-sm text-text-primary">
-                {t(noteKey)}
-              </span>
+              <CheckSquareIcon
+                weight="fill"
+                className="h-4 w-4 text-primary/60"
+              />
+              <span className="text-sm text-text-primary">{t(noteKey)}</span>
             </div>
           ))}
         </div>

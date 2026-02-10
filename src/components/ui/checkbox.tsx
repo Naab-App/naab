@@ -1,8 +1,8 @@
 import * as React from 'react';
 
 import { CheckIcon } from '@phosphor-icons/react';
-import * as CheckboxPrimitive from '@radix-ui/react-checkbox';
-import { type VariantProps, cva } from 'class-variance-authority';
+import { cva, type VariantProps } from 'class-variance-authority';
+import { Checkbox as CheckboxPrimitive } from 'radix-ui';
 
 import { cn } from '@/utils/common';
 
@@ -35,7 +35,7 @@ const checkIconVariants = cva('', {
 
 export interface CheckboxProps
   extends React.ComponentPropsWithoutRef<typeof CheckboxPrimitive.Root>,
-  VariantProps<typeof checkboxVariants> { }
+    VariantProps<typeof checkboxVariants> {}
 
 const Checkbox = React.forwardRef<
   React.ElementRef<typeof CheckboxPrimitive.Root>,

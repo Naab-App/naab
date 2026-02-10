@@ -1,13 +1,13 @@
 import { useCallback, useState } from 'react';
 
 import type { CashFlowPeriod } from '@/api/dashboard/types';
-
 import { SensitiveSection, SensitiveSectionToggle } from '@/components/common';
+import { Card } from '@/components/ui/card';
+import { useHideNumbers } from '@/hooks/common';
+
 import { DEFAULT_PERIOD } from './constants';
 import { SectionContent } from './section-content';
 import { SectionHeader } from './section-header';
-import { Card } from '@/components/ui/card';
-import { useHideNumbers } from '@/hooks/common';
 
 export function TotalVisitorsSection() {
   const [period, setPeriod] = useState<CashFlowPeriod>(DEFAULT_PERIOD);
@@ -22,7 +22,7 @@ export function TotalVisitorsSection() {
         onPeriodChange={handlePeriodChange}
         toggleSlot={<SensitiveSectionToggle hideNumbers={hideNumbers} />}
       />
-      <SensitiveSection hideNumbers={hideNumbers} className='px-5 pb-4'>
+      <SensitiveSection hideNumbers={hideNumbers} className="px-5 pb-4">
         <SectionContent period={period} />
       </SensitiveSection>
     </Card>

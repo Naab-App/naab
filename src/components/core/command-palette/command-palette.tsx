@@ -1,10 +1,11 @@
 import { Command } from 'cmdk';
 
+import { useCommandPalette } from '@/hooks/core/command-palette';
+
 import { ContentSection } from './content-section/content-section';
 import { FooterSection } from './footer-section';
 import { HeaderSection } from './header-section';
 import { CommandPaletteLayout } from './layout';
-import { useCommandPalette } from '@/hooks/core/command-palette';
 
 function CommandPaletteContent() {
   const commandPalette = useCommandPalette();

@@ -78,7 +78,10 @@ export function AllCustomersTableFilters(props: AllCustomersTableFiltersProps) {
           placeholder={t('dashboard.allCustomers.filters.searchPlaceholder')}
           className="flex-1 min-w-64 max-w-xl"
         />
-        <Select value={table.statusFilter} onValueChange={filters.handleStatusChange}>
+        <Select
+          value={table.statusFilter}
+          onValueChange={filters.handleStatusChange}
+        >
           <SelectTrigger className="min-w-45">
             <SelectValue
               placeholder={t(

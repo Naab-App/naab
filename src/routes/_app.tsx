@@ -1,10 +1,10 @@
-import { api } from '@/api';
-import { queryClient } from '@/integrations/tanstack-query/root-provider';
-import { Outlet, createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, Outlet } from '@tanstack/react-router';
 
+import { api } from '@/api';
 import { Sidebar } from '@/components/pages/_app';
 import { useDocumentTitle } from '@/hooks/core/document-title';
-import { useNotificationsStream } from '@/hooks/core/notifications-stream';
+import { useSSE } from '@/hooks/core/sse';
+import { queryClient } from '@/integrations/tanstack-query/root-provider';
 
 export const Route = createFileRoute('/_app')({
   loader: async () => {
@@ -43,7 +43,7 @@ export const Route = createFileRoute('/_app')({
 
 function RouteComponent() {
   useDocumentTitle();
-  useNotificationsStream();
+  useSSE();
 
   return (
     <main className="flex-1 flex overflow-y-hidden h-dvh">

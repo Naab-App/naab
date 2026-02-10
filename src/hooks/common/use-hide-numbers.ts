@@ -8,14 +8,14 @@ export function useHideNumbers() {
   const hideByDefault = useUserPreferencesStore(
     (state) => state.appearance.hideNumbers
   );
-  const pathname = useRouterState({
+  useRouterState({
     select: (state) => state.location.pathname
   });
   const [localVisible, setLocalVisible] = useState(false);
 
   useEffect(() => {
     setLocalVisible(false);
-  }, [pathname]);
+  }, []);
 
   const isHidden = hideByDefault && !localVisible;
 

@@ -1,9 +1,6 @@
 import { ReceiptIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
-import { CashPaymentStep } from './cash-payment-step';
-import { PaymentSuccessStep } from './payment-success-step';
-import { TreatmentsTable } from './treatments-table';
 import {
   StepsDialog,
   StepsDialogBodyWithIndexProvider,
@@ -16,6 +13,10 @@ import {
   formatDate,
   formatDurationHumanReadable
 } from '@/utils/common';
+
+import { CashPaymentStep } from './cash-payment-step';
+import { PaymentSuccessStep } from './payment-success-step';
+import { TreatmentsTable } from './treatments-table';
 
 interface PaymentDialogProps {
   paymentDialog: UsePaymentDialogHook;
@@ -43,10 +44,15 @@ function InvoiceSummaryStep(props: InvoiceSummaryStepProps) {
       title={props.dialogTitle}
       icon={ReceiptIcon}
       nextLabel={t('sales.paymentDialog.payWithCash')}
-      onNext={props.paymentDialog.selectCashPayment}
+      onNext={() => {
+        props.paymentDialog.selectCashPayment();
+        return undefined;
+      }}
       showBackButton={showBackButton}
       onBack={
-        showBackButton ? props.paymentDialog.handleBackToVisitDetails : undefined
+        showBackButton
+          ? props.paymentDialog.handleBackToVisitDetails
+          : undefined
       }
     >
       <div className="flex flex-col gap-4 px-6 py-4 max-h-[70vh] overflow-y-auto">

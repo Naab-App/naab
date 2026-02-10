@@ -31,4 +31,3 @@ export interface PresignedUploadResult {
 export interface DeleteFileInput {
   key: string;
 }
-

@@ -29,10 +29,9 @@ export function createInviteMemberFormSchema(t: TFunction) {
         message: t('staff.inviteMemberDialog.validation.emailOrCodeRequired')
       })
       .max(255, { message: t('staff.inviteMemberDialog.validation.emailMax') })
-      .refine(
-        (val) => isValidEmail(val) || isValidInvitationCode(val),
-        { message: t('staff.inviteMemberDialog.validation.emailOrCodeInvalid') }
-      ),
+      .refine((val) => isValidEmail(val) || isValidInvitationCode(val), {
+        message: t('staff.inviteMemberDialog.validation.emailOrCodeInvalid')
+      }),
     role: z.enum(STAFF_ROLES, {
       message: t('staff.inviteMemberDialog.validation.roleRequired')
     })

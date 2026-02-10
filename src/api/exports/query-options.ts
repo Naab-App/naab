@@ -11,7 +11,7 @@ export const queryOptions = {
       queryKey: keys.list(params),
       queryFn: () => functions.getExports(params),
       staleTime: STALE_TIME.DEFAULT,
-      gcTime: GC_TIME.DEFAULT,
+      gcTime: GC_TIME.DEFAULT
     }),
   detail: (exportId: string) =>
     tanstackQueryOptions({
@@ -19,8 +19,8 @@ export const queryOptions = {
       queryFn: () => functions.getExport(exportId),
       staleTime: STALE_TIME.DEFAULT,
       gcTime: GC_TIME.DEFAULT,
-      enabled: !!exportId,
-    }),
+      enabled: !!exportId
+    })
 };
 
 export const exportsListQueryOptions = queryOptions.list;

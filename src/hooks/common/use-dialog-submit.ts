@@ -1,9 +1,6 @@
 import { useEffect, useId, useRef } from 'react';
 
-import {
-  type DialogSubmitHandler,
-  useDialogsStore
-} from '@/stores/dialogs';
+import { type DialogSubmitHandler, useDialogsStore } from '@/stores/dialogs';
 
 type UseDialogSubmitOptions = {
   open: boolean;

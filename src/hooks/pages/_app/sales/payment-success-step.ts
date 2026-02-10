@@ -6,7 +6,9 @@ interface UsePaymentSuccessStepProps {
   paymentDialog: UsePaymentDialogHook;
 }
 
-export type UsePaymentSuccessStepHook = ReturnType<typeof usePaymentSuccessStep>;
+export type UsePaymentSuccessStepHook = ReturnType<
+  typeof usePaymentSuccessStep
+>;
 
 export function usePaymentSuccessStep(props: UsePaymentSuccessStepProps) {
   const [isPrinting, setIsPrinting] = useState(false);

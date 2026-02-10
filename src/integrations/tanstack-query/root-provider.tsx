@@ -1,13 +1,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-const STALE_TIME_DEFAULT = Infinity;
-const GC_TIME_DEFAULT = Infinity;
+import { GC_TIME, STALE_TIME } from '@/api/common/constants';
 
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: STALE_TIME_DEFAULT,
-      gcTime: GC_TIME_DEFAULT,
+      staleTime: STALE_TIME.DEFAULT,
+      gcTime: GC_TIME.DEFAULT,
       refetchOnWindowFocus: false,
       refetchOnReconnect: 'always',
       retry: 1,

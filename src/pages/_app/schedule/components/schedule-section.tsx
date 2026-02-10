@@ -57,9 +57,9 @@ export function ScheduleSection(props: ScheduleSectionProps) {
                   <EmptyMedia variant="icon">
                     <CalendarBlankIcon weight="duotone" className="size-5" />
                   </EmptyMedia>
-                  <EmptyTitle>{t('schedulePage.noAppointments')}</EmptyTitle>
+                  <EmptyTitle>{t('schedulePage.noVisits')}</EmptyTitle>
                   <EmptyDescription>
-                    {t('schedulePage.noAppointmentsDescription')}
+                    {t('schedulePage.noVisitsDescription')}
                   </EmptyDescription>
                 </EmptyHeader>
               </Empty>

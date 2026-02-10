@@ -20,7 +20,9 @@ export function useUnsavedChanges(options: UseUnsavedChangesOptions) {
   const formId = useId();
 
   const registerForm = useUnsavedChangesStore((state) => state.registerForm);
-  const unregisterForm = useUnsavedChangesStore((state) => state.unregisterForm);
+  const unregisterForm = useUnsavedChangesStore(
+    (state) => state.unregisterForm
+  );
   const updateFormDiscard = useUnsavedChangesStore(
     (state) => state.updateFormDiscard
   );
@@ -34,7 +36,15 @@ export function useUnsavedChanges(options: UseUnsavedChangesOptions) {
     return () => {
       unregisterForm(formId);
     };
-  }, [isDirty, isDesktop, formId, formName, registerForm, unregisterForm, onLeave]);
+  }, [
+    isDirty,
+    isDesktop,
+    formId,
+    formName,
+    registerForm,
+    unregisterForm,
+    onLeave
+  ]);
 
   useEffect(() => {
     if (isDirty && isDesktop && onLeave) {

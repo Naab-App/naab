@@ -48,12 +48,12 @@ export interface CalendarEvent {
   user: CalendarUser;
   patientId?: string;
   dentistId?: string;
-  treatmentPlanId?: string | null;
+  visitId?: string | null;
   invoiceId?: string | null;
   invoiceStatus?: InvoiceStatus | null;
   isReadOnly?: boolean;
   readOnlyReasons?: Array<'DENTIST_ARCHIVED' | 'PATIENT_ARCHIVED'>;
-  visitId?: string | null;
+  isLate?: boolean;
 }
 
 export interface CalendarCell {

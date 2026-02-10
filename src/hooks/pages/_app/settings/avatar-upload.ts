@@ -1,5 +1,9 @@
 import { useCallback, useMemo } from 'react';
 
+import type { QueryKey } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+
 import { api } from '@/api';
 import {
   deleteFileFn,
@@ -8,10 +12,6 @@ import {
   uploadToPresignedUrlFn
 } from '@/api/uploads';
 import { updateUserFn, usersKeys } from '@/api/users';
-import type { QueryKey } from '@tanstack/react-query';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useTranslation } from 'react-i18next';
-
 import { UPLOAD_CONFIG } from '@/constants/common/upload-config';
 
 interface UseUserAvatarUploadOptions {
@@ -21,6 +21,10 @@ interface UseUserAvatarUploadOptions {
 interface UploadAvatarVariables {
   file: File;
   previewUrl: string;
+}
+
+interface DeleteAvatarVariables {
+  currentImageUrl: string | null;
 }
 
 interface SessionData {
@@ -331,8 +335,189 @@ export function useUserAvatarUpload(options: UseUserAvatarUploadOptions) {
       });
     }
   });
+
+  const deleteMutation = useMutation<
+    void,
+    unknown,
+    DeleteAvatarVariables,
+    AvatarUploadOptimisticContext
+  >({
+    mutationKey: ['users', 'avatar', 'delete', options.userId],
+    mutationFn: async (variables: DeleteAvatarVariables) => {
+      await updateUserFn({ image: null });
+
+      if (variables.currentImageUrl) {
+        let key: string | null = null;
+        try {
+          const url = new URL(variables.currentImageUrl);
+          key = url.pathname.startsWith('/')
+            ? url.pathname.slice(1)
+            : url.pathname;
+        } catch {
+          key = null;
+        }
+
+        if (key) {
+          await deleteFileFn({ key }).catch(() => undefined);
+        }
+      }
+    },
+    onMutate: async () => {
+      await Promise.all([
+        queryClient.cancelQueries({ queryKey: AFFECTED_QUERY_KEYS.session() }),
+        queryClient.cancelQueries({
+          queryKey: AFFECTED_QUERY_KEYS.dentistLists()
+        }),
+        queryClient.cancelQueries({
+          queryKey: AFFECTED_QUERY_KEYS.clinicMembers()
+        }),
+        queryClient.cancelQueries({
+          queryKey: AFFECTED_QUERY_KEYS.clinicStaff(),
+          exact: false
+        })
+      ]);
+
+      const previousSession = queryClient.getQueryData<SessionData>(
+        AFFECTED_QUERY_KEYS.session()
+      );
+      const previousDentistsQueries = queryClient.getQueriesData({
+        queryKey: AFFECTED_QUERY_KEYS.dentistLists()
+      });
+      const previousClinicMembersQueries = queryClient.getQueriesData({
+        queryKey: AFFECTED_QUERY_KEYS.clinicMembers()
+      });
+      const previousClinicStaffQueries = queryClient.getQueriesData({
+        queryKey: AFFECTED_QUERY_KEYS.clinicStaff()
+      });
+
+      if (previousSession?.data?.user) {
+        queryClient.setQueryData<SessionData>(AFFECTED_QUERY_KEYS.session(), {
+          ...previousSession,
+          data: {
+            ...previousSession.data,
+            user: {
+              ...previousSession.data.user,
+              image: null
+            }
+          }
+        });
+      }
+
+      const setter = queryClient.setQueryData.bind(queryClient);
+
+      updateQueriesUserImage(
+        previousDentistsQueries,
+        options.userId,
+        null,
+        'data',
+        setter
+      );
+
+      updateQueriesUserImage(
+        previousClinicMembersQueries,
+        options.userId,
+        null,
+        'members',
+        setter
+      );
+
+      updateQueriesUserImage(
+        previousClinicStaffQueries,
+        options.userId,
+        null,
+        'members',
+        setter
+      );
+
+      return {
+        previousSession,
+        previousDentistsQueries,
+        previousClinicMembersQueries,
+        previousClinicStaffQueries
+      };
+    },
+    onError: (_error, _variables, context) => {
+      if (context?.previousSession) {
+        queryClient.setQueryData(
+          AFFECTED_QUERY_KEYS.session(),
+          context.previousSession
+        );
+      }
+
+      const setter = queryClient.setQueryData.bind(queryClient);
+      restoreQueries(context?.previousDentistsQueries ?? [], setter);
+      restoreQueries(context?.previousClinicMembersQueries ?? [], setter);
+      restoreQueries(context?.previousClinicStaffQueries ?? [], setter);
+    },
+    onSuccess: () => {
+      queryClient.setQueryData<SessionData>(
+        AFFECTED_QUERY_KEYS.session(),
+        (old) => {
+          if (!old?.data?.user) return old;
+
+          return {
+            ...old,
+            data: {
+              ...old.data,
+              user: { ...old.data.user, image: null }
+            }
+          };
+        }
+      );
+
+      const setter = queryClient.setQueryData.bind(queryClient);
+
+      updateQueriesUserImage(
+        queryClient.getQueriesData({
+          queryKey: AFFECTED_QUERY_KEYS.dentistLists()
+        }),
+        options.userId,
+        null,
+        'data',
+        setter
+      );
+
+      updateQueriesUserImage(
+        queryClient.getQueriesData({
+          queryKey: AFFECTED_QUERY_KEYS.clinicMembers()
+        }),
+        options.userId,
+        null,
+        'members',
+        setter
+      );
+
+      updateQueriesUserImage(
+        queryClient.getQueriesData({
+          queryKey: AFFECTED_QUERY_KEYS.clinicStaff()
+        }),
+        options.userId,
+        null,
+        'members',
+        setter
+      );
+
+      queryClient.invalidateQueries({
+        queryKey: AFFECTED_QUERY_KEYS.session(),
+        refetchType: 'none'
+      });
+      queryClient.invalidateQueries({ queryKey: usersKeys.all });
+      queryClient.invalidateQueries({
+        queryKey: AFFECTED_QUERY_KEYS.dentistLists()
+      });
+      queryClient.invalidateQueries({
+        queryKey: AFFECTED_QUERY_KEYS.clinicMembers()
+      });
+      queryClient.invalidateQueries({
+        queryKey: AFFECTED_QUERY_KEYS.clinicStaff(),
+        exact: false
+      });
+    }
+  });
   const { mutateAsync: uploadAvatarAsync, isPending: isUploading } =
     uploadMutation;
+  const { mutateAsync: deleteAvatarAsync, isPending: isDeleting } =
+    deleteMutation;
 
   const allowedTypes = UPLOAD_CONFIG.ALLOWED_IMAGE_TYPES;
   const maxImageSize = UPLOAD_CONFIG.MAX_IMAGE_SIZE;
@@ -361,7 +546,7 @@ export function useUserAvatarUpload(options: UseUserAvatarUploadOptions) {
 
       return null;
     },
-    [allowedTypes, maxImageSize, formatMaxSize, t]
+    [formatMaxSize, t]
   );
 
   const uploadAvatar = useCallback(
@@ -382,13 +567,22 @@ export function useUserAvatarUpload(options: UseUserAvatarUploadOptions) {
 
   const canUpload = Boolean(options.userId);
 
-  const accept = useMemo(() => [...allowedTypes].join(','), [allowedTypes]);
+  const accept = useMemo(() => [...allowedTypes].join(','), []);
+
+  const deleteAvatar = useCallback(async () => {
+    const currentImageUrl =
+      queryClient.getQueryData<SessionData>(AFFECTED_QUERY_KEYS.session())?.data
+        ?.user?.image ?? null;
+    await deleteAvatarAsync({ currentImageUrl });
+  }, [deleteAvatarAsync, queryClient]);
 
   return {
     accept,
     uploadAvatar,
+    deleteAvatar,
     validateFile,
     isUploading,
+    isDeleting,
     canUpload
   };
 }

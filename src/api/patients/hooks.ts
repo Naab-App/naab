@@ -1,5 +1,3 @@
-import { invoicesKeys } from '@/api/invoices/keys';
-import { visitsKeys } from '@/api/visits/keys';
 import {
   useInfiniteQuery,
   useMutation,
@@ -7,12 +5,15 @@ import {
   useQueryClient
 } from '@tanstack/react-query';
 
+import { invoicesKeys } from '@/api/invoices/keys';
+import { visitsKeys } from '@/api/visits/keys';
+
 import {
-  type PatientOptimisticContext,
   onErrorPatient,
   onMutateCreatePatient,
   onMutateUpdatePatient,
-  onSettledPatient
+  onSettledPatient,
+  type PatientOptimisticContext
 } from './cache-utils';
 import { keys } from './keys';
 import { functions } from './requests';
@@ -27,6 +28,7 @@ import type {
   PatientResponse,
   PatientSummaryListResponse,
   PatientsQueryOptions,
+  RegenerateLinkResponse,
   RestorePatientResponse,
   ToothHistoryResponse,
   UpdatePatientRequest,
@@ -206,8 +208,10 @@ export const hooks = {
       onSettled: (data, error, patientId, context) => {
         onSettledPatient(queryClient, patientId);
         queryClient.removeQueries({ queryKey: keys.detail(patientId) });
-        queryClient.invalidateQueries({ queryKey: visitsKeys.all });
-        queryClient.invalidateQueries({ queryKey: invoicesKeys.all });
+        queryClient.invalidateQueries({ queryKey: visitsKeys.lists() });
+        queryClient.invalidateQueries({ queryKey: visitsKeys.byDateRange() });
+        queryClient.invalidateQueries({ queryKey: visitsKeys.byDate() });
+        queryClient.invalidateQueries({ queryKey: invoicesKeys.lists() });
         options?.onSettled?.(data, error, patientId, context);
       },
       onSuccess: (data, patientId, context) => {
@@ -232,8 +236,10 @@ export const hooks = {
       },
       onSettled: (data, error, patientId, context) => {
         onSettledPatient(queryClient, patientId);
-        queryClient.invalidateQueries({ queryKey: visitsKeys.all });
-        queryClient.invalidateQueries({ queryKey: invoicesKeys.all });
+        queryClient.invalidateQueries({ queryKey: visitsKeys.lists() });
+        queryClient.invalidateQueries({ queryKey: visitsKeys.byDateRange() });
+        queryClient.invalidateQueries({ queryKey: visitsKeys.byDate() });
+        queryClient.invalidateQueries({ queryKey: invoicesKeys.lists() });
         options?.onSettled?.(data, error, patientId, context);
       },
       onSuccess: (data, patientId, context) => {
@@ -252,6 +258,24 @@ export const hooks = {
       queryFn: () => functions.getToothHistory(patientId, params),
       enabled: !!patientId,
       ...options
+    });
+  },
+
+  useRegenerateLink: (
+    options?: MutationCallbacks<RegenerateLinkResponse, string, undefined>
+  ) => {
+    const queryClient = useQueryClient();
+    return useMutation<RegenerateLinkResponse, Error, string, undefined>({
+      mutationFn: (patientId: string) => functions.regenerateLink(patientId),
+      onSettled: (_data, _error, patientId) => {
+        queryClient.invalidateQueries({ queryKey: keys.detail(patientId) });
+      },
+      onSuccess: (data, patientId, context) => {
+        options?.onSuccess?.(data, patientId, context);
+      },
+      onError: (error, patientId, context) => {
+        options?.onError?.(error, patientId, context);
+      }
     });
   }
 };

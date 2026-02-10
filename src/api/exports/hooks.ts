@@ -6,7 +6,7 @@ import type {
   CreateExportJobRequest,
   ExportJobResponse,
   ExportsQueryOptions,
-  GetExportJobsQueryParams,
+  GetExportJobsQueryParams
 } from './types';
 
 interface MutationCallbacks<TData, TVariables> {
@@ -22,24 +22,28 @@ interface MutationCallbacks<TData, TVariables> {
 export const hooks = {
   useGetExports: (
     params?: GetExportJobsQueryParams,
-    options?: ExportsQueryOptions<Awaited<ReturnType<typeof functions.getExports>>>
+    options?: ExportsQueryOptions<
+      Awaited<ReturnType<typeof functions.getExports>>
+    >
   ) => {
     return useQuery({
       queryKey: keys.list(params),
       queryFn: () => functions.getExports(params),
-      ...options,
+      ...options
     });
   },
 
   useGetExport: (
     exportId: string,
-    options?: ExportsQueryOptions<Awaited<ReturnType<typeof functions.getExport>>>
+    options?: ExportsQueryOptions<
+      Awaited<ReturnType<typeof functions.getExport>>
+    >
   ) => {
     return useQuery({
       queryKey: keys.detail(exportId),
       queryFn: () => functions.getExport(exportId),
       enabled: !!exportId,
-      ...options,
+      ...options
     });
   },
 
@@ -60,13 +64,11 @@ export const hooks = {
       },
       onSettled: (data, error, variables) => {
         options?.onSettled?.(data, error, variables);
-      },
+      }
     });
   },
 
-  useCancelExport: (
-    options?: MutationCallbacks<ExportJobResponse, string>
-  ) => {
+  useCancelExport: (options?: MutationCallbacks<ExportJobResponse, string>) => {
     const queryClient = useQueryClient();
     return useMutation({
       mutationKey: keys.cancel,
@@ -81,9 +83,9 @@ export const hooks = {
       },
       onSettled: (data, error, variables) => {
         options?.onSettled?.(data, error, variables);
-      },
+      }
     });
-  },
+  }
 };
 
 export const exports = hooks;

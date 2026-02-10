@@ -4,12 +4,10 @@ export const keys = {
   all: ['invoices'] as const,
 
   lists: () => [...keys.all, 'list'] as const,
-  list: (params?: GetInvoicesQueryParams) =>
-    [...keys.lists(), params] as const,
+  list: (params?: GetInvoicesQueryParams) => [...keys.lists(), params] as const,
 
   details: () => [...keys.all, 'detail'] as const,
-  detail: (invoiceId: string) =>
-    [...keys.details(), invoiceId] as const,
+  detail: (invoiceId: string) => [...keys.details(), invoiceId] as const,
 
   create: ['invoices', 'create'] as const,
   update: ['invoices', 'update'] as const,

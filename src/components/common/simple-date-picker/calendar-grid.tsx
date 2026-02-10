@@ -10,7 +10,15 @@ interface CalendarGridProps {
   onDayClick: (date: Date) => void;
 }
 
-const WEEK_DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
+const WEEK_DAY_KEYS = [
+  'sun',
+  'mon',
+  'tue',
+  'wed',
+  'thu',
+  'fri',
+  'sat'
+] as const;
 
 function getCalendarDays(month: Date) {
   const year = month.getFullYear();
@@ -75,7 +83,10 @@ export function CalendarGrid(props: CalendarGridProps) {
       return cn(baseClasses, 'bg-primary text-primary-foreground font-medium');
     }
     if (isOtherMonth) {
-      return cn(baseClasses, 'text-text-tertiary/50 hover:bg-background-elevated');
+      return cn(
+        baseClasses,
+        'text-text-tertiary/50 hover:bg-background-elevated'
+      );
     }
     if (today) {
       return cn(

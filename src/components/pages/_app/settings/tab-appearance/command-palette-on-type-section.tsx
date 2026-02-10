@@ -1,8 +1,9 @@
 import { KeyboardIcon, ProhibitIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
-import { AppearanceSection } from './appearance-section';
 import { Tabs, TabsList, TabsTab } from '@/components/ui/tabs';
+
+import { AppearanceSection } from './appearance-section';
 
 interface CommandPaletteOnTypeSectionProps {
   value: boolean;

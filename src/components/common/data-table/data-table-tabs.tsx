@@ -1,9 +1,9 @@
 import { useCallback, useRef, useState } from 'react';
 
-import type { DataTableTab } from '@/@types/common/data-table';
 import { useThrottler } from '@tanstack/react-pacer';
 import { toast } from 'sonner';
 
+import type { DataTableTab } from '@/@types/common/data-table';
 import { Tabs } from '@/components/common/custom-tabs';
 import type { DataTableHook } from '@/hooks/common/data-table';
 import { i18n } from '@/integrations/i18n';
@@ -44,9 +44,11 @@ export function DataTableTabs<TData>(props: DataTableTabsProps<TData>) {
       if (existingPrefetch) {
         return existingPrefetch;
       }
-      const prefetchPromise = Promise.resolve(onTabPrefetch(value)).finally(() => {
-        inFlightPrefetches.current.delete(value);
-      });
+      const prefetchPromise = Promise.resolve(onTabPrefetch(value)).finally(
+        () => {
+          inFlightPrefetches.current.delete(value);
+        }
+      );
       inFlightPrefetches.current.set(value, prefetchPromise);
       return prefetchPromise;
     },

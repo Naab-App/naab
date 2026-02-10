@@ -1,10 +1,10 @@
-import { api } from '@/api';
-import { queryClient } from '@/integrations/tanstack-query/root-provider';
-import { settingsSearchSchema } from '@/schemas/routes/_app/settings';
-import { withRouteErrorHandling } from '@/utils/common/route-error-handler';
 import { createFileRoute } from '@tanstack/react-router';
 
+import { api } from '@/api';
+import { queryClient } from '@/integrations/tanstack-query/root-provider';
 import { SettingsPage } from '@/pages/_app/settings';
+import { settingsSearchSchema } from '@/schemas/routes/_app/settings';
+import { withRouteErrorHandling } from '@/utils/common/route-error-handler';
 
 export const Route = createFileRoute('/_app/settings')({
   component: SettingsPage,

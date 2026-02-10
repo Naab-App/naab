@@ -65,7 +65,10 @@ export function DataTableSearch<TData>(props: DataTableSearchProps<TData>) {
         onKeyDown={handleKeyDown}
         placeholder={placeholder}
         prefixIcon={
-          <MagnifyingGlassIcon className="size-4 md:size-4.5" weight="regular" />
+          <MagnifyingGlassIcon
+            className="size-4 md:size-4.5"
+            weight="regular"
+          />
         }
         suffixIcon={
           inputValue ? (
@@ -82,7 +85,10 @@ export function DataTableSearch<TData>(props: DataTableSearchProps<TData>) {
                     />
                   }
                 >
-                  <XIcon className="size-3.5 text-text-tertiary" weight="bold" />
+                  <XIcon
+                    className="size-3.5 text-text-tertiary"
+                    weight="bold"
+                  />
                 </TooltipTrigger>
                 <TooltipContent>{t('common.tooltips.clear')}</TooltipContent>
               </Tooltip>

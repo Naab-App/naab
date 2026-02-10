@@ -1,8 +1,12 @@
 import { useCallback, useRef } from 'react';
 
-import { CaretRightIcon, type Icon, type IconProps } from '@phosphor-icons/react';
+import {
+  CaretRightIcon,
+  type Icon,
+  type IconProps
+} from '@phosphor-icons/react';
 import { Link, useRouter, useRouterState } from '@tanstack/react-router';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'motion/react';
 
 import { buttonVariants } from '@/components/ui/button';
 import { useDirection } from '@/hooks/common';
@@ -16,7 +20,7 @@ function normalizePath(path: string) {
 }
 
 const RELATED_ROUTES: Record<string, string[]> = {
-  '/patients': ['/treatment-plan']
+  '/patients': ['/visits']
 };
 
 export function isPathActive(currentPath: string, targetPath: string) {
@@ -84,7 +88,9 @@ export function NavigationLink(props: NavigationLinkProps) {
   const innerTransition = reduceMotion
     ? { duration: 0 }
     : { duration: 0.3, ease: [0.4, 0, 0.2, 1] as const };
-  const isActive = props.href ? isPathActive(currentPathname, props.href) : false;
+  const isActive = props.href
+    ? isPathActive(currentPathname, props.href)
+    : false;
   const isChildActive = hasChildren
     ? nestedLinks.some((child) => isPathActive(currentPathname, child.href))
     : false;
@@ -107,7 +113,15 @@ export function NavigationLink(props: NavigationLinkProps) {
         props.onNavigate?.();
       }
     },
-    [router, props.href, isActive, props.onNavigate, hasChildren, props.onToggleExpand]
+    [
+      router,
+      props.href,
+      isActive,
+      props.onNavigate,
+      hasChildren,
+      props.onToggleExpand,
+      props
+    ]
   );
 
   const handleChildClick = useCallback(
@@ -116,7 +130,7 @@ export function NavigationLink(props: NavigationLinkProps) {
       router.navigate({ to: childHref });
       props.onNavigate?.();
     },
-    [router, props.onNavigate]
+    [router, props.onNavigate, props]
   );
 
   const parentElement = props.href ? (
@@ -193,9 +207,7 @@ export function NavigationLink(props: NavigationLinkProps) {
         {hasChildren && props.isExpanded && (
           <motion.div
             initial={
-              !shouldAnimate
-                ? false
-                : { height: 0, opacity: 0, marginTop: 0 }
+              !shouldAnimate ? false : { height: 0, opacity: 0, marginTop: 0 }
             }
             animate={{
               height: 'auto',
@@ -256,12 +268,17 @@ export function NavigationLink(props: NavigationLinkProps) {
                         )}
                         onClick={(e) => handleChildClick(e, child.href)}
                       >
-                        <ChildIcon weight="duotone" className="size-4 shrink-0" />
+                        <ChildIcon
+                          weight="duotone"
+                          className="size-4 shrink-0"
+                        />
                         <p
                           aria-hidden={!isSidebarOpen}
                           className={cn(
                             'text-sm font-medium text-start whitespace-nowrap overflow-hidden transition-all duration-300',
-                            isSidebarOpen ? 'opacity-100 w-full ms-2' : 'opacity-0 w-0 ms-0'
+                            isSidebarOpen
+                              ? 'opacity-100 w-full ms-2'
+                              : 'opacity-0 w-0 ms-0'
                           )}
                         >
                           {child.label}
@@ -278,4 +295,3 @@ export function NavigationLink(props: NavigationLinkProps) {
     </div>
   );
 }
-

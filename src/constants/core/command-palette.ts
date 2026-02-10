@@ -1,4 +1,4 @@
-import type { FileRouteTypes } from '@/routeTree.gen';
+import type { Icon } from '@phosphor-icons/react';
 import {
   BuildingsIcon,
   CalendarCheckIcon,
@@ -12,7 +12,8 @@ import {
   UserIcon,
   UsersIcon
 } from '@phosphor-icons/react';
-import type { Icon } from '@phosphor-icons/react';
+
+import type { FileRouteTypes } from '@/routeTree.gen';
 
 type Route = FileRouteTypes['fullPaths'];
 

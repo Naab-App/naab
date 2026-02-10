@@ -8,7 +8,7 @@ export const keys = {
   detail: (id: string) => [...keys.details(), id] as const,
 
   create: ['expenses', 'create'] as const,
-  delete: ['expenses', 'delete'] as const,
+  delete: ['expenses', 'delete'] as const
 };
 
 export const expenseKeys = keys;

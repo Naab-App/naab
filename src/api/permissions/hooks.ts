@@ -1,8 +1,4 @@
-import {
-  useMutation,
-  useQuery,
-  useQueryClient
-} from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { STALE_TIME } from '../common';
 import { keys } from './keys';
@@ -97,9 +93,6 @@ export const hooks = {
         functions.setMemberPermissions(memberId, body),
       onSuccess: (data, variables, context) => {
         queryClient.setQueryData(keys.member(variables.memberId), data);
-        queryClient.invalidateQueries({
-          queryKey: keys.member(variables.memberId)
-        });
         options?.onSuccess?.(data, variables, context);
       },
       onError: (error, variables, context) => {
@@ -121,9 +114,6 @@ export const hooks = {
       mutationFn: functions.resetMemberPermissions,
       onSuccess: (data, memberId, context) => {
         queryClient.setQueryData(keys.member(memberId), data);
-        queryClient.invalidateQueries({
-          queryKey: keys.member(memberId)
-        });
         options?.onSuccess?.(data, memberId, context);
       },
       onError: (error, variables, context) => {

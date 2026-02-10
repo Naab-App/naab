@@ -1,6 +1,5 @@
 import { useTranslation } from 'react-i18next';
 
-import { PricingCard } from './pricing-card';
 import {
   Dialog,
   DialogContent,
@@ -15,6 +14,8 @@ import {
 } from '@/components/ui/sheet';
 import type { PricingDialogHook } from '@/hooks/common/pricing-dialog';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+
+import { PricingCard } from './pricing-card';
 
 interface PricingDialogProps {
   pricingDialog: PricingDialogHook;

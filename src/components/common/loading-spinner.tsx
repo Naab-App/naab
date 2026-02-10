@@ -1,7 +1,7 @@
-import { type RefAttributes } from 'react';
+import type { RefAttributes } from 'react';
 
 import { type IconProps, SpinnerIcon } from '@phosphor-icons/react';
-import { type VariantProps, cva } from 'class-variance-authority';
+import { cva, type VariantProps } from 'class-variance-authority';
 
 import { cn } from '@/utils/common';
 

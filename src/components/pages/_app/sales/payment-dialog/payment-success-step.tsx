@@ -85,7 +85,10 @@ export function PaymentSuccessStep(props: PaymentSuccessStepProps) {
                 {t('sales.paymentDialog.successStep.hoursSpent')}
               </span>
               <span className="text-sm font-medium text-text-primary">
-                {formatDurationHumanReadable(props.paymentDialog.totalDurationMinutes, i18n.language as 'ar' | 'en')}
+                {formatDurationHumanReadable(
+                  props.paymentDialog.totalDurationMinutes,
+                  i18n.language as 'ar' | 'en'
+                )}
               </span>
             </div>
             <div className="flex justify-between items-center">
@@ -120,7 +123,7 @@ export function PaymentSuccessStep(props: PaymentSuccessStepProps) {
               <span className="text-sm font-medium text-text-primary">
                 {formatCurrency(
                   props.paymentDialog.paymentResult?.amountReceived ??
-                  props.paymentDialog.total
+                    props.paymentDialog.total
                 )}
               </span>
             </div>

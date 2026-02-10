@@ -1,9 +1,9 @@
 import * as React from 'react';
 
 import { XIcon } from '@phosphor-icons/react';
-import * as SheetPrimitive from '@radix-ui/react-dialog';
-import { type VariantProps, cva } from 'class-variance-authority';
-import { AnimatePresence, motion, useMotionValue } from 'framer-motion';
+import { cva, type VariantProps } from 'class-variance-authority';
+import { AnimatePresence, motion, useMotionValue } from 'motion/react';
+import { Dialog as SheetPrimitive } from 'radix-ui';
 
 import { useSwipeToDismiss } from '@/hooks/common';
 import { useDialogsStore } from '@/stores/dialogs';
@@ -62,7 +62,15 @@ function Sheet(props: React.ComponentProps<typeof SheetPrimitive.Root>) {
   const open = isControlled ? props.open : uncontrolledOpen;
 
   const handleOpenChange = React.useCallback(
-    (nextOpen: boolean) => {
+    (nextOpenParam: boolean | { open?: boolean }) => {
+      const nextOpen =
+        typeof nextOpenParam === 'boolean'
+          ? nextOpenParam
+          : typeof nextOpenParam === 'object' &&
+              nextOpenParam !== null &&
+              typeof nextOpenParam.open === 'boolean'
+            ? nextOpenParam.open
+            : Boolean(nextOpenParam);
       if (nextOpen) {
         closeFn('mobileSidebar');
       }
@@ -79,7 +87,13 @@ function Sheet(props: React.ComponentProps<typeof SheetPrimitive.Root>) {
   }, [handleOpenChange]);
 
   return (
-    <SheetContext.Provider value={{ sheetId: sheetIdRef.current, open: open ?? false, onClose: handleClose }}>
+    <SheetContext.Provider
+      value={{
+        sheetId: sheetIdRef.current,
+        open: open ?? false,
+        onClose: handleClose
+      }}
+    >
       <SheetPrimitive.Root
         {...props}
         open={open}
@@ -90,7 +104,28 @@ function Sheet(props: React.ComponentProps<typeof SheetPrimitive.Root>) {
 }
 
 const SheetTrigger = SheetPrimitive.Trigger;
-const SheetClose = SheetPrimitive.Close;
+const SheetClose = React.forwardRef<
+  React.ElementRef<typeof SheetPrimitive.Close>,
+  React.ComponentPropsWithoutRef<typeof SheetPrimitive.Close>
+>((props, ref) => {
+  const context = React.useContext(SheetContext);
+  const { onClick, ...restProps } = props;
+
+  const handleClick = React.useCallback(
+    (event: React.MouseEvent<HTMLButtonElement>) => {
+      onClick?.(event);
+      if (!event.defaultPrevented) {
+        context?.onClose();
+      }
+    },
+    [context, onClick]
+  );
+
+  return (
+    <SheetPrimitive.Close ref={ref} onClick={handleClick} {...restProps} />
+  );
+});
+SheetClose.displayName = SheetPrimitive.Close.displayName;
 const SheetPortal = SheetPrimitive.Portal;
 
 function SheetOverlay({
@@ -129,7 +164,7 @@ const sheetVariants = cva('fixed z-50 gap-4 bg-background p-6 shadow-lg', {
 
 interface SheetContentProps
   extends React.ComponentPropsWithoutRef<typeof SheetPrimitive.Content>,
-  VariantProps<typeof sheetVariants> {
+    VariantProps<typeof sheetVariants> {
   showCloseButton?: boolean;
   showDragHandle?: boolean;
   disableSwipe?: boolean;
@@ -147,13 +182,21 @@ const SheetContent = React.forwardRef<
   SheetContentProps
 >(
   (
-    { side = 'right', className, children, showCloseButton = true, showDragHandle, disableSwipe, ...props },
+    {
+      side = 'right',
+      className,
+      children,
+      showCloseButton = true,
+      showDragHandle,
+      disableSwipe = true,
+      ...props
+    },
     ref
   ) => {
     const context = React.useContext(SheetContext);
     const sheetId = context?.sheetId ?? '';
     const open = context?.open ?? false;
-    const onClose = context?.onClose ?? (() => { });
+    const onClose = context?.onClose ?? (() => {});
     const animation = CONTENT_ANIMATIONS[side ?? 'right'];
 
     const swipeDirection = SWIPE_DIRECTION_MAP[side ?? 'right'];
@@ -171,12 +214,7 @@ const SheetContent = React.forwardRef<
           {open && (
             <React.Fragment key={sheetId}>
               <SheetOverlay />
-              <SheetPrimitive.Content
-                ref={ref}
-                forceMount
-                asChild
-                {...props}
-              >
+              <SheetPrimitive.Content ref={ref} forceMount asChild {...props}>
                 <motion.div
                   className={cn(sheetVariants({ side }), className)}
                   layout={false}
@@ -184,15 +222,24 @@ const SheetContent = React.forwardRef<
                   animate={animation.animate}
                   exit={animation.exit}
                   transition={animation.transition}
-                  style={isVertical ? { y: motionValue } : { x: motionValue }}
+                  style={
+                    disableSwipe
+                      ? undefined
+                      : isVertical
+                        ? { y: motionValue }
+                        : { x: motionValue }
+                  }
                   {...(disableSwipe ? {} : dragProps)}
                 >
                   {children}
                   {showCloseButton && (
-                    <SheetPrimitive.Close className="absolute end-4 top-4 rounded-sm opacity-70 ring-offset-background hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-secondary">
+                    <SheetClose
+                      type="button"
+                      className="absolute end-4 top-4 rounded-sm opacity-70 ring-offset-background hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-secondary"
+                    >
                       <XIcon className="size-5" />
                       <span className="sr-only">Close</span>
-                    </SheetPrimitive.Close>
+                    </SheetClose>
                   )}
                 </motion.div>
               </SheetPrimitive.Content>
@@ -211,10 +258,7 @@ function SheetHeader({
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn(
-        'flex flex-col gap-2 text-center sm:text-start',
-        className
-      )}
+      className={cn('flex flex-col gap-2 text-center sm:text-start', className)}
       {...props}
     />
   );

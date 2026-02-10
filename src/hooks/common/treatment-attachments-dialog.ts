@@ -29,10 +29,13 @@ const MOCK_ATTACHMENTS: TreatmentAttachment[] = [
   }
 ];
 
-export type TreatmentAttachmentsDialogHook = ReturnType<typeof useTreatmentAttachmentsDialog>;
+export type TreatmentAttachmentsDialogHook = ReturnType<
+  typeof useTreatmentAttachmentsDialog
+>;
 
 export function useTreatmentAttachmentsDialog() {
-  const [attachments, setAttachments] = useState<TreatmentAttachment[]>(MOCK_ATTACHMENTS);
+  const [attachments, setAttachments] =
+    useState<TreatmentAttachment[]>(MOCK_ATTACHMENTS);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   const toggleSelection = (id: string) => {
@@ -56,8 +59,7 @@ export function useTreatmentAttachmentsDialog() {
     clearSelection();
   };
 
-  const handleAddNotes = (_attachmentId: string) => {
-  };
+  const handleAddNotes = (_attachmentId: string) => {};
 
   const handleCopy = (attachment: TreatmentAttachment) => {
     navigator.clipboard.writeText(attachment.url);

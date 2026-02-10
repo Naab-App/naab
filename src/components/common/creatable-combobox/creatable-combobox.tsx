@@ -110,7 +110,9 @@ export function CreatableCombobox(props: CreatableComboboxProps) {
                 key={isCreateOption ? `create:${option}` : option}
                 value={option}
               >
-                {isCreateOption && <PlusCircleIcon size={16} weight="regular" />}
+                {isCreateOption && (
+                  <PlusCircleIcon size={16} weight="regular" />
+                )}
                 {isCreateOption
                   ? t('common.createValue', { value: option })
                   : option}

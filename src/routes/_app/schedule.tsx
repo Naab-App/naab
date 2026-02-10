@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
+import { startOfDay } from 'date-fns';
 
 import { api } from '@/api';
 import type { MyPermissionsResponse } from '@/api/permissions';
@@ -23,7 +24,7 @@ export const Route = createFileRoute('/_app/schedule')({
       api.permissions.keys.my({ organizationId, userId })
     ) as MyPermissionsResponse | null;
 
-    const today = new Date();
+    const today = startOfDay(new Date());
     const start = new Date(today);
     start.setDate(start.getDate() - 7);
     const end = new Date(today);

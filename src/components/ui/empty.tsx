@@ -1,4 +1,4 @@
-import { type VariantProps, cva } from 'class-variance-authority';
+import { cva, type VariantProps } from 'class-variance-authority';
 
 import { cn } from '@/utils/common';
 
@@ -7,7 +7,9 @@ function Empty({ children }: { children: React.ReactNode }) {
     <div
       className="flex min-w-0 flex-1 flex-col items-center justify-center gap-4 text-balance rounded-xl border-dashed p-4 md:py-10 text-center"
       data-slot="empty"
-    >{children}</div>
+    >
+      {children}
+    </div>
   );
 }
 
@@ -16,7 +18,9 @@ function EmptyHeader({ children }: { children: React.ReactNode }) {
     <div
       className="flex max-w-sm flex-col items-center text-center gap-x-2"
       data-slot="empty-header"
-    >{children}</div>
+    >
+      {children}
+    </div>
   );
 }
 
@@ -63,9 +67,7 @@ function EmptyMedia({
           />
         </>
       )}
-      <div
-        className={cn(emptyMediaVariants({ variant }))}
-      >{children}</div>
+      <div className={cn(emptyMediaVariants({ variant }))}>{children}</div>
     </div>
   );
 }
@@ -75,7 +77,9 @@ function EmptyTitle({ children }: { children: React.ReactNode }) {
     <div
       className={cn('text-lg md:text-xl xl:text-lg 2xl:text-xl')}
       data-slot="empty-title"
-    >{children}</div>
+    >
+      {children}
+    </div>
   );
 }
 
@@ -84,7 +88,9 @@ function EmptyDescription({ children }: { children: React.ReactNode }) {
     <div
       className="hidden md:block text-muted-foreground text-sm xl:text-xs 2xl:text-sm [&>a:hover]:text-primary [&>a]:underline [&>a]:underline-offset-4 [[data-slot=empty-title]+&]:mt-1"
       data-slot="empty-description"
-    >{children}</div>
+    >
+      {children}
+    </div>
   );
 }
 
@@ -93,7 +99,9 @@ function EmptyContent({ children }: { children: React.ReactNode }) {
     <div
       className="flex w-full min-w-0 max-w-sm flex-col items-center gap-4 text-balance text-sm"
       data-slot="empty-content"
-    >{children}</div>
+    >
+      {children}
+    </div>
   );
 }
 

@@ -1,9 +1,10 @@
 import type { KeyboardEvent, MouseEvent } from 'react';
 import { forwardRef } from 'react';
 
-import type { ToothStatus } from './types';
-import type { ToothColorPalette } from './treatment-colors';
 import { cn } from '@/utils/common';
+
+import type { ToothColorPalette } from './treatment-colors';
+import type { ToothStatus } from './types';
 
 interface ToothSchemaProps {
   tooth: number;
@@ -63,7 +64,11 @@ const getToothColors = (
 
 function Tooth(props: ToothSchemaProps) {
   const size = props?.size || 30;
-  const colors = getToothColors(props.status, props.isSelected, props.customColors);
+  const colors = getToothColors(
+    props.status,
+    props.isSelected,
+    props.customColors
+  );
   switch (props.tooth) {
     case 11:
       return (

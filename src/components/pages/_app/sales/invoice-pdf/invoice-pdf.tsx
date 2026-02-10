@@ -1,4 +1,3 @@
-import type { InvoiceListItem } from '@/api/invoices/types';
 import {
   Document,
   Font,
@@ -9,6 +8,7 @@ import {
   View
 } from '@react-pdf/renderer';
 
+import type { InvoiceListItem } from '@/api/invoices/types';
 import { formatDateLong } from '@/utils/common';
 
 function formatCurrency(amount: number): string {
@@ -73,8 +73,6 @@ export function registerInvoiceFonts() {
   });
   areInvoiceFontsRegistered = true;
 }
-
-registerInvoiceFonts();
 
 const CLINIC_LOGO_SIZE = 56;
 

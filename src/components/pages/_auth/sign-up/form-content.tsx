@@ -1,12 +1,10 @@
-import type { SignUpFormSchema } from '@/schemas/pages/_auth/sign-up';
 import { useTranslation } from 'react-i18next';
 
-import { GoogleLogo } from '@/assets/pages/_auth/sign-in';
+import { FacebookLogo, GoogleLogo } from '@/assets/pages/_auth/sign-in';
 import { Form, PasswordInput } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import {
   FormControl,
-  FormField,
   FormItem,
   FormLabel,
   FormMessage
@@ -26,19 +24,15 @@ export function FormContent(props: FormContentProps) {
   const hasInvitationEmail = !!props.signUp.invitation?.email;
 
   return (
-    <Form<SignUpFormSchema>
-      form={props.signUp.form}
-      onSubmit={props.signUp.onSubmit}
-      className="flex flex-col gap-y-4"
-    >
+    <Form form={props.signUp.form} className="flex flex-col gap-y-4">
       <div className="flex flex-col gap-y-3">
         <div className="flex gap-x-3">
-          <FormField
-            control={props.signUp.form.control}
-            name="firstName"
-            render={({ field }) => (
-              <FormItem className="flex-1">
-                <FormLabel required>{t('signUp.formContent.firstNameLabel')}</FormLabel>
+          <props.signUp.form.Field name="firstName">
+            {(field) => (
+              <FormItem className="flex-1" errors={field.state.meta.errors}>
+                <FormLabel required>
+                  {t('signUp.formContent.firstNameLabel')}
+                </FormLabel>
                 <FormControl>
                   <Input
                     id="firstName"
@@ -46,39 +40,43 @@ export function FormContent(props: FormContentProps) {
                     placeholder={t('signUp.formContent.firstNamePlaceholder')}
                     autoFocus
                     disabled={isLoading}
-                    {...field}
+                    value={field.state.value}
+                    onChange={(e) => field.handleChange(e.target.value)}
+                    onBlur={field.handleBlur}
                   />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
-          />
-          <FormField
-            control={props.signUp.form.control}
-            name="lastName"
-            render={({ field }) => (
-              <FormItem className="flex-1">
-                <FormLabel required>{t('signUp.formContent.lastNameLabel')}</FormLabel>
+          </props.signUp.form.Field>
+          <props.signUp.form.Field name="lastName">
+            {(field) => (
+              <FormItem className="flex-1" errors={field.state.meta.errors}>
+                <FormLabel required>
+                  {t('signUp.formContent.lastNameLabel')}
+                </FormLabel>
                 <FormControl>
                   <Input
                     id="lastName"
                     size="lg"
                     placeholder={t('signUp.formContent.lastNamePlaceholder')}
                     disabled={isLoading}
-                    {...field}
+                    value={field.state.value}
+                    onChange={(e) => field.handleChange(e.target.value)}
+                    onBlur={field.handleBlur}
                   />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
-          />
+          </props.signUp.form.Field>
         </div>
-        <FormField
-          control={props.signUp.form.control}
-          name="email"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel required>{t('signUp.formContent.emailLabel')}</FormLabel>
+        <props.signUp.form.Field name="email">
+          {(field) => (
+            <FormItem errors={field.state.meta.errors}>
+              <FormLabel required>
+                {t('signUp.formContent.emailLabel')}
+              </FormLabel>
               <FormControl>
                 <Input
                   id="email"
@@ -89,19 +87,21 @@ export function FormContent(props: FormContentProps) {
                   disabled={isLoading}
                   readOnly={hasInvitationEmail}
                   className={cn(hasInvitationEmail && 'bg-muted')}
-                  {...field}
+                  value={field.state.value}
+                  onChange={(e) => field.handleChange(e.target.value)}
+                  onBlur={field.handleBlur}
                 />
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
-        />
-        <FormField
-          control={props.signUp.form.control}
-          name="password"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel required>{t('signUp.formContent.passwordLabel')}</FormLabel>
+        </props.signUp.form.Field>
+        <props.signUp.form.Field name="password">
+          {(field) => (
+            <FormItem errors={field.state.meta.errors}>
+              <FormLabel required>
+                {t('signUp.formContent.passwordLabel')}
+              </FormLabel>
               <FormControl>
                 <PasswordInput
                   id="password"
@@ -109,13 +109,15 @@ export function FormContent(props: FormContentProps) {
                   autoComplete="new-password"
                   size="lg"
                   disabled={isLoading}
-                  {...field}
+                  value={field.state.value}
+                  onChange={(e) => field.handleChange(e.target.value)}
+                  onBlur={field.handleBlur}
                 />
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
-        />
+        </props.signUp.form.Field>
       </div>
       <Button
         variant="primary"
@@ -127,20 +129,39 @@ export function FormContent(props: FormContentProps) {
         {t('signUp.formContent.submitButton')}
       </Button>
       <Separator text={t('signUp.formContent.separator')} />
-      <Button
-        type="button"
-        variant="outline"
-        size="lgp"
-        prefixIcon={
-          <img src={GoogleLogo} alt={t('signUp.formContent.googleLogoAlt')} />
-        }
-        className="text-[14px] font-medium"
-        disabled={isLoading}
-        loading={props.signUp.isGoogleLoading}
-        onClick={() => props.signUp.onGoogleLogin()}
-      >
-        {t('signUp.formContent.googleButton')}
-      </Button>
+      <div className="flex flex-col gap-y-3">
+        <Button
+          type="button"
+          variant="outline"
+          size="lgp"
+          prefixIcon={
+            <img src={GoogleLogo} alt={t('signUp.formContent.googleLogoAlt')} />
+          }
+          className="text-[14px] font-medium"
+          disabled={isLoading}
+          loading={props.signUp.isGoogleLoading}
+          onClick={() => props.signUp.onGoogleLogin()}
+        >
+          {t('signUp.formContent.googleButton')}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="lgp"
+          prefixIcon={
+            <img
+              src={FacebookLogo}
+              alt={t('signUp.formContent.facebookLogoAlt')}
+            />
+          }
+          className="text-[14px] font-medium"
+          disabled={isLoading}
+          loading={props.signUp.isFacebookLoading}
+          onClick={() => props.signUp.onFacebookLogin()}
+        >
+          {t('signUp.formContent.facebookButton')}
+        </Button>
+      </div>
     </Form>
   );
 }

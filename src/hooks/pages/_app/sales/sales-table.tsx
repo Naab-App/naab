@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useEffect, useMemo, useState } from 'react';
+
 import {
   CaretDownIcon,
   CaretRightIcon,
@@ -19,8 +20,10 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 
-import type { DataTableTabsConfig } from '@/@types/common/data-table';
-import type { DataTableAction } from '@/@types/common/data-table';
+import type {
+  DataTableAction,
+  DataTableTabsConfig
+} from '@/@types/common/data-table';
 import { api } from '@/api';
 import type {
   GetInvoicesQueryParams,
@@ -28,6 +31,7 @@ import type {
   InvoicePayment,
   InvoiceStatus
 } from '@/api/invoices/types';
+import { TruncateText } from '@/components/common';
 import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -35,7 +39,6 @@ import { PERMISSIONS } from '@/constants/core/permissions';
 import { getSortingParams, usePermissions } from '@/hooks/common';
 import { cn, formatCurrency, formatDate } from '@/utils/common';
 import { downloadInvoice } from '@/utils/pages/sales';
-import { TruncateText } from '@/components/common';
 
 export type { InvoiceStatus, InvoicePayment };
 
@@ -55,7 +58,6 @@ type BadgeVariant =
   | 'outline'
   | 'success'
   | 'warning';
-
 
 export type PaymentMethodType = string;
 export type PaymentRecord = {
@@ -92,7 +94,14 @@ const invoiceSortFieldMap = {
   status: 'status'
 } as const;
 
-type InvoiceSortField = 'createdAt' | 'invoiceNumber' | 'totalAmount' | 'balance' | 'status' | 'patientName' | 'address';
+type InvoiceSortField =
+  | 'createdAt'
+  | 'invoiceNumber'
+  | 'totalAmount'
+  | 'balance'
+  | 'status'
+  | 'patientName'
+  | 'address';
 
 export type SalesTableHook = ReturnType<typeof useSalesTable>;
 
@@ -119,13 +128,16 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
   const { hasPermission } = usePermissions();
   const canCancelInvoice = hasPermission(PERMISSIONS.INVOICES_CANCEL);
 
-  const sortingParams = getSortingParams<InvoiceSortField>(sorting, invoiceSortFieldMap);
+  const sortingParams = getSortingParams<InvoiceSortField>(
+    sorting,
+    invoiceSortFieldMap
+  );
   const statusFilter = options?.statusFilter;
   const normalizedSearchTerm = searchTerm.trim();
 
   useEffect(() => {
     setPage(1);
-  }, [statusFilter, options?.patientId]);
+  }, []);
   const queryParams = useMemo(() => {
     const params: GetInvoicesQueryParams = {
       include: 'payments,visitDetails',

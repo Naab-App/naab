@@ -1,19 +1,19 @@
-import { api } from '@/api';
-import type { SessionResponse } from '@/api/auth';
-import type { MyPermissionsResponse } from '@/api/permissions/types';
-import { i18n } from '@/integrations/i18n';
-import { queryClient } from '@/integrations/tanstack-query/root-provider';
-import type { FileRouteTypes } from '@/routeTree.gen';
 import type { EnsureQueryDataOptions, QueryKey } from '@tanstack/react-query';
 import { redirect } from '@tanstack/react-router';
 import { toast } from 'sonner';
 
+import { api } from '@/api';
+import type { SessionResponse } from '@/api/auth';
+import type { MyPermissionsResponse } from '@/api/permissions/types';
 import type { Permission } from '@/constants/core/permissions';
 import {
   getRouteAnyPermissions,
   getRoutePermission,
   getRouteType
 } from '@/constants/core/route-config';
+import { i18n } from '@/integrations/i18n';
+import { queryClient } from '@/integrations/tanstack-query/root-provider';
+import type { FileRouteTypes } from '@/routeTree.gen';
 
 type Route = FileRouteTypes['fullPaths'];
 
@@ -100,11 +100,14 @@ async function checkRoutePermission(
     throw redirect({ to: '/dashboard', replace: true });
   }
 
-  const hasRequiredPermission =
-    requiredPermission ? hasPermission(permissionsData, requiredPermission) : false;
+  const hasRequiredPermission = requiredPermission
+    ? hasPermission(permissionsData, requiredPermission)
+    : false;
   const hasAnyRequiredPermission =
     anyPermissions && anyPermissions.length > 0
-      ? anyPermissions.some((permission) => hasPermission(permissionsData, permission))
+      ? anyPermissions.some((permission) =>
+          hasPermission(permissionsData, permission)
+        )
       : false;
 
   if (!hasRequiredPermission && !hasAnyRequiredPermission) {

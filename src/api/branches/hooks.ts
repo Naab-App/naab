@@ -43,7 +43,9 @@ interface MutationCallbacks<TData, TVariables, TContext> {
 export const hooks = {
   useGetBranches: (
     params?: GetBranchesQueryParams,
-    options?: BranchesQueryOptions<Awaited<ReturnType<typeof functions.getBranches>>>
+    options?: BranchesQueryOptions<
+      Awaited<ReturnType<typeof functions.getBranches>>
+    >
   ) => {
     return useQuery({
       queryKey: keys.list(params),
@@ -54,7 +56,9 @@ export const hooks = {
 
   useGetBranch: (
     branchId: string,
-    options?: BranchesQueryOptions<Awaited<ReturnType<typeof functions.getBranch>>>
+    options?: BranchesQueryOptions<
+      Awaited<ReturnType<typeof functions.getBranch>>
+    >
   ) => {
     return useQuery({
       queryKey: keys.detail(branchId),

@@ -1,10 +1,6 @@
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useState } from 'react';
 
-import type { DataTableAction } from '@/@types/common/data-table';
-import type { BillingPlan, BillingPlanId } from '@/@types/pages/_app/settings';
-import { api } from '@/api';
-import { onSettledSubscription } from '@/api/subscriptions';
 import {
   CheckCircleIcon,
   ClockIcon,
@@ -19,8 +15,12 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
-import { Badge } from '@/components/ui/badge';
+import type { DataTableAction } from '@/@types/common/data-table';
+import type { BillingPlan, BillingPlanId } from '@/@types/pages/_app/settings';
+import { api } from '@/api';
+import { onSettledSubscription } from '@/api/subscriptions';
 import type { BadgeProps } from '@/components/ui/badge';
+import { Badge } from '@/components/ui/badge';
 import { AVAILABLE_PLANS } from '@/constants/pages/_app/settings/billing';
 import { useSubscription } from '@/hooks/common/use-subscription';
 import { formatDate, getStripeLocale } from '@/utils/common';
@@ -48,7 +48,8 @@ export function useBilling() {
   const organizationId = activeClinic?.id;
   const subscriptionData = useSubscription(organizationId);
   const upgradeMutation = api.subscriptions.hooks.useUpgradeSubscription();
-  const billingPortalMutation = api.subscriptions.hooks.useCreateBillingPortal();
+  const billingPortalMutation =
+    api.subscriptions.hooks.useCreateBillingPortal();
   const currentPlanId = subscriptionData.plan;
   const isTrialing = subscriptionData.isTrialing;
   const isActive = subscriptionData.isActive;
@@ -56,7 +57,6 @@ export function useBilling() {
     subscriptionData.subscription?.stripeSubscriptionId;
 
   useEffect(() => {
-
     const urlParams = new URLSearchParams(window.location.search);
     const billingParam = urlParams.get('billing');
 
@@ -94,8 +94,6 @@ export function useBilling() {
       if (planId === currentPlanId) {
         return;
       }
-
-
 
       const hasExistingSubscription = isTrialing || isActive;
 
@@ -181,7 +179,7 @@ export function useBilling() {
   const normalizedPlanId: BillingPlanId = subscriptionData.plan ?? 'starter';
   const normalizedStatusKey =
     subscriptionData.status &&
-      subscriptionData.status in
+    subscriptionData.status in
       { active: true, trialing: true, past_due: true, canceled: true }
       ? subscriptionData.status
       : 'inactive';
@@ -189,11 +187,11 @@ export function useBilling() {
   const subscriptionInfo: SubscriptionInfo | null =
     subscriptionData.subscription
       ? {
-        id: subscriptionData.subscription.id ?? '',
-        plan: normalizedPlanId,
-        periodEnd: subscriptionData.subscription.periodEnd ?? '',
-        status: normalizedStatusKey
-      }
+          id: subscriptionData.subscription.id ?? '',
+          plan: normalizedPlanId,
+          periodEnd: subscriptionData.subscription.periodEnd ?? '',
+          status: normalizedStatusKey
+        }
       : null;
 
   const data: SubscriptionInfo[] = subscriptionInfo ? [subscriptionInfo] : [];

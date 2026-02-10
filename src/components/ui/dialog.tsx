@@ -1,8 +1,8 @@
 import * as React from 'react';
 
 import { XIcon } from '@phosphor-icons/react';
-import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'motion/react';
+import { Dialog as DialogPrimitive } from 'radix-ui';
 
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { SheetContent, SheetContext } from '@/components/ui/sheet';
@@ -11,25 +11,11 @@ import { useDialogSubmit } from '@/hooks/common/use-dialog-submit';
 import { useDialogsStore } from '@/stores/dialogs';
 import { cn } from '@/utils/common';
 
-const OVERLAY_ANIMATION = {
-  initial: { opacity: 0 },
-  animate: { opacity: 1 },
-  exit: { opacity: 0 },
-  transition: { duration: 0.15, ease: 'easeInOut' as const }
-};
-
 const LOADING_ANIMATION = {
   initial: { opacity: 0 },
   animate: { opacity: 1 },
   exit: { opacity: 0 },
   transition: { duration: 0.15 }
-};
-
-const CONTENT_ANIMATION_DESKTOP = {
-  initial: { opacity: 0, scale: 0.99, x: '-50%', y: '-50%' },
-  animate: { opacity: 1, scale: 1, x: '-50%', y: '-50%' },
-  exit: { opacity: 0, scale: 0.95, x: '-50%', y: '-50%' },
-  transition: { duration: 0.15, ease: 'easeInOut' as const }
 };
 
 type DialogContextValue = {
@@ -86,7 +72,15 @@ function Dialog({
   const open = isControlled ? openProp : uncontrolledOpen;
 
   const handleOpenChange = React.useCallback(
-    (nextOpen: boolean) => {
+    (nextOpenParam: boolean | { open?: boolean }) => {
+      const nextOpen =
+        typeof nextOpenParam === 'boolean'
+          ? nextOpenParam
+          : typeof nextOpenParam === 'object' &&
+              nextOpenParam !== null &&
+              typeof nextOpenParam.open === 'boolean'
+            ? nextOpenParam.open
+            : Boolean(nextOpenParam);
       if (!isControlled) setUncontrolledOpen(nextOpen);
       onOpenChange?.(nextOpen);
     },
@@ -123,8 +117,7 @@ function Dialog({
     >
       <DialogPrimitive.Root
         data-slot="dialog"
-        open={openProp}
-        defaultOpen={defaultOpen}
+        open={open}
         onOpenChange={handleOpenChange}
         {...props}
       />
@@ -141,9 +134,7 @@ function DialogTrigger({
 function DialogPortal({
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Portal>) {
-  return (
-    <DialogPrimitive.Portal data-slot="dialog-portal" {...props} forceMount />
-  );
+  return <DialogPrimitive.Portal data-slot="dialog-portal" {...props} />;
 }
 
 function DialogClose({
@@ -157,19 +148,16 @@ function DialogOverlay({
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Overlay>) {
   return (
-    <DialogPrimitive.Overlay forceMount asChild {...props}>
-      <motion.div
-        data-slot="dialog-overlay"
-        className={cn(
-          'fixed inset-0 bg-black/40 backdrop-blur-[2px] pointer-events-auto backface-hidden [-webkit-backface-visibility:hidden]',
-          className
-        )}
-        initial={OVERLAY_ANIMATION.initial}
-        animate={OVERLAY_ANIMATION.animate}
-        exit={OVERLAY_ANIMATION.exit}
-        transition={OVERLAY_ANIMATION.transition}
-      />
-    </DialogPrimitive.Overlay>
+    <DialogPrimitive.Overlay
+      data-slot="dialog-overlay"
+      className={cn(
+        'fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px]',
+        'data-[state=open]:animate-[dialog-overlay-enter_180ms_cubic-bezier(0.16,1,0.3,1)_both]',
+        'data-[state=closed]:animate-[dialog-overlay-exit_130ms_cubic-bezier(0.4,0,1,1)_both]',
+        className
+      )}
+      {...props}
+    />
   );
 }
 
@@ -270,68 +258,52 @@ function DialogContent({
 
   return (
     <DialogPortal>
-      <AnimatePresence>
-        {open && (
-          <div
-            key={dialogId}
-            className="fixed inset-0 z-50 pointer-events-none"
-            dir={direction}
-          >
-            <DialogOverlay />
-            <DialogPrimitive.Content
-              forceMount
-              asChild
-              onOpenAutoFocus={handleOpenAutoFocus}
-              {...props}
-            >
-              <motion.div
-                data-slot="dialog-content"
-                data-dms-dialog-open="true"
-                layout={false}
-                className={cn(
-                  'bg-background fixed pointer-events-auto grid w-full gap-6 border shadow-lg',
-                  'inset-auto top-[50%] left-[50%] rounded-3xl max-h-[85dvh]',
-                  className
-                )}
-                aria-busy={isLoading}
-                style={style}
-                initial={CONTENT_ANIMATION_DESKTOP.initial}
-                animate={CONTENT_ANIMATION_DESKTOP.animate}
-                exit={CONTENT_ANIMATION_DESKTOP.exit}
-                transition={CONTENT_ANIMATION_DESKTOP.transition}
-              >
-                {children}
-                {showCloseButton && (
-                  <DialogPrimitive.Close
-                    data-slot="dialog-close"
-                    className="ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-4 end-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none cursor-pointer [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
-                  >
-                    <XIcon className="size-5" />
-                    <span className="sr-only">Close</span>
-                  </DialogPrimitive.Close>
-                )}
-                <AnimatePresence>
-                  {isLoading && (
-                    <motion.div
-                      className="absolute inset-0 z-10 flex items-center justify-center rounded-3xl bg-background/60 backdrop-blur-sm"
-                      role="status"
-                      aria-live="polite"
-                      layout={false}
-                      initial={LOADING_ANIMATION.initial}
-                      animate={LOADING_ANIMATION.animate}
-                      exit={LOADING_ANIMATION.exit}
-                      transition={LOADING_ANIMATION.transition}
-                    >
-                      <LoadingSpinner color="primary" size="sm" removePadding />
-                      <span className="sr-only">Loading</span>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </motion.div>
-            </DialogPrimitive.Content>
-          </div>
+      <DialogOverlay />
+      <DialogPrimitive.Content
+        data-slot="dialog-content"
+        data-dms-dialog-open={open ? 'true' : undefined}
+        dir={direction}
+        onOpenAutoFocus={handleOpenAutoFocus}
+        className={cn(
+          'bg-background fixed z-50 grid w-full gap-6 border shadow-lg',
+          'top-[50%] left-[50%] max-h-[85dvh] translate-x-[-50%] translate-y-[-50%] rounded-3xl',
+          'data-[state=open]:animate-[dialog-content-enter_220ms_cubic-bezier(0.16,1,0.3,1)_both]',
+          'data-[state=closed]:animate-[dialog-content-exit_150ms_cubic-bezier(0.4,0,1,1)_both]',
+          className
         )}
-      </AnimatePresence>
+        aria-busy={isLoading}
+        style={style}
+        {...props}
+      >
+        {children}
+        {showCloseButton && (
+          <DialogPrimitive.Close
+            type="button"
+            data-slot="dialog-close"
+            className="ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-4 end-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none cursor-pointer [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+          >
+            <XIcon className="size-5" />
+            <span className="sr-only">Close</span>
+          </DialogPrimitive.Close>
+        )}
+        <AnimatePresence>
+          {isLoading && (
+            <motion.div
+              className="absolute inset-0 z-10 flex items-center justify-center rounded-3xl bg-background/60 backdrop-blur-sm"
+              role="status"
+              aria-live="polite"
+              layout={false}
+              initial={LOADING_ANIMATION.initial}
+              animate={LOADING_ANIMATION.animate}
+              exit={LOADING_ANIMATION.exit}
+              transition={LOADING_ANIMATION.transition}
+            >
+              <LoadingSpinner color="primary" size="sm" removePadding />
+              <span className="sr-only">Loading</span>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </DialogPrimitive.Content>
     </DialogPortal>
   );
 }

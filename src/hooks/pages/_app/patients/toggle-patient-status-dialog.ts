@@ -91,7 +91,8 @@ export function useTogglePatientStatusDialog() {
 
   return {
     isOpen,
-    isLoading: archivePatientMutation.isPending || restorePatientMutation.isPending,
+    isLoading:
+      archivePatientMutation.isPending || restorePatientMutation.isPending,
     isDeactivating,
     patientName: selectedPatient?.name ?? '',
     openDialog,

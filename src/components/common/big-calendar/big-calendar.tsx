@@ -1,10 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import type {
-  BigCalendarProps,
-  CalendarEvent,
-  RangeDays
-} from '@/@types/common/big-calendar';
+import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
 import {
   DndContext,
   DragOverlay,
@@ -14,10 +10,32 @@ import {
   useSensor,
   useSensors
 } from '@dnd-kit/core';
-import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
 import { addDays, addMinutes, differenceInMinutes, parseISO } from 'date-fns';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
+
+import type {
+  BigCalendarProps,
+  CalendarEvent,
+  RangeDays
+} from '@/@types/common/big-calendar';
+import { useBreakpoint } from '@/hooks/common';
+import { useBigCalendar } from '@/hooks/common/big-calendar';
+import { useDirection } from '@/hooks/common/use-direction';
+import { useDialogsStore } from '@/stores/dialogs';
+import { cn } from '@/utils/common';
+import {
+  calculateSnappedMoveMinutes,
+  calculateSnappedResizeMinutes,
+  DEFAULT_VISIBLE_HOURS,
+  DEFAULT_WORKING_HOURS,
+  filterEventsByView,
+  findNearestAvailableSlot,
+  getConflictingEvents,
+  getMaxResizeEndTime,
+  MINUTES_PER_SNAP,
+  PIXELS_PER_HOUR
+} from '@/utils/common/big-calendar';
 
 import { CalendarContext } from './calendar-context';
 import { CalendarHeader } from './header/calendar-header';
@@ -25,29 +43,26 @@ import { MonthEventBadge } from './shared/month-event-badge';
 import { CalendarDoctorView } from './views/doctor-view/calendar-doctor-view';
 import { CalendarMonthView } from './views/month-view/calendar-month-view';
 import { CalendarRangeView } from './views/range-view/calendar-range-view';
-import { useBreakpoint } from '@/hooks/common';
-import { useBigCalendar } from '@/hooks/common/big-calendar';
-import { useDirection } from '@/hooks/common/use-direction';
-import { useDialogsStore } from '@/stores/dialogs';
-import { cn } from '@/utils/common';
-import {
-  DEFAULT_VISIBLE_HOURS,
-  DEFAULT_WORKING_HOURS,
-  MINUTES_PER_SNAP,
-  PIXELS_PER_HOUR,
-  calculateSnappedMoveMinutes,
-  calculateSnappedResizeMinutes,
-  filterEventsByView,
-  findNearestAvailableSlot,
-  getConflictingEvents,
-  getMaxResizeEndTime
-} from '@/utils/common/big-calendar';
 
 interface DragMoveMonitorProps {
   onPreviewDeltaChange: (delta: number) => void;
   calculateSnappedMinutes: (deltaY: number, originalStartDate: Date) => number;
   events: CalendarEvent[];
   targetDoctorId: string | null;
+}
+
+const DEFAULT_DRAG_DURATION_MINUTES = MINUTES_PER_SNAP * 2;
+const PENDING_RESIZE_CONFIRMATION_MS = 2000;
+const PENDING_OVERRIDE_EXPIRATION_MS = 30000;
+
+function getMoveDurationMinutes(calendarEvent: CalendarEvent): number {
+  const originalStart = parseISO(calendarEvent.startDate);
+  const originalEnd = parseISO(calendarEvent.endDate);
+  const duration = differenceInMinutes(originalEnd, originalStart);
+  if (!Number.isFinite(duration) || duration <= 0) {
+    return DEFAULT_DRAG_DURATION_MINUTES;
+  }
+  return duration;
 }
 
 function DragMoveMonitor(props: DragMoveMonitorProps) {
@@ -63,11 +78,14 @@ function DragMoveMonitor(props: DragMoveMonitorProps) {
 
       if (type === 'move' && calendarEvent) {
         const originalStart = parseISO(calendarEvent.startDate);
-        const originalEnd = parseISO(calendarEvent.endDate);
-        const duration = differenceInMinutes(originalEnd, originalStart);
-        let snapped = props.calculateSnappedMinutes(event.delta.y, originalStart);
+        const duration = getMoveDurationMinutes(calendarEvent);
+        let snapped = props.calculateSnappedMinutes(
+          event.delta.y,
+          originalStart
+        );
 
-        const effectiveDentistId = props.targetDoctorId ?? calendarEvent.dentistId;
+        const effectiveDentistId =
+          props.targetDoctorId ?? calendarEvent.dentistId;
         const proposedStart = addMinutes(originalStart, snapped);
         const proposedEnd = addMinutes(proposedStart, duration);
 
@@ -113,10 +131,10 @@ export function BigCalendar(props: BigCalendarProps) {
   const [draggedHeight, setDraggedHeight] = useState(0);
   const [previewDeltaMinutes, setPreviewDeltaMinutes] = useState(0);
   const [pendingMoves, setPendingMoves] = useState<
-    Map<CalendarEvent['id'], { startDate: string; endDate: string }>
+    Map<CalendarEvent['id'], { startDate: string; endDate: string; setAt: number }>
   >(new Map());
   const [pendingResizes, setPendingResizes] = useState<
-    Map<CalendarEvent['id'], { endDate: string }>
+    Map<CalendarEvent['id'], { endDate: string; setAt: number }>
   >(new Map());
   const [selectedEventIds, setSelectedEventIds] = useState<
     Set<CalendarEvent['id']>
@@ -161,7 +179,6 @@ export function BigCalendar(props: BigCalendarProps) {
   const calculateResizeMinutes = useCallback(
     (deltaY: number, calendarEvent: CalendarEvent | null): number => {
       if (!calendarEvent) {
-
         const rawMinutes = (deltaY / PIXELS_PER_HOUR) * 60;
         return Math.round(rawMinutes / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
       }
@@ -205,16 +222,17 @@ export function BigCalendar(props: BigCalendarProps) {
         const gridElement = document.querySelector(
           '[data-calendar-grid]'
         ) as HTMLElement;
-        const rangeDays = props.rangeDays ?? 1;
+        const renderedRangeDays =
+          gridElement?.childElementCount ?? (props.rangeDays ?? 1);
         let dayOffset = 0;
 
-        if (gridElement && rangeDays > 1) {
-          const columnWidth = gridElement.offsetWidth / rangeDays;
+        if (gridElement && renderedRangeDays > 1) {
+          const columnWidth = gridElement.offsetWidth / renderedRangeDays;
           const deltaX = direction === 'rtl' ? -event.delta.x : event.delta.x;
           const rawOffset = Math.round(deltaX / columnWidth);
           dayOffset = Math.max(
-            -(rangeDays - 1),
-            Math.min(rangeDays - 1, rawOffset)
+            -(renderedRangeDays - 1),
+            Math.min(renderedRangeDays - 1, rawOffset)
           );
         }
 
@@ -234,8 +252,7 @@ export function BigCalendar(props: BigCalendarProps) {
         const hasTimeChange = snappedMinutes !== 0 || dayOffset !== 0;
 
         if (calendarEvent && (hasTimeChange || doctorChanged)) {
-          const originalEnd = parseISO(calendarEvent.endDate);
-          const duration = differenceInMinutes(originalEnd, originalStart);
+          const duration = getMoveDurationMinutes(calendarEvent);
           let newStartDate = addMinutes(
             addDays(originalStart, dayOffset),
             snappedMinutes
@@ -278,6 +295,12 @@ export function BigCalendar(props: BigCalendarProps) {
           }
 
           if (doctorChanged && onEventDoctorChange) {
+            setPendingResizes((prev) => {
+              if (!prev.has(calendarEvent.id)) return prev;
+              const next = new Map(prev);
+              next.delete(calendarEvent.id);
+              return next;
+            });
             onEventDoctorChange(
               calendarEvent,
               targetDoctorId,
@@ -285,11 +308,18 @@ export function BigCalendar(props: BigCalendarProps) {
               newEndDate
             );
           } else if (hasTimeChange || conflicts.length > 0) {
+            setPendingResizes((prev) => {
+              if (!prev.has(calendarEvent.id)) return prev;
+              const next = new Map(prev);
+              next.delete(calendarEvent.id);
+              return next;
+            });
             setPendingMoves((prev) => {
               const next = new Map(prev);
               next.set(calendarEvent.id, {
                 startDate: newStartDate.toISOString(),
-                endDate: newEndDate.toISOString()
+                endDate: newEndDate.toISOString(),
+                setAt: Date.now()
               });
               return next;
             });
@@ -329,7 +359,10 @@ export function BigCalendar(props: BigCalendarProps) {
 
           setPendingResizes((prev) => {
             const next = new Map(prev);
-            next.set(calendarEvent.id, { endDate: newEndDate.toISOString() });
+            next.set(calendarEvent.id, {
+              endDate: newEndDate.toISOString(),
+              setAt: Date.now()
+            });
             return next;
           });
           onEventResize?.(calendarEvent, newEndDate);
@@ -393,11 +426,16 @@ export function BigCalendar(props: BigCalendarProps) {
       const moveOverride = pendingMoves.get(event.id);
       const resizeOverride = pendingResizes.get(event.id);
       if (!moveOverride && !resizeOverride) return event;
+      const endDate =
+        moveOverride && resizeOverride
+          ? moveOverride.setAt >= resizeOverride.setAt
+            ? moveOverride.endDate
+            : resizeOverride.endDate
+          : moveOverride?.endDate ?? resizeOverride?.endDate ?? event.endDate;
       return {
         ...event,
         startDate: moveOverride?.startDate ?? event.startDate,
-        endDate:
-          resizeOverride?.endDate ?? moveOverride?.endDate ?? event.endDate
+        endDate
       };
     },
     [pendingMoves, pendingResizes]
@@ -466,7 +504,12 @@ export function BigCalendar(props: BigCalendarProps) {
     if (deletableEvents.length === 0) return;
     onEventsDelete(deletableEvents);
     clearSelectedEvents();
-  }, [onEventsDelete, selectedEventIds.size, selectedEvents, clearSelectedEvents]);
+  }, [
+    onEventsDelete,
+    selectedEventIds.size,
+    selectedEvents,
+    clearSelectedEvents
+  ]);
 
   const handleInternalEventPress = useCallback(
     (event: CalendarEvent) => {
@@ -564,12 +607,14 @@ export function BigCalendar(props: BigCalendarProps) {
     setPendingMoves((prev) => {
       const next = new Map(prev);
       let changed = false;
+      const now = Date.now();
       calendarState.events.forEach((event) => {
         const override = next.get(event.id);
         if (
           override &&
-          override.startDate === event.startDate &&
-          override.endDate === event.endDate
+          ((override.startDate === event.startDate &&
+            override.endDate === event.endDate) ||
+            now - override.setAt >= PENDING_OVERRIDE_EXPIRATION_MS)
         ) {
           next.delete(event.id);
           changed = true;
@@ -584,9 +629,15 @@ export function BigCalendar(props: BigCalendarProps) {
     setPendingResizes((prev) => {
       const next = new Map(prev);
       let changed = false;
+      const now = Date.now();
       calendarState.events.forEach((event) => {
         const override = next.get(event.id);
-        if (override && override.endDate === event.endDate) {
+        if (
+          override &&
+          ((override.endDate === event.endDate &&
+            now - override.setAt >= PENDING_RESIZE_CONFIRMATION_MS) ||
+            now - override.setAt >= PENDING_OVERRIDE_EXPIRATION_MS)
+        ) {
           next.delete(event.id);
           changed = true;
         }
@@ -594,6 +645,40 @@ export function BigCalendar(props: BigCalendarProps) {
       return changed ? next : prev;
     });
   }, [calendarState.events, pendingResizes.size]);
+
+  useEffect(() => {
+    if (pendingMoves.size === 0 && pendingResizes.size === 0) return;
+    const intervalId = setInterval(() => {
+      const now = Date.now();
+      setPendingMoves((prev) => {
+        if (prev.size === 0) return prev;
+        const next = new Map(prev);
+        let changed = false;
+        prev.forEach((override, eventId) => {
+          if (now - override.setAt >= PENDING_OVERRIDE_EXPIRATION_MS) {
+            next.delete(eventId);
+            changed = true;
+          }
+        });
+        return changed ? next : prev;
+      });
+      setPendingResizes((prev) => {
+        if (prev.size === 0) return prev;
+        const next = new Map(prev);
+        let changed = false;
+        prev.forEach((override, eventId) => {
+          if (now - override.setAt >= PENDING_OVERRIDE_EXPIRATION_MS) {
+            next.delete(eventId);
+            changed = true;
+          }
+        });
+        return changed ? next : prev;
+      });
+    }, 1000);
+    return () => {
+      clearInterval(intervalId);
+    };
+  }, [pendingMoves.size, pendingResizes.size]);
 
   const { view: calendarView, setView: setCalendarView } = calendarState;
 
@@ -604,6 +689,14 @@ export function BigCalendar(props: BigCalendarProps) {
   }, [isMobile, calendarView, setCalendarView]);
 
   const { view, setRangeDays, goToToday } = calendarState;
+
+  const reservedKeys = useMemo(() => {
+    const keys = ['f', 't'];
+    if (view === 'range') {
+      keys.push('1', '2', '3', '4', '5', '6', '7');
+    }
+    return keys.join(',');
+  }, [view]);
 
   const handleRootClick = useCallback(
     (event: React.MouseEvent<HTMLDivElement>) => {
@@ -683,7 +776,7 @@ export function BigCalendar(props: BigCalendarProps) {
             props.className,
             props.classNames?.root
           )}
-          data-dms-reserved-keys="f"
+          data-dms-reserved-keys={reservedKeys}
           onClick={handleRootClick}
         >
           <CalendarHeader />

@@ -1,6 +1,5 @@
-import z from 'zod';
-
 import type { TFunction } from 'i18next';
+import z from 'zod';
 
 const MAX_AMOUNT = 99999;
 
@@ -17,6 +16,8 @@ export function createCashPaymentSchema(t: TFunction) {
   });
 }
 
-export type CashPaymentFormSchema = z.infer<ReturnType<typeof createCashPaymentSchema>>;
+export type CashPaymentFormSchema = z.infer<
+  ReturnType<typeof createCashPaymentSchema>
+>;
 
 export const CASH_PAYMENT_MAX_AMOUNT = MAX_AMOUNT;

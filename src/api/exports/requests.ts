@@ -7,7 +7,7 @@ import type {
   ExportDownloadResponse,
   ExportJobListResponse,
   ExportJobResponse,
-  GetExportJobsQueryParams,
+  GetExportJobsQueryParams
 } from './types';
 
 const EXPORTS_COLLECTION_PATH = '/api/v1/exports';
@@ -47,9 +47,12 @@ function parseFileName(contentDisposition: string | null): string | null {
 }
 
 async function getExportsFn(params?: GetExportJobsQueryParams) {
-  const response = await apiClient.GET(EXPORTS_COLLECTION_PATH as never, {
-    params: { query: params },
-  } as never);
+  const response = await apiClient.GET(
+    EXPORTS_COLLECTION_PATH as never,
+    {
+      params: { query: params }
+    } as never
+  );
 
   return ensureData(
     response.data as ExportJobListResponse | undefined,
@@ -58,9 +61,12 @@ async function getExportsFn(params?: GetExportJobsQueryParams) {
 }
 
 async function getExportFn(exportId: string) {
-  const response = await apiClient.GET(EXPORTS_ITEM_PATH as never, {
-    params: { path: { exportId } },
-  } as never);
+  const response = await apiClient.GET(
+    EXPORTS_ITEM_PATH as never,
+    {
+      params: { path: { exportId } }
+    } as never
+  );
 
   return ensureData(
     response.data as ExportJobResponse | undefined,
@@ -69,9 +75,12 @@ async function getExportFn(exportId: string) {
 }
 
 async function createExportFn(body: CreateExportJobRequest) {
-  const response = await apiClient.POST(EXPORTS_COLLECTION_PATH as never, {
-    body,
-  } as never);
+  const response = await apiClient.POST(
+    EXPORTS_COLLECTION_PATH as never,
+    {
+      body
+    } as never
+  );
 
   return ensureData(
     response.data as ExportJobResponse | undefined,
@@ -80,9 +89,12 @@ async function createExportFn(body: CreateExportJobRequest) {
 }
 
 async function cancelExportFn(exportId: string) {
-  const response = await apiClient.POST(EXPORTS_CANCEL_PATH as never, {
-    params: { path: { exportId } },
-  } as never);
+  const response = await apiClient.POST(
+    EXPORTS_CANCEL_PATH as never,
+    {
+      params: { path: { exportId } }
+    } as never
+  );
 
   return ensureData(
     response.data as ExportJobResponse | undefined,
@@ -90,12 +102,14 @@ async function cancelExportFn(exportId: string) {
   );
 }
 
-async function downloadExportFn(exportId: string): Promise<ExportDownloadResponse> {
+async function downloadExportFn(
+  exportId: string
+): Promise<ExportDownloadResponse> {
   const response = await fetch(
     `${appEnv.VITE_API_BASE_URL}/api/v1/exports/${exportId}/download`,
     {
       method: 'GET',
-      credentials: 'include',
+      credentials: 'include'
     }
   );
 
@@ -126,7 +140,7 @@ async function downloadExportFn(exportId: string): Promise<ExportDownloadRespons
   return {
     blob,
     contentType,
-    fileName,
+    fileName
   };
 }
 
@@ -135,7 +149,7 @@ export const functions = {
   getExport: getExportFn,
   createExport: createExportFn,
   cancelExport: cancelExportFn,
-  downloadExport: downloadExportFn,
+  downloadExport: downloadExportFn
 };
 
 export {
@@ -143,5 +157,5 @@ export {
   createExportFn,
   downloadExportFn,
   getExportFn,
-  getExportsFn,
+  getExportsFn
 };

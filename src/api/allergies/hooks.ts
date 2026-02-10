@@ -2,7 +2,7 @@ import {
   type UseMutationOptions,
   useMutation,
   useQuery,
-  useQueryClient,
+  useQueryClient
 } from '@tanstack/react-query';
 
 import { onSettledAllergy, onSettledPatientAllergy } from './cache-utils';
@@ -15,17 +15,15 @@ import type {
   AssignPatientAllergiesRequest,
   CreateAllergyRequest,
   PatientAllergiesResponse,
-  UpdateAllergyRequest,
+  UpdateAllergyRequest
 } from './types';
 
 export const hooks = {
-  useGetAllergies: (
-    options?: AllergiesQueryOptions<AllergyListResponse>
-  ) => {
+  useGetAllergies: (options?: AllergiesQueryOptions<AllergyListResponse>) => {
     return useQuery({
       queryKey: allergiesKeys.list(),
       queryFn: () => functions.getAllergies(),
-      ...options,
+      ...options
     });
   },
 
@@ -37,7 +35,7 @@ export const hooks = {
       queryKey: allergiesKeys.patientAllergyList(patientId),
       queryFn: () => functions.getPatientAllergies(patientId),
       enabled: !!patientId,
-      ...options,
+      ...options
     });
   },
 
@@ -53,7 +51,7 @@ export const hooks = {
       onSuccess: (data, variables, context, mutationContext) => {
         onSettledAllergy(queryClient);
         options?.onSuccess?.(data, variables, context, mutationContext);
-      },
+      }
     });
   },
 
@@ -74,13 +72,11 @@ export const hooks = {
       onSuccess: (data, variables, context, mutationContext) => {
         onSettledAllergy(queryClient);
         options?.onSuccess?.(data, variables, context, mutationContext);
-      },
+      }
     });
   },
 
-  useDeleteAllergy: (
-    options?: UseMutationOptions<unknown, Error, string>
-  ) => {
+  useDeleteAllergy: (options?: UseMutationOptions<unknown, Error, string>) => {
     const queryClient = useQueryClient();
 
     return useMutation({
@@ -92,7 +88,7 @@ export const hooks = {
       onSuccess: (data, allergyId, context, mutationContext) => {
         onSettledAllergy(queryClient);
         options?.onSuccess?.(data, allergyId, context, mutationContext);
-      },
+      }
     });
   },
 
@@ -114,7 +110,7 @@ export const hooks = {
         onSettledPatientAllergy(queryClient, variables.patientId);
         onSettledAllergy(queryClient);
         options?.onSuccess?.(data, variables, context, mutationContext);
-      },
+      }
     });
   },
 
@@ -136,7 +132,7 @@ export const hooks = {
       onSuccess: (data, variables, context, mutationContext) => {
         onSettledPatientAllergy(queryClient, variables.patientId);
         options?.onSuccess?.(data, variables, context, mutationContext);
-      },
+      }
     });
-  },
+  }
 };

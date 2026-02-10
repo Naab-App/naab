@@ -3,8 +3,8 @@ import { keys } from './keys';
 import { queryOptions } from './query-options';
 import { functions } from './requests';
 
-export * from './types';
 export * from './cache-utils';
+export * from './types';
 
 export const notifications = {
   hooks,
@@ -14,9 +14,9 @@ export const notifications = {
 };
 
 export { notificationsKeys } from './keys';
+export { notificationsListQueryOptions } from './query-options';
 export {
   getNotificationsFn,
-  markAsReadFn,
-  markAllAsReadFn
+  markAllAsReadFn,
+  markAsReadFn
 } from './requests';
-export { notificationsListQueryOptions } from './query-options';

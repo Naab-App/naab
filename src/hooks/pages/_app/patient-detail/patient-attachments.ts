@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 
-import { api } from '@/api';
-import type { PatientAttachment as ApiPatientAttachment } from '@/api/patient-attachments/types';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
+import { api } from '@/api';
+import type { PatientAttachment as ApiPatientAttachment } from '@/api/patient-attachments/types';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 
 export type AttachmentType =
@@ -142,7 +142,7 @@ export function usePatientAttachments(options: UsePatientAttachmentsOptions) {
       type: getType(att),
       uploadedAt: att.createdAt
     }));
-  }, [attachments]);
+  }, [attachments, getType]);
 
   return {
     attachments: mappedAttachments,

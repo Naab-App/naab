@@ -14,18 +14,36 @@ interface VisitCardProps {
   className?: string;
 }
 
-function buildReferenceNumber(id: string) {
-  const suffix = id.replace(/-/g, '').slice(-5).toUpperCase();
-  return `#VST${suffix}`;
-}
+const STATUS_STYLES: Record<string, { border: string; badge: string }> = {
+  draft: { border: 'border-s-gray-400', badge: 'bg-gray-100 text-gray-600' },
+  scheduled: { border: 'border-s-blue-500', badge: 'bg-blue-50 text-blue-700' },
+  confirmed: {
+    border: 'border-s-green-500',
+    badge: 'bg-green-50 text-green-700'
+  },
+  in_progress: {
+    border: 'border-s-primary',
+    badge: 'bg-primary-light text-primary'
+  },
+  completed: {
+    border: 'border-s-green-600',
+    badge: 'bg-green-50 text-green-700'
+  },
+  cancelled: { border: 'border-s-red-500', badge: 'bg-red-50 text-red-700' },
+  no_show: {
+    border: 'border-s-orange-500',
+    badge: 'bg-orange-50 text-orange-700'
+  },
+  late: { border: 'border-s-amber-500', badge: 'bg-amber-50 text-amber-700' }
+};
+
+const DEFAULT_STATUS_STYLE = {
+  border: 'border-s-gray-400',
+  badge: 'bg-gray-100 text-gray-600'
+};
 
 export function VisitCard(props: VisitCardProps) {
   const { t, i18n } = useTranslation();
-
-  const reference = useMemo(
-    () => buildReferenceNumber(props.visit.id),
-    [props.visit.id]
-  );
 
   const timeRange = useMemo(() => {
     const start = formatTime(i18n.language, props.visit.startTime);
@@ -42,10 +60,18 @@ export function VisitCard(props: VisitCardProps) {
   const showInvoiceSection =
     props.visit.status === 'completed' && !!props.visit.invoiceId;
 
+  const statusStyle =
+    STATUS_STYLES[props.visit.displayStatus] ?? DEFAULT_STATUS_STYLE;
+  const statusLabel = t(
+    `teethDiagram.visitStatus.${props.visit.displayStatus}`,
+    props.visit.displayStatus
+  );
+
   return (
     <div
       className={cn(
-        'rounded-lg border border-border-default bg-background-base p-4 shadow-xs',
+        'rounded-lg border border-border-default border-s-4 bg-background-base p-4 shadow-xs',
+        statusStyle.border,
         props.className
       )}
     >
@@ -53,8 +79,13 @@ export function VisitCard(props: VisitCardProps) {
         <TruncateText className="flex-1 min-w-0 text-xs font-medium text-text-secondary">
           {timeRange}
         </TruncateText>
-        <span className="text-xs font-medium text-text-tertiary shrink-0">
-          {reference}
+        <span
+          className={cn(
+            'rounded-full px-2 py-0.5 text-[10px] font-semibold',
+            statusStyle.badge
+          )}
+        >
+          {statusLabel}
         </span>
       </div>
 

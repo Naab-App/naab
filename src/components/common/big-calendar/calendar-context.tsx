@@ -4,7 +4,6 @@ import type {
   BigCalendarProps,
   CalendarEvent
 } from '@/@types/common/big-calendar';
-
 import type { UseBigCalendarReturn } from '@/hooks/common/big-calendar';
 
 export interface CalendarContextValue extends UseBigCalendarReturn {

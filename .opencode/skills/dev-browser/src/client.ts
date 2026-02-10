@@ -1,12 +1,18 @@
-import { chromium, type Browser, type Page, type ElementHandle } from "playwright";
+import {
+  type Browser,
+  chromium,
+  type ElementHandle,
+  type Page
+} from 'playwright';
+
+import { getSnapshotScript } from './snapshot/browser-script';
 import type {
   GetPageRequest,
   GetPageResponse,
   ListPagesResponse,
   ServerInfoResponse,
-  ViewportSize,
-} from "./types";
-import { getSnapshotScript } from "./snapshot/browser-script";
+  ViewportSize
+} from './types';
 
 /**
  * Options for waiting for page load
@@ -67,7 +73,7 @@ export async function waitForPageLoad(
     timeout = 10000,
     pollInterval = 50,
     minimumWait = 100,
-    waitForNetworkIdle = true,
+    waitForNetworkIdle = true
   } = options;
 
   const startTime = Date.now();
@@ -84,10 +90,11 @@ export async function waitForPageLoad(
       lastState = await getPageLoadState(page);
 
       // Check if document is complete
-      const documentReady = lastState.documentReadyState === "complete";
+      const documentReady = lastState.documentReadyState === 'complete';
 
       // Check if network is idle (no pending critical requests)
-      const networkIdle = !waitForNetworkIdle || lastState.pendingRequests.length === 0;
+      const networkIdle =
+        !waitForNetworkIdle || lastState.pendingRequests.length === 0;
 
       if (documentReady && networkIdle) {
         return {
@@ -95,7 +102,7 @@ export async function waitForPageLoad(
           readyState: lastState.documentReadyState,
           pendingRequests: lastState.pendingRequests.length,
           waitTimeMs: Date.now() - startTime,
-          timedOut: false,
+          timedOut: false
         };
       }
     } catch {
@@ -108,10 +115,10 @@ export async function waitForPageLoad(
   // Timeout reached - return current state
   return {
     success: false,
-    readyState: lastState?.documentReadyState ?? "unknown",
+    readyState: lastState?.documentReadyState ?? 'unknown',
     pendingRequests: lastState?.pendingRequests.length ?? 0,
     waitTimeMs: Date.now() - startTime,
-    timedOut: true,
+    timedOut: true
   };
 }
 
@@ -129,39 +136,43 @@ async function getPageLoadState(page: Page): Promise<PageLoadState> {
     const doc = g.document!;
 
     const now = perf.now();
-    const resources = perf.getEntriesByType("resource");
-    const pending: Array<{ url: string; loadingDurationMs: number; resourceType: string }> = [];
+    const resources = perf.getEntriesByType('resource');
+    const pending: Array<{
+      url: string;
+      loadingDurationMs: number;
+      resourceType: string;
+    }> = [];
 
     // Common ad/tracking domains and patterns to filter out
     const adPatterns = [
-      "doubleclick.net",
-      "googlesyndication.com",
-      "googletagmanager.com",
-      "google-analytics.com",
-      "facebook.net",
-      "connect.facebook.net",
-      "analytics",
-      "ads",
-      "tracking",
-      "pixel",
-      "hotjar.com",
-      "clarity.ms",
-      "mixpanel.com",
-      "segment.com",
-      "newrelic.com",
-      "nr-data.net",
-      "/tracker/",
-      "/collector/",
-      "/beacon/",
-      "/telemetry/",
-      "/log/",
-      "/events/",
-      "/track.",
-      "/metrics/",
+      'doubleclick.net',
+      'googlesyndication.com',
+      'googletagmanager.com',
+      'google-analytics.com',
+      'facebook.net',
+      'connect.facebook.net',
+      'analytics',
+      'ads',
+      'tracking',
+      'pixel',
+      'hotjar.com',
+      'clarity.ms',
+      'mixpanel.com',
+      'segment.com',
+      'newrelic.com',
+      'nr-data.net',
+      '/tracker/',
+      '/collector/',
+      '/beacon/',
+      '/telemetry/',
+      '/log/',
+      '/events/',
+      '/track.',
+      '/metrics/'
     ];
 
     // Non-critical resource types
-    const nonCriticalTypes = ["img", "image", "icon", "font"];
+    const nonCriticalTypes = ['img', 'image', 'icon', 'font'];
 
     for (const entry of resources) {
       // Resources with responseEnd === 0 are still loading
@@ -173,17 +184,18 @@ async function getPageLoadState(page: Page): Promise<PageLoadState> {
         if (isAd) continue;
 
         // Filter out data: URLs and very long URLs
-        if (url.startsWith("data:") || url.length > 500) continue;
+        if (url.startsWith('data:') || url.length > 500) continue;
 
         const loadingDuration = now - entry.startTime;
 
         // Skip requests loading > 10 seconds (likely stuck/polling)
         if (loadingDuration > 10000) continue;
 
-        const resourceType = entry.initiatorType || "unknown";
+        const resourceType = entry.initiatorType || 'unknown';
 
         // Filter out non-critical resources loading > 3 seconds
-        if (nonCriticalTypes.includes(resourceType) && loadingDuration > 3000) continue;
+        if (nonCriticalTypes.includes(resourceType) && loadingDuration > 3000)
+          continue;
 
         // Filter out image URLs even if type is unknown
         const isImageUrl = /\.(jpg|jpeg|png|gif|webp|svg|ico)(\?|$)/i.test(url);
@@ -192,15 +204,15 @@ async function getPageLoadState(page: Page): Promise<PageLoadState> {
         pending.push({
           url,
           loadingDurationMs: Math.round(loadingDuration),
-          resourceType,
+          resourceType
         });
       }
     }
 
     return {
       documentReadyState: doc.readyState,
-      documentLoading: doc.readyState !== "complete",
-      pendingRequests: pending,
+      documentLoading: doc.readyState !== 'complete',
+      pendingRequests: pending
     };
   });
 
@@ -210,7 +222,7 @@ async function getPageLoadState(page: Page): Promise<PageLoadState> {
 /** Server mode information */
 export interface ServerInfo {
   wsEndpoint: string;
-  mode: "launch" | "extension";
+  mode: 'launch' | 'extension';
   extensionConnected?: boolean;
 }
 
@@ -237,14 +249,19 @@ export interface DevBrowserClient {
    * Get an element handle by its ref from the last getAISnapshot call.
    * Refs persist across Playwright connections.
    */
-  selectSnapshotRef: (name: string, ref: string) => Promise<ElementHandle | null>;
+  selectSnapshotRef: (
+    name: string,
+    ref: string
+  ) => Promise<ElementHandle | null>;
   /**
    * Get server information including mode and extension connection status.
    */
   getServerInfo: () => Promise<ServerInfo>;
 }
 
-export async function connect(serverUrl = "http://localhost:9222"): Promise<DevBrowserClient> {
+export async function connect(
+  serverUrl = 'http://localhost:9222'
+): Promise<DevBrowserClient> {
   let browser: Browser | null = null;
   let wsEndpoint: string | null = null;
   let connectingPromise: Promise<Browser> | null = null;
@@ -283,20 +300,26 @@ export async function connect(serverUrl = "http://localhost:9222"): Promise<DevB
   }
 
   // Find page by CDP targetId - more reliable than JS globals
-  async function findPageByTargetId(b: Browser, targetId: string): Promise<Page | null> {
+  async function findPageByTargetId(
+    b: Browser,
+    targetId: string
+  ): Promise<Page | null> {
     for (const context of b.contexts()) {
       for (const page of context.pages()) {
         let cdpSession;
         try {
           cdpSession = await context.newCDPSession(page);
-          const { targetInfo } = await cdpSession.send("Target.getTargetInfo");
+          const { targetInfo } = await cdpSession.send('Target.getTargetInfo');
           if (targetInfo.targetId === targetId) {
             return page;
           }
         } catch (err) {
           // Only ignore "target closed" errors, log unexpected ones
           const msg = err instanceof Error ? err.message : String(err);
-          if (!msg.includes("Target closed") && !msg.includes("Session closed")) {
+          if (
+            !msg.includes('Target closed') &&
+            !msg.includes('Session closed')
+          ) {
             console.warn(`Unexpected error checking page target: ${msg}`);
           }
         } finally {
@@ -317,9 +340,12 @@ export async function connect(serverUrl = "http://localhost:9222"): Promise<DevB
   async function getPage(name: string, options?: PageOptions): Promise<Page> {
     // Request the page from server (creates if doesn't exist)
     const res = await fetch(`${serverUrl}/pages`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, viewport: options?.viewport } satisfies GetPageRequest),
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name,
+        viewport: options?.viewport
+      } satisfies GetPageRequest)
     });
 
     if (!res.ok) {
@@ -335,7 +361,7 @@ export async function connect(serverUrl = "http://localhost:9222"): Promise<DevB
     // Check if we're in extension mode
     const infoRes = await fetch(serverUrl);
     const info = (await infoRes.json()) as { mode?: string };
-    const isExtensionMode = info.mode === "extension";
+    const isExtensionMode = info.mode === 'extension';
 
     if (isExtensionMode) {
       // In extension mode, DON'T use findPageByTargetId as it corrupts page state
@@ -384,9 +410,12 @@ export async function connect(serverUrl = "http://localhost:9222"): Promise<DevB
     },
 
     async close(name: string): Promise<void> {
-      const res = await fetch(`${serverUrl}/pages/${encodeURIComponent(name)}`, {
-        method: "DELETE",
-      });
+      const res = await fetch(
+        `${serverUrl}/pages/${encodeURIComponent(name)}`,
+        {
+          method: 'DELETE'
+        }
+      );
 
       if (!res.ok) {
         throw new Error(`Failed to close page: ${await res.text()}`);
@@ -413,7 +442,6 @@ export async function connect(serverUrl = "http://localhost:9222"): Promise<DevB
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const w = globalThis as any;
         if (!w.__devBrowser_getAISnapshot) {
-           
           eval(script);
         }
         return w.__devBrowser_getAISnapshot();
@@ -422,7 +450,10 @@ export async function connect(serverUrl = "http://localhost:9222"): Promise<DevB
       return snapshot;
     },
 
-    async selectSnapshotRef(name: string, ref: string): Promise<ElementHandle | null> {
+    async selectSnapshotRef(
+      name: string,
+      ref: string
+    ): Promise<ElementHandle | null> {
       // Get the page
       const page = await getPage(name);
 
@@ -433,12 +464,12 @@ export async function connect(serverUrl = "http://localhost:9222"): Promise<DevB
         const w = globalThis as any;
         const refs = w.__devBrowserRefs;
         if (!refs) {
-          throw new Error("No snapshot refs found. Call getAISnapshot first.");
+          throw new Error('No snapshot refs found. Call getAISnapshot first.');
         }
         const element = refs[refId];
         if (!element) {
           throw new Error(
-            `Ref "${refId}" not found. Available refs: ${Object.keys(refs).join(", ")}`
+            `Ref "${refId}" not found. Available refs: ${Object.keys(refs).join(', ')}`
           );
         }
         return element;
@@ -466,9 +497,9 @@ export async function connect(serverUrl = "http://localhost:9222"): Promise<DevB
       };
       return {
         wsEndpoint: info.wsEndpoint,
-        mode: (info.mode as "launch" | "extension") ?? "launch",
-        extensionConnected: info.extensionConnected,
+        mode: (info.mode as 'launch' | 'extension') ?? 'launch',
+        extensionConnected: info.extensionConnected
       };
-    },
+    }
   };
 }

@@ -1,10 +1,10 @@
 import { useCallback, useMemo, useState } from 'react';
 
-import { api } from '@/api';
 import { useRouter } from '@tanstack/react-router';
 import type { SortingState } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 
+import { api } from '@/api';
 import { getSortingParams } from '@/hooks/common';
 
 const ROWS_PER_PAGE_OPTIONS = [5, 8, 10, 15];

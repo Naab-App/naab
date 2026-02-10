@@ -1,19 +1,20 @@
-import * as React from 'react';
+import type * as React from 'react';
 
 import {
   CaretDownIcon,
   CheckIcon,
   MagnifyingGlassIcon
 } from '@phosphor-icons/react';
-import { type VariantProps, cva } from 'class-variance-authority';
+import { cva, type VariantProps } from 'class-variance-authority';
 import { useTranslation } from 'react-i18next';
 
 import { TruncateText } from '@/components/common';
-import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '../ui/empty';
-import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import type { Country } from '@/constants/common/countries';
 import { usePhoneInput } from '@/hooks/common/phone-input';
 import { cn } from '@/utils/common';
+
+import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '../ui/empty';
+import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 
 const phoneInputVariants = cva(
   'flex items-center bg-background-base focus-within:hover:bg-background-base transition-colors duration-150 border placeholder:text-text-tertiary overflow-hidden',

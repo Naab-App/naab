@@ -1,18 +1,18 @@
 import { useCallback, useMemo } from 'react';
 
+import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
 import {
+  closestCenter,
   DndContext,
   PointerSensor,
   TouchSensor,
-  closestCenter,
   useSensor,
   useSensors
 } from '@dnd-kit/core';
-import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
 import { restrictToHorizontalAxis } from '@dnd-kit/modifiers';
 import {
-  SortableContext,
-  horizontalListSortingStrategy
+  horizontalListSortingStrategy,
+  SortableContext
 } from '@dnd-kit/sortable';
 import {
   CaretDownIcon,
@@ -21,7 +21,6 @@ import {
 } from '@phosphor-icons/react';
 import { flexRender } from '@tanstack/react-table';
 
-import { DraggableTableHeader } from './draggable-table-header';
 import { Button } from '@/components/ui/button';
 import {
   Empty,
@@ -41,7 +40,9 @@ import {
 import { useBreakpoint } from '@/hooks/common';
 import type { DataTableHook } from '@/hooks/common/data-table';
 import { cn } from '@/utils/common';
+
 import { TruncateText } from '../truncate-text';
+import { DraggableTableHeader } from './draggable-table-header';
 
 function isHiddenOnMobile(meta?: unknown): boolean {
   return Boolean((meta as { hideOnMobile?: boolean })?.hideOnMobile);
@@ -128,7 +129,7 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
         props.onColumnReorder?.(String(active.id), String(over.id));
       }
     },
-    [props.onColumnReorder]
+    [props.onColumnReorder, props]
   );
 
   const handleDragCancel = useCallback(() => {

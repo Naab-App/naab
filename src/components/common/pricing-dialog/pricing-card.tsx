@@ -1,13 +1,15 @@
-import { CaretDownIcon, StarIcon } from '@phosphor-icons/react';
-import { AnimatePresence, motion } from 'framer-motion';
 import { useState } from 'react';
+
+import { CaretDownIcon, StarIcon } from '@phosphor-icons/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 
-import { PricingFeature } from './pricing-feature';
 import { TruncateText } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import type { PricingPlan } from '@/hooks/common/pricing-dialog';
 import { cn, openWhatsApp } from '@/utils/common';
+
+import { PricingFeature } from './pricing-feature';
 
 interface PricingCardProps {
   plan: PricingPlan;
@@ -52,7 +54,10 @@ export function PricingCard(props: PricingCardProps) {
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-1.5 mb-1">
               {props.plan.isPopular && !isCurrentPlan && (
-                <StarIcon weight="duotone" className="size-5 text-primary shrink-0" />
+                <StarIcon
+                  weight="duotone"
+                  className="size-5 text-primary shrink-0"
+                />
               )}
               <TruncateText
                 as="h2"
@@ -181,8 +186,7 @@ export function PricingCard(props: PricingCardProps) {
         </div>
         {props.plan.priceMonthly && (
           <div className="mt-2 text-base text-text-secondary">
-            ₪{props.plan.priceMonthly}{' '}
-            {t('pricingDialog.billedMonthly')}
+            ₪{props.plan.priceMonthly} {t('pricingDialog.billedMonthly')}
           </div>
         )}
       </div>

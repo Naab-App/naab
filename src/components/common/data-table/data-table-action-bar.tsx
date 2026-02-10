@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 
-import type { DataTableAction } from '@/@types/common/data-table';
 import type { Icon } from '@phosphor-icons/react';
 import { MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { useDebouncer } from '@tanstack/react-pacer';
 import { useTranslation } from 'react-i18next';
 
-import { ColumnSettingsPopover } from './column-settings-popover';
+import type { DataTableAction } from '@/@types/common/data-table';
 import { LimitedActionButton } from '@/components/common/limited-action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -18,8 +17,12 @@ import {
 } from '@/components/ui/tooltip';
 import { useBreakpoint } from '@/hooks/common';
 import type { DataTableHook } from '@/hooks/common/data-table';
+import type { UseAdvancedFiltersReturn } from '@/hooks/common/use-advanced-filters';
 import type { UseColumnSettingsReturn } from '@/hooks/common/use-column-settings';
 import { cn } from '@/utils/common';
+
+import { AdvancedFilterTrigger } from './advanced-filters/advanced-filter-trigger';
+import { ColumnSettingsPopover } from './column-settings-popover';
 
 interface DataTableActionBarProps<TData> {
   dataTable: DataTableHook<TData>;
@@ -30,6 +33,8 @@ interface DataTableActionBarProps<TData> {
   onSearchChange?: (value: string) => void;
   customFilter?: React.ReactNode;
   columnSettings?: UseColumnSettingsReturn;
+  advancedFilters?: UseAdvancedFiltersReturn;
+  hideFilterUI?: boolean;
 }
 
 const DEBOUNCE_MS = 300;
@@ -143,8 +148,11 @@ export function DataTableActionBar<TData>(
           </div>
         </div>
         <div className="flex items-center gap-2 md:gap-3">
-          {isMobile ? mobileSearchButton : desktopSearchInput}
-          {props.customFilter}
+          {!props.hideFilterUI && (isMobile ? mobileSearchButton : desktopSearchInput)}
+          {!props.hideFilterUI && props.advancedFilters && (
+            <AdvancedFilterTrigger advancedFilters={props.advancedFilters} />
+          )}
+          {!props.hideFilterUI && props.customFilter}
           {props.columnSettings && (
             <ColumnSettingsPopover columnSettings={props.columnSettings} />
           )}
@@ -152,7 +160,7 @@ export function DataTableActionBar<TData>(
         </div>
       </div>
 
-      {isMobile && (
+      {isMobile && !props.hideFilterUI && (
         <div
           className={cn(
             'grid transition-all duration-200 ease-in-out',

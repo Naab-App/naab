@@ -2,7 +2,7 @@ import { Fragment } from 'react';
 
 import NumberFlow, { type Format } from '@number-flow/react';
 
-import { useCountDown, type CountDownSegment } from '@/hooks/common';
+import { type CountDownSegment, useCountDown } from '@/hooks/common';
 import { cn } from '@/utils/common';
 
 export type { CountDownSegment };

@@ -1,10 +1,10 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
 
-import { api } from '@/api';
 import { CaretRightIcon, LightningIcon } from '@phosphor-icons/react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 
+import { api } from '@/api';
 import { PricingDialog } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
@@ -50,6 +50,19 @@ function useShortViewportHeight(minHeight: number) {
   return isShort;
 }
 
+function useSparkleColor() {
+  const [color, setColor] = useState('');
+
+  useEffect(() => {
+    const sparkleColor = getComputedStyle(document.documentElement)
+      .getPropertyValue('--text-secondary')
+      .trim();
+    setColor(sparkleColor);
+  }, []);
+
+  return color;
+}
+
 export function UpgradeReminder(props: UpgradeReminderProps) {
   const { t } = useTranslation();
   const { data: activeClinic, isLoading: isClinicLoading } =
@@ -59,10 +72,7 @@ export function UpgradeReminder(props: UpgradeReminderProps) {
   const subscription = useSubscription(organizationId);
   const { isMobile } = useBreakpoint();
   const isShortViewport = useShortViewportHeight(MIN_VIEWPORT_HEIGHT);
-
-  const sparkleColor = getComputedStyle(document.documentElement)
-    .getPropertyValue('--text-secondary')
-    .trim();
+  const sparkleColor = useSparkleColor();
 
   const handleOpenPricing = () => {
     pricingDialog.setOpen(true);

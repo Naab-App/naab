@@ -1,20 +1,21 @@
 import { useEffect } from 'react';
 
-import type {
-  DataTableAction,
-  DataTableTabsConfig
-} from '@/@types/common/data-table';
-import type { StockItemListResponse, StockStatus } from '@/api/stock';
 import { PackageIcon, PlusIcon } from '@phosphor-icons/react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 
+import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
+import type {
+  DataTableAction,
+  DataTableTabsConfig
+} from '@/@types/common/data-table';
+import type { StockItemListResponse, StockStatus } from '@/api/stock';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { PERMISSIONS } from '@/constants/core/permissions';
-import type { ServerPaginationConfig } from '@/hooks/common/data-table';
 import { usePermissions } from '@/hooks/common';
+import type { ServerPaginationConfig } from '@/hooks/common/data-table';
 import { formatCurrency } from '@/utils/common';
 
 export * from './stock/index';
@@ -72,11 +73,11 @@ export function useStock(params: UseStockParams) {
 
   const getStatusBadge = (status: StockStatus) => {
     const variants: Record<StockStatus, 'success' | 'warning' | 'destructive'> =
-    {
-      in_stock: 'success',
-      low_stock: 'warning',
-      out_of_stock: 'destructive'
-    };
+      {
+        in_stock: 'success',
+        low_stock: 'warning',
+        out_of_stock: 'destructive'
+      };
 
     return (
       <Badge variant={variants[status]}>{t(`stock.status.${status}`)}</Badge>
@@ -95,6 +96,7 @@ export function useStock(params: UseStockParams) {
               <img
                 src={item.imageUrl}
                 alt={item.name}
+                loading="lazy"
                 className="h-10 w-10 rounded-md object-cover"
               />
             ) : (
@@ -159,26 +161,26 @@ export function useStock(params: UseStockParams) {
     },
     ...(canUpdateStock
       ? [
-        {
-          id: 'actions',
-          header: t('stock.columns.actions'),
-          meta: { align: 'center' },
-          cell: (info: { row: { original: StockItem } }) => (
-            <div className="flex justify-center">
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  params.onRestockClick?.(info.row.original);
-                }}
-              >
-                {t('stock.actions.restock')}
-              </Button>
-            </div>
-          )
-        }
-      ]
+          {
+            id: 'actions',
+            header: t('stock.columns.actions'),
+            meta: { align: 'center' },
+            cell: (info: { row: { original: StockItem } }) => (
+              <div className="flex justify-center">
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    params.onRestockClick?.(info.row.original);
+                  }}
+                >
+                  {t('stock.actions.restock')}
+                </Button>
+              </div>
+            )
+          }
+        ]
       : [])
   ];
 
@@ -193,11 +195,11 @@ export function useStock(params: UseStockParams) {
 
   const action: DataTableAction | null = canCreateStock
     ? {
-      label: t('stock.action.addStock'),
-      icon: PlusIcon,
-      onClick: () => navigate({ to: '/stock/new' }),
-      permission: PERMISSIONS.STOCK_CREATE
-    }
+        label: t('stock.action.addStock'),
+        icon: PlusIcon,
+        onClick: () => navigate({ to: '/stock/new' }),
+        permission: PERMISSIONS.STOCK_CREATE
+      }
     : null;
 
   const labels = {
@@ -232,12 +234,32 @@ export function useStock(params: UseStockParams) {
     navigate({ to: '/stock/$stockId/edit', params: { stockId: item.id } });
   };
 
+  const filterFields: FilterFieldDefinition[] = [
+    { id: 'name', label: t('stock.columns.name'), type: 'string' },
+    { id: 'category', label: t('stock.columns.category'), type: 'string' },
+    { id: 'sku', label: t('stock.columns.sku'), type: 'string' },
+    { id: 'vendor', label: t('stock.columns.vendor'), type: 'string' },
+    { id: 'quantity', label: t('stock.columns.quantity'), type: 'number' },
+    {
+      id: 'status',
+      label: t('stock.columns.status'),
+      type: 'enum',
+      options: [
+        { label: t('stock.tabs.inStock'), value: 'in_stock' },
+        { label: t('stock.tabs.lowStock'), value: 'low_stock' },
+        { label: t('stock.tabs.outOfStock'), value: 'out_of_stock' }
+      ]
+    },
+    { id: 'assetValue', label: t('stock.columns.assetValue'), type: 'number' }
+  ];
+
   return {
     columns,
     data,
     tabs,
     action,
     labels,
+    filterFields,
     isFetching: params.isFetching ?? false,
     tabFilter,
     handleTabFilterChange,

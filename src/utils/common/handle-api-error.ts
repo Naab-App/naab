@@ -1,3 +1,5 @@
+import { toast } from 'sonner';
+
 import { i18n } from '@/integrations/i18n';
 import {
   ApiError,
@@ -5,9 +7,6 @@ import {
   sanitizeErrorMessage
 } from '@/lib/errors';
 import { ERROR_CODE_TO_DEFAULT_FIELD } from '@/lib/errors/constants';
-import type { ErrorDisplayMode, HandleErrorOptions } from '@/lib/errors/types';
-import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
-import { toast } from 'sonner';
 
 const OAUTH_ERROR_CODE_TO_TRANSLATION_KEY: Record<string, string> = {
   access_denied: 'errors.oauth.access_denied',
@@ -47,67 +46,28 @@ function getFieldForErrorCode(code: string): string | undefined {
   return ERROR_CODE_TO_DEFAULT_FIELD[code];
 }
 
-function setFormFieldError<TFieldValues extends FieldValues>(
-  form: UseFormReturn<TFieldValues>,
-  field: Path<TFieldValues>,
-  message: string
-): void {
-  form.setError(field, { type: 'server', message });
-}
-
-function handleFormError<TFieldValues extends FieldValues>(
-  apiError: ApiError,
-  options: HandleErrorOptions<TFieldValues>
-): boolean {
-  if (!options.form) return false;
-  const form = options.form;
-  const fieldMap = options.fieldMap;
-  let errorField = apiError.getField();
-  if (!errorField) {
-    errorField = getFieldForErrorCode(apiError.getCode());
-  }
-  if (!errorField) return false;
-  const mappedField =
-    fieldMap?.[errorField] ?? (errorField as Path<TFieldValues>);
-  const translatedMessage = getTranslatedMessage(apiError);
-  try {
-    setFormFieldError(form, mappedField, translatedMessage);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-export function handleApiError<TFieldValues extends FieldValues = FieldValues>(
-  error: unknown,
-  options?: HandleErrorOptions<TFieldValues>
-): void {
+export function handleApiError(error: unknown): void {
   const apiError = ApiError.from(error);
-  const mode: ErrorDisplayMode = options?.mode ?? 'toast';
-  if (mode === 'silent') {
-    return;
-  }
-  if (mode === 'form' && options?.form) {
-    const handled = handleFormError(apiError, options);
-    if (handled && !options.showToastOnFormError) {
-      return;
-    }
-  }
   const translatedMessage = getTranslatedMessage(apiError);
   toast.error(translatedMessage);
 }
 
-export function handleFormApiError<TFieldValues extends FieldValues>(
+export function handleFormApiError(
   error: unknown,
-  form: UseFormReturn<TFieldValues>,
-  fieldMap?: Record<string, Path<TFieldValues>>
-): void {
-  handleApiError(error, {
-    mode: 'form',
-    form,
-    fieldMap,
-    showToastOnFormError: false
-  });
+  fieldMap?: Record<string, string>
+): { fields: Record<string, string> } | undefined {
+  const apiError = ApiError.from(error);
+  let errorField = apiError.getField();
+  if (!errorField) {
+    errorField = getFieldForErrorCode(apiError.getCode());
+  }
+  if (errorField) {
+    const mappedField = fieldMap?.[errorField] ?? errorField;
+    const translatedMessage = getTranslatedMessage(apiError);
+    return { fields: { [mappedField]: translatedMessage } };
+  }
+  handleApiError(error);
+  return undefined;
 }
 
 export function getApiErrorMessage(error: unknown): string {

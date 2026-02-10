@@ -1,13 +1,13 @@
 import {
   CaretDoubleLeftIcon,
-  CaretDoubleRightIcon,
+  CaretDoubleRightIcon
 } from '@phosphor-icons/react';
 
+import { NaabLogo } from '@/assets/common/naab-logo';
+import { NaabTypographyLogo } from '@/assets/common/naab-typography-logo';
 import { Button } from '@/components/ui/button';
 import type { SidebarHook } from '@/hooks/pages/_app';
 import { cn } from '@/utils/common';
-import { NaabLogo } from '@/assets/common/naab-logo';
-import { NaabTypographyLogo } from '@/assets/common/naab-typography-logo';
 
 interface SideBarHeaderProps {
   sidebar: SidebarHook;
@@ -25,13 +25,20 @@ export function SideBarHeader(props: SideBarHeaderProps) {
             weight="bold"
             className={cn(
               'absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 transition-all duration-300',
-              props.sidebar.isOpen || props.sidebar.isTablet ? 'opacity-0' : 'opacity-100'
+              props.sidebar.isOpen || props.sidebar.isTablet
+                ? 'opacity-0'
+                : 'opacity-100'
             )}
           />
-          <NaabLogo size={30} containerClassName={cn(
-            'transition-all duration-300',
-            props.sidebar.isOpen || props.sidebar.isTablet ? 'opacity-100' : 'opacity-0'
-          )} />
+          <NaabLogo
+            size={30}
+            containerClassName={cn(
+              'transition-all duration-300',
+              props.sidebar.isOpen || props.sidebar.isTablet
+                ? 'opacity-100'
+                : 'opacity-0'
+            )}
+          />
         </div>
         <NaabTypographyLogo size={63} />
       </div>

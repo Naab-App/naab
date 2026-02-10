@@ -2,7 +2,6 @@ import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
 
-import { useCalendarContext } from '../calendar-context';
 import { Button } from '@/components/ui/button';
 import {
   Tooltip,
@@ -11,6 +10,8 @@ import {
   TooltipTrigger
 } from '@/components/ui/tooltip';
 import { rangeText } from '@/utils/common/big-calendar';
+
+import { useCalendarContext } from '../calendar-context';
 
 export function DateNavigator() {
   const calendar = useCalendarContext();

@@ -29,7 +29,7 @@ export function AllergiesPage() {
   }, [tab]);
 
   const allergiesQuery = api.allergies.hooks.useGetAllergies({
-    enabled: canReadAllergies,
+    enabled: canReadAllergies
   });
 
   useEffect(() => {
@@ -39,13 +39,16 @@ export function AllergiesPage() {
     navigate({
       to: '/allergies',
       search: (prev) => ({ ...prev, tab: DEFAULT_TAB_FILTER }),
-      replace: true,
+      replace: true
     });
   }, [navigate, tab]);
 
   const handleTabFilterChange = useCallback(
     (value: AllergyTabFilter) => {
-      navigate({ to: '/allergies', search: (prev) => ({ ...prev, tab: value }) });
+      navigate({
+        to: '/allergies',
+        search: (prev) => ({ ...prev, tab: value })
+      });
     },
     [navigate]
   );
@@ -60,7 +63,7 @@ export function AllergiesPage() {
     onSearchChange: handleSearchChange,
     search,
     tabFilter,
-    onTabFilterChange: handleTabFilterChange,
+    onTabFilterChange: handleTabFilterChange
   });
 
   return (

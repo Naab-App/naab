@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import { api } from '@/api';
-import type { GetClinicInvitationResponse } from '@/api/clinics/types';
 import { useQueryClient } from '@tanstack/react-query';
 import { useParams, useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
+import { api } from '@/api';
+import type { GetClinicInvitationResponse } from '@/api/clinics/types';
 import { useSession } from '@/hooks/common/use-session';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
@@ -50,7 +50,9 @@ export function useAcceptInvitation() {
       }
 
       try {
-        const data = await api.clinics.functions.getClinicInvitation({ id: invitationId });
+        const data = await api.clinics.functions.getClinicInvitation({
+          id: invitationId
+        });
 
         if (!data) {
           setStatus('not-found');
@@ -107,7 +109,9 @@ export function useAcceptInvitation() {
     try {
       await acceptMutation.mutateAsync({ invitationId });
       toast.success(t('toasts.invitationAccepted'));
-      await queryClient.invalidateQueries({ queryKey: api.auth.keys.getSession });
+      await queryClient.invalidateQueries({
+        queryKey: api.auth.keys.getSession
+      });
 
       router.navigate({ to: '/dashboard', replace: true });
     } catch (error) {

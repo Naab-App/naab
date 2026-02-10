@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { memo, useCallback, useId } from 'react';
 
 import { useTranslation } from 'react-i18next';
 
@@ -15,19 +15,27 @@ interface ProfileAvatarProps {
   avatarUpload: UserAvatarUploadHook;
 }
 
-export function ProfileAvatar(props: ProfileAvatarProps) {
+export const ProfileAvatar = memo(function ProfileAvatar(
+  props: ProfileAvatarProps
+) {
   const { t } = useTranslation();
   const inputId = useId();
   const { hasPermission, isPermissionsReady } = usePermissions();
   const canUpload =
     isPermissionsReady && hasPermission(PERMISSIONS.UPLOADS_CREATE);
   const isUploadDisabled = !props.avatarUpload.canUpload || !canUpload;
-  const handlePickFile = () => {
+
+  const handlePickFile = useCallback(() => {
     if (isUploadDisabled) return;
     const element = document.getElementById(inputId);
     if (!(element instanceof HTMLInputElement)) return;
     element.click();
-  };
+  }, [isUploadDisabled, inputId]);
+
+  const handleError = useCallback((error: unknown) => {
+    handleApiError(error);
+  }, []);
+
   return (
     <div className="flex items-center gap-x-3 md:gap-x-4 py-2.5 md:py-4 border-b border-border-default">
       <AvatarUpload
@@ -40,9 +48,11 @@ export function ProfileAvatar(props: ProfileAvatarProps) {
         accept={props.avatarUpload.accept}
         disabled={isUploadDisabled}
         isUploading={props.avatarUpload.isUploading}
+        isDeleting={props.avatarUpload.isDeleting}
         onValidate={props.avatarUpload.validateFile}
         onUpload={props.avatarUpload.uploadAvatar}
-        onError={(error) => handleApiError(error)}
+        onDelete={props.avatarUpload.deleteAvatar}
+        onError={handleError}
       />
       <div className="flex flex-col">
         <span className="text-sm md:text-base font-medium text-text-primary">
@@ -60,4 +70,4 @@ export function ProfileAvatar(props: ProfileAvatarProps) {
       </div>
     </div>
   );
-}
+});

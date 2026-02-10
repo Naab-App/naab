@@ -67,9 +67,7 @@ export function ExportDialog(props: ExportDialogProps) {
               >
                 <SelectTrigger className="w-full">
                   <SelectValue
-                    placeholder={t(
-                      'reports.exportDialog.placeholders.branch'
-                    )}
+                    placeholder={t('reports.exportDialog.placeholders.branch')}
                   />
                 </SelectTrigger>
                 <SelectContent>

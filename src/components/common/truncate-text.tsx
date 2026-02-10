@@ -5,13 +5,18 @@ import {
   useEffect,
   useMemo,
   useRef,
-  useState,
+  useState
 } from 'react';
 
-import { cn } from '@/utils/common';
-import { isLtrOnlyText } from '@/lib/text-direction';
+import {
+  Tooltip,
+  TooltipPopup,
+  TooltipProvider,
+  TooltipTrigger
+} from '@/components/ui/tooltip';
 import { useDirection } from '@/hooks/common/use-direction';
-import { Tooltip, TooltipPopup, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { isLtrOnlyText } from '@/lib/text-direction';
+import { cn } from '@/utils/common';
 
 type TruncateTextElement =
   | 'span'
@@ -26,12 +31,14 @@ type TruncateTextElement =
   | 'label'
   | 'a';
 
-type TruncateTextProps<T extends TruncateTextElement = 'span'> =
-  Omit<ComponentPropsWithoutRef<T>, 'children'> & {
-    children: React.ReactNode;
-    as?: T;
-    disableTooltip?: boolean;
-  };
+type TruncateTextProps<T extends TruncateTextElement = 'span'> = Omit<
+  ComponentPropsWithoutRef<T>,
+  'children'
+> & {
+  children: React.ReactNode;
+  as?: T;
+  disableTooltip?: boolean;
+};
 
 export function TruncateText<T extends TruncateTextElement = 'span'>(
   props: TruncateTextProps<T>
@@ -57,7 +64,7 @@ export function TruncateText<T extends TruncateTextElement = 'span'>(
     const observer = new ResizeObserver(checkTruncation);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [checkTruncation, props.children]);
+  }, [checkTruncation]);
 
   const dir = useMemo(() => {
     if (documentDir === 'ltr') return undefined;
@@ -70,7 +77,11 @@ export function TruncateText<T extends TruncateTextElement = 'span'>(
       {...rest}
       ref={ref}
       dir={dir}
-      className={cn('block truncate w-fit', dir === 'ltr' && 'truncate-ltr', props.className)}
+      className={cn(
+        'block truncate w-fit',
+        dir === 'ltr' && 'truncate-ltr',
+        props.className
+      )}
     >
       {props.children}
     </Component>

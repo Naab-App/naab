@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 
 import '@/styles/nprogress.css';
+
 import type { AnyRouter } from '@tanstack/react-router';
 import { useRouterState } from '@tanstack/react-router';
 import NProgress from 'nprogress';

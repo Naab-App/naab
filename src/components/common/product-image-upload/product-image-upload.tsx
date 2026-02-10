@@ -32,7 +32,8 @@ export function ProductImageUpload(props: ProductImageUploadProps) {
   const previousImageUrlRef = useRef(props.imageUrl);
 
   const isUploading = props.isUploading ?? false;
-  const isUploadDisabled = props.disabled || isUploading || isLocallyProcessing || !canUpload;
+  const isUploadDisabled =
+    props.disabled || isUploading || isLocallyProcessing || !canUpload;
   const isDeleteDisabled = props.disabled || isUploading || !canDelete;
   const currentImage = previewUrl ?? props.imageUrl ?? null;
   const showUploadOverlay = isLocallyProcessing || isUploading;
@@ -176,6 +177,7 @@ export function ProductImageUpload(props: ProductImageUploadProps) {
           <img
             src={currentImage}
             alt={t('stock.form.productImage')}
+            loading="lazy"
             className="size-full object-contain"
           />
         ) : (
@@ -213,22 +215,25 @@ export function ProductImageUpload(props: ProductImageUploadProps) {
           className="bg-background-base/80"
         />
       </div>
-      {currentImage && props.onDelete && !isDeleteDisabled && !showUploadOverlay && (
-        <Button
-          variant="outline"
-          size="equal"
-          roundness="full"
-          className="group absolute -end-2 -top-2 z-10 size-7 border-border-default bg-background-base shadow-sm hover:border-error hover:bg-error/10"
-          onClick={handleDelete}
-          aria-label={t('common.delete')}
-        >
-          <XIcon
-            size={14}
-            weight="bold"
-            className="text-text-secondary transition-colors duration-200 group-hover:text-error"
-          />
-        </Button>
-      )}
+      {currentImage &&
+        props.onDelete &&
+        !isDeleteDisabled &&
+        !showUploadOverlay && (
+          <Button
+            variant="outline"
+            size="equal"
+            roundness="full"
+            className="group absolute -end-2 -top-2 z-10 size-7 border-border-default bg-background-base shadow-sm hover:border-error hover:bg-error/10"
+            onClick={handleDelete}
+            aria-label={t('common.delete')}
+          >
+            <XIcon
+              size={14}
+              weight="bold"
+              className="text-text-secondary transition-colors duration-200 group-hover:text-error"
+            />
+          </Button>
+        )}
       <input
         ref={inputRef}
         type="file"

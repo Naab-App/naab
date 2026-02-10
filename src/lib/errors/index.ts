@@ -1,18 +1,21 @@
+export {
+  getApiError,
+  getApiErrorMessage,
+  getOAuthErrorMessage,
+  handleApiError,
+  handleFormApiError
+} from '@/utils/common/handle-api-error';
+
 export { ApiError, isApiError } from './api-error';
 export {
-  ERROR_CODES,
-  ERROR_CODE_TO_I18N_KEY,
+  DEFAULT_ERROR_MESSAGE,
   ERROR_CODE_TO_DEFAULT_FIELD,
-  DEFAULT_ERROR_MESSAGE
+  ERROR_CODE_TO_I18N_KEY,
+  ERROR_CODES
 } from './constants';
-export { getErrorTranslation, getErrorCodeTranslation } from './error-mapper';
-export {
-  clearServerErrors,
-  extractFormError,
-  mapErrorToForm,
-  setFormError,
-  setRootFormError
-} from './form-error-mapper';
+export { getErrorCodeTranslation, getErrorTranslation } from './error-mapper';
+export type { FormErrorResult } from './form-error-mapper';
+export { extractFormError, mapErrorToFormFields } from './form-error-mapper';
 export {
   isReadableErrorMessage,
   sanitizeErrorMessage
@@ -31,10 +34,3 @@ export type {
   ParsedApiError,
   ValidationErrorDetails
 } from './types';
-export {
-  getApiError,
-  getApiErrorMessage,
-  getOAuthErrorMessage,
-  handleApiError,
-  handleFormApiError
-} from '@/utils/common/handle-api-error';

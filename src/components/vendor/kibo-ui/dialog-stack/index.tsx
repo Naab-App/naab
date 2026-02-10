@@ -21,14 +21,14 @@ import {
   useState
 } from 'react';
 
-import { useControllableState } from '@radix-ui/react-use-controllable-state';
 import {
   AnimatePresence,
   type HTMLMotionProps,
   motion,
   useMotionValue
-} from 'framer-motion';
+} from 'motion/react';
 import { Portal } from 'radix-ui';
+import { useControllableState } from 'radix-ui/internal';
 
 import { useBreakpoint, useDirection, useSwipeToDismiss } from '@/hooks/common';
 import { useDialogsStore } from '@/stores/dialogs';
@@ -156,7 +156,7 @@ export const DialogStack = ({
     return () => {
       document.removeEventListener('keydown', handleEscape, { capture: true });
     };
-  }, [isOpen, activeIndex, onOverlayBack, setActiveIndex, setIsOpen]);
+  }, [isOpen, activeIndex, onOverlayBack, setIsOpen]);
 
   return (
     <DialogStackContext.Provider

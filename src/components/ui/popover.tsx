@@ -1,6 +1,6 @@
 import * as React from 'react';
 
-import * as PopoverPrimitive from '@radix-ui/react-popover';
+import { Popover as PopoverPrimitive } from 'radix-ui';
 
 import {
   Sheet,
@@ -19,19 +19,24 @@ function usePopoverMode() {
   return React.useContext(PopoverModeContext);
 }
 
-function Popover(
-  props: React.ComponentProps<typeof PopoverPrimitive.Root>
-) {
+function Popover(props: React.ComponentProps<typeof PopoverPrimitive.Root>) {
   const { isMobile } = useBreakpoint();
   const mode: PopoverMode = isMobile ? 'sheet' : 'popover';
+  const handleSheetOpenChange = React.useCallback(
+    (nextOpen: boolean) => {
+      props.onOpenChange?.(nextOpen);
+    },
+    [props]
+  );
 
   if (mode === 'sheet') {
     return (
       <PopoverModeContext.Provider value={mode}>
         <Sheet
+          modal={false}
           open={props.open}
           defaultOpen={props.defaultOpen}
-          onOpenChange={props.onOpenChange}
+          onOpenChange={handleSheetOpenChange}
         >
           {props.children}
         </Sheet>
@@ -62,9 +67,12 @@ function PopoverContent({
   className,
   align = 'center',
   sideOffset = 4,
+  showMobileCloseButton = true,
   children,
   ...props
-}: React.ComponentProps<typeof PopoverPrimitive.Content>) {
+}: React.ComponentProps<typeof PopoverPrimitive.Content> & {
+  showMobileCloseButton?: boolean;
+}) {
   const mode = usePopoverMode();
 
   if (mode === 'sheet') {
@@ -73,7 +81,7 @@ function PopoverContent({
         data-slot="popover-content"
         side="bottom"
         className={cn('max-h-[85dvh] overflow-y-auto p-0', className)}
-        showCloseButton={false}
+        showCloseButton={showMobileCloseButton}
       >
         {children}
       </SheetContent>

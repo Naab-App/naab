@@ -1,8 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router';
 
 import { api } from '@/api';
-import { TreatmentsPage } from '@/pages/_app/treatments';
 import { queryClient } from '@/integrations/tanstack-query/root-provider';
+import { TreatmentsPage } from '@/pages/_app/treatments';
 import { treatmentsSearchSchema } from '@/schemas/routes/_app/treatments';
 import { withRouteErrorHandling } from '@/utils/common';
 

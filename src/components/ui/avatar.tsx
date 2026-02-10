@@ -1,10 +1,12 @@
-import * as React from 'react';
+import type * as React from 'react';
+import { memo, useMemo } from 'react';
 
-import * as AvatarPrimitive from '@radix-ui/react-avatar';
-import { type VariantProps, cva } from 'class-variance-authority';
+import { cva, type VariantProps } from 'class-variance-authority';
+import { Avatar as AvatarPrimitive } from 'radix-ui';
 
-import { getContrastForeground } from '@/utils/common/apply-preferences';
+import { useCachedImageSrc } from '@/hooks/common/use-cached-image-src';
 import { cn } from '@/utils/common';
+import { getContrastForeground } from '@/utils/common/apply-preferences';
 
 const AVATAR_COLOR = 'bg-primary text-primary-foreground';
 const AVATAR_COLOR_SOFT = 'bg-primary/10 text-primary ring-1 ring-primary/20';
@@ -63,7 +65,7 @@ const avatarFallbackTextVariants = cva('font-medium', {
 
 interface AvatarProps
   extends React.ComponentProps<typeof AvatarPrimitive.Root>,
-  VariantProps<typeof avatarVariants> { }
+    VariantProps<typeof avatarVariants> {}
 
 function Avatar(props: AvatarProps) {
   const { className, size, ...rest } = props;
@@ -76,22 +78,29 @@ function Avatar(props: AvatarProps) {
   );
 }
 
-function AvatarImage({
-  className,
-  ...props
-}: React.ComponentProps<typeof AvatarPrimitive.Image>) {
+function AvatarImage(
+  props: React.ComponentProps<typeof AvatarPrimitive.Image>
+) {
+  const { className, src, ...rest } = props;
+  const resolvedSrc = useCachedImageSrc(src, {
+    keepPreviousWhileLoading: true
+  });
+  if (!resolvedSrc) {
+    return null;
+  }
   return (
     <AvatarPrimitive.Image
       data-slot="avatar-image"
       className={cn('aspect-square size-full object-cover', className)}
-      {...props}
+      src={resolvedSrc}
+      {...rest}
     />
   );
 }
 
 interface AvatarFallbackProps
   extends React.ComponentProps<typeof AvatarPrimitive.Fallback>,
-  VariantProps<typeof avatarFallbackTextVariants> {
+    VariantProps<typeof avatarFallbackTextVariants> {
   colorClassName?: string;
 }
 
@@ -128,8 +137,9 @@ function resolveAvatarForeground(
   return getContrastForeground(backgroundColor);
 }
 
-function UserAvatar(props: UserAvatarProps) {
+const UserAvatar = memo(function UserAvatar(props: UserAvatarProps) {
   const initials = getInitialsFromName(props.name);
+  const avatarStateKey = props.imageUrl ?? 'no-image';
   const variant = props.variant ?? 'default';
   const colorClassName =
     variant === 'soft'
@@ -138,23 +148,33 @@ function UserAvatar(props: UserAvatarProps) {
   const customBg = props.style?.backgroundColor;
   const dynamicForeground = resolveAvatarForeground(customBg);
 
+  const fallbackStyle = useMemo(() => {
+    if (!dynamicForeground) return props.style;
+    return {
+      ...props.style,
+      color: dynamicForeground
+    };
+  }, [props.style, dynamicForeground]);
+
   return (
-    <Avatar size={props.size} className={props.className} style={props.style}>
+    <Avatar
+      key={avatarStateKey}
+      size={props.size}
+      className={props.className}
+      style={props.style}
+    >
       {props.imageUrl && <AvatarImage src={props.imageUrl} alt={props.name} />}
       <AvatarFallback
         size={props.size}
         colorClassName={dynamicForeground ? undefined : colorClassName}
         className={props.fallbackClassName}
-        style={{
-          ...props.style,
-          ...(dynamicForeground ? { color: dynamicForeground } : undefined)
-        }}
+        style={fallbackStyle}
       >
         {initials}
       </AvatarFallback>
     </Avatar>
   );
-}
+});
 
 export {
   Avatar,

@@ -12,10 +12,10 @@ import {
   AllCustomersTableSection,
   KpiCardsSection,
   PopularTreatmentsSection,
+  StockAvailabilitySection,
+  TodayVisitsSection,
   TotalVisitorsSection
 } from '@/components/pages/_app/dashboard';
-import { StockAvailabilitySection } from '@/components/pages/_app/dashboard/stock-availability-section/stock-availability-section';
-import { TodayVisitsSection } from '@/components/pages/_app/dashboard/today-visits-section/today-visits-section';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePricingDialog } from '@/hooks/common/pricing-dialog';
 

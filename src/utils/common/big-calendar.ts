@@ -1,14 +1,4 @@
-import type {
-  CalendarCell,
-  CalendarEvent,
-  CalendarEventWithPosition,
-  CalendarView,
-  RangeDays,
-  VisibleHours,
-  WorkingHours
-} from '@/@types/common/big-calendar';
 import {
-  type Locale,
   addDays,
   addMinutes,
   addMonths,
@@ -19,6 +9,7 @@ import {
   isSameDay,
   isSameMonth,
   isWithinInterval,
+  type Locale,
   parseISO,
   startOfDay,
   startOfMonth,
@@ -26,6 +17,16 @@ import {
   subMinutes,
   subMonths
 } from 'date-fns';
+
+import type {
+  CalendarCell,
+  CalendarEvent,
+  CalendarEventWithPosition,
+  CalendarView,
+  RangeDays,
+  VisibleHours,
+  WorkingHours
+} from '@/@types/common/big-calendar';
 
 export const DEFAULT_WORKING_HOURS: WorkingHours = {
   0: { from: 0, to: 24 },
@@ -294,8 +295,8 @@ export function getEventBlockStyle(
   const startMinutes = differenceInMinutes(eventStart, dayStart);
   const durationMinutes = differenceInMinutes(eventEnd, eventStart);
 
-  let top;
-  let height;
+  let top: number;
+  let height: number;
 
   if (visibleHoursRange) {
     const visibleStartMinutes = visibleHoursRange.from * 60;
@@ -541,7 +542,8 @@ export function findNearestAvailableSlot(
     for (const candidateStart of sortedAfter) {
       const snappedStart = new Date(candidateStart);
       snappedStart.setMinutes(
-        Math.ceil(snappedStart.getMinutes() / MINUTES_PER_SNAP) * MINUTES_PER_SNAP
+        Math.ceil(snappedStart.getMinutes() / MINUTES_PER_SNAP) *
+          MINUTES_PER_SNAP
       );
       const candidateEnd = addMinutes(snappedStart, duration);
 
@@ -566,13 +568,16 @@ export function findNearestAvailableSlot(
   if (direction === 'both' || direction === 'backward') {
     const sortedBefore = relevantEvents
       .map((e) => parseISO(e.startDate))
-      .filter((startTime) => startTime <= proposedStart && startTime >= dayStart)
+      .filter(
+        (startTime) => startTime <= proposedStart && startTime >= dayStart
+      )
       .sort((a, b) => b.getTime() - a.getTime());
 
     for (const conflictStart of sortedBefore) {
       const candidateEnd = new Date(conflictStart);
       candidateEnd.setMinutes(
-        Math.floor(candidateEnd.getMinutes() / MINUTES_PER_SNAP) * MINUTES_PER_SNAP
+        Math.floor(candidateEnd.getMinutes() / MINUTES_PER_SNAP) *
+          MINUTES_PER_SNAP
       );
       const candidateStart = subMinutes(candidateEnd, duration);
 
@@ -605,6 +610,49 @@ export function findNearestAvailableSlot(
   }
 
   return forwardSlot || backwardSlot;
+}
+
+const NEW_EVENT_PLACEHOLDER_ID = '__new__';
+
+export function resolveCreationSlot(
+  events: CalendarEvent[],
+  proposedStart: Date,
+  durationMinutes: number,
+  dentistId: string | undefined,
+  patientId?: string
+): { startDate: Date; endDate: Date } {
+  const proposedEnd = addMinutes(proposedStart, durationMinutes);
+  const conflicts = getConflictingEvents(
+    events,
+    proposedStart,
+    proposedEnd,
+    dentistId,
+    patientId,
+    NEW_EVENT_PLACEHOLDER_ID
+  );
+
+  if (conflicts.length === 0) {
+    return { startDate: proposedStart, endDate: proposedEnd };
+  }
+
+  const adjustedStart = findNearestAvailableSlot(
+    events,
+    proposedStart,
+    durationMinutes,
+    dentistId,
+    patientId,
+    NEW_EVENT_PLACEHOLDER_ID,
+    'both'
+  );
+
+  if (!adjustedStart) {
+    return { startDate: proposedStart, endDate: proposedEnd };
+  }
+
+  return {
+    startDate: adjustedStart,
+    endDate: addMinutes(adjustedStart, durationMinutes)
+  };
 }
 
 export function getMaxResizeEndTime(

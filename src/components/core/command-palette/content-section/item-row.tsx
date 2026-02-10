@@ -1,8 +1,8 @@
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
 import { Command } from 'cmdk';
 
-import type { CommandPaletteItem } from '@/constants/core/command-palette';
 import { TruncateText } from '@/components/common';
+import type { CommandPaletteItem } from '@/constants/core/command-palette';
 import { useDirection } from '@/hooks/common/use-direction';
 
 interface ItemRowProps {

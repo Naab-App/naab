@@ -1,8 +1,7 @@
 import { api } from '@/api';
 import type { InvoiceListItem, InvoicePayment } from '@/api/invoices/types';
-import { appEnv } from '@/config/env';
-
 import type { InvoiceData } from '@/components/pages/_app/sales/invoice-pdf';
+import { appEnv } from '@/config/env';
 
 function getPatientFullName(patient: InvoiceListItem['patient']): string {
   if (!patient) return '-';

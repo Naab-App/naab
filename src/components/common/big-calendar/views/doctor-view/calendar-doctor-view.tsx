@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import type { CalendarEvent } from '@/@types/common/big-calendar';
 import { useDndMonitor } from '@dnd-kit/core';
 import { UsersIcon } from '@phosphor-icons/react';
 import {
@@ -13,11 +12,7 @@ import {
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
 
-import { useCalendarContext } from '../../calendar-context';
-import { CalendarTimeline } from '../../shared/calendar-timeline';
-import { OverflowIndicators } from '../../shared/overflow-indicators';
-import { DoctorColumn } from './doctor-column';
-import { DoctorHeaderRow } from './doctor-header-row';
+import type { CalendarEvent } from '@/@types/common/big-calendar';
 import {
   Empty,
   EmptyDescription,
@@ -29,15 +24,21 @@ import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { useBreakpoint } from '@/hooks/common';
 import { cn } from '@/utils/common';
 import {
-  MINUTES_PER_SNAP,
-  PIXELS_PER_HOUR,
   calculateSnappedMoveMinutes,
   calculateSnappedResizeMinutes,
   findNearestAvailableSlot,
   getConflictingEvents,
   getMaxResizeEndTime,
-  getVisibleHours
+  getVisibleHours,
+  MINUTES_PER_SNAP,
+  PIXELS_PER_HOUR
 } from '@/utils/common/big-calendar';
+
+import { useCalendarContext } from '../../calendar-context';
+import { CalendarTimeline } from '../../shared/calendar-timeline';
+import { OverflowIndicators } from '../../shared/overflow-indicators';
+import { DoctorColumn } from './doctor-column';
+import { DoctorHeaderRow } from './doctor-header-row';
 
 const TIME_COLUMN_WIDTH = 72;
 const MIN_COLUMN_WIDTH = 180;
@@ -90,7 +91,7 @@ export function CalendarDoctorView() {
       const scrollArea = scrollAreaRef.current;
       if (!scrollArea) return null;
       const viewport = scrollArea.querySelector(
-        '[data-radix-scroll-area-viewport]'
+        '[data-slot="scroll-area-viewport"]'
       ) as HTMLElement | null;
       if (!viewport) return null;
       const isRtl =
@@ -264,7 +265,7 @@ export function CalendarDoctorView() {
     return result;
   }, [calendar.filteredEvents]);
 
-  const doctorsWithNoAppointments = useMemo(() => {
+  const doctorsWithNoVisits = useMemo(() => {
     const result = new Set<string>();
     for (const doctor of doctors) {
       const events = eventsByDoctorId.get(doctor.id);
@@ -403,7 +404,7 @@ export function CalendarDoctorView() {
                     doctor={doctor}
                     hours={hours}
                     events={eventsByDoctorId.get(doctor.id) ?? []}
-                    hasNoAppointments={doctorsWithNoAppointments.has(doctor.id)}
+                    hasNoVisits={doctorsWithNoVisits.has(doctor.id)}
                     workingHours={calendar.workingHours}
                     selectedDate={selectedDate}
                     columnWidth={columnWidth}

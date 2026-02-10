@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 
-import { useKeyboardShortcutsStore } from '@/stores/keyboard-shortcuts';
 import type { KeyboardShortcut } from '@/stores/keyboard-shortcuts';
+import { useKeyboardShortcutsStore } from '@/stores/keyboard-shortcuts';
 
 export function useKeyboardShortcut(shortcut: KeyboardShortcut) {
   const registerShortcut = useKeyboardShortcutsStore(

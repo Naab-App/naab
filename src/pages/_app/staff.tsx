@@ -9,10 +9,7 @@ import type { ListClinicStaffParams } from '@/api/clinics';
 import { PageLayout } from '@/components/common/page-layout';
 import { StaffTable } from '@/components/pages/_app/staff';
 import { PERMISSIONS } from '@/constants/core/permissions';
-import {
-  getSortingParams,
-  usePermissions
-} from '@/hooks/common';
+import { getSortingParams, usePermissions } from '@/hooks/common';
 import { useStaff } from '@/hooks/pages/_app/staff';
 import type { StaffSearch } from '@/schemas/routes/_app/staff';
 

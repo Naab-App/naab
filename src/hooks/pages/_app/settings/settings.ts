@@ -1,22 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { useForm } from '@tanstack/react-form';
+import { useNavigate, useSearch } from '@tanstack/react-router';
+import { useStore } from '@tanstack/react-store';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
+
 import type { SettingsTab } from '@/@types/pages/_app/settings';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { useUnsavedChanges } from '@/hooks/common';
 import {
-  type LanguagePreference,
   getDirection,
+  type LanguagePreference,
   resolveLanguagePreference
 } from '@/integrations/i18n/config';
 import {
   type AppearanceFormSchema,
   appearanceFormSchema
 } from '@/schemas/pages/_app/settings';
-import { useNavigate, useSearch } from '@tanstack/react-router';
-import { useForm } from 'react-hook-form';
-import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
-
-import { useUnsavedChanges } from '@/hooks/common';
 import {
   type FontSize,
   type SidebarPreference,
@@ -24,12 +24,12 @@ import {
   useUserPreferencesStore
 } from '@/stores/user-preferences';
 import {
-  type ColorTransitionCoords,
   applyFontSize,
   applyPrimaryColor,
   applyPrimaryColorWithTransition,
   applyReduceMotion,
-  applyThemeMode
+  applyThemeMode,
+  type ColorTransitionCoords
 } from '@/utils/common/apply-preferences';
 
 const DEFAULT_SETTINGS_TAB: SettingsTab = 'profile';
@@ -51,6 +51,22 @@ function getAppearanceDefaults(
   };
 }
 
+function areAppearanceValuesEqual(
+  left: AppearanceFormSchema,
+  right: AppearanceFormSchema
+) {
+  return (
+    left.primaryColor === right.primaryColor &&
+    left.fontSize === right.fontSize &&
+    left.theme === right.theme &&
+    left.language === right.language &&
+    left.sidebar === right.sidebar &&
+    left.hideNumbers === right.hideNumbers &&
+    left.openCommandPaletteOnType === right.openCommandPaletteOnType &&
+    left.reduceMotion === right.reduceMotion
+  );
+}
+
 function resolveSidebarOpenState(
   sidebar: SidebarPreference,
   sidebarLastOpen: boolean
@@ -60,7 +76,6 @@ function resolveSidebarOpenState(
       return false;
     case 'remember':
       return sidebarLastOpen;
-    case 'open':
     default:
       return true;
   }
@@ -75,6 +90,7 @@ export function useSettings() {
 
   const [isSaving, setIsSaving] = useState(false);
 
+  const appearanceDefaultsRef = useRef(getAppearanceDefaults(store.appearance));
   const savedSidebarLastOpenRef = useRef(store.appearance.sidebarLastOpen);
   const appearanceEntrySidebarOpenRef = useRef(
     resolveSidebarOpenState(
@@ -83,14 +99,17 @@ export function useSettings() {
     )
   );
 
-  const form = useForm<AppearanceFormSchema>({
-    defaultValues: getAppearanceDefaults(store.appearance),
-    resolver: zodResolver(appearanceFormSchema),
-    mode: 'onChange'
+  const form = useForm({
+    defaultValues: appearanceDefaultsRef.current,
+    validators: {
+      onChange: appearanceFormSchema
+    }
   });
 
-  const { isDirty } = form.formState;
-  const formState = form.watch();
+  const isDirty = useStore(form.store, (s) => {
+    return !areAppearanceValuesEqual(s.values, appearanceDefaultsRef.current);
+  });
+  const formValues = useStore(form.store, (s) => s.values);
   const shouldWarnOnLeave = isDirty && activeTab === 'appearance';
 
   useEffect(() => {
@@ -109,18 +128,23 @@ export function useSettings() {
       return;
     }
 
-    const { sidebar, sidebarLastOpen } =
-      useUserPreferencesStore.getState().appearance;
+    const currentAppearance = useUserPreferencesStore.getState().appearance;
+    const { sidebar, sidebarLastOpen } = currentAppearance;
+    const defaults = getAppearanceDefaults(currentAppearance);
+    appearanceDefaultsRef.current = defaults;
+    form.update({ defaultValues: defaults });
+    form.reset();
+
     savedSidebarLastOpenRef.current = sidebarLastOpen;
     appearanceEntrySidebarOpenRef.current = resolveSidebarOpenState(
       sidebar,
       sidebarLastOpen
     );
-  }, [activeTab]);
+  }, [activeTab, form]);
 
   const handlePrimaryColorChange = useCallback(
     (color: string, coords?: ColorTransitionCoords) => {
-      form.setValue('primaryColor', color, { shouldDirty: true });
+      form.setFieldValue('primaryColor', color);
       applyPrimaryColorWithTransition(color, coords);
     },
     [form]
@@ -128,7 +152,7 @@ export function useSettings() {
 
   const handleFontSizeChange = useCallback(
     (fontSize: FontSize) => {
-      form.setValue('fontSize', fontSize, { shouldDirty: true });
+      form.setFieldValue('fontSize', fontSize);
       applyFontSize(fontSize);
     },
     [form]
@@ -136,7 +160,7 @@ export function useSettings() {
 
   const handleThemeChange = useCallback(
     (theme: ThemeMode) => {
-      form.setValue('theme', theme, { shouldDirty: true });
+      form.setFieldValue('theme', theme);
       applyThemeMode(theme);
     },
     [form]
@@ -144,7 +168,7 @@ export function useSettings() {
 
   const handleLanguageChange = useCallback(
     (language: LanguagePreference) => {
-      form.setValue('language', language, { shouldDirty: true });
+      form.setFieldValue('language', language);
       const resolved = resolveLanguagePreference(language);
       i18n.changeLanguage(resolved);
       document.documentElement.dir = getDirection(resolved);
@@ -155,7 +179,7 @@ export function useSettings() {
 
   const handleSidebarChange = useCallback(
     (sidebar: SidebarPreference) => {
-      form.setValue('sidebar', sidebar, { shouldDirty: true });
+      form.setFieldValue('sidebar', sidebar);
       const nextAppearance: Parameters<typeof store.setAppearance>[0] = {
         sidebar
       };
@@ -173,7 +197,7 @@ export function useSettings() {
 
   const handleHideNumbersChange = useCallback(
     (hideNumbers: boolean) => {
-      form.setValue('hideNumbers', hideNumbers, { shouldDirty: true });
+      form.setFieldValue('hideNumbers', hideNumbers);
       store.setAppearance({ hideNumbers });
     },
     [form, store]
@@ -181,9 +205,7 @@ export function useSettings() {
 
   const handleOpenCommandPaletteOnTypeChange = useCallback(
     (openCommandPaletteOnType: boolean) => {
-      form.setValue('openCommandPaletteOnType', openCommandPaletteOnType, {
-        shouldDirty: true
-      });
+      form.setFieldValue('openCommandPaletteOnType', openCommandPaletteOnType);
       store.setAppearance({ openCommandPaletteOnType });
     },
     [form, store]
@@ -191,7 +213,7 @@ export function useSettings() {
 
   const handleReduceMotionChange = useCallback(
     (reduceMotion: boolean) => {
-      form.setValue('reduceMotion', reduceMotion, { shouldDirty: true });
+      form.setFieldValue('reduceMotion', reduceMotion);
       store.setAppearance({ reduceMotion });
       applyReduceMotion(reduceMotion);
     },
@@ -201,7 +223,7 @@ export function useSettings() {
   const handleSave = useCallback(async () => {
     setIsSaving(true);
 
-    const values = form.getValues();
+    const values = formValues;
 
     const nextAppearance: Parameters<typeof store.setAppearance>[0] = {
       ...values
@@ -233,13 +255,15 @@ export function useSettings() {
       values.sidebar,
       currentSidebarLastOpen
     );
-    form.reset(values);
+    appearanceDefaultsRef.current = { ...values };
+    form.update({ defaultValues: values });
+    form.reset();
     setIsSaving(false);
     toast.success(t('settings.saveSuccess'));
-  }, [form, store, i18n, t]);
+  }, [formValues, form, store, i18n, t]);
 
   const handleCancel = useCallback(async () => {
-    const defaults = form.formState.defaultValues as AppearanceFormSchema;
+    const defaults = { ...appearanceDefaultsRef.current };
 
     applyPrimaryColor(defaults.primaryColor);
     applyFontSize(defaults.fontSize);
@@ -261,6 +285,7 @@ export function useSettings() {
       reduceMotion: defaults.reduceMotion
     });
 
+    form.update({ defaultValues: defaults });
     form.reset();
   }, [form, store, i18n]);
 
@@ -282,7 +307,7 @@ export function useSettings() {
   return {
     activeTab,
     setActiveTab,
-    formState,
+    formState: formValues,
     isDirty,
     isSaving,
     handlePrimaryColorChange,

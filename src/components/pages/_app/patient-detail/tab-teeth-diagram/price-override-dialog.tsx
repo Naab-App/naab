@@ -19,7 +19,9 @@ export function PriceOverrideDialog(props: PriceOverrideDialogProps) {
   const { t } = useTranslation();
 
   const [price, setPrice] = useState(
-    state.overriddenPrice !== null ? String(state.overriddenPrice) : String(state.originalPrice)
+    state.overriddenPrice !== null
+      ? String(state.overriddenPrice)
+      : String(state.originalPrice)
   );
 
   const parsedPrice = Number(price);
@@ -56,8 +58,12 @@ export function PriceOverrideDialog(props: PriceOverrideDialogProps) {
     >
       <div className="space-y-3 py-2">
         <div className="flex items-center justify-between text-xs text-text-tertiary">
-          <span>{t('teethDiagram.priceOverride.originalPrice', 'Original price')}</span>
-          <span className="font-medium tabular-nums">{state.originalPrice.toLocaleString()}</span>
+          <span>
+            {t('teethDiagram.priceOverride.originalPrice', 'Original price')}
+          </span>
+          <span className="font-medium tabular-nums">
+            {state.originalPrice.toLocaleString()}
+          </span>
         </div>
 
         <div>
@@ -66,7 +72,6 @@ export function PriceOverrideDialog(props: PriceOverrideDialogProps) {
           </label>
           <Input
             type="number"
-            min={0}
             value={price}
             onChange={(e) => setPrice(e.target.value)}
             className="tabular-nums"

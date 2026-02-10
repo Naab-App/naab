@@ -1,6 +1,5 @@
 import { useCallback, useState } from 'react';
 
-import type { CalendarEvent } from '@/@types/common/big-calendar';
 import type {
   DragEndEvent,
   DragMoveEvent,
@@ -8,9 +7,10 @@ import type {
 } from '@dnd-kit/core';
 import { addMinutes, differenceInMinutes, parseISO } from 'date-fns';
 
+import type { CalendarEvent } from '@/@types/common/big-calendar';
 import {
-  PIXELS_PER_HOUR,
-  calculateSnappedMoveMinutes
+  calculateSnappedMoveMinutes,
+  PIXELS_PER_HOUR
 } from '@/utils/common/big-calendar';
 
 export interface DragState {

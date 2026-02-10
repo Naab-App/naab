@@ -1,8 +1,9 @@
-import { PatientDialog } from './patient-dialog';
-import { TogglePatientStatusDialog } from './toggle-patient-status-dialog';
 import { DataTablePage } from '@/components/common/data-table';
 import { DeletePatientDialog } from '@/components/pages/_app/patient-detail/delete-patient-dialog';
 import type { PatientsHook } from '@/hooks/pages/_app/patients';
+
+import { PatientDialog } from './patient-dialog';
+import { TogglePatientStatusDialog } from './toggle-patient-status-dialog';
 
 interface PatientsTableProps {
   patients: PatientsHook;
@@ -20,6 +21,7 @@ export function PatientsTable(props: PatientsTableProps) {
     tabs: props.patients.tabs,
     action: props.patients.action ?? undefined,
     labels: props.patients.labels,
+    filterFields: props.patients.filterFields,
     onRowClick: props.patients.handleRowClick,
     tabFilter: props.patients.tabFilter,
     onTabFilterChange: props.patients.handleTabFilterChange,

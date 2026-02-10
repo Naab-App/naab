@@ -11,7 +11,6 @@ import type {
   VisibleHours,
   WorkingHours
 } from '@/@types/common/big-calendar';
-
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import {
   DEFAULT_VISIBLE_HOURS,

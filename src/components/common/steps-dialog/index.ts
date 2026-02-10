@@ -1,11 +1,10 @@
 export { useStepsDialog } from './context';
 export { StepsDialog } from './steps-dialog';
-export { StepsDialogContent } from './steps-dialog-content';
 export {
   StepsDialogBody,
   StepsDialogBodyWithIndexProvider
 } from './steps-dialog-body';
-export { StepsDialogStep } from './steps-dialog-step';
+export { StepsDialogContent } from './steps-dialog-content';
 export {
   StepsDialogNext,
   StepsDialogPrevious
@@ -20,3 +19,4 @@ export {
   StepsDialogTitle,
   StepsDialogTrigger
 } from './steps-dialog-primitives';
+export { StepsDialogStep } from './steps-dialog-step';

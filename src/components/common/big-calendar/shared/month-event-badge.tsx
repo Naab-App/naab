@@ -7,17 +7,18 @@ import {
   useState
 } from 'react';
 
-import type { CalendarEvent } from '@/@types/common/big-calendar';
 import { ToothIcon, UserCircleIcon } from '@phosphor-icons/react';
 import { addMinutes, format, parseISO } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
 
-import { useCalendarContext } from '../calendar-context';
-import { EventHoverActions } from './event-hover-actions';
+import type { CalendarEvent } from '@/@types/common/big-calendar';
 import { TruncateText } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/utils/common';
+
+import { useCalendarContext } from '../calendar-context';
+import { EventHoverActions } from './event-hover-actions';
 
 function lightenHex(hex: string, amount: number): string {
   const r = parseInt(hex.slice(1, 3), 16);
@@ -70,7 +71,7 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
   const rafIdRef = useRef<number | null>(null);
   const isRecalculatingRef = useRef(false);
   const [layout, setLayout] = useState<BadgeLayout>('full');
-  const [layoutTick, setLayoutTick] = useState(0);
+  const [_layoutTick, setLayoutTick] = useState(0);
 
   const triggerLayoutRecalc = useCallback(() => {
     isRecalculatingRef.current = true;
@@ -89,14 +90,7 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
   useEffect(() => {
     if (variant === 'month-cell') return;
     triggerLayoutRecalc();
-  }, [
-    triggerLayoutRecalc,
-    variant,
-    i18n.language,
-    props.event.title,
-    props.event.startDate,
-    props.event.endDate
-  ]);
+  }, [triggerLayoutRecalc, variant]);
 
   useEffect(() => {
     if (variant === 'month-cell') return;
@@ -138,7 +132,7 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
     }
 
     isRecalculatingRef.current = false;
-  }, [layout, layoutTick, variant]);
+  }, [layout, variant]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -163,7 +157,7 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
   };
 
   const displayTitle =
-    props.event.title?.trim() || t('bigCalendar.untitledAppointment');
+    props.event.title?.trim() || t('bigCalendar.untitledVisit');
 
   const timeLabel = `${format(start, 'h:mm a', { locale })} - ${format(
     end,
@@ -171,10 +165,11 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
     { locale }
   )}`;
 
-  const isLate = props.event.color === 'gray';
+  const isLate = props.event.isLate ?? false;
 
   const doctorColor = useMemo(() => {
-    if (calendar.view !== 'doctor' || isLate || !props.event.dentistId) return null;
+    if (calendar.view !== 'doctor' || isLate || !props.event.dentistId)
+      return null;
     const doctor = calendar.doctors.find((d) => d.id === props.event.dentistId);
     return doctor?.color ?? null;
   }, [calendar.view, calendar.doctors, props.event.dentistId, isLate]);
@@ -190,7 +185,8 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
           isLate
             ? 'text-text-secondary border border-border-default bg-background-surface hover:bg-background-base transition-colors'
             : 'text-primary border border-primary/15',
-          !isLate && (isSelected ? 'bg-primary-light-active' : 'bg-primary-light'),
+          !isLate &&
+            (isSelected ? 'bg-primary-light-active' : 'bg-primary-light'),
           !isLate && 'hover:bg-primary-light-active/80',
           'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
           props.className
@@ -228,16 +224,14 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
 
   const isDoctorView = calendar.view === 'doctor';
   const personBadgeName = isDoctorView
-    ? props.event.patientName
+    ? (props.event.patientName || t('bigCalendar.unknownPatient'))
     : props.event.user.name;
 
   const personBadge = (
     <Badge
       variant="outline"
       icon={<UserCircleIcon weight="bold" />}
-      className={cn(
-        (isCompact || isMinimal) && 'max-w-full min-w-0 shrink'
-      )}
+      className={cn((isCompact || isMinimal) && 'max-w-full min-w-0 shrink')}
     >
       <TruncateText>{personBadgeName}</TruncateText>
     </Badge>
@@ -255,7 +249,9 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
           : doctorColor
             ? 'border'
             : 'text-primary border border-primary/15',
-        !isLate && !doctorColor && (isSelected ? 'bg-primary-light-active' : 'bg-primary-light'),
+        !isLate &&
+          !doctorColor &&
+          (isSelected ? 'bg-primary-light-active' : 'bg-primary-light'),
         !isLate && !doctorColor && 'hover:bg-primary-light-active/80',
         'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
         props.className
@@ -290,7 +286,11 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
               'size-4.5 shrink-0 rounded-lg flex justify-center items-center',
               isLate ? 'bg-neutral-500' : !doctorColor && 'bg-primary/80'
             )}
-            style={doctorColor ? { backgroundColor: lightenHex(doctorColor, 0.2) } : undefined}
+            style={
+              doctorColor
+                ? { backgroundColor: lightenHex(doctorColor, 0.2) }
+                : undefined
+            }
           >
             <ToothIcon weight="fill" color="white" />
           </div>
@@ -313,7 +313,11 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
           'pointer-events-none absolute inset-x-2 bottom-0 rounded-b-lg border-b-2 border-dashed opacity-0 group-hover:opacity-100',
           isLate ? 'border-border-default' : !doctorColor && 'border-primary/50'
         )}
-        style={doctorColor ? { borderColor: lightenHex(doctorColor, 0.5) } : undefined}
+        style={
+          doctorColor
+            ? { borderColor: lightenHex(doctorColor, 0.5) }
+            : undefined
+        }
       />
     </div>
   );

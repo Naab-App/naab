@@ -1,12 +1,10 @@
 import { useCallback } from 'react';
 
-import { api } from '@/api';
 import { BellIcon, ChecksIcon, XIcon } from '@phosphor-icons/react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 
-import { NotificationItem } from './notification-item';
-import { queryOptions } from './query-options';
+import { api } from '@/api';
 import { Button } from '@/components/ui/button';
 import {
   Empty,
@@ -30,6 +28,9 @@ import {
   TooltipTrigger
 } from '@/components/ui/tooltip';
 import { useNotificationsStore } from '@/stores/notifications';
+
+import { NotificationItem } from './notification-item';
+import { queryOptions } from './query-options';
 
 function NotificationsHeader(props: {
   unreadCount: number;
@@ -87,9 +88,8 @@ export function NotificationsPopover() {
   const handleBellAnimationComplete = useCallback(() => {
     setHasNewNotification(false);
   }, [setHasNewNotification]);
-  const { data: notificationsData } = api.notifications.hooks.useGetNotifications(
-    queryOptions.listParams
-  );
+  const { data: notificationsData } =
+    api.notifications.hooks.useGetNotifications(queryOptions.listParams);
   const markAsReadMutation = api.notifications.hooks.useMarkAsRead();
   const markAllAsReadMutation = api.notifications.hooks.useMarkAllAsRead();
   const notifications = notificationsData?.data ?? [];
@@ -170,9 +170,7 @@ export function NotificationsPopover() {
                 <EmptyMedia variant="icon">
                   <BellIcon className="size-5" weight="duotone" />
                 </EmptyMedia>
-                <EmptyTitle>
-                  {t('notifications.empty')}
-                </EmptyTitle>
+                <EmptyTitle>{t('notifications.empty')}</EmptyTitle>
                 <EmptyDescription>
                   {t('notifications.emptyDescription')}
                 </EmptyDescription>

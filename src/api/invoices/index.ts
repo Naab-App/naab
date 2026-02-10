@@ -3,8 +3,8 @@ import { keys } from './keys';
 import { queryOptions } from './query-options';
 import { functions } from './requests';
 
-export * from './types';
 export * from './cache-utils';
+export * from './types';
 
 export const invoices = {
   hooks,
@@ -15,17 +15,17 @@ export const invoices = {
 
 export { invoicesKeys } from './keys';
 export {
-  getInvoicesFn,
-  getInvoiceFn,
-  createInvoiceFn,
-  updateInvoiceFn,
-  issueInvoiceFn,
-  cancelInvoiceFn,
-  addInvoicePaymentFn,
-  deleteInvoicePaymentFn,
-  deleteInvoiceFn
-} from './requests';
-export {
-  invoicesListQueryOptions,
-  invoiceDetailQueryOptions
+  invoiceDetailQueryOptions,
+  invoicesListQueryOptions
 } from './query-options';
+export {
+  addInvoicePaymentFn,
+  cancelInvoiceFn,
+  createInvoiceFn,
+  deleteInvoiceFn,
+  deleteInvoicePaymentFn,
+  getInvoiceFn,
+  getInvoicesFn,
+  issueInvoiceFn,
+  updateInvoiceFn
+} from './requests';

@@ -1,12 +1,12 @@
+import { createFileRoute } from '@tanstack/react-router';
+
 import { api } from '@/api';
 import { seedDashboardCaches } from '@/api/dashboard/cache-utils';
 import type { MyPermissionsResponse } from '@/api/permissions';
-import { queryClient } from '@/integrations/tanstack-query/root-provider';
-import { dashboardSearchSchema } from '@/schemas/routes/_app/dashboard';
-import { createFileRoute } from '@tanstack/react-router';
-
 import { PERMISSIONS } from '@/constants/core/permissions';
+import { queryClient } from '@/integrations/tanstack-query/root-provider';
 import { DashboardPage } from '@/pages/_app/dashboard';
+import { dashboardSearchSchema } from '@/schemas/routes/_app/dashboard';
 import { withRouteErrorHandling } from '@/utils/common';
 import { prefetchIfAllowed } from '@/utils/core';
 
@@ -44,17 +44,15 @@ export const Route = createFileRoute('/_app/dashboard')({
         PERMISSIONS.PATIENTS_READ,
         api.patients.queryOptions.list({ page: 1, limit: 10 })
       ),
-      myDentistId
-        ? prefetchIfAllowed(
-          permissionsData,
-          PERMISSIONS.VISITS_READ,
-          api.visits.queryOptions.byDate({
-            date: todayStr,
-            excludeFinished: true,
-            dentistId: myDentistId
-          })
-        )
-        : Promise.resolve(undefined)
+      prefetchIfAllowed(
+        permissionsData,
+        PERMISSIONS.VISITS_READ,
+        api.visits.queryOptions.byDate({
+          date: todayStr,
+          excludeFinished: true,
+          dentistId: myDentistId ?? undefined
+        })
+      )
     ]);
   }),
   component: DashboardPage

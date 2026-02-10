@@ -3,8 +3,8 @@ import { keys } from './keys';
 import { queryOptions } from './query-options';
 import { functions } from './requests';
 
-export * from './types';
 export * from './cache-utils';
+export * from './types';
 
 export const dentists = {
   hooks,
@@ -15,18 +15,18 @@ export const dentists = {
 
 export { dentistsKeys } from './keys';
 export {
-  getDentistsFn,
-  getDentistsSummaryFn,
-  getDentistFn,
-  createDentistFn,
-  updateDentistFn,
-  deleteDentistFn,
-  restoreDentistFn,
-  getDentistScheduleFn,
-  getEligibleMembersFn,
-  promoteMemberFn
-} from './requests';
-export {
   dentistsListQueryOptions,
   dentistsSummaryQueryOptions
 } from './query-options';
+export {
+  createDentistFn,
+  deleteDentistFn,
+  getDentistFn,
+  getDentistScheduleFn,
+  getDentistsFn,
+  getDentistsSummaryFn,
+  getEligibleMembersFn,
+  promoteMemberFn,
+  restoreDentistFn,
+  updateDentistFn
+} from './requests';

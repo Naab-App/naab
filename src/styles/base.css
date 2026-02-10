@@ -1,54 +1,54 @@
 @font-face {
-  font-family: 'Tajawal';
-  src: url('@/assets/fonts/tajawal/Tajawal-ExtraLight.ttf') format('truetype');
+  font-family: "Tajawal";
+  src: url("@/assets/fonts/tajawal/Tajawal-ExtraLight.ttf") format("truetype");
   font-weight: 200;
   font-style: normal;
   font-display: swap;
 }
 
 @font-face {
-  font-family: 'Tajawal';
-  src: url('@/assets/fonts/tajawal/Tajawal-Light.ttf') format('truetype');
+  font-family: "Tajawal";
+  src: url("@/assets/fonts/tajawal/Tajawal-Light.ttf") format("truetype");
   font-weight: 300;
   font-style: normal;
   font-display: swap;
 }
 
 @font-face {
-  font-family: 'Tajawal';
-  src: url('@/assets/fonts/tajawal/Tajawal-Regular.ttf') format('truetype');
+  font-family: "Tajawal";
+  src: url("@/assets/fonts/tajawal/Tajawal-Regular.ttf") format("truetype");
   font-weight: 400;
   font-style: normal;
   font-display: block;
 }
 
 @font-face {
-  font-family: 'Tajawal';
-  src: url('@/assets/fonts/tajawal/Tajawal-Medium.ttf') format('truetype');
+  font-family: "Tajawal";
+  src: url("@/assets/fonts/tajawal/Tajawal-Medium.ttf") format("truetype");
   font-weight: 500;
   font-style: normal;
   font-display: block;
 }
 
 @font-face {
-  font-family: 'Tajawal';
-  src: url('@/assets/fonts/tajawal/Tajawal-Bold.ttf') format('truetype');
+  font-family: "Tajawal";
+  src: url("@/assets/fonts/tajawal/Tajawal-Bold.ttf") format("truetype");
   font-weight: 700;
   font-style: normal;
   font-display: block;
 }
 
 @font-face {
-  font-family: 'Tajawal';
-  src: url('@/assets/fonts/tajawal/Tajawal-ExtraBold.ttf') format('truetype');
+  font-family: "Tajawal";
+  src: url("@/assets/fonts/tajawal/Tajawal-ExtraBold.ttf") format("truetype");
   font-weight: 800;
   font-style: normal;
   font-display: swap;
 }
 
 @font-face {
-  font-family: 'Tajawal';
-  src: url('@/assets/fonts/tajawal/Tajawal-Black.ttf') format('truetype');
+  font-family: "Tajawal";
+  src: url("@/assets/fonts/tajawal/Tajawal-Black.ttf") format("truetype");
   font-weight: 900;
   font-style: normal;
   font-display: swap;
@@ -87,63 +87,63 @@
     -moz-osx-font-smoothing: grayscale;
     overflow: hidden;
   }
-  :root[dir='rtl'] body,
-  body[dir='rtl'] {
+  :root[dir="rtl"] body,
+  body[dir="rtl"] {
     font-family:
-      'Tajawal',
-      'Amiri',
-      'Geist',
-      'PT Serif',
+      "Tajawal",
+      "Amiri",
+      "Geist",
+      "PT Serif",
       -apple-system,
       BlinkMacSystemFont,
-      'Segoe UI',
-      'Roboto',
-      'Oxygen',
-      'Ubuntu',
-      'Cantarell',
-      'Fira Sans',
-      'Droid Sans',
-      'Helvetica Neue',
+      "Segoe UI",
+      "Roboto",
+      "Oxygen",
+      "Ubuntu",
+      "Cantarell",
+      "Fira Sans",
+      "Droid Sans",
+      "Helvetica Neue",
       sans-serif;
   }
-  :root[dir='ltr'] body,
-  body[dir='ltr'] {
+  :root[dir="ltr"] body,
+  body[dir="ltr"] {
     font-family:
-      'Geist',
-      'PT Serif',
-      'Tajawal',
-      'Amiri',
+      "Geist",
+      "PT Serif",
+      "Tajawal",
+      "Amiri",
       -apple-system,
       BlinkMacSystemFont,
-      'Segoe UI',
-      'Roboto',
-      'Oxygen',
-      'Ubuntu',
-      'Cantarell',
-      'Fira Sans',
-      'Droid Sans',
-      'Helvetica Neue',
+      "Segoe UI",
+      "Roboto",
+      "Oxygen",
+      "Ubuntu",
+      "Cantarell",
+      "Fira Sans",
+      "Droid Sans",
+      "Helvetica Neue",
       sans-serif;
   }
 
   code {
     font-family:
-      source-code-pro, Menlo, Monaco, Consolas, 'Courier New', monospace;
+      source-code-pro, Menlo, Monaco, Consolas, "Courier New", monospace;
   }
 
-  input[type='number']::-webkit-outer-spin-button,
-  input[type='number']::-webkit-inner-spin-button {
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button {
     -webkit-appearance: none;
     margin: 0;
   }
 
-  input[type='number'] {
+  input[type="number"] {
     -moz-appearance: textfield;
     appearance: textfield;
   }
 
   .react-colorful {
-    width: 100% !important;
+    width: 100%;
     height: auto;
     gap: 0;
     border: none;

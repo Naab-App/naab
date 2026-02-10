@@ -3,10 +3,10 @@ import { api } from '@/api';
 export type UseInvitationDataReturn = ReturnType<typeof useInvitationData>;
 
 export function useInvitationData(invitationId: string | undefined) {
-  const { data: invitation, isLoading } = api.clinics.hooks.useGetClinicInvitation(
-    invitationId ?? '',
-    { enabled: !!invitationId }
-  );
+  const { data: invitation, isLoading } =
+    api.clinics.hooks.useGetClinicInvitation(invitationId ?? '', {
+      enabled: !!invitationId
+    });
   return {
     invitation,
     isLoading,

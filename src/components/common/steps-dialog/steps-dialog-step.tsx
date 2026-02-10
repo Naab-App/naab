@@ -4,8 +4,9 @@ import * as React from 'react';
 
 import type { Icon, IconWeight } from '@phosphor-icons/react';
 
-import { StepIndexContext, StepsDialogContext } from './context';
 import { cn } from '@/utils/common';
+
+import { StepIndexContext, StepsDialogContext } from './context';
 
 interface StepsDialogStepProps extends React.HTMLAttributes<HTMLDivElement> {
   title: string;
@@ -18,7 +19,7 @@ interface StepsDialogStepProps extends React.HTMLAttributes<HTMLDivElement> {
   backLabel?: string;
   onBack?: () => void;
   nextLabel?: string;
-  onNext?: () => void | boolean | Promise<void | boolean>;
+  onNext?: () => undefined | boolean | Promise<undefined | boolean>;
   nextDisabled?: boolean;
   isLoading?: boolean;
   preventBack?: boolean;
@@ -51,7 +52,6 @@ export function StepsDialogStep(props: StepsDialogStepProps) {
       isLoading: props.isLoading,
       preventBack: props.preventBack
     });
-
   }, [
     registerStepConfig,
     stepIndex,

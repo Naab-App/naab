@@ -4,12 +4,12 @@ import {
   CheckCircleIcon,
   DotsThreeVerticalIcon,
   MinusCircleIcon,
-  PillIcon,
   PencilSimpleIcon,
+  PillIcon,
   PlusIcon
 } from '@phosphor-icons/react';
+import { useForm } from '@tanstack/react-form';
 import type { ColumnDef, SortingState } from '@tanstack/react-table';
-import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
@@ -29,8 +29,10 @@ import {
   createAddTreatmentFormSchema
 } from '@/schemas/pages/_app/treatments/add-treatment-dialog';
 import type { TreatmentTabFilter } from '@/schemas/routes/_app/treatments';
-import { getApiErrorMessage, handleFormApiError } from '@/utils/common/handle-api-error';
-import { zodResolver } from '@hookform/resolvers/zod';
+import {
+  getApiErrorMessage,
+  handleFormApiError
+} from '@/utils/common/handle-api-error';
 
 export type TreatmentStatus = 'active' | 'inactive';
 
@@ -54,24 +56,23 @@ interface UseTreatmentsParams {
   serverPagination?: ServerPaginationConfig;
 }
 
-interface TreatmentDialogState {
+export type TreatmentDialogState = {
   isOpen: boolean;
   isEditMode: boolean;
   isSubmitting: boolean;
   selectedTreatment: TreatmentRow | null;
-  form: ReturnType<typeof useForm<AddTreatmentDialogFormSchema>>;
+  form: ReturnType<typeof useForm>;
   openCreateDialog: () => void;
   openEditDialog: (treatment: TreatmentRow) => void;
   closeDialog: () => void;
-  onSubmit: () => void;
-}
+};
 
 export type TreatmentsHook = ReturnType<typeof useTreatments>;
 
 function getInitialFormValues(): AddTreatmentDialogFormSchema {
   return {
     name: '',
-    price: 0,
+    price: null,
     color: '#3B82F6',
     isActive: true,
     sortOrder: 0
@@ -116,11 +117,40 @@ export function useTreatments(params: UseTreatmentsParams) {
 
   const formSchema = useMemo(() => createAddTreatmentFormSchema(t), [t]);
 
-  const form = useForm<AddTreatmentDialogFormSchema>({
+  const form = useForm({
     defaultValues: getInitialFormValues(),
-    resolver: zodResolver(formSchema),
-    mode: 'onSubmit',
-    reValidateMode: 'onChange'
+    validators: {
+      onSubmit: formSchema
+    },
+    onSubmit: async ({ value }) => {
+      try {
+        if (value.price === null) {
+          return;
+        }
+
+        const payload = {
+          name: value.name.trim(),
+          price: value.price,
+          color: value.color.toUpperCase(),
+          isActive: selectedTreatment ? value.isActive : true
+        };
+
+        if (selectedTreatment) {
+          await updateTreatmentMutation.mutateAsync({
+            treatmentId: selectedTreatment.id,
+            body: payload
+          });
+          toast.success(t('treatments.toasts.updateSuccess'));
+        } else {
+          await createTreatmentMutation.mutateAsync(payload);
+          toast.success(t('treatments.toasts.createSuccess'));
+        }
+
+        closeDialog();
+      } catch (error) {
+        return handleFormApiError(error);
+      }
+    }
   });
 
   const createTreatmentMutation = api.treatments.hooks.useCreateTreatment({
@@ -137,14 +167,16 @@ export function useTreatments(params: UseTreatmentsParams) {
 
   const openCreateDialog = useCallback(() => {
     setSelectedTreatment(null);
-    form.reset(getInitialFormValues());
+    form.update({ defaultValues: getInitialFormValues() });
+    form.reset();
     setIsDialogOpen(true);
   }, [form]);
 
   const openEditDialog = useCallback(
     (treatment: TreatmentRow) => {
       setSelectedTreatment(treatment);
-      form.reset(getFormValuesFromTreatment(treatment));
+      form.update({ defaultValues: getFormValuesFromTreatment(treatment) });
+      form.reset();
       setIsDialogOpen(true);
     },
     [form]
@@ -154,35 +186,10 @@ export function useTreatments(params: UseTreatmentsParams) {
     setIsDialogOpen(false);
     setTimeout(() => {
       setSelectedTreatment(null);
-      form.reset(getInitialFormValues());
+      form.update({ defaultValues: getInitialFormValues() });
+      form.reset();
     }, 300);
   }, [form]);
-
-  const onSubmit = form.handleSubmit(async (values) => {
-    try {
-      const payload = {
-        name: values.name.trim(),
-        price: values.price,
-        color: values.color.toUpperCase(),
-        isActive: selectedTreatment ? values.isActive : true
-      };
-
-      if (selectedTreatment) {
-        await updateTreatmentMutation.mutateAsync({
-          treatmentId: selectedTreatment.id,
-          body: payload
-        });
-        toast.success(t('treatments.toasts.updateSuccess'));
-      } else {
-        await createTreatmentMutation.mutateAsync(payload);
-        toast.success(t('treatments.toasts.createSuccess'));
-      }
-
-      closeDialog();
-    } catch (error) {
-      handleFormApiError(error, form);
-    }
-  });
 
   const handleEditClick = useCallback(
     (treatment: TreatmentRow, event: React.MouseEvent) => {
@@ -200,57 +207,39 @@ export function useTreatments(params: UseTreatmentsParams) {
       accessorKey: 'name',
       header: t('treatments.columns.name'),
       cell: (info) => (
-        <span className="font-medium text-text-primary">{info.getValue<string>()}</span>
+        <div className="flex items-center gap-2">
+          <div
+            className="size-3 rounded-full shrink-0"
+            style={{ backgroundColor: info.row.original.color }}
+          />
+          <span className="font-medium text-text-primary">
+            {info.getValue<string>()}
+          </span>
+        </div>
       )
     },
     {
       accessorKey: 'price',
       header: t('treatments.columns.price'),
-      meta: { align: 'center' },
       cell: (info) => (
-        <span className="text-text-primary">
-          {info.getValue<number>().toLocaleString()}
+        <span className="text-text-secondary">
+          {info.getValue<number>().toFixed(2)}
         </span>
       )
     },
     {
-      accessorKey: 'color',
-      header: t('treatments.columns.color'),
-      meta: { align: 'center' },
-      cell: (info) => {
-        const color = info.getValue<string>();
-        return (
-          <span
-            className="mx-auto block size-5 rounded-[0.6rem] border border-black/10"
-            style={{ backgroundColor: color }}
-            aria-hidden
-          />
-        );
-      }
-    },
-    {
       accessorKey: 'status',
       header: t('treatments.columns.status'),
-      meta: { align: 'center' },
       cell: (info) => {
-        const treatment = info.row.original;
+        const isActive = info.row.original.isActive;
         return (
-          <Badge
-            variant={treatment.isActive ? 'success' : 'secondary'}
-            icon={
-              treatment.isActive ? (
-                <CheckCircleIcon weight="bold" />
-              ) : (
-                <MinusCircleIcon weight="bold" />
-              )
-            }
-            className="uppercase tracking-wide"
-          >
-            {t(
-              treatment.isActive
-                ? 'treatments.status.active'
-                : 'treatments.status.inactive'
+          <Badge variant={isActive ? 'default' : 'secondary'}>
+            {isActive ? (
+              <CheckCircleIcon className="size-3.5" />
+            ) : (
+              <MinusCircleIcon className="size-3.5" />
             )}
+            {t(`treatments.status.${isActive ? 'active' : 'inactive'}`)}
           </Badge>
         );
       }
@@ -262,9 +251,7 @@ export function useTreatments(params: UseTreatmentsParams) {
     header: '',
     meta: { align: 'end' },
     cell: (info) => {
-      if (!canUpdateTreatments) {
-        return null;
-      }
+      if (!canUpdateTreatments) return null;
       const treatment = info.row.original;
       return (
         <Menu>
@@ -277,15 +264,19 @@ export function useTreatments(params: UseTreatmentsParams) {
                 aria-label={t('common.menu')}
               />
             }
-            onClick={(event) => event.stopPropagation()}
-            onPointerDown={(event) => event.stopPropagation()}
+            onClick={(event: React.MouseEvent) => event.stopPropagation()}
+            onPointerDown={(event: React.PointerEvent) =>
+              event.stopPropagation()
+            }
           >
             <DotsThreeVerticalIcon className="size-5" />
           </MenuTrigger>
           <MenuPopup align="end" className="w-44">
             <MenuItem
               className="cursor-pointer"
-              onClick={(event) => handleEditClick(treatment, event)}
+              onClick={(event: React.MouseEvent) =>
+                handleEditClick(treatment, event)
+              }
             >
               <PencilSimpleIcon className="size-4" />
               {t('common.edit')}
@@ -310,12 +301,8 @@ export function useTreatments(params: UseTreatmentsParams) {
 
   const customFilterFn = useCallback(
     (item: TreatmentRow, filterValue: string) => {
-      if (filterValue === 'active') {
-        return item.isActive;
-      }
-      if (filterValue === 'inactive') {
-        return !item.isActive;
-      }
+      if (filterValue === 'active') return item.isActive;
+      if (filterValue === 'inactive') return !item.isActive;
       return true;
     },
     []
@@ -323,11 +310,11 @@ export function useTreatments(params: UseTreatmentsParams) {
 
   const action: DataTableAction | null = canUpdateTreatments
     ? {
-      label: t('treatments.action.addTreatment'),
-      icon: PlusIcon,
-      onClick: openCreateDialog,
-      permission: PERMISSIONS.VISITS_UPDATE
-    }
+        label: t('treatments.action.addTreatment'),
+        icon: PlusIcon,
+        onClick: openCreateDialog,
+        permission: PERMISSIONS.VISITS_UPDATE
+      }
     : null;
 
   const labels = {
@@ -345,15 +332,13 @@ export function useTreatments(params: UseTreatmentsParams) {
 
   const handleRowClick = useCallback(
     (treatment: TreatmentRow) => {
-      if (!canUpdateTreatments) {
-        return;
-      }
+      if (!canUpdateTreatments) return;
       openEditDialog(treatment);
     },
     [canUpdateTreatments, openEditDialog]
   );
 
-  const dialogState: TreatmentDialogState = {
+  const dialogState = {
     isOpen: isDialogOpen,
     isEditMode: selectedTreatment !== null,
     isSubmitting:
@@ -362,8 +347,7 @@ export function useTreatments(params: UseTreatmentsParams) {
     form,
     openCreateDialog,
     openEditDialog,
-    closeDialog,
-    onSubmit
+    closeDialog
   };
 
   return {

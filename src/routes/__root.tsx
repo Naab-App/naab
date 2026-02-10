@@ -1,7 +1,7 @@
-import type { FileRouteTypes } from '@/routeTree.gen';
-import { Outlet, createRootRoute } from '@tanstack/react-router';
+import { createRootRoute, Outlet } from '@tanstack/react-router';
 
 import { Layout } from '@/components/core';
+import type { FileRouteTypes } from '@/routeTree.gen';
 import { guardRoute } from '@/utils/core';
 
 function RootShell() {

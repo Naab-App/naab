@@ -10,25 +10,25 @@ import {
 import type { SidebarHook } from '@/hooks/pages/_app';
 import { cn } from '@/utils/common';
 
-interface NextAppointmentProps {
+interface NextVisitProps {
   sidebar: SidebarHook;
 }
 
 const TIME_LEFT = '30:00';
 
-export function NextAppointment(props: NextAppointmentProps) {
+export function NextVisit(props: NextVisitProps) {
   const { t } = useTranslation();
-  const label = t('sidebar.nextAppointment.label');
-  const tooltipLabel = t('sidebar.nextAppointment.tooltip', {
+  const label = t('sidebar.nextVisit.label');
+  const tooltipLabel = t('sidebar.nextVisit.tooltip', {
     time: TIME_LEFT
   });
 
   const card = (
     <div
       className={cn(
-        'flex items-center mt-auto rounded-xl bg-secondary p-3 overflow-hidden group/appointment transition-colors duration-300',
+        'flex items-center mt-auto rounded-xl bg-secondary p-3 overflow-hidden group/visit transition-colors duration-300',
         !props.sidebar.isOpen &&
-        'cursor-pointer hover:bg-secondary-hover active:bg-secondary-active'
+          'cursor-pointer hover:bg-secondary-hover active:bg-secondary-active'
       )}
     >
       <div className="flex flex-1/4 items-center gap-x-1">
@@ -38,7 +38,7 @@ export function NextAppointment(props: NextAppointmentProps) {
               'size-5 absolute top-0 start-0 transition-opacity duration-150',
               props.sidebar.isOpen
                 ? 'opacity-100'
-                : 'opacity-100 group-hover/appointment:opacity-0'
+                : 'opacity-100 group-hover/visit:opacity-0'
             )}
             weight="regular"
           />
@@ -47,7 +47,7 @@ export function NextAppointment(props: NextAppointmentProps) {
               'size-5 absolute top-0 start-0 transition-opacity duration-150',
               props.sidebar.isOpen
                 ? 'opacity-0'
-                : 'opacity-0 group-hover/appointment:opacity-100'
+                : 'opacity-0 group-hover/visit:opacity-100'
             )}
             weight="regular"
           />

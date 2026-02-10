@@ -1,16 +1,8 @@
 import { useState } from 'react';
 
-import {
-  DownloadSimpleIcon,
-  PlusIcon,
-  TrashIcon,
-  XIcon
-} from '@phosphor-icons/react';
+import { DownloadSimpleIcon, TrashIcon, XIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
-import { formatDate } from '@/utils/common';
-
-import { DeleteAttachmentDialog } from './delete-attachment-dialog';
 import { TruncateText } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -27,8 +19,10 @@ import type {
   PatientAttachment,
   PatientAttachmentsHook
 } from '@/hooks/pages/_app/patient-detail/patient-attachments';
-import { cn } from '@/utils/common';
+import { cn, formatDate } from '@/utils/common';
+
 import { getAttachmentAppearance } from './attachment-file-appearance';
+import { DeleteAttachmentDialog } from './delete-attachment-dialog';
 import { UploadIllustration } from './upload-attachements-dialog/upload-illustration';
 
 interface AttachmentsSectionProps {
@@ -86,10 +80,7 @@ function ImagePreviewDialog(dialogProps: {
             />
           </div>
           <div className="absolute bottom-0 inset-x-0 bg-linear-to-t from-black/70 to-transparent p-4 pt-12 rounded-b-2xl">
-            <TruncateText
-              as="p"
-              className="text-white text-sm font-medium"
-            >
+            <TruncateText as="p" className="text-white text-sm font-medium">
               {dialogProps.attachment.name}
             </TruncateText>
             <p className="text-white/70 text-xs">
@@ -161,10 +152,7 @@ function AttachmentCard(cardProps: {
         </div>
       )}
       <div className="flex flex-col gap-1 flex-1 min-w-0">
-        <TruncateText
-          as="p"
-          className="text-sm font-medium text-text-primary"
-        >
+        <TruncateText as="p" className="text-sm font-medium text-text-primary">
           {cardProps.attachment.name}
         </TruncateText>
         <div className="flex items-center gap-2 flex-wrap">
@@ -184,7 +172,7 @@ function AttachmentCard(cardProps: {
           </span>
         </div>
       </div>
-      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+      <div className="flex items-center gap-1 opacity-100 2xl:opacity-0 2xl:pointer-events-none 2xl:group-hover:opacity-100 2xl:group-hover:pointer-events-auto transition-opacity">
         <Tooltip>
           <TooltipTrigger
             render={
@@ -203,9 +191,7 @@ function AttachmentCard(cardProps: {
               </Button>
             }
           />
-          <TooltipContent side="top">
-            {t('common.download')}
-          </TooltipContent>
+          <TooltipContent side="top">{t('common.download')}</TooltipContent>
         </Tooltip>
         {cardProps.canDelete && (
           <Tooltip>
@@ -226,9 +212,7 @@ function AttachmentCard(cardProps: {
                 </Button>
               }
             />
-            <TooltipContent side="top">
-              {t('common.delete')}
-            </TooltipContent>
+            <TooltipContent side="top">{t('common.delete')}</TooltipContent>
           </Tooltip>
         )}
       </div>
@@ -317,87 +301,19 @@ function AttachmentsList(listProps: {
   language: string;
   onImageClick: (attachment: PatientAttachment) => void;
   canDelete: boolean;
-  canUpload: boolean;
-  onUploadClick: () => void;
-  isStorageFull: boolean;
-  storageMessage?: string;
 }) {
-  const { t } = useTranslation();
-  const attachmentCount = listProps.attachments.length;
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Badge variant="secondary" className="font-medium">
-            {t('patientDetail.attachments.count', { count: attachmentCount })}
-          </Badge>
-        </div>
-        {!listProps.canUpload ? (
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <span>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled
-                    className="gap-1.5"
-                  >
-                    <PlusIcon className="size-4" weight="bold" />
-                    {t('patientDetail.attachments.uploadButton')}
-                  </Button>
-                </span>
-              }
-            />
-            <TooltipContent variant="error" className="max-w-xs">
-              {t('errors.permissionDenied')}
-            </TooltipContent>
-          </Tooltip>
-        ) : listProps.isStorageFull ? (
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <span>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled
-                    className="gap-1.5"
-                  >
-                    <PlusIcon className="size-4" weight="bold" />
-                    {t('patientDetail.attachments.uploadButton')}
-                  </Button>
-                </span>
-              }
-            />
-            <TooltipContent variant="error" className="max-w-xs">
-              {listProps.storageMessage}
-            </TooltipContent>
-          </Tooltip>
-        ) : (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={listProps.onUploadClick}
-            className="gap-1.5"
-          >
-            <PlusIcon className="size-4" weight="bold" />
-            {t('patientDetail.attachments.uploadButton')}
-          </Button>
-        )}
-      </div>
-      <div className="grid gap-2">
-        {listProps.attachments.map((attachment) => (
-          <AttachmentCard
-            key={attachment.id}
-            attachment={attachment}
-            patientAttachments={listProps.patientAttachments}
-            language={listProps.language}
-            onImageClick={listProps.onImageClick}
-            canDelete={listProps.canDelete}
-          />
-        ))}
-      </div>
+    <div className="grid gap-2">
+      {listProps.attachments.map((attachment) => (
+        <AttachmentCard
+          key={attachment.id}
+          attachment={attachment}
+          patientAttachments={listProps.patientAttachments}
+          language={listProps.language}
+          onImageClick={listProps.onImageClick}
+          canDelete={listProps.canDelete}
+        />
+      ))}
     </div>
   );
 }
@@ -438,10 +354,6 @@ export function AttachmentsSection(props: AttachmentsSectionProps) {
           language={i18n.language}
           onImageClick={handleImageClick}
           canDelete={canDelete}
-          canUpload={canUpload}
-          onUploadClick={props.onUploadClick}
-          isStorageFull={isStorageFull}
-          storageMessage={props.storageLimit.message ?? undefined}
         />
       ) : (
         <EmptyState

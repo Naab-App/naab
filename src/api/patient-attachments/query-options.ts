@@ -1,5 +1,6 @@
 import { queryOptions as tanstackQueryOptions } from '@tanstack/react-query';
 
+import { GC_TIME, STALE_TIME } from '../common';
 import { keys } from './keys';
 import { functions } from './requests';
 import type { GetPatientAttachmentsQueryParams } from './types';
@@ -9,13 +10,17 @@ export const queryOptions = {
     tanstackQueryOptions({
       queryKey: keys.list(params),
       queryFn: () => functions.getPatientAttachments(params),
-      enabled: !!params.patientId
+      enabled: !!params.patientId,
+      staleTime: STALE_TIME.DEFAULT,
+      gcTime: GC_TIME.DEFAULT
     }),
   detail: (attachmentId: string) =>
     tanstackQueryOptions({
       queryKey: keys.detail(attachmentId),
       queryFn: () => functions.getPatientAttachment(attachmentId),
-      enabled: !!attachmentId
+      enabled: !!attachmentId,
+      staleTime: STALE_TIME.DEFAULT,
+      gcTime: GC_TIME.DEFAULT
     })
 };
 

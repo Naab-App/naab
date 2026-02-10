@@ -93,7 +93,9 @@
       "visibleColumnsSummary": "{{visible}} of {{total}} visible",
       "autoSaveStatusSaving": "Saving changes...",
       "autoSaveStatusSaved": "Changes saved",
-      "clearSearchToReorder": "Clear search to reorder columns"
+      "clearSearchToReorder": "Clear search to reorder columns",
+      "shownInTable": "Shown in table",
+      "hiddenFromTable": "Hidden from table"
     },
     "backendDown": {
       "title": "Server Unavailable",
@@ -243,19 +245,12 @@
     "popularTreatments": {
       "title": "Popular Treatments",
       "subtitle": "Most used treatments by frequency",
-      "appointments": "Appointments",
-      "empty": "No data available",
       "emptyTitle": "No treatments yet",
       "emptyDescription": "Popular treatments will appear here once you add appointments.",
       "used": "used",
       "showMore": "Show more",
       "totalLabel": "TOTAL",
-      "filter": {
-        "lastDay": "Last day",
-        "lastWeek": "Last week",
-        "lastMonth": "Last month",
-        "lifetime": "Lifetime"
-      }
+      "viewAll": "View all"
     },
     "greeting": "Welcome back, Dr. Ahmed",
     "kpiCards": {
@@ -267,9 +262,9 @@
         "title": "Outstanding Invoices",
         "description": "Total amounts due"
       },
-      "activeVisits": {
-        "title": "Active Visits",
-        "description": "In progress"
+      "myPatients": {
+        "title": "My Patients",
+        "description": "Unique patients from visits"
       }
     },
     "customerBreakdown": {
@@ -348,6 +343,7 @@
       "subtitle": "Upcoming visits for today",
       "defaultTreatment": "General checkup",
       "unknownDentist": "Unknown Dentist",
+      "happeningNow": "happening now",
       "empty": {
         "title": "No visits scheduled",
         "description": "There are no upcoming visits today."
@@ -492,7 +488,9 @@
       "submitButton": "Sign in",
       "separator": "OR",
       "googleButton": "Continue with Google",
-      "googleLogoAlt": "Google logo"
+      "googleLogoAlt": "Google logo",
+      "facebookButton": "Continue with Facebook",
+      "facebookLogoAlt": "Facebook logo"
     },
     "formFooter": {
       "accountPrompt": "Don't have an account?",
@@ -523,7 +521,9 @@
       "submitButton": "Create Account",
       "separator": "OR",
       "googleButton": "Continue with Google",
-      "googleLogoAlt": "Google logo"
+      "googleLogoAlt": "Google logo",
+      "facebookButton": "Continue with Facebook",
+      "facebookLogoAlt": "Facebook logo"
     },
     "formFooter": {
       "accountPrompt": "Already have an account?",
@@ -779,7 +779,8 @@
       "validation": {
         "roleRequired": "Please select a role",
         "commissionRateMin": "Commission rate must be at least 0%",
-        "commissionRateMax": "Commission rate must be at most 100%"
+        "commissionRateMax": "Commission rate must be at most 100%",
+        "commissionRateInteger": "Commission rate must be a whole number (no decimals)"
       }
     },
     "employment": {
@@ -1015,6 +1016,8 @@
       "description": "Enter the new patient's information. Click save when you're done.",
       "nameLabel": "Name",
       "namePlaceholder": "Enter patient name",
+      "ageLabel": "Age",
+      "agePlaceholder": "Enter age",
       "phoneLabel": "Phone",
       "phonePlaceholder": "Enter phone number",
       "genderLabel": "Gender",
@@ -1030,7 +1033,10 @@
         "nameRequired": "Please enter the patient name",
         "nameMin": "Patient name must be at least 3 characters",
         "nameMax": "Patient name must be at most 100 characters",
-        "phoneInvalid": "Invalid phone number"
+        "phoneInvalid": "Invalid phone number",
+        "ageInvalid": "Please enter a valid age",
+        "ageMin": "Age cannot be negative",
+        "ageMax": "Age must be at most 150"
       }
     },
     "patientDialog": {
@@ -1259,9 +1265,9 @@
     "oauth": {
       "access_denied": "You cancelled the sign-in process. Please try again.",
       "invalid_request": "Invalid sign-in request. Please try again.",
-      "server_error": "Google sign-in is temporarily unavailable. Please try again later.",
-      "temporarily_unavailable": "Google sign-in is temporarily unavailable. Please try again later.",
-      "default": "Sign-in with Google failed. Please try again."
+      "server_error": "Sign-in is temporarily unavailable. Please try again later.",
+      "temporarily_unavailable": "Sign-in is temporarily unavailable. Please try again later.",
+      "default": "Sign-in failed. Please try again."
     },
     "codes": {
       "BAD_REQUEST": "Invalid request. Please check your input and try again.",
@@ -1366,8 +1372,7 @@
       "USER_ALREADY_HAS_PASSWORD": "You already have a password set. Please use it to sign in.",
       "INVITATION_CODE_NOT_FOUND": "No user found with this invitation code. Please check and try again.",
       "EMAIL_DELIVERY_FAILED": "Failed to send email. Please try again later."
-    },
-    "default": "An error occurred. Please try again."
+    }
   },
   "subscriptionLimits": {
     "branches": "Branch limit reached ({{used}}/{{limit}}). Upgrade your plan to add more.",
@@ -1518,9 +1523,11 @@
     "viewByMonth": "View by month",
     "viewByDoctor": "View by doctor",
     "doctorNoAppointmentsToday": "No appointments today",
+    "doctorNoVisitsToday": "No visits today",
     "noDoctors": "No doctors available",
     "noDoctorsDescription": "Add doctors to see their schedules",
     "upcomingAppointments": "Upcoming Appointments",
+    "upcomingVisits": "Upcoming Visits",
     "deleteSelected": "Delete selected",
     "weekViewNotAvailable": "Multi-day view is not available on smaller devices.",
     "switchToOtherView": "Please switch to the 1-day or monthly view.",
@@ -1539,7 +1546,10 @@
       "appointmentMoved": "Appointment moved to the nearest available slot to avoid conflicts."
     },
     "addAppointment": "Add",
+    "addVisit": "Add",
     "untitledAppointment": "Appointment",
+    "untitledVisit": "Visit",
+    "unknownPatient": "Unknown Patient",
     "navigateToAppointment": {
       "title": "View Appointment",
       "description": "You will be redirected to the treatment plan page to view and edit this appointment.",
@@ -1583,6 +1593,7 @@
     "createTreatmentPlan": "Create Treatment Plan",
     "callAction": "Call",
     "emailAction": "Email",
+    "uploadFilesAction": "Upload Files",
     "edit": "Edit Patient",
     "delete": "Delete Patient",
     "editPatientDialog": {
@@ -1590,6 +1601,17 @@
       "saveButton": "Save Changes"
     },
     "deleteSuccess": "Patient deleted successfully",
+    "linkCode": {
+      "linked": "Linked",
+      "unlinked": "Not linked",
+      "copied": "Invite code copied to clipboard",
+      "copyTooltip": "Copy invite code",
+      "showQr": "Show QR code",
+      "regenerate": "Regenerate link code",
+      "regenerateSuccess": "Link code regenerated successfully",
+      "qrTitle": "Patient QR Code",
+      "qrDescription": "The patient can scan this QR code from their mobile app to link their account, or enter the invite code manually."
+    },
     "deleteDialog": {
       "title": "Delete patient?",
       "description": "Past reservations for {{name}} will be archived in history, and only upcoming reservations that did not happen yet will be permanently deleted.",
@@ -1606,6 +1628,10 @@
       "invalidType": "Unsupported file type. Allowed: {{types}}",
       "fileTooLarge": "Image is too large. Max size: {{size}} MB",
       "uploadFailed": "Unable to upload photo. Please try again."
+    },
+    "badges": {
+      "oftenLate": "Often Late",
+      "cycleBadges": "View next badge"
     },
     "editNotesDialog": {
       "title": "Edit Notes",
@@ -2672,16 +2698,18 @@
     "today": "Today",
     "noAppointments": "No appointments for this day",
     "doctorNoAppointmentsToday": "This doctor has no appointments today",
-    "transferDialog": {
-      "title": "Transfer Appointment",
-      "description": "Transfer {{patientName}}'s appointment to a different doctor",
-      "from": "From",
-      "to": "To",
-      "cancelButton": "Cancel",
-      "confirmButton": "Transfer"
+    "transferToast": {
+      "success": "Appointment transferred to {{doctorName}}"
     }
   },
   "sales": {
+    "tabs": {
+      "all": "All",
+      "pending": "Pending",
+      "partial": "Partial",
+      "paid": "Paid",
+      "overdue": "Overdue"
+    },
     "stats": {
       "totalSales": {
         "title": "Total Sales"
@@ -3094,9 +3122,10 @@
         "title": "Congratulations!",
         "description": "You just added your first patient to the system"
       },
-      "appointmentAssigned": {
-        "title": "New Appointment Assigned",
-        "description": "{{assignedBy}} assigned you an appointment with {{patientName}}"
+      "visitAssigned": {
+        "title": "New Visit Assigned",
+        "description": "{{assignedBy}} assigned you a visit with {{patientName}}",
+        "action": "View Schedule"
       },
       "permissionChanged": {
         "title": "Permissions Updated",
@@ -3798,6 +3827,8 @@
     "tooth": "Tooth",
     "treatmentsApplied": "{{count}} treatments applied",
     "activeTreatments": "Active",
+    "addedTreatments": "Added",
+    "availableTreatments": "Available",
     "history": "History",
     "more": "more",
     "noTreatmentsForTooth": "No treatments for this tooth",
@@ -3815,9 +3846,12 @@
     "visitStatus": {
       "draft": "Draft",
       "scheduled": "Scheduled",
+      "confirmed": "Confirmed",
       "in_progress": "In Progress",
       "completed": "Completed",
-      "cancelled": "Cancelled"
+      "cancelled": "Cancelled",
+      "no_show": "No Show",
+      "late": "Late"
     },
     "priceOverride": {
       "title": "Set Session Price",
@@ -3832,5 +3866,26 @@
     "saveError": "Failed to save invoices",
     "usedItems": "Used Items",
     "addItems": "Add items"
+  },
+  "variableTextarea": {
+    "noResults": "No variables found",
+    "selectVisit": "Select a visit",
+    "variables": {
+      "patientName": "Patient Name",
+      "clinicName": "Clinic Name",
+      "visitDate": "Visit Date",
+      "currentDate": "Current Date",
+      "lastVisitDate": "Last Visit Date"
+    }
+  },
+  "sendSms": {
+    "title": "Send SMS",
+    "description": "Send a text message to the patient",
+    "recipientLabel": "Recipient",
+    "messageLabel": "Message",
+    "messagePlaceholder": "Type your message...",
+    "send": "Send Message",
+    "cancel": "Cancel",
+    "noPhone": "This patient does not have a phone number."
   }
 }

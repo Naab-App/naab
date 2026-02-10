@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next';
 
 import { TruncateText } from '@/components/common';
-import { Badge } from '@/components/ui/badge';
 import { UserAvatar } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
 import { cn } from '@/utils/common';
 
 interface StaffListItemProps {

@@ -1,5 +1,4 @@
 import type { DataTableAction } from '@/@types/common/data-table';
-
 import { Button, buttonVariants } from '@/components/ui/button';
 import {
   Tooltip,
@@ -48,7 +47,6 @@ export function LimitedActionButton(props: LimitedActionButtonProps) {
       </TooltipProvider>
     );
   }
-
 
   if (isMobile) {
     return (

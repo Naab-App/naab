@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 
-import { api } from '@/api';
 import { useQuery } from '@tanstack/react-query';
+
+import { api } from '@/api';
 
 const OWNER_WILDCARD = '*';
 
@@ -31,7 +32,8 @@ export function usePermissions() {
     : false;
   const role = canUsePermissions ? (permissionsQuery.data?.role ?? '') : '';
   const dentistId = canUsePermissions
-    ? ((permissionsQuery.data as { dentistId?: string | null })?.dentistId ?? null)
+    ? ((permissionsQuery.data as { dentistId?: string | null })?.dentistId ??
+      null)
     : null;
   const isDentist = dentistId !== null;
   const permissionsSet = useMemo(() => {

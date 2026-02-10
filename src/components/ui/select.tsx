@@ -13,16 +13,12 @@ import {
   CheckIcon,
   XIcon
 } from '@phosphor-icons/react';
-import * as SelectPrimitive from '@radix-ui/react-select';
 import { AnimatePresence, motion } from 'motion/react';
+import { Select as SelectPrimitive } from 'radix-ui';
 import { useTranslation } from 'react-i18next';
 
 import { TruncateText } from '@/components/common';
-import {
-  Sheet,
-  SheetClose,
-  SheetContent
-} from '@/components/ui/sheet';
+import { Sheet, SheetClose, SheetContent } from '@/components/ui/sheet';
 import { useBreakpoint, useDirection } from '@/hooks/common';
 import { cn } from '@/utils/common';
 
@@ -194,12 +190,10 @@ function SelectValue({
   if (mobileContext) {
     const displayValue = mobileContext.selectedLabel || children || placeholder;
     return (
-      <TruncateText
-        data-slot="select-value"
-        className="text-start"
-        {...props}
-      >
-        {typeof displayValue === 'string' ? displayValue : String(displayValue ?? '')}
+      <TruncateText data-slot="select-value" className="text-start" {...props}>
+        {typeof displayValue === 'string'
+          ? displayValue
+          : String(displayValue ?? '')}
       </TruncateText>
     );
   }
@@ -334,9 +328,7 @@ function SelectContent({
             </button>
           </SheetClose>
         </div>
-        <div className="flex-1 p-2 overflow-y-auto">
-          {children}
-        </div>
+        <div className="flex-1 p-2 overflow-y-auto">{children}</div>
       </SheetContent>
     );
   }
@@ -350,7 +342,7 @@ function SelectContent({
           className={cn(
             'bg-background-base text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 relative z-50 max-h-(--radix-select-content-available-height) min-w-32 origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-lg border shadow-md',
             position === 'popper' &&
-            'data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1',
+              'data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1',
             className
           )}
           position={position}
@@ -363,7 +355,7 @@ function SelectContent({
             className={cn(
               'relative p-1',
               position === 'popper' &&
-              'h-(--radix-select-trigger-height) w-full min-w-(--radix-select-trigger-width) scroll-my-1'
+                'h-(--radix-select-trigger-height) w-full min-w-(--radix-select-trigger-width) scroll-my-1'
             )}
             onMouseLeave={() => setHighlightRect(null)}
           >

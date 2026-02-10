@@ -1,12 +1,13 @@
-import type { SettingsTab } from '@/@types/pages/_app/settings';
 import { useTranslation } from 'react-i18next';
+
+import type { SettingsTab } from '@/@types/pages/_app/settings';
+import { type Tab, Tabs } from '@/components/common/custom-tabs';
+import type { SettingsHook } from '@/hooks/pages/_app/settings';
 
 import { TabAppearance } from './tab-appearance';
 import { TabBilling } from './tab-billing';
 import { TabClinic } from './tab-clinic';
 import { TabProfile } from './tab-profile';
-import { type Tab, Tabs } from '@/components/common/custom-tabs';
-import type { SettingsHook } from '@/hooks/pages/_app/settings';
 
 interface SettingsTabsProps {
   settings: SettingsHook;

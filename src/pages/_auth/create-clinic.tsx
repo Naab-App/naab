@@ -1,5 +1,3 @@
-import type { CreateClinicFormSchema } from '@/schemas/pages/_auth/create-clinic';
-
 import { Form } from '@/components/common';
 import { AuthPageWrapper } from '@/components/pages/_auth';
 import {
@@ -17,11 +15,7 @@ export function CreateClinicPage() {
     <AuthPageWrapper>
       <PageHeader />
       <ProfileCard createClinic={createClinic} />
-      <Form<CreateClinicFormSchema>
-        form={createClinic.form}
-        onSubmit={createClinic.onSubmit}
-        className="flex flex-col gap-y-6"
-      >
+      <Form form={createClinic.form} className="flex flex-col gap-y-6">
         <ClinicNameInput createClinic={createClinic} />
         <PageFooter createClinic={createClinic} />
       </Form>

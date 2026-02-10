@@ -1,10 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import type { InvoiceListItem } from '@/api/invoices/types';
 import type { ColumnDef } from '@tanstack/react-table';
 
-import { DeleteInvoiceDialog } from './delete-invoice-dialog';
-import { SalesDataTable } from './sales-data-table';
+import type { InvoiceListItem } from '@/api/invoices/types';
 import {
   DataTableActionBar,
   DataTablePagination,
@@ -19,6 +17,9 @@ import {
   useSalesTable
 } from '@/hooks/pages/_app/sales';
 import { cn } from '@/utils/common';
+
+import { DeleteInvoiceDialog } from './delete-invoice-dialog';
+import { SalesDataTable } from './sales-data-table';
 
 const SALES_TABLE_ID = 'sales';
 
@@ -36,7 +37,9 @@ function getColumnId<TData, TValue>(column: ColumnDef<TData, TValue>): string {
   return '';
 }
 
-function getColumnHeader<TData, TValue>(column: ColumnDef<TData, TValue>): string {
+function getColumnHeader<TData, TValue>(
+  column: ColumnDef<TData, TValue>
+): string {
   if (typeof column.header === 'string') {
     return column.header;
   }
@@ -63,9 +66,7 @@ export function SalesTableSection(props: SalesTableSectionProps) {
   }, [isDataFetching, salesTable.data]);
 
   const shouldHoldData =
-    isDataFetching &&
-    salesTable.data.length === 0 &&
-    stableData.length > 0;
+    isDataFetching && salesTable.data.length === 0 && stableData.length > 0;
   const tableData = shouldHoldData ? stableData : salesTable.data;
   const runtimeColumns = salesTable.columns as ColumnDef<
     InvoiceListItem,
@@ -76,10 +77,9 @@ export function SalesTableSection(props: SalesTableSectionProps) {
     .map((column) => `${getColumnId(column)}:${getColumnHeader(column)}`)
     .join('|');
 
-  const columnSettingsColumnsRef = useRef<ColumnDef<
-    InvoiceListItem,
-    unknown
-  >[]>([]);
+  const columnSettingsColumnsRef = useRef<
+    ColumnDef<InvoiceListItem, unknown>[]
+  >([]);
   const columnSettingsSignatureRef = useRef('');
 
   if (columnSettingsSignatureRef.current !== columnSettingsSignature) {

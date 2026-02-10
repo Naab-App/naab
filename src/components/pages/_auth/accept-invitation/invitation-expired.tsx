@@ -1,8 +1,8 @@
-import type { GetClinicInvitationResponse } from '@/api/clinics/types';
 import { ClockCountdownIcon } from '@phosphor-icons/react';
 import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
+import type { GetClinicInvitationResponse } from '@/api/clinics/types';
 import { Button } from '@/components/ui/button';
 
 interface InvitationExpiredProps {

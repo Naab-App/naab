@@ -1,8 +1,9 @@
+import { DataTablePage } from '@/components/common/data-table';
+import type { StaffHook } from '@/hooks/pages/_app/staff';
+
 import { DeleteStaffDialog } from './delete-staff-dialog';
 import { EditStaffDialog } from './edit-staff-dialog';
 import { InviteMemberDialog } from './invite-member-dialog';
-import { DataTablePage } from '@/components/common/data-table';
-import type { StaffHook } from '@/hooks/pages/_app/staff';
 
 interface StaffTableProps {
   staff: StaffHook;

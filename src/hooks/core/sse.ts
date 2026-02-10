@@ -1,0 +1,139 @@
+import { useEffect, useRef } from 'react';
+
+import { useBatcher } from '@tanstack/react-pacer';
+import type { QueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
+import type { NavigateOptions } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
+import type { TFunction } from 'i18next';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
+
+import { api } from '@/api';
+import { addNotificationToCache } from '@/api/notifications';
+import type { NotificationResponse } from '@/api/notifications/types';
+import { appEnv } from '@/config/env';
+import { SSEClient } from '@/lib/sse/client';
+import type { SSEEventMap } from '@/lib/sse/types';
+import { useNotificationsStore } from '@/stores/notifications';
+import { useSSEStore } from '@/stores/sse';
+
+const SSE_ENDPOINT = `${appEnv.VITE_API_BASE_URL}/api/v1/sse/stream`;
+
+interface SSEHandlerDeps {
+  queryClient: QueryClient;
+  navigate: (opts: NavigateOptions) => void;
+  t: TFunction;
+  setHasNewNotification: (value: boolean) => void;
+  addExportToInvalidationBatch: (id: string) => void;
+}
+
+function handleNotificationEvent(
+  deps: SSEHandlerDeps,
+  notification: NotificationResponse
+): void {
+  addNotificationToCache(deps.queryClient, notification);
+  deps.setHasNewNotification(true);
+
+  if (notification.type === 'export_ready') {
+    deps.addExportToInvalidationBatch(notification.id);
+    toast.success(deps.t('notifications.types.exportReady.title'), {
+      action: {
+        label: deps.t('reports.actions.open'),
+        onClick: () => deps.navigate({ to: '/reports' })
+      }
+    });
+  }
+
+  if (notification.type === 'visit_assigned') {
+    const metadata = notification.metadata as Record<string, string> | null;
+    deps.queryClient.invalidateQueries({ queryKey: api.visits.keys.all });
+    toast.info(deps.t('notifications.types.visitAssigned.title'), {
+      description: deps.t('notifications.types.visitAssigned.description', {
+        assignedBy: metadata?.assignedBy ?? '',
+        patientName: metadata?.patientName ?? ''
+      }),
+      action: {
+        label: deps.t('notifications.types.visitAssigned.action'),
+        onClick: () => deps.navigate({ to: '/schedule' })
+      }
+    });
+  }
+}
+
+function handlePermissionChangedEvent(deps: SSEHandlerDeps): void {
+  deps.queryClient.resetQueries({ queryKey: api.permissions.keys.all });
+  toast.info(deps.t('notifications.types.permissionChanged.title'));
+  deps.navigate({ to: '/dashboard', replace: true });
+}
+
+function handleDataInvalidateEvent(
+  deps: SSEHandlerDeps,
+  data: SSEEventMap['data_invalidate']
+): void {
+  deps.queryClient.invalidateQueries({ queryKey: [data.entity] });
+}
+
+export function useSSE() {
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const { t } = useTranslation();
+  const setConnectionStatus = useSSEStore((state) => state.setConnectionStatus);
+  const setHasNewNotification = useNotificationsStore(
+    (state) => state.setHasNewNotification
+  );
+
+  const exportInvalidationBatcher = useBatcher(
+    (_notificationIds: string[]) => {
+      queryClient.invalidateQueries({ queryKey: api.exports.keys.lists() });
+    },
+    {
+      wait: 300,
+      maxSize: 20
+    },
+    () => null
+  );
+
+  const depsRef = useRef<SSEHandlerDeps>({
+    queryClient,
+    navigate,
+    t,
+    setHasNewNotification,
+    addExportToInvalidationBatch: (id: string) =>
+      exportInvalidationBatcher.addItem(id)
+  });
+
+  depsRef.current = {
+    queryClient,
+    navigate,
+    t,
+    setHasNewNotification,
+    addExportToInvalidationBatch: (id: string) =>
+      exportInvalidationBatcher.addItem(id)
+  };
+
+  useEffect(() => {
+    const client = new SSEClient({
+      url: SSE_ENDPOINT,
+      onStatusChange: setConnectionStatus
+    });
+
+    client.on('notification', (notification) => {
+      handleNotificationEvent(depsRef.current, notification);
+    });
+
+    client.on('permission_changed', () => {
+      handlePermissionChangedEvent(depsRef.current);
+    });
+
+    client.on('data_invalidate', (data) => {
+      handleDataInvalidateEvent(depsRef.current, data);
+    });
+
+    client.connect();
+
+    return () => {
+      client.disconnect();
+    };
+  }, [setConnectionStatus]);
+}

@@ -1,6 +1,13 @@
 import type { UseQueryOptions } from '@tanstack/react-query';
 
-export type VisitStatus = 'draft' | 'scheduled' | 'confirmed' | 'in_progress' | 'completed' | 'cancelled' | 'no_show' | 'late';
+export type VisitWriteStatus =
+  | 'draft'
+  | 'scheduled'
+  | 'in_progress'
+  | 'completed'
+  | 'cancelled';
+
+export type VisitStatus = VisitWriteStatus | 'confirmed' | 'no_show' | 'late';
 
 export interface ToothTreatmentResponse {
   id: string;
@@ -74,7 +81,7 @@ export interface CreateVisitRequest {
 export interface UpdateVisitRequest {
   title?: string | null;
   notes?: string | null;
-  status?: VisitStatus;
+  status?: VisitWriteStatus;
   scheduledAt?: string | null;
   endTime?: string | null;
   dentistId?: string;

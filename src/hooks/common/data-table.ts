@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import type { DataTableTabsConfig } from '@/@types/common/data-table';
 import type {
   ColumnDef,
   ColumnFiltersState,
@@ -14,6 +13,8 @@ import {
   getSortedRowModel,
   useReactTable
 } from '@tanstack/react-table';
+
+import type { DataTableTabsConfig } from '@/@types/common/data-table';
 
 export interface ServerPaginationConfig {
   page: number;
@@ -88,7 +89,7 @@ export function useDataTable<TData, TValue = unknown>(
       }
       return { pageIndex: newPageIndex, pageSize: newPageSize };
     });
-  }, [serverPagination?.page, serverPagination?.pageSize]);
+  }, [serverPagination?.page, serverPagination?.pageSize, serverPagination]);
 
   useEffect(() => {
     if (typeof serverPagination?.total === 'number') {
@@ -279,15 +280,7 @@ export function useDataTable<TData, TValue = unknown>(
     }
     const visibleRows = table.getRowModel().rows.map((row) => row.original);
     onVisibleRowsChange(visibleRows);
-  }, [
-    columnFilters,
-    filteredData,
-    onVisibleRowsChange,
-    pagination,
-    sorting,
-    tabFilter,
-    table
-  ]);
+  }, [onVisibleRowsChange, table]);
 
   return {
     table,

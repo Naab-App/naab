@@ -1,7 +1,8 @@
-import { isPermissionError } from '@/api/openapi-instance';
-import { i18n } from '@/integrations/i18n';
 import { redirect } from '@tanstack/react-router';
 import { toast } from 'sonner';
+
+import { isPermissionError } from '@/api/openapi-instance';
+import { i18n } from '@/integrations/i18n';
 
 interface RouteLoaderErrorOptions {
   message?: string;

@@ -1,9 +1,9 @@
 import { useCallback, useState } from 'react';
 
-import { api } from '@/api';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
+import { api } from '@/api';
 import { useSubscription } from '@/hooks/common/use-subscription';
 
 export type PricingPlanFeature = {
@@ -53,7 +53,7 @@ const DEFAULT_PLANS: PricingPlan[] = [
       { textKey: 'pricingDialog.plans.starter.features.branches' },
       { textKey: 'pricingDialog.plans.starter.features.dentists' },
       { textKey: 'pricingDialog.plans.starter.features.patients' },
-      { textKey: 'pricingDialog.plans.starter.features.appointments' },
+      { textKey: 'pricingDialog.plans.starter.features.visits' },
       { textKey: 'pricingDialog.plans.starter.features.basicReporting' },
       { textKey: 'pricingDialog.plans.starter.features.invoicing' },
       { textKey: 'pricingDialog.plans.starter.features.fileManagement' }

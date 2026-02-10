@@ -26,7 +26,10 @@ import {
   TableHeader,
   TableRow
 } from '@/components/ui/table';
-import type { AllCustomersTableHook, PatientStatus } from '@/hooks/pages/_app/dashboard/all-customers-table';
+import type {
+  AllCustomersTableHook,
+  PatientStatus
+} from '@/hooks/pages/_app/dashboard/all-customers-table';
 
 interface AllCustomersTableDataTableProps {
   allCustomersTable: AllCustomersTableHook;
@@ -127,7 +130,9 @@ export function AllCustomersTableDataTable(
               onClick={() => table.handleRowClick(patient.id)}
             >
               <TableCell className="text-start xl:text-center text-sm md:text-sm text-text-primary px-3 md:px-4 max-w-[120px] xl:max-w-none">
-                <TruncateText className="max-w-[120px]">{patient.name}</TruncateText>
+                <TruncateText className="max-w-[120px]">
+                  {patient.name}
+                </TruncateText>
               </TableCell>
               <TableCell className="text-start xl:text-center text-sm md:text-sm text-text-secondary px-3 md:px-4 hidden sm:table-cell">
                 <span dir="ltr">{patient.phone || '-'}</span>

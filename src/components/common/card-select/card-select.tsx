@@ -1,11 +1,103 @@
 import { type ComponentType, useEffect, useRef } from 'react';
 
+import { cva, type VariantProps } from 'class-variance-authority';
+
 import { cn } from '@/utils/common';
+
+const cardSelectItemVariants = cva(
+  'flex-1 cursor-pointer flex items-center justify-center gap-1 h-10 px-4 rounded-lg border transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
+  {
+    variants: {
+      variant: {
+        default: '',
+        danger: ''
+      },
+      selected: {
+        true: '',
+        false:
+          'border-border-default hover:border-border-dark text-muted-foreground hover:text-foreground'
+      },
+      disabled: {
+        true: 'opacity-50 cursor-not-allowed',
+        false: ''
+      },
+      hasError: {
+        true: '',
+        false: ''
+      }
+    },
+    compoundVariants: [
+      {
+        variant: 'default',
+        selected: true,
+        class:
+          'border-primary bg-primary/10 text-primary focus-visible:ring-primary'
+      },
+      {
+        variant: 'default',
+        selected: false,
+        class: 'focus-visible:ring-primary'
+      },
+      {
+        variant: 'danger',
+        selected: true,
+        class:
+          'border-error bg-error/10 text-error focus-visible:ring-error'
+      },
+      {
+        variant: 'danger',
+        selected: false,
+        class: 'focus-visible:ring-error'
+      },
+      {
+        hasError: true,
+        selected: false,
+        class: 'border-error'
+      }
+    ],
+    defaultVariants: {
+      variant: 'default',
+      selected: false,
+      disabled: false,
+      hasError: false
+    }
+  }
+);
+
+const cardSelectIconVariants = cva('size-5 transition-colors', {
+  variants: {
+    variant: {
+      default: '',
+      danger: ''
+    },
+    selected: {
+      true: '',
+      false: 'text-muted-foreground'
+    }
+  },
+  compoundVariants: [
+    {
+      variant: 'default',
+      selected: true,
+      class: 'text-primary'
+    },
+    {
+      variant: 'danger',
+      selected: true,
+      class: 'text-error'
+    }
+  ],
+  defaultVariants: {
+    variant: 'default',
+    selected: false
+  }
+});
 
 export interface CardSelectOption<T extends string> {
   value: T;
   label: string;
   icon?: ComponentType<{ className?: string }>;
+  variant?: VariantProps<typeof cardSelectItemVariants>['variant'];
 }
 
 export interface CardSelectProps<T extends string> {
@@ -53,6 +145,7 @@ export function CardSelect<T extends string>(props: CardSelectProps<T>) {
       {props.options.map((option) => {
         const isSelected = currentValue === option.value;
         const Icon = option.icon;
+        const optionVariant = option.variant ?? 'default';
 
         return (
           <button
@@ -61,20 +154,21 @@ export function CardSelect<T extends string>(props: CardSelectProps<T>) {
             disabled={props.disabled}
             onClick={() => handleSelect(option.value)}
             className={cn(
-              'flex-1 cursor-pointer flex items-center justify-center gap-1 h-10 px-4 rounded-lg border transition-all duration-150',
-              'focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
-              isSelected
-                ? 'border-primary bg-primary/10 text-primary'
-                : 'border-border-default hover:border-border-dark text-muted-foreground hover:text-foreground',
-              props.error && currentValue == null && 'border-error',
-              props.disabled && 'opacity-50 cursor-not-allowed'
+              cardSelectItemVariants({
+                variant: optionVariant,
+                selected: isSelected,
+                disabled: props.disabled,
+                hasError: props.error && currentValue == null
+              })
             )}
           >
             {Icon && (
               <Icon
                 className={cn(
-                  'size-5 transition-colors',
-                  isSelected ? 'text-primary' : 'text-muted-foreground'
+                  cardSelectIconVariants({
+                    variant: optionVariant,
+                    selected: isSelected
+                  })
                 )}
               />
             )}

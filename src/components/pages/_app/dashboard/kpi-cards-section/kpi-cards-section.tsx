@@ -1,5 +1,6 @@
-import { KpiCard } from './kpi-card/kpi-card';
 import { useKpiCardsSection } from '@/hooks/pages/_app/dashboard/kpi-cards-section';
+
+import { KpiCard } from './kpi-card/kpi-card';
 
 export function KpiCardsSection() {
   const kpiCardsSection = useKpiCardsSection();

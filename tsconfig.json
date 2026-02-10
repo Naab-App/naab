@@ -26,7 +26,14 @@
     "prettier.config.js",
     "vite.config.js"
   ],
-  "exclude": ["node_modules", ".opencode"],
+  "exclude": [
+    "node_modules",
+    ".opencode",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/*.spec.ts",
+    "**/*.spec.tsx"
+  ],
 
   "compilerOptions": {
     "target": "ES2022",

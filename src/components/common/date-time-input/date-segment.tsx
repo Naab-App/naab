@@ -36,8 +36,7 @@ export const DateSegment = React.forwardRef<
       setIsEditing(true);
       setEditValue(props.value);
     }
-
-  }, []);
+  }, [props.autoFocus, props.value]);
 
   React.useEffect(() => {
     if (isEditing) {
@@ -47,7 +46,6 @@ export const DateSegment = React.forwardRef<
 
   React.useEffect(() => {
     if (isEditing && inputRef.current) {
-
       if (document.activeElement !== inputRef.current) {
         inputRef.current.focus();
         inputRef.current.select();

@@ -1,5 +1,3 @@
-import { api } from '@/api';
-import type { SalesStatsResponse } from '@/api/dashboard/types';
 import {
   CoinsIcon,
   ReceiptIcon,
@@ -8,6 +6,8 @@ import {
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
+import { api } from '@/api';
+import type { SalesStatsResponse } from '@/api/dashboard/types';
 import type { StatCardProps } from '@/components/common';
 import { formatCurrency } from '@/utils/common';
 
@@ -36,7 +36,9 @@ function mapStatsToCards(
 
 export function useSalesStatsSection() {
   const { t } = useTranslation();
-  const salesStatsQuery = useSuspenseQuery(api.dashboard.queryOptions.salesStats());
+  const salesStatsQuery = useSuspenseQuery(
+    api.dashboard.queryOptions.salesStats()
+  );
 
   const cards = mapStatsToCards(salesStatsQuery.data as SalesStatsResponse, t);
 

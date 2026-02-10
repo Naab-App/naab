@@ -23,7 +23,7 @@ export function StatCard(props: StatCardProps) {
   return (
     <Card
       className={cn(
-        'group border flex-1 min-w-0 md:min-w-70 transition-transform duration-300 p-3 md:p-4',
+        'group border flex-1 min-w-0 md:min-w-65 transition-transform duration-300 p-3 md:p-4',
         isSensitive && hideNumbers.hideByDefault
           ? 'cursor-pointer'
           : 'cursor-default'

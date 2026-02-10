@@ -2,9 +2,10 @@
 
 import * as React from 'react';
 
-import { StepsDialogContext } from './context';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/utils/common';
+
+import { StepsDialogContext } from './context';
 
 interface StepsDialogNextProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement> {

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { EyeIcon, EyeSlashIcon } from '@phosphor-icons/react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
@@ -73,7 +73,10 @@ export function SensitiveSection(props: SensitiveSectionProps) {
               transition={iconTransition}
             >
               <div className="flex items-center justify-center size-10 rounded-full bg-background-surface/80 shadow-sm">
-                <EyeIcon className="size-5 text-text-secondary" weight="duotone" />
+                <EyeIcon
+                  className="size-5 text-text-secondary"
+                  weight="duotone"
+                />
               </div>
               <span className="text-xs font-medium text-text-secondary">
                 {t('common.clickToReveal')}
@@ -100,10 +103,13 @@ export function SensitiveSectionToggle(props: SensitiveSectionToggleProps) {
     <Button
       variant="ghost"
       size="equal"
-      className='h-9'
+      className="h-9"
       onClick={props.hideNumbers.toggle}
       prefixIcon={props.hideNumbers.isHidden ? EyeIcon : EyeSlashIcon}
-      prefixIconProps={{ className: 'size-4.5 text-text-tertiary', weight: 'duotone' }}
+      prefixIconProps={{
+        className: 'size-4.5 text-text-tertiary',
+        weight: 'duotone'
+      }}
     />
   );
 }

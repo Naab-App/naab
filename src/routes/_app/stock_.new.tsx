@@ -1,7 +1,7 @@
-import { api } from '@/api';
-import { queryClient } from '@/integrations/tanstack-query/root-provider';
 import { createFileRoute } from '@tanstack/react-router';
 
+import { api } from '@/api';
+import { queryClient } from '@/integrations/tanstack-query/root-provider';
 import { StockNewPage } from '@/pages/_app/stock-new';
 import { withRouteErrorHandling } from '@/utils/common';
 

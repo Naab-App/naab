@@ -1,7 +1,11 @@
 import type { ReactNode } from 'react';
 
 import { TruncateText } from '@/components/common';
-import { Button, type ButtonProps, buttonVariants } from '@/components/ui/button';
+import {
+  Button,
+  type ButtonProps,
+  buttonVariants
+} from '@/components/ui/button';
 import {
   Tooltip,
   TooltipContent,

@@ -15,7 +15,7 @@ export interface StepConfig {
   backLabel?: string;
   onBack?: () => void;
   nextLabel?: string;
-  onNext?: () => void | boolean | Promise<void | boolean>;
+  onNext?: () => undefined | boolean | Promise<undefined | boolean>;
   nextDisabled?: boolean;
   isLoading?: boolean;
   preventBack?: boolean;

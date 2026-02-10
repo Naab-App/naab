@@ -1,12 +1,13 @@
-import { optimisticallyUpdateDentistCommission } from '@/api/treasury/cache-utils';
-import { treasuryKeys } from '@/api/treasury/keys';
-import { visitsKeys } from '@/api/visits/keys';
 import {
   useInfiniteQuery,
   useMutation,
   useQuery,
   useQueryClient
 } from '@tanstack/react-query';
+
+import { optimisticallyUpdateDentistCommission } from '@/api/treasury/cache-utils';
+import { treasuryKeys } from '@/api/treasury/keys';
+import { visitsKeys } from '@/api/visits/keys';
 
 import {
   type DentistOptimisticContext,
@@ -224,7 +225,9 @@ export const hooks = {
       onSettled: (data, error, dentistId, context) => {
         onSettledDentist(queryClient, dentistId);
         queryClient.removeQueries({ queryKey: keys.detail(dentistId) });
-        queryClient.invalidateQueries({ queryKey: visitsKeys.all });
+        queryClient.invalidateQueries({ queryKey: visitsKeys.lists() });
+        queryClient.invalidateQueries({ queryKey: visitsKeys.byDateRange() });
+        queryClient.invalidateQueries({ queryKey: visitsKeys.byDate() });
         options?.onSettled?.(data, error, dentistId, context);
       },
       onSuccess: (data, dentistId, context) => {
@@ -253,7 +256,9 @@ export const hooks = {
       },
       onSettled: (data, error, dentistId, context) => {
         onSettledDentist(queryClient, dentistId);
-        queryClient.invalidateQueries({ queryKey: visitsKeys.all });
+        queryClient.invalidateQueries({ queryKey: visitsKeys.lists() });
+        queryClient.invalidateQueries({ queryKey: visitsKeys.byDateRange() });
+        queryClient.invalidateQueries({ queryKey: visitsKeys.byDate() });
         options?.onSettled?.(data, error, dentistId, context);
       },
       onSuccess: (data, dentistId, context) => {

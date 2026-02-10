@@ -1,5 +1,8 @@
-import { EDITABLE_STAFF_ROLES } from '@/schemas/pages/_app/staff/edit-staff-dialog';
-import { PencilSimpleIcon, TrashIcon, WarningIcon } from '@phosphor-icons/react';
+import {
+  PencilSimpleIcon,
+  TrashIcon,
+  WarningIcon
+} from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -13,7 +16,6 @@ import { Button } from '@/components/ui/button';
 import { DialogCancelButton, DialogFooter } from '@/components/ui/dialog';
 import {
   FormControl,
-  FormField,
   FormItem,
   FormLabel,
   FormMessage
@@ -26,6 +28,7 @@ import {
   SelectValue
 } from '@/components/ui/select';
 import type { UseEditStaffDialogHook } from '@/hooks/pages/_app/staff/edit-staff-dialog';
+import { EDITABLE_STAFF_ROLES } from '@/schemas/pages/_app/staff/edit-staff-dialog';
 
 interface EditStaffDialogProps {
   editStaffDialog: UseEditStaffDialogHook;
@@ -41,9 +44,12 @@ export function EditStaffDialog(props: EditStaffDialogProps) {
         open={editStaffDialog.isOpen}
         onOpenChange={editStaffDialog.closeDialog}
         title={t('staff.editStaffDialog.removeDentistConfirmTitle')}
-        description={t('staff.editStaffDialog.removeDentistConfirmDescription', {
-          name: editStaffDialog.selectedStaff?.name
-        })}
+        description={t(
+          'staff.editStaffDialog.removeDentistConfirmDescription',
+          {
+            name: editStaffDialog.selectedStaff?.name
+          }
+        )}
         icon={WarningIcon}
         isLoading={editStaffDialog.isSubmitting}
         cancelLabel={t('common.cancel')}
@@ -97,14 +103,10 @@ export function EditStaffDialog(props: EditStaffDialogProps) {
       icon={PencilSimpleIcon}
       isLoading={editStaffDialog.isSubmitting}
       hideFooter
-      onEnterSubmit={editStaffDialog.onSubmit}
+      onEnterSubmit={() => editStaffDialog.form.handleSubmit()}
       isEnterDisabled={() => editStaffDialog.isSubmitting}
     >
-      <Form
-        form={editStaffDialog.form}
-        onSubmit={editStaffDialog.onSubmit}
-        className="flex flex-col gap-y-6"
-      >
+      <Form form={editStaffDialog.form} className="flex flex-col gap-y-6">
         <div className="grid gap-5 px-6">
           <div className="flex items-center gap-3 p-3 bg-background-surface rounded-lg border border-border-subtle">
             <UserAvatar
@@ -113,16 +115,10 @@ export function EditStaffDialog(props: EditStaffDialogProps) {
               size="md"
             />
             <div className="flex-1 min-w-0">
-              <TruncateText
-                as="p"
-                className="font-medium text-text-primary"
-              >
+              <TruncateText as="p" className="font-medium text-text-primary">
                 {editStaffDialog.selectedStaff?.name}
               </TruncateText>
-              <TruncateText
-                as="p"
-                className="text-sm text-text-secondary"
-              >
+              <TruncateText as="p" className="text-sm text-text-secondary">
                 {editStaffDialog.selectedStaff?.email}
               </TruncateText>
             </div>
@@ -140,16 +136,18 @@ export function EditStaffDialog(props: EditStaffDialogProps) {
               </Button>
             )}
           </div>
-          <FormField
-            control={editStaffDialog.form.control}
-            name="role"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel required>{t('staff.editStaffDialog.roleLabel')}</FormLabel>
+          <editStaffDialog.form.Field name="role">
+            {(field) => (
+              <FormItem errors={field.state.meta.errors}>
+                <FormLabel required>
+                  {t('staff.editStaffDialog.roleLabel')}
+                </FormLabel>
                 <FormControl>
                   <Select
-                    value={field.value}
-                    onValueChange={field.onChange}
+                    value={field.state.value}
+                    onValueChange={(value: string) =>
+                      field.handleChange(value as typeof field.state.value)
+                    }
                     disabled={
                       editStaffDialog.isSubmitting ||
                       editStaffDialog.isCurrentUserSelected ||
@@ -173,7 +171,7 @@ export function EditStaffDialog(props: EditStaffDialogProps) {
                 <FormMessage />
               </FormItem>
             )}
-          />
+          </editStaffDialog.form.Field>
           {editStaffDialog.isCurrentUserSelected && (
             <p className="text-sm text-text-tertiary">
               {t('staff.editStaffDialog.cannotEditOwnRole')}

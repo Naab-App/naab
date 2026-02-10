@@ -1,7 +1,7 @@
 import * as React from 'react';
 
 import { MinusIcon, PlusIcon } from '@phosphor-icons/react';
-import { type VariantProps, cva } from 'class-variance-authority';
+import { cva, type VariantProps } from 'class-variance-authority';
 
 import { cn } from '@/utils/common';
 
@@ -68,7 +68,7 @@ const stepperValueVariants = cva(
 
 export interface QuantityStepperProps
   extends Omit<React.ComponentProps<'div'>, 'onChange'>,
-  VariantProps<typeof quantityStepperVariants> {
+    VariantProps<typeof quantityStepperVariants> {
   value?: number;
   defaultValue?: number;
   min?: number;
@@ -190,7 +190,10 @@ function QuantityStepper(props: QuantityStepperProps) {
       </button>
       <div className="relative inline-flex items-center min-w-5">
         <span
-          className={cn(stepperValueVariants({ size }), 'invisible whitespace-pre')}
+          className={cn(
+            stepperValueVariants({ size }),
+            'invisible whitespace-pre'
+          )}
           aria-hidden="true"
         >
           {inputValue || '0'}

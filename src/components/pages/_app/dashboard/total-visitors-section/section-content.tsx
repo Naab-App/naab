@@ -1,14 +1,14 @@
 import { useMemo, useRef } from 'react';
 
-import { api } from '@/api';
-import type { CashFlowPeriod } from '@/api/dashboard/types';
 import { ChartLineIcon } from '@phosphor-icons/react';
 import { keepPreviousData } from '@tanstack/react-query';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import type { TooltipProps } from 'recharts';
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 
+import { api } from '@/api';
+import type { CashFlowPeriod } from '@/api/dashboard/types';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { CardContent } from '@/components/ui/card';
 import {
@@ -56,10 +56,13 @@ export function SectionContent(props: SectionContentProps) {
   const period = props.period;
   const mousePosition = useRef({ x: 0, y: 0 });
 
-  const { data: cashFlowData, isLoading, isFetching } =
-    api.dashboard.hooks.useGetCashFlow(period, {
-      placeholderData: keepPreviousData
-    });
+  const {
+    data: cashFlowData,
+    isLoading,
+    isFetching
+  } = api.dashboard.hooks.useGetCashFlow(period, {
+    placeholderData: keepPreviousData
+  });
 
   const isRefetching = isFetching && !isLoading;
 
@@ -150,42 +153,34 @@ export function SectionContent(props: SectionContentProps) {
 
   const chartData = useMemo(() => {
     if (!cashFlowData?.data) return [];
+    const isMonthlyPeriod = period === 'monthly';
+    const formatter = isMonthlyPeriod
+      ? monthlyDateFormatter
+      : dailyDateFormatter;
     const data = cashFlowData.data.map((item) => {
-      const dailyMatch = item.label.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-      const monthlyMatch = item.label.match(/^(\d{4})-(\d{2})$/);
       let formattedLabel = item.label;
-      let originalDate: string | undefined;
-      let isMonthly = false;
-
-      if (dailyMatch) {
-        try {
-          const date = new Date(item.label);
-          formattedLabel = dailyDateFormatter.format(date);
-          originalDate = item.label;
-        } catch {
-          formattedLabel = item.label;
-        }
-      } else if (monthlyMatch) {
-        try {
-          const date = new Date(`${item.label}-01`);
-          formattedLabel = monthlyDateFormatter.format(date);
-          originalDate = item.label;
-          isMonthly = true;
-        } catch {
-          formattedLabel = item.label;
-        }
+      try {
+        const date = new Date(`${item.periodStart}T00:00:00`);
+        formattedLabel = formatter.format(date);
+      } catch {
+        void 0;
       }
-
       return {
         label: formattedLabel,
-        originalDate,
-        isMonthly,
+        originalDate: item.periodStart,
+        isMonthly: isMonthlyPeriod,
         profit: item.amount,
         expense: item.expense
       };
     });
     return isRTL ? [...data].reverse() : data;
-  }, [cashFlowData?.data, dailyDateFormatter, monthlyDateFormatter, isRTL]);
+  }, [
+    cashFlowData?.data,
+    period,
+    dailyDateFormatter,
+    monthlyDateFormatter,
+    isRTL
+  ]);
 
   const isAllZeros = useMemo(() => {
     if (chartData.length === 0) return true;
@@ -336,9 +331,7 @@ export function SectionContent(props: SectionContentProps) {
                     const originalDate = payload?.[0]?.payload?.originalDate;
                     const isMonthly = payload?.[0]?.payload?.isMonthly;
                     if (originalDate) {
-                      const date = isMonthly
-                        ? new Date(`${originalDate}-01`)
-                        : new Date(originalDate);
+                      const date = new Date(`${originalDate}T00:00:00`);
                       const formatter = isMonthly
                         ? tooltipMonthlyDateFormatter
                         : tooltipDailyDateFormatter;

@@ -33,9 +33,7 @@ export function AIReservationsSection() {
             <EmptyMedia variant="icon">
               <WhatsappLogoIcon className="size-4 md:size-5" />
             </EmptyMedia>
-            <EmptyTitle>
-              {t('dashboard.aiReservations.empty.title')}
-            </EmptyTitle>
+            <EmptyTitle>{t('dashboard.aiReservations.empty.title')}</EmptyTitle>
             <EmptyDescription>
               {t('dashboard.aiReservations.empty.description')}
             </EmptyDescription>

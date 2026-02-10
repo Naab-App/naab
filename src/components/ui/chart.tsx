@@ -1,9 +1,8 @@
 import * as React from 'react';
-
 import { createPortal } from 'react-dom';
 
 import NumberFlow, { type Format } from '@number-flow/react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import * as RechartsPrimitive from 'recharts';
 
 import { cn } from '@/utils/common';

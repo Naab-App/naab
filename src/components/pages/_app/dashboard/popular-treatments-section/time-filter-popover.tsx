@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import { FunnelIcon } from '@phosphor-icons/react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
@@ -10,8 +10,9 @@ import {
   PopoverContent,
   PopoverTrigger
 } from '@/components/ui/popover';
-import type { TimePeriod } from '@/hooks/pages/_app/dashboard/popular-treatments-section';
 import { cn } from '@/utils/common';
+
+type TimePeriod = 'day' | 'week' | 'month' | 'lifetime';
 
 interface TimeFilterPopoverProps {
   period: TimePeriod;

@@ -1,19 +1,27 @@
 import { queryOptions as tanstackQueryOptions } from '@tanstack/react-query';
 
+import { GC_TIME, STALE_TIME } from '../common';
 import { keys } from './keys';
 import { functions } from './requests';
-import type { GetDentistsQueryParams, GetDentistsSummaryQueryParams } from './types';
+import type {
+  GetDentistsQueryParams,
+  GetDentistsSummaryQueryParams
+} from './types';
 
 export const queryOptions = {
   list: (params?: GetDentistsQueryParams) =>
     tanstackQueryOptions({
       queryKey: keys.list(params),
-      queryFn: () => functions.getDentists(params)
+      queryFn: () => functions.getDentists(params),
+      staleTime: STALE_TIME.DEFAULT,
+      gcTime: GC_TIME.DEFAULT
     }),
   summary: (params?: GetDentistsSummaryQueryParams) =>
     tanstackQueryOptions({
       queryKey: keys.summary(params),
-      queryFn: () => functions.getDentistsSummary(params)
+      queryFn: () => functions.getDentistsSummary(params),
+      staleTime: STALE_TIME.DEFAULT,
+      gcTime: GC_TIME.DEFAULT
     })
 };
 

@@ -13,8 +13,8 @@ export const health = {
 };
 
 export { healthKeys } from './keys';
-export { getHealthFn, getDetailedHealthFn } from './requests';
 export {
-  healthQueryOptions,
-  detailedHealthQueryOptions
+  detailedHealthQueryOptions,
+  healthQueryOptions
 } from './query-options';
+export { getDetailedHealthFn, getHealthFn } from './requests';

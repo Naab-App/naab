@@ -4,11 +4,7 @@ import { CheckIcon, CopyIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
-import {
-  Tooltip,
-  TooltipPopup,
-  TooltipTrigger
-} from '@/components/ui/tooltip';
+import { Tooltip, TooltipPopup, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/utils/common';
 
 const COPIED_FEEDBACK_DURATION = 1500;
@@ -49,9 +45,7 @@ export function CopyableText(props: CopyableTextProps) {
   );
 
   return (
-    <span
-      className={cn('inline-flex items-center gap-1.5', props.className)}
-    >
+    <span className={cn('inline-flex items-center gap-1.5', props.className)}>
       <span dir="ltr" className={props.textClassName}>
         {props.value}
       </span>

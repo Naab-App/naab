@@ -2,14 +2,15 @@
 
 import * as React from 'react';
 
-import * as DialogPrimitive from '@radix-ui/react-dialog';
+import { Dialog as DialogPrimitive } from 'radix-ui';
+
+import { useDialogsStore } from '@/stores/dialogs';
 
 import {
   CONTENT_ANIMATION,
   type StepConfig,
   StepsDialogContext
 } from './context';
-import { useDialogsStore } from '@/stores/dialogs';
 
 interface StepsDialogProps
   extends React.ComponentProps<typeof DialogPrimitive.Root> {
@@ -115,7 +116,7 @@ export function StepsDialog(props: StepsDialogProps) {
         forceUpdate();
       }
     },
-    [forceUpdate]
+    []
   );
 
   const unregisterStepConfig = React.useCallback((index: number) => {

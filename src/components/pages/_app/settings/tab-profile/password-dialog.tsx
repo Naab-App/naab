@@ -14,7 +14,6 @@ import { Button } from '@/components/ui/button';
 import { DialogFooter } from '@/components/ui/dialog';
 import {
   FormControl,
-  FormField,
   FormItem,
   FormLabel,
   FormMessage
@@ -34,7 +33,6 @@ function OtpInputField(props: {
     onChange: (value: string) => void;
     onBlur: () => void;
   };
-  fieldRef: (element: HTMLInputElement | null) => void;
   inputRef: React.MutableRefObject<HTMLInputElement | null>;
   otpLength: number;
   onComplete: () => void;
@@ -79,7 +77,6 @@ function OtpInputField(props: {
       ref={(element) => {
         localRef.current = element;
         props.inputRef.current = element;
-        props.fieldRef(element);
       }}
       value={props.field.value ?? ''}
       onChange={props.field.onChange}
@@ -136,26 +133,26 @@ export function PasswordDialog(props: PasswordDialogProps) {
         <Form
           key="password-form"
           form={passwordDialog.passwordForm}
-          onSubmit={passwordDialog.onPasswordSubmit}
           className="flex flex-col"
         >
           <div className="px-6 py-4 flex flex-col gap-y-4">
             <p className="text-sm text-text-secondary">
               {t('settings.password.passwordStepDescription')}
             </p>
-            <FormField
-              control={passwordDialog.passwordForm.control}
-              name="password"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel required>{t('settings.password.passwordLabel')}</FormLabel>
+            <passwordDialog.passwordForm.Field name="password">
+              {(field) => (
+                <FormItem errors={field.state.meta.errors}>
+                  <FormLabel required>
+                    {t('settings.password.passwordLabel')}
+                  </FormLabel>
                   <FormControl>
                     <PasswordInput
-                      {...field}
                       ref={(element) => {
                         passwordDialog.passwordInputRef.current = element;
-                        field.ref(element);
                       }}
+                      value={field.state.value}
+                      onChange={(e) => field.handleChange(e.target.value)}
+                      onBlur={field.handleBlur}
                       placeholder={t('settings.password.passwordPlaceholder')}
                       autoComplete="new-password"
                       autoFocus={shouldAutoFocus}
@@ -164,18 +161,18 @@ export function PasswordDialog(props: PasswordDialogProps) {
                   <FormMessage />
                 </FormItem>
               )}
-            />
-            <FormField
-              control={passwordDialog.passwordForm.control}
-              name="confirmPassword"
-              render={({ field }) => (
-                <FormItem>
+            </passwordDialog.passwordForm.Field>
+            <passwordDialog.passwordForm.Field name="confirmPassword">
+              {(field) => (
+                <FormItem errors={field.state.meta.errors}>
                   <FormLabel required>
                     {t('settings.password.confirmPasswordLabel')}
                   </FormLabel>
                   <FormControl>
                     <PasswordInput
-                      {...field}
+                      value={field.state.value}
+                      onChange={(e) => field.handleChange(e.target.value)}
+                      onBlur={field.handleBlur}
                       placeholder={t(
                         'settings.password.confirmPasswordPlaceholder'
                       )}
@@ -185,7 +182,7 @@ export function PasswordDialog(props: PasswordDialogProps) {
                   <FormMessage />
                 </FormItem>
               )}
-            />
+            </passwordDialog.passwordForm.Field>
           </div>
           <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
             <Button
@@ -214,7 +211,6 @@ export function PasswordDialog(props: PasswordDialogProps) {
       <Form
         key="otp-form"
         form={passwordDialog.otpForm}
-        onSubmit={passwordDialog.onOtpSubmit}
         className="flex flex-col"
       >
         <div className="px-6 py-4 flex flex-col gap-y-4">
@@ -223,28 +219,33 @@ export function PasswordDialog(props: PasswordDialogProps) {
               email: props.email
             })}
           </p>
-          <FormField
-            control={passwordDialog.otpForm.control}
-            name="code"
-            render={({ field: { ref, ...field } }) => (
-              <FormItem className="flex w-full flex-col items-center gap-y-3 py-1 px-1">
+          <passwordDialog.otpForm.Field name="code">
+            {(field) => (
+              <FormItem
+                errors={field.state.meta.errors}
+                className="flex w-full flex-col items-center gap-y-3 py-1 px-1"
+              >
                 <FormControl>
                   <OtpInputField
-                    field={field}
-                    fieldRef={ref}
+                    field={{
+                      value: field.state.value,
+                      name: field.name,
+                      onChange: field.handleChange,
+                      onBlur: field.handleBlur
+                    }}
                     inputRef={passwordDialog.otpInputRef}
                     otpLength={passwordDialog.otpLength}
-                    onComplete={() => passwordDialog.onOtpSubmit()}
+                    onComplete={() => passwordDialog.otpForm.handleSubmit()}
                     isVerifying={passwordDialog.isVerifyingOtp}
                     shouldAutoFocus={shouldAutoFocus}
                   />
                 </FormControl>
               </FormItem>
             )}
-          />
+          </passwordDialog.otpForm.Field>
           <div className="flex items-center justify-center text-sm text-text-tertiary">
             {passwordDialog.isResendCooldownActive &&
-              passwordDialog.resendAvailableAt ? (
+            passwordDialog.resendAvailableAt ? (
               <span className="flex items-center gap-x-1">
                 {t('verifyOtp.pageFooter.resendIn')}
                 <CountDown

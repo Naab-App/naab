@@ -1,14 +1,14 @@
 import { useCallback, useState } from 'react';
 
-import { accountDeletion } from '@/api/account-deletion';
-import { setLoggingOutGlobal } from '@/api/openapi-instance';
-import { authClient } from '@/lib/auth-client';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
+import { accountDeletion } from '@/api/account-deletion';
+import { setLoggingOutGlobal } from '@/api/openapi-instance';
 import { useSession } from '@/hooks/common/use-session';
+import { authClient } from '@/lib/auth-client';
 import { useAuthStore } from '@/stores/auth';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
@@ -35,7 +35,8 @@ export function useDeleteAccountDialog(options: DeleteAccountDialogOptions) {
   const eligibleOwnersQuery = accountDeletion.hooks.useGetEligibleOwners({
     enabled: options.isOpen
   });
-  const initiateDeletionMutation = accountDeletion.hooks.useInitiateAccountDeletion();
+  const initiateDeletionMutation =
+    accountDeletion.hooks.useInitiateAccountDeletion();
   const isOwner = ownedClinicsQuery.data?.isOwner ?? false;
   const eligibleOwners = eligibleOwnersQuery.data?.owners ?? [];
   const isLoadingData =

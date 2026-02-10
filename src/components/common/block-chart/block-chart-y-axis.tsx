@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 
-import { type BlockChartYAxisProps } from './types';
+import type { BlockChartYAxisProps } from './types';
 
 const getGridStep = (maxBlocks: number) => {
   if (maxBlocks <= 6) {

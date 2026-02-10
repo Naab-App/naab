@@ -1,15 +1,16 @@
 import { useCallback, useMemo } from 'react';
 
-import type { CalendarCell, CalendarEvent } from '@/@types/common/big-calendar';
 import { PlusIcon } from '@phosphor-icons/react';
 import { isToday } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 
+import type { CalendarCell, CalendarEvent } from '@/@types/common/big-calendar';
+import { cn } from '@/utils/common';
+import { getMonthCellEvents } from '@/utils/common/big-calendar';
+
 import { useCalendarContext } from '../../calendar-context';
 import { EventBullet } from '../../shared/event-bullet';
 import { MonthEventBadge } from '../../shared/month-event-badge';
-import { cn } from '@/utils/common';
-import { getMonthCellEvents } from '@/utils/common/big-calendar';
 
 interface DayCellProps {
   cell: CalendarCell;
@@ -30,10 +31,10 @@ export function DayCell(props: DayCellProps) {
     [date, props.events]
   );
 
-  const canAddAppointment =
+  const canAddVisit =
     Boolean(calendar.onTimeSlotPress) && (calendar.patientsCount ?? 0) > 0;
 
-  const handleAddAppointment = useCallback(
+  const handleAddVisit = useCallback(
     (e: React.MouseEvent) => {
       e.stopPropagation();
       if (!calendar.onTimeSlotPress) return;
@@ -43,10 +44,10 @@ export function DayCell(props: DayCellProps) {
   );
 
   const handleCellClick = useCallback(() => {
-    if (!canAddAppointment) return;
+    if (!canAddVisit) return;
     if (!calendar.onTimeSlotPress) return;
     calendar.onTimeSlotPress(date, 0, 0);
-  }, [canAddAppointment, calendar, date]);
+  }, [canAddVisit, calendar, date]);
 
   const handleNavigateToDay = useCallback(
     (e: React.MouseEvent) => {
@@ -62,13 +63,13 @@ export function DayCell(props: DayCellProps) {
 
   return (
     <div
-      role={canAddAppointment ? 'button' : undefined}
-      tabIndex={canAddAppointment ? -1 : undefined}
+      role={canAddVisit ? 'button' : undefined}
+      tabIndex={canAddVisit ? -1 : undefined}
       onClick={handleCellClick}
       className={cn(
         'group relative flex h-[139px] flex-col gap-1 border-s border-t py-1.5 lg:pb-2 lg:pt-1',
         props.isFirstColumn && 'border-s-0',
-        canAddAppointment && 'cursor-pointer transition-colors hover:bg-accent/40'
+        canAddVisit && 'cursor-pointer transition-colors hover:bg-accent/40'
       )}
     >
       <button
@@ -77,16 +78,16 @@ export function DayCell(props: DayCellProps) {
           'relative z-10 flex size-6 translate-x-1 items-center justify-center rounded-full text-xs font-semibold hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring lg:px-2 rtl:-translate-x-1',
           !currentMonth && 'opacity-20',
           isToday(date) &&
-          'bg-primary font-bold text-primary-foreground hover:bg-primary'
+            'bg-primary font-bold text-primary-foreground hover:bg-primary'
         )}
       >
         {day}
       </button>
-      {canAddAppointment && (
+      {canAddVisit && (
         <button
           type="button"
-          onClick={handleAddAppointment}
-          aria-label={t('bigCalendar.addAppointment')}
+          onClick={handleAddVisit}
+          aria-label={t('bigCalendar.addVisit')}
           className={cn(
             'absolute top-1 end-1 z-10 hidden items-center gap-1 rounded-md px-1.5 py-1 text-xs font-medium text-muted-foreground opacity-0 pointer-events-none transition-opacity 2xl:flex',
             'group-hover:opacity-100 group-hover:pointer-events-auto',
@@ -95,9 +96,7 @@ export function DayCell(props: DayCellProps) {
           )}
         >
           <PlusIcon className="size-3.5" weight="bold" />
-          <span className="hidden sm:inline">
-            {t('bigCalendar.addAppointment')}
-          </span>
+          <span className="hidden sm:inline">{t('bigCalendar.addVisit')}</span>
         </button>
       )}
       <div

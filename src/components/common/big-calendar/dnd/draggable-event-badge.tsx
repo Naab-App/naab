@@ -1,13 +1,14 @@
-import { useRef } from 'react';
 import type { CSSProperties } from 'react';
+import { useRef } from 'react';
+
+import { useDraggable } from '@dnd-kit/core';
 
 import type { CalendarEvent } from '@/@types/common/big-calendar';
-import { useDraggable } from '@dnd-kit/core';
+import { cn } from '@/utils/common';
+import { PIXELS_PER_HOUR } from '@/utils/common/big-calendar';
 
 import { useCalendarContext } from '../calendar-context';
 import { MonthEventBadge } from '../shared/month-event-badge';
-import { cn } from '@/utils/common';
-import { PIXELS_PER_HOUR } from '@/utils/common/big-calendar';
 
 interface DraggableEventBadgeProps {
   event: CalendarEvent;

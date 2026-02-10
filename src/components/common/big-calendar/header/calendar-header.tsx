@@ -1,11 +1,6 @@
 import { DatabaseIcon, TrashIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
-import { useCalendarContext } from '../calendar-context';
-import { DateNavigator } from './date-navigator';
-import { FullScreenButton } from './fullscreen-button';
-import { RangeDaysSelect } from './range-days-select';
-import { ViewSwitcher } from './view-switcher';
 import { Button } from '@/components/ui/button';
 import {
   Tooltip,
@@ -14,6 +9,12 @@ import {
   TooltipTrigger
 } from '@/components/ui/tooltip';
 import { cn } from '@/utils/common';
+
+import { useCalendarContext } from '../calendar-context';
+import { DateNavigator } from './date-navigator';
+import { FullScreenButton } from './fullscreen-button';
+import { RangeDaysSelect } from './range-days-select';
+import { ViewSwitcher } from './view-switcher';
 
 export function CalendarHeader() {
   const { t } = useTranslation();
@@ -43,7 +44,7 @@ export function CalendarHeader() {
               {calendar.selectedEventIds.size}
             </p>
             <p className="mt-0.5 text-xs md:text-sm hidden sm:block">
-              {t('bigCalendar.upcomingAppointments')}
+              {t('bigCalendar.upcomingVisits')}
             </p>
           </div>
         </div>

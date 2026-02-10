@@ -1,9 +1,10 @@
-import { AnimatePresence, motion } from 'framer-motion';
 import { useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useThrottler } from '@tanstack/react-pacer';
 
-import type { GaugeSegment } from '@/hooks/pages/_app/dashboard/popular-treatments-section';
+import { useThrottler } from '@tanstack/react-pacer';
+import { AnimatePresence, motion } from 'motion/react';
+
+import type { GaugeSegment } from '@/hooks/pages/_app/dashboard';
 
 interface GaugeChartProps {
   segments: GaugeSegment[];
@@ -27,11 +28,16 @@ const CENTER_X = 100;
 const CENTER_Y = 95;
 const TOOLTIP_THROTTLE_MS = 16;
 
-function polarToCartesian(cx: number, cy: number, radius: number, angleDeg: number) {
+function polarToCartesian(
+  cx: number,
+  cy: number,
+  radius: number,
+  angleDeg: number
+) {
   const angleRad = (angleDeg * Math.PI) / 180;
   return {
     x: cx + radius * Math.cos(angleRad),
-    y: cy + radius * Math.sin(angleRad),
+    y: cy + radius * Math.sin(angleRad)
   };
 }
 
@@ -56,7 +62,7 @@ function describeArc(
     `A ${outerR} ${outerR} 0 ${largeArc} 1 ${outerEnd.x} ${outerEnd.y}`,
     `L ${innerStart.x} ${innerStart.y}`,
     `A ${innerR} ${innerR} 0 ${largeArc} 0 ${innerEnd.x} ${innerEnd.y}`,
-    'Z',
+    'Z'
   ].join(' ');
 }
 
@@ -65,7 +71,14 @@ function EmptyGauge() {
     <div className="flex items-center justify-center h-full">
       <svg viewBox="0 0 200 120" className="w-full max-w-56">
         <path
-          d={describeArc(CENTER_X, CENTER_Y, OUTER_RADIUS, INNER_RADIUS, ARC_START_ANGLE, ARC_END_ANGLE)}
+          d={describeArc(
+            CENTER_X,
+            CENTER_Y,
+            OUTER_RADIUS,
+            INNER_RADIUS,
+            ARC_START_ANGLE,
+            ARC_END_ANGLE
+          )}
           fill="var(--color-background-muted)"
         />
       </svg>
@@ -76,7 +89,9 @@ function EmptyGauge() {
 export function GaugeChart(props: GaugeChartProps) {
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
-  const [displayedSegment, setDisplayedSegment] = useState<GaugeSegment | null>(null);
+  const [displayedSegment, setDisplayedSegment] = useState<GaugeSegment | null>(
+    null
+  );
   const lastPosition = useRef({ x: 0, y: 0 });
   const tooltipThrottler = useThrottler(
     (nextTooltip: TooltipState) => {
@@ -92,7 +107,8 @@ export function GaugeChart(props: GaugeChartProps) {
   );
 
   const segmentCount = props.segments.length;
-  const totalGapDegrees = segmentCount > 1 ? GAP_DEGREES * (segmentCount - 1) : 0;
+  const totalGapDegrees =
+    segmentCount > 1 ? GAP_DEGREES * (segmentCount - 1) : 0;
   const usableDegrees = ARC_TOTAL_DEGREES - totalGapDegrees;
 
   const arcs = useMemo(() => {
@@ -106,7 +122,14 @@ export function GaugeChart(props: GaugeChartProps) {
         segment,
         startAngle,
         endAngle,
-        path: describeArc(CENTER_X, CENTER_Y, OUTER_RADIUS, INNER_RADIUS, startAngle, endAngle),
+        path: describeArc(
+          CENTER_X,
+          CENTER_Y,
+          OUTER_RADIUS,
+          INNER_RADIUS,
+          startAngle,
+          endAngle
+        )
       };
     });
   }, [props.segments, usableDegrees, segmentCount]);
@@ -128,10 +151,20 @@ export function GaugeChart(props: GaugeChartProps) {
 
   return (
     <>
-      <div className="flex flex-col items-center" onMouseLeave={handleMouseLeave}>
+      <div
+        className="flex flex-col items-center"
+        onMouseLeave={handleMouseLeave}
+      >
         <svg viewBox="0 0 200 120" className="w-full max-w-56">
           <path
-            d={describeArc(CENTER_X, CENTER_Y, OUTER_RADIUS, INNER_RADIUS, ARC_START_ANGLE, ARC_END_ANGLE)}
+            d={describeArc(
+              CENTER_X,
+              CENTER_Y,
+              OUTER_RADIUS,
+              INNER_RADIUS,
+              ARC_START_ANGLE,
+              ARC_END_ANGLE
+            )}
             fill="var(--color-background-muted)"
           />
           {arcs.map((arc, index) => (
@@ -141,8 +174,9 @@ export function GaugeChart(props: GaugeChartProps) {
               fill={arc.segment.color}
               className="cursor-pointer"
               style={{
-                filter: hoveredIndex === index ? 'brightness(1.25)' : 'brightness(1)',
-                transition: 'filter 150ms ease-out',
+                filter:
+                  hoveredIndex === index ? 'brightness(1.25)' : 'brightness(1)',
+                transition: 'filter 150ms ease-out'
               }}
               onMouseEnter={() => setHoveredIndex(index)}
               onMouseMove={(e) => handleMouseMove(e, arc.segment)}
@@ -171,12 +205,12 @@ export function GaugeChart(props: GaugeChartProps) {
           className="pointer-events-none fixed z-50 rounded-md bg-background-surface px-2.5 py-1.5 text-xs shadow-md border border-border"
           style={{
             left: tooltip?.x ?? lastPosition.current.x,
-            top: (tooltip?.y ?? lastPosition.current.y) - 32,
+            top: (tooltip?.y ?? lastPosition.current.y) - 32
           }}
           initial={false}
           animate={{
             opacity: tooltip ? 1 : 0,
-            y: tooltip ? 0 : 4,
+            y: tooltip ? 0 : 4
           }}
           transition={{ duration: 0.15, ease: 'easeOut' }}
         >
@@ -185,7 +219,7 @@ export function GaugeChart(props: GaugeChartProps) {
               className="size-2.5 rounded-sm"
               style={{
                 backgroundColor: displayedSegment?.color ?? 'transparent',
-                transition: 'background-color 200ms ease-out',
+                transition: 'background-color 200ms ease-out'
               }}
             />
             <div className="relative overflow-hidden">

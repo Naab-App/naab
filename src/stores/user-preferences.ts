@@ -1,7 +1,8 @@
-import type { CalendarView, RangeDays } from '@/@types/common/big-calendar';
-import type { LanguagePreference } from '@/integrations/i18n/config';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+
+import type { CalendarView, RangeDays } from '@/@types/common/big-calendar';
+import type { LanguagePreference } from '@/integrations/i18n/config';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 export type FontSize = 'small' | 'medium' | 'large';

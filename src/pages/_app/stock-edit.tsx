@@ -1,6 +1,6 @@
-import { api } from '@/api';
 import { useParams } from '@tanstack/react-router';
 
+import { api } from '@/api';
 import { PageLayout } from '@/components/common/page-layout';
 import { StockFormPage } from '@/components/pages/_app/stock';
 

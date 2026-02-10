@@ -50,14 +50,7 @@ export function PopularTreatmentsSection() {
             </EmptyHeader>
           </Empty>
         ) : (
-          <>
-            {/* <GaugeChart
-              segments={popularTreatments.gaugeSegments}
-              totalLabel={t('dashboard.popularTreatments.totalLabel')}
-              totalValue={popularTreatments.totalCount}
-            /> */}
-            <TreatmentList treatments={popularTreatments.treatments} />
-          </>
+          <TreatmentList treatments={popularTreatments.treatments} />
         )}
       </CardContent>
     </Card>

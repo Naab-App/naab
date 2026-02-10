@@ -3,8 +3,8 @@ import { keys } from './keys';
 import { queryOptions } from './query-options';
 import { functions } from './requests';
 
-export * from './types';
 export * from './cache-utils';
+export * from './types';
 
 export const patientAttachments = {
   hooks,
@@ -15,13 +15,13 @@ export const patientAttachments = {
 
 export { patientAttachmentsKeys } from './keys';
 export {
-  getPatientAttachmentsFn,
-  getPatientAttachmentFn,
-  createPatientAttachmentFn,
-  updatePatientAttachmentFn,
-  deletePatientAttachmentFn
-} from './requests';
-export {
-  patientAttachmentsQueryOptions,
-  patientAttachmentQueryOptions
+  patientAttachmentQueryOptions,
+  patientAttachmentsQueryOptions
 } from './query-options';
+export {
+  createPatientAttachmentFn,
+  deletePatientAttachmentFn,
+  getPatientAttachmentFn,
+  getPatientAttachmentsFn,
+  updatePatientAttachmentFn
+} from './requests';

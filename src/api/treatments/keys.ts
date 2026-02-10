@@ -7,7 +7,8 @@ export const keys = {
   all: ['treatments'] as const,
 
   lists: () => [...keys.all, 'list'] as const,
-  list: (params?: GetTreatmentsQueryParams) => [...keys.lists(), params] as const,
+  list: (params?: GetTreatmentsQueryParams) =>
+    [...keys.lists(), params] as const,
 
   summaries: () => [...keys.all, 'summary'] as const,
   summary: (params?: GetTreatmentsSummaryQueryParams) =>

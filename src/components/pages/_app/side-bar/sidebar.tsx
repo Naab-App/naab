@@ -1,16 +1,17 @@
 import { useEffect } from 'react';
 
-import { AnimatePresence, motion, useMotionValue } from 'framer-motion';
+import { AnimatePresence, motion, useMotionValue } from 'motion/react';
+
+import { useDirection, useSwipeToDismiss } from '@/hooks/common';
+import { useSidebar } from '@/hooks/pages/_app';
+import { useUserPreferencesStore } from '@/stores/user-preferences';
+import { cn } from '@/utils/common';
 
 import { ClinicSwitcher } from './clinic-switcher';
 import { GlobalSearch } from './global-search';
 import { NavigationLinks } from './navigation-links/navigation-links';
 import { SideBarHeader } from './sidebar-header';
 import { UpgradeReminder } from './upgrade-reminder';
-import { useDirection, useSwipeToDismiss } from '@/hooks/common';
-import { useSidebar } from '@/hooks/pages/_app';
-import { useUserPreferencesStore } from '@/stores/user-preferences';
-import { cn } from '@/utils/common';
 
 const INSTANT_TRANSITION = { duration: 0 };
 
@@ -21,7 +22,9 @@ function MobileSidebar() {
     (s) => s.appearance.reduceMotion
   );
   const translateX = direction === 'rtl' ? '100%' : '-100%';
-  const backdropTransition = reduceMotion ? INSTANT_TRANSITION : { duration: 0.2 };
+  const backdropTransition = reduceMotion
+    ? INSTANT_TRANSITION
+    : { duration: 0.2 };
   const panelTransition = reduceMotion
     ? INSTANT_TRANSITION
     : { duration: 0.25, ease: 'easeOut' as const };

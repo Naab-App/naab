@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import type { CalendarEvent } from '@/@types/common/big-calendar';
 import { useDndMonitor } from '@dnd-kit/core';
 import { CalendarXIcon, PlusIcon } from '@phosphor-icons/react';
 import {
@@ -15,10 +14,7 @@ import {
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
 
-import { useCalendarContext } from '../../calendar-context';
-import { DraggableEventBadge, EventDropIndicator } from '../../dnd';
-import { CalendarTimeline } from '../../shared/calendar-timeline';
-import { OverflowIndicators } from '../../shared/overflow-indicators';
+import type { CalendarEvent } from '@/@types/common/big-calendar';
 import {
   Empty,
   EmptyDescription,
@@ -29,9 +25,6 @@ import {
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/utils/common';
 import {
-  MINUTES_PER_SNAP,
-  type OverlapPosition,
-  PIXELS_PER_HOUR,
   calculateOverlapPositions,
   calculateSnappedMoveMinutes,
   calculateSnappedResizeMinutes,
@@ -40,8 +33,16 @@ import {
   getMaxResizeEndTime,
   getRangeStartDate,
   getVisibleHours,
-  isWorkingHour
+  isWorkingHour,
+  MINUTES_PER_SNAP,
+  type OverlapPosition,
+  PIXELS_PER_HOUR
 } from '@/utils/common/big-calendar';
+
+import { useCalendarContext } from '../../calendar-context';
+import { DraggableEventBadge, EventDropIndicator } from '../../dnd';
+import { CalendarTimeline } from '../../shared/calendar-timeline';
+import { OverflowIndicators } from '../../shared/overflow-indicators';
 
 function getRangeEventStyle(
   event: CalendarEvent,
@@ -379,7 +380,7 @@ export function CalendarRangeView() {
                     className={cn(
                       'ms-1 font-semibold text-foreground',
                       isToday(day) &&
-                      'rounded bg-[var(--primary)] px-1.5 text-[var(--text-inverted)]'
+                        'rounded bg-[var(--primary)] px-1.5 text-[var(--text-inverted)]'
                     )}
                   >
                     {format(day, 'd', { locale })}
@@ -390,11 +391,7 @@ export function CalendarRangeView() {
           </div>
         </div>
         <div className="relative flex-1 min-h-0">
-          <ScrollArea
-            ref={scrollAreaRef}
-            className="h-full"
-            type="always"
-          >
+          <ScrollArea ref={scrollAreaRef} className="h-full" type="always">
             <div className="flex overflow-hidden">
               <div className="relative w-18">
                 {hours.map((hour, index) => (
@@ -426,7 +423,8 @@ export function CalendarRangeView() {
                     const dayEvents = calendar.filteredEvents.filter((event) =>
                       isSameDay(parseISO(event.startDate), day)
                     );
-                    const overlapPositions = calculateOverlapPositions(dayEvents);
+                    const overlapPositions =
+                      calculateOverlapPositions(dayEvents);
                     return (
                       <div key={dayIndex} className="relative">
                         {hours.map((hour, index) => {
@@ -451,7 +449,9 @@ export function CalendarRangeView() {
                                 <>
                                   <div
                                     className="group absolute inset-x-0 top-0 cursor-pointer transition-colors 2xl:hover:bg-accent active:bg-accent"
-                                    style={{ height: `${PIXELS_PER_HOUR / 2}px` }}
+                                    style={{
+                                      height: `${PIXELS_PER_HOUR / 2}px`
+                                    }}
                                     onClick={() =>
                                       handleTimeSlotClick(day, hour, 0)
                                     }
@@ -462,7 +462,7 @@ export function CalendarRangeView() {
                                         weight="bold"
                                       />
                                       <span className="hidden sm:inline text-xs font-medium text-muted-foreground">
-                                        {t('bigCalendar.addAppointment')}
+                                        {t('bigCalendar.addVisit')}
                                       </span>
                                     </div>
                                   </div>
@@ -482,7 +482,7 @@ export function CalendarRangeView() {
                                         weight="bold"
                                       />
                                       <span className="hidden sm:inline text-xs font-medium text-muted-foreground">
-                                        {t('bigCalendar.addAppointment')}
+                                        {t('bigCalendar.addVisit')}
                                       </span>
                                     </div>
                                   </div>
@@ -506,7 +506,8 @@ export function CalendarRangeView() {
                           const isBeingMoved =
                             activeEvent?.id === event.id && dragType === 'move';
                           const isBeingResized =
-                            resizingEventId === event.id && dragType === 'resize';
+                            resizingEventId === event.id &&
+                            dragType === 'resize';
                           return (
                             <div
                               key={event.id}

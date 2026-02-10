@@ -2,11 +2,12 @@
 
 import * as React from 'react';
 
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'motion/react';
 
-import { StepIndexContext, StepsDialogContext } from './context';
 import { useDirection } from '@/hooks/common';
 import { cn } from '@/utils/common';
+
+import { StepIndexContext, StepsDialogContext } from './context';
 
 interface StepsDialogBodyProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode;
@@ -88,7 +89,10 @@ export function StepsDialogBodyWithIndexProvider(props: StepsDialogBodyProps) {
     }
   }, []);
 
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
+    if (activeStep < 0) {
+      return;
+    }
     measureHeight();
   }, [activeStep, measureHeight]);
 

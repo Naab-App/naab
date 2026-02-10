@@ -85,7 +85,10 @@ export function formatDateTime(locale: string, input: DateInput): string {
 /**
  * Compact date + time — e.g. "Jan 15, 3:30 PM" (no year)
  */
-export function formatDateTimeCompact(locale: string, input: DateInput): string {
+export function formatDateTimeCompact(
+  locale: string,
+  input: DateInput
+): string {
   const date = toDate(input);
   if (!isValidDate(date)) return fallback(input);
   return new Intl.DateTimeFormat(toLocaleTag(locale), {
@@ -170,7 +173,10 @@ export function formatWeekdayShort(locale: string, input: DateInput): string {
 /**
  * Weekday + day + long month — e.g. "Monday, January 15"
  */
-export function formatWeekdayDateLong(locale: string, input: DateInput): string {
+export function formatWeekdayDateLong(
+  locale: string,
+  input: DateInput
+): string {
   const date = toDate(input);
   if (!isValidDate(date)) return fallback(input);
   return new Intl.DateTimeFormat(toLocaleTag(locale), {

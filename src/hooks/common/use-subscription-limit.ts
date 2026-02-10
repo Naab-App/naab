@@ -6,13 +6,12 @@ import type {
   SubscriptionPlan,
   SubscriptionUsageResponse
 } from '@/api/subscriptions/types';
-import { i18n } from '@/integrations/i18n';
-
 import {
   type LimitType as ConstantLimitType,
   getLimitForType,
   isUnlimited
 } from '@/constants/subscription-limits';
+import { i18n } from '@/integrations/i18n';
 
 export interface LimitCheckResult {
   allowed: boolean;
@@ -30,8 +29,7 @@ const LIMIT_TYPE_TO_USAGE_KEY: Record<
   branches: 'branches',
   dentists: 'dentists',
   patients: 'patients',
-  appointments: 'appointmentsThisMonth',
-  visits: 'appointmentsThisMonth',
+  visits: 'visitsThisMonth',
   teamMembers: 'teamMembers',
   storage: 'storageMb'
 };
@@ -40,7 +38,6 @@ const LIMIT_TYPE_TO_TRANSLATION_KEY: Record<LimitType, string> = {
   branches: 'subscriptionLimits.branches',
   dentists: 'subscriptionLimits.dentists',
   patients: 'subscriptionLimits.patients',
-  appointments: 'subscriptionLimits.appointments',
   visits: 'subscriptionLimits.visits',
   teamMembers: 'subscriptionLimits.teamMembers',
   storage: 'subscriptionLimits.storage'

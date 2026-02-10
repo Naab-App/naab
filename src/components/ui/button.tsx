@@ -1,14 +1,21 @@
 import * as React from 'react';
 
-import { type Icon, type IconProps } from '@phosphor-icons/react';
-import { type VariantProps, cva } from 'class-variance-authority';
-import { AnimatePresence, motion } from 'framer-motion';
+import {
+  CaretDownIcon,
+  CaretUpIcon,
+  type Icon,
+  type IconProps
+} from '@phosphor-icons/react';
+import { cva, type VariantProps } from 'class-variance-authority';
+import { AnimatePresence, motion } from 'motion/react';
+
+import { Menu, MenuItem, MenuPopup, MenuTrigger } from '@/components/ui/menu';
+import { cn } from '@/utils/common';
 
 import {
   LoadingSpinner,
   type LoadingSpinnerProps
 } from '../common/loading-spinner';
-import { cn } from '@/utils/common';
 
 const buttonVariants = cva(
   'relative flex full-center gap-x-2 group rounded-lg outline-none focus-visible:ring-0.4 cursor-pointer transition-all border border-transparent duration-100 overflow-hidden',
@@ -86,6 +93,23 @@ const SPINNER_SLIDE_VARIANTS = {
   exit: { width: 0, opacity: 0, scale: 0.5 }
 };
 
+function renderIcon(
+  icon: Icon | React.ReactNode,
+  iconProps?: Partial<IconProps>
+) {
+  if (React.isValidElement(icon)) {
+    return icon;
+  }
+  if (typeof icon === 'function' || typeof icon === 'object') {
+    return React.createElement(icon as Icon, {
+      ...DEFAULT_ICON_PROPS,
+      ...iconProps,
+      className: cn(DEFAULT_ICON_PROPS.className, iconProps?.className)
+    });
+  }
+  return icon;
+}
+
 export type ButtonProps = React.ComponentProps<'button'> &
   VariantProps<typeof buttonVariants> & {
     suffixIcon?: Icon | React.ReactNode;
@@ -112,23 +136,6 @@ function Button(props: ButtonProps) {
     children,
     ...buttonProps
   } = props;
-
-  const renderIcon = (
-    icon: Icon | React.ReactNode,
-    iconProps?: Partial<IconProps>
-  ) => {
-    if (React.isValidElement(icon)) {
-      return icon;
-    }
-    if (typeof icon === 'function' || typeof icon === 'object') {
-      return React.createElement(icon as Icon, {
-        ...DEFAULT_ICON_PROPS,
-        ...iconProps,
-        className: cn(DEFAULT_ICON_PROPS.className, iconProps?.className)
-      });
-    }
-    return icon;
-  };
 
   const {
     className: loadingClassName,
@@ -231,4 +238,246 @@ function Button(props: ButtonProps) {
   );
 }
 
-export { Button, buttonVariants };
+export type SecondaryAction = {
+  label: string;
+  onClick: () => void;
+  icon?: Icon;
+  disabled?: boolean;
+};
+
+export type SplitButtonProps = Omit<
+  ButtonProps,
+  'suffixIcon' | 'suffixIconProps'
+> & {
+  secondaryActions: SecondaryAction[];
+  chevronDirection?: 'up' | 'down';
+  menuAlign?: 'start' | 'center' | 'end';
+};
+
+const SPLIT_WRAPPER_VARIANTS: Record<string, string> = {
+  default: 'bg-background-base',
+  primary: 'text-primary-foreground bg-primary border-primary',
+  secondary: 'text-secondary-foreground bg-secondary border-secondary',
+  outline: 'bg-background-base border-border-default',
+  ghost: '',
+  destructive: 'text-white bg-destructive border-destructive',
+  lightDestructive: 'text-destructive bg-destructive/10'
+};
+
+const SPLIT_SIZE_MAP: Record<
+  string,
+  { wrapper: string; mainPx: string; chevronPx: string }
+> = {
+  equal: {
+    wrapper: 'text-sm font-medium',
+    mainPx: 'px-2',
+    chevronPx: 'px-1.5'
+  },
+  xs: {
+    wrapper: 'h-7 text-xs font-medium',
+    mainPx: 'px-2',
+    chevronPx: 'px-1.5'
+  },
+  sm: { wrapper: 'h-8 text-sm', mainPx: 'px-2.5', chevronPx: 'px-1.5' },
+  md: { wrapper: 'h-10', mainPx: 'px-2.5', chevronPx: 'px-2' },
+  lg: { wrapper: 'h-9 text-sm', mainPx: 'px-3', chevronPx: 'px-2' },
+  lgp: { wrapper: 'h-10 text-sm', mainPx: 'px-3', chevronPx: 'px-2' },
+  xl: { wrapper: 'h-11 text-sm', mainPx: 'px-4', chevronPx: 'px-2.5' },
+  '2xl': {
+    wrapper: 'h-12 text-base font-medium',
+    mainPx: 'px-4',
+    chevronPx: 'px-3'
+  }
+};
+
+const DARK_BG_VARIANTS = new Set(['primary', 'destructive']);
+
+function SplitButton(props: SplitButtonProps) {
+  const {
+    secondaryActions,
+    chevronDirection = 'down',
+    menuAlign = 'end',
+    className,
+    id,
+    style,
+    variant,
+    size,
+    roundness,
+    prefixIcon,
+    prefixIconProps,
+    disabled,
+    loading,
+    loadingProps,
+    children,
+    ...mainButtonProps
+  } = props;
+
+  const resolvedVariant = variant ?? 'default';
+  const resolvedSize = size ?? 'lg';
+  const isDarkVariant = DARK_BG_VARIANTS.has(resolvedVariant);
+  const isDisabled = disabled || loading;
+
+  const zoneHoverClasses = isDarkVariant
+    ? 'hover:bg-white/10 active:bg-white/15 data-[popup-open]:bg-white/15'
+    : 'hover:bg-black/[0.04] active:bg-black/[0.07] data-[popup-open]:bg-black/[0.07]';
+
+  const wrapperVariant = SPLIT_WRAPPER_VARIANTS[resolvedVariant] ?? '';
+  const sizeClasses = SPLIT_SIZE_MAP[resolvedSize] ?? {
+    wrapper: 'h-9 text-sm',
+    mainPx: 'px-3',
+    chevronPx: 'px-2'
+  };
+
+  const ChevronIcon = chevronDirection === 'up' ? CaretUpIcon : CaretDownIcon;
+  const menuSide =
+    chevronDirection === 'up' ? ('top' as const) : ('bottom' as const);
+
+  const {
+    className: loadingClassName,
+    color: loadingColor,
+    ...restLoadingProps
+  } = loadingProps ?? {};
+
+  const spinnerColorByVariant =
+    resolvedVariant === 'primary'
+      ? 'primaryForeground'
+      : resolvedVariant === 'destructive'
+        ? 'white'
+        : 'default';
+  const resolvedSpinnerColor = loadingColor ?? spinnerColorByVariant;
+
+  const hasPrefixIcon = Boolean(prefixIcon);
+  const showInlineSpinner = loading && !hasPrefixIcon;
+  const showPrefixSpinner = loading && hasPrefixIcon;
+
+  return (
+    <Menu>
+      <div
+        id={id}
+        style={style}
+        data-slot="split-button"
+        data-loading={loading ? '' : undefined}
+        className={cn(
+          'relative inline-flex items-center border border-transparent overflow-hidden transition-all duration-100',
+          roundness === 'full' ? 'rounded-full' : 'rounded-lg',
+          wrapperVariant,
+          sizeClasses.wrapper,
+          isDisabled && 'opacity-50 pointer-events-none',
+          className
+        )}
+      >
+        <button
+          {...mainButtonProps}
+          type={mainButtonProps.type ?? 'button'}
+          className={cn(
+            'flex items-center justify-center gap-x-2 h-full cursor-pointer outline-none transition-colors duration-100',
+            sizeClasses.mainPx,
+            zoneHoverClasses,
+            'focus-visible:ring-2 focus-visible:ring-inset',
+            isDarkVariant
+              ? 'focus-visible:ring-white/25'
+              : 'focus-visible:ring-black/10'
+          )}
+          disabled={isDisabled}
+        >
+          {hasPrefixIcon && (
+            <span className="relative flex items-center justify-center size-5 shrink-0">
+              <AnimatePresence mode="wait" initial={false}>
+                {showPrefixSpinner ? (
+                  <motion.span
+                    key="spinner"
+                    className="absolute inset-0 flex items-center justify-center"
+                    variants={ICON_SWAP_VARIANTS}
+                    initial="initial"
+                    animate="animate"
+                    exit="exit"
+                    transition={SPRING_TRANSITION}
+                  >
+                    <LoadingSpinner
+                      className={cn('size-5', loadingClassName)}
+                      color={resolvedSpinnerColor}
+                      size="xxs"
+                      removePadding
+                      {...restLoadingProps}
+                    />
+                  </motion.span>
+                ) : (
+                  <motion.span
+                    key="icon"
+                    className="absolute inset-0 flex items-center justify-center"
+                    variants={ICON_SWAP_VARIANTS}
+                    initial="initial"
+                    animate="animate"
+                    exit="exit"
+                    transition={SPRING_TRANSITION}
+                  >
+                    {renderIcon(prefixIcon, prefixIconProps)}
+                  </motion.span>
+                )}
+              </AnimatePresence>
+            </span>
+          )}
+          <AnimatePresence mode="wait" initial={false}>
+            {showInlineSpinner && (
+              <motion.span
+                key="inline-spinner"
+                className="flex items-center justify-center overflow-hidden"
+                variants={SPINNER_SLIDE_VARIANTS}
+                initial="initial"
+                animate="animate"
+                exit="exit"
+                transition={SPRING_TRANSITION}
+              >
+                <LoadingSpinner
+                  className={cn('size-5', loadingClassName)}
+                  color={resolvedSpinnerColor}
+                  size="xxs"
+                  removePadding
+                  {...restLoadingProps}
+                />
+              </motion.span>
+            )}
+          </AnimatePresence>
+          {children}
+        </button>
+
+        <div
+          className={cn(
+            'w-px self-stretch shrink-0',
+            isDarkVariant ? 'bg-current opacity-20' : 'bg-border-default'
+          )}
+        />
+
+        <MenuTrigger
+          className={cn(
+            'flex items-center justify-center h-full cursor-pointer outline-none transition-colors duration-100',
+            sizeClasses.chevronPx,
+            zoneHoverClasses,
+            'focus-visible:ring-2 focus-visible:ring-inset',
+            isDarkVariant
+              ? 'focus-visible:ring-white/25'
+              : 'focus-visible:ring-black/10'
+          )}
+          disabled={isDisabled}
+        >
+          <ChevronIcon weight="bold" className="size-3.5 shrink-0" />
+        </MenuTrigger>
+      </div>
+
+      <MenuPopup side={menuSide} align={menuAlign} sideOffset={4}>
+        {secondaryActions.map((action, index) => (
+          <MenuItem
+            key={index}
+            disabled={action.disabled}
+            onClick={action.onClick}
+          >
+            {action.icon && renderIcon(action.icon)}
+            {action.label}
+          </MenuItem>
+        ))}
+      </MenuPopup>
+    </Menu>
+  );
+}
+
+export { Button, SplitButton, buttonVariants };

@@ -1,7 +1,10 @@
-import * as React from 'react';
+import type * as React from 'react';
 
-import { Slot } from '@radix-ui/react-slot';
-import { type VariantProps, cva } from 'class-variance-authority';
+import { Slot as SlotPrimitive } from 'radix-ui';
+
+const Slot = SlotPrimitive.Root;
+
+import { cva, type VariantProps } from 'class-variance-authority';
 
 import { cn } from '@/utils/common';
 

@@ -1,7 +1,6 @@
 import { ArrowsInSimpleIcon, ArrowsOutSimpleIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
-import { useCalendarContext } from '../calendar-context';
 import { Button } from '@/components/ui/button';
 import {
   Tooltip,
@@ -10,6 +9,8 @@ import {
   TooltipTrigger
 } from '@/components/ui/tooltip';
 import { cn } from '@/utils/common';
+
+import { useCalendarContext } from '../calendar-context';
 
 export function FullScreenButton() {
   const { t } = useTranslation();

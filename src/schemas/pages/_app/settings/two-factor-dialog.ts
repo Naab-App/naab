@@ -1,6 +1,5 @@
-import z from 'zod';
-
 import type { TFunction } from 'i18next';
+import z from 'zod';
 
 export function createTwoFactorPasswordFormSchema(t: TFunction) {
   return z.object({
@@ -10,4 +9,6 @@ export function createTwoFactorPasswordFormSchema(t: TFunction) {
   });
 }
 
-export type TwoFactorPasswordFormSchema = z.infer<ReturnType<typeof createTwoFactorPasswordFormSchema>>;
+export type TwoFactorPasswordFormSchema = z.infer<
+  ReturnType<typeof createTwoFactorPasswordFormSchema>
+>;

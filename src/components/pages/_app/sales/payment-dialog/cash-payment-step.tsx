@@ -1,7 +1,10 @@
 import { ReceiptIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
-import { StepsDialogStep, useStepsDialog } from '@/components/common/steps-dialog';
+import {
+  StepsDialogStep,
+  useStepsDialog
+} from '@/components/common/steps-dialog';
 import { VirtualNumberInput } from '@/components/common/virtual-number-input';
 import { Button } from '@/components/ui/button';
 import { useBreakpoint } from '@/hooks/common';

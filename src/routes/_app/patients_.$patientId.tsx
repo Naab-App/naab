@@ -42,9 +42,7 @@ async function ensureVisitHistory(patientId: string) {
         dentistId: dentistId ?? undefined
       })
     ),
-    queryClient.ensureQueryData(
-      api.patients.queryOptions.dentists(patientId)
-    )
+    queryClient.ensureQueryData(api.patients.queryOptions.dentists(patientId))
   ]);
 }
 

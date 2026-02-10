@@ -30,9 +30,11 @@ export function InvitationBanner(props: InvitationBannerProps) {
         className="border-primary/20 bg-primary/5 text-text-primary"
         icon={<SealCheckIcon className="text-primary" weight="duotone" />}
       >
-        {props.organizationName ? t('invitationBanner.invitedTo', {
-          organizationName: props.organizationName
-        }) : t('invitationBanner.description')}
+        {props.organizationName
+          ? t('invitationBanner.invitedTo', {
+              organizationName: props.organizationName
+            })
+          : t('invitationBanner.description')}
       </Badge>
     </div>
   );

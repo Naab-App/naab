@@ -4,6 +4,10 @@ import z from 'zod';
 const HEX_COLOR_REGEX = /^#[0-9A-Fa-f]{6}$/;
 
 export function createAddTreatmentFormSchema(t: TFunction) {
+  const priceRequiredMessage = t(
+    'treatments.addTreatmentDialog.validation.priceRequired'
+  );
+
   return z.object({
     name: z
       .string({
@@ -21,7 +25,7 @@ export function createAddTreatmentFormSchema(t: TFunction) {
       }),
     price: z
       .number({
-        message: t('treatments.addTreatmentDialog.validation.priceRequired')
+        message: priceRequiredMessage
       })
       .int({
         message: t('treatments.addTreatmentDialog.validation.priceInteger')
@@ -31,6 +35,10 @@ export function createAddTreatmentFormSchema(t: TFunction) {
       })
       .max(1_000_000, {
         message: t('treatments.addTreatmentDialog.validation.priceMax')
+      })
+      .nullable()
+      .refine((value) => value !== null, {
+        message: priceRequiredMessage
       }),
     color: z
       .string({

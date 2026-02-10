@@ -7,7 +7,9 @@ import { useUnsavedChangesStore } from '@/stores/unsaved-changes';
 export function SignOutConfirmationDialog() {
   const { t } = useTranslation();
   const isOpen = useUnsavedChangesStore((state) => state.isConfirmDialogOpen);
-  const confirmDiscard = useUnsavedChangesStore((state) => state.confirmDiscard);
+  const confirmDiscard = useUnsavedChangesStore(
+    (state) => state.confirmDiscard
+  );
   const cancelDiscard = useUnsavedChangesStore((state) => state.cancelDiscard);
 
   return (

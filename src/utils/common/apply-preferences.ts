@@ -1,5 +1,4 @@
-import { type Locale, getDirection } from '@/integrations/i18n/config';
-
+import { getDirection, type Locale } from '@/integrations/i18n/config';
 import type { FontSize, ThemeMode } from '@/stores/user-preferences';
 
 export interface ColorTransitionCoords {
@@ -29,23 +28,66 @@ function withoutTransitions(callback: () => void): void {
   style.remove();
 }
 
+const THEME_FADE_DURATION_MS = 200;
+
+function resolveIsDark(theme: ThemeMode): boolean {
+  return (
+    theme === 'dark' ||
+    (theme === 'system' &&
+      window.matchMedia('(prefers-color-scheme: dark)').matches)
+  );
+}
+
+function applyDarkModeClass(isDark: boolean): void {
+  document.documentElement.classList.toggle('dark', isDark);
+}
+
+function isReduceMotionActive(): boolean {
+  return (
+    document.documentElement.dataset.reduceMotion === 'true' ||
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
+
 export function applyThemeMode(theme: ThemeMode) {
   if (typeof document === 'undefined' || typeof window === 'undefined') {
     return;
   }
 
-  withoutTransitions(() => {
-    const root = document.documentElement;
-    const isDark =
-      theme === 'dark' ||
-      (theme === 'system' &&
-        window.matchMedia('(prefers-color-scheme: dark)').matches);
+  const isDark = resolveIsDark(theme);
+  const isCurrentlyDark = document.documentElement.classList.contains('dark');
 
-    if (isDark) {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
+  if (isDark === isCurrentlyDark) {
+    return;
+  }
+
+  if (document.startViewTransition && !isReduceMotionActive()) {
+    try {
+      const transition = document.startViewTransition(() => {
+        applyDarkModeClass(isDark);
+      });
+
+      transition.ready
+        .then(() => {
+          document.documentElement.animate(
+            { opacity: [0, 1] },
+            {
+              duration: THEME_FADE_DURATION_MS,
+              easing: 'ease-in-out',
+              pseudoElement: '::view-transition-new(root)'
+            }
+          );
+        })
+        .catch(() => undefined);
+
+      return;
+    } catch {
+      // noop
     }
+  }
+
+  withoutTransitions(() => {
+    applyDarkModeClass(isDark);
   });
 }
 
@@ -105,15 +147,16 @@ export function applyLanguageDirection(language: Locale) {
   root.lang = language;
 }
 
-const WCAG_LUMINANCE_THRESHOLD = 0.179;
 const FOREGROUND_LIGHT = '#ffffff';
 const FOREGROUND_DARK = '#000000';
+const WHITE_LUMINANCE = 1.0;
+const MIN_WHITE_CONTRAST_RATIO = 3.0;
 
 function srgbChannelToLinear(channel: number): number {
   const normalized = channel / 255;
   return normalized <= 0.03928
     ? normalized / 12.92
-    : Math.pow((normalized + 0.055) / 1.055, 2.4);
+    : ((normalized + 0.055) / 1.055) ** 2.4;
 }
 
 function getRelativeLuminance(rgb: Rgb): number {
@@ -124,12 +167,22 @@ function getRelativeLuminance(rgb: Rgb): number {
   );
 }
 
+function getContrastRatio(luminance1: number, luminance2: number): number {
+  const lighter = Math.max(luminance1, luminance2);
+  const darker = Math.min(luminance1, luminance2);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
 function computeContrastForeground(hex: string): string {
   const rgb = parseHexColor(hex);
   if (!rgb) return FOREGROUND_LIGHT;
-  return getRelativeLuminance(rgb) > WCAG_LUMINANCE_THRESHOLD
-    ? FOREGROUND_DARK
-    : FOREGROUND_LIGHT;
+
+  const bgLuminance = getRelativeLuminance(rgb);
+  const whiteContrast = getContrastRatio(WHITE_LUMINANCE, bgLuminance);
+
+  return whiteContrast >= MIN_WHITE_CONTRAST_RATIO
+    ? FOREGROUND_LIGHT
+    : FOREGROUND_DARK;
 }
 
 export function getContrastForeground(hex: string): string {

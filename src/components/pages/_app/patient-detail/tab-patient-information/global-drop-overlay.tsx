@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 import { WarningCircleIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 
 import { cn } from '@/utils/common';
+
 import { UploadIllustration } from './upload-attachements-dialog/upload-illustration';
 
 interface GlobalDropOverlayProps {
@@ -114,7 +116,7 @@ export function GlobalDropOverlay(props: GlobalDropOverlayProps) {
     handleDrop
   ]);
 
-  return (
+  const overlayContent = (
     <AnimatePresence>
       {isDragging && (
         <motion.div
@@ -122,14 +124,12 @@ export function GlobalDropOverlay(props: GlobalDropOverlayProps) {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="absolute inset-0 z-10 flex flex-col items-center justify-center"
+          className="fixed inset-0 z-9999 flex flex-col items-center justify-center"
         >
           <div
             className={cn(
               'absolute inset-0',
-              isStorageFull
-                ? 'bg-destructive/5 backdrop-blur-[2px]'
-                : 'bg-primary/3 backdrop-blur-[2px]'
+              isStorageFull ? 'bg-destructive/5' : 'bg-primary/3'
             )}
           />
           {isStorageFull ? (
@@ -194,4 +194,6 @@ export function GlobalDropOverlay(props: GlobalDropOverlayProps) {
       )}
     </AnimatePresence>
   );
+
+  return createPortal(overlayContent, document.body);
 }

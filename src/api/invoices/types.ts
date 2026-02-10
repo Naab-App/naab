@@ -1,5 +1,6 @@
-import type { paths } from '@/@types/generated/api';
 import type { UseQueryOptions } from '@tanstack/react-query';
+
+import type { paths } from '@/@types/generated/api';
 
 export type InvoiceListResponse =
   paths['/api/v1/invoices']['get']['responses']['200']['content']['application/json'];
@@ -13,17 +14,7 @@ export type InvoiceStatus = InvoiceResponse['status'];
 
 export type InvoicePayment = NonNullable<InvoiceResponse['payments']>[number];
 
-export type InvoiceAppointment = NonNullable<
-  InvoiceResponse['appointments']
->[number] & {
-  dentistName?: string | null;
-};
-
 export type InvoicePatient = NonNullable<InvoiceResponse['patient']>;
-
-export type InvoiceTreatmentPlan = NonNullable<
-  InvoiceResponse['treatmentPlan']
->;
 
 export type InvoiceProcedure = {
   id: string;

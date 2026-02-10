@@ -15,14 +15,17 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { DialogCancelButton, DialogFooter } from '@/components/ui/dialog';
 import {
   FormControl,
-  FormField,
   FormItem,
   FormLabel,
   FormMessage
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger
+} from '@/components/ui/popover';
 import { useBreakpoint } from '@/hooks/common';
 import type { UseAddPatientDialogHook } from '@/hooks/pages/_app/patients/add-patient-dialog';
 import { cn } from '@/utils/common';
@@ -44,20 +47,17 @@ export function AddPatientDialog(props: AddPatientDialogProps) {
       icon={UsersIcon}
       isLoading={props.addPatientDialog.isSubmitting}
       hideFooter
-      onEnterSubmit={props.addPatientDialog.onSubmit}
+      onEnterSubmit={() => props.addPatientDialog.form.handleSubmit()}
       isEnterDisabled={() => props.addPatientDialog.isSubmitting}
     >
       <Form
         form={props.addPatientDialog.form}
-        onSubmit={props.addPatientDialog.onSubmit}
         className="flex flex-col gap-y-6"
       >
         <div className="grid gap-5 px-6 text-center">
-          <FormField
-            control={props.addPatientDialog.form.control}
-            name="name"
-            render={({ field }) => (
-              <FormItem>
+          <props.addPatientDialog.form.Field name="name">
+            {(field) => (
+              <FormItem errors={field.state.meta.errors}>
                 <FormLabel required>
                   {t('patients.addPatientDialog.nameLabel')}
                 </FormLabel>
@@ -66,38 +66,57 @@ export function AddPatientDialog(props: AddPatientDialogProps) {
                     autoFocus={shouldAutoFocus}
                     placeholder={t('patients.addPatientDialog.namePlaceholder')}
                     disabled={props.addPatientDialog.isSubmitting}
-                    {...field}
+                    value={field.state.value as string}
+                    onChange={(e) => field.handleChange(e.target.value)}
+                    onBlur={field.handleBlur}
                   />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
-          />
-          <FormField
-            control={props.addPatientDialog.form.control}
-            name="gender"
-            render={({ field }) => (
-              <FormItem>
+          </props.addPatientDialog.form.Field>
+          <props.addPatientDialog.form.Field name="age">
+            {(field) => (
+              <FormItem errors={field.state.meta.errors}>
+                <FormLabel>
+                  {t('patients.addPatientDialog.ageLabel')}
+                </FormLabel>
+                <FormControl>
+                  <Input
+                    type="number"
+                    max={150}
+                    placeholder={t('patients.addPatientDialog.agePlaceholder')}
+                    disabled={props.addPatientDialog.isSubmitting}
+                    value={field.state.value ?? ''}
+                    onChange={(e) => field.handleChange(e.target.value)}
+                    onBlur={field.handleBlur}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          </props.addPatientDialog.form.Field>
+          <props.addPatientDialog.form.Field name="gender">
+            {(field) => (
+              <FormItem errors={field.state.meta.errors}>
                 <FormLabel>
                   {t('patients.addPatientDialog.genderLabel')}
                 </FormLabel>
                 <FormControl>
                   <GenderSelect
-                    value={field.value}
-                    onChange={field.onChange}
+                    value={field.state.value}
+                    onChange={field.handleChange}
                     disabled={props.addPatientDialog.isSubmitting}
                   />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
-          />
+          </props.addPatientDialog.form.Field>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            <FormField
-              control={props.addPatientDialog.form.control}
-              name="phone"
-              render={({ field }) => (
-                <FormItem>
+            <props.addPatientDialog.form.Field name="phone">
+              {(field) => (
+                <FormItem errors={field.state.meta.errors}>
                   <FormLabel required>
                     {t('patients.addPatientDialog.phoneLabel')}
                   </FormLabel>
@@ -107,18 +126,17 @@ export function AddPatientDialog(props: AddPatientDialogProps) {
                         'patients.addPatientDialog.phonePlaceholder'
                       )}
                       disabled={props.addPatientDialog.isSubmitting}
-                      {...field}
+                      value={field.state.value as string}
+                      onChange={(value: string) => field.handleChange(value)}
                     />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
-            />
-            <FormField
-              control={props.addPatientDialog.form.control}
-              name="dateOfBirth"
-              render={({ field }) => (
-                <FormItem>
+            </props.addPatientDialog.form.Field>
+            <props.addPatientDialog.form.Field name="dateOfBirth">
+              {(field) => (
+                <FormItem errors={field.state.meta.errors}>
                   <FormLabel>
                     {t('patients.addPatientDialog.dateOfBirthLabel')}
                   </FormLabel>
@@ -127,14 +145,16 @@ export function AddPatientDialog(props: AddPatientDialogProps) {
                       label={t(
                         'patients.addPatientDialog.dateOfBirthPlaceholder'
                       )}
-                      value={field.value ?? null}
-                      onChange={field.onChange}
+                      value={
+                        (field.state.value as Date | null | undefined) ?? null
+                      }
+                      onChange={(date: Date | null) => field.handleChange(date)}
                     />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
-            />
+            </props.addPatientDialog.form.Field>
           </div>
           <div>
             <Label className="mb-2 block">
@@ -202,7 +222,9 @@ function AddPatientAllergySelector(props: AddPatientAllergySelectorProps) {
         {selectedAllergies.map((allergy) => (
           <Badge
             key={allergy.id}
-            variant={allergy.dangerLevel === 'danger' ? 'destructive' : 'secondary'}
+            variant={
+              allergy.dangerLevel === 'danger' ? 'destructive' : 'secondary'
+            }
             className="gap-1 pe-1"
           >
             {allergy.name}

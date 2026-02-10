@@ -1,7 +1,8 @@
-import { BillingHistory } from './billing-history';
-import { SubscriptionPlans } from './subscription-plans';
 import { Separator } from '@/components/ui/separator';
 import { useBilling } from '@/hooks/pages/_app/settings/billing';
+
+import { BillingHistory } from './billing-history';
+import { SubscriptionPlans } from './subscription-plans';
 
 export function TabBilling() {
   const billing = useBilling();

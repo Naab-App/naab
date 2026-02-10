@@ -20,9 +20,7 @@ export function ClinicLogo(props: ClinicLogoProps) {
   const inputId = useId();
   const { hasPermission, isPermissionsReady, isOwner } = usePermissions();
   const canUpload =
-    isPermissionsReady &&
-    hasPermission(PERMISSIONS.UPLOADS_CREATE) &&
-    isOwner;
+    isPermissionsReady && hasPermission(PERMISSIONS.UPLOADS_CREATE) && isOwner;
   const isUploadDisabled = !props.logoUpload.canUpload || !canUpload;
   const handlePickFile = () => {
     if (isUploadDisabled) return;

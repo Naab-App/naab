@@ -1,8 +1,8 @@
 import { CheckIcon } from '@phosphor-icons/react';
 
 import type { StockItemListItem } from '@/api/stock/types';
-import { ProductImage } from '@/components/common/product-image';
 import { TruncateText } from '@/components/common';
+import { ProductImage } from '@/components/common/product-image';
 
 interface ProductPickerItemProps {
   item: StockItemListItem;

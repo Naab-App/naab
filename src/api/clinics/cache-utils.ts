@@ -64,7 +64,10 @@ function saveStaffListQueries(
   return new Map(
     allStaffQueries
       .filter(([, data]) => data !== undefined)
-      .map(([key, data]) => [JSON.stringify(key), data as ListClinicStaffResponse])
+      .map(([key, data]) => [
+        JSON.stringify(key),
+        data as ListClinicStaffResponse
+      ])
   );
 }
 
@@ -84,7 +87,10 @@ export async function onMutateInvitationAction(
 ): Promise<InvitationOptimisticContext> {
   await queryClient.cancelQueries({ queryKey: clinicsKeys.invitationsList() });
   await queryClient.cancelQueries({ queryKey: clinicsKeys.userInvitations });
-  await queryClient.cancelQueries({ queryKey: clinicsKeys.staff(), exact: false });
+  await queryClient.cancelQueries({
+    queryKey: clinicsKeys.staff(),
+    exact: false
+  });
 
   const previousInvitations = queryClient.getQueryData(
     clinicsKeys.invitationsList()
@@ -102,10 +108,16 @@ export function onErrorInvitation(
   context: InvitationOptimisticContext | undefined
 ): void {
   if (context?.previousInvitations) {
-    queryClient.setQueryData(clinicsKeys.invitationsList(), context.previousInvitations);
+    queryClient.setQueryData(
+      clinicsKeys.invitationsList(),
+      context.previousInvitations
+    );
   }
   if (context?.previousUserInvitations) {
-    queryClient.setQueryData(clinicsKeys.userInvitations, context.previousUserInvitations);
+    queryClient.setQueryData(
+      clinicsKeys.userInvitations,
+      context.previousUserInvitations
+    );
   }
   restoreStaffListQueries(queryClient, context?.previousStaffLists);
 }
@@ -113,7 +125,10 @@ export function onErrorInvitation(
 export function onSettledInvitation(queryClient: QueryClient): void {
   queryClient.invalidateQueries({ queryKey: clinicsKeys.invitationsList() });
   queryClient.invalidateQueries({ queryKey: clinicsKeys.userInvitations });
-  queryClient.invalidateQueries({ queryKey: clinicsKeys.staff(), exact: false });
+  queryClient.invalidateQueries({
+    queryKey: clinicsKeys.staff(),
+    exact: false
+  });
 }
 
 export interface MemberOptimisticContext {
@@ -129,10 +144,15 @@ export async function onMutateMemberAction(
   await queryClient.cancelQueries({ queryKey: clinicsKeys.membersList() });
   await queryClient.cancelQueries({ queryKey: clinicsKeys.activeMember });
   await queryClient.cancelQueries({ queryKey: clinicsKeys.activeMemberRole });
-  await queryClient.cancelQueries({ queryKey: clinicsKeys.staff(), exact: false });
+  await queryClient.cancelQueries({
+    queryKey: clinicsKeys.staff(),
+    exact: false
+  });
 
   const previousMembers = queryClient.getQueryData(clinicsKeys.membersList());
-  const previousActiveMember = queryClient.getQueryData(clinicsKeys.activeMember);
+  const previousActiveMember = queryClient.getQueryData(
+    clinicsKeys.activeMember
+  );
   const previousActiveMemberRole = queryClient.getQueryData(
     clinicsKeys.activeMemberRole
   );
@@ -151,10 +171,16 @@ export function onErrorMember(
   context: MemberOptimisticContext | undefined
 ): void {
   if (context?.previousMembers) {
-    queryClient.setQueryData(clinicsKeys.membersList(), context.previousMembers);
+    queryClient.setQueryData(
+      clinicsKeys.membersList(),
+      context.previousMembers
+    );
   }
   if (context?.previousActiveMember) {
-    queryClient.setQueryData(clinicsKeys.activeMember, context.previousActiveMember);
+    queryClient.setQueryData(
+      clinicsKeys.activeMember,
+      context.previousActiveMember
+    );
   }
   if (context?.previousActiveMemberRole) {
     queryClient.setQueryData(
@@ -169,18 +195,27 @@ export function onSettledMember(queryClient: QueryClient): void {
   queryClient.invalidateQueries({ queryKey: clinicsKeys.membersList() });
   queryClient.invalidateQueries({ queryKey: clinicsKeys.activeMember });
   queryClient.invalidateQueries({ queryKey: clinicsKeys.activeMemberRole });
-  queryClient.invalidateQueries({ queryKey: clinicsKeys.staff(), exact: false });
+  queryClient.invalidateQueries({
+    queryKey: clinicsKeys.staff(),
+    exact: false
+  });
   queryClient.invalidateQueries({ queryKey: dentistsKeys.all });
 }
 
 export async function onMutateStaffAction(
   queryClient: QueryClient
 ): Promise<void> {
-  await queryClient.cancelQueries({ queryKey: clinicsKeys.staff(), exact: false });
+  await queryClient.cancelQueries({
+    queryKey: clinicsKeys.staff(),
+    exact: false
+  });
 }
 
 export function onSettledStaff(queryClient: QueryClient): void {
-  queryClient.invalidateQueries({ queryKey: clinicsKeys.staff(), exact: false });
+  queryClient.invalidateQueries({
+    queryKey: clinicsKeys.staff(),
+    exact: false
+  });
 }
 
 export interface StaffOptimisticContext {
@@ -191,7 +226,10 @@ export async function onMutateInviteStaffAction(
   queryClient: QueryClient,
   newInvitation: StaffInvitation
 ): Promise<StaffOptimisticContext> {
-  await queryClient.cancelQueries({ queryKey: clinicsKeys.staff(), exact: false });
+  await queryClient.cancelQueries({
+    queryKey: clinicsKeys.staff(),
+    exact: false
+  });
 
   const previousStaffLists = saveStaffListQueries(queryClient);
   const staffQueries = queryClient.getQueriesData<ListClinicStaffResponse>({

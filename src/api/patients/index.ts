@@ -4,8 +4,8 @@ import { keys } from './keys';
 import { queryOptions } from './query-options';
 import { functions } from './requests';
 
-export * from './types';
 export type { PatientOptimisticContext } from './cache-utils';
+export * from './types';
 
 export const patients = {
   hooks,

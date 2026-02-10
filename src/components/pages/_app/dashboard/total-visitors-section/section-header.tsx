@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react';
 
-import type { CashFlowPeriod } from '@/api/dashboard/types';
 import { useTranslation } from 'react-i18next';
 
-import { PERIOD_OPTIONS } from './constants';
+import type { CashFlowPeriod } from '@/api/dashboard/types';
 import { CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Select,
@@ -12,6 +11,8 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select';
+
+import { PERIOD_OPTIONS } from './constants';
 
 interface SectionHeaderProps {
   period: CashFlowPeriod;
@@ -32,10 +33,12 @@ export function SectionHeader(props: SectionHeaderProps) {
         </p>
       </CardTitle>
       <div className="flex items-center gap-1.5">
-                {props.toggleSlot}
+        {props.toggleSlot}
         <Select
           value={props.period}
-          onValueChange={(value) => props.onPeriodChange(value as CashFlowPeriod)}
+          onValueChange={(value) =>
+            props.onPeriodChange(value as CashFlowPeriod)
+          }
         >
           <SelectTrigger className="h-9 md:h-9 w-auto min-w-[90px] md:min-w-[120px] text-sm md:text-sm px-3 md:px-3">
             <SelectValue />

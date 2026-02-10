@@ -1,9 +1,10 @@
+import { useState } from 'react';
+
 import {
   PencilSimpleIcon,
   PercentIcon,
   WarningIcon
 } from '@phosphor-icons/react';
-import { useState } from 'react';
 import { HexColorInput, HexColorPicker } from 'react-colorful';
 import { useTranslation } from 'react-i18next';
 
@@ -18,13 +19,16 @@ import { Button } from '@/components/ui/button';
 import { DialogCancelButton, DialogFooter } from '@/components/ui/dialog';
 import {
   FormControl,
-  FormField,
   FormItem,
   FormLabel,
   FormMessage
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger
+} from '@/components/ui/popover';
 import type { UseEditDentistDialogHook } from '@/hooks/pages/_app/dentists/edit-dentist-dialog';
 
 interface EditDentistDialogProps {
@@ -35,6 +39,8 @@ export function EditDentistDialog(props: EditDentistDialogProps) {
   const { t } = useTranslation();
   const editDentistDialog = props.editDentistDialog;
   const [colorPickerOpen, setColorPickerOpen] = useState(false);
+
+  const watchedColor = editDentistDialog.form.state.values.color;
 
   if (editDentistDialog.showDeleteConfirm) {
     return (
@@ -70,64 +76,55 @@ export function EditDentistDialog(props: EditDentistDialogProps) {
       icon={PencilSimpleIcon}
       isLoading={editDentistDialog.isSubmitting}
       hideFooter
-      onEnterSubmit={editDentistDialog.onSubmit}
+      onEnterSubmit={() => editDentistDialog.form.handleSubmit()}
       isEnterDisabled={() => editDentistDialog.isSubmitting}
     >
-      <Form
-        form={editDentistDialog.form}
-        onSubmit={editDentistDialog.onSubmit}
-        className="flex flex-col gap-y-6"
-      >
+      <Form form={editDentistDialog.form} className="flex flex-col gap-y-6">
         <div className="grid gap-5 px-6">
           <div className="flex items-center gap-3 p-3 bg-background-surface rounded-lg border border-border-subtle">
             <UserAvatar
               name={editDentistDialog.selectedDentist?.name ?? ''}
               imageUrl={editDentistDialog.selectedDentist?.image}
               size="lg"
-              style={{ backgroundColor: editDentistDialog.form.watch('color') }}
+              style={{ backgroundColor: watchedColor }}
             />
             <div className="flex-1 min-w-0">
-              <TruncateText
-                as="p"
-                className="font-medium text-text-primary"
-              >
+              <TruncateText as="p" className="font-medium text-text-primary">
                 {editDentistDialog.selectedDentist?.name}
               </TruncateText>
-              <TruncateText
-                as="p"
-                className="text-sm text-text-secondary"
-              >
+              <TruncateText as="p" className="text-sm text-text-secondary">
                 {editDentistDialog.selectedDentist?.email}
               </TruncateText>
             </div>
-            <FormField
-              control={editDentistDialog.form.control}
-              name="color"
-              render={({ field }) => (
-                <Popover open={colorPickerOpen} onOpenChange={setColorPickerOpen}>
+            <editDentistDialog.form.Field name="color">
+              {(field) => (
+                <Popover
+                  open={colorPickerOpen}
+                  onOpenChange={setColorPickerOpen}
+                >
                   <PopoverTrigger asChild>
                     <button
                       type="button"
                       className="size-9 shrink-0 rounded-full border-2 border-border-default transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      style={{ backgroundColor: field.value }}
+                      style={{ backgroundColor: field.state.value }}
                     />
                   </PopoverTrigger>
                   <PopoverContent className="w-64 p-0" align="end">
                     <div className="flex flex-col gap-3 p-3">
                       <HexColorPicker
-                        color={field.value}
-                        onChange={field.onChange}
+                        color={field.state.value}
+                        onChange={field.handleChange}
                         className="w-full!"
                       />
                       <div className="flex items-center gap-2">
                         <div
                           className="size-9 rounded-lg border border-border-default shrink-0 shadow-sm transition-colors duration-300"
-                          style={{ backgroundColor: field.value }}
+                          style={{ backgroundColor: field.state.value }}
                         />
                         <div className="flex-1 flex items-center h-9 bg-background-base border border-border-default rounded-lg transition-colors focus-within:border-primary overflow-hidden">
                           <HexColorInput
-                            color={field.value}
-                            onChange={field.onChange}
+                            color={field.state.value}
+                            onChange={field.handleChange}
                             prefixed
                             className="flex-1 h-full px-3 font-mono text-sm uppercase w-full bg-transparent outline-none text-text-primary"
                           />
@@ -137,13 +134,11 @@ export function EditDentistDialog(props: EditDentistDialogProps) {
                   </PopoverContent>
                 </Popover>
               )}
-            />
+            </editDentistDialog.form.Field>
           </div>
-          <FormField
-            control={editDentistDialog.form.control}
-            name="commissionRate"
-            render={({ field }) => (
-              <FormItem>
+          <editDentistDialog.form.Field name="commissionRate">
+            {(field) => (
+              <FormItem errors={field.state.meta.errors}>
                 <FormLabel>
                   {t('dentists.editDentistDialog.commissionRateLabel')}
                 </FormLabel>
@@ -151,21 +146,26 @@ export function EditDentistDialog(props: EditDentistDialogProps) {
                   <Input
                     type="number"
                     max={100}
+                    step={1}
                     placeholder="0"
                     disabled={editDentistDialog.isSubmitting}
-                    suffixIcon={<PercentIcon weight="bold" className="size-4" />}
-                    {...field}
-                    value={field.value ?? ''}
+                    suffixIcon={
+                      <PercentIcon weight="bold" className="size-4" />
+                    }
+                    value={field.state.value ?? ''}
                     onChange={(e) => {
                       const value = e.target.value;
-                      field.onChange(value === '' ? null : parseFloat(value));
+                      field.handleChange(
+                        value === '' ? null : Number(e.target.value)
+                      );
                     }}
+                    onBlur={field.handleBlur}
                   />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
-          />
+          </editDentistDialog.form.Field>
         </div>
         <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
           <DialogCancelButton

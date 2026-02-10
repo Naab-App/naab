@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import type { Icon } from '@phosphor-icons/react';
 import {
   BuildingsIcon,
   CalendarCheckIcon,
@@ -8,18 +9,16 @@ import {
   GearIcon,
   HouseIcon,
   IdentificationBadgeIcon,
-  PillIcon,
   PackageIcon,
-  WarningDiamondIcon,
+  PillIcon,
   StethoscopeIcon,
   UserIcon,
-  UsersIcon
+  UsersIcon,
+  WarningDiamondIcon
 } from '@phosphor-icons/react';
-import type { Icon } from '@phosphor-icons/react';
 import { useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
-import { NavigationLink, isPathActive } from './navigation-link';
 import { Separator } from '@/components/ui/separator';
 import {
   getRouteAnyPermissions,
@@ -28,6 +27,8 @@ import {
 import { usePermissions } from '@/hooks/common';
 import type { SidebarHook } from '@/hooks/pages/_app';
 import type { FileRouteTypes } from '@/routeTree.gen';
+
+import { isPathActive, NavigationLink } from './navigation-link';
 
 type Route = FileRouteTypes['fullPaths'];
 
@@ -132,9 +133,7 @@ function findActiveGroupKey(
 ): string | null {
   for (const link of allLinks) {
     if (!link.children?.length) continue;
-    const parentActive = link.href
-      ? isPathActive(pathname, link.href)
-      : false;
+    const parentActive = link.href ? isPathActive(pathname, link.href) : false;
     const childActive = link.children.some((child) =>
       isPathActive(pathname, child.href)
     );
@@ -193,12 +192,9 @@ export function NavigationLinks(props: NavigationLinksProps) {
     }
   }, [currentPathname, props.sidebar.isOpen, allConfigLinks]);
 
-  const handleToggleExpand = useCallback(
-    (linkKey: string) => {
-      setExpandedKey((prev) => (prev === linkKey ? null : linkKey));
-    },
-    []
-  );
+  const handleToggleExpand = useCallback((linkKey: string) => {
+    setExpandedKey((prev) => (prev === linkKey ? null : linkKey));
+  }, []);
 
   const filterLinks = useMemo(() => {
     if (!isPermissionsReady) {

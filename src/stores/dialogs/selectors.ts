@@ -1,5 +1,9 @@
 import { useCallback, useMemo } from 'react';
 
+import type { QueryClient } from '@tanstack/react-query';
+import type { TFunction } from 'i18next';
+import { toast } from 'sonner';
+
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import { branchesKeys } from '@/api/branches/keys';
 import { getBranchesFn } from '@/api/branches/requests';
@@ -9,16 +13,13 @@ import { getPatientsSummaryFn } from '@/api/patients/requests';
 import type { PatientSummaryListResponse } from '@/api/patients/types';
 import { subscriptionsKeys } from '@/api/subscriptions/keys';
 import type { SubscriptionUsageResponse } from '@/api/subscriptions/types';
-import type { QueryClient } from '@tanstack/react-query';
-import type { TFunction } from 'i18next';
-import { toast } from 'sonner';
 
 import {
-  type VisitDetails,
   type CreateVisitDialogOpenOptions,
   type PaymentDialogPayload,
-  type TransferVisitData,
-  useDialogsStore
+  type SendSmsDialogPayload,
+  useDialogsStore,
+  type VisitDetails
 } from './store';
 
 export const useCommandPaletteDialog = () => {
@@ -197,13 +198,8 @@ export async function openCreateVisitWithValidation(
   );
 
   if (cachedUsage) {
-    const visitUsage =
-      cachedUsage.visitsThisMonth ?? cachedUsage.appointmentsThisMonth;
-    if (
-      visitUsage &&
-      !visitUsage.unlimited &&
-      visitUsage.remaining <= 0
-    ) {
+    const visitUsage = cachedUsage.visitsThisMonth;
+    if (visitUsage && !visitUsage.unlimited && visitUsage.remaining <= 0) {
       toast.error(
         t('subscriptionLimits.visits', {
           used: visitUsage.used,
@@ -260,10 +256,7 @@ export const usePaymentDialog = () => {
   );
 
   const openFromVisitDetails = useCallback(
-    (
-      visit: VisitDetails,
-      invoiceData: PaymentDialogPayload['invoice']
-    ) => {
+    (visit: VisitDetails, invoiceData: PaymentDialogPayload['invoice']) => {
       openFn('payment', {
         invoice: invoiceData,
         source: 'visits',
@@ -330,45 +323,6 @@ export const useNavigateToVisitDialog = () => {
   );
 };
 
-export const useTransferVisitDialog = () => {
-  const isOpen = useDialogsStore((s) => s.isOpen('transferVisit'));
-  const transferData = useDialogsStore((s) => s.getData('transferVisit'));
-  const extras = useDialogsStore((s) => s.getExtras('transferVisit'));
-  const openFn = useDialogsStore((s) => s.open);
-  const closeFn = useDialogsStore((s) => s.close);
-  const setExtrasFn = useDialogsStore((s) => s.setExtras);
-
-  const isTransferring = extras?.isTransferring ?? false;
-
-  const open = useCallback(
-    (data: TransferVisitData) => {
-      openFn('transferVisit', data);
-    },
-    [openFn]
-  );
-
-  const close = useCallback(() => closeFn('transferVisit'), [closeFn]);
-
-  const setIsTransferring = useCallback(
-    (transferring: boolean) => {
-      setExtrasFn('transferVisit', { isTransferring: transferring });
-    },
-    [setExtrasFn]
-  );
-
-  return useMemo(
-    () => ({
-      isOpen,
-      transferData,
-      isTransferring,
-      open,
-      close,
-      setIsTransferring
-    }),
-    [isOpen, transferData, isTransferring, open, close, setIsTransferring]
-  );
-};
-
 export const useDialogInfrastructure = () => {
   const registerDialog = useDialogsStore((s) => s.registerDialog);
   const unregisterDialog = useDialogsStore((s) => s.unregisterDialog);
@@ -378,6 +332,27 @@ export const useDialogInfrastructure = () => {
   return useMemo(
     () => ({ registerDialog, unregisterDialog, hasOpenDialogs, closeAll }),
     [registerDialog, unregisterDialog, hasOpenDialogs, closeAll]
+  );
+};
+
+export const useSendSmsDialog = () => {
+  const isOpen = useDialogsStore((s) => s.isOpen('sendSms'));
+  const payload = useDialogsStore((s) => s.getData('sendSms'));
+  const openFn = useDialogsStore((s) => s.open);
+  const closeFn = useDialogsStore((s) => s.close);
+
+  const open = useCallback(
+    (data: SendSmsDialogPayload) => {
+      openFn('sendSms', data);
+    },
+    [openFn]
+  );
+
+  const close = useCallback(() => closeFn('sendSms'), [closeFn]);
+
+  return useMemo(
+    () => ({ isOpen, payload, open, close }),
+    [isOpen, payload, open, close]
   );
 };
 

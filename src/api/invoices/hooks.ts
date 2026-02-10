@@ -1,7 +1,8 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
 import { patientsKeys } from '@/api/patients/keys';
 import { treasuryKeys } from '@/api/treasury/keys';
 import { visitsKeys } from '@/api/visits/keys';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
   type InvoiceOptimisticContext,
@@ -55,9 +56,10 @@ type CreateInvoiceVariables = CreateInvoiceRequest & {
 function invalidateRelatedInvoiceCaches(
   queryClient: ReturnType<typeof useQueryClient>
 ) {
-  queryClient.invalidateQueries({ queryKey: invoicesKeys.all });
-  queryClient.invalidateQueries({ queryKey: patientsKeys.all });
-  queryClient.invalidateQueries({ queryKey: visitsKeys.all });
+  queryClient.invalidateQueries({ queryKey: invoicesKeys.lists() });
+  queryClient.invalidateQueries({ queryKey: patientsKeys.lists() });
+  queryClient.invalidateQueries({ queryKey: patientsKeys.summaries() });
+  queryClient.invalidateQueries({ queryKey: visitsKeys.lists() });
   queryClient.invalidateQueries({ queryKey: treasuryKeys.all });
 }
 
@@ -170,11 +172,7 @@ export const invoices = {
   },
 
   useIssueInvoice: (
-    options?: MutationCallbacks<
-      IssueInvoiceResponse,
-      string,
-      undefined
-    >
+    options?: MutationCallbacks<IssueInvoiceResponse, string, undefined>
   ) => {
     const queryClient = useQueryClient();
 
@@ -200,11 +198,7 @@ export const invoices = {
   },
 
   useCancelInvoice: (
-    options?: MutationCallbacks<
-      CancelInvoiceResponse,
-      string,
-      undefined
-    >
+    options?: MutationCallbacks<CancelInvoiceResponse, string, undefined>
   ) => {
     const queryClient = useQueryClient();
 

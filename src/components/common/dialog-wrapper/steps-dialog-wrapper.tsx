@@ -6,7 +6,6 @@ import {
   type IconWeight
 } from '@phosphor-icons/react';
 
-import { LoadingSpinner } from '../loading-spinner';
 import {
   StepsDialogFooter,
   StepsDialogHeader,
@@ -17,6 +16,8 @@ import {
   useStepsDialog
 } from '@/components/common/steps-dialog';
 import { Button } from '@/components/ui/button';
+
+import { LoadingSpinner } from '../loading-spinner';
 
 interface StepsDialogStepWrapperProps {
   title: string;

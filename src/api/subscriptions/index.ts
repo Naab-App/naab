@@ -3,8 +3,8 @@ import { keys } from './keys';
 import { queryOptions } from './query-options';
 import { functions } from './requests';
 
-export * from './types';
 export * from './cache-utils';
+export * from './types';
 
 export const subscriptions = {
   hooks,
@@ -14,14 +14,14 @@ export const subscriptions = {
 };
 
 export { subscriptionsKeys } from './keys';
+export { subscriptionsListQueryOptions } from './query-options';
 export {
-  listSubscriptionsFn,
-  upgradeSubscriptionFn,
+  cancelSubscriptionCallbackFn,
   cancelSubscriptionFn,
-  restoreSubscriptionFn,
   createBillingPortalFn,
   getSubscriptionUsageFn,
   handleSubscriptionSuccessFn,
-  cancelSubscriptionCallbackFn
+  listSubscriptionsFn,
+  restoreSubscriptionFn,
+  upgradeSubscriptionFn
 } from './requests';
-export { subscriptionsListQueryOptions } from './query-options';

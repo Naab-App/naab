@@ -3,8 +3,8 @@ import { keys } from './keys';
 import { queryOptions } from './query-options';
 import { functions } from './requests';
 
-export * from './types';
 export * from './cache-utils';
+export * from './types';
 
 export const expenses = {
   hooks,
@@ -14,10 +14,10 @@ export const expenses = {
 };
 
 export { expenseKeys } from './keys';
+export { expenseQueryOptions, expensesQueryOptions } from './query-options';
 export {
-  getExpensesFn,
-  getExpenseFn,
   createExpenseFn,
-  deleteExpenseFn
+  deleteExpenseFn,
+  getExpenseFn,
+  getExpensesFn
 } from './requests';
-export { expensesQueryOptions, expenseQueryOptions } from './query-options';

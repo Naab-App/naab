@@ -21,11 +21,7 @@ export function PageFooter(props: PageFooterProps) {
         size="xl"
         type="submit"
         className="w-full font-medium"
-        disabled={
-          !verifyOtp.isOtpComplete ||
-          verifyOtp.form.formState.isSubmitting ||
-          verifyOtp.isVerifying
-        }
+        disabled={!verifyOtp.isOtpComplete || verifyOtp.isVerifying}
         loading={verifyOtp.isVerifying}
       >
         {buttonText}

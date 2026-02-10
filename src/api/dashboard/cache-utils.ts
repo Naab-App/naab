@@ -57,9 +57,7 @@ export function invalidateSalesRelatedStats(queryClient: QueryClient): void {
   });
 }
 
-export function invalidateAppointmentRelatedStats(
-  queryClient: QueryClient
-): void {
+export function invalidateVisitRelatedStats(queryClient: QueryClient): void {
   queryClient.invalidateQueries({ queryKey: dashboardKeys.stats() });
   queryClient.invalidateQueries({
     queryKey: dashboardKeys.popularTreatments()
@@ -83,4 +81,45 @@ export function seedDashboardCaches(
 
 export function invalidateDashboardInit(queryClient: QueryClient): void {
   queryClient.invalidateQueries({ queryKey: dashboardKeys.init() });
+}
+
+export function invalidateDentistPatients(
+  queryClient: QueryClient,
+  dentistId?: string
+): void {
+  if (dentistId) {
+    queryClient.invalidateQueries({
+      queryKey: dashboardKeys.dentistPatients(dentistId)
+    });
+  } else {
+    queryClient.invalidateQueries({
+      queryKey: [...dashboardKeys.all, 'dentist-patients']
+    });
+  }
+}
+
+export function optimisticallyAdjustDentistPatientCount(
+  queryClient: QueryClient,
+  dentistId: string,
+  adjustment: number
+): number | undefined {
+  const key = dashboardKeys.dentistPatients(dentistId);
+  const previous = queryClient.getQueryData<number>(key);
+  if (previous !== undefined) {
+    queryClient.setQueryData(key, Math.max(0, previous + adjustment));
+  }
+  return previous;
+}
+
+export function restoreDentistPatientCount(
+  queryClient: QueryClient,
+  dentistId: string,
+  previousCount: number | undefined
+): void {
+  if (previousCount !== undefined) {
+    queryClient.setQueryData(
+      dashboardKeys.dentistPatients(dentistId),
+      previousCount
+    );
+  }
 }

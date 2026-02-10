@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
 
-import { api } from '@/api';
 import { useRouterState } from '@tanstack/react-router';
 
+import { api } from '@/api';
 import { CreateVisitDialog } from '@/components/pages/_app/patient-detail/create-visit-dialog';
 import { useCreateVisitDialog } from '@/hooks/pages/_app/patient-detail/create-visit-dialog';
 import type { CreateVisitDialogPatient } from '@/stores/dialogs';
@@ -17,9 +17,12 @@ export function CreateVisitDialogManager() {
     return match?.[1];
   }, [pathname]);
 
-  const cachedPatientQuery = api.patients.hooks.useGetPatient(routePatientId ?? '', {
-    enabled: false
-  });
+  const cachedPatientQuery = api.patients.hooks.useGetPatient(
+    routePatientId ?? '',
+    {
+      enabled: false
+    }
+  );
   const patientData = cachedPatientQuery.data ?? null;
 
   const defaultPatient = useMemo<CreateVisitDialogPatient | null>(() => {

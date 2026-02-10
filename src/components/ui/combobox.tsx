@@ -14,7 +14,9 @@ type ComboboxInputProps = Omit<ComboboxPrimitive.Input.Props, 'size'> & {
 };
 
 type ComboboxListProps = Omit<ComboboxPrimitive.List.Props, 'children'> & {
-  children?: React.ReactNode | ((item: unknown, index: number) => React.ReactNode);
+  children?:
+    | React.ReactNode
+    | ((item: unknown, index: number) => React.ReactNode);
 };
 
 interface HighlightRect {
@@ -285,7 +287,9 @@ function ComboboxList({
         )}
       </AnimatePresence>
       {renderItems ? (
-        <ComboboxPrimitive.Collection>{renderItems}</ComboboxPrimitive.Collection>
+        <ComboboxPrimitive.Collection>
+          {renderItems}
+        </ComboboxPrimitive.Collection>
       ) : (
         staticChildren
       )}

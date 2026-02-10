@@ -74,9 +74,7 @@ async function changePasswordFn(body: ChangePasswordRequest) {
   return response.data as ChangePasswordResponse;
 }
 
-async function sendVerificationEmailFn(
-  body?: SendVerificationEmailRequest
-) {
+async function sendVerificationEmailFn(body?: SendVerificationEmailRequest) {
   const response = await apiClient.POST(
     '/api/auth/send-verification-email',
     body ? { body } : {}
@@ -89,9 +87,7 @@ async function sendVerificationEmailFn(
   return response.data as SendVerificationEmailResponse;
 }
 
-async function requestPasswordResetFn(
-  body: RequestPasswordResetRequest
-) {
+async function requestPasswordResetFn(body: RequestPasswordResetRequest) {
   const response = await apiClient.POST('/api/auth/request-password-reset', {
     body
   });

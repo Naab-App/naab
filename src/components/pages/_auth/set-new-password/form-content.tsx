@@ -1,11 +1,9 @@
-import type { SetNewPasswordFormSchema } from '@/schemas/pages/_auth/set-new-password';
 import { useTranslation } from 'react-i18next';
 
 import { Form, PasswordInput } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import {
   FormControl,
-  FormField,
   FormItem,
   FormLabel,
   FormMessage
@@ -19,17 +17,11 @@ interface FormContentProps {
 export function FormContent(props: FormContentProps) {
   const { t } = useTranslation();
   return (
-    <Form<SetNewPasswordFormSchema>
-      form={props.setNewPassword.form}
-      onSubmit={props.setNewPassword.onSubmit}
-      className="flex flex-col gap-y-4"
-    >
+    <Form form={props.setNewPassword.form} className="flex flex-col gap-y-4">
       <div className="flex flex-col gap-y-3">
-        <FormField
-          control={props.setNewPassword.form.control}
-          name="password"
-          render={({ field }) => (
-            <FormItem>
+        <props.setNewPassword.form.Field name="password">
+          {(field) => (
+            <FormItem errors={field.state.meta.errors}>
               <FormLabel required>
                 {t('setNewPassword.formContent.passwordLabel')}
               </FormLabel>
@@ -43,18 +35,18 @@ export function FormContent(props: FormContentProps) {
                   autoFocus
                   size="lg"
                   disabled={props.setNewPassword.isLoading}
-                  {...field}
+                  value={field.state.value}
+                  onChange={(e) => field.handleChange(e.target.value)}
+                  onBlur={field.handleBlur}
                 />
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
-        />
-        <FormField
-          control={props.setNewPassword.form.control}
-          name="confirmPassword"
-          render={({ field }) => (
-            <FormItem>
+        </props.setNewPassword.form.Field>
+        <props.setNewPassword.form.Field name="confirmPassword">
+          {(field) => (
+            <FormItem errors={field.state.meta.errors}>
               <FormLabel required>
                 {t('setNewPassword.formContent.confirmPasswordLabel')}
               </FormLabel>
@@ -67,13 +59,15 @@ export function FormContent(props: FormContentProps) {
                   autoComplete="new-password"
                   size="lg"
                   disabled={props.setNewPassword.isLoading}
-                  {...field}
+                  value={field.state.value}
+                  onChange={(e) => field.handleChange(e.target.value)}
+                  onBlur={field.handleBlur}
                 />
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
-        />
+        </props.setNewPassword.form.Field>
       </div>
       <Button
         variant="primary"

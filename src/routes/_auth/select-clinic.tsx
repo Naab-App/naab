@@ -1,7 +1,7 @@
-import { api } from '@/api';
-import { queryClient } from '@/integrations/tanstack-query/root-provider';
 import { createFileRoute, redirect } from '@tanstack/react-router';
 
+import { api } from '@/api';
+import { queryClient } from '@/integrations/tanstack-query/root-provider';
 import { SelectClinicPage } from '@/pages/_auth';
 
 export const Route = createFileRoute('/_auth/select-clinic')({

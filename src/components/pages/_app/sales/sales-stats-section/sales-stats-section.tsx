@@ -6,14 +6,18 @@ export function SalesStatsSection() {
 
   return (
     <div className="hidden md:flex md:flex-row md:flex-wrap md:gap-4">
-      {salesStatsSection.cards.map((card) => (
-        <StatCard
+      {salesStatsSection.cards.map((card, index) => (
+        <div
           key={card.title}
-          title={card.title}
-          value={card.value}
-          icon={card.icon}
-          sensitive
-        />
+          className={index > 1 ? 'hidden flex-1 min-w-0 xl:flex' : 'flex flex-1 min-w-0'}
+        >
+          <StatCard
+            title={card.title}
+            value={card.value}
+            icon={card.icon}
+            sensitive
+          />
+        </div>
       ))}
     </div>
   );

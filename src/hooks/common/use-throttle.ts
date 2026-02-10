@@ -1,9 +1,8 @@
 import { useCallback, useRef } from 'react';
 
-export function useThrottledCallback<T extends (...args: Parameters<T>) => void>(
-  callback: T,
-  delay: number
-): T {
+export function useThrottledCallback<
+  T extends (...args: Parameters<T>) => void
+>(callback: T, delay: number): T {
   const lastCallRef = useRef<number>(0);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latestArgsRef = useRef<Parameters<T> | null>(null);

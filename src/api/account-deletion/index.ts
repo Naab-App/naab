@@ -14,11 +14,11 @@ export const accountDeletion = {
 
 export { accountDeletionKeys } from './keys';
 export {
-  getOwnedClinicsFn,
+  eligibleOwnersQueryOptions,
+  ownedClinicsQueryOptions
+} from './query-options';
+export {
   getEligibleOwnersFn,
+  getOwnedClinicsFn,
   initiateAccountDeletionFn
 } from './requests';
-export {
-  ownedClinicsQueryOptions,
-  eligibleOwnersQueryOptions
-} from './query-options';

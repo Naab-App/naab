@@ -72,10 +72,13 @@ export async function addBranchStockFn(
   stockItemId: string,
   body: AddBranchStockRequest
 ) {
-  const response = await apiClient.POST('/api/v1/stock/{stockItemId}/branches', {
-    params: { path: { stockItemId } },
-    body
-  });
+  const response = await apiClient.POST(
+    '/api/v1/stock/{stockItemId}/branches',
+    {
+      params: { path: { stockItemId } },
+      body
+    }
+  );
 
   return ensureData(
     response.data,
@@ -105,7 +108,10 @@ export async function updateBranchStockFn(
 export async function bulkRestockFn(body: BulkRestockRequest) {
   const response = await apiClient.POST('/api/v1/stock/bulk-restock', { body });
 
-  return ensureData(response.data, '/api/v1/stock/bulk-restock') as BulkRestockResponse;
+  return ensureData(
+    response.data,
+    '/api/v1/stock/bulk-restock'
+  ) as BulkRestockResponse;
 }
 
 export async function getStockCategoriesFn() {

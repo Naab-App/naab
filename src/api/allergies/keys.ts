@@ -12,5 +12,5 @@ export const allergiesKeys = {
   update: ['allergies', 'update'] as const,
   delete: ['allergies', 'delete'] as const,
   assign: ['allergies', 'assign'] as const,
-  remove: ['allergies', 'remove'] as const,
+  remove: ['allergies', 'remove'] as const
 };

@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
+import { useNavigate } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
+
 import { api } from '@/api';
 import type { DentistListResponse } from '@/api/dentists';
 import type {
@@ -7,9 +11,6 @@ import type {
   MemberPermissionsResponse,
   PermissionGroup
 } from '@/api/permissions/types';
-import { useNavigate } from '@tanstack/react-router';
-import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 
 function areStringSetsEqual(a: Set<string>, b: Set<string>) {
   if (a === b) return true;
@@ -138,7 +139,7 @@ export function useStaffDetail(params: UseStaffDetailParams) {
 
   useEffect(() => {
     setPendingPermissions(null);
-  }, [selectedMemberId]);
+  }, []);
 
   useEffect(() => {
     if (!pendingPermissions) return;

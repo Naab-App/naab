@@ -1,18 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+import { useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+
 import { api } from '@/api';
 import type {
   AddInvoicePaymentRequest,
   InvoiceListItem
 } from '@/api/invoices/types';
 import { refetchNotifications } from '@/api/notifications';
-import { useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
-
 import {
   type PaymentDialogPayload,
-  type VisitDetails,
-  useDialogsStore
+  useDialogsStore,
+  type VisitDetails
 } from '@/stores/dialogs';
 import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 
@@ -204,7 +204,7 @@ export function usePaymentDialog() {
     const currentCashAmount = cashAmountRef.current;
     const parsed = parseFloat(currentCashAmount);
     const amountReceived =
-      currentCashAmount === '' || isNaN(parsed) ? total : parsed;
+      currentCashAmount === '' || Number.isNaN(parsed) ? total : parsed;
     const amountPaid = Math.min(
       amountReceived > 0 ? amountReceived : total,
       total
@@ -383,15 +383,12 @@ export function usePaymentDialog() {
     };
 
     const invoiceRecord = invoice as Record<string, unknown> | null;
-    const detailRecord =
-      invoiceDetailQuery.data as Record<string, unknown> | undefined;
+    const detailRecord = invoiceDetailQuery.data as
+      | Record<string, unknown>
+      | undefined;
 
-    const passedVisits = ((invoiceRecord?.visits ??
-      invoiceRecord?.appointments ??
-      []) as RawVisit[]);
-    const fetchedVisits = ((detailRecord?.visits ??
-      detailRecord?.appointments ??
-      []) as RawVisit[]);
+    const passedVisits = (invoiceRecord?.visits ?? []) as RawVisit[];
+    const fetchedVisits = (detailRecord?.visits ?? []) as RawVisit[];
 
     if (passedVisits.length > 0) {
       return passedVisits.map((visit) => ({
@@ -407,10 +404,7 @@ export function usePaymentDialog() {
       startTime: visit.startTime,
       dentistName: visit.dentistName
     }));
-  }, [
-    invoice,
-    invoiceDetailQuery.data
-  ]);
+  }, [invoice, invoiceDetailQuery.data]);
 
   const treatments: InvoiceTreatment[] = useMemo(() => {
     type RawTreatment = {
@@ -420,10 +414,15 @@ export function usePaymentDialog() {
       effectivePrice: number;
     };
     const invoiceRecord = invoice as Record<string, unknown> | null;
-    const detailRecord = invoiceDetailQuery.data as Record<string, unknown> | undefined;
-    const passedTreatments = (invoiceRecord?.treatments ?? []) as RawTreatment[];
-    const fetchedTreatments = (detailRecord?.treatments ?? []) as RawTreatment[];
-    const source = passedTreatments.length > 0 ? passedTreatments : fetchedTreatments;
+    const detailRecord = invoiceDetailQuery.data as
+      | Record<string, unknown>
+      | undefined;
+    const passedTreatments = (invoiceRecord?.treatments ??
+      []) as RawTreatment[];
+    const fetchedTreatments = (detailRecord?.treatments ??
+      []) as RawTreatment[];
+    const source =
+      passedTreatments.length > 0 ? passedTreatments : fetchedTreatments;
     return source.map((t) => ({
       id: t.id,
       treatmentName: t.treatmentName,

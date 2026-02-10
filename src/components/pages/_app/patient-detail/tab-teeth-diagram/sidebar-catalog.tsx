@@ -7,7 +7,7 @@ import {
   MagnifyingGlassIcon,
   PencilSimpleIcon,
   TrashIcon,
-  XIcon,
+  XIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
@@ -15,7 +15,7 @@ import {
   Accordion,
   AccordionItem,
   AccordionPanel,
-  AccordionTrigger,
+  AccordionTrigger
 } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -23,7 +23,7 @@ import { Input } from '@/components/ui/input';
 import {
   InputGroup,
   InputGroupAddon,
-  InputGroupInput,
+  InputGroupInput
 } from '@/components/ui/input-group';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
@@ -35,7 +35,13 @@ interface SidebarCatalogProps {
 }
 
 const CatalogCard = memo(function CatalogCard(props: {
-  treatment: { id: string; name: string; color: string; code?: string | null; price?: number };
+  treatment: {
+    id: string;
+    name: string;
+    color: string;
+    code?: string | null;
+    price?: number;
+  };
   overriddenPrice: number | undefined;
   onClickCard: () => void;
 }) {
@@ -56,9 +62,13 @@ const CatalogCard = memo(function CatalogCard(props: {
         style={{ backgroundColor: treatment.color }}
       />
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium text-text-primary truncate">{treatment.name}</p>
+        <p className="text-sm font-medium text-text-primary truncate">
+          {treatment.name}
+        </p>
         {treatment.code && (
-          <p className="text-xs text-text-tertiary truncate">{treatment.code}</p>
+          <p className="text-xs text-text-tertiary truncate">
+            {treatment.code}
+          </p>
         )}
       </div>
       <div className="flex items-center gap-1.5 shrink-0">
@@ -86,9 +96,15 @@ const VisitTreatmentsSection = memo(function VisitTreatmentsSection(props: {
     <div className="space-y-2">
       {visit.toothTreatments.length === 0 ? (
         <div className="flex flex-col items-center py-6 text-center">
-          <ListBulletsIcon className="size-8 text-text-tertiary/40 mb-2" weight="duotone" />
+          <ListBulletsIcon
+            className="size-8 text-text-tertiary/40 mb-2"
+            weight="duotone"
+          />
           <p className="text-sm text-text-tertiary">
-            {t('teethDiagram.noTreatmentsInVisit', 'No treatments in this visit')}
+            {t(
+              'teethDiagram.noTreatmentsInVisit',
+              'No treatments in this visit'
+            )}
           </p>
         </div>
       ) : (
@@ -101,10 +117,15 @@ const VisitTreatmentsSection = memo(function VisitTreatmentsSection(props: {
               className="size-3 rounded-full shrink-0 ring-1 ring-black/5"
               style={{ backgroundColor: tt.treatmentColor }}
             />
-            <Badge variant="outline" className="text-[10px] px-1.5 py-0 font-mono shrink-0">
+            <Badge
+              variant="outline"
+              className="text-[10px] px-1.5 py-0 font-mono shrink-0"
+            >
               #{tt.toothNumber}
             </Badge>
-            <span className="text-sm text-text-secondary truncate flex-1">{tt.treatmentName}</span>
+            <span className="text-sm text-text-secondary truncate flex-1">
+              {tt.treatmentName}
+            </span>
             <InlinePrice
               price={tt.effectivePrice}
               onPriceChange={(newPrice) =>
@@ -139,7 +160,10 @@ const VisitTreatmentsSection = memo(function VisitTreatmentsSection(props: {
   );
 });
 
-function InlinePrice(props: { price: number; onPriceChange: (price: number | null) => void }) {
+function InlinePrice(props: {
+  price: number;
+  onPriceChange: (price: number | null) => void;
+}) {
   const [isEditing, setIsEditing] = useState(false);
   const [editValue, setEditValue] = useState(String(props.price));
 
@@ -196,7 +220,11 @@ function TreatmentHistorySection(props: {
     const groups: Record<string, typeof history> = {};
     for (const item of history) {
       const dateKey = item.visitDate
-        ? new Date(item.visitDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+        ? new Date(item.visitDate).toLocaleDateString(undefined, {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric'
+          })
         : t('teethDiagram.noDate', 'No date');
       if (!groups[dateKey]) {
         groups[dateKey] = [];
@@ -210,9 +238,7 @@ function TreatmentHistorySection(props: {
     <div className="space-y-3">
       {diagram.selectedToothNumber && (
         <div className="flex items-center gap-2">
-          <Badge variant="default">
-            #{diagram.selectedToothNumber}
-          </Badge>
+          <Badge variant="default">#{diagram.selectedToothNumber}</Badge>
           <span className="text-xs text-primary flex-1">
             {t('teethDiagram.filteringByTooth', 'Filtering by tooth')}
           </span>
@@ -228,7 +254,10 @@ function TreatmentHistorySection(props: {
       )}
       {history.length === 0 ? (
         <div className="flex flex-col items-center py-6 text-center">
-          <ClockCounterClockwiseIcon className="size-8 text-text-tertiary/40 mb-2" weight="duotone" />
+          <ClockCounterClockwiseIcon
+            className="size-8 text-text-tertiary/40 mb-2"
+            weight="duotone"
+          />
           <p className="text-sm text-text-tertiary">
             {t('teethDiagram.noHistory', 'No treatment history')}
           </p>
@@ -236,7 +265,9 @@ function TreatmentHistorySection(props: {
       ) : (
         Object.entries(grouped).map(([dateKey, items]) => (
           <div key={dateKey}>
-            <span className="text-xs font-semibold text-text-tertiary">{dateKey}</span>
+            <span className="text-xs font-semibold text-text-tertiary">
+              {dateKey}
+            </span>
             <div className="mt-1.5 space-y-0.5">
               {items.map((h) => (
                 <div
@@ -247,10 +278,15 @@ function TreatmentHistorySection(props: {
                     className="size-2.5 rounded-full shrink-0 ring-1 ring-black/5"
                     style={{ backgroundColor: h.treatmentColor }}
                   />
-                  <Badge variant="outline" className="text-[10px] px-1.5 py-0 font-mono shrink-0">
+                  <Badge
+                    variant="outline"
+                    className="text-[10px] px-1.5 py-0 font-mono shrink-0"
+                  >
                     #{h.toothNumber}
                   </Badge>
-                  <span className="text-sm text-text-secondary truncate flex-1">{h.treatmentName}</span>
+                  <span className="text-sm text-text-secondary truncate flex-1">
+                    {h.treatmentName}
+                  </span>
                   <span className="text-xs text-text-tertiary tabular-nums shrink-0">
                     {formatCurrency(h.effectivePrice)}
                   </span>
@@ -293,11 +329,17 @@ export function SidebarCatalog(props: SidebarCatalogProps) {
               <AccordionItem value="visit-treatments">
                 <AccordionTrigger className="py-2.5">
                   <div className="flex items-center gap-2">
-                    <ListBulletsIcon className="size-4 text-text-tertiary" weight="bold" />
+                    <ListBulletsIcon
+                      className="size-4 text-text-tertiary"
+                      weight="bold"
+                    />
                     <span className="text-sm font-semibold">
                       {t('teethDiagram.visitTreatments', 'Visit Treatments')}
                     </span>
-                    <Badge variant="secondary" className="text-[10px] tabular-nums">
+                    <Badge
+                      variant="secondary"
+                      className="text-[10px] tabular-nums"
+                    >
                       {diagram.selectedVisit.toothTreatments.length}
                     </Badge>
                   </div>
@@ -310,7 +352,10 @@ export function SidebarCatalog(props: SidebarCatalogProps) {
             <AccordionItem value="catalog">
               <AccordionTrigger className="py-2.5">
                 <div className="flex items-center gap-2">
-                  <CurrencyDollarIcon className="size-4 text-text-tertiary" weight="bold" />
+                  <CurrencyDollarIcon
+                    className="size-4 text-text-tertiary"
+                    weight="bold"
+                  />
                   <span className="text-sm font-semibold">
                     {t('teethDiagram.treatments', 'Treatments')}
                   </span>
@@ -325,31 +370,51 @@ export function SidebarCatalog(props: SidebarCatalogProps) {
                     <InputGroupInput
                       value={diagram.catalogSearch}
                       onChange={(e) => diagram.setCatalogSearch(e.target.value)}
-                      placeholder={t('teethDiagram.searchTreatments', 'Search treatments...')}
+                      placeholder={t(
+                        'teethDiagram.searchTreatments',
+                        'Search treatments...'
+                      )}
                       className="text-sm"
                     />
                   </InputGroup>
                   <div className="space-y-1.5">
-                    {diagram.filteredCatalog.map((treatment: { id: string; name: string; color: string; code?: string | null; price?: number }) => (
-                      <CatalogCard
-                        key={treatment.id}
-                        treatment={treatment}
-                        overriddenPrice={diagram.priceOverrides.get(treatment.id)}
-                        onClickCard={() =>
-                          diagram.openPriceOverrideDialog({
-                            treatmentId: treatment.id,
-                            treatmentName: treatment.name,
-                            originalPrice: treatment.price ?? 0,
-                            overriddenPrice: diagram.priceOverrides.get(treatment.id) ?? null,
-                          })
-                        }
-                      />
-                    ))}
+                    {diagram.filteredCatalog.map(
+                      (treatment: {
+                        id: string;
+                        name: string;
+                        color: string;
+                        code?: string | null;
+                        price?: number;
+                      }) => (
+                        <CatalogCard
+                          key={treatment.id}
+                          treatment={treatment}
+                          overriddenPrice={diagram.priceOverrides.get(
+                            treatment.id
+                          )}
+                          onClickCard={() =>
+                            diagram.openPriceOverrideDialog({
+                              treatmentId: treatment.id,
+                              treatmentName: treatment.name,
+                              originalPrice: treatment.price ?? 0,
+                              overriddenPrice:
+                                diagram.priceOverrides.get(treatment.id) ?? null
+                            })
+                          }
+                        />
+                      )
+                    )}
                     {diagram.filteredCatalog.length === 0 && (
                       <div className="flex flex-col items-center py-6 text-center">
-                        <CurrencyDollarIcon className="size-8 text-text-tertiary/40 mb-2" weight="duotone" />
+                        <CurrencyDollarIcon
+                          className="size-8 text-text-tertiary/40 mb-2"
+                          weight="duotone"
+                        />
                         <p className="text-sm text-text-tertiary">
-                          {t('teethDiagram.noTreatmentsFound', 'No treatments found')}
+                          {t(
+                            'teethDiagram.noTreatmentsFound',
+                            'No treatments found'
+                          )}
                         </p>
                       </div>
                     )}
@@ -360,7 +425,10 @@ export function SidebarCatalog(props: SidebarCatalogProps) {
             <AccordionItem value="history">
               <AccordionTrigger className="py-2.5">
                 <div className="flex items-center gap-2">
-                  <ClockCounterClockwiseIcon className="size-4 text-text-tertiary" weight="bold" />
+                  <ClockCounterClockwiseIcon
+                    className="size-4 text-text-tertiary"
+                    weight="bold"
+                  />
                   <span className="text-sm font-semibold">
                     {t('teethDiagram.treatmentHistory', 'Treatment History')}
                   </span>

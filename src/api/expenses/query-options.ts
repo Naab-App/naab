@@ -1,5 +1,6 @@
 import { queryOptions as tanstackQueryOptions } from '@tanstack/react-query';
 
+import { GC_TIME, STALE_TIME } from '../common';
 import { keys } from './keys';
 import { functions } from './requests';
 import type { ExpenseQueryParams } from './types';
@@ -8,13 +9,17 @@ export const queryOptions = {
   list: (params?: ExpenseQueryParams) =>
     tanstackQueryOptions({
       queryKey: keys.list(params),
-      queryFn: () => functions.getExpenses(params)
+      queryFn: () => functions.getExpenses(params),
+      staleTime: STALE_TIME.DEFAULT,
+      gcTime: GC_TIME.DEFAULT
     }),
   detail: (expenseId: string) =>
     tanstackQueryOptions({
       queryKey: keys.detail(expenseId),
       queryFn: () => functions.getExpense(expenseId),
-      enabled: !!expenseId
+      enabled: !!expenseId,
+      staleTime: STALE_TIME.DEFAULT,
+      gcTime: GC_TIME.DEFAULT
     })
 };
 

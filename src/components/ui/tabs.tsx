@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { Tabs as TabsPrimitive } from '@base-ui/react/tabs';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 
 import { cn } from '@/utils/common';
 
@@ -163,5 +163,5 @@ export {
   TabsTab,
   TabsTab as TabsTrigger,
   TabsPanel,
-  TabsPanel as TabsContent,
+  TabsPanel as TabsContent
 };

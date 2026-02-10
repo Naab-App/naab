@@ -1,6 +1,6 @@
 import * as React from 'react';
 
-import { type VariantProps, cva } from 'class-variance-authority';
+import { cva, type VariantProps } from 'class-variance-authority';
 
 import { cn, computeTextDirection } from '@/utils/common';
 
@@ -133,7 +133,7 @@ export const Input = ({
       return 'ltr';
     }
 
-    if (displayValue && displayValue.length) {
+    if (displayValue?.length) {
       return computeTextDirection(displayValue);
     }
 

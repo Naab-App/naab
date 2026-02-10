@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 
-import type { CalendarView } from '@/@types/common/big-calendar';
 import {
   ListIcon,
   SquaresFourIcon,
@@ -8,7 +7,7 @@ import {
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
-import { useCalendarContext } from '../calendar-context';
+import type { CalendarView } from '@/@types/common/big-calendar';
 import { Button } from '@/components/ui/button';
 import {
   Tooltip,
@@ -18,6 +17,8 @@ import {
 } from '@/components/ui/tooltip';
 import { useBreakpoint } from '@/hooks/common';
 import { cn } from '@/utils/common';
+
+import { useCalendarContext } from '../calendar-context';
 
 const VIEW_ICONS: Record<CalendarView, React.ElementType> = {
   range: ListIcon,
@@ -47,7 +48,8 @@ export function ViewSwitcher() {
 
         let roundedClass = '';
         if (isFirst) roundedClass = 'rounded-e-none xl:rounded-e-lg';
-        else if (isLast) roundedClass = '-ms-px xl:ms-0 rounded-s-none xl:rounded-s-lg';
+        else if (isLast)
+          roundedClass = '-ms-px xl:ms-0 rounded-s-none xl:rounded-s-lg';
         else roundedClass = '-ms-px xl:ms-0 rounded-none xl:rounded-lg';
 
         const Icon = VIEW_ICONS[viewOption];

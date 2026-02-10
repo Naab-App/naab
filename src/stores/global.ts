@@ -1,16 +1,16 @@
-import {
-  i18n,
-  type Locale,
-  SUPPORTED_LANGUAGES,
-  getDirection,
-  resolveLocale
-} from '@/integrations/i18n/config';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { useAppearanceSync } from '@/hooks/core/use-appearance-sync';
 import { useLanguageSync } from '@/hooks/core/use-language-sync';
 import { useThemeSync } from '@/hooks/core/use-theme-sync';
+import {
+  getDirection,
+  i18n,
+  type Locale,
+  resolveLocale,
+  SUPPORTED_LANGUAGES
+} from '@/integrations/i18n/config';
 
 export type ThemePreference = 'light' | 'dark' | 'system';
 

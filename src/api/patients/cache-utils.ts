@@ -1,6 +1,6 @@
 import { dashboardKeys } from '@/api/dashboard/keys';
 
-import { type OptimisticContext, createCacheUtils } from '../common';
+import { createCacheUtils, type OptimisticContext } from '../common';
 import { patientsKeys } from './keys';
 import type {
   CreatePatientRequest,

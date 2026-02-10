@@ -1,11 +1,17 @@
-import { type RefObject, useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  type RefObject,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState
+} from 'react';
 
-import type { CalendarEvent, EventColor } from '@/@types/common/big-calendar';
 import { CaretDownIcon, CaretUpIcon } from '@phosphor-icons/react';
 import { parseISO } from 'date-fns';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 
+import type { CalendarEvent, EventColor } from '@/@types/common/big-calendar';
 import { cn } from '@/utils/common';
 import { PIXELS_PER_HOUR } from '@/utils/common/big-calendar';
 
@@ -33,6 +39,10 @@ const EVENT_COLOR_CLASSES: Record<EventColor, string> = {
   gray: 'bg-neutral-600 dark:bg-neutral-500',
   orange: 'bg-orange-600 dark:bg-orange-500'
 };
+
+const SCROLL_PADDING = PIXELS_PER_HOUR;
+
+const SQUIRCLE_STYLE = { cornerShape: 'squircle' } as React.CSSProperties;
 
 function getEventPixelPosition(
   event: CalendarEvent,
@@ -186,15 +196,18 @@ function IndicatorStrip(props: IndicatorStripProps) {
     <motion.button
       type="button"
       aria-label={ariaLabel}
-      initial={{ opacity: 0, y: isAbove ? -4 : 4 }}
+      initial={{ opacity: 0, y: isAbove ? -6 : 6 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: isAbove ? -4 : 4 }}
+      exit={{ opacity: 0, y: isAbove ? -6 : 6 }}
       transition={{ duration: 0.2, ease: 'easeOut' }}
       className={cn(
-        'absolute inset-x-0 z-20 flex h-8 cursor-pointer items-center justify-center',
+        'group absolute inset-x-0 z-20 flex h-9 cursor-pointer items-center justify-center',
+        'focus-visible:outline-none',
         isAbove ? 'top-0' : 'bottom-0'
       )}
-      style={isAbove && props.topOffset > 0 ? { top: props.topOffset } : undefined}
+      style={
+        isAbove && props.topOffset > 0 ? { top: props.topOffset } : undefined
+      }
       onClick={handleClick}
     >
       <div
@@ -205,21 +218,32 @@ function IndicatorStrip(props: IndicatorStripProps) {
             : 'bottom-0 bg-linear-to-t from-background/80 to-transparent'
         )}
       />
-      <div className="relative flex items-center gap-1.5 rounded-full bg-background/90 px-2.5 py-1 shadow-sm ring-1 ring-border/50 backdrop-blur-sm transition-shadow hover:shadow-md">
+      <div
+        className={cn(
+          'relative flex items-center gap-1.5 rounded-lg',
+          'border border-border-default bg-background-base px-2.5 py-1',
+          'shadow-sm backdrop-blur-sm',
+          'transition-all duration-150',
+          'group-hover:bg-background-surface group-hover:shadow-md',
+          'group-active:bg-background-elevated',
+          'group-focus-visible:ring-1 group-focus-visible:ring-ring'
+        )}
+      >
         {isAbove ? (
-          <CaretUpIcon className="size-3 text-muted-foreground" weight="bold" />
+          <CaretUpIcon className="size-3 text-text-secondary" weight="bold" />
         ) : (
-          <CaretDownIcon className="size-3 text-muted-foreground" weight="bold" />
+          <CaretDownIcon className="size-3 text-text-secondary" weight="bold" />
         )}
         <div className="flex items-center gap-1">
           {uniqueColors.map((color) => (
             <div
               key={color}
-              className={cn('size-2 rounded-full', EVENT_COLOR_CLASSES[color])}
+              className={cn('size-2 rounded-sm', EVENT_COLOR_CLASSES[color])}
+              style={SQUIRCLE_STYLE}
             />
           ))}
         </div>
-        <span className="text-xs tabular-nums font-medium text-muted-foreground">
+        <span className="text-xs font-medium tabular-nums text-text-secondary">
           {count}
         </span>
       </div>
@@ -250,20 +274,18 @@ export function OverflowIndicators(props: OverflowIndicatorsProps) {
       const targetEvents = direction === 'above' ? aboveEvents : belowEvents;
       if (targetEvents.length === 0) return;
 
-      const padding = PIXELS_PER_HOUR * 0.5;
-
       if (direction === 'above') {
         const lastAboveEvent = targetEvents[targetEvents.length - 1];
         const targetScroll = Math.max(
           0,
-          lastAboveEvent.topPixels - headerOffset - padding
+          lastAboveEvent.topPixels - headerOffset - SCROLL_PADDING
         );
         viewport.scrollTo({ top: targetScroll, behavior: 'smooth' });
       } else {
         const firstBelowEvent = targetEvents[0];
         const targetScroll = Math.max(
           0,
-          firstBelowEvent.topPixels - viewport.clientHeight + padding
+          firstBelowEvent.topPixels - viewport.clientHeight + SCROLL_PADDING
         );
         viewport.scrollTo({ top: targetScroll, behavior: 'smooth' });
       }

@@ -14,66 +14,111 @@ import type {
   UpdateToothTreatmentRequest,
   UpdateVisitRequest,
   VisitListResponse,
-  VisitResponse,
+  VisitResponse
 } from './types';
 
 async function getVisitsFn(params: GetVisitsQueryParams) {
-  const response = await apiClient.GET('/api/v1/visits' as never, {
-    params: { query: params },
-  } as never);
-  return ensureData(response.data as { data: VisitResponse[] } | undefined, '/api/v1/visits');
+  const response = await apiClient.GET(
+    '/api/v1/visits' as never,
+    {
+      params: { query: params }
+    } as never
+  );
+  return ensureData(
+    response.data as { data: VisitResponse[] } | undefined,
+    '/api/v1/visits'
+  );
 }
 
 async function getVisitsByDateRangeFn(params: GetVisitsByDateRangeParams) {
-  const response = await apiClient.GET('/api/v1/visits/by-date-range' as never, {
-    params: { query: params },
-  } as never);
-  return ensureData(response.data as VisitListResponse | undefined, '/api/v1/visits/by-date-range');
+  const response = await apiClient.GET(
+    '/api/v1/visits/by-date-range' as never,
+    {
+      params: { query: params }
+    } as never
+  );
+  return ensureData(
+    response.data as VisitListResponse | undefined,
+    '/api/v1/visits/by-date-range'
+  );
 }
 
 async function getVisitsByDateFn(params: GetVisitsByDateParams) {
-  const response = await apiClient.GET('/api/v1/visits/by-date' as never, {
-    params: { query: params },
-  } as never);
-  return ensureData(response.data as VisitListResponse | undefined, '/api/v1/visits/by-date');
+  const response = await apiClient.GET(
+    '/api/v1/visits/by-date' as never,
+    {
+      params: { query: params }
+    } as never
+  );
+  return ensureData(
+    response.data as VisitListResponse | undefined,
+    '/api/v1/visits/by-date'
+  );
 }
 
 async function getVisitFn(visitId: string) {
-  const response = await apiClient.GET('/api/v1/visits/{visitId}' as never, {
-    params: { path: { visitId } },
-  } as never);
-  return ensureData(response.data as VisitResponse | undefined, `/api/v1/visits/${visitId}`);
+  const response = await apiClient.GET(
+    '/api/v1/visits/{visitId}' as never,
+    {
+      params: { path: { visitId } }
+    } as never
+  );
+  return ensureData(
+    response.data as VisitResponse | undefined,
+    `/api/v1/visits/${visitId}`
+  );
 }
 
 async function createVisitFn(body: CreateVisitRequest) {
-  const response = await apiClient.POST('/api/v1/visits' as never, { body } as never);
-  return ensureData(response.data as VisitResponse | undefined, '/api/v1/visits');
+  const response = await apiClient.POST(
+    '/api/v1/visits' as never,
+    { body } as never
+  );
+  return ensureData(
+    response.data as VisitResponse | undefined,
+    '/api/v1/visits'
+  );
 }
 
 async function updateVisitFn(visitId: string, body: UpdateVisitRequest) {
-  const response = await apiClient.PATCH('/api/v1/visits/{visitId}' as never, {
-    params: { path: { visitId } },
-    body,
-  } as never);
-  return ensureData(response.data as VisitResponse | undefined, `/api/v1/visits/${visitId}`);
+  const response = await apiClient.PATCH(
+    '/api/v1/visits/{visitId}' as never,
+    {
+      params: { path: { visitId } },
+      body
+    } as never
+  );
+  return ensureData(
+    response.data as VisitResponse | undefined,
+    `/api/v1/visits/${visitId}`
+  );
 }
 
 async function deleteVisitFn(visitId: string) {
-  const response = await apiClient.DELETE('/api/v1/visits/{visitId}' as never, {
-    params: { path: { visitId } },
-  } as never);
+  const response = await apiClient.DELETE(
+    '/api/v1/visits/{visitId}' as never,
+    {
+      params: { path: { visitId } }
+    } as never
+  );
   return response;
 }
 
-async function addToothTreatmentFn(visitId: string, body: AddToothTreatmentRequest) {
+async function addToothTreatmentFn(
+  visitId: string,
+  body: AddToothTreatmentRequest
+) {
   const response = await apiClient.POST(
     '/api/v1/visits/{visitId}/tooth-treatments' as never,
     {
       params: { path: { visitId } },
-      body,
+      body
     } as never
   );
-  return ensureData(response.data as ToothTreatmentResponse | undefined, `/api/v1/visits/${visitId}/tooth-treatments`);
+  return ensureData(
+    response.data as ToothTreatmentResponse | undefined,
+    `/api/v1/visits/${visitId}/tooth-treatments`
+  );
 }
 
 async function updateToothTreatmentFn(
@@ -85,7 +130,7 @@ async function updateToothTreatmentFn(
     '/api/v1/visits/{visitId}/tooth-treatments/{toothTreatmentId}' as never,
     {
       params: { path: { visitId, toothTreatmentId } },
-      body,
+      body
     } as never
   );
   return ensureData(
@@ -94,11 +139,14 @@ async function updateToothTreatmentFn(
   );
 }
 
-async function removeToothTreatmentFn(visitId: string, toothTreatmentId: string) {
+async function removeToothTreatmentFn(
+  visitId: string,
+  toothTreatmentId: string
+) {
   const response = await apiClient.DELETE(
     '/api/v1/visits/{visitId}/tooth-treatments/{toothTreatmentId}' as never,
     {
-      params: { path: { visitId, toothTreatmentId } },
+      params: { path: { visitId, toothTreatmentId } }
     } as never
   );
   return response;
@@ -108,16 +156,22 @@ async function getToothHistoryFn(patientId: string) {
   const response = await apiClient.GET(
     '/api/v1/visits/patient/{patientId}/tooth-history' as never,
     {
-      params: { path: { patientId } },
+      params: { path: { patientId } }
     } as never
   );
-  return ensureData(response.data as ToothHistoryResponse | undefined, `/api/v1/visits/patient/${patientId}/tooth-history`);
+  return ensureData(
+    response.data as ToothHistoryResponse | undefined,
+    `/api/v1/visits/patient/${patientId}/tooth-history`
+  );
 }
 
 async function syncVisitInvoicesFn(body: SyncVisitInvoicesRequest) {
-  const response = await apiClient.POST('/api/v1/visits/sync-invoices' as never, {
-    body: body as never,
-  } as never);
+  const response = await apiClient.POST(
+    '/api/v1/visits/sync-invoices' as never,
+    {
+      body: body as never
+    } as never
+  );
   return ensureData(
     response.data as SyncVisitInvoicesResponse | undefined,
     '/api/v1/visits/sync-invoices'
@@ -136,7 +190,7 @@ export const functions = {
   updateToothTreatment: updateToothTreatmentFn,
   removeToothTreatment: removeToothTreatmentFn,
   getToothHistory: getToothHistoryFn,
-  syncVisitInvoices: syncVisitInvoicesFn,
+  syncVisitInvoices: syncVisitInvoicesFn
 };
 
 export {
@@ -151,5 +205,5 @@ export {
   updateToothTreatmentFn,
   removeToothTreatmentFn,
   getToothHistoryFn,
-  syncVisitInvoicesFn,
+  syncVisitInvoicesFn
 };

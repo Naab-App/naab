@@ -4,11 +4,12 @@ import { addDays, format, startOfWeek } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
 
-import { useCalendarContext } from '../../calendar-context';
-import { DayCell } from './day-cell';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/utils/common';
 import { getCalendarCells } from '@/utils/common/big-calendar';
+
+import { useCalendarContext } from '../../calendar-context';
+import { DayCell } from './day-cell';
 
 export function CalendarMonthView() {
   const { i18n } = useTranslation();

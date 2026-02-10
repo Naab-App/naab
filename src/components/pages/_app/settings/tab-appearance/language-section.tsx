@@ -1,10 +1,11 @@
-import type { LanguageOption } from '@/@types/pages/_app/settings';
-import type { LanguagePreference } from '@/integrations/i18n/config';
 import { useTranslation } from 'react-i18next';
 
-import { AppearanceSection } from './appearance-section';
+import type { LanguageOption } from '@/@types/pages/_app/settings';
 import { Tabs, TabsList, TabsTab } from '@/components/ui/tabs';
 import { LANGUAGE_OPTIONS } from '@/constants/pages/_app/settings';
+import type { LanguagePreference } from '@/integrations/i18n/config';
+
+import { AppearanceSection } from './appearance-section';
 
 interface LanguageSectionProps {
   value: LanguagePreference;
@@ -22,6 +23,7 @@ function LanguageTabIcon(props: { option: LanguageOption }) {
       <img
         src={`https://purecatamphetamine.github.io/country-flag-icons/3x2/${props.option.countryCode}.svg`}
         alt={props.option.nativeLabel}
+        loading="lazy"
         className="size-full object-cover"
       />
     </div>
@@ -45,9 +47,7 @@ export function LanguageSection(props: LanguageSectionProps) {
           {LANGUAGE_OPTIONS.map((option) => (
             <TabsTab key={option.value} value={option.value}>
               <LanguageTabIcon option={option} />
-              <span>
-                {option.nativeLabel || t(option.labelKey)}
-              </span>
+              <span>{option.nativeLabel || t(option.labelKey)}</span>
             </TabsTab>
           ))}
         </TabsList>

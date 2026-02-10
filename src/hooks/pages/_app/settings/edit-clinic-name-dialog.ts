@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useMemo } from 'react';
 
-import { api } from '@/api';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { useForm } from '@tanstack/react-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
+import { api } from '@/api';
 import { handleFormApiError } from '@/utils/common/handle-api-error';
 
 interface UseEditClinicNameDialogProps {
@@ -38,28 +37,30 @@ export function useEditClinicNameDialog(props: UseEditClinicNameDialogProps) {
 
   const schema = useMemo(() => createEditClinicNameSchema(t), [t]);
 
-  const form = useForm<EditClinicNameFormSchema>({
-    defaultValues: { name: currentName },
-    resolver: zodResolver(schema),
-    mode: 'onSubmit',
-    reValidateMode: 'onChange'
+  const form = useForm({
+    defaultValues: { name: currentName } as EditClinicNameFormSchema,
+    validators: {
+      onSubmit: schema
+    },
+    onSubmit: async ({ value }) => {
+      try {
+        await updateClinicMutation.mutateAsync({ data: { name: value.name } });
+        toast.success(t('settings.clinic.editNameDialog.success'));
+        onClose();
+      } catch (error) {
+        return handleFormApiError(error);
+      }
+    }
   });
 
   useEffect(() => {
     if (isOpen) {
-      form.reset({ name: currentName });
+      form.update({
+        defaultValues: { name: currentName } as EditClinicNameFormSchema
+      });
+      form.reset();
     }
   }, [isOpen, currentName, form]);
-
-  const onSubmit = form.handleSubmit(async (values) => {
-    try {
-      await updateClinicMutation.mutateAsync({ data: { name: values.name } });
-      toast.success(t('settings.clinic.editNameDialog.success'));
-      onClose();
-    } catch (error) {
-      handleFormApiError(error, form);
-    }
-  });
 
   const handleClose = useCallback(() => {
     if (updateClinicMutation.isPending) return;
@@ -69,7 +70,6 @@ export function useEditClinicNameDialog(props: UseEditClinicNameDialogProps) {
   return {
     form,
     isLoading: updateClinicMutation.isPending,
-    onSubmit,
     handleClose
   };
 }

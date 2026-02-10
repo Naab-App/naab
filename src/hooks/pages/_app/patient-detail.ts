@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 
-import { api } from '@/api';
-import type { PatientResponse } from '@/api/patients';
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+
+import { api } from '@/api';
+import type { PatientResponse } from '@/api/patients';
 
 export type PatientDetailTab =
   | 'patient-information'
@@ -46,6 +47,11 @@ export interface PatientData {
   updatedAt: string;
   allergies: PatientAllergyItem[];
   hasDangerAllergy: boolean;
+  lateVisitCount: number;
+  isOftenLate: boolean;
+  linkCode?: string;
+  linkToken?: string;
+  userId?: string | null;
 }
 
 interface UsePatientDetailParams {
@@ -64,8 +70,7 @@ export function usePatientDetail(params: UsePatientDetailParams) {
     from: '/_app/patients_/$patientId'
   });
   const patientId = routeParams.patientId;
-  const normalizedTab =
-    tab === 'appointment-history' ? 'visit-history' : tab;
+  const normalizedTab = tab === 'visit-history' ? 'visit-history' : tab;
   const activeTab = normalizedTab ?? DEFAULT_PATIENT_TAB;
   const initialVisitId = visitIdFromSearch ?? undefined;
 
@@ -117,8 +122,29 @@ export function usePatientDetail(params: UsePatientDetailParams) {
       organizationId: patientData.organizationId,
       createdAt: patientData.createdAt,
       updatedAt: patientData.updatedAt,
-      allergies: (patientData as PatientResponse & { allergies?: PatientAllergyItem[]; hasDangerAllergy?: boolean }).allergies ?? [],
-      hasDangerAllergy: (patientData as PatientResponse & { hasDangerAllergy?: boolean }).hasDangerAllergy ?? false,
+      allergies:
+        (
+          patientData as PatientResponse & {
+            allergies?: PatientAllergyItem[];
+            hasDangerAllergy?: boolean;
+          }
+        ).allergies ?? [],
+      hasDangerAllergy:
+        (patientData as PatientResponse & { hasDangerAllergy?: boolean })
+          .hasDangerAllergy ?? false,
+      lateVisitCount:
+        (patientData as PatientResponse & { lateVisitCount?: number })
+          .lateVisitCount ?? 0,
+      isOftenLate:
+        ((patientData as PatientResponse & { lateVisitCount?: number })
+          .lateVisitCount ?? 0) >= 3,
+      linkCode: (patientData as PatientResponse & { linkCode?: string })
+        .linkCode,
+      linkToken: (patientData as PatientResponse & { linkToken?: string })
+        .linkToken,
+      userId:
+        (patientData as PatientResponse & { userId?: string | null }).userId ??
+        null
     }),
     [patientData]
   );
@@ -141,7 +167,7 @@ export function usePatientDetail(params: UsePatientDetailParams) {
 
   useEffect(() => {
     setIsFullScreen(false);
-  }, [activeTab]);
+  }, []);
 
   const handleSetActiveTab = (nextTab: PatientDetailTab) => {
     if (!patientId || nextTab === activeTab) {

@@ -1,8 +1,8 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 
 import { api } from '@/api';
-
-export type TimePeriod = 'day' | 'week' | 'month' | 'lifetime';
+import { PERMISSIONS } from '@/constants/core/permissions';
+import { usePermissions } from '@/hooks/common';
 
 export interface TreatmentItem {
   title: string;
@@ -32,8 +32,10 @@ const TREATMENT_COLORS = [
 ];
 
 export function usePopularTreatmentsSection() {
-  const [period, setPeriod] = useState<TimePeriod>('week');
   const query = api.dashboard.hooks.useGetPopularTreatments();
+  const { hasPermission } = usePermissions();
+
+  const canViewTreatments = hasPermission(PERMISSIONS.VISITS_READ);
 
   const treatments = useMemo<TreatmentItem[]>(() => {
     if (!query.data?.data || query.data.data.length === 0) {
@@ -65,16 +67,11 @@ export function usePopularTreatmentsSection() {
     return treatments.reduce((sum, item) => sum + item.count, 0);
   }, [treatments]);
 
-  const handlePeriodChange = useCallback((newPeriod: TimePeriod) => {
-    setPeriod(newPeriod);
-  }, []);
-
   return {
     treatments,
     gaugeSegments,
     totalCount,
-    period,
-    handlePeriodChange,
+    canViewTreatments,
     isLoading: query.isLoading,
     isEmpty: treatments.length === 0
   };

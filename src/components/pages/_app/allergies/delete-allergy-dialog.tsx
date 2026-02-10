@@ -26,12 +26,15 @@ export function DeleteAllergyDialog(props: DeleteAllergyDialogProps) {
       <div className="px-6">
         <p className="text-sm text-text-secondary">
           {t('allergies.deleteAllergyDialog.description', {
-            name: dialog.allergy?.name ?? '',
+            name: dialog.allergy?.name ?? ''
           })}
         </p>
       </div>
       <DialogFooter className="px-6 py-5 justify-center sm:justify-center">
-        <DialogCancelButton className="min-w-18 flex-1" disabled={dialog.isDeleting}>
+        <DialogCancelButton
+          className="min-w-18 flex-1"
+          disabled={dialog.isDeleting}
+        >
           {t('allergies.deleteAllergyDialog.cancelButton')}
         </DialogCancelButton>
         <Button

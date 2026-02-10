@@ -2,7 +2,6 @@ import { useTranslation } from 'react-i18next';
 
 import {
   FormControl,
-  FormField,
   FormItem,
   FormLabel,
   FormMessage
@@ -18,21 +17,26 @@ export function ClinicNameInput(props: ClinicNameInputProps) {
   const { t } = useTranslation();
 
   return (
-    <FormField
-      control={props.createClinic.form.control}
-      name="clinicName"
-      render={({ field }) => (
-        <FormItem className="flex flex-col gap-y-2">
-          <FormLabel required className="text-sm font-medium text-text-secondary">
+    <props.createClinic.form.Field name="clinicName">
+      {(field) => (
+        <FormItem
+          errors={field.state.meta.errors}
+          className="flex flex-col gap-y-2"
+        >
+          <FormLabel
+            required
+            className="text-sm font-medium text-text-secondary"
+          >
             {t('createClinic.form.label')}
           </FormLabel>
           <FormControl>
             <Input
-              {...field}
               ref={(element) => {
                 props.createClinic.inputRef.current = element;
-                field.ref(element);
               }}
+              value={field.state.value}
+              onChange={(e) => field.handleChange(e.target.value)}
+              onBlur={field.handleBlur}
               placeholder={t('createClinic.form.placeholder')}
               size="xl"
               autoFocus
@@ -42,6 +46,6 @@ export function ClinicNameInput(props: ClinicNameInputProps) {
           <FormMessage />
         </FormItem>
       )}
-    />
+    </props.createClinic.form.Field>
   );
 }

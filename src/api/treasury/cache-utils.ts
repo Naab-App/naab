@@ -255,8 +255,7 @@ export function createSimpleDistribution(
 ): PaymentDistributionItem[] {
   const dentistShare =
     Math.round(((paymentAmount * dentist.commissionRate) / 100) * 100) / 100;
-  const clinicShare =
-    Math.round((paymentAmount - dentistShare) * 100) / 100;
+  const clinicShare = Math.round((paymentAmount - dentistShare) * 100) / 100;
 
   return [
     {

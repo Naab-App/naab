@@ -1,6 +1,6 @@
 import { type PropsWithChildren, useCallback, useEffect, useRef } from 'react';
 
-import { AnimatePresence, motion, useMotionValue } from 'framer-motion';
+import { AnimatePresence, motion, useMotionValue } from 'motion/react';
 
 import { useBreakpoint, useSwipeToDismiss } from '@/hooks/common';
 import { useDialogsStore } from '@/stores/dialogs';
@@ -88,7 +88,8 @@ function isKeyReservedInDom(key: string) {
   const zones = document.querySelectorAll<HTMLElement>(RESERVED_KEYS_SELECTOR);
   const lowerKey = key.toLowerCase();
   for (const zone of zones) {
-    const reserved = zone.dataset.dmsReservedKeys?.toLowerCase().split(',') ?? [];
+    const reserved =
+      zone.dataset.dmsReservedKeys?.toLowerCase().split(',') ?? [];
     if (reserved.includes(lowerKey)) {
       return true;
     }
@@ -149,7 +150,9 @@ export function CommandPaletteLayout(props: PropsWithChildren) {
         return;
       }
 
-      if (!useUserPreferencesStore.getState().appearance.openCommandPaletteOnType) {
+      if (
+        !useUserPreferencesStore.getState().appearance.openCommandPaletteOnType
+      ) {
         return;
       }
 

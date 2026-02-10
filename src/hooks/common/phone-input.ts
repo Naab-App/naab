@@ -156,7 +156,7 @@ export function usePhoneInput(options: UsePhoneInputOptions = {}) {
 
   React.useEffect(() => {
     setHighlightedIndex(0);
-  }, [searchQuery]);
+  }, []);
 
   React.useEffect(() => {
     if (isOpen && searchInputRef.current) {
@@ -168,7 +168,9 @@ export function usePhoneInput(options: UsePhoneInputOptions = {}) {
 
   React.useEffect(() => {
     if (value) {
-      const dialCodeMatch = COUNTRIES.find((c) => value?.startsWith(c.dialCode));
+      const dialCodeMatch = COUNTRIES.find((c) =>
+        value?.startsWith(c.dialCode)
+      );
       if (dialCodeMatch) {
         setSelectedCountry(dialCodeMatch);
         setPhoneNumber(value.slice(dialCodeMatch.dialCode.length));

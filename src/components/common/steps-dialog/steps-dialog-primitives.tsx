@@ -1,12 +1,13 @@
 'use client';
 
-import * as React from 'react';
+import type * as React from 'react';
 
-import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
+import { Dialog as DialogPrimitive } from 'radix-ui';
+
+import { cn } from '@/utils/common';
 
 import { OVERLAY_ANIMATION } from './context';
-import { cn } from '@/utils/common';
 
 export function StepsDialogTrigger(
   props: React.ComponentProps<typeof DialogPrimitive.Trigger>
@@ -35,7 +36,7 @@ export function StepsDialogClose(
 }
 
 interface StepsDialogOverlayProps
-  extends React.ComponentProps<typeof DialogPrimitive.Overlay> { }
+  extends React.ComponentProps<typeof DialogPrimitive.Overlay> {}
 
 export function StepsDialogOverlay(props: StepsDialogOverlayProps) {
   return (

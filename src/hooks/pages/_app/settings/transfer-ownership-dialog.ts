@@ -1,20 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { api } from '@/api';
-import type { EligibleOwner } from '@/api/clinics/types';
-import {
-  TWO_FACTOR_OTP_LENGTH,
-  type VerifyOtpFormSchema,
-  createVerifyOtpFormSchema
-} from '@/schemas/pages/_auth/verify-otp';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm } from '@tanstack/react-form';
 import { useQueryClient } from '@tanstack/react-query';
-import { useForm, useWatch } from 'react-hook-form';
+import { useStore } from '@tanstack/react-store';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
+import { api } from '@/api';
+import type { EligibleOwner } from '@/api/clinics/types';
 import { useBreakpoint } from '@/hooks/common';
+import {
+  createVerifyOtpFormSchema,
+  TWO_FACTOR_OTP_LENGTH,
+  type VerifyOtpFormSchema
+} from '@/schemas/pages/_auth/verify-otp';
 import {
   handleApiError,
   handleFormApiError
@@ -76,21 +76,27 @@ export function useTransferOwnershipDialog(
     (o: EligibleOwner) => o.userId === selectedOwnerId
   );
 
-  const otpForm = useForm<VerifyOtpFormSchema>({
-    defaultValues: { code: '' },
-    resolver: zodResolver(otpFormSchema),
-    mode: 'onSubmit',
-    reValidateMode: 'onChange'
+  const otpForm = useForm({
+    defaultValues: { code: '' } as VerifyOtpFormSchema,
+    validators: {
+      onSubmit: otpFormSchema
+    },
+    onSubmit: async ({ value }) => {
+      return await verifyOtp(value.code);
+    }
   });
 
-  const passwordForm = useForm<PasswordFormSchema>({
-    defaultValues: { password: '' },
-    resolver: zodResolver(passwordFormSchema),
-    mode: 'onSubmit',
-    reValidateMode: 'onChange'
+  const passwordForm = useForm({
+    defaultValues: { password: '' } as PasswordFormSchema,
+    validators: {
+      onSubmit: passwordFormSchema
+    },
+    onSubmit: async ({ value }) => {
+      await sendOtp(value.password);
+    }
   });
 
-  const code = useWatch({ control: otpForm.control, name: 'code' }) ?? '';
+  const code = useStore(otpForm.store, (s) => s.values.code) ?? '';
   const isOtpComplete = code.length === TWO_FACTOR_OTP_LENGTH;
   const isResendCooldownActive = Boolean(resendAvailableAt);
 
@@ -98,8 +104,12 @@ export function useTransferOwnershipDialog(
     if (!isOpen) {
       setStep('select');
       setSelectedOwnerId(null);
-      otpForm.reset({ code: '' });
-      passwordForm.reset({ password: '' });
+      otpForm.update({ defaultValues: { code: '' } as VerifyOtpFormSchema });
+      otpForm.reset();
+      passwordForm.update({
+        defaultValues: { password: '' } as PasswordFormSchema
+      });
+      passwordForm.reset();
       setResendAvailableAt(null);
       setIsSendingCode(false);
       setIsVerifying(false);
@@ -159,21 +169,17 @@ export function useTransferOwnershipDialog(
         setResendAvailableAt(new Date(nextAvailableAt));
         return true;
       } catch (error) {
-        handleFormApiError(error, passwordForm);
+        handleApiError(error);
         return false;
       } finally {
         setIsSendingCode(false);
       }
     },
-    [selectedOwnerId, requestOtpMutation, passwordForm]
+    [selectedOwnerId, requestOtpMutation]
   );
 
-  const onPasswordSubmit = passwordForm.handleSubmit(async (values) => {
-    await sendOtp(values.password);
-  });
-
   const onResend = useCallback(async () => {
-    const password = passwordForm.getValues('password');
+    const password = passwordForm.getFieldValue('password');
     if (!password || !selectedOwnerId) return;
 
     setIsSendingCode(true);
@@ -205,16 +211,12 @@ export function useTransferOwnershipDialog(
         });
         onClose();
       } catch (error) {
-        handleFormApiError(error, otpForm, { code: 'code', otp: 'code' });
         setIsVerifying(false);
+        return handleFormApiError(error, { code: 'code', otp: 'code' });
       }
     },
-    [confirmTransferMutation, onClose, otpForm, queryClient, t]
+    [confirmTransferMutation, onClose, queryClient, t]
   );
-
-  const onOtpSubmit = otpForm.handleSubmit(async (values) => {
-    await verifyOtp(values.code);
-  });
 
   const handleClose = useCallback(() => {
     if (isSendingCode || isVerifying) {
@@ -240,9 +242,7 @@ export function useTransferOwnershipDialog(
     inputRef,
     passwordInputRef,
     otpLength: TWO_FACTOR_OTP_LENGTH,
-    onPasswordSubmit,
     onResend,
-    onOtpSubmit,
     handleClose
   };
 }

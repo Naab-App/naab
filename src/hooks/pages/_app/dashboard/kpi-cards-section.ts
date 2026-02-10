@@ -1,20 +1,22 @@
 import { useMemo } from 'react';
 
-import { api } from '@/api';
-import {
-  CoinsIcon,
-  ListChecksIcon,
-  ReceiptIcon
-} from '@phosphor-icons/react';
+import { CoinsIcon, ReceiptIcon, UsersIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
+import { api } from '@/api';
 import type { KpiCardProps } from '@/components/pages/_app/dashboard/kpi-cards-section/kpi-card/kpi-card';
+import { usePermissions } from '@/hooks/common';
 import { formatCurrency } from '@/utils/common';
 
 export function useKpiCardsSection() {
   const { t } = useTranslation();
+  const permissions = usePermissions();
   const statsQuery = api.dashboard.hooks.useGetDashboardStats();
   const stats = statsQuery.data;
+  const patientCountQuery = api.dashboard.hooks.useGetDentistPatientCount(
+    permissions.dentistId
+  );
+  const patientCount = patientCountQuery.data ?? 0;
 
   const kpiCards = useMemo<
     Array<
@@ -41,10 +43,10 @@ export function useKpiCardsSection() {
           change: { value: '0', type: 'increase' as const }
         },
         {
-          titleKey: 'dashboard.kpiCards.activeVisits.title',
-          descriptionKey: 'dashboard.kpiCards.activeVisits.description',
+          titleKey: 'dashboard.kpiCards.myPatients.title',
+          descriptionKey: 'dashboard.kpiCards.myPatients.description',
           value: '0',
-          icon: ListChecksIcon,
+          icon: UsersIcon,
           change: { value: '0', type: 'increase' as const }
         }
       ];
@@ -72,17 +74,17 @@ export function useKpiCardsSection() {
         }
       },
       {
-        titleKey: 'dashboard.kpiCards.activeVisits.title',
-        descriptionKey: 'dashboard.kpiCards.activeVisits.description',
-        value: stats.activeVisits.count.toLocaleString(),
-        icon: ListChecksIcon,
+        titleKey: 'dashboard.kpiCards.myPatients.title',
+        descriptionKey: 'dashboard.kpiCards.myPatients.description',
+        value: patientCount.toLocaleString(),
+        icon: UsersIcon,
         change: {
-          value: stats.activeVisits.count.toString(),
+          value: patientCount.toString(),
           type: 'increase'
         }
       }
     ];
-  }, [stats]);
+  }, [stats, patientCount]);
 
   return {
     kpiCards,

@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import { api } from '@/api';
 import { CheckCircleIcon, WarningCircleIcon } from '@phosphor-icons/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
+import { api } from '@/api';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { Button } from '@/components/ui/button';
 import {
@@ -25,7 +25,9 @@ interface SubscriptionSuccessDialogProps {
   onGoToSettings: () => void;
 }
 
-export function SubscriptionSuccessDialog(props: SubscriptionSuccessDialogProps) {
+export function SubscriptionSuccessDialog(
+  props: SubscriptionSuccessDialogProps
+) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [verificationState, setVerificationState] =
@@ -33,28 +35,28 @@ export function SubscriptionSuccessDialog(props: SubscriptionSuccessDialogProps)
   const [pollCount, setPollCount] = useState(0);
   const { data: activeClinic } = api.clinics.hooks.useGetActiveClinic();
   const organizationId = activeClinic?.id;
-  const subscriptionQuery = api.subscriptions.hooks.useListSubscriptions(organizationId, {
-    enabled: props.open && !!organizationId,
-    refetchInterval:
-      props.open && verificationState === 'verifying' ? POLLING_INTERVAL_MS : false,
-    staleTime: 0,
-    gcTime: 0
-  });
+  const subscriptionQuery = api.subscriptions.hooks.useListSubscriptions(
+    organizationId,
+    {
+      enabled: props.open && !!organizationId,
+      refetchInterval:
+        props.open && verificationState === 'verifying'
+          ? POLLING_INTERVAL_MS
+          : false,
+      staleTime: 0,
+      gcTime: 0
+    }
+  );
   const subscriptionList = subscriptionQuery.data;
-
-
 
   const currentSubscription = Array.isArray(subscriptionList)
     ? (subscriptionList.find(
-      (sub) => sub.status === 'active' && sub.stripeSubscriptionId
-    ) ??
+        (sub) => sub.status === 'active' && sub.stripeSubscriptionId
+      ) ??
       subscriptionList.find((sub) => sub.status === 'active') ??
       subscriptionList.find((sub) => sub.stripeSubscriptionId) ??
       subscriptionList[0])
     : null;
-
-
-
 
   const isSubscriptionActive =
     currentSubscription?.status === 'active' ||

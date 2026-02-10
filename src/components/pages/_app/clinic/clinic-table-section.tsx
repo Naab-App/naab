@@ -1,9 +1,15 @@
 import type { Expense } from '@/api/expenses/types';
 import { Tabs } from '@/components/common/custom-tabs';
-import { DataTableCore, DataTablePagination } from '@/components/common/data-table';
+import {
+  DataTableCore,
+  DataTablePagination
+} from '@/components/common/data-table';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { useDataTable } from '@/hooks/common/data-table';
-import { useClinicTables, useExpenseDetailDialog } from '@/hooks/pages/_app/clinic';
+import {
+  useClinicTables,
+  useExpenseDetailDialog
+} from '@/hooks/pages/_app/clinic';
 import { cn } from '@/utils/common';
 
 import { ExpenseDetailDialog } from './expense-detail-dialog';

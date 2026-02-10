@@ -1,10 +1,9 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 
 import { MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { Command } from 'cmdk';
 import { useTranslation } from 'react-i18next';
 
-import { ItemRow } from './item-row';
 import {
   Empty,
   EmptyHeader,
@@ -12,6 +11,8 @@ import {
   EmptyTitle
 } from '@/components/ui/empty';
 import type { CommandPaletteHook } from '@/hooks/core/command-palette';
+
+import { ItemRow } from './item-row';
 
 interface ContentSectionProps {
   commandPalette: CommandPaletteHook;
@@ -39,6 +40,7 @@ function getItemLabel(
 export function ContentSection(props: ContentSectionProps) {
   const translation = useTranslation();
   const listRef = useRef<HTMLDivElement>(null);
+  const hadVisibleEmptyStateRef = useRef(false);
 
   const handleScroll = useCallback(() => {
     const element = listRef.current;
@@ -55,6 +57,22 @@ export function ContentSection(props: ContentSectionProps) {
       props.commandPalette.fetchNextPage();
     }
   }, [props.commandPalette]);
+
+  const shouldShowEmptyState =
+    !props.commandPalette.hasResults &&
+    (!props.commandPalette.isFetchingVisibleResults ||
+      (props.commandPalette.query.trim().length > 0 &&
+        hadVisibleEmptyStateRef.current));
+
+  useEffect(() => {
+    if (shouldShowEmptyState) {
+      hadVisibleEmptyStateRef.current = true;
+      return;
+    }
+    if (props.commandPalette.hasResults) {
+      hadVisibleEmptyStateRef.current = false;
+    }
+  }, [props.commandPalette.hasResults, shouldShowEmptyState]);
 
   return (
     <Command.List
@@ -89,8 +107,7 @@ export function ContentSection(props: ContentSectionProps) {
             ))}
           </Command.Group>
         ))}
-      {!props.commandPalette.hasResults &&
-        !props.commandPalette.isFetchingVisibleResults && (
+      {shouldShowEmptyState && (
           <Command.Empty className="h-full flex flex-col items-center justify-center">
             <Empty>
               <EmptyHeader>

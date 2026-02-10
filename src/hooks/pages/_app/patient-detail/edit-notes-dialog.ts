@@ -1,16 +1,15 @@
 import { useEffect, useMemo, useRef } from 'react';
 
-import { api } from '@/api';
-import {
-  type EditNotesDialogFormSchema,
-  createEditNotesFormSchema
-} from '@/schemas/pages/_app/patient-detail/edit-notes-dialog';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { useForm } from '@tanstack/react-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
+import { api } from '@/api';
 import { useBreakpoint } from '@/hooks/common';
+import {
+  createEditNotesFormSchema,
+  type EditNotesDialogFormSchema
+} from '@/schemas/pages/_app/patient-detail/edit-notes-dialog';
 
 export type EditNotesDialogHook = ReturnType<typeof useEditNotesDialog>;
 
@@ -29,18 +28,36 @@ export function useEditNotesDialog(options: EditNotesDialogOptions) {
 
   const formSchema = useMemo(() => createEditNotesFormSchema(t), [t]);
 
-  const form = useForm<EditNotesDialogFormSchema>({
+  const form = useForm({
     defaultValues: {
       notes: options.currentNotes
+    } as EditNotesDialogFormSchema,
+    validators: {
+      onSubmit: formSchema
     },
-    resolver: zodResolver(formSchema),
-    mode: 'onSubmit',
-    reValidateMode: 'onChange'
+    onSubmit: async ({ value }) => {
+      if (value.notes === options.currentNotes) {
+        options.onClose();
+        return;
+      }
+      options.onClose();
+      updatePatientMutation.mutate({
+        patientId: options.patientId,
+        body: {
+          notes: value.notes
+        }
+      });
+    }
   });
 
   useEffect(() => {
     if (options.isOpen) {
-      form.reset({ notes: options.currentNotes });
+      form.update({
+        defaultValues: {
+          notes: options.currentNotes
+        } as EditNotesDialogFormSchema
+      });
+      form.reset();
     }
   }, [options.isOpen, options.currentNotes, form]);
 
@@ -55,7 +72,7 @@ export function useEditNotesDialog(options: EditNotesDialogOptions) {
     const valueLength = textarea.value.length;
     textarea.focus();
     textarea.setSelectionRange(valueLength, valueLength);
-  }, [options.isOpen, options.currentNotes, shouldAutoFocus]);
+  }, [options.isOpen, shouldAutoFocus]);
 
   const updatePatientMutation = api.patients.hooks.useUpdatePatient({
     onError: () => {
@@ -65,27 +82,19 @@ export function useEditNotesDialog(options: EditNotesDialogOptions) {
 
   const handleClose = () => {
     options.onClose();
-    setTimeout(() => form.reset({ notes: options.currentNotes }), 300);
+    setTimeout(() => {
+      form.update({
+        defaultValues: {
+          notes: options.currentNotes
+        } as EditNotesDialogFormSchema
+      });
+      form.reset();
+    }, 300);
   };
-
-  const onSubmit = form.handleSubmit((values) => {
-    if (values.notes === options.currentNotes) {
-      options.onClose();
-      return;
-    }
-    options.onClose();
-    updatePatientMutation.mutate({
-      patientId: options.patientId,
-      body: {
-        notes: values.notes
-      }
-    });
-  });
 
   return {
     form,
     notesInputRef,
-    onSubmit,
     handleClose,
     isSubmitting: updatePatientMutation.isPending
   };

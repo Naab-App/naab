@@ -1,14 +1,14 @@
 import { useEffect, useMemo } from 'react';
 
-import type { DataTableTabsConfig } from '@/@types/common/data-table';
-import { api } from '@/api';
-import type { DentistEarning, RecentTransaction } from '@/api/treasury/types';
 import { ReceiptIcon, UsersIcon } from '@phosphor-icons/react';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 
+import type { DataTableTabsConfig } from '@/@types/common/data-table';
+import { api } from '@/api';
+import type { DentistEarning, RecentTransaction } from '@/api/treasury/types';
 import { formatCurrency, formatDate } from '@/utils/common';
 
 export type TreasuryTabFilter = 'top-doctors' | 'transactions';

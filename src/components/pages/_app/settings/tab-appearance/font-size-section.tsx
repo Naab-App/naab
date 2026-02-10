@@ -1,10 +1,11 @@
 import { TextAaIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
-import { AppearanceSection } from './appearance-section';
 import { Tabs, TabsList, TabsTab } from '@/components/ui/tabs';
 import { FONT_SIZE_OPTIONS } from '@/constants/pages/_app/settings';
 import type { FontSize } from '@/stores/user-preferences';
+
+import { AppearanceSection } from './appearance-section';
 
 interface FontSizeSectionProps {
   value: FontSize;

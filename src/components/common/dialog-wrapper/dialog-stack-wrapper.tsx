@@ -6,8 +6,6 @@ import {
   type IconWeight
 } from '@phosphor-icons/react';
 
-import { LimitedButton } from '../limited-button';
-import { LoadingSpinner } from '../loading-spinner';
 import { TruncateText } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import {
@@ -20,6 +18,9 @@ import {
   DialogStackTitle
 } from '@/components/vendor/kibo-ui/dialog-stack';
 import { useDialogSubmit } from '@/hooks/common/use-dialog-submit';
+
+import { LimitedButton } from '../limited-button';
+import { LoadingSpinner } from '../loading-spinner';
 
 interface DialogStackWrapperProps {
   title: string;

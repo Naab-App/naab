@@ -9,17 +9,20 @@ export const exportsApi = {
   hooks,
   keys,
   queryOptions,
-  functions,
+  functions
 };
 
 export const exports = exportsApi;
 
-export { exportDetailQueryOptions, exportsListQueryOptions } from './query-options';
+export { exportsKeys } from './keys';
+export {
+  exportDetailQueryOptions,
+  exportsListQueryOptions
+} from './query-options';
 export {
   cancelExportFn,
   createExportFn,
   downloadExportFn,
   getExportFn,
-  getExportsFn,
+  getExportsFn
 } from './requests';
-export { exportsKeys } from './keys';

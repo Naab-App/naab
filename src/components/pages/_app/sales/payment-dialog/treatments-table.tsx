@@ -33,7 +33,7 @@ export function TreatmentsTable(props: TreatmentsTableProps) {
           {t('sales.paymentDialog.treatments.price')}
         </span>
       </div>
-      <div className='max-h-33.5 overflow-y-auto'>
+      <div className="max-h-33.5 overflow-y-auto">
         {props.treatments.map((treatment) => (
           <div
             key={treatment.id}

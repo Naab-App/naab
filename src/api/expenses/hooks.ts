@@ -18,7 +18,9 @@ interface MutationCallbacks<TData, TVariables> {
 export const hooks = {
   useGetExpenses: (
     params?: ExpenseQueryParams,
-    options?: ExpenseQueryOptions<Awaited<ReturnType<typeof functions.getExpenses>>>
+    options?: ExpenseQueryOptions<
+      Awaited<ReturnType<typeof functions.getExpenses>>
+    >
   ) => {
     return useQuery({
       queryKey: keys.list(params),
@@ -29,7 +31,9 @@ export const hooks = {
 
   useGetExpense: (
     expenseId: string,
-    options?: ExpenseQueryOptions<Awaited<ReturnType<typeof functions.getExpense>>>
+    options?: ExpenseQueryOptions<
+      Awaited<ReturnType<typeof functions.getExpense>>
+    >
   ) => {
     return useQuery({
       queryKey: keys.detail(expenseId),
@@ -39,7 +43,9 @@ export const hooks = {
     });
   },
 
-  useCreateExpense: (options?: MutationCallbacks<Expense, CreateExpenseRequest>) => {
+  useCreateExpense: (
+    options?: MutationCallbacks<Expense, CreateExpenseRequest>
+  ) => {
     const queryClient = useQueryClient();
     return useMutation({
       mutationKey: keys.create,

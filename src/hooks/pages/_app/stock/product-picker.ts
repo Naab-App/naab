@@ -1,8 +1,9 @@
 import * as React from 'react';
 
+import { useVirtualizer } from '@tanstack/react-virtual';
+
 import { api } from '@/api';
 import type { StockItemListItem } from '@/api/stock/types';
-import { useVirtualizer } from '@tanstack/react-virtual';
 
 interface UseProductPickerOptions {
   branchId: string;
@@ -59,7 +60,8 @@ export function useProductPicker(options: UseProductPickerOptions) {
     scrollElement,
     stockItemsQuery.hasNextPage,
     stockItemsQuery.isFetchingNextPage,
-    stockItemsQuery.fetchNextPage
+    stockItemsQuery.fetchNextPage,
+    stockItemsQuery
   ]);
 
   React.useEffect(() => {
@@ -119,7 +121,7 @@ export function useProductPicker(options: UseProductPickerOptions) {
 
   React.useEffect(() => {
     setHighlightedIndex(0);
-  }, [searchQuery]);
+  }, []);
 
   React.useEffect(() => {
     if (isOpen && searchInputRef.current) {

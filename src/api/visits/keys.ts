@@ -1,4 +1,8 @@
-import type { GetVisitsByDateParams, GetVisitsByDateRangeParams, GetVisitsQueryParams } from './types';
+import type {
+  GetVisitsByDateParams,
+  GetVisitsByDateRangeParams,
+  GetVisitsQueryParams
+} from './types';
 
 export const keys = {
   all: ['visits'] as const,
@@ -7,10 +11,12 @@ export const keys = {
   list: (params?: GetVisitsQueryParams) => [...keys.lists(), params] as const,
 
   byDateRange: () => [...keys.all, 'by-date-range'] as const,
-  byDateRangeParams: (params: GetVisitsByDateRangeParams) => [...keys.byDateRange(), params] as const,
+  byDateRangeParams: (params: GetVisitsByDateRangeParams) =>
+    [...keys.byDateRange(), params] as const,
 
   byDate: () => [...keys.all, 'by-date'] as const,
-  byDateParams: (params: GetVisitsByDateParams) => [...keys.byDate(), params] as const,
+  byDateParams: (params: GetVisitsByDateParams) =>
+    [...keys.byDate(), params] as const,
 
   details: () => [...keys.all, 'detail'] as const,
   detail: (visitId: string) => [...keys.details(), visitId] as const,
@@ -27,7 +33,7 @@ export const keys = {
   updateToothTreatment: ['visits', 'tooth-treatments', 'update'] as const,
   removeToothTreatment: ['visits', 'tooth-treatments', 'remove'] as const,
 
-  syncInvoices: ['visits', 'sync-invoices'] as const,
+  syncInvoices: ['visits', 'sync-invoices'] as const
 };
 
 export const visitsKeys = keys;

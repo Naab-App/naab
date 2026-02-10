@@ -1,7 +1,11 @@
 import { apiClient } from '@/api/openapi-instance';
+import { getVisitsByDateRangeFn } from '@/api/visits/requests';
 import { appEnv } from '@/config/env';
 
-import type { DashboardInitResponse, DashboardStockOverviewResponse } from './types';
+import type {
+  DashboardInitResponse,
+  DashboardStockOverviewResponse
+} from './types';
 
 const API_BASE_URL = appEnv.VITE_API_BASE_URL;
 
@@ -77,20 +81,29 @@ async function getStockOverviewFn(): Promise<DashboardStockOverviewResponse> {
 }
 
 async function getDashboardInitFn(): Promise<DashboardInitResponse> {
-  const response = await fetch(
-    `${API_BASE_URL}/api/v1/dashboard/init`,
-    {
-      method: 'GET',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' }
-    }
-  );
+  const response = await fetch(`${API_BASE_URL}/api/v1/dashboard/init`, {
+    method: 'GET',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' }
+  });
 
   if (!response.ok) {
     throw new Error('Failed to get dashboard init data');
   }
 
   return response.json() as Promise<DashboardInitResponse>;
+}
+
+async function getDentistPatientCountFn(dentistId: string): Promise<number> {
+  const response = await getVisitsByDateRangeFn({
+    start: '1970-01-01',
+    end: '2099-12-31',
+    dentistId
+  });
+  const uniquePatientIds = new Set(
+    response.data.map((visit) => visit.patientId)
+  );
+  return uniquePatientIds.size;
 }
 
 export const functions = {
@@ -100,7 +113,8 @@ export const functions = {
   getCashFlow: getCashFlowFn,
   getSalesStats: getSalesStatsFn,
   getStockOverview: getStockOverviewFn,
-  getDashboardInit: getDashboardInitFn
+  getDashboardInit: getDashboardInitFn,
+  getDentistPatientCount: getDentistPatientCountFn
 };
 
 export {
@@ -110,5 +124,6 @@ export {
   getCashFlowFn,
   getSalesStatsFn,
   getStockOverviewFn,
-  getDashboardInitFn
+  getDashboardInitFn,
+  getDentistPatientCountFn
 };

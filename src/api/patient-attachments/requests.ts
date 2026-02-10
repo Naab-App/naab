@@ -76,9 +76,7 @@ async function updatePatientAttachmentFn(
   return response.data;
 }
 
-async function deletePatientAttachmentFn(
-  attachmentId: string
-): Promise<void> {
+async function deletePatientAttachmentFn(attachmentId: string): Promise<void> {
   await apiClient.DELETE('/api/v1/patient-attachments/{attachmentId}', {
     params: { path: { attachmentId } }
   });

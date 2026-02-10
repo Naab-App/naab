@@ -1,5 +1,6 @@
-import type { components, paths } from '@/@types/generated/api';
 import type { UseQueryOptions } from '@tanstack/react-query';
+
+import type { components, paths } from '@/@types/generated/api';
 
 type ResponseContent<
   TResponses,
@@ -90,8 +91,7 @@ export interface SubscriptionUsageResponse {
   branches: UsageDetail;
   dentists: UsageDetail;
   patients: UsageDetail;
-  appointmentsThisMonth: UsageDetail;
-  visitsThisMonth?: UsageDetail;
+  visitsThisMonth: UsageDetail;
   teamMembers: UsageDetail;
   storageMb: UsageDetail;
 }
@@ -100,7 +100,6 @@ export type LimitType =
   | 'branches'
   | 'dentists'
   | 'patients'
-  | 'appointments'
   | 'visits'
   | 'teamMembers'
   | 'storage';

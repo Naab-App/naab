@@ -1,5 +1,4 @@
 import { type Locale, SUPPORTED_LANGUAGES } from '@/integrations/i18n/config';
-
 import { useGlobalStore } from '@/stores/global';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 

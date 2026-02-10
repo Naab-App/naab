@@ -40,7 +40,7 @@ export function useVirtualNumberInput(
       if (!val) return '';
 
       const num = parseFloat(val);
-      if (isNaN(num)) return val;
+      if (Number.isNaN(num)) return val;
 
       const [intPart, decimalPart = ''] = val.split('.');
       const formattedInt = parseInt(intPart || '0', 10).toLocaleString('en-US');
@@ -87,7 +87,7 @@ export function useVirtualNumberInput(
         e.preventDefault();
         const currentValue = valueRef.current;
         if (currentValue.includes('.')) return;
-        const newValue = currentValue === '' ? '0.' : currentValue + '.';
+        const newValue = currentValue === '' ? '0.' : `${currentValue}.`;
         setInternalValue(newValue);
         onChangeRef.current?.(newValue);
         return;
@@ -114,7 +114,7 @@ export function useVirtualNumberInput(
 
         if (maxValue !== undefined) {
           const numValue = parseFloat(newValue);
-          if (!isNaN(numValue) && numValue > maxValue) {
+          if (!Number.isNaN(numValue) && numValue > maxValue) {
             const hasDecimals = newValue.includes('.');
             newValue = hasDecimals
               ? maxValue.toFixed(maxDecimals)

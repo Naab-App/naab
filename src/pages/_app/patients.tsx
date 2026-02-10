@@ -67,7 +67,11 @@ export function PatientsPage() {
       pageValue: number
     ): GetPatientsQueryParams => {
       const isActiveFilter =
-        tabValue === 'active' ? true : tabValue === 'inactive' ? false : undefined;
+        tabValue === 'active'
+          ? true
+          : tabValue === 'inactive'
+            ? false
+            : undefined;
       return {
         page: pageValue,
         limit: pageSize,
@@ -125,7 +129,8 @@ export function PatientsPage() {
   );
 
   const patients = usePatients({
-    patientsData: patientsData ?? createEmptyPaginatedResponse({ limit: pageSize }),
+    patientsData:
+      patientsData ?? createEmptyPaginatedResponse({ limit: pageSize }),
     isFetching: patientsQuery.isFetching,
     onSearchChange: handleSearchChange,
     onSortingChange: handleSortingChange,

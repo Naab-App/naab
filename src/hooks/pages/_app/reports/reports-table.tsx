@@ -6,7 +6,7 @@ import {
   DownloadSimpleIcon,
   FileArrowDownIcon,
   ProhibitIcon,
-  WarningCircleIcon,
+  WarningCircleIcon
 } from '@phosphor-icons/react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -15,7 +15,7 @@ import { toast } from 'sonner';
 
 import type {
   DataTableAction,
-  DataTableTabsConfig,
+  DataTableTabsConfig
 } from '@/@types/common/data-table';
 import { api } from '@/api';
 import type { ExportEntityType, ExportJobResponse } from '@/api/exports';
@@ -86,7 +86,7 @@ export function useReportsTable(options: UseReportsTableOptions) {
   const exportsQuery = api.exports.hooks.useGetExports({
     page,
     limit: pageSize,
-    entityType: entityTypeFilter,
+    entityType: entityTypeFilter
   });
 
   const cancelMutation = api.exports.hooks.useCancelExport({
@@ -95,12 +95,12 @@ export function useReportsTable(options: UseReportsTableOptions) {
     },
     onError: () => {
       toast.error(t('reports.toast.cancelFailed'));
-    },
+    }
   });
 
   const canReadAnyExports = hasAnyPermission([
     PERMISSIONS.PAYMENTS_READ,
-    PERMISSIONS.INVOICES_READ,
+    PERMISSIONS.INVOICES_READ
   ]);
 
   const canReadEntityType = (entityType: ExportJobResponse['entityType']) => {
@@ -142,38 +142,38 @@ export function useReportsTable(options: UseReportsTableOptions) {
       accessorKey: 'createdAt',
       header: t('reports.columns.createdAt'),
       meta: { align: 'center' },
-      cell: (info) => formatDate(i18n.language, info.getValue<string>()),
+      cell: (info) => formatDate(i18n.language, info.getValue<string>())
     },
     {
       accessorKey: 'entityType',
       header: t('reports.columns.entityType'),
       meta: { align: 'center' },
-      cell: (info) => t(`reports.entityType.${info.getValue<string>()}`),
+      cell: (info) => t(`reports.entityType.${info.getValue<string>()}`)
     },
     {
       accessorKey: 'format',
       header: t('reports.columns.format'),
       meta: { align: 'center' },
-      cell: (info) => t(`reports.format.${info.getValue<string>()}`),
+      cell: (info) => t(`reports.format.${info.getValue<string>()}`)
     },
     {
       accessorKey: 'branchName',
       header: t('reports.columns.branch'),
       meta: { align: 'center' },
       cell: (info) =>
-        info.getValue<string | null>() ?? t('reports.values.allBranches'),
+        info.getValue<string | null>() ?? t('reports.values.allBranches')
     },
     {
       accessorKey: 'duration',
       header: t('reports.columns.duration'),
       meta: { align: 'center' },
-      cell: (info) => t(`reports.duration.${info.getValue<string>()}`),
+      cell: (info) => t(`reports.duration.${info.getValue<string>()}`)
     },
     {
       accessorKey: 'createdByName',
       header: t('reports.columns.createdBy'),
       meta: { align: 'center' },
-      cell: (info) => info.getValue<string | null>() ?? '-',
+      cell: (info) => info.getValue<string | null>() ?? '-'
     },
     {
       accessorKey: 'status',
@@ -204,7 +204,7 @@ export function useReportsTable(options: UseReportsTableOptions) {
             {t(`reports.status.${status}`)}
           </Badge>
         );
-      },
+      }
     },
     {
       accessorKey: 'fileSizeBytes',
@@ -212,8 +212,8 @@ export function useReportsTable(options: UseReportsTableOptions) {
       meta: { align: 'center' },
       cell: (info) => (
         <span dir="ltr">{formatFileSize(info.getValue<number | null>())}</span>
-      ),
-    },
+      )
+    }
   ];
 
   const actionsColumn: ColumnDef<ExportJobResponse> = {
@@ -244,9 +244,7 @@ export function useReportsTable(options: UseReportsTableOptions) {
               className="size-9"
               disabled={isDownloading}
               aria-label={t('reports.actions.download')}
-              onClick={(event) =>
-                void handleDownloadExport(exportJob, event)
-              }
+              onClick={(event) => void handleDownloadExport(exportJob, event)}
             >
               <DownloadSimpleIcon className="size-5" />
             </Button>
@@ -258,16 +256,14 @@ export function useReportsTable(options: UseReportsTableOptions) {
               className="size-9 text-error hover:text-error"
               disabled={cancelMutation.isPending}
               aria-label={t('reports.actions.cancel')}
-              onClick={(event) =>
-                handleCancelExport(exportJob, event)
-              }
+              onClick={(event) => handleCancelExport(exportJob, event)}
             >
               <ProhibitIcon className="size-5" />
             </Button>
           ) : null}
         </div>
       );
-    },
+    }
   };
 
   const columns: ColumnDef<ExportJobResponse>[] = canReadAnyExports
@@ -278,15 +274,15 @@ export function useReportsTable(options: UseReportsTableOptions) {
     field: 'entityType',
     tabs: [
       { label: t('reports.tabs.payments'), value: 'payments' },
-      { label: t('reports.tabs.invoices'), value: 'invoices' },
-    ],
+      { label: t('reports.tabs.invoices'), value: 'invoices' }
+    ]
   };
 
   const action: DataTableAction | null = canReadAnyExports
     ? {
         label: t('reports.actions.export'),
         icon: FileArrowDownIcon,
-        onClick: options.onOpenExportDialog,
+        onClick: options.onOpenExportDialog
       }
     : null;
 
@@ -300,7 +296,7 @@ export function useReportsTable(options: UseReportsTableOptions) {
     emptyTitle: t('reports.labels.emptyTitle'),
     emptyDescription: t('reports.labels.emptyDescription'),
     emptyIcon: FileArrowDownIcon,
-    searchPlaceholder: t('reports.labels.searchPlaceholder'),
+    searchPlaceholder: t('reports.labels.searchPlaceholder')
   };
 
   useEffect(() => {
@@ -310,7 +306,7 @@ export function useReportsTable(options: UseReportsTableOptions) {
     navigate({
       to: '/reports',
       search: (prev) => ({ ...prev, tab: DEFAULT_TAB_FILTER }),
-      replace: true,
+      replace: true
     });
   }, [navigate, tab]);
 
@@ -318,7 +314,7 @@ export function useReportsTable(options: UseReportsTableOptions) {
     setPage(1);
     navigate({
       to: '/reports',
-      search: (prev) => ({ ...prev, tab: value }),
+      search: (prev) => ({ ...prev, tab: value })
     });
   };
 
@@ -327,7 +323,7 @@ export function useReportsTable(options: UseReportsTableOptions) {
     'format',
     'status',
     'createdByName',
-    'branchName',
+    'branchName'
   ];
 
   const rawData = exportsQuery.data?.data ?? [];
@@ -367,7 +363,7 @@ export function useReportsTable(options: UseReportsTableOptions) {
       onPageSizeChange: (size: number) => {
         setPageSize(size);
         setPage(1);
-      },
-    },
+      }
+    }
   };
 }

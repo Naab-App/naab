@@ -1,5 +1,6 @@
-import type { paths } from '@/@types/generated/api';
 import type { UseQueryOptions } from '@tanstack/react-query';
+
+import type { paths } from '@/@types/generated/api';
 
 export type DashboardStatsResponse =
   paths['/api/v1/dashboard/stats']['get']['responses']['200']['content']['application/json'];

@@ -1,15 +1,15 @@
 export {
-  i18n,
-  SUPPORTED_LANGUAGES,
-  RTL_LANGUAGES,
   defaultNS,
-  resolveLocale,
-  resolveLanguagePreference,
   getDirection,
+  i18n,
   LANGUAGE_STORAGE_KEY,
-  resources,
-  type Locale,
   type LanguagePreference,
-  type Namespace
+  type Locale,
+  type Namespace,
+  RTL_LANGUAGES,
+  resolveLanguagePreference,
+  resolveLocale,
+  resources,
+  SUPPORTED_LANGUAGES
 } from './config';
 export { Provider as I18nProvider } from './root-provider';

@@ -1,11 +1,12 @@
 import tailwindcss from '@tailwindcss/vite';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import viteReact from '@vitejs/plugin-react';
-import { URL, fileURLToPath } from 'node:url';
 import { visualizer } from 'rollup-plugin-visualizer';
 import { defineConfig } from 'vite';
 import { compression } from 'vite-plugin-compression2';
 import { VitePWA } from 'vite-plugin-pwa';
+
+import { fileURLToPath, URL } from 'node:url';
 
 // https://vitejs.dev/config/
 export default defineConfig({
@@ -91,7 +92,7 @@ export default defineConfig({
     }
   },
   optimizeDeps: {
-    include: ['zustand/react/shallow']
+    include: ['zustand/react/shallow', '@phosphor-icons/react']
   },
   build: {
     target: 'esnext',
@@ -106,12 +107,7 @@ export default defineConfig({
             '@tanstack/react-table',
             '@tanstack/react-form'
           ],
-          'vendor-ui': [
-            '@radix-ui/react-dialog',
-            '@radix-ui/react-popover',
-            '@radix-ui/react-select',
-            'framer-motion'
-          ],
+          'vendor-ui': ['radix-ui', 'motion'],
           'vendor-charts': ['recharts']
         }
       }

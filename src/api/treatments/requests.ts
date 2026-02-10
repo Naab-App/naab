@@ -35,7 +35,10 @@ async function getTreatmentFn(treatmentId: string) {
 
 async function createTreatmentFn(body: CreateTreatmentRequest) {
   const response = await apiClient.POST('/api/v1/treatments', { body });
-  return ensureData(response.data, '/api/v1/treatments') as CreateTreatmentResponse;
+  return ensureData(
+    response.data,
+    '/api/v1/treatments'
+  ) as CreateTreatmentResponse;
 }
 
 async function updateTreatmentFn(

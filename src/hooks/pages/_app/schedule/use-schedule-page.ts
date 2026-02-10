@@ -1,16 +1,25 @@
 import { useMemo } from 'react';
 
+import { useQuery } from '@tanstack/react-query';
+import {
+  addMinutes,
+  format,
+  isAfter,
+  isPast,
+  parseISO,
+  startOfDay
+} from 'date-fns';
+
 import { api } from '@/api';
 import type { VisitListResponse } from '@/api/visits/types';
-import { useQuery } from '@tanstack/react-query';
-import { addMinutes, format, isAfter, parseISO, startOfDay } from 'date-fns';
-
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common';
 
 type ApiVisit = VisitListResponse['data'][number];
 
 export type VisitStatus = ApiVisit['status'];
+
+export type VisitDisplayStatus = VisitStatus | 'late';
 
 export interface ScheduleVisit {
   id: string;
@@ -20,6 +29,8 @@ export interface ScheduleVisit {
   treatmentInfo: string;
   branchName: string;
   status: VisitStatus;
+  displayStatus: VisitDisplayStatus;
+  isLate: boolean;
   isMultipleTreatments: boolean;
   invoiceId: string | null;
   mockInvoiceAmount: number;
@@ -114,6 +125,11 @@ function transformApiVisit(
     ? (branchNameMap.get(visit.branchId) ?? '')
     : '';
 
+  const isLate =
+    visit.status === 'scheduled' && visit.scheduledAt
+      ? isPast(parseISO(visit.scheduledAt))
+      : false;
+
   return {
     id: visit.id,
     startTime,
@@ -122,6 +138,8 @@ function transformApiVisit(
     treatmentInfo: visit.notes ?? '',
     branchName,
     status: visit.status,
+    displayStatus: isLate ? 'late' : visit.status,
+    isLate,
     isMultipleTreatments: visit.toothTreatments.length > 1,
     invoiceId: visit.invoiceId ?? null,
     mockInvoiceAmount: mockInvoiceAmountFromId(visit.id),
@@ -139,9 +157,10 @@ export function useSchedulePage(): UseSchedulePageResult {
   });
 
   const now = new Date();
-  const start = new Date(now);
+  const today = startOfDay(now);
+  const start = new Date(today);
   start.setDate(start.getDate() - 7);
-  const end = new Date(now);
+  const end = new Date(today);
   end.setDate(end.getDate() + 30);
 
   const visitsQuery = useQuery({
@@ -164,11 +183,12 @@ export function useSchedulePage(): UseSchedulePageResult {
 
   const sections = useMemo(() => {
     const current = scheduleVisits.filter(
-      (visit) => visit.status === 'in_progress'
+      (visit) => visit.status === 'in_progress' || visit.isLate
     );
 
     const upcoming = scheduleVisits.filter(
       (visit) =>
+        !visit.isLate &&
         (visit.status === 'scheduled' ||
           visit.status === 'confirmed' ||
           visit.status === 'draft') &&
@@ -179,8 +199,7 @@ export function useSchedulePage(): UseSchedulePageResult {
       (visit) =>
         visit.status === 'completed' ||
         visit.status === 'cancelled' ||
-        visit.status === 'no_show' ||
-        visit.status === 'late'
+        visit.status === 'no_show'
     );
 
     return {

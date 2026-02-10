@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useQueryClient } from '@tanstack/react-query';
-import { api } from '@/api';
-import type { GetBranchesQueryParams } from '@/api/branches';
-import { createEmptyPaginatedResponse } from '@/api/common';
 import { useSearch } from '@tanstack/react-router';
 import type { SortingState } from '@tanstack/react-table';
 
+import { api } from '@/api';
+import type { GetBranchesQueryParams } from '@/api/branches';
+import { createEmptyPaginatedResponse } from '@/api/common';
 import { PageLayout } from '@/components/common/page-layout';
 import { BranchesTable } from '@/components/pages/_app/branches';
 import { PERMISSIONS } from '@/constants/core/permissions';
@@ -60,7 +60,11 @@ export function BranchesPage() {
       pageValue: number
     ): NonNullable<GetBranchesQueryParams> => {
       const isActiveFilter =
-        tabValue === 'active' ? true : tabValue === 'inactive' ? false : undefined;
+        tabValue === 'active'
+          ? true
+          : tabValue === 'inactive'
+            ? false
+            : undefined;
       return {
         page: pageValue,
         limit: pageSize,
@@ -118,7 +122,8 @@ export function BranchesPage() {
   );
 
   const branches = useBranches({
-    branchesData: branchesData ?? createEmptyPaginatedResponse({ limit: pageSize }),
+    branchesData:
+      branchesData ?? createEmptyPaginatedResponse({ limit: pageSize }),
     isFetching: branchesQuery.isFetching,
     onSearchChange: handleSearchChange,
     onSortingChange: handleSortingChange,

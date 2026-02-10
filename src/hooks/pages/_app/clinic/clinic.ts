@@ -1,5 +1,3 @@
-import { api } from '@/api';
-import type { TreasurySummaryResponse } from '@/api/treasury/types';
 import {
   BankIcon,
   ChartLineUpIcon,
@@ -10,6 +8,8 @@ import {
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
+import { api } from '@/api';
+import type { TreasurySummaryResponse } from '@/api/treasury/types';
 import { formatCurrency } from '@/utils/common';
 
 interface ClinicStatCard {
@@ -56,9 +56,7 @@ function mapStatsToCards(
 
 export function useClinic() {
   const { t } = useTranslation();
-  const summaryQuery = useSuspenseQuery(
-    api.treasury.queryOptions.summary()
-  );
+  const summaryQuery = useSuspenseQuery(api.treasury.queryOptions.summary());
 
   const cards = mapStatsToCards(summaryQuery.data, t);
 

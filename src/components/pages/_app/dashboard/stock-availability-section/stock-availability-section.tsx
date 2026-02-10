@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 
 import { useTranslation } from 'react-i18next';
 
-import type { LowStockBranchItem } from './stock-item';
 import { api } from '@/api';
 import { RestockDialog } from '@/components/pages/_app/stock';
 import { Card, CardContent } from '@/components/ui/card';
@@ -10,6 +9,7 @@ import { STOCK_COLORS } from '@/constants/pages/_app/dashboard';
 import { useRestockDialog } from '@/hooks/pages/_app/stock';
 
 import { LowStockList } from './low-stock-list';
+import type { LowStockBranchItem } from './stock-item';
 import { StockProgressWithLegend } from './stock-progress-with-legend';
 import { StockSectionHeader } from './stock-section-header';
 
@@ -47,29 +47,36 @@ export function StockAvailabilitySection() {
     {
       value: availableCount,
       color: STOCK_COLORS.available,
-      label: t('dashboard.stockAvailability.legend.available'),
+      label: t('dashboard.stockAvailability.legend.available')
     },
     {
       value: lowStockCount,
       color: STOCK_COLORS.lowStock,
-      label: t('dashboard.stockAvailability.legend.lowStock'),
+      label: t('dashboard.stockAvailability.legend.lowStock')
     },
     {
       value: outOfStockCount,
       color: STOCK_COLORS.outOfStock,
-      label: t('dashboard.stockAvailability.legend.outOfStock'),
-    },
+      label: t('dashboard.stockAvailability.legend.outOfStock')
+    }
   ];
 
   const handleRestock = (item: LowStockBranchItem) => {
     restockDialog.handleOpenWithItem(
-      { id: item.stockItemId, name: item.stockItemName, assetValue: item.assetValue },
+      {
+        id: item.stockItemId,
+        name: item.stockItemName,
+        assetValue: item.assetValue
+      },
       item.branchId
     );
   };
 
   return (
-    <Card ref={containerRef} className="gap-y-3 md:gap-y-4 flex-1 w-full h-full">
+    <Card
+      ref={containerRef}
+      className="gap-y-3 md:gap-y-4 flex-1 w-full h-full"
+    >
       <StockSectionHeader />
       <CardContent className="flex flex-col gap-y-5 p-0 md:p-0">
         <StockProgressWithLegend segments={segments} />
@@ -80,10 +87,7 @@ export function StockAvailabilitySection() {
           isLoading={stockOverviewQuery.isLoading}
         />
       </CardContent>
-      <RestockDialog
-        restockDialog={restockDialog}
-        branches={branches}
-      />
+      <RestockDialog restockDialog={restockDialog} branches={branches} />
     </Card>
   );
 }

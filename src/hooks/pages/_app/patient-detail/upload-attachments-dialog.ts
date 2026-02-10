@@ -1,5 +1,9 @@
 import { useCallback, useMemo, useState } from 'react';
 
+import { useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
+
 import { patientAttachmentsKeys } from '@/api/patient-attachments/keys';
 import type {
   CreatePatientAttachmentRequest,
@@ -8,10 +12,6 @@ import type {
 } from '@/api/patient-attachments/types';
 import { getPresignedUploadUrlFn, uploadToPresignedUrlFn } from '@/api/uploads';
 import { appEnv } from '@/config/env';
-import { useQueryClient } from '@tanstack/react-query';
-import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
-
 import { UPLOAD_CONFIG } from '@/constants/common/upload-config';
 
 function getContentType(file: File): string {
@@ -77,7 +77,7 @@ export function useUploadAttachmentsDialog(
 
       return null;
     },
-    [maxFileSize, formatMaxSize, t]
+    [formatMaxSize, t]
   );
 
   const uploadFileToS3 = useCallback(
