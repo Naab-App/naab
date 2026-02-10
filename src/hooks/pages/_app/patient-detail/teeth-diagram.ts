@@ -8,12 +8,21 @@ import type {
   AddToothTreatmentRequest,
   BatchSyncOperations,
   CreateVisitRequest,
+  InvoiceStatus,
   UpdateVisitRequest,
   VisitResponse,
   VisitStockItemResponse
 } from '@/api/visits/types';
 import { useSession } from '@/hooks/common/use-session';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
+
+const LOCKED_INVOICE_STATUSES: InvoiceStatus[] = ['paid', 'partial'];
+
+export function isVisitEditLocked(visit: VisitResponse | null): boolean {
+  if (!visit) return false;
+  if (!visit.invoiceStatus) return false;
+  return LOCKED_INVOICE_STATUSES.includes(visit.invoiceStatus);
+}
 
 export interface PriceOverrideState {
   treatmentId: string;
@@ -471,6 +480,13 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
         }
       }
 
+      if (targetVisitId) {
+        const targetVisit = visits.find((v) => v.id === targetVisitId);
+        if (targetVisit && isVisitEditLocked(targetVisit)) {
+          return;
+        }
+      }
+
       if (!targetVisitId) {
         const branchId = defaultBranchId;
         const dentistId = defaultDentistId;
@@ -527,7 +543,12 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
   );
 
   const handleRemoveToothTreatment = useCallback(
-    (_visitId: string, toothTreatmentId: string) => {
+    (visitId: string, toothTreatmentId: string) => {
+      const targetVisit = visits.find((v) => v.id === visitId);
+      if (targetVisit && isVisitEditLocked(targetVisit)) {
+        return;
+      }
+
       if (toothTreatmentId.startsWith('temp-')) {
         setPendingChanges((prev) => ({
           ...prev,
@@ -542,7 +563,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
         }));
       }
     },
-    []
+    [visits]
   );
 
   const handleUpdateToothTreatmentPrice = useCallback(
@@ -586,6 +607,11 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
 
   const handleUpdateVisit = useCallback(
     (visitId: string, body: Partial<UpdateVisitRequest>) => {
+      const targetVisit = visits.find((v) => v.id === visitId);
+      if (targetVisit && isVisitEditLocked(targetVisit)) {
+        return;
+      }
+
       if (visitId.startsWith('temp-')) {
         setPendingChanges((prev) => ({
           ...prev,
@@ -615,11 +641,16 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
         });
       }
     },
-    []
+    [visits]
   );
 
   const handleDeleteVisit = useCallback(
     (visitId: string) => {
+      const targetVisit = visits.find((v) => v.id === visitId);
+      if (targetVisit && isVisitEditLocked(targetVisit)) {
+        return;
+      }
+
       if (selectedVisitId === visitId) {
         const sortedVisits = [...visits].sort((a, b) => {
           const dateA = new Date(a.createdAt).getTime();
@@ -717,6 +748,11 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       quantity: number,
       unitPrice: number
     ) => {
+      const targetVisit = visits.find((v) => v.id === visitId);
+      if (targetVisit && isVisitEditLocked(targetVisit)) {
+        return;
+      }
+
       const tempId = generateTempId();
       setPendingChanges((prev) => ({
         ...prev,
@@ -734,11 +770,16 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
         ]
       }));
     },
-    []
+    [visits]
   );
 
   const handleRemoveStockItem = useCallback(
-    (_visitId: string, stockItemId: string) => {
+    (visitId: string, stockItemId: string) => {
+      const targetVisit = visits.find((v) => v.id === visitId);
+      if (targetVisit && isVisitEditLocked(targetVisit)) {
+        return;
+      }
+
       if (stockItemId.startsWith('temp-')) {
         setPendingChanges((prev) => ({
           ...prev,
@@ -751,11 +792,16 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
         }));
       }
     },
-    []
+    [visits]
   );
 
   const handleUpdateStockItemQuantity = useCallback(
-    (stockItemId: string, quantity: number) => {
+    (visitId: string, stockItemId: string, quantity: number) => {
+      const targetVisit = visits.find((v) => v.id === visitId);
+      if (targetVisit && isVisitEditLocked(targetVisit)) {
+        return;
+      }
+
       if (stockItemId.startsWith('temp-')) {
         setPendingChanges((prev) => ({
           ...prev,
@@ -781,7 +827,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
         });
       }
     },
-    []
+    [visits]
   );
 
   const hasUnsavedChanges = useMemo(() => {
@@ -840,6 +886,11 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     }
   }, [serverVisits, selectedVisitId]);
 
+  const isSelectedVisitLocked = useMemo(
+    () => isVisitEditLocked(selectedVisit),
+    [selectedVisit]
+  );
+
   return {
     patientId,
     patient: patientDetail.patient,
@@ -852,6 +903,8 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     updateVisit: handleUpdateVisit,
     deleteVisit: handleDeleteVisit,
     isCreatingVisit: false,
+    isSelectedVisitLocked,
+    isVisitLocked: isVisitEditLocked,
 
     selectedToothNumber,
     selectTooth: handleSelectTooth,

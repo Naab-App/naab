@@ -37,6 +37,11 @@ import {
   SheetContent,
   SheetTrigger
 } from '@/components/ui/sheet';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger
+} from '@/components/ui/tooltip';
 import { useBreakpoint, useDirection } from '@/hooks/common';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
 import { useProductPicker } from '@/hooks/pages/_app/stock';
@@ -70,6 +75,7 @@ type DentistOption = TeethDiagramHook['dentistOptions'][number];
 const VisitCard = memo(function VisitCard(props: {
   visit: VisitResponse;
   isSelected: boolean;
+  isLocked: boolean;
   onSelect: () => void;
   onDelete: () => void;
   onUpdateVisit: TeethDiagramHook['updateVisit'];
@@ -81,7 +87,7 @@ const VisitCard = memo(function VisitCard(props: {
   t: ReturnType<typeof import('react-i18next').useTranslation>['t'];
   locale: string;
 }) {
-  const { visit, isSelected } = props;
+  const { visit, isSelected, isLocked } = props;
   const config = STATUS_CONFIG[visit.status] ?? STATUS_CONFIG.draft;
   const StatusIcon = config.icon;
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
@@ -180,58 +186,80 @@ const VisitCard = memo(function VisitCard(props: {
         </Button>
       )}
       <div className="flex items-center gap-1 min-w-0">
-        <Button
-          ref={datePickerTriggerRef}
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="gap-1.5 px-2.5 h-8 text-text-secondary hover:text-text-primary shrink-0"
-          onClick={(e) => {
-            e.stopPropagation();
-            setIsDatePickerOpen(true);
-          }}
-        >
-          <CalendarIcon size={16} weight="duotone" className="shrink-0" />
-          <span className="text-sm font-medium truncate">
-            {visit.scheduledAt
-              ? formatDayMonth(props.locale, visit.scheduledAt)
-              : props.t('treatmentPlanPage.notScheduled')}
-          </span>
-        </Button>
-        <Popover
-          open={isDentistPopoverOpen}
-          onOpenChange={setIsDentistPopoverOpen}
-        >
-          <PopoverTrigger asChild>
+        <Tooltip>
+          <TooltipTrigger asChild>
             <Button
+              ref={datePickerTriggerRef}
               type="button"
               variant="ghost"
               size="sm"
-              className="gap-1.5 px-2.5 h-8 text-text-secondary hover:text-text-primary min-w-0 flex-1 justify-start"
-              onClick={(e) => e.stopPropagation()}
+              className="gap-1.5 px-2.5 h-8 text-text-secondary hover:text-text-primary shrink-0"
+              disabled={isLocked}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (!isLocked) {
+                  setIsDatePickerOpen(true);
+                }
+              }}
             >
-              {currentDentist ? (
-                <>
-                  <UserAvatar
-                    name={currentDentist.user.name}
-                    imageUrl={currentDentist.user.image}
-                    size="xs"
-                    className="size-5"
-                  />
-                  <span className="text-sm font-medium truncate">
-                    {currentDentist.user.name}
-                  </span>
-                </>
-              ) : (
-                <>
-                  <UserIcon size={16} weight="duotone" className="shrink-0" />
-                  <span className="text-sm font-medium truncate">
-                    {visit.dentistName ?? props.t('common.unknownDoctor')}
-                  </span>
-                </>
-              )}
+              <CalendarIcon size={16} weight="duotone" className="shrink-0" />
+              <span className="text-sm font-medium truncate">
+                {visit.scheduledAt
+                  ? formatDayMonth(props.locale, visit.scheduledAt)
+                  : props.t('treatmentPlanPage.notScheduled')}
+              </span>
             </Button>
-          </PopoverTrigger>
+          </TooltipTrigger>
+          {isLocked && (
+            <TooltipContent>
+              {props.t('teethDiagram.visitLocked', 'Visit is locked due to payment')}
+            </TooltipContent>
+          )}
+        </Tooltip>
+        <Popover
+          open={isDentistPopoverOpen && !isLocked}
+          onOpenChange={(open) => !isLocked && setIsDentistPopoverOpen(open)}
+        >
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <PopoverTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="gap-1.5 px-2.5 h-8 text-text-secondary hover:text-text-primary min-w-0 flex-1 justify-start"
+                  disabled={isLocked}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {currentDentist ? (
+                    <>
+                      <UserAvatar
+                        name={currentDentist.user.name}
+                        imageUrl={currentDentist.user.image}
+                        size="xs"
+                        className="size-5"
+                      />
+                      <span className="text-sm font-medium truncate">
+                        {currentDentist.user.name}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <UserIcon size={16} weight="duotone" className="shrink-0" />
+                      <span className="text-sm font-medium truncate">
+                        {visit.dentistName ?? props.t('common.unknownDoctor')}
+                      </span>
+                    </>
+                  )}
+                </Button>
+              </PopoverTrigger>
+            </TooltipTrigger>
+            {isLocked && (
+              <TooltipContent>
+                {props.t('teethDiagram.visitLocked', 'Visit is locked due to payment')}
+              </TooltipContent>
+            )}
+          </Tooltip>
           <PopoverContent
             align="start"
             className="p-1.5 w-56"
@@ -449,10 +477,24 @@ const VisitCard = memo(function VisitCard(props: {
         </Popover>
       </div>
       <div className="flex items-center justify-between mt-3 pt-3 border-t border-border-default/40">
-        <Badge variant={config.variant} className="text-[13px] px-2.5 py-0.5">
-          <StatusIcon className="size-4" weight="bold" />
-          {props.t(`teethDiagram.visitStatus.${visit.status}`, visit.status)}
-        </Badge>
+        <div className="flex items-center gap-1.5">
+          {visit.invoiceStatus === 'paid' ? (
+            <Badge variant="success" className="text-[13px] px-2.5 py-0.5">
+              <CheckCircleIcon className="size-4" weight="bold" />
+              {props.t('teethDiagram.invoiceStatus.paid', 'Paid')}
+            </Badge>
+          ) : visit.invoiceStatus === 'partial' ? (
+            <Badge variant="warning" className="text-[13px] px-2.5 py-0.5">
+              <ClockIcon className="size-4" weight="bold" />
+              {props.t('teethDiagram.invoiceStatus.partial', 'Partially Paid')}
+            </Badge>
+          ) : (
+            <Badge variant={config.variant} className="text-[13px] px-2.5 py-0.5">
+              <StatusIcon className="size-4" weight="bold" />
+              {props.t(`teethDiagram.visitStatus.${visit.status}`, visit.status)}
+            </Badge>
+          )}
+        </div>
         <span className="text-base font-semibold text-text-primary tabular-nums">
           {formatCurrency(visit.totalPrice)}
         </span>
@@ -511,6 +553,7 @@ export function SidebarVisits(props: SidebarVisitsProps) {
             key={visit.id}
             visit={visit}
             isSelected={diagram.selectedVisitId === visit.id}
+            isLocked={diagram.isVisitLocked(visit)}
             onSelect={() => diagram.selectVisit(visit.id)}
             onDelete={() => diagram.deleteVisit(visit.id)}
             onUpdateVisit={diagram.updateVisit}

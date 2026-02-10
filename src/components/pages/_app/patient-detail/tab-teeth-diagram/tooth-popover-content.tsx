@@ -23,6 +23,7 @@ interface TreatmentRowProps {
   treatment: TreatmentItem;
   style: React.CSSProperties;
   onToggle: (treatment: TreatmentItem) => void;
+  isLocked: boolean;
 }
 
 interface SectionHeaderProps {
@@ -45,6 +46,44 @@ function SectionHeader(props: SectionHeaderProps) {
 }
 
 function TreatmentRow(props: TreatmentRowProps) {
+  const { isLocked } = props;
+
+  if (isLocked) {
+    return (
+      <div
+        style={props.style}
+        className={cn(
+          'absolute start-0 top-0 flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-start',
+          props.treatment.isAdded ? 'bg-primary/5' : ''
+        )}
+      >
+        {props.treatment.isAdded && (
+          <CheckCircleIcon
+            className="size-5 shrink-0 text-primary"
+            weight="fill"
+          />
+        )}
+        <span
+          className="size-2.5 shrink-0 rounded-full ring-1 ring-black/5"
+          style={{ backgroundColor: props.treatment.color }}
+        />
+        <span
+          className={cn(
+            'flex-1 truncate text-sm',
+            props.treatment.isAdded
+              ? 'font-medium text-text-primary'
+              : 'text-text-secondary'
+          )}
+        >
+          {props.treatment.name}
+        </span>
+        <span className="shrink-0 text-xs tabular-nums text-text-tertiary">
+          {formatCurrency(props.treatment.price)}
+        </span>
+      </div>
+    );
+  }
+
   return (
     <button
       type="button"
@@ -100,6 +139,8 @@ export function ToothPopoverContent(props: ToothPopoverContentProps) {
     toothNumber: props.toothNumber,
     diagram: props.diagram
   });
+
+  const isLocked = props.diagram.isSelectedVisitLocked;
 
   return (
     <div className="flex max-h-[min(400px,calc(100vh-300px))] w-full flex-col overflow-hidden">
@@ -163,6 +204,7 @@ export function ToothPopoverContent(props: ToothPopoverContentProps) {
                     treatment={listItem.data}
                     style={itemStyle}
                     onToggle={toothPopoverContent.handleToggleTreatment}
+                    isLocked={isLocked}
                   />
                 );
               })}

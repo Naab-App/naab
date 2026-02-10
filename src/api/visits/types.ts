@@ -55,9 +55,12 @@ export interface VisitResponse {
   toothTreatments: ToothTreatmentResponse[];
   stockItems: VisitStockItemResponse[];
   invoiceId?: string | null;
+  invoiceStatus?: InvoiceStatus | null;
   createdAt: string;
   updatedAt: string;
 }
+
+export type InvoiceStatus = 'draft' | 'pending' | 'partial' | 'paid' | 'overdue' | 'cancelled';
 
 export interface VisitListResponse {
   data: VisitResponse[];
