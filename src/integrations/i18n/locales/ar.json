@@ -84,14 +84,14 @@
       "entries_many": "إدخالاً",
       "entries_other": "إدخال",
       "showingEntries": "{{start}}\u2013{{end}} من {{total}}",
-      "searchPlaceholder": "بحث...",
+      "searchPlaceholder": "أدخل البحث",
       "search": "بحث",
       "columnSettings": "إعدادات الأعمدة",
       "hideColumn": "إخفاء العمود",
       "showColumn": "إظهار العمود",
       "dragToReorder": "اسحب لإعادة ترتيب الأعمدة",
       "resetColumns": "إعادة التعيين",
-      "columnSearchPlaceholder": "ابحث في الأعمدة...",
+      "columnSearchPlaceholder": "أدخل اسم العمود",
       "showAllColumns": "إظهار الكل",
       "hideAllColumns": "إخفاء الكل",
       "clearColumnSearch": "مسح البحث",
@@ -199,7 +199,7 @@
     }
   },
   "commandPalette": {
-    "searchPlaceholder": "ابحث عن أي شيء ..",
+    "searchPlaceholder": "أدخل ما تبحث عنه",
     "groups": {
       "navigation": "انتقل إلى",
       "patients": "المرضى",
@@ -422,7 +422,7 @@
     "allCustomers": {
       "title": "جميع المرضى",
       "filters": {
-        "searchPlaceholder": "ابحث باسم المريض أو رقم الهاتف",
+        "searchPlaceholder": "أدخل اسم المريض أو رقم الهاتف",
         "statusPlaceholder": "كل الحالات",
         "allStatuses": "جميع الحالات",
         "reset": "مسح الفلاتر"
@@ -516,8 +516,8 @@
     "formContent": {
       "emailLabel": "البريد الإلكتروني",
       "passwordLabel": "كلمة المرور",
-      "emailPlaceholder": "البريد الإلكتروني",
-      "passwordPlaceholder": "كلمة المرور",
+      "emailPlaceholder": "أدخل البريد الإلكتروني",
+      "passwordPlaceholder": "أدخل كلمة المرور",
       "forgotPassword": "نسيت كلمة المرور؟",
       "submitButton": "تسجيل الدخول",
       "separator": "أو",
@@ -548,10 +548,10 @@
       "lastNameLabel": "اسم العائلة",
       "emailLabel": "البريد الإلكتروني",
       "passwordLabel": "كلمة المرور",
-      "firstNamePlaceholder": "الاسم الأول",
-      "lastNamePlaceholder": "اسم العائلة",
-      "emailPlaceholder": "البريد الإلكتروني",
-      "passwordPlaceholder": "كلمة المرور",
+      "firstNamePlaceholder": "أدخل الاسم الأول",
+      "lastNamePlaceholder": "أدخل اسم العائلة",
+      "emailPlaceholder": "أدخل البريد الإلكتروني",
+      "passwordPlaceholder": "أدخل كلمة المرور",
       "submitButton": "إنشاء حساب",
       "separator": "أو",
       "googleButton": "متابعة باستخدام جوجل",
@@ -654,7 +654,7 @@
       "passwordLabel": "كلمة المرور الجديدة",
       "passwordPlaceholder": "أدخل كلمة المرور الجديدة",
       "confirmPasswordLabel": "تأكيد كلمة المرور",
-      "confirmPasswordPlaceholder": "أكد كلمة المرور الجديدة",
+      "confirmPasswordPlaceholder": "أدخل تأكيد كلمة المرور",
       "submitButton": "إعادة تعيين كلمة المرور"
     },
     "validation": {
@@ -778,7 +778,7 @@
       "documents_other": "{{count}} طبيب",
       "emptyMessage": "لا يوجد أطباء.",
       "emptyDescription": "حاول تعديل البحث أو الفلاتر للعثور على ما تبحث عنه.",
-      "searchPlaceholder": "البحث في الأطباء..."
+      "searchPlaceholder": "أدخل اسم الطبيب"
     },
     "addDentistDialog": {
       "title": "إضافة طبيب",
@@ -970,7 +970,7 @@
   },
   "staffPermissions": {
     "title": "الصلاحيات",
-    "searchPlaceholder": "البحث في الفريق...",
+    "searchPlaceholder": "أدخل اسم العضو",
     "selectMember": "اختر عضواً من الفريق لإدارة صلاحياته",
     "selectMemberToEdit": "اختر عضواً من القائمة لتعديل صلاحياته",
     "restoreDefaults": "استعادة",
@@ -1073,7 +1073,7 @@
       "documents_other": "{{count}} مريض",
       "emptyMessage": "لم يتم العثور على مرضى.",
       "emptyDescription": "جرب تعديل فلاتر البحث للعثور على ما تبحث عنه.",
-      "searchPlaceholder": "البحث في المرضى..."
+      "searchPlaceholder": "أدخل اسم المريض"
     },
     "addPatientDialog": {
       "title": "إضافة مريض جديد",
@@ -1167,7 +1167,7 @@
       "next": "التالي",
       "emptyMessage": "لا توجد أصناف في المخزون.",
       "emptyDescription": "أضف أول صنف للبدء في إدارة المخزون.",
-      "searchPlaceholder": "البحث في المخزون..."
+      "searchPlaceholder": "أدخل اسم المنتج"
     },
     "status": {
       "in_stock": "متوفر",
@@ -1189,16 +1189,16 @@
       "name": "اسم المنتج",
       "namePlaceholder": "أدخل اسم المنتج",
       "category": "الفئة",
-      "categoryPlaceholder": "أدخل أو اختر الفئة",
+      "categoryPlaceholder": "أدخل الفئة",
       "sku": "رمز المنتج",
       "skuPlaceholder": "أدخل رمز المنتج",
       "vendor": "المورد",
-      "vendorPlaceholder": "أدخل أو اختر المورد",
+      "vendorPlaceholder": "أدخل المورد",
       "description": "الوصف",
       "descriptionPlaceholder": "أدخل وصف المنتج",
       "tags": "الوسوم",
       "tagsSubtitle": "أضف وسوماً لتنظيم وإيجاد هذا الصنف.",
-      "tagsPlaceholder": "اكتب واضغط Enter لإضافة وسم",
+      "tagsPlaceholder": "أدخل الوسم",
       "tagsHint": "افصل بين الوسوم بفواصل",
       "assetValue": "قيمة الوحدة",
       "price": "السعر",
@@ -1234,14 +1234,14 @@
       "productName": "اسم المنتج",
       "amount": "الكمية",
       "notes": "ملاحظات",
-      "notesPlaceholder": "أضف أي ملاحظات حول هذه التعبئة...",
+      "notesPlaceholder": "أدخل الملاحظات",
       "confirm": "تأكيد التعبئة",
       "cancel": "إلغاء",
       "noProducts": "لا توجد منتجات",
       "noProductsAdded": "لم تتم إضافة منتجات بعد. انقر على \"إضافة منتج\" للبدء.",
       "emptyStateTitle": "لم يتم اختيار منتجات",
       "emptyStateDescription": "انقر على \"إضافة منتج\" لإضافة عناصر إلى هذه التعبئة.",
-      "searchPlaceholder": "ابحث عن منتج...",
+      "searchPlaceholder": "أدخل اسم المنتج",
       "recordExpense": "تسجيل كمصروف",
       "recordExpenseWithAmount": "تسجيل {{amount}} كمصروف",
       "totalExpense": "إجمالي المصروف: {{amount}}",
@@ -1490,7 +1490,7 @@
       "next": "التالي",
       "emptyMessage": "لا توجد فروع.",
       "emptyDescription": "أنشئ فرعاً للبدء.",
-      "searchPlaceholder": "البحث في الفروع..."
+      "searchPlaceholder": "أدخل اسم الفرع"
     },
     "status": {
       "active": "نشط",
@@ -1518,9 +1518,9 @@
     }
   },
   "phoneInput": {
-    "searchPlaceholder": "بحث عن دولة...",
+    "searchPlaceholder": "أدخل اسم الدولة",
     "noCountriesFound": "لم يتم العثور على نتائج",
-    "phonePlaceholder": "رقم الهاتف"
+    "phonePlaceholder": "أدخل رقم الهاتف"
   },
   "appointmentDetails": {
     "reservationId": "رقم الحجز",
@@ -1660,7 +1660,7 @@
     "late": "متأخر",
     "timeZone": {
       "selectorLabel": "اختر المنطقة الزمنية",
-      "searchPlaceholder": "ابحث عن منطقة زمنية",
+      "searchPlaceholder": "أدخل المنطقة الزمنية",
       "noResults": "لم يتم العثور على مناطق زمنية"
     },
     "navigateToAppointment": {
@@ -1759,7 +1759,7 @@
     "editNotesDialog": {
       "title": "تعديل الملاحظات",
       "notesLabel": "الملاحظات",
-      "notesPlaceholder": "أدخل ملاحظات المريض...",
+      "notesPlaceholder": "أدخل ملاحظات المريض",
       "cancelButton": "إلغاء",
       "saveButton": "حفظ",
       "saveFailed": "تعذر حفظ الملاحظات. يرجى المحاولة مرة أخرى.",
@@ -1791,9 +1791,9 @@
       "noTreatmentPlans": "لا توجد خطط علاج لهذا المريض",
       "noTreatmentPlansPlaceholder": "لا توجد خطط علاج لهذا المريض",
       "titleLabel": "العنوان",
-      "titlePlaceholder": "عنوان الموعد (اختياري)",
+      "titlePlaceholder": "أدخل عنوان الموعد",
       "notesLabel": "ملاحظات",
-      "notesPlaceholder": "أضف أي ملاحظات حول الموعد...",
+      "notesPlaceholder": "أدخل الملاحظات",
       "dateTimeLabel": "التاريخ والوقت",
       "dateTimePlaceholder": "اختر الموعد",
       "dateLabel": "التاريخ",
@@ -1831,9 +1831,9 @@
       "branchLabel": "الفرع",
       "branchPlaceholder": "اختر فرعاً",
       "titleLabel": "العنوان",
-      "titlePlaceholder": "عنوان الزيارة (اختياري)",
+      "titlePlaceholder": "أدخل عنوان الزيارة",
       "notesLabel": "ملاحظات",
-      "notesPlaceholder": "أضف أي ملاحظات حول الزيارة...",
+      "notesPlaceholder": "أدخل الملاحظات",
       "dateTimeLabel": "التاريخ والوقت",
       "dateTimePlaceholder": "اختر الموعد",
       "dateLabel": "التاريخ",
@@ -1995,7 +1995,7 @@
       "treatmentName": "اسم الخطة",
       "treatmentNamePlaceholder": "أدخل اسم الخطة",
       "treatmentDescription": "وصف العلاج",
-      "treatmentDescriptionPlaceholder": "أدخل الوصف...",
+      "treatmentDescriptionPlaceholder": "أدخل الوصف",
       "branchLabel": "الفرع",
       "branchPlaceholder": "اختر فرعاً",
       "visitTitle": "عنوان الزيارة",
@@ -2025,8 +2025,8 @@
       "visitationSettings": "إعدادات الزيارات",
       "addNewVisit": "إضافة زيارة جديدة",
       "visitNumber": "الزيارة #{{number}}",
-      "visitNamePlaceholder": "أدخل عنوان الزيارة هنا",
-      "visitDescriptionPlaceholder": "نظافة الفم هي ممارسة الحفاظ على نظافة فمك وخلوه من الأمراض...",
+      "visitNamePlaceholder": "أدخل عنوان الزيارة",
+      "visitDescriptionPlaceholder": "أدخل وصف الزيارة",
       "visits_zero": "{{count}} زيارة",
       "visits_one": "{{count}} زيارة",
       "visits_two": "{{count}} زيارتان",
@@ -2078,7 +2078,7 @@
       "tooth": "السن",
       "selectStatus": "اختر الحالة",
       "addComment": "أضف تعليق (اختياري)",
-      "commentPlaceholder": "ملاحظات حول هذا السن...",
+      "commentPlaceholder": "أدخل ملاحظات السن",
       "save": "حفظ",
       "done": "تم",
       "tapToEdit": "انقر على سن لتحديد حالته",
@@ -2199,7 +2199,7 @@
   "sidebar": {
     "brandName": "ناب | Naab",
     "globalSearch": {
-      "placeholder": "ابحث عن أي شيء",
+      "placeholder": "أدخل ما تبحث عنه",
       "ariaLabel": "فتح لوحة الأوامر"
     },
     "upgradeReminder": {
@@ -2356,7 +2356,7 @@
       "passwordLabel": "كلمة المرور الجديدة",
       "passwordPlaceholder": "أدخل كلمة المرور الجديدة",
       "confirmPasswordLabel": "تأكيد كلمة المرور",
-      "confirmPasswordPlaceholder": "أكد كلمة المرور الجديدة",
+      "confirmPasswordPlaceholder": "أدخل تأكيد كلمة المرور",
       "setDialog": {
         "title": "تعيين كلمة المرور",
         "codeSent": "أرسلنا رمز التحقق إلى {{email}}",
@@ -2489,7 +2489,7 @@
       "confirmButton": "حذف الحساب",
       "success": "تم حذف حسابك بنجاح",
       "selectNewOwner": "نقل الملكية إلى",
-      "selectNewOwnerPlaceholder": "اختر أحد أعضاء الفريق...",
+      "selectNewOwnerPlaceholder": "اختر أحد أعضاء الفريق",
       "selectNewOwnerHint": "اختر شخصاً لتولي ملكية عياداتك، أو اتركه فارغاً لحذف كل شيء",
       "noEligibleOwners": "لا يوجد أعضاء فريق مؤهلين في عياداتك",
       "ownerTransferred": "تم نقل الملكية وحذف الحساب بنجاح",
@@ -2650,7 +2650,7 @@
         "subscriptions_few": "{{count}} اشتراكات",
         "subscriptions_many": "{{count}} اشتراك",
         "subscriptions_other": "{{count}} اشتراك",
-        "searchPlaceholder": "بحث",
+        "searchPlaceholder": "أدخل البحث",
         "filters": "الفلاتر",
         "downloadAll": "تحميل الكل",
         "previous": "السابق",
@@ -2996,7 +2996,7 @@
         "next": "التالي",
         "emptyMessage": "لا توجد معاملات.",
         "emptyDescription": "جرب تعديل فلاتر البحث للعثور على ما تبحث عنه.",
-        "searchPlaceholder": "البحث في الفواتير..."
+        "searchPlaceholder": "أدخل رقم الفاتورة"
       },
       "newBadge": "جديد"
     },
@@ -3020,7 +3020,7 @@
       "addTreatment": "إضافة خطة علاج",
       "addTreatmentPlaceholder": "اختر علاجاً لإضافته",
       "addNote": "ملاحظة",
-      "notePlaceholder": "اكتب رسالة...",
+      "notePlaceholder": "أدخل الملاحظة",
       "subtotal": "المجموع الفرعي",
       "tax": "الضريبة",
       "total": "الإجمالي",
@@ -3062,7 +3062,7 @@
         "inputAmount": "مبلغ مخصص",
         "exactAmount": "المبلغ المطلوب",
         "notes": "ملاحظات (اختياري)",
-        "notesPlaceholder": "أضف تعليق أو ملاحظة...",
+        "notesPlaceholder": "أدخل الملاحظات",
         "amountMustBeGreaterThanZero": "يجب أن يكون المبلغ أكبر من صفر",
         "amountMax": "يجب ألا يتجاوز المبلغ {{max}}",
         "pay": "اكمال الدفع"
@@ -3127,7 +3127,7 @@
       "next": "التالي",
       "emptyTitle": "لا توجد عمليات تصدير بعد",
       "emptyDescription": "ابدأ عملية تصدير وستظهر هنا.",
-      "searchPlaceholder": "ابحث في عمليات التصدير"
+      "searchPlaceholder": "أدخل البحث"
     },
     "entityType": {
       "payments": "المدفوعات",
@@ -3768,7 +3768,7 @@
       "documents_other": "{{count}} علاج",
       "previous": "السابق",
       "next": "التالي",
-      "searchPlaceholder": "ابحث في العلاجات...",
+      "searchPlaceholder": "أدخل اسم العلاج",
       "emptyTitle": "لا توجد علاجات بعد",
       "emptyDescription": "أنشئ أول علاج للبدء في تعيين ألوان الأسنان."
     },
@@ -3776,11 +3776,11 @@
       "title": "إضافة علاج",
       "editTitle": "تعديل العلاج",
       "nameLabel": "الاسم",
-      "namePlaceholder": "حشوة تجميلية",
+      "namePlaceholder": "أدخل اسم العلاج",
       "priceLabel": "السعر",
-      "pricePlaceholder": "250",
+      "pricePlaceholder": "أدخل السعر",
       "descriptionLabel": "الوصف",
-      "descriptionPlaceholder": "ملاحظات اختيارية حول هذا العلاج",
+      "descriptionPlaceholder": "أدخل وصف العلاج",
       "colorLabel": "اللون",
       "colorPickerLabel": "اختر لون العلاج",
       "statusLabel": "الحالة",
@@ -3811,16 +3811,16 @@
     "planName": "اسم الخطة",
     "planNamePlaceholder": "أدخل اسم خطة العلاج",
     "description": "الوصف",
-    "descriptionPlaceholder": "وصف اختياري لخطة العلاج...",
+    "descriptionPlaceholder": "أدخل وصف خطة العلاج",
     "branch": "الفرع",
     "branchPlaceholder": "اختر الفرع",
     "visits": "الزيارات",
     "addVisit": "إضافة زيارة",
     "visitNumber": "زيارة #{{number}}",
     "visitTitle": "عنوان الزيارة",
-    "visitTitlePlaceholder": "علاج قناة الجذر",
+    "visitTitlePlaceholder": "أدخل عنوان الزيارة",
     "visitDescription": "الوصف",
-    "visitDescriptionPlaceholder": "تفاصيل حول هذه الزيارة...",
+    "visitDescriptionPlaceholder": "أدخل وصف الزيارة",
     "dateTime": "التاريخ والوقت",
     "selectDateTime": "اختر الموعد",
     "price": "السعر",
@@ -3856,7 +3856,7 @@
     },
     "toothComment": "تعليق (اختياري)",
     "selectedTeeth": "الأسنان المحددة",
-    "toothCommentPlaceholder": "ملاحظات حول هذا السن...",
+    "toothCommentPlaceholder": "أدخل ملاحظات السن",
     "toothTitle": "السن #{{number}}",
     "selectToothStatus": "اختر حالة هذا السن",
     "noVisitsYet": "لم تتم إضافة زيارات بعد",
@@ -3922,7 +3922,7 @@
     "dragSelectHint": "تلميح: انقر واسحب لتحديد عدة أسنان",
     "bulkEditAppliesToAll": "سيتم تطبيق التغييرات على جميع الأسنان المحددة",
     "multipleStatusesSelected": "تم تحديد حالات متعددة",
-    "multiCommentPlaceholderMixed": "ملاحظات متعددة — الكتابة ستستبدل الجميع",
+    "multiCommentPlaceholderMixed": "أدخل الملاحظات — الكتابة ستستبدل الجميع",
     "multiCommentOverwriteHint": "تختلف الملاحظات بين الأسنان المحددة. سيؤدي التعديل إلى استبدالها جميعاً.",
     "multiSelectTip": "تلميح: انقر على سن واحد لعرض التفاصيل والسجل.",
     "selectToothToEdit": "حدد سناً أو أكثر من المخطط لعرض التفاصيل والتعديل",
@@ -4048,7 +4048,7 @@
       "next": "التالي",
       "emptyMessage": "لا توجد حساسيات بعد",
       "emptyDescription": "أضف أول حساسية للبدء.",
-      "searchPlaceholder": "البحث في الحساسيات..."
+      "searchPlaceholder": "أدخل اسم الحساسية"
     },
     "dangerLevel": {
       "danger": "خطر",
@@ -4057,10 +4057,10 @@
     "addAllergyDialog": {
       "title": "إضافة حساسية",
       "nameLabel": "الاسم",
-      "namePlaceholder": "بنسلين",
+      "namePlaceholder": "أدخل اسم الحساسية",
       "dangerLevelLabel": "مستوى الخطورة",
       "descriptionLabel": "الوصف",
-      "descriptionPlaceholder": "وصف الحساسية...",
+      "descriptionPlaceholder": "أدخل وصف الحساسية",
       "cancelButton": "إلغاء",
       "saveButton": "حفظ"
     },
@@ -4084,7 +4084,7 @@
     "sectionTitle": "الحساسيات",
     "noAllergies": "لا توجد حساسيات",
     "hasAllergies": "لديه حساسيات",
-    "comboboxPlaceholder": "البحث في الحساسيات...",
+    "comboboxPlaceholder": "أدخل الحساسية",
     "comboboxEmpty": "لا توجد حساسيات",
     "dangerGroup": "خطر",
     "normalGroup": "عادي",
@@ -4167,7 +4167,7 @@
     "description": "إرسال رسالة نصية إلى المريض",
     "recipientLabel": "المستلم",
     "messageLabel": "الرسالة",
-    "messagePlaceholder": "اكتب رسالتك...",
+    "messagePlaceholder": "أدخل رسالتك",
     "send": "إرسال الرسالة",
     "cancel": "إلغاء",
     "noPhone": "هذا المريض ليس لديه رقم هاتف."
