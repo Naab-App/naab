@@ -6,16 +6,10 @@ import { api } from '@/api';
 import type { SessionResponse } from '@/api/auth';
 import type { MyPermissionsResponse } from '@/api/permissions/types';
 import type { Permission } from '@/constants/core/permissions';
-import {
-  getRouteAnyPermissions,
-  getRoutePermission,
-  getRouteType
-} from '@/constants/core/route-config';
+import { getRouteType, type Route } from '@/constants/core/route-config';
 import { i18n } from '@/integrations/i18n';
 import { queryClient } from '@/integrations/tanstack-query/root-provider';
-import type { FileRouteTypes } from '@/routeTree.gen';
-
-type Route = FileRouteTypes['fullPaths'];
+import { canAccessRoute, hasPermission } from './permission-evaluator';
 
 export interface SessionProperties {
   user?: NonNullable<SessionResponse['data']>['user'];
@@ -82,12 +76,6 @@ async function checkRoutePermission(
   routePath: Route,
   session: SessionProperties
 ) {
-  const requiredPermission = getRoutePermission(routePath);
-  const anyPermissions = getRouteAnyPermissions(routePath);
-  if (!requiredPermission && (!anyPermissions || anyPermissions.length === 0)) {
-    return;
-  }
-
   const activeOrganizationId = session.activeOrganizationId;
   if (!activeOrganizationId) {
     throw redirect({ to: '/select-clinic', replace: true });
@@ -105,29 +93,10 @@ async function checkRoutePermission(
     throw redirect({ to: '/dashboard', replace: true });
   }
 
-  const hasRequiredPermission = requiredPermission
-    ? hasPermission(permissionsData, requiredPermission)
-    : false;
-  const hasAnyRequiredPermission =
-    anyPermissions && anyPermissions.length > 0
-      ? anyPermissions.some((permission) =>
-          hasPermission(permissionsData, permission)
-        )
-      : false;
-
-  if (!hasRequiredPermission && !hasAnyRequiredPermission) {
+  if (!canAccessRoute(routePath, permissionsData)) {
     toast.error(i18n.t('errors.permissionDenied'));
     throw redirect({ to: '/dashboard', replace: true });
   }
-}
-
-function hasPermission(
-  permissionsData: MyPermissionsResponse,
-  permission: Permission
-) {
-  return (
-    permissionsData.isOwner || permissionsData.permissions.includes(permission)
-  );
 }
 
 export async function prefetchIfAllowed<

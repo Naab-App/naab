@@ -168,7 +168,7 @@ export function useDentists(params: UseDentistsParams) {
         const hasPhone = Boolean(phoneValue);
         const hasEmail = Boolean(emailValue);
         return (
-          <div className="flex flex-col items-center text-center">
+          <div className="flex flex-col items-start">
             {hasPhone ? (
               <CopyableText
                 value={phoneValue}

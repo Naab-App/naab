@@ -1,6 +1,7 @@
-import { useMemo } from 'react';
+import { memo, useMemo } from 'react';
 
 import { PlusIcon } from '@phosphor-icons/react';
+import type { VirtualItem } from '@tanstack/react-virtual';
 import { useTranslation } from 'react-i18next';
 
 import type {
@@ -12,7 +13,6 @@ import { cn } from '@/utils/common';
 import {
   calculateOverlapPositions,
   getOverlappingEventStyle,
-  isWorkingHour,
   PIXELS_PER_HOUR
 } from '@/utils/common/big-calendar';
 
@@ -21,11 +21,14 @@ import { DraggableEventBadge, EventDropIndicator } from '../../dnd';
 interface DoctorColumnProps {
   doctor: CalendarDoctor;
   hours: number[];
+  virtualRows: VirtualItem[];
+  totalHeight: number;
   events: CalendarEvent[];
   hasNoVisits: boolean;
   workingHours: WorkingHours;
-  selectedDate: Date;
+  selectedDayIndex: number;
   columnWidth: number;
+  timeZone?: string;
   onTimeSlotClick?: (doctorId: string, hour: number, minute: number) => void;
   canCreateInThisColumn?: boolean;
   activeEvent: CalendarEvent | null;
@@ -38,9 +41,11 @@ interface DoctorColumnProps {
 
 const PIXELS_PER_MINUTE = PIXELS_PER_HOUR / 60;
 
-export function DoctorColumn(props: DoctorColumnProps) {
+export const DoctorColumn = memo(function DoctorColumn(
+  props: DoctorColumnProps
+) {
   const { t } = useTranslation();
-  const firstHour = props.hours[0];
+  const firstHour = props.hours[0] ?? 0;
   const isEventOwner = props.activeEvent?.dentistId === props.doctor.id;
   const isDragOverThisColumn = props.dragOverDoctorId === props.doctor.id;
   const isCrossDoctorDrag =
@@ -66,7 +71,7 @@ export function DoctorColumn(props: DoctorColumnProps) {
 
   return (
     <div
-      className="shrink-0 border-e last:border-e-0 relative"
+      className="relative h-full border-e last:border-e-0"
       style={{ width: `${props.columnWidth}px` }}
     >
       {props.hasNoVisits && (
@@ -83,20 +88,27 @@ export function DoctorColumn(props: DoctorColumnProps) {
           }}
         />
       )}
-      <div className="relative">
-        {props.hours.map((hour, index) => {
-          const isOffHours = !isWorkingHour(
-            props.selectedDate,
-            hour,
-            props.workingHours
-          );
+      <div className="relative" style={{ height: `${props.totalHeight}px` }}>
+        {props.virtualRows.map((row) => {
+          const hour = props.hours[row.index];
+          if (hour === undefined) {
+            return null;
+          }
+
+          const dayHours = props.workingHours[props.selectedDayIndex];
+          const isOffHours =
+            !dayHours || hour < dayHours.from || hour >= dayHours.to;
+
           return (
             <div
-              key={hour}
-              className={cn('relative', isOffHours && 'bg-muted/50')}
-              style={{ height: `${PIXELS_PER_HOUR}px` }}
+              key={row.key}
+              className={cn('absolute inset-x-0', isOffHours && 'bg-muted/50')}
+              style={{
+                height: `${row.size}px`,
+                transform: `translateY(${row.start}px)`
+              }}
             >
-              {index !== 0 && (
+              {row.index !== 0 && (
                 <div className="pointer-events-none absolute inset-x-0 top-0 border-b" />
               )}
               <div
@@ -167,7 +179,12 @@ export function DoctorColumn(props: DoctorColumnProps) {
             column: 0,
             totalColumns: 1
           };
-          const style = getOverlappingEventStyle(event, firstHour, position);
+          const style = getOverlappingEventStyle(
+            event,
+            firstHour,
+            position,
+            props.timeZone
+          );
           return (
             <div
               key={event.id}
@@ -193,10 +210,15 @@ export function DoctorColumn(props: DoctorColumnProps) {
         {isCrossDoctorDrag && props.activeEvent && (
           <div
             className="absolute z-[5] px-0.5 py-1"
-            style={getOverlappingEventStyle(props.activeEvent, firstHour, {
-              column: 0,
-              totalColumns: 1
-            })}
+            style={getOverlappingEventStyle(
+              props.activeEvent,
+              firstHour,
+              {
+                column: 0,
+                totalColumns: 1
+              },
+              props.timeZone
+            )}
           >
             <EventDropIndicator
               snappedOffsetY={props.snappedDeltaMinutes * PIXELS_PER_MINUTE}
@@ -216,4 +238,4 @@ export function DoctorColumn(props: DoctorColumnProps) {
       )}
     </div>
   );
-}
+});

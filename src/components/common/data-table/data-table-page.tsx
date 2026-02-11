@@ -63,7 +63,6 @@ interface DataTablePageProps<TData, TValue, TTab extends string = string> {
   filterFields?: FilterFieldDefinition[];
 }
 
-const HIDE_FILTER_UI = true;
 
 function getColumnId<TData, TValue>(column: ColumnDef<TData, TValue>): string {
   if ('accessorKey' in column && column.accessorKey) {
@@ -261,13 +260,8 @@ export function DataTablePage<
           customFilter={props.customFilter}
           columnSettings={props.tableId ? columnSettings : undefined}
           advancedFilters={
-            HIDE_FILTER_UI
-              ? undefined
-              : props.filterFields?.length
-                ? advancedFilters
-                : undefined
+            props.filterFields?.length ? advancedFilters : undefined
           }
-          hideFilterUI={HIDE_FILTER_UI}
         />
       </div>
       <div className="mt-3 md:mt-6 flex-1 min-h-0 relative">

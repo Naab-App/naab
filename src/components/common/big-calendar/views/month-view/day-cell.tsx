@@ -1,12 +1,16 @@
 import { useCallback, useMemo } from 'react';
 
 import { PlusIcon } from '@phosphor-icons/react';
-import { isToday } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 
 import type { CalendarCell, CalendarEvent } from '@/@types/common/big-calendar';
 import { cn } from '@/utils/common';
 import { getMonthCellEvents } from '@/utils/common/big-calendar';
+import {
+  createDateInTimeZone,
+  getDateKeyFromDate,
+  getDateKeyInTimeZone
+} from '@/utils/common/time-zone';
 
 import { useCalendarContext } from '../../calendar-context';
 import { EventBullet } from '../../shared/event-bullet';
@@ -23,31 +27,53 @@ const MAX_VISIBLE_EVENTS = 1;
 export function DayCell(props: DayCellProps) {
   const { t } = useTranslation();
   const calendar = useCalendarContext();
+  const selectedTimeZone = calendar.timeZone;
 
   const { day, currentMonth, date } = props.cell;
 
   const cellEvents = useMemo(
-    () => getMonthCellEvents(date, props.events),
-    [date, props.events]
+    () => getMonthCellEvents(date, props.events, selectedTimeZone),
+    [date, props.events, selectedTimeZone]
   );
+  const isTodayCell = useMemo(() => {
+    const todayKey = getDateKeyInTimeZone(new Date(), selectedTimeZone);
+    return getDateKeyFromDate(date) === todayKey;
+  }, [date, selectedTimeZone]);
 
   const canAddVisit =
     Boolean(calendar.onTimeSlotPress) && (calendar.patientsCount ?? 0) > 0;
 
+  const triggerCreateVisit = useCallback(() => {
+    if (!calendar.onTimeSlotPress) return;
+    const selectedInstant = createDateInTimeZone(
+      {
+        year: date.getFullYear(),
+        month: date.getMonth() + 1,
+        day: date.getDate(),
+        hour: 0,
+        minute: 0
+      },
+      selectedTimeZone
+    );
+    calendar.onTimeSlotPress(
+      selectedInstant,
+      selectedInstant.getHours(),
+      selectedInstant.getMinutes()
+    );
+  }, [calendar, date, selectedTimeZone]);
+
   const handleAddVisit = useCallback(
     (e: React.MouseEvent) => {
       e.stopPropagation();
-      if (!calendar.onTimeSlotPress) return;
-      calendar.onTimeSlotPress(date, 0, 0);
+      triggerCreateVisit();
     },
-    [calendar, date]
+    [triggerCreateVisit]
   );
 
   const handleCellClick = useCallback(() => {
     if (!canAddVisit) return;
-    if (!calendar.onTimeSlotPress) return;
-    calendar.onTimeSlotPress(date, 0, 0);
-  }, [canAddVisit, calendar, date]);
+    triggerCreateVisit();
+  }, [canAddVisit, triggerCreateVisit]);
 
   const handleNavigateToDay = useCallback(
     (e: React.MouseEvent) => {
@@ -77,7 +103,7 @@ export function DayCell(props: DayCellProps) {
         className={cn(
           'relative z-10 flex size-6 translate-x-1 items-center justify-center rounded-full text-xs font-semibold hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring lg:px-2 rtl:-translate-x-1',
           !currentMonth && 'opacity-20',
-          isToday(date) &&
+          isTodayCell &&
             'bg-primary font-bold text-primary-foreground hover:bg-primary'
         )}
       >

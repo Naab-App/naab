@@ -6,9 +6,6 @@ import {
   endOfDay,
   endOfMonth,
   format,
-  isSameDay,
-  isSameMonth,
-  isWithinInterval,
   type Locale,
   parseISO,
   startOfDay,
@@ -27,6 +24,12 @@ import type {
   VisibleHours,
   WorkingHours
 } from '@/@types/common/big-calendar';
+import {
+  getDateKeyInTimeZone,
+  getDatePartsInTimeZone,
+  getTimePartsInTimeZone,
+  getWeekdayIndexInTimeZone
+} from '@/utils/common/time-zone';
 
 export const DEFAULT_WORKING_HOURS: WorkingHours = {
   0: { from: 0, to: 24 },
@@ -42,6 +45,13 @@ export const DEFAULT_VISIBLE_HOURS: VisibleHours = { from: 0, to: 24 };
 
 export const PIXELS_PER_HOUR = 216;
 export const MINUTES_PER_SNAP = 15;
+
+function getDateKeyFromLocalDate(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
 
 export function calculateSnappedMoveMinutes(
   deltaY: number,
@@ -246,7 +256,8 @@ export function calculateOverlapPositions(
 export function getOverlappingEventStyle(
   event: CalendarEvent,
   firstHour: number,
-  position: OverlapPosition
+  position: OverlapPosition,
+  timeZone?: string
 ): {
   top: string;
   height: string;
@@ -257,7 +268,10 @@ export function getOverlappingEventStyle(
   const end = parseISO(event.endDate);
   const duration = differenceInMinutes(end, start);
 
-  const startMinutes = start.getHours() * 60 + start.getMinutes();
+  const { hour: startHour, minute: startMinute } = timeZone
+    ? getTimePartsInTimeZone(start, timeZone)
+    : { hour: start.getHours(), minute: start.getMinutes() };
+  const startMinutes = startHour * 60 + startMinute;
   const firstHourMinutes = firstHour * 60;
   const topMinutes = startMinutes - firstHourMinutes;
 
@@ -323,24 +337,36 @@ export function getEventBlockStyle(
 export function isWorkingHour(
   day: Date,
   hour: number,
-  workingHours: WorkingHours
+  workingHours: WorkingHours,
+  timeZone?: string
 ) {
-  const dayIndex = day.getDay() as keyof typeof workingHours;
+  const dayIndex = (
+    timeZone ? getWeekdayIndexInTimeZone(day, timeZone) : day.getDay()
+  ) as keyof typeof workingHours;
   const dayHours = workingHours[dayIndex];
   return hour >= dayHours.from && hour < dayHours.to;
 }
 
 export function getVisibleHours(
   visibleHours: VisibleHours,
-  events: CalendarEvent[]
+  events: CalendarEvent[],
+  timeZone?: string
 ) {
   let earliestEventHour = visibleHours.from;
   let latestEventHour = visibleHours.to;
 
   events.forEach((event) => {
-    const startHour = parseISO(event.startDate).getHours();
+    const startDate = parseISO(event.startDate);
     const endTime = parseISO(event.endDate);
-    const endHour = endTime.getHours() + (endTime.getMinutes() > 0 ? 1 : 0);
+
+    const { hour: startHour } = timeZone
+      ? getTimePartsInTimeZone(startDate, timeZone)
+      : { hour: startDate.getHours() };
+    const { hour: endHourBase, minute: endMinute } = timeZone
+      ? getTimePartsInTimeZone(endTime, timeZone)
+      : { hour: endTime.getHours(), minute: endTime.getMinutes() };
+
+    const endHour = endHourBase + (endMinute > 0 ? 1 : 0);
     if (startHour < earliestEventHour) earliestEventHour = startHour;
     if (endHour > latestEventHour) latestEventHour = endHour;
   });
@@ -404,10 +430,15 @@ export function getCalendarCells(
 
 export function getMonthCellEvents(
   date: Date,
-  events: CalendarEvent[]
+  events: CalendarEvent[],
+  timeZone?: string
 ): CalendarEventWithPosition[] {
+  const dayKey = getDateKeyFromLocalDate(date);
   return events
-    .filter((event) => isSameDay(parseISO(event.startDate), date))
+    .filter((event) => {
+      const eventStartDate = parseISO(event.startDate);
+      return getDateKeyInTimeZone(eventStartDate, timeZone) === dayKey;
+    })
     .sort(
       (a, b) =>
         parseISO(a.startDate).getTime() - parseISO(b.startDate).getTime()
@@ -424,34 +455,45 @@ export function filterEventsByView(
   selectedUserId: string | 'all',
   view: CalendarView,
   weekStartsOn: 0 | 1 | 2 | 3 | 4 | 5 | 6 = 0,
-  rangeDays: RangeDays = 1
+  rangeDays: RangeDays = 1,
+  timeZone?: string
 ) {
+  const selectedDateKey = getDateKeyFromLocalDate(selectedDate);
+  const selectedDateMonth = selectedDate.getMonth() + 1;
+  const selectedDateYear = selectedDate.getFullYear();
+
+  let rangeDateKeys: Set<string> | null = null;
+  if (view === 'range') {
+    const rangeStart = getRangeStartDate(selectedDate, rangeDays, weekStartsOn);
+    rangeDateKeys = new Set(
+      Array.from({ length: rangeDays }, (_, i) =>
+        getDateKeyFromLocalDate(addDays(rangeStart, i))
+      )
+    );
+  }
+
   return events.filter((event) => {
     const eventStartDate = parseISO(event.startDate);
     const isUserMatch =
       selectedUserId === 'all' || event.user.id === selectedUserId;
 
     if (view === 'month') {
-      return isSameMonth(eventStartDate, selectedDate) && isUserMatch;
+      const eventParts = getDatePartsInTimeZone(eventStartDate, timeZone);
+      return (
+        eventParts.year === selectedDateYear &&
+        eventParts.month === selectedDateMonth &&
+        isUserMatch
+      );
     }
 
     if (view === 'range') {
-      const rangeStart = getRangeStartDate(
-        selectedDate,
-        rangeDays,
-        weekStartsOn
-      );
-      const rangeEnd = getRangeEndDate(rangeStart, rangeDays);
-      return (
-        isWithinInterval(eventStartDate, {
-          start: rangeStart,
-          end: rangeEnd
-        }) && isUserMatch
-      );
+      const eventDayKey = getDateKeyInTimeZone(eventStartDate, timeZone);
+      return Boolean(rangeDateKeys?.has(eventDayKey) && isUserMatch);
     }
 
     if (view === 'doctor') {
-      return isSameDay(eventStartDate, selectedDate);
+      const eventDayKey = getDateKeyInTimeZone(eventStartDate, timeZone);
+      return eventDayKey === selectedDateKey;
     }
 
     return false;

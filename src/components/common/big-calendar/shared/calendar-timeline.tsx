@@ -1,35 +1,41 @@
-import { format, isToday } from 'date-fns';
-import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
 
 import { useCurrentTime } from '@/hooks/common/use-current-time';
 import { cn } from '@/utils/common';
+import {
+  formatTimeInTimeZone,
+  getDateKeyInTimeZone,
+  getTimePartsInTimeZone
+} from '@/utils/common/time-zone';
 
 interface CalendarTimelineProps {
   firstVisibleHour: number;
   lastVisibleHour: number;
   days?: Date[];
+  timeZone?: string;
 }
 
 export function CalendarTimeline(props: CalendarTimelineProps) {
   const { i18n } = useTranslation();
   const currentTime = useCurrentTime();
-
-  const locale = i18n.language === 'ar' ? ar : enUS;
+  const locale = i18n.language === 'ar' ? 'ar-EG' : 'en-US';
+  const currentTimeParts = getTimePartsInTimeZone(currentTime, props.timeZone);
+  const todayKey = getDateKeyInTimeZone(currentTime, props.timeZone);
 
   const getCurrentTimePosition = () => {
-    const minutes = currentTime.getHours() * 60 + currentTime.getMinutes();
+    const minutes = currentTimeParts.hour * 60 + currentTimeParts.minute;
     const visibleStartMinutes = props.firstVisibleHour * 60;
     const visibleEndMinutes = props.lastVisibleHour * 60;
     const visibleRangeMinutes = visibleEndMinutes - visibleStartMinutes;
     return ((minutes - visibleStartMinutes) / visibleRangeMinutes) * 100;
   };
 
-  const formatCurrentTime = () => format(currentTime, 'h:mm a', { locale });
+  const formatCurrentTime = () =>
+    formatTimeInTimeZone(currentTime, props.timeZone, locale);
 
   const days = props.days?.length ? props.days : [currentTime];
 
-  const currentHour = currentTime.getHours();
+  const currentHour = currentTimeParts.hour;
   if (
     currentHour < props.firstVisibleHour ||
     currentHour >= props.lastVisibleHour
@@ -52,7 +58,8 @@ export function CalendarTimeline(props: CalendarTimelineProps) {
         }}
       >
         {days.map((day) => {
-          const isTodayCell = isToday(day);
+          const isTodayCell =
+            getDateKeyInTimeZone(day, props.timeZone) === todayKey;
           return (
             <div
               key={day.toISOString()}

@@ -1,11 +1,56 @@
 import type { paths } from './api';
 
-type MyPermissionsResponse =
-  paths['/api/v1/roles/me/permissions']['get']['responses']['200']['content']['application/json'];
-
-type ApiPermission = MyPermissionsResponse['permissions'][number];
-
 export type Permission =
-  | ApiPermission
-  | `allergies:${'create' | 'read' | 'update' | 'delete'}`
-  | `visits:${'create' | 'read' | 'update' | 'delete'}`;
+  paths['/api/v1/roles/me/permissions']['get']['responses']['200']['content']['application/json']['permissions'][number];
+
+export const ALL_PERMISSIONS = [
+  'patients:create',
+  'patients:read',
+  'patients:update',
+  'patients:delete',
+  'dentists:create',
+  'dentists:read',
+  'dentists:update',
+  'dentists:delete',
+  'branches:create',
+  'branches:read',
+  'branches:update',
+  'branches:delete',
+  'visits:create',
+  'visits:read',
+  'visits:update',
+  'visits:delete',
+  'invoices:create',
+  'invoices:read',
+  'invoices:update',
+  'invoices:delete',
+  'invoices:issue',
+  'invoices:cancel',
+  'payments:create',
+  'payments:read',
+  'payments:delete',
+  'uploads:create',
+  'uploads:read',
+  'uploads:delete',
+  'roles:create',
+  'roles:read',
+  'roles:update',
+  'roles:delete',
+  'staff:read',
+  'treasury:read',
+  'stock:create',
+  'stock:read',
+  'stock:update',
+  'stock:delete',
+  'expenses:create',
+  'expenses:read',
+  'expenses:delete',
+  'subscription:read',
+  'subscription:manage',
+  'notifications:read',
+  'notifications:update',
+  'allergies:create',
+  'allergies:read',
+  'allergies:update',
+  'allergies:delete'
+] as const satisfies readonly Permission[];

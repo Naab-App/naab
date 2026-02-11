@@ -1,0 +1,69 @@
+import type { MyPermissionsResponse } from '@/api/permissions/types';
+import type { Permission } from '@/constants/core/permissions';
+import { getRouteConfig, type Route } from '@/constants/core/route-config';
+
+const OWNER_WILDCARD = '*';
+
+export function hasPermission(
+  permissionsData: MyPermissionsResponse | null | undefined,
+  permission: Permission
+): boolean {
+  if (!permissionsData) {
+    return false;
+  }
+
+  if (permissionsData.isOwner) {
+    return true;
+  }
+
+  const permissions = permissionsData.permissions as string[];
+  return (
+    permissions.includes(permission) || permissions.includes(OWNER_WILDCARD)
+  );
+}
+
+export function hasAnyPermission(
+  permissionsData: MyPermissionsResponse | null | undefined,
+  permissions: Permission[]
+): boolean {
+  return permissions.some((permission) =>
+    hasPermission(permissionsData, permission)
+  );
+}
+
+export function hasAllPermission(
+  permissionsData: MyPermissionsResponse | null | undefined,
+  permissions: Permission[]
+): boolean {
+  return permissions.every((permission) =>
+    hasPermission(permissionsData, permission)
+  );
+}
+
+export const hasAllPermissions = hasAllPermission;
+
+export function canAccessRoute(
+  routePath: Route,
+  permissionsData: MyPermissionsResponse | null
+): boolean {
+  const routeConfig = getRouteConfig(routePath);
+  if (routeConfig.type !== 'protected') {
+    return true;
+  }
+
+  const requiredPermission = routeConfig.permission;
+  const anyPermissions = routeConfig.anyOf ?? [];
+  if (!requiredPermission && !anyPermissions.length) {
+    return true;
+  }
+
+  if (requiredPermission && hasPermission(permissionsData, requiredPermission)) {
+    return true;
+  }
+
+  if (anyPermissions.length > 0 && hasAnyPermission(permissionsData, anyPermissions)) {
+    return true;
+  }
+
+  return false;
+}

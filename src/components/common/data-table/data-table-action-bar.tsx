@@ -34,15 +34,15 @@ interface DataTableActionBarProps<TData> {
   customFilter?: React.ReactNode;
   columnSettings?: UseColumnSettingsReturn;
   advancedFilters?: UseAdvancedFiltersReturn;
-  hideFilterUI?: boolean;
 }
 
 const DEBOUNCE_MS = 300;
+const MAX_HEADER_ROWS_DISPLAY = 99;
 
 export function DataTableActionBar<TData>(
   props: DataTableActionBarProps<TData>
 ) {
-  const { t } = useTranslation();
+  const { i18n, t } = useTranslation();
   const { isMobile } = useBreakpoint();
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [inputValue, setInputValue] = useState('');
@@ -60,6 +60,24 @@ export function DataTableActionBar<TData>(
   const EntriesIcon = props.entriesIcon;
   const placeholder =
     props.searchPlaceholder || t('common.dataTable.searchPlaceholder');
+  const shouldShowTotalRowsTooltip =
+    props.dataTable.totalRows > MAX_HEADER_ROWS_DISPLAY;
+  const displayedTotalRows = shouldShowTotalRowsTooltip
+    ? `+${MAX_HEADER_ROWS_DISPLAY}`
+    : String(props.dataTable.totalRows);
+  const totalRowsTooltipLabel = props.dataTable.totalRows.toLocaleString(
+    i18n.language
+  );
+  const totalRowsElement = (
+    <p
+      className={cn(
+        'text-lg md:text-2xl font-semibold text-text-primary',
+        shouldShowTotalRowsTooltip && 'cursor-help'
+      )}
+    >
+      {displayedTotalRows}
+    </p>
+  );
 
   const handleToggleSearch = () => {
     if (isSearchOpen) {
@@ -139,18 +157,22 @@ export function DataTableActionBar<TData>(
             </div>
           )}
           <div className="flex items-center gap-x-1.5 text-sm md:text-sm text-text-tertiary">
-            <p className="text-lg md:text-2xl font-semibold text-text-primary">
-              {props.dataTable.totalRows}
-            </p>
+            {shouldShowTotalRowsTooltip ? (
+              <Tooltip>
+                <TooltipTrigger render={totalRowsElement} />
+                <TooltipContent>{totalRowsTooltipLabel}</TooltipContent>
+              </Tooltip>
+            ) : (
+              totalRowsElement
+            )}
             <p className="mt-0.5">
               {t(entriesKey, { count: props.dataTable.totalRows })}
             </p>
           </div>
         </div>
         <div className="flex items-center gap-2 md:gap-3">
-          {!props.hideFilterUI &&
-            (isMobile ? mobileSearchButton : desktopSearchInput)}
-          {!props.hideFilterUI && props.advancedFilters && (
+          {isMobile ? mobileSearchButton : desktopSearchInput}
+          {props.advancedFilters && (
             <AdvancedFilterTrigger advancedFilters={props.advancedFilters} />
           )}
           {props.customFilter}
@@ -161,7 +183,7 @@ export function DataTableActionBar<TData>(
         </div>
       </div>
 
-      {isMobile && !props.hideFilterUI && (
+      {isMobile && (
         <div
           className={cn(
             'grid transition-all duration-200 ease-in-out',

@@ -1,13 +1,10 @@
 import { apiClient } from '@/api/openapi-instance';
 import { getVisitsByDateRangeFn } from '@/api/visits/requests';
-import { appEnv } from '@/config/env';
 
 import type {
   DashboardInitResponse,
   DashboardStockOverviewResponse
 } from './types';
-
-const API_BASE_URL = appEnv.VITE_API_BASE_URL;
 
 async function getDashboardStatsFn() {
   const response = await apiClient.GET('/api/v1/dashboard/stats');
@@ -64,34 +61,23 @@ async function getSalesStatsFn() {
 }
 
 async function getStockOverviewFn(): Promise<DashboardStockOverviewResponse> {
-  const response = await fetch(
-    `${API_BASE_URL}/api/v1/dashboard/stock-overview`,
-    {
-      method: 'GET',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' }
-    }
-  );
+  const response = await apiClient.GET('/api/v1/dashboard/stock-overview');
 
-  if (!response.ok) {
-    throw new Error('Failed to get stock overview');
+  if (response.data === undefined) {
+    throw new Error('No data returned from get stock overview');
   }
 
-  return response.json() as Promise<DashboardStockOverviewResponse>;
+  return response.data as DashboardStockOverviewResponse;
 }
 
 async function getDashboardInitFn(): Promise<DashboardInitResponse> {
-  const response = await fetch(`${API_BASE_URL}/api/v1/dashboard/init`, {
-    method: 'GET',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' }
-  });
+  const response = await apiClient.GET('/api/v1/dashboard/init');
 
-  if (!response.ok) {
-    throw new Error('Failed to get dashboard init data');
+  if (response.data === undefined) {
+    throw new Error('No data returned from get dashboard init data');
   }
 
-  return response.json() as Promise<DashboardInitResponse>;
+  return response.data as DashboardInitResponse;
 }
 
 async function getDentistPatientCountFn(dentistId: string): Promise<number> {

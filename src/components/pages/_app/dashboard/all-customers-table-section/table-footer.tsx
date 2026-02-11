@@ -25,7 +25,7 @@ export function AllCustomersTableFooter(props: AllCustomersTableFooterProps) {
         <Button
           variant="outline"
           size="equal"
-          className="size-8 md:size-auto md:gap-1.5 md:px-4 md:ps-3 md:h-10"
+          className="size-8 md:size-auto md:gap-1 md:px-4 md:ps-3 md:h-10"
           aria-label={t('dashboard.allCustomers.pagination.previousAria')}
           prefixIcon={CaretLeftIcon}
           prefixIconProps={{
@@ -42,7 +42,7 @@ export function AllCustomersTableFooter(props: AllCustomersTableFooterProps) {
         <Button
           variant="outline"
           size="equal"
-          className="size-8 md:size-auto md:gap-1.5 md:ps-4 md:pe-3 md:h-10"
+          className="size-8 md:size-auto md:gap-1 md:ps-4 md:pe-3 md:h-10"
           aria-label={t('dashboard.allCustomers.pagination.nextAria')}
           suffixIcon={CaretRightIcon}
           suffixIconProps={{

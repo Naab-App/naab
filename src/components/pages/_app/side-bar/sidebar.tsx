@@ -100,7 +100,6 @@ function MobileSidebar() {
                 <SideBarHeader sidebar={mobileSidebarHook} />
               </div>
               <div className="flex flex-1 flex-col p-3 gap-y-3 overflow-y-auto">
-                <GlobalSearch sidebar={mobileSidebarHook} />
                 <NavigationLinks
                   sidebar={mobileSidebarHook}
                   onNavigate={closeMobile}

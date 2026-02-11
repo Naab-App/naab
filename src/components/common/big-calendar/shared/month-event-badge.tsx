@@ -8,14 +8,14 @@ import {
 } from 'react';
 
 import { ClockIcon, ToothIcon, UserCircleIcon } from '@phosphor-icons/react';
-import { addMinutes, differenceInMinutes, format, parseISO } from 'date-fns';
-import { ar, enUS } from 'date-fns/locale';
+import { addMinutes, differenceInMinutes, parseISO } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import { TruncateText } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/utils/common';
+import { formatTimeInTimeZone } from '@/utils/common/time-zone';
 
 import { useCalendarContext } from '../calendar-context';
 import { EventHoverActions } from './event-hover-actions';
@@ -47,8 +47,7 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
   const { t, i18n } = useTranslation();
   const calendar = useCalendarContext();
   const variant = props.variant ?? 'default';
-
-  const locale = i18n.language === 'ar' ? ar : enUS;
+  const locale = i18n.language === 'ar' ? 'ar-EG' : 'en-US';
   const originalStart = parseISO(props.event.startDate);
   const originalEnd = parseISO(props.event.endDate);
 
@@ -162,10 +161,10 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
   const displayTitle =
     props.event.title?.trim() || t('bigCalendar.untitledVisit');
 
-  const timeLabel = `${format(start, 'h:mm a', { locale })} - ${format(
+  const timeLabel = `${formatTimeInTimeZone(start, calendar.timeZone, locale)} - ${formatTimeInTimeZone(
     end,
-    'h:mm a',
-    { locale }
+    calendar.timeZone,
+    locale
   )}`;
 
   const isLate = props.event.isLate ?? false;

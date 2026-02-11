@@ -18,6 +18,7 @@ import {
   filterEventsByView,
   navigateDate
 } from '@/utils/common/big-calendar';
+import { getSystemTimeZone } from '@/utils/common/time-zone';
 
 export interface UseBigCalendarReturn {
   view: CalendarView;
@@ -36,6 +37,8 @@ export interface UseBigCalendarReturn {
   visibleHours: VisibleHours;
   badgeVariant: BadgeVariant;
   weekStartsOn: 0 | 1 | 2 | 3 | 4 | 5 | 6;
+  timeZone: string;
+  setTimeZone: (timeZone: string) => void;
   goToToday: () => void;
   goToPrevious: () => void;
   goToNext: () => void;
@@ -50,6 +53,9 @@ export function useBigCalendar(
   );
   const setStoredRangeDays = useUserPreferencesStore(
     (state) => state.setCalendarRangeDays
+  );
+  const setStoredTimeZone = useUserPreferencesStore(
+    (state) => state.setCalendarTimeZone
   );
 
   const {
@@ -94,6 +100,7 @@ export function useBigCalendar(
   const rangeDays = controlledRangeDays ?? internalRangeDays;
   const selectedDate = controlledSelectedDate ?? internalSelectedDate;
   const selectedUserId = controlledSelectedUserId ?? internalSelectedUserId;
+  const timeZone = storedPreferences.timeZone || getSystemTimeZone();
 
   const setView = useCallback(
     (newView: CalendarView) => {
@@ -138,6 +145,14 @@ export function useBigCalendar(
     [controlledSelectedUserId, onSelectedUserIdChange]
   );
 
+  const setTimeZone = useCallback(
+    (nextTimeZone: string) => {
+      if (!nextTimeZone) return;
+      setStoredTimeZone(nextTimeZone);
+    },
+    [setStoredTimeZone]
+  );
+
   const filteredEvents = useMemo(() => {
     return filterEventsByView(
       events,
@@ -145,9 +160,10 @@ export function useBigCalendar(
       selectedUserId,
       view,
       weekStartsOn,
-      rangeDays
+      rangeDays,
+      timeZone
     );
-  }, [events, selectedDate, selectedUserId, view, weekStartsOn, rangeDays]);
+  }, [events, rangeDays, selectedDate, selectedUserId, timeZone, view, weekStartsOn]);
 
   const goToToday = useCallback(() => {
     setSelectedDate(new Date());
@@ -178,6 +194,8 @@ export function useBigCalendar(
     visibleHours,
     badgeVariant,
     weekStartsOn,
+    timeZone,
+    setTimeZone,
     goToToday,
     goToPrevious,
     goToNext

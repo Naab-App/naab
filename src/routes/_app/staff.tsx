@@ -32,8 +32,7 @@ export const Route = createFileRoute('/_app/staff')({
       ),
       queryClient.ensureQueryData(
         api.clinics.queryOptions.staffList({ page: 1, limit: 10 })
-      ),
-      queryClient.ensureQueryData(api.dashboard.queryOptions.salesStats())
+      )
     ]);
   }),
   component: StaffPage,

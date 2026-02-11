@@ -3,6 +3,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import type { CalendarView, RangeDays } from '@/@types/common/big-calendar';
 import type { LanguagePreference } from '@/integrations/i18n/config';
+import { getSystemTimeZone } from '@/utils/common/time-zone';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 export type FontSize = 'small' | 'medium' | 'large';
@@ -11,6 +12,7 @@ export type SidebarPreference = 'open' | 'closed' | 'remember';
 interface CalendarPreferences {
   view: CalendarView;
   rangeDays: RangeDays;
+  timeZone: string;
 }
 
 interface AppearancePreferences {
@@ -45,6 +47,7 @@ interface UserPreferencesState {
   dirtyFields: DirtyAppearanceFields;
   setCalendarView: (view: CalendarView) => void;
   setCalendarRangeDays: (rangeDays: RangeDays) => void;
+  setCalendarTimeZone: (timeZone: string) => void;
   setPrimaryColor: (color: string) => void;
   setFontSize: (size: FontSize) => void;
   setTheme: (theme: ThemeMode) => void;
@@ -83,7 +86,8 @@ export const useUserPreferencesStore = create<UserPreferencesState>()(
     (set, get) => ({
       calendar: {
         view: 'month',
-        rangeDays: 1
+        rangeDays: 1,
+        timeZone: getSystemTimeZone()
       },
       appearance: DEFAULT_APPEARANCE,
       dirtyFields: DEFAULT_DIRTY_FIELDS,
@@ -94,6 +98,10 @@ export const useUserPreferencesStore = create<UserPreferencesState>()(
       setCalendarRangeDays: (rangeDays) =>
         set((state) => ({
           calendar: { ...state.calendar, rangeDays }
+        })),
+      setCalendarTimeZone: (timeZone) =>
+        set((state) => ({
+          calendar: { ...state.calendar, timeZone }
         })),
       setPrimaryColor: (primaryColor) =>
         set((state) => ({

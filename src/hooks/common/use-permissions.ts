@@ -3,8 +3,13 @@ import { useMemo, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api } from '@/api';
+import type { Permission } from '@/constants/core/permissions';
+import {
+  hasAllPermission,
+  hasAnyPermission,
+  hasPermission
+} from '@/utils/core/permission-evaluator';
 
-const OWNER_WILDCARD = '*';
 type PermissionsResponse = Awaited<
   ReturnType<typeof api.permissions.functions.getMyPermissions>
 >;
@@ -17,10 +22,7 @@ export function usePermissions() {
   const queryClient = useQueryClient();
 
   const sessionQuery = useQuery(api.auth.queryOptions.session());
-  const cachedSessionPayload = queryClient.getQueryData(
-    api.auth.keys.getSession
-  ) as Awaited<ReturnType<typeof api.auth.functions.getSession>> | undefined;
-  const sessionPayload = (sessionQuery.data ?? cachedSessionPayload) as
+  const sessionPayload = sessionQuery.data as
     | Awaited<ReturnType<typeof api.auth.functions.getSession>>
     | undefined;
   const sessionData = sessionPayload?.data?.session as
@@ -28,21 +30,18 @@ export function usePermissions() {
     | undefined;
   const activeOrganizationId = sessionData?.activeOrganizationId ?? null;
   const userId = sessionPayload?.data?.user?.id ?? null;
-  const isReady = !!userId && !!activeOrganizationId;
+  const isIdentityReady = !!userId && !!activeOrganizationId;
   const sessionIdentity =
-    isReady && activeOrganizationId && userId
+    isIdentityReady && activeOrganizationId && userId
       ? `${activeOrganizationId}:${userId}`
       : null;
-  const isSessionOrPermissionsFetching =
-    sessionQuery.isFetching || sessionQuery.isPending;
 
   const permissionsQuery = useQuery({
     ...api.permissions.queryOptions.my({
-      enabled: isReady,
+      enabled: isIdentityReady,
       organizationId: activeOrganizationId,
       userId
-    }),
-    placeholderData: (previousData) => previousData
+    })
   });
 
   const isPermissionsFetching =
@@ -55,34 +54,26 @@ export function usePermissions() {
     };
   }
 
-  const fallbackPermissionsData =
-    isSessionOrPermissionsFetching || isPermissionsFetching
-      ? sessionIdentity &&
-        lastKnownPermissionsRef.current?.identity === sessionIdentity
-        ? lastKnownPermissionsRef.current.data
-        : (lastKnownPermissionsRef.current?.data ?? null)
-      : null;
-
-  const cachedPermissionsEntries =
-    queryClient.getQueriesData<PermissionsResponse>({
-      queryKey: [...api.permissions.keys.all, 'my']
-    });
-  const cachedAnyPermissionsData = cachedPermissionsEntries.find(
-    (entry) => entry[1] !== undefined
-  )?.[1];
-
   const cachedPermissionsData =
-    isReady && activeOrganizationId && userId
+    isIdentityReady && activeOrganizationId && userId
       ? (queryClient.getQueryData(
           api.permissions.keys.my({
             organizationId: activeOrganizationId,
             userId
           })
         ) as PermissionsResponse | undefined)
-      : cachedAnyPermissionsData;
+      : undefined;
 
-  const permissionsData =
-    permissionsQuery.data ?? cachedPermissionsData ?? fallbackPermissionsData;
+  const sameIdentityFallback =
+    isPermissionsFetching &&
+    sessionIdentity &&
+    lastKnownPermissionsRef.current?.identity === sessionIdentity
+      ? lastKnownPermissionsRef.current.data
+      : null;
+
+  const permissionsData = isIdentityReady
+    ? permissionsQuery.data ?? cachedPermissionsData ?? sameIdentityFallback
+    : null;
 
   const canUsePermissions = !!permissionsData;
   const isOwner = canUsePermissions
@@ -103,31 +94,33 @@ export function usePermissions() {
     return new Set(permissions);
   }, [canUsePermissions, permissionsData?.permissions]);
 
-  const hasPermission = (permission: string): boolean => {
-    if (!canUsePermissions) return false;
-    if (isOwner || permissionsSet.has(OWNER_WILDCARD)) return true;
-    return permissionsSet.has(permission);
+  const can = (permission: string): boolean => {
+    return hasPermission(permissionsData, permission as Permission);
   };
-  const hasAnyPermission = (permissions: string[]): boolean => {
-    if (!canUsePermissions) return false;
-    if (isOwner || permissionsSet.has(OWNER_WILDCARD)) return true;
-    return permissions.some((p) => permissionsSet.has(p));
+  const canAny = (permissions: string[]): boolean => {
+    return hasAnyPermission(
+      permissionsData,
+      permissions as Permission[]
+    );
   };
-  const hasAllPermissions = (permissions: string[]): boolean => {
-    if (!canUsePermissions) return false;
-    if (isOwner || permissionsSet.has(OWNER_WILDCARD)) return true;
-    return permissions.every((p) => permissionsSet.has(p));
+  const canAll = (permissions: string[]): boolean => {
+    return hasAllPermission(
+      permissionsData,
+      permissions as Permission[]
+    );
   };
-  const isPermissionsReady = canUsePermissions;
+  const isPermissionsReady = isIdentityReady && !!permissionsData;
+
   return {
+    permissionsData,
     permissions: permissionsSet,
     role,
     isOwner,
     dentistId,
     isDentist,
-    hasPermission,
-    hasAnyPermission,
-    hasAllPermissions,
+    hasPermission: can,
+    hasAnyPermission: canAny,
+    hasAllPermissions: canAll,
     isPermissionsReady
   };
 }

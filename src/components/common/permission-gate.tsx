@@ -2,6 +2,11 @@ import type { ReactNode } from 'react';
 
 import type { Permission } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common';
+import {
+  hasAllPermission,
+  hasAnyPermission,
+  hasPermission
+} from '@/utils/core/permission-evaluator';
 
 interface PermissionGateProps {
   permission?: Permission;
@@ -15,9 +20,7 @@ const emptyPermissions: Permission[] = [];
 
 export function PermissionGate(props: PermissionGateProps) {
   const {
-    hasPermission,
-    hasAnyPermission,
-    hasAllPermissions,
+    permissionsData,
     isPermissionsReady
   } = usePermissions();
 
@@ -27,13 +30,13 @@ export function PermissionGate(props: PermissionGateProps) {
 
   const isAllowed = (() => {
     if (props.permission) {
-      return hasPermission(props.permission);
+      return hasPermission(permissionsData, props.permission);
     }
     if (props.anyOf && props.anyOf.length > 0) {
-      return hasAnyPermission(props.anyOf);
+      return hasAnyPermission(permissionsData, props.anyOf);
     }
     if (props.allOf && props.allOf.length > 0) {
-      return hasAllPermissions(props.allOf);
+      return hasAllPermission(permissionsData, props.allOf);
     }
     return true;
   })();
@@ -54,9 +57,7 @@ interface UsePermissionGateOptions {
 
 export function usePermissionGate(options: UsePermissionGateOptions): boolean {
   const {
-    hasPermission,
-    hasAnyPermission,
-    hasAllPermissions,
+    permissionsData,
     isPermissionsReady
   } = usePermissions();
 
@@ -65,13 +66,13 @@ export function usePermissionGate(options: UsePermissionGateOptions): boolean {
   }
 
   if (options.permission) {
-    return hasPermission(options.permission);
+    return hasPermission(permissionsData, options.permission);
   }
   if (options.anyOf && options.anyOf.length > 0) {
-    return hasAnyPermission(options.anyOf);
+    return hasAnyPermission(permissionsData, options.anyOf);
   }
   if (options.allOf && options.allOf.length > 0) {
-    return hasAllPermissions(options.allOf);
+    return hasAllPermission(permissionsData, options.allOf);
   }
   return true;
 }

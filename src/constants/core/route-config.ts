@@ -1,56 +1,62 @@
 import type { Permission } from '@/@types/generated/permissions';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import type { FileRouteTypes } from '@/routeTree.gen';
 
-type Route = FileRouteTypes['fullPaths'];
+export type Route = FileRouteTypes['fullPaths'];
 
 export type RouteType = 'guest' | 'setup' | 'protected';
 
-interface RouteConfig {
+export interface RouteConfig {
   type: RouteType;
   permission?: Permission;
   anyOf?: Permission[];
 }
 
-const ROUTE_CONFIG: Partial<Record<Route, RouteConfig>> = {
+export const ROUTE_CONFIG: Record<Route, RouteConfig> = {
   '/': { type: 'guest' },
-  '/sign-in': { type: 'guest' },
-  '/sign-up': { type: 'guest' },
-  '/forgot-password': { type: 'guest' },
-  '/set-new-password': { type: 'guest' },
-
-  '/verify-email': { type: 'setup' },
-  '/verify-otp': { type: 'setup' },
-  '/create-clinic': { type: 'setup' },
-  '/select-clinic': { type: 'setup' },
-  '/accept-invitation/$invitationId': { type: 'setup' },
-
+  '/allergies': { type: 'protected', permission: PERMISSIONS.ALLERGIES_READ },
+  '/branches': { type: 'protected', permission: PERMISSIONS.BRANCHES_READ },
+  '/clinic': { type: 'protected', permission: PERMISSIONS.TREASURY_READ },
   '/dashboard': { type: 'protected' },
-  '/settings': { type: 'protected' },
-  '/patients': { type: 'protected', permission: 'patients:read' },
-  '/patients/$patientId': { type: 'protected', permission: 'patients:read' },
-  '/dentists': { type: 'protected', permission: 'dentists:read' },
-  '/treatments': { type: 'protected', permission: 'visits:read' },
-  '/staff': { type: 'protected', permission: 'staff:read' },
-  '/staff/$memberId': { type: 'protected', permission: 'staff:read' },
-  '/branches': { type: 'protected', permission: 'branches:read' },
-  '/reservations': { type: 'protected', permission: 'visits:read' },
-  '/schedule': { type: 'protected', permission: 'visits:read' },
-  '/sales': { type: 'protected', permission: 'invoices:read' },
+  '/dentists': { type: 'protected', permission: PERMISSIONS.DENTISTS_READ },
+  '/patients': { type: 'protected', permission: PERMISSIONS.PATIENTS_READ },
+  '/profile': { type: 'protected' },
   '/reports': {
     type: 'protected',
-    anyOf: ['payments:read', 'invoices:read']
+    anyOf: [PERMISSIONS.PAYMENTS_READ, PERMISSIONS.INVOICES_READ]
   },
-  '/clinic': { type: 'protected', permission: 'treasury:read' },
-  '/treasury': { type: 'protected', permission: 'treasury:read' },
-  '/stock': { type: 'protected', permission: 'stock:read' },
-  '/stock/new': { type: 'protected', permission: 'stock:create' },
-  '/stock/$stockId/edit': { type: 'protected', permission: 'stock:update' },
-  '/allergies': { type: 'protected', permission: 'allergies:read' }
+  '/reservations': { type: 'protected', permission: PERMISSIONS.VISITS_READ },
+  '/sales': { type: 'protected', permission: PERMISSIONS.INVOICES_READ },
+  '/schedule': { type: 'protected', permission: PERMISSIONS.VISITS_READ },
+  '/settings': { type: 'protected' },
+  '/staff': { type: 'protected', permission: PERMISSIONS.STAFF_READ },
+  '/stock': { type: 'protected', permission: PERMISSIONS.STOCK_READ },
+  '/treasury': { type: 'protected', permission: PERMISSIONS.TREASURY_READ },
+  '/treatments': { type: 'protected', permission: PERMISSIONS.VISITS_READ },
+  '/create-clinic': { type: 'setup' },
+  '/forgot-password': { type: 'guest' },
+  '/select-clinic': { type: 'setup' },
+  '/set-new-password': { type: 'guest' },
+  '/sign-in': { type: 'guest' },
+  '/sign-up': { type: 'guest' },
+  '/verify-email': { type: 'setup' },
+  '/verify-otp': { type: 'setup' },
+  '/patients/$patientId': {
+    type: 'protected',
+    permission: PERMISSIONS.PATIENTS_READ
+  },
+  '/staff/$memberId': { type: 'protected', permission: PERMISSIONS.STAFF_READ },
+  '/stock/new': { type: 'protected', permission: PERMISSIONS.STOCK_CREATE },
+  '/accept-invitation/$invitationId': { type: 'setup' },
+  '/stock/$stockId/edit': {
+    type: 'protected',
+    permission: PERMISSIONS.STOCK_UPDATE
+  }
 };
 
 export function getRouteConfig(path: string): RouteConfig {
   if (path in ROUTE_CONFIG) {
-    return ROUTE_CONFIG[path as Route] ?? { type: 'protected' };
+    return ROUTE_CONFIG[path as Route];
   }
 
   return { type: 'protected' };

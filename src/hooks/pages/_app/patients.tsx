@@ -217,7 +217,7 @@ export function usePatients(params: UsePatientsParams) {
   ];
 
   const editColumn: ColumnDef<Patient> = {
-    id: 'edit',
+    id: 'actions',
     header: '',
     meta: { align: 'center' },
     cell: (info) => {

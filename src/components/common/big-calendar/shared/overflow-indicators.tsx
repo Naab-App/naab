@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 import type { CalendarEvent, EventColor } from '@/@types/common/big-calendar';
 import { cn } from '@/utils/common';
 import { PIXELS_PER_HOUR } from '@/utils/common/big-calendar';
+import { getTimePartsInTimeZone } from '@/utils/common/time-zone';
 
 type Direction = 'above' | 'below';
 
@@ -32,6 +33,7 @@ interface OverflowIndicatorsProps {
   events: CalendarEvent[];
   earliestEventHour: number;
   headerOffset?: number;
+  timeZone?: string;
 }
 
 const EVENT_COLOR_CLASSES: Record<EventColor, string> = {
@@ -60,13 +62,16 @@ function getScrollViewport(
 
 function getEventPixelPosition(
   event: CalendarEvent,
-  earliestEventHour: number
+  earliestEventHour: number,
+  timeZone?: string
 ): { topPixels: number; bottomPixels: number } {
   const start = parseISO(event.startDate);
   const end = parseISO(event.endDate);
 
-  const startMinutes = start.getHours() * 60 + start.getMinutes();
-  const endMinutes = end.getHours() * 60 + end.getMinutes();
+  const startParts = getTimePartsInTimeZone(start, timeZone);
+  const endParts = getTimePartsInTimeZone(end, timeZone);
+  const startMinutes = startParts.hour * 60 + startParts.minute;
+  const endMinutes = endParts.hour * 60 + endParts.minute;
   const firstHourMinutes = earliestEventHour * 60;
 
   const topPixels = ((startMinutes - firstHourMinutes) / 60) * PIXELS_PER_HOUR;
@@ -79,7 +84,8 @@ function useOverflowDetection(
   scrollAreaRef: RefObject<HTMLDivElement | null>,
   events: CalendarEvent[],
   earliestEventHour: number,
-  headerOffset: number
+  headerOffset: number,
+  timeZone?: string
 ): { aboveEvents: HiddenEvent[]; belowEvents: HiddenEvent[] } {
   const [scrollState, setScrollState] = useState({
     scrollTop: 0,
@@ -142,7 +148,8 @@ function useOverflowDetection(
       .map((event) => {
         const { topPixels, bottomPixels } = getEventPixelPosition(
           event,
-          earliestEventHour
+          earliestEventHour,
+          timeZone
         );
         return {
           id: event.id,
@@ -152,7 +159,7 @@ function useOverflowDetection(
         };
       })
       .sort((a, b) => a.topPixels - b.topPixels);
-  }, [events, earliestEventHour]);
+  }, [events, earliestEventHour, timeZone]);
 
   const { aboveEvents, belowEvents } = useMemo(() => {
     const above: HiddenEvent[] = [];
@@ -284,7 +291,8 @@ export function OverflowIndicators(props: OverflowIndicatorsProps) {
     props.scrollAreaRef,
     props.events,
     props.earliestEventHour,
-    headerOffset
+    headerOffset,
+    props.timeZone
   );
 
   const handleScrollToEvents = useCallback(

@@ -96,6 +96,10 @@ export function useRestockDialog() {
         const newItems = new Map(prev);
         const item = newItems.get(stockItemId);
         if (item) {
+          if (quantity <= 0) {
+            newItems.delete(stockItemId);
+            return newItems;
+          }
           newItems.set(stockItemId, { ...item, quantity });
         }
         return newItems;

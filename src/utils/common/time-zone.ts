@@ -1,0 +1,430 @@
+export interface TimeZoneOption {
+  value: string;
+  offsetLabel: string;
+  compactOffsetLabel: string;
+  offsetMinutes: number;
+  longName: string;
+  city: string;
+  searchLabel: string;
+}
+
+export interface TimeZoneDateParts {
+  year: number;
+  month: number;
+  day: number;
+}
+
+const DEFAULT_TIME_ZONE = 'UTC';
+const DEFAULT_LOCALE = 'en-US';
+const DEFAULT_PARTS_LOCALE = 'en-US-u-nu-latn';
+
+const WEEKDAY_INDEX_BY_SHORT: Record<string, number> = {
+  sun: 0,
+  mon: 1,
+  tue: 2,
+  wed: 3,
+  thu: 4,
+  fri: 5,
+  sat: 6
+};
+
+const cachedOptionsByKey = new Map<string, TimeZoneOption[]>();
+
+function resolveTimeZone(timeZone?: string): string {
+  return timeZone ?? getSystemTimeZone();
+}
+
+function resolveLocale(locale?: string): string {
+  return locale || DEFAULT_LOCALE;
+}
+
+function getPartValue(
+  date: Date,
+  timeZone: string | undefined,
+  formatterOptions: Intl.DateTimeFormatOptions,
+  partType: Intl.DateTimeFormatPartTypes,
+  locale: string = DEFAULT_PARTS_LOCALE
+): string | null {
+  try {
+    const parts = new Intl.DateTimeFormat(locale, {
+      timeZone: resolveTimeZone(timeZone),
+      ...formatterOptions
+    }).formatToParts(date);
+    return parts.find((part) => part.type === partType)?.value ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function normalizeOffsetLabel(rawLabel: string | null): string {
+  if (!rawLabel) return 'GMT+00:00';
+
+  const normalized = rawLabel
+    .replace('UTC', 'GMT')
+    .replace('\u2212', '-')
+    .trim();
+  if (normalized === 'GMT') return 'GMT+00:00';
+
+  const match = normalized.match(/^GMT([+-])(\d{1,2})(?::?(\d{2}))?$/);
+  if (!match) return 'GMT+00:00';
+
+  const sign = match[1];
+  const hours = match[2]?.padStart(2, '0') ?? '00';
+  const minutes = (match[3] ?? '00').padStart(2, '0');
+
+  return `GMT${sign}${hours}:${minutes}`;
+}
+
+function offsetMinutesFromLabel(offsetLabel: string): number {
+  const match = offsetLabel.match(/^GMT([+-])(\d{2}):(\d{2})$/);
+  if (!match) return 0;
+
+  const sign = match[1] === '-' ? -1 : 1;
+  const hours = Number(match[2]);
+  const minutes = Number(match[3]);
+  return sign * (hours * 60 + minutes);
+}
+
+function compactOffsetLabel(offsetLabel: string): string {
+  const match = offsetLabel.match(/^GMT([+-])(\d{2}):(\d{2})$/);
+  if (!match) return offsetLabel;
+
+  const sign = match[1];
+  const hour = String(Number(match[2]));
+  const minutes = match[3];
+
+  if (minutes === '00') {
+    return `GMT${sign}${hour}`;
+  }
+
+  return `GMT${sign}${hour}:${minutes}`;
+}
+
+export function getDateKeyFromDate(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+export function getSystemTimeZone(): string {
+  try {
+    return (
+      Intl.DateTimeFormat().resolvedOptions().timeZone || DEFAULT_TIME_ZONE
+    );
+  } catch {
+    return DEFAULT_TIME_ZONE;
+  }
+}
+
+export function getSupportedTimeZones(): string[] {
+  const supportedValuesOf = (
+    Intl as unknown as {
+      supportedValuesOf?: (key: 'timeZone') => string[];
+    }
+  ).supportedValuesOf;
+
+  if (typeof supportedValuesOf === 'function') {
+    try {
+      const supported = supportedValuesOf('timeZone');
+      if (supported.length > 0) {
+        return supported;
+      }
+    } catch {
+      // Fallback below.
+    }
+  }
+
+  const systemTimeZone = getSystemTimeZone();
+  if (systemTimeZone === DEFAULT_TIME_ZONE) {
+    return [DEFAULT_TIME_ZONE];
+  }
+  return [DEFAULT_TIME_ZONE, systemTimeZone];
+}
+
+export function getTimeZoneOffsetLabel(
+  timeZone: string,
+  date: Date = new Date()
+): string {
+  const offset = getPartValue(
+    date,
+    timeZone,
+    {
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+      timeZoneName: 'shortOffset'
+    },
+    'timeZoneName',
+    DEFAULT_PARTS_LOCALE
+  );
+
+  return normalizeOffsetLabel(offset);
+}
+
+export function getTimeZoneOffsetMinutes(
+  timeZone: string,
+  date: Date = new Date()
+): number {
+  return offsetMinutesFromLabel(getTimeZoneOffsetLabel(timeZone, date));
+}
+
+export function getCompactTimeZoneOffsetLabel(
+  timeZone: string,
+  date: Date = new Date()
+): string {
+  return compactOffsetLabel(getTimeZoneOffsetLabel(timeZone, date));
+}
+
+export function getTimeZoneCity(timeZone: string): string {
+  const city = timeZone.split('/').at(-1) ?? timeZone;
+  return city.replace(/_/g, ' ');
+}
+
+export function getTimeZoneLongName(
+  timeZone: string,
+  date: Date = new Date(),
+  locale?: string
+): string {
+  const longName = getPartValue(
+    date,
+    timeZone,
+    {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+      timeZoneName: 'long'
+    },
+    'timeZoneName',
+    resolveLocale(locale)
+  );
+
+  return longName || timeZone;
+}
+
+export function getDateKeyInTimeZone(date: Date, timeZone?: string): string {
+  const parts = getDatePartsInTimeZone(date, timeZone);
+  const month = String(parts.month).padStart(2, '0');
+  const day = String(parts.day).padStart(2, '0');
+  return `${parts.year}-${month}-${day}`;
+}
+
+export function getDatePartsInTimeZone(
+  date: Date,
+  timeZone?: string
+): TimeZoneDateParts {
+  const year = Number(
+    getPartValue(
+      date,
+      timeZone,
+      { year: 'numeric', month: '2-digit', day: '2-digit' },
+      'year',
+      DEFAULT_PARTS_LOCALE
+    ) ?? Number.NaN
+  );
+  const month = Number(
+    getPartValue(
+      date,
+      timeZone,
+      { year: 'numeric', month: '2-digit', day: '2-digit' },
+      'month',
+      DEFAULT_PARTS_LOCALE
+    ) ?? Number.NaN
+  );
+  const day = Number(
+    getPartValue(
+      date,
+      timeZone,
+      { year: 'numeric', month: '2-digit', day: '2-digit' },
+      'day',
+      DEFAULT_PARTS_LOCALE
+    ) ?? Number.NaN
+  );
+
+  if (Number.isNaN(year) || Number.isNaN(month) || Number.isNaN(day)) {
+    return {
+      year: date.getFullYear(),
+      month: date.getMonth() + 1,
+      day: date.getDate()
+    };
+  }
+
+  return { year, month, day };
+}
+
+export function createDateInTimeZone(
+  parts: TimeZoneDateParts & { hour: number; minute: number },
+  timeZone: string
+): Date {
+  const baseUtc = Date.UTC(
+    parts.year,
+    parts.month - 1,
+    parts.day,
+    parts.hour,
+    parts.minute,
+    0,
+    0
+  );
+  let resolvedUtc = baseUtc;
+
+  // Iterate to converge around DST boundaries where offset may differ.
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const offsetMinutes = getTimeZoneOffsetMinutes(
+      timeZone,
+      new Date(resolvedUtc)
+    );
+    const nextUtc =
+      Date.UTC(
+        parts.year,
+        parts.month - 1,
+        parts.day,
+        parts.hour,
+        parts.minute,
+        0,
+        0
+      ) -
+      offsetMinutes * 60_000;
+
+    if (nextUtc === resolvedUtc) {
+      break;
+    }
+    resolvedUtc = nextUtc;
+  }
+
+  return new Date(resolvedUtc);
+}
+
+export function getTimePartsInTimeZone(
+  date: Date,
+  timeZone?: string
+): { hour: number; minute: number } {
+  const hour = Number(
+    getPartValue(
+      date,
+      timeZone,
+      {
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23'
+      },
+      'hour',
+      DEFAULT_PARTS_LOCALE
+    ) ?? '0'
+  );
+  const minute = Number(
+    getPartValue(
+      date,
+      timeZone,
+      {
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23'
+      },
+      'minute',
+      DEFAULT_PARTS_LOCALE
+    ) ?? '0'
+  );
+
+  return { hour, minute };
+}
+
+export function getWeekdayIndexInTimeZone(
+  date: Date,
+  timeZone?: string
+): number {
+  const weekdayShort = getPartValue(
+    date,
+    timeZone,
+    {
+      weekday: 'short'
+    },
+    'weekday',
+    DEFAULT_PARTS_LOCALE
+  );
+
+  if (!weekdayShort) {
+    return date.getDay();
+  }
+
+  return (
+    WEEKDAY_INDEX_BY_SHORT[weekdayShort.toLowerCase().slice(0, 3)] ??
+    date.getDay()
+  );
+}
+
+export function formatTimeInTimeZone(
+  date: Date,
+  timeZone: string | undefined,
+  locale: string
+): string {
+  try {
+    return new Intl.DateTimeFormat(resolveLocale(locale), {
+      timeZone: resolveTimeZone(timeZone),
+      hour: 'numeric',
+      minute: '2-digit'
+    }).format(date);
+  } catch {
+    return date.toLocaleTimeString(resolveLocale(locale), {
+      hour: 'numeric',
+      minute: '2-digit'
+    });
+  }
+}
+
+export function getTimeZoneOptions(params: {
+  date?: Date;
+  locale?: string;
+} = {}): TimeZoneOption[] {
+  const date = params.date ?? new Date();
+  const locale = resolveLocale(params.locale);
+
+  const cacheKey = `${locale}|${date.getUTCFullYear()}-${date.getUTCMonth()}-${date.getUTCDate()}`;
+  const cached = cachedOptionsByKey.get(cacheKey);
+  if (cached) {
+    return cached;
+  }
+
+  const options = getSupportedTimeZones()
+    .map((timeZone) => {
+      const offsetLabel = getTimeZoneOffsetLabel(timeZone, date);
+      const offsetMinutes = offsetMinutesFromLabel(offsetLabel);
+      const longName = getTimeZoneLongName(timeZone, date, locale);
+      const city = getTimeZoneCity(timeZone);
+      const compactLabel = compactOffsetLabel(offsetLabel);
+
+      return {
+        value: timeZone,
+        offsetLabel,
+        compactOffsetLabel: compactLabel,
+        offsetMinutes,
+        longName,
+        city,
+        searchLabel:
+          `${offsetLabel} ${compactLabel} ${longName} ${city} ${timeZone}`.toLowerCase()
+      } satisfies TimeZoneOption;
+    })
+    .sort((a, b) => {
+      const offsetDiff = a.offsetMinutes - b.offsetMinutes;
+      if (offsetDiff !== 0) return offsetDiff;
+
+      const nameDiff = a.longName.localeCompare(b.longName, locale, {
+        sensitivity: 'base'
+      });
+      if (nameDiff !== 0) return nameDiff;
+
+      const cityDiff = a.city.localeCompare(b.city, locale, {
+        sensitivity: 'base'
+      });
+      if (cityDiff !== 0) return cityDiff;
+
+      return a.value.localeCompare(b.value, locale, {
+        sensitivity: 'base'
+      });
+    });
+
+  cachedOptionsByKey.set(cacheKey, options);
+  return options;
+}

@@ -32,10 +32,6 @@ import type {
 } from '@/constants/core/command-palette';
 import { COMMAND_PALETTE_GROUPS } from '@/constants/core/command-palette';
 import { PERMISSIONS } from '@/constants/core/permissions';
-import {
-  getRouteAnyPermissions,
-  getRoutePermission
-} from '@/constants/core/route-config';
 import { useDebounce, usePermissions } from '@/hooks/common';
 import type { PatientDetailTab } from '@/hooks/pages/_app/patient-detail';
 import type { InvoiceTabFilter } from '@/hooks/pages/_app/sales/sales-table';
@@ -46,6 +42,7 @@ import {
   normalizeQuery,
   stripQuery
 } from '@/utils/core/command-palette';
+import { canAccessRoute } from '@/utils/core/permission-evaluator';
 
 export type CommandPaletteHook = ReturnType<typeof useCommandPalette>;
 
@@ -61,7 +58,7 @@ const DEBOUNCE_DELAY = 150;
 export function useCommandPalette() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { hasPermission, isPermissionsReady } = usePermissions();
+  const { hasPermission, isPermissionsReady, permissionsData } = usePermissions();
 
   const closeDialog = useDialogsStore((state) => state.close);
   const isOpen = useDialogsStore((state) => state.isOpen('commandPalette'));
@@ -685,18 +682,10 @@ export function useCommandPalette() {
       ...group,
       items: group.items
         .filter((item) => {
-          if (!item.to) return true;
-          const requiredPermission = getRoutePermission(item.to);
-          const anyPermissions = getRouteAnyPermissions(item.to);
-          if (requiredPermission && hasPermission(requiredPermission)) {
+          if (!item.to) {
             return true;
           }
-          if (anyPermissions && anyPermissions.length > 0) {
-            return anyPermissions.some((permission) =>
-              hasPermission(permission)
-            );
-          }
-          return !requiredPermission;
+          return canAccessRoute(item.to, permissionsData);
         })
         .map((item) => {
           if (item.id === 'navigation.patients') {
@@ -718,8 +707,8 @@ export function useCommandPalette() {
         })
     })).filter((group) => group.items.length > 0);
   }, [
-    hasPermission,
     isPermissionsReady,
+    permissionsData,
     openDentistsLevel,
     openPatientsLevel,
     openSalesLevel,

@@ -1169,6 +1169,8 @@
       "cancel": "Cancel",
       "noProducts": "No products found",
       "noProductsAdded": "No products added yet. Click \"Add Product\" to start.",
+      "emptyStateTitle": "No products selected",
+      "emptyStateDescription": "Click \"Add Product\" to add items to this refill.",
       "searchPlaceholder": "Search products...",
       "recordExpense": "Record as expense transaction",
       "recordExpenseWithAmount": "Record {{amount}} as expense",
@@ -1554,6 +1556,11 @@
     "untitledVisit": "Visit",
     "unknownPatient": "Unknown Patient",
     "late": "Late",
+    "timeZone": {
+      "selectorLabel": "Select timezone",
+      "searchPlaceholder": "Search timezones",
+      "noResults": "No timezones found"
+    },
     "navigateToAppointment": {
       "title": "View Appointment",
       "description": "You will be redirected to the treatment plan page to view and edit this appointment.",

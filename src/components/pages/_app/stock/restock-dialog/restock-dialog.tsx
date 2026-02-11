@@ -213,21 +213,12 @@ export function RestockDialog(props: RestockDialogProps) {
               onRemove={restockDialog.removeItem}
             />
           </div>
-          {restockDialog.items.length > 0 ? (
-            <div className="border border-border-default rounded-xl overflow-hidden max-h-64 overflow-y-auto">
-              <RestockTable
-                items={restockDialog.items}
-                onUpdateQuantity={restockDialog.updateQuantity}
-              />
-            </div>
-          ) : (
-            <div className="border border-border-default rounded-xl p-8 text-center">
-              <PackageIcon className="size-8 mx-auto text-text-tertiary mb-2" />
-              <p className="text-sm text-text-tertiary">
-                {t('stock.restockDialog.noProductsAdded')}
-              </p>
-            </div>
-          )}
+          <div className="border border-border-default rounded-xl overflow-hidden">
+            <RestockTable
+              items={restockDialog.items}
+              onUpdateQuantity={restockDialog.updateQuantity}
+            />
+          </div>
         </div>
         <div className="flex items-center gap-3 rounded-lg border border-border-default p-4">
           <Checkbox

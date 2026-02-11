@@ -58,38 +58,16 @@ interface DataTableCoreProps<TData> {
   onColumnReorder?: (activeId: string, overId: string) => void;
 }
 
-type ColumnAlign = 'start' | 'center' | 'end';
+type ColumnAlign = 'start';
 
-type ColumnAlignMeta = ColumnAlign | 'left' | 'right';
-
-function getColumnAlign(meta?: unknown): ColumnAlign {
-  const align = (meta as { align?: ColumnAlignMeta })?.align;
-
-  if (align === 'center') {
-    return 'center';
-  }
-
-  if (align === 'right' || align === 'end') {
-    return 'end';
-  }
-
+function getColumnAlign(_meta?: unknown): ColumnAlign {
   return 'start';
 }
 
-function getAlignClasses(align: ColumnAlign) {
-  if (align === 'center') {
-    return {
-      text: 'text-center',
-      justify: 'justify-center'
-    };
-  }
-  if (align === 'end') {
-    return {
-      text: 'text-end',
-      justify: 'justify-end'
-    };
-  }
-  return { text: 'text-start', justify: 'justify-start' };
+const ALIGN_CLASSES = { text: 'text-start', justify: 'justify-start' } as const;
+
+function getAlignClasses(_align: ColumnAlign) {
+  return ALIGN_CLASSES;
 }
 
 const HEADER_BASE_CLASSES =
@@ -179,22 +157,39 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
       };
     }
 
-    const hasExplicitSizes = renderedLeafColumns.some((col) => {
+    const ICON_ACTIONS_WIDTH = 100;
+    const ACTIONS_WIDTH = 140;
+
+    const isActionsCol = (col: (typeof renderedLeafColumns)[number]) =>
+      col.id === 'actions';
+
+    const isIconActions = (col: (typeof renderedLeafColumns)[number]) =>
+      isActionsCol(col) &&
+      typeof col.columnDef.header === 'string' &&
+      col.columnDef.header.trim() === '';
+
+    const getActionsFixedWidth = (col: (typeof renderedLeafColumns)[number]) =>
+      isIconActions(col) ? ICON_ACTIONS_WIDTH : ACTIONS_WIDTH;
+
+    const totalFixedWidth = renderedLeafColumns
+      .filter(isActionsCol)
+      .reduce((sum, col) => sum + getActionsFixedWidth(col), 0);
+
+    const dataColumns = renderedLeafColumns.filter(
+      (col) => !isActionsCol(col)
+    );
+
+    const hasExplicitSizes = dataColumns.some((col) => {
       const size = (col.columnDef as { size?: number }).size;
       return typeof size === 'number' && Number.isFinite(size) && size > 0;
     });
 
     const getWeight = (
       col: (typeof renderedLeafColumns)[number],
-      index: number
+      indexInData: number
     ) => {
       const align = getColumnAlign(col.columnDef.meta);
-      const colId = col.id;
       const explicitSize = (col.columnDef as { size?: number }).size;
-      const isIconActionsColumn =
-        colId === 'actions' &&
-        typeof col.columnDef.header === 'string' &&
-        col.columnDef.header.trim() === '';
 
       if (hasExplicitSizes) {
         if (
@@ -204,24 +199,14 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
         ) {
           return explicitSize;
         }
-
-        if (colId === 'actions') {
-          return isIconActionsColumn ? 55 : 140;
-        }
-
         if (align === 'start') {
-          return index === 0 ? 220 : 180;
+          return indexInData === 0 ? 220 : 180;
         }
-
         return 130;
       }
 
-      if (colId === 'actions') {
-        return isIconActionsColumn ? 0.4 : 1.5;
-      }
-
       const base = align === 'start' ? 2 : 1.25;
-      return index === 0 ? base + 0.5 : base;
+      return indexInData === 0 ? base + 0.5 : base;
     };
 
     const getMinWidth = (col: (typeof renderedLeafColumns)[number]) => {
@@ -246,55 +231,31 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
       }
 
       const align = getColumnAlign(col.columnDef.meta);
-
-      if (col.id === 'actions') {
-        return 100;
-      }
-
       return align === 'start' ? 120 : 100;
     };
 
-    const weights = renderedLeafColumns.map(getWeight);
-    const totalWeight = weights.reduce((sum, w) => sum + w, 0) || 1;
-
-    const rawPercents = weights.map((w) => (w / totalWeight) * 100);
-    const percents = [...rawPercents];
-
-    const actionsIndex = renderedLeafColumns.findIndex(
-      (col) => col.id === 'actions'
-    );
-    if (actionsIndex !== -1) {
-      const actionsCol = renderedLeafColumns[actionsIndex];
-      const isIconActionsColumn =
-        typeof actionsCol.columnDef.header === 'string' &&
-        actionsCol.columnDef.header.trim() === '';
-
-      const minPct = isIconActionsColumn ? 6 : 10;
-      const maxPct = isIconActionsColumn ? 9 : 18;
-
-      const currentPct = percents[actionsIndex] ?? 0;
-      const clampedPct = Math.max(minPct, Math.min(maxPct, currentPct));
-
-      if (Math.abs(clampedPct - currentPct) > 0.001) {
-        percents[actionsIndex] = clampedPct;
-
-        const remainingBefore = 100 - currentPct;
-        const remainingAfter = 100 - clampedPct;
-
-        const scale =
-          remainingBefore > 0 ? remainingAfter / remainingBefore : 1;
-        for (let i = 0; i < percents.length; i += 1) {
-          if (i === actionsIndex) continue;
-          percents[i] = (percents[i] ?? 0) * scale;
-        }
-      }
-    }
+    const dataWeights = dataColumns.map(getWeight);
+    const totalWeight = dataWeights.reduce((sum, w) => sum + w, 0) || 1;
+    const dataPercents = dataWeights.map((w) => (w / totalWeight) * 100);
 
     const widths: Record<string, string> = {};
     const minWidths: Record<string, string> = {};
-    for (let i = 0; i < renderedLeafColumns.length; i += 1) {
-      const col = renderedLeafColumns[i];
-      widths[col.id] = `${(percents[i] ?? 0).toFixed(3)}%`;
+
+    for (const col of renderedLeafColumns) {
+      if (isActionsCol(col)) {
+        const fixedWidth = getActionsFixedWidth(col);
+        widths[col.id] = `${fixedWidth}px`;
+        minWidths[col.id] = `${fixedWidth}px`;
+      }
+    }
+
+    for (let i = 0; i < dataColumns.length; i += 1) {
+      const col = dataColumns[i];
+      const pct = dataPercents[i] ?? 0;
+      widths[col.id] =
+        totalFixedWidth > 0
+          ? `calc((100% - ${totalFixedWidth}px) * ${(pct / 100).toFixed(4)})`
+          : `${pct.toFixed(3)}%`;
       minWidths[col.id] = `${getMinWidth(col)}px`;
     }
 

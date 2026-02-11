@@ -109,55 +109,52 @@ export function PatientDialog(props: PatientDialogProps) {
               </FormItem>
             )}
           />
-          <div className="grid grid-cols-[1fr_auto] gap-4">
-            <FormField
-              control={dialog.form.control}
-              name="phone"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>
-                    {t('patients.patientDialog.phoneLabel')}
-                  </FormLabel>
-                  <FormControl>
-                    <PhoneInput
-                      placeholder={t('patients.patientDialog.phonePlaceholder')}
-                      disabled={dialog.isSubmitting}
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={dialog.form.control}
-              name="age"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>
-                    {t('patients.patientDialog.ageLabel')}
-                  </FormLabel>
-                  <FormControl>
-                    <Input
-                      className="w-40"
-                      type="number"
-                      min={0}
-                      max={150}
-                      placeholder={t('patients.patientDialog.agePlaceholder')}
-                      disabled={dialog.isSubmitting}
-                      {...field}
-                      value={field.value ?? ''}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        field.onChange(val === '' ? null : Number(val));
-                      }}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
+          <FormField
+            control={dialog.form.control}
+            name="phone"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>
+                  {t('patients.patientDialog.phoneLabel')}
+                </FormLabel>
+                <FormControl>
+                  <PhoneInput
+                    placeholder={t('patients.patientDialog.phonePlaceholder')}
+                    disabled={dialog.isSubmitting}
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={dialog.form.control}
+            name="age"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>
+                  {t('patients.patientDialog.ageLabel')}
+                </FormLabel>
+                <FormControl>
+                  <Input
+                    type="number"
+                    min={0}
+                    max={150}
+                    placeholder={t('patients.patientDialog.agePlaceholder')}
+                    disabled={dialog.isSubmitting}
+                    {...field}
+                    value={field.value ?? ''}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      field.onChange(val === '' ? null : Number(val));
+                    }}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
           <div>
             <Label className="mb-2 block">
               {t('patientAllergies.sectionTitle')}

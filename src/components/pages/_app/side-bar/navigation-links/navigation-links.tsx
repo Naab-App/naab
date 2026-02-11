@@ -20,10 +20,7 @@ import { useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
 import { Separator } from '@/components/ui/separator';
-import {
-  getRouteAnyPermissions,
-  getRoutePermission
-} from '@/constants/core/route-config';
+import { canAccessRoute } from '@/utils/core';
 import { usePermissions } from '@/hooks/common';
 import type { SidebarHook } from '@/hooks/pages/_app';
 import type { FileRouteTypes } from '@/routeTree.gen';
@@ -154,7 +151,7 @@ interface NavigationLinksProps {
 
 export function NavigationLinks(props: NavigationLinksProps) {
   const { t } = useTranslation();
-  const { hasPermission, isPermissionsReady } = usePermissions();
+  const { isPermissionsReady, permissionsData } = usePermissions();
   const currentPathname = useRouterState({
     select: (state) => state.location.pathname
   });
@@ -203,18 +200,14 @@ export function NavigationLinks(props: NavigationLinksProps) {
     if (!isPermissionsReady) {
       return { patient: [], clinic: [], settings: [] };
     }
+
     const hasRoutePermission = (href?: Route) => {
-      if (!href) return true;
-      const requiredPermission = getRoutePermission(href);
-      const anyPermissions = getRouteAnyPermissions(href);
-      if (requiredPermission && hasPermission(requiredPermission)) {
+      if (!href) {
         return true;
       }
-      if (anyPermissions && anyPermissions.length > 0) {
-        return anyPermissions.some((permission) => hasPermission(permission));
-      }
-      return !requiredPermission;
+      return canAccessRoute(href, permissionsData);
     };
+
     const filterByPermission = (links: NavigationLinkConfig[]) =>
       links.reduce<NavigationLinkConfig[]>((filteredLinks, link) => {
         const hasParentPermission = hasRoutePermission(link.href);
@@ -242,7 +235,7 @@ export function NavigationLinks(props: NavigationLinksProps) {
       clinic: filterByPermission(CLINIC_LINKS),
       settings: filterByPermission(SETTINGS_LINKS)
     };
-  }, [hasPermission, isPermissionsReady]);
+  }, [isPermissionsReady, permissionsData]);
 
   const renderLinks = (links: NavigationLinkConfig[]) =>
     links.map((navigationLink) => {

@@ -6,6 +6,8 @@
     "dev": "vite --port 3000",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "tsc": "tsc --noEmit --pretty",
     "lint": "biome lint .",
     "lint:fix": "biome check --write .",

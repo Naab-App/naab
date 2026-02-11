@@ -6,11 +6,13 @@ import type {
   SubscriptionPlan,
   SubscriptionUsageResponse
 } from '@/api/subscriptions/types';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import {
   type LimitType as ConstantLimitType,
   getLimitForType,
   isUnlimited
 } from '@/constants/subscription-limits';
+import { usePermissions } from '@/hooks/common/use-permissions';
 import { i18n } from '@/integrations/i18n';
 
 export interface LimitCheckResult {
@@ -113,7 +115,11 @@ function computeLimitCheck(
 }
 
 export function useSubscriptionLimit(type: LimitType): LimitCheckResult {
-  const { data: usage } = api.subscriptions.hooks.useSubscriptionUsage();
+  const { hasPermission, isPermissionsReady } = usePermissions();
+  const canReadSubscriptionUsage = hasPermission(PERMISSIONS.SUBSCRIPTION_READ);
+  const { data: usage } = api.subscriptions.hooks.useSubscriptionUsage({
+    enabled: isPermissionsReady && canReadSubscriptionUsage
+  });
   const { data: activeClinic } = api.clinics.hooks.useGetActiveClinic();
   const { data: subscriptionList } =
     api.subscriptions.hooks.useListSubscriptions(activeClinic?.id);
@@ -128,7 +134,12 @@ export function useSubscriptionLimit(type: LimitType): LimitCheckResult {
   }, [subscriptionList]);
 
   return useMemo(
-    () => computeLimitCheck(type, usage, plan),
-    [type, usage, plan]
+    () =>
+      computeLimitCheck(
+        type,
+        canReadSubscriptionUsage ? usage : undefined,
+        plan
+      ),
+    [type, usage, plan, canReadSubscriptionUsage]
   );
 }

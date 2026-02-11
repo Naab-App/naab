@@ -1,6 +1,14 @@
+import { PackageIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { QuantityStepper } from '@/components/common/quantity-stepper';
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle
+} from '@/components/ui/empty';
 import {
   Table,
   TableBody,
@@ -37,27 +45,46 @@ export function RestockTable(props: RestockTableProps) {
           </TableHead>
         </TableRow>
       </TableHeader>
-      <TableBody className="block max-h-[177px] overflow-y-auto w-full">
-        {props.items.map((item) => (
-          <TableRow key={item.stockItemId} className="flex w-full">
-            <TableCell className="flex-1 flex items-center">
-              <span className="font-medium">{item.name}</span>
-            </TableCell>
-            <TableCell className="w-32 flex items-center">
-              <div className="flex justify-center w-full">
-                <QuantityStepper
-                  size="md"
-                  value={item.quantity}
-                  min={1}
-                  max={item.maxQuantity}
-                  onChange={(value) =>
-                    props.onUpdateQuantity(item.stockItemId, value)
-                  }
-                />
+      <TableBody className="block w-full min-h-[179px] max-h-[179px] overflow-y-auto">
+        {props.items.length > 0 ? (
+          props.items.map((item) => (
+            <TableRow key={item.stockItemId} className="flex w-full">
+              <TableCell className="flex-1 flex items-center">
+                <span className="font-medium">{item.name}</span>
+              </TableCell>
+              <TableCell className="w-32 flex items-center">
+                <div className="flex justify-center w-full">
+                  <QuantityStepper
+                    size="md"
+                    value={item.quantity}
+                    min={0}
+                    max={item.maxQuantity}
+                    onChange={(value) =>
+                      props.onUpdateQuantity(item.stockItemId, value)
+                    }
+                  />
+                </div>
+              </TableCell>
+            </TableRow>
+          ))
+        ) : (
+          <TableRow className="flex w-full border-b-0 [&:hover>td]:bg-transparent">
+            <TableCell colSpan={2} className="w-full p-0">
+              <div className="flex min-h-[120px] items-center justify-center">
+                <Empty>
+                  <EmptyHeader>
+                    <EmptyMedia variant="icon">
+                      <PackageIcon className="size-5" />
+                    </EmptyMedia>
+                    <EmptyTitle>
+                      {t('stock.restockDialog.emptyStateTitle')}
+                    </EmptyTitle>
+                  </EmptyHeader>
+                </Empty>
               </div>
             </TableCell>
           </TableRow>
-        ))}
+        )}
       </TableBody>
     </Table>
   );

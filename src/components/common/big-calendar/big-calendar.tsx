@@ -611,13 +611,15 @@ export function BigCalendar(props: BigCalendarProps) {
       calendarState.selectedUserId,
       calendarState.view,
       calendarState.weekStartsOn,
-      calendarState.rangeDays
+      calendarState.rangeDays,
+      calendarState.timeZone
     );
   }, [
     filteredEventsWithEditLock,
     calendarState.rangeDays,
     calendarState.selectedDate,
     calendarState.selectedUserId,
+    calendarState.timeZone,
     calendarState.view,
     calendarState.weekStartsOn,
     eventsWithOverrides,

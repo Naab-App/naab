@@ -1,7 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 
 import { api } from '@/api';
-import { seedDashboardCaches } from '@/api/dashboard/cache-utils';
 import type { MyPermissionsResponse } from '@/api/permissions';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { queryClient } from '@/integrations/tanstack-query/root-provider';
@@ -37,17 +36,40 @@ export const Route = createFileRoute('/_app/dashboard')({
 
     const myDentistId = permissionsData?.dentistId ?? null;
 
-    const initData = await queryClient.ensureQueryData(
-      api.dashboard.queryOptions.init()
-    );
-    seedDashboardCaches(queryClient, initData);
-
     const today = new Date();
     const todayStr = today.toISOString().slice(0, 10);
 
     await Promise.all([
-      queryClient.ensureQueryData(api.dashboard.queryOptions.stockOverview()),
-      queryClient.ensureQueryData(api.branches.queryOptions.list()),
+      prefetchIfAllowed(
+        permissionsData,
+        PERMISSIONS.INVOICES_READ,
+        api.dashboard.queryOptions.stats()
+      ),
+      prefetchIfAllowed(
+        permissionsData,
+        PERMISSIONS.INVOICES_READ,
+        api.dashboard.queryOptions.cashFlow('weekly')
+      ),
+      prefetchIfAllowed(
+        permissionsData,
+        PERMISSIONS.INVOICES_READ,
+        api.dashboard.queryOptions.salesStats()
+      ),
+      prefetchIfAllowed(
+        permissionsData,
+        PERMISSIONS.PATIENTS_READ,
+        api.dashboard.queryOptions.popularTreatments()
+      ),
+      prefetchIfAllowed(
+        permissionsData,
+        PERMISSIONS.STOCK_READ,
+        api.dashboard.queryOptions.stockOverview()
+      ),
+      prefetchIfAllowed(
+        permissionsData,
+        PERMISSIONS.STOCK_READ,
+        api.branches.queryOptions.list()
+      ),
       prefetchIfAllowed(
         permissionsData,
         PERMISSIONS.PATIENTS_READ,

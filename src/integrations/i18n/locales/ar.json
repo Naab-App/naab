@@ -1239,6 +1239,8 @@
       "cancel": "إلغاء",
       "noProducts": "لا توجد منتجات",
       "noProductsAdded": "لم تتم إضافة منتجات بعد. انقر على \"إضافة منتج\" للبدء.",
+      "emptyStateTitle": "لم يتم اختيار منتجات",
+      "emptyStateDescription": "انقر على \"إضافة منتج\" لإضافة عناصر إلى هذه التعبئة.",
       "searchPlaceholder": "ابحث عن منتج...",
       "recordExpense": "تسجيل كمصروف",
       "recordExpenseWithAmount": "تسجيل {{amount}} كمصروف",
@@ -1656,6 +1658,11 @@
     "untitledVisit": "زيارة",
     "unknownPatient": "مريض غير معروف",
     "late": "متأخر",
+    "timeZone": {
+      "selectorLabel": "اختر المنطقة الزمنية",
+      "searchPlaceholder": "ابحث عن منطقة زمنية",
+      "noResults": "لم يتم العثور على مناطق زمنية"
+    },
     "navigateToAppointment": {
       "title": "عرض الموعد",
       "description": "سيتم توجيهك إلى صفحة خطة العلاج لعرض وتعديل هذا الموعد.",
