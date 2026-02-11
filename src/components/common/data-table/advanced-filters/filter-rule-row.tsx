@@ -140,7 +140,7 @@ export function FilterRuleRow(props: FilterRuleRowProps) {
   const canTurnIntoGroup = props.depth < MAX_NESTING_DEPTH;
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-2.5">
       <FilterConnector
         connector={props.parentConnector}
         isFirst={props.isFirst}
@@ -151,7 +151,7 @@ export function FilterRuleRow(props: FilterRuleRowProps) {
           )
         }
       />
-      <div className="flex flex-1 items-center gap-1.5 min-w-0">
+      <div className="flex flex-1 items-center gap-2 min-w-0">
         <FieldSelect
           fields={props.advancedFilters.fields}
           value={props.rule.field}
@@ -174,11 +174,11 @@ export function FilterRuleRow(props: FilterRuleRowProps) {
       <DropdownMenu>
         <DropdownMenuTrigger
           className={cn(
-            'flex items-center justify-center size-7 rounded-md shrink-0',
+            'flex items-center justify-center size-8 rounded-md shrink-0',
             'text-text-tertiary hover:text-text-primary hover:bg-background-elevated transition-colors'
           )}
         >
-          <DotsThreeIcon weight="bold" className="size-4" />
+          <DotsThreeIcon weight="bold" className="size-4.5" />
         </DropdownMenuTrigger>
         <DropdownMenuContent>
           <DropdownMenuItem
@@ -233,20 +233,9 @@ interface FieldSelectProps {
 }
 
 function FieldSelect(props: FieldSelectProps) {
-  const selectedField = props.fields.find((f) => f.id === props.value);
-  const FieldIcon = selectedField?.icon
-    ? selectedField.icon
-    : selectedField
-      ? getFieldTypeIcon(selectedField.type)
-      : TextAaIcon;
-
   return (
     <Select value={props.value} onValueChange={props.onChange}>
-      <SelectTrigger
-        size="sm"
-        className="h-7 w-auto min-w-28 gap-1.5 text-xs px-2"
-      >
-        <FieldIcon className="size-3.5 shrink-0 text-text-tertiary" />
+      <SelectTrigger className="h-9 w-auto min-w-36 gap-2 text-sm px-3">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -255,7 +244,7 @@ function FieldSelect(props: FieldSelectProps) {
           return (
             <SelectItem key={field.id} value={field.id}>
               <div className="flex items-center gap-2">
-                <Icon className="size-3.5 text-text-tertiary" />
+                <Icon className="size-4 text-text-tertiary shrink-0" />
                 <span>{field.label}</span>
               </div>
             </SelectItem>
@@ -277,10 +266,7 @@ function OperatorSelect(props: OperatorSelectProps) {
 
   return (
     <Select value={props.value} onValueChange={props.onChange}>
-      <SelectTrigger
-        size="sm"
-        className="h-7 w-auto min-w-24 gap-1.5 text-xs px-2"
-      >
+      <SelectTrigger className="h-9 w-auto min-w-28 gap-2 text-sm px-3">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -318,10 +304,7 @@ function ValueInput(props: ValueInputProps) {
     }
     return (
       <Select value={String(props.value)} onValueChange={props.onChange}>
-        <SelectTrigger
-          size="sm"
-          className="h-7 flex-1 min-w-28 gap-1.5 text-xs px-2"
-        >
+        <SelectTrigger className="h-9 flex-1 min-w-36 gap-2 text-sm px-3">
           <SelectValue placeholder={t('common.advancedFilter.value')} />
         </SelectTrigger>
         <SelectContent>
@@ -340,7 +323,7 @@ function ValueInput(props: ValueInputProps) {
       <Input
         type="number"
         size="lg"
-        className="h-7 flex-1 min-w-28 text-xs"
+        className="h-9 flex-1 min-w-36 text-sm"
         placeholder={t('common.advancedFilter.value')}
         value={props.value === '' ? '' : String(props.value)}
         onChange={(e) => {
@@ -355,7 +338,7 @@ function ValueInput(props: ValueInputProps) {
     <Input
       type="text"
       size="lg"
-      className="h-7 flex-1 min-w-28 text-xs"
+      className="h-9 flex-1 min-w-36 text-sm"
       placeholder={t('common.advancedFilter.value')}
       value={String(props.value ?? '')}
       onChange={(e) => props.onChange(e.target.value)}
@@ -403,7 +386,7 @@ function MultiSelectValue(props: MultiSelectValueProps) {
         <button
           ref={triggerRef}
           className={cn(
-            'flex items-center h-7 flex-1 min-w-28 px-2 text-xs rounded-md border border-border-default',
+            'flex items-center h-9 flex-1 min-w-36 px-3 text-sm rounded-lg border border-border-default',
             'bg-background-base hover:border-border-dark transition-colors cursor-pointer truncate',
             selectedLabels.length === 0 && 'text-text-tertiary'
           )}
@@ -411,12 +394,12 @@ function MultiSelectValue(props: MultiSelectValueProps) {
           <span className="truncate">{displayText}</span>
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-52 p-1">
+      <PopoverContent align="start" className="w-56 p-1.5">
         <div className="flex flex-col gap-0.5">
           {props.options.map((option) => (
             <button
               key={option.value}
-              className="flex items-center gap-2 px-2 py-1.5 rounded-md text-sm hover:bg-background-elevated transition-colors cursor-pointer text-start"
+              className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm hover:bg-background-elevated transition-colors cursor-pointer text-start"
               onClick={() => handleToggle(option.value)}
             >
               <Checkbox

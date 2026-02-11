@@ -39,9 +39,9 @@ export function FilterGroupContent(props: FilterGroupContentProps) {
   return (
     <div
       className={cn(
-        'flex flex-col gap-2',
+        'flex flex-col gap-2.5',
         isNested &&
-          'border border-border-default rounded-lg p-3 bg-background-elevated/30'
+          'border border-border-default rounded-xl p-4 bg-background-elevated/30'
       )}
     >
       {props.group.items.map((item, index) => {
@@ -94,8 +94,8 @@ interface NestedGroupItemProps {
 
 function NestedGroupItem(props: NestedGroupItemProps) {
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center gap-2">
+    <div className="flex flex-col gap-2.5">
+      <div className="flex items-center gap-2.5">
         <FilterConnector
           connector={props.parentConnector}
           isFirst={props.isFirst}
@@ -136,11 +136,11 @@ function GroupActionsMenu(props: GroupActionsMenuProps) {
     <DropdownMenu>
       <DropdownMenuTrigger
         className={cn(
-          'flex items-center justify-center size-7 rounded-md shrink-0',
+          'flex items-center justify-center size-8 rounded-md shrink-0',
           'text-text-tertiary hover:text-text-primary hover:bg-background-elevated transition-colors'
         )}
       >
-        <DotsThreeIcon weight="bold" className="size-4" />
+        <DotsThreeIcon weight="bold" className="size-4.5" />
       </DropdownMenuTrigger>
       <DropdownMenuContent>
         <DropdownMenuItem
@@ -182,10 +182,10 @@ function AddFilterButton(props: AddFilterButtonProps) {
       <Button
         variant="ghost"
         size="sm"
-        className="w-fit h-7 text-xs text-text-tertiary hover:text-text-primary gap-1 px-2"
+        className="w-fit h-8 text-sm text-text-tertiary hover:text-text-primary gap-1.5 px-2.5"
         onClick={props.onAddRule}
       >
-        <PlusIcon className="size-3.5" weight="bold" />
+        <PlusIcon className="size-4" weight="bold" />
         {t('common.advancedFilter.addFilterRule')}
       </Button>
     );
@@ -198,13 +198,13 @@ function AddFilterButton(props: AddFilterButtonProps) {
           <Button
             variant="ghost"
             size="sm"
-            className="w-fit h-7 text-xs text-text-tertiary hover:text-text-primary gap-1 px-2"
+            className="w-fit h-8 text-sm text-text-tertiary hover:text-text-primary gap-1.5 px-2.5"
           />
         }
       >
-        <PlusIcon className="size-3.5" weight="bold" />
+        <PlusIcon className="size-4" weight="bold" />
         {t('common.advancedFilter.addFilterRule')}
-        <CaretDownIcon className="size-3" weight="bold" />
+        <CaretDownIcon className="size-3.5" weight="bold" />
       </DropdownMenuTrigger>
       <DropdownMenuContent>
         <DropdownMenuItem onClick={props.onAddRule}>
