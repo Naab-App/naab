@@ -98,39 +98,69 @@ export function NavigationLink(props: NavigationLinkProps) {
   const chevronRotation = props.isExpanded ? 90 : isRtl ? 180 : 0;
   const isSelfActive = isActive && !isChildActive;
 
+  const performNavigation = useCallback(() => {
+    if (hasChildren) {
+      props.onToggleExpand();
+      if (props.href && !isActive) {
+        router.navigate({ to: props.href });
+      }
+      return;
+    }
+    if (props.href) {
+      router.navigate({ to: props.href });
+      props.onNavigate?.();
+    }
+  }, [
+    router,
+    props.href,
+    isActive,
+    props.onNavigate,
+    hasChildren,
+    props.onToggleExpand
+  ]);
+
+  const handleMouseDown = useCallback(
+    (e: React.MouseEvent) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      performNavigation();
+    },
+    [performNavigation]
+  );
+
   const handleClick = useCallback(
     (e: React.MouseEvent) => {
       e.preventDefault();
-      if (hasChildren) {
-        props.onToggleExpand();
-        if (props.href && !isActive) {
-          router.navigate({ to: props.href });
-        }
-        return;
-      }
-      if (props.href) {
-        router.navigate({ to: props.href });
-        props.onNavigate?.();
-      }
+      if (e.detail > 0) return;
+      performNavigation();
     },
-    [
-      router,
-      props.href,
-      isActive,
-      props.onNavigate,
-      hasChildren,
-      props.onToggleExpand,
-      props
-    ]
+    [performNavigation]
+  );
+
+  const performChildNavigation = useCallback(
+    (childHref: string) => {
+      router.navigate({ to: childHref });
+      props.onNavigate?.();
+    },
+    [router, props.onNavigate]
+  );
+
+  const handleChildMouseDown = useCallback(
+    (e: React.MouseEvent, childHref: string) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      performChildNavigation(childHref);
+    },
+    [performChildNavigation]
   );
 
   const handleChildClick = useCallback(
     (e: React.MouseEvent, childHref: string) => {
       e.preventDefault();
-      router.navigate({ to: childHref });
-      props.onNavigate?.();
+      if (e.detail > 0) return;
+      performChildNavigation(childHref);
     },
-    [router, props.onNavigate, props]
+    [performChildNavigation]
   );
 
   const parentElement = props.href ? (
@@ -144,6 +174,7 @@ export function NavigationLink(props: NavigationLinkProps) {
         }),
         'justify-start rounded-lg overflow-hidden'
       )}
+      onMouseDown={handleMouseDown}
       onClick={handleClick}
     >
       <props.icon {...DEFAULT_ICON_PROPS} />
@@ -176,6 +207,7 @@ export function NavigationLink(props: NavigationLinkProps) {
         }),
         'justify-start rounded-lg overflow-hidden w-full'
       )}
+      onMouseDown={handleMouseDown}
       onClick={handleClick}
     >
       <props.icon {...DEFAULT_ICON_PROPS} />
@@ -266,6 +298,7 @@ export function NavigationLink(props: NavigationLinkProps) {
                           }),
                           'justify-start rounded-lg overflow-hidden h-[34px] px-2.5'
                         )}
+                        onMouseDown={(e) => handleChildMouseDown(e, child.href)}
                         onClick={(e) => handleChildClick(e, child.href)}
                       >
                         <ChildIcon
