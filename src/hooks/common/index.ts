@@ -23,6 +23,7 @@ export * from './use-dialog-submit';
 export * from './use-direction';
 export * from './use-hide-numbers';
 export * from './use-permissions';
+export * from './use-prefetch-route';
 export * from './use-session';
 export * from './use-subscription';
 export * from './use-subscription-limit';
