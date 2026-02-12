@@ -6,55 +6,46 @@ import type {
   BatchSyncRequest,
   BatchSyncResponse,
   CreateVisitRequest,
-  GetVisitsByDateParams,
-  GetVisitsByDateRangeParams,
-  GetVisitsQueryParams,
   SyncVisitInvoicesRequest,
   SyncVisitInvoicesResponse,
   ToothHistoryResponse,
   ToothTreatmentResponse,
   UpdateToothTreatmentRequest,
   UpdateVisitRequest,
+  VisitListFilters,
   VisitListResponse,
   VisitResponse
 } from './types';
 
-async function getVisitsFn(params: GetVisitsQueryParams) {
+function toQueryParams(filters: VisitListFilters): Record<string, string | undefined> {
+  const params: Record<string, string | undefined> = {};
+
+  if (filters.patientId) params.patientId = filters.patientId;
+  if (filters.dentistId) params.dentistId = filters.dentistId;
+  if (filters.status) params.status = filters.status;
+  if (filters.date) params.date = filters.date;
+  if (filters.start) params.start = filters.start;
+  if (filters.end) params.end = filters.end;
+  if (filters.excludeFinished !== undefined) params.excludeFinished = String(filters.excludeFinished);
+  if (filters.upcomingOnly !== undefined) params.upcomingOnly = String(filters.upcomingOnly);
+  if (filters.page !== undefined) params.page = String(filters.page);
+  if (filters.limit !== undefined) params.limit = String(filters.limit);
+  if (filters.sortBy) params.sortBy = filters.sortBy;
+  if (filters.sortOrder) params.sortOrder = filters.sortOrder;
+
+  return params;
+}
+
+async function getVisitsFn(filters: VisitListFilters) {
   const response = await apiClient.GET(
     '/api/v1/visits' as never,
     {
-      params: { query: params }
+      params: { query: toQueryParams(filters) }
     } as never
   );
   return ensureData(
-    response.data as { data: VisitResponse[] } | undefined,
+    response.data as VisitListResponse | undefined,
     '/api/v1/visits'
-  );
-}
-
-async function getVisitsByDateRangeFn(params: GetVisitsByDateRangeParams) {
-  const response = await apiClient.GET(
-    '/api/v1/visits/by-date-range' as never,
-    {
-      params: { query: params }
-    } as never
-  );
-  return ensureData(
-    response.data as VisitListResponse | undefined,
-    '/api/v1/visits/by-date-range'
-  );
-}
-
-async function getVisitsByDateFn(params: GetVisitsByDateParams) {
-  const response = await apiClient.GET(
-    '/api/v1/visits/by-date' as never,
-    {
-      params: { query: params }
-    } as never
-  );
-  return ensureData(
-    response.data as VisitListResponse | undefined,
-    '/api/v1/visits/by-date'
   );
 }
 
@@ -195,8 +186,6 @@ async function batchSyncFn(body: BatchSyncRequest) {
 
 export const functions = {
   getVisits: getVisitsFn,
-  getVisitsByDateRange: getVisitsByDateRangeFn,
-  getVisitsByDate: getVisitsByDateFn,
   getVisit: getVisitFn,
   createVisit: createVisitFn,
   updateVisit: updateVisitFn,
@@ -211,8 +200,6 @@ export const functions = {
 
 export {
   getVisitsFn,
-  getVisitsByDateRangeFn,
-  getVisitsByDateFn,
   getVisitFn,
   createVisitFn,
   updateVisitFn,

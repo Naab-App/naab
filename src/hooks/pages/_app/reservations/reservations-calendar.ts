@@ -183,7 +183,7 @@ export function useReservationsCalendar() {
   end.setDate(end.getDate() + 30);
 
   const visitsQuery = useQuery({
-    ...api.visits.queryOptions.byDateRange({
+    ...api.visits.queryOptions.list({
       start: start.toISOString(),
       end: end.toISOString()
     }),

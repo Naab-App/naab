@@ -78,7 +78,7 @@ export const Route = createFileRoute('/_app/dashboard')({
       prefetchIfAllowed(
         permissionsData,
         PERMISSIONS.VISITS_READ,
-        api.visits.queryOptions.byDate({
+        api.visits.queryOptions.list({
           date: todayStr,
           excludeFinished: true,
           upcomingOnly: true,
