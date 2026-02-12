@@ -9,7 +9,7 @@ import { SheetContent, SheetContext } from '@/components/ui/sheet';
 import { useBreakpoint, useDirection } from '@/hooks/common';
 import { useDialogSubmit } from '@/hooks/common/use-dialog-submit';
 import { useDialogsStore } from '@/stores/dialogs';
-import { cn } from '@/utils/common';
+import { canAutoFocus, cn } from '@/utils/common';
 
 const LOADING_ANIMATION = {
   initial: { opacity: 0 },
@@ -200,9 +200,9 @@ function DialogContent({
   const dialogId = dialog?.dialogId ?? '';
   const open = dialog?.open ?? false;
   const onClose = dialog?.onClose ?? (() => {});
-  const { isMobile, isTablet } = useBreakpoint();
+  const { isMobile } = useBreakpoint();
   const direction = useDirection();
-  const shouldAutoFocus = !isMobile && !isTablet;
+  const shouldAutoFocus = canAutoFocus();
 
   useDialogSubmit({
     open,

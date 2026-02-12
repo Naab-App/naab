@@ -11,7 +11,7 @@ import {
   useVariableTextarea,
   type VariableDefinition
 } from '@/hooks/common/use-variable-textarea';
-import { cn } from '@/utils/common';
+import { canAutoFocus, cn } from '@/utils/common';
 
 const editorVariants = cva(
   'min-h-24 w-full rounded-lg border bg-background-base px-3 py-2 text-sm text-text-primary outline-none transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50 overflow-y-auto whitespace-pre-wrap wrap-break-word',
@@ -37,6 +37,7 @@ interface VariableTextareaProps extends EditorVariantProps {
   variables: VariableDefinition[];
   placeholder?: string;
   disabled?: boolean;
+  autoFocus?: boolean;
   className?: string;
   'aria-invalid'?: boolean | 'true' | 'false';
 }
@@ -114,11 +115,19 @@ function VariableTextarea(props: VariableTextareaProps) {
       ? 'error'
       : props.variant;
 
+  const resolvedAutoFocus = props.autoFocus && canAutoFocus();
+
   const vt = useVariableTextarea({
     value: props.value,
     onChange: props.onChange,
     variables: props.variables
   });
+
+  React.useEffect(() => {
+    if (resolvedAutoFocus) {
+      vt.editorRef.current?.focus();
+    }
+  }, []);
 
   const followUpHeader = React.useMemo(() => {
     if (vt.dropdown.mode !== 'followUp') return undefined;

@@ -2,7 +2,7 @@ import type * as React from 'react';
 
 import { cva, type VariantProps } from 'class-variance-authority';
 
-import { cn } from '@/utils/common';
+import { canAutoFocus, cn } from '@/utils/common';
 
 const textareaVariants = cva(
   'min-h-16 w-full resize-y rounded-lg border bg-background-base px-3 py-2 text-text-primary placeholder:text-text-tertiary outline-none transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50',
@@ -28,13 +28,20 @@ type TextareaProps = Omit<
 > &
   TextareaVariantProps;
 
-function Textarea({ className, variant, ...props }: TextareaProps) {
+function Textarea({
+  className,
+  variant,
+  autoFocus: rawAutoFocus,
+  ...props
+}: TextareaProps) {
   const textareaVariant = props['aria-invalid'] ? 'error' : variant;
+  const resolvedAutoFocus = rawAutoFocus && canAutoFocus();
 
   return (
     <textarea
       data-slot="textarea"
       className={cn(textareaVariants({ variant: textareaVariant }), className)}
+      autoFocus={resolvedAutoFocus}
       {...props}
     />
   );
