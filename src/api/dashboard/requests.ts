@@ -1,5 +1,5 @@
 import { apiClient } from '@/api/openapi-instance';
-import { getVisitsByDateRangeFn } from '@/api/visits/requests';
+import { getVisitsFn } from '@/api/visits/requests';
 
 import type {
   DashboardInitResponse,
@@ -81,13 +81,13 @@ async function getDashboardInitFn(): Promise<DashboardInitResponse> {
 }
 
 async function getDentistPatientCountFn(dentistId: string): Promise<number> {
-  const response = await getVisitsByDateRangeFn({
+  const response = await getVisitsFn({
     start: '1970-01-01',
     end: '2099-12-31',
     dentistId
   });
   const uniquePatientIds = new Set(
-    response.data.map((visit) => visit.patientId)
+    response.data.map((visit: { patientId: string }) => visit.patientId)
   );
   return uniquePatientIds.size;
 }
