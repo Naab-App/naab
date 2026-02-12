@@ -37,6 +37,7 @@ interface BreadcrumbsHook {
   items: BreadcrumbItem[];
   direction: 'ltr' | 'rtl';
   navigate: (href: string) => void;
+  prefetch: (href: string) => void;
 }
 
 type BreadcrumbLabelKey =
