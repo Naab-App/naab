@@ -232,7 +232,7 @@ function Button(props: ButtonProps) {
           </motion.span>
         )}
       </AnimatePresence>
-      {children}
+      <span className="truncate min-w-0">{children}</span>
       {suffixIcon && renderIcon(suffixIcon, suffixIconProps)}
     </button>
   );
@@ -438,7 +438,7 @@ function SplitButton(props: SplitButtonProps) {
               </motion.span>
             )}
           </AnimatePresence>
-          {children}
+          <span className="truncate min-w-0">{children}</span>
         </button>
 
         <div
