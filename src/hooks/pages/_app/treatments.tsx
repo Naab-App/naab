@@ -165,11 +165,7 @@ export function useTreatments(params: UseTreatmentsParams) {
 
   const closeDialog = useCallback(() => {
     setIsDialogOpen(false);
-    setTimeout(() => {
-      setSelectedTreatment(null);
-      form.reset(getInitialFormValues());
-    }, 300);
-  }, [form]);
+  }, []);
 
   const onSubmit = form.handleSubmit(async (values) => {
     try {

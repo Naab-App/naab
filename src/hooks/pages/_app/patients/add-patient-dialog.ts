@@ -94,14 +94,14 @@ export function useAddPatientDialog() {
     }
   });
 
-  const openDialog = () => setIsOpen(true);
+  const openDialog = () => {
+    form.reset();
+    setSelectedAllergyIds([]);
+    setIsOpen(true);
+  };
 
   const closeDialog = () => {
     setIsOpen(false);
-    setTimeout(() => {
-      form.reset();
-      setSelectedAllergyIds([]);
-    }, 300);
   };
 
   const onSubmit = form.handleSubmit((values) => {
@@ -125,10 +125,6 @@ export function useAddPatientDialog() {
     });
 
     setIsOpen(false);
-    setTimeout(() => {
-      form.reset();
-      setSelectedAllergyIds([]);
-    }, 300);
   });
 
   return {

@@ -64,7 +64,6 @@ export function useEditNameDialog(options: EditNameDialogOptions) {
 
   const handleClose = () => {
     options.onClose();
-    setTimeout(() => form.reset({ name: options.currentName }), 300);
   };
 
   const onSubmit = form.handleSubmit(async (values) => {
