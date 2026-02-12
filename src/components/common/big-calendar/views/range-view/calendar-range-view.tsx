@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useDndMonitor } from '@dnd-kit/core';
 import { CalendarXIcon, PlusIcon } from '@phosphor-icons/react';
-import { useVirtualizer } from '@tanstack/react-virtual';
 import {
   addDays,
   addMinutes,
@@ -39,12 +38,9 @@ import {
 } from '@/utils/common/big-calendar';
 import {
   buildEventTimeMeta,
-  createPinnedRangeExtractor,
-  DRAG_ROW_OVERSCAN,
   EVENT_WINDOW_OVERSCAN_MINUTES,
   eventIntersectsMinuteWindow,
-  getVisibleMinuteWindow,
-  IDLE_ROW_OVERSCAN
+  getVisibleMinuteWindow
 } from '@/utils/common/big-calendar-virtualization';
 import {
   createDateInTimeZone,
@@ -407,47 +403,7 @@ export function CalendarRangeView() {
     [calendar, selectedTimeZone]
   );
 
-  const resizingEvent = useMemo(() => {
-    if (resizingEventId === null) {
-      return null;
-    }
-    return (
-      calendar.filteredEvents.find((event) => event.id === resizingEventId) ??
-      null
-    );
-  }, [calendar.filteredEvents, resizingEventId]);
-
-  const pinnedRowIndexes = useMemo(() => {
-    const pinnedEvent = activeEvent ?? resizingEvent;
-    if (!pinnedEvent || hours.length === 0) {
-      return [];
-    }
-
-    const rowIndex =
-      getTimePartsInTimeZone(parseISO(pinnedEvent.startDate), selectedTimeZone)
-        .hour - earliestEventHour;
-    if (rowIndex < 0 || rowIndex >= hours.length) {
-      return [];
-    }
-
-    return [rowIndex];
-  }, [
-    activeEvent,
-    resizingEvent,
-    hours.length,
-    earliestEventHour,
-    selectedTimeZone
-  ]);
-
-  const rowVirtualizer = useVirtualizer({
-    count: hours.length,
-    getScrollElement: () => viewportElement,
-    estimateSize: () => PIXELS_PER_HOUR,
-    overscan: dragType ? DRAG_ROW_OVERSCAN : IDLE_ROW_OVERSCAN,
-    rangeExtractor: createPinnedRangeExtractor(pinnedRowIndexes)
-  });
-  const virtualRows = rowVirtualizer.getVirtualItems();
-  const totalRowsHeight = rowVirtualizer.getTotalSize();
+  const totalRowsHeight = hours.length * PIXELS_PER_HOUR;
 
   useEffect(() => {
     const scrollArea = scrollAreaRef.current;
@@ -661,36 +617,30 @@ export function CalendarRangeView() {
                 className="relative w-18 shrink-0"
                 style={{ height: `${totalRowsHeight}px` }}
               >
-                {virtualRows.map((row) => {
-                  const hour = hours[row.index];
-                  if (hour === undefined) {
-                    return null;
-                  }
-                  return (
-                    <div
-                      key={row.key}
-                      className="absolute inset-x-0"
-                      style={{
-                        height: `${row.size}px`,
-                        transform: `translateY(${row.start}px)`
-                      }}
-                    >
-                      <div className="absolute -top-3 end-2 flex h-6 items-center">
-                        {row.index !== 0 && (
-                          <span className="text-xs text-muted-foreground">
-                            {format(
-                              new Date().setHours(hour, 0, 0, 0),
-                              'hh a',
-                              {
-                                locale
-                              }
-                            )}
-                          </span>
-                        )}
-                      </div>
+                {hours.map((hour, hourIndex) => (
+                  <div
+                    key={hour}
+                    className="absolute inset-x-0"
+                    style={{
+                      height: `${PIXELS_PER_HOUR}px`,
+                      transform: `translateY(${hourIndex * PIXELS_PER_HOUR}px)`
+                    }}
+                  >
+                    <div className="absolute -top-3 end-2 flex h-6 items-center">
+                      {hourIndex !== 0 && (
+                        <span className="text-xs text-muted-foreground">
+                          {format(
+                            new Date().setHours(hour, 0, 0, 0),
+                            'hh a',
+                            {
+                              locale
+                            }
+                          )}
+                        </span>
+                      )}
                     </div>
-                  );
-                })}
+                  </div>
+                ))}
               </div>
               <div
                 className="relative flex-1 border-s"
@@ -710,11 +660,7 @@ export function CalendarRangeView() {
                       calculateOverlapPositions(dayEvents);
                     return (
                       <div key={day.toISOString()} className="relative h-full">
-                        {virtualRows.map((row) => {
-                          const hour = hours[row.index];
-                          if (hour === undefined) {
-                            return null;
-                          }
+                        {hours.map((hour, hourIndex) => {
                           const isOffHours = !isWorkingHour(
                             timelineDay,
                             hour,
@@ -723,17 +669,17 @@ export function CalendarRangeView() {
                           );
                           return (
                             <div
-                              key={`${day.toISOString()}-${row.key}`}
+                              key={hour}
                               className={cn(
                                 'absolute inset-x-0',
                                 isOffHours && 'bg-muted/50 calendar-off-hours'
                               )}
                               style={{
-                                height: `${row.size}px`,
-                                transform: `translateY(${row.start}px)`
+                                height: `${PIXELS_PER_HOUR}px`,
+                                transform: `translateY(${hourIndex * PIXELS_PER_HOUR}px)`
                               }}
                             >
-                              {row.index !== 0 && (
+                              {hourIndex !== 0 && (
                                 <div className="pointer-events-none absolute inset-x-0 top-0 border-b" />
                               )}
                               {(calendar.patientsCount ?? 0) > 0 && (
