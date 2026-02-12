@@ -14,7 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
 import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
-import { handleFormApiError } from '@/utils/common/handle-api-error';
+import { handleApiError } from '@/utils/common/handle-api-error';
 
 export type UseInviteMemberDialogHook = ReturnType<
   typeof useInviteMemberDialog
@@ -53,37 +53,43 @@ export function useInviteMemberDialog() {
     setIsOpen(false);
   };
 
-  const onSubmit = form.handleSubmit(async (values) => {
+  const onSubmit = form.handleSubmit((values) => {
     if (!activeClinic?.id) {
       toast.error(t('errors.noOrganizationSelected'));
       return;
     }
 
-    try {
-      const inputValue = values.emailOrCode.trim();
-      const isEmail = isValidEmail(inputValue);
-      const isCode = isValidInvitationCode(inputValue);
+    const inputValue = values.emailOrCode.trim();
+    const isEmail = isValidEmail(inputValue);
+    const isCode = isValidInvitationCode(inputValue);
 
-      if (isEmail) {
-        await inviteMutation.mutateAsync({
+    setIsOpen(false);
+
+    const callbacks = {
+      onSuccess: () => toast.success(t('staff.inviteMemberDialog.invitationSent')),
+      onError: (error: Error) => handleApiError(error)
+    };
+
+    if (isEmail) {
+      inviteMutation.mutate(
+        {
           email: inputValue,
           role: values.role,
           organizationId: activeClinic.id,
           teamId: activeClinic.id
-        });
-      } else if (isCode) {
-        await inviteByCodeMutation.mutateAsync({
+        },
+        callbacks
+      );
+    } else if (isCode) {
+      inviteByCodeMutation.mutate(
+        {
           invitationCode: inputValue.toUpperCase(),
           role: values.role,
           organizationId: activeClinic.id,
           teamId: activeClinic.id
-        });
-      }
-
-      toast.success(t('staff.inviteMemberDialog.invitationSent'));
-      setIsOpen(false);
-    } catch (error) {
-      handleFormApiError(error, form);
+        },
+        callbacks
+      );
     }
   });
 

@@ -31,7 +31,7 @@ export function useDeleteInvoiceDialog() {
     if (!inv) return false;
     return inv.paidAmount === 0;
   };
-  const confirmDelete = async () => {
+  const confirmDelete = () => {
     if (!invoice) {
       return;
     }
@@ -39,14 +39,13 @@ export function useDeleteInvoiceDialog() {
       toast.error(t('sales.deleteInvoiceDialog.hasPaymentsError'));
       return;
     }
-    try {
-      await deleteInvoiceMutation.mutateAsync(invoice.id);
-      toast.success(t('sales.deleteInvoiceDialog.success'));
-      setIsOpen(false);
-      setInvoice(null);
-    } catch (error) {
-      handleApiError(error);
-    }
+    const invoiceId = invoice.id;
+    setIsOpen(false);
+    setInvoice(null);
+    deleteInvoiceMutation.mutate(invoiceId, {
+      onSuccess: () => toast.success(t('sales.deleteInvoiceDialog.success')),
+      onError: (error) => handleApiError(error)
+    });
   };
   return {
     isOpen,

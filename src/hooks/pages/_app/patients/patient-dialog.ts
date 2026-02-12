@@ -16,7 +16,7 @@ import {
 } from '@/schemas/pages/_app/patients/patient-dialog';
 import {
   getApiErrorMessage,
-  handleFormApiError
+  handleApiError
 } from '@/utils/common/handle-api-error';
 
 export type UsePatientDialogHook = ReturnType<typeof usePatientDialog>;
@@ -175,7 +175,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
   }, []);
 
   const submitHandler = useCallback(
-    async (values: PatientFormSchema) => {
+    (values: PatientFormSchema) => {
       const names = splitFullName(values.name);
       if (!names) {
         setFormError('name', {
@@ -189,8 +189,10 @@ export function usePatientDialog(options?: PatientDialogOptions) {
         values.age != null ? ageToDateOfBirth(values.age) : null;
 
       if (isEditMode && patientId) {
-        try {
-          await updatePatientMutation.mutateAsync({
+        const allergyIds = [...selectedAllergyIds];
+        setIsOpen(false);
+        updatePatientMutation.mutate(
+          {
             patientId,
             body: {
               firstName: names.firstName,
@@ -199,18 +201,21 @@ export function usePatientDialog(options?: PatientDialogOptions) {
               gender: values.gender ?? null,
               dateOfBirth
             }
-          });
-
-          await assignAllergiesMutation.mutateAsync({
-            patientId,
-            body: { allergyIds: selectedAllergyIds }
-          });
-        } catch (error) {
-          handleFormApiError(error, form);
-        }
+          },
+          {
+            onSuccess: () => {
+              assignAllergiesMutation.mutate({
+                patientId,
+                body: { allergyIds }
+              });
+            },
+            onError: (error) => handleApiError(error)
+          }
+        );
       } else {
         const allergyIdsToAssign = [...selectedAllergyIds];
 
+        setIsOpen(false);
         createPatientMutation.mutate(
           {
             firstName: names.firstName,
@@ -232,14 +237,11 @@ export function usePatientDialog(options?: PatientDialogOptions) {
             }
           }
         );
-
-        setIsOpen(false);
       }
     },
     [
       assignAllergiesMutation,
       createPatientMutation,
-      form,
       isEditMode,
       patientId,
       selectedAllergyIds,

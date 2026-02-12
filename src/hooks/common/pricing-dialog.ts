@@ -126,7 +126,7 @@ export function usePricingDialog(initialOpen = false): PricingDialogHook {
     subscriptionData.subscription?.stripeSubscriptionId;
 
   const handlePlanAction = useCallback(
-    async (planId: string) => {
+    (planId: string) => {
       if (!organizationId) {
         toast.error(t('errors.noOrganizationSelected'));
         return;
@@ -141,8 +141,8 @@ export function usePricingDialog(initialOpen = false): PricingDialogHook {
 
       const hasExistingSubscription = isTrialing || isActive;
 
-      try {
-        const result = await upgradeMutation.mutateAsync({
+      upgradeMutation.mutate(
+        {
           plan: planId,
           referenceId: organizationId,
           successUrl: `${window.location.origin}/dashboard?subscription=success`,
@@ -151,24 +151,28 @@ export function usePricingDialog(initialOpen = false): PricingDialogHook {
           ...(hasExistingSubscription && stripeSubscriptionId
             ? { subscriptionId: stripeSubscriptionId }
             : {})
-        });
-
-        const checkoutUrl = (result as { url?: string })?.url;
-        if (checkoutUrl) {
-          window.location.href = checkoutUrl;
-        } else {
-          setIsUpgrading(false);
-          setSelectedPlanId(null);
+        },
+        {
+          onSuccess: (result) => {
+            const checkoutUrl = (result as { url?: string })?.url;
+            if (checkoutUrl) {
+              window.location.href = checkoutUrl;
+            } else {
+              setIsUpgrading(false);
+              setSelectedPlanId(null);
+            }
+          },
+          onError: (error) => {
+            const errorMessage =
+              error instanceof Error
+                ? error.message
+                : t('errors.checkoutSessionFailed');
+            toast.error(errorMessage);
+            setSelectedPlanId(null);
+            setIsUpgrading(false);
+          }
         }
-      } catch (error) {
-        const errorMessage =
-          error instanceof Error
-            ? error.message
-            : t('errors.checkoutSessionFailed');
-        toast.error(errorMessage);
-        setSelectedPlanId(null);
-        setIsUpgrading(false);
-      }
+      );
     },
     [
       organizationId,

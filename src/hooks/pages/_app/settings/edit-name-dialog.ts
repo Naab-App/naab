@@ -10,7 +10,7 @@ import {
   createEditNameFormSchema,
   type EditNameDialogFormSchema
 } from '@/schemas/pages/_app/settings/edit-name-dialog';
-import { handleFormApiError } from '@/utils/common/handle-api-error';
+import { handleApiError } from '@/utils/common/handle-api-error';
 
 export type EditNameDialogHook = ReturnType<typeof useEditNameDialog>;
 
@@ -66,14 +66,12 @@ export function useEditNameDialog(options: EditNameDialogOptions) {
     options.onClose();
   };
 
-  const onSubmit = form.handleSubmit(async (values) => {
-    try {
-      await updateUserMutation.mutateAsync({
-        name: values.name
-      });
-    } catch (error) {
-      handleFormApiError(error, form);
-    }
+  const onSubmit = form.handleSubmit((values) => {
+    handleClose();
+    updateUserMutation.mutate(
+      { name: values.name },
+      { onError: (error) => handleApiError(error) }
+    );
   });
 
   return {

@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
-import { handleFormApiError } from '@/utils/common/handle-api-error';
+import { handleApiError } from '@/utils/common/handle-api-error';
 
 interface UseEditClinicNameDialogProps {
   isOpen: boolean;
@@ -51,14 +51,15 @@ export function useEditClinicNameDialog(props: UseEditClinicNameDialogProps) {
     }
   }, [isOpen, currentName, form]);
 
-  const onSubmit = form.handleSubmit(async (values) => {
-    try {
-      await updateClinicMutation.mutateAsync({ data: { name: values.name } });
-      toast.success(t('settings.clinic.editNameDialog.success'));
-      onClose();
-    } catch (error) {
-      handleFormApiError(error, form);
-    }
+  const onSubmit = form.handleSubmit((values) => {
+    onClose();
+    updateClinicMutation.mutate(
+      { data: { name: values.name } },
+      {
+        onSuccess: () => toast.success(t('settings.clinic.editNameDialog.success')),
+        onError: (error) => handleApiError(error)
+      }
+    );
   });
 
   const handleClose = useCallback(() => {

@@ -16,7 +16,7 @@ import {
   type EditStaffDialogFormSchema,
   type StaffRole
 } from '@/schemas/pages/_app/staff/edit-staff-dialog';
-import { handleFormApiError } from '@/utils/common/handle-api-error';
+import { handleApiError } from '@/utils/common/handle-api-error';
 
 export type UseEditStaffDialogHook = ReturnType<typeof useEditStaffDialog>;
 
@@ -149,7 +149,7 @@ export function useEditStaffDialog(params: UseEditStaffDialogParams) {
     setIsOpen(false);
   };
 
-  const onSubmit = form.handleSubmit(async (values) => {
+  const onSubmit = form.handleSubmit((values) => {
     if (!selectedStaff) return;
 
     if (pendingDentistRemoval && isDentist) {
@@ -157,63 +157,59 @@ export function useEditStaffDialog(params: UseEditStaffDialogParams) {
       return;
     }
 
-    try {
-      if (values.role !== selectedStaff.currentRole) {
-        await updateMemberRoleMutation.mutateAsync({
+    closeDialog();
+
+    if (values.role !== selectedStaff.currentRole) {
+      updateMemberRoleMutation.mutate(
+        {
           role: values.role,
           memberId: selectedStaff.memberId,
           organizationId: activeClinicQuery.data?.id ?? null
-        });
-      }
-      closeDialog();
-    } catch (error) {
-      handleFormApiError(error, form);
+        },
+        { onError: (error) => handleApiError(error) }
+      );
     }
   });
 
-  const handleRemove = async () => {
+  const handleRemove = () => {
     if (!selectedStaff) return;
 
-    try {
-      await removeClinicMemberMutation.mutateAsync({
+    closeDialog();
+    removeClinicMemberMutation.mutate(
+      {
         memberIdOrEmail: selectedStaff.email,
         organizationId: activeClinicQuery.data?.id ?? null
-      });
-    } catch (error) {
-      handleFormApiError(error, form);
-    }
+      },
+      { onError: (error) => handleApiError(error) }
+    );
   };
 
-  const handleAddAsDentist = useCallback(async () => {
+  const handleAddAsDentist = useCallback(() => {
     if (!selectedStaff) return;
 
-    try {
-      await promoteMemberMutation.mutateAsync({
-        memberId: selectedStaff.memberId
-      });
-    } catch (error) {
-      handleFormApiError(error, form);
-    }
-  }, [form, promoteMemberMutation, selectedStaff]);
+    promoteMemberMutation.mutate(
+      { memberId: selectedStaff.memberId },
+      { onError: (error) => handleApiError(error) }
+    );
+  }, [promoteMemberMutation, selectedStaff]);
 
-  const handleRemoveFromDentists = async () => {
+  const handleRemoveFromDentists = () => {
     if (!selectedStaff || !dentistId) return;
 
-    try {
-      await deleteDentistMutation.mutateAsync(dentistId);
-
-      const values = form.getValues();
-      if (values.role !== selectedStaff.currentRole) {
-        await updateMemberRoleMutation.mutateAsync({
-          role: values.role,
-          memberId: selectedStaff.memberId,
-          organizationId: activeClinicQuery.data?.id ?? null
-        });
-      }
-      closeDialog();
-    } catch (error) {
-      handleFormApiError(error, form);
-    }
+    const values = form.getValues();
+    closeDialog();
+    deleteDentistMutation.mutate(dentistId, {
+      onSuccess: () => {
+        if (values.role !== selectedStaff.currentRole) {
+          updateMemberRoleMutation.mutate({
+            role: values.role,
+            memberId: selectedStaff.memberId,
+            organizationId: activeClinicQuery.data?.id ?? null
+          });
+        }
+      },
+      onError: (error) => handleApiError(error)
+    });
   };
 
   const openRemoveConfirm = () => setShowRemoveConfirm(true);

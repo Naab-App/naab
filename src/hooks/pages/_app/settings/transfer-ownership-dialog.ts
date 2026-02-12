@@ -15,10 +15,7 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 
 import { useBreakpoint } from '@/hooks/common';
-import {
-  handleApiError,
-  handleFormApiError
-} from '@/utils/common/handle-api-error';
+import { handleApiError } from '@/utils/common/handle-api-error';
 
 const RESEND_COOLDOWN_MS = 60_000;
 
@@ -145,75 +142,82 @@ export function useTransferOwnershipDialog(
   }, [resendAvailableAt]);
 
   const sendOtp = useCallback(
-    async (password: string) => {
-      if (!selectedOwnerId) return false;
+    (password: string) => {
+      if (!selectedOwnerId) return;
 
       setIsSendingCode(true);
-      try {
-        await requestOtpMutation.mutateAsync({
-          newOwnerId: selectedOwnerId,
-          password
-        });
-        setStep('verify');
-        const nextAvailableAt = Date.now() + RESEND_COOLDOWN_MS;
-        setResendAvailableAt(new Date(nextAvailableAt));
-        return true;
-      } catch (error) {
-        handleFormApiError(error, passwordForm);
-        return false;
-      } finally {
-        setIsSendingCode(false);
-      }
+      requestOtpMutation.mutate(
+        { newOwnerId: selectedOwnerId, password },
+        {
+          onSuccess: () => {
+            setStep('verify');
+            const nextAvailableAt = Date.now() + RESEND_COOLDOWN_MS;
+            setResendAvailableAt(new Date(nextAvailableAt));
+            setIsSendingCode(false);
+          },
+          onError: (error) => {
+            handleApiError(error);
+            setIsSendingCode(false);
+          }
+        }
+      );
     },
-    [selectedOwnerId, requestOtpMutation, passwordForm]
+    [selectedOwnerId, requestOtpMutation]
   );
 
-  const onPasswordSubmit = passwordForm.handleSubmit(async (values) => {
-    await sendOtp(values.password);
+  const onPasswordSubmit = passwordForm.handleSubmit((values) => {
+    sendOtp(values.password);
   });
 
-  const onResend = useCallback(async () => {
+  const onResend = useCallback(() => {
     const password = passwordForm.getValues('password');
     if (!password || !selectedOwnerId) return;
 
     setIsSendingCode(true);
-    try {
-      await requestOtpMutation.mutateAsync({
-        newOwnerId: selectedOwnerId,
-        password
-      });
-      const nextAvailableAt = Date.now() + RESEND_COOLDOWN_MS;
-      setResendAvailableAt(new Date(nextAvailableAt));
-    } catch (error) {
-      handleApiError(error);
-    } finally {
-      setIsSendingCode(false);
-    }
+    requestOtpMutation.mutate(
+      { newOwnerId: selectedOwnerId, password },
+      {
+        onSuccess: () => {
+          const nextAvailableAt = Date.now() + RESEND_COOLDOWN_MS;
+          setResendAvailableAt(new Date(nextAvailableAt));
+          setIsSendingCode(false);
+        },
+        onError: (error) => {
+          handleApiError(error);
+          setIsSendingCode(false);
+        }
+      }
+    );
   }, [passwordForm, selectedOwnerId, requestOtpMutation]);
 
   const verifyOtp = useCallback(
-    async (otp: string) => {
+    (otp: string) => {
       setIsVerifying(true);
-      try {
-        await confirmTransferMutation.mutateAsync({ otp });
-        toast.success(t('settings.clinic.transferOwnership.success'));
-        await queryClient.invalidateQueries({
-          queryKey: api.clinics.keys.all
-        });
-        await queryClient.invalidateQueries({
-          queryKey: api.auth.keys.getSession
-        });
-        onClose();
-      } catch (error) {
-        handleFormApiError(error, otpForm, { code: 'code', otp: 'code' });
-        setIsVerifying(false);
-      }
+      onClose();
+      confirmTransferMutation.mutate(
+        { otp },
+        {
+          onSuccess: () => {
+            toast.success(t('settings.clinic.transferOwnership.success'));
+            queryClient.invalidateQueries({
+              queryKey: api.clinics.keys.all
+            });
+            queryClient.invalidateQueries({
+              queryKey: api.auth.keys.getSession
+            });
+          },
+          onError: (error) => {
+            handleApiError(error);
+            setIsVerifying(false);
+          }
+        }
+      );
     },
-    [confirmTransferMutation, onClose, otpForm, queryClient, t]
+    [confirmTransferMutation, onClose, queryClient, t]
   );
 
-  const onOtpSubmit = otpForm.handleSubmit(async (values) => {
-    await verifyOtp(values.code);
+  const onOtpSubmit = otpForm.handleSubmit((values) => {
+    verifyOtp(values.code);
   });
 
   const handleClose = useCallback(() => {

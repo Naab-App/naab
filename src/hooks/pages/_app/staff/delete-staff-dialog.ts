@@ -64,18 +64,18 @@ export function useDeleteStaffDialog() {
       setSelectedStaff(null);
     }, 300);
   };
-  const confirmDelete = async () => {
+  const confirmDelete = () => {
     if (!selectedStaff || !activeClinicQuery.data?.id) {
       return;
     }
-    try {
-      await deleteStaffMemberMutation.mutateAsync({
+    closeDialog(true);
+    deleteStaffMemberMutation.mutate(
+      {
         organizationId: activeClinicQuery.data.id,
         memberId: selectedStaff.memberId
-      });
-    } catch (error) {
-      handleApiError(error);
-    }
+      },
+      { onError: (error) => handleApiError(error) }
+    );
   };
   const canDeleteStaff = (staff: DeleteStaffData) => {
     if (!canManageStaff) return false;
