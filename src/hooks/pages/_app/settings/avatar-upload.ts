@@ -162,7 +162,7 @@ export function useUserAvatarUpload(options: UseUserAvatarUploadOptions) {
     mutationKey: ['users', 'avatar', options.userId],
     mutationFn: async (variables: UploadAvatarVariables) => {
       const extension = variables.file.name.split('.').pop() || 'bin';
-      const fileName = `user-${options.userId}.${extension}`;
+      const fileName = `user-${options.userId}-${Date.now()}.${extension}`;
 
       const presigned = await getPresignedUploadUrlFn({
         category: 'patient-photo',

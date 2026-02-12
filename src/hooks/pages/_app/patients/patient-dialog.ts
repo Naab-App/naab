@@ -86,7 +86,7 @@ export function usePatientDialog(options?: PatientDialogOptions) {
   const isLimitReached = !patientLimit.allowed;
   const isEditMode = !!patientId;
 
-  const allergiesQuery = api.allergies.hooks.useGetAllergies({
+  const allergiesQuery = api.allergies.hooks.useGetAllergies(undefined, {
     enabled: isOpen
   });
 

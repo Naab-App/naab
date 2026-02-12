@@ -42,7 +42,7 @@ jobs:
             VITE_API_BASE_URL=https://api.naab-app.com \
             VITE_WHATSAPP_NUMBER=971506789000 \
             VITE_GOOGLE_OAUTH_CLIENT_ID=372237380627-be84okk997f8p5k7199js7diprcbrs0p.apps.googleusercontent.com \
-            bunx vite build
+            bun run build
             sudo rm -rf /var/www/naab-app
             sudo cp -r dist /var/www/naab-app
             sudo chown -R www-data:www-data /var/www/naab-app

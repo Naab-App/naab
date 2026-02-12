@@ -4,6 +4,7 @@ import { api } from '@/api';
 import { Sidebar } from '@/components/pages/_app';
 import { useDocumentTitle } from '@/hooks/core/document-title';
 import { useSSE } from '@/hooks/core/sse';
+import { useOrganizationCacheBoundary } from '@/hooks/core/use-organization-cache-boundary';
 import { queryClient } from '@/integrations/tanstack-query/root-provider';
 
 export const Route = createFileRoute('/_app')({
@@ -55,6 +56,7 @@ export const Route = createFileRoute('/_app')({
 function RouteComponent() {
   useDocumentTitle();
   useSSE();
+  useOrganizationCacheBoundary();
 
   return (
     <main className="flex-1 flex overflow-y-hidden h-dvh">

@@ -14,11 +14,27 @@ import { addNotificationToCache } from '@/api/notifications';
 import type { NotificationResponse } from '@/api/notifications/types';
 import { appEnv } from '@/config/env';
 import { SSEClient } from '@/lib/sse/client';
-import type { SSEEventMap } from '@/lib/sse/types';
+import type { SSEConnectionStatus, SSEEventMap } from '@/lib/sse/types';
 import { useNotificationsStore } from '@/stores/notifications';
 import { useSSEStore } from '@/stores/sse';
 
 const SSE_ENDPOINT = `${appEnv.VITE_API_BASE_URL}/api/v1/sse/stream`;
+
+const ENTITY_TO_QUERY_KEYS: Record<string, readonly (readonly unknown[])[]> = {
+  patients: [api.patients.keys.all],
+  visits: [api.visits.keys.all],
+  appointments: [api.visits.keys.all],
+  invoices: [api.invoices.keys.all],
+  stock: [api.stock.keys.all],
+  branches: [api.branches.keys.all],
+  treatments: [api.treatments.keys.all],
+  dentists: [api.dentists.keys.all],
+  expenses: [api.expenses.keys.all],
+  allergies: [api.allergies.keys.all],
+  'patient-attachments': [api.patientAttachments.keys.all],
+  exports: [api.exports.keys.all],
+  notifications: [api.notifications.keys.all],
+};
 
 interface SSEHandlerDeps {
   queryClient: QueryClient;
@@ -71,7 +87,20 @@ function handleDataInvalidateEvent(
   deps: SSEHandlerDeps,
   data: SSEEventMap['data_invalidate']
 ): void {
-  deps.queryClient.invalidateQueries({ queryKey: [data.entity] });
+  const queryKeys = ENTITY_TO_QUERY_KEYS[data.entity];
+  if (queryKeys) {
+    for (const queryKey of queryKeys) {
+      deps.queryClient.invalidateQueries({ queryKey });
+    }
+  }
+}
+
+function handleReconnectCatchUp(deps: SSEHandlerDeps): void {
+  deps.queryClient.invalidateQueries({ queryKey: api.notifications.keys.all });
+  deps.queryClient.invalidateQueries({ queryKey: api.permissions.keys.all });
+  deps.queryClient.invalidateQueries({ queryKey: api.clinics.keys.active });
+  deps.queryClient.invalidateQueries({ queryKey: api.visits.keys.all });
+  deps.queryClient.invalidateQueries({ queryKey: api.exports.keys.all });
 }
 
 export function useSSE() {
@@ -112,10 +141,24 @@ export function useSSE() {
       exportInvalidationBatcher.addItem(id)
   };
 
+  const previousStatusRef = useRef<SSEConnectionStatus>('disconnected');
+
   useEffect(() => {
     const client = new SSEClient({
       url: SSE_ENDPOINT,
-      onStatusChange: setConnectionStatus
+      onStatusChange: (status) => {
+        const previousStatus = previousStatusRef.current;
+        previousStatusRef.current = status;
+        setConnectionStatus(status);
+
+        if (
+          status === 'connected' &&
+          (previousStatus === 'reconnecting' ||
+            previousStatus === 'disconnected')
+        ) {
+          handleReconnectCatchUp(depsRef.current);
+        }
+      }
     });
 
     client.on('notification', (notification) => {

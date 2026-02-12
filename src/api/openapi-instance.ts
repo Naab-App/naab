@@ -83,6 +83,10 @@ export function isLoggingOut(): boolean {
   return isLoggingOutGlobal;
 }
 
+export function resetUnauthorizedRedirectState(): void {
+  isRedirectingToSignIn = false;
+}
+
 export function isPermissionError(error: unknown): boolean {
   if (error && typeof error === 'object') {
     const httpError = error as HttpError;
@@ -111,7 +115,11 @@ async function verifySession(): Promise<boolean> {
       );
       if (response.ok) {
         const data = await response.json();
-        return !!data?.user;
+        const hasValidSession = !!data?.user;
+        if (hasValidSession) {
+          isRedirectingToSignIn = false;
+        }
+        return hasValidSession;
       }
       return false;
     } catch {
