@@ -1,4 +1,5 @@
 export * from './apply-preferences';
+export * from './can-auto-focus';
 export * from './big-calendar';
 export * from './clear-query-cache-except-auth';
 export * from './cn';

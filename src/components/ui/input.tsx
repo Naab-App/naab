@@ -2,7 +2,7 @@ import * as React from 'react';
 
 import { cva, type VariantProps } from 'class-variance-authority';
 
-import { cn, computeTextDirection } from '@/utils/common';
+import { canAutoFocus, cn, computeTextDirection } from '@/utils/common';
 
 const inputVariants = cva(
   'flex justify-center cursor-text items-center bg-background-base focus-within:hover:bg-background-base transition-colors duration-150 border placeholder:text-text-tertiary',
@@ -118,9 +118,11 @@ export const Input = ({
   prefixIcon,
   suffixIcon,
   preferredDir = 'ltr',
+  autoFocus: rawAutoFocus,
   ...props
 }: InputProps) => {
   const inputVariant = props['aria-invalid'] ? 'error' : variant;
+  const resolvedAutoFocus = rawAutoFocus && canAutoFocus();
   const strValue = value?.toString();
 
   const [internalValue, setInternalValue] = React.useState('');
@@ -194,6 +196,7 @@ export const Input = ({
           props.type === 'password' && 'password-input-hide-reveal'
         )}
         {...props}
+        autoFocus={resolvedAutoFocus}
         tabIndex={props.readOnly ? -1 : props.tabIndex}
         value={value ?? ''}
         onChange={handleInputChange}
