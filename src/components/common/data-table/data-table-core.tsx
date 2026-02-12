@@ -14,12 +14,9 @@ import {
   horizontalListSortingStrategy,
   SortableContext
 } from '@dnd-kit/sortable';
-import {
-  CaretDownIcon,
-  CaretUpDownIcon,
-  CaretUpIcon
-} from '@phosphor-icons/react';
 import { flexRender } from '@tanstack/react-table';
+
+import { AnimatedSortIcon } from './animated-sort-icon';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -279,17 +276,7 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
       header.getContext()
     );
 
-    const sortIcon =
-      sortState === 'asc' ? (
-        <CaretUpIcon className="size-4 text-text-primary" weight="bold" />
-      ) : sortState === 'desc' ? (
-        <CaretDownIcon className="size-4 text-text-primary" weight="bold" />
-      ) : (
-        <CaretUpDownIcon
-          className="size-4 text-text-tertiary/70"
-          weight="bold"
-        />
-      );
+    const sortIcon = <AnimatedSortIcon direction={sortState} />;
 
     if (canSort) {
       return (
