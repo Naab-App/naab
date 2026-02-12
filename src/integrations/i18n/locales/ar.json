@@ -1685,7 +1685,8 @@
       "markOnTime": "تحديد كمنتظم",
       "markComplete": "تحديد كمكتمل",
       "payInvoice": "دفع الفاتورة",
-      "showDetails": "عرض التفاصيل"
+      "showDetails": "عرض التفاصيل",
+      "deleteAppointment": "حذف الموعد"
     },
     "overflow": {
       "above_zero": "لا توجد مواعيد أعلى",

@@ -18,6 +18,7 @@ import { cn } from '@/utils/common';
 import { formatTimeInTimeZone } from '@/utils/common/time-zone';
 
 import { useCalendarContext } from '../calendar-context';
+import { EventContextMenu } from './event-context-menu';
 import { EventHoverActions } from './event-hover-actions';
 
 function lightenHex(hex: string, amount: number): string {
@@ -178,43 +179,45 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
 
   if (variant === 'month-cell') {
     return (
-      <div
-        role="button"
-        tabIndex={0}
-        aria-pressed={isSelected}
-        className={cn(
-          'group/badge relative mx-1 flex h-full select-none rounded-md px-2 py-1 text-xs cursor-pointer',
-          isLate
-            ? 'text-rose-700 border border-rose-300 bg-rose-50 hover:bg-rose-100 transition-colors dark:text-rose-300 dark:border-rose-800 dark:bg-rose-950 dark:hover:bg-rose-900'
-            : 'text-primary border border-primary/15',
-          !isLate &&
-            (isSelected ? 'bg-primary-light-active' : 'bg-primary-light'),
-          !isLate && 'hover:bg-primary-light-active/80',
-          'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
-          props.className
-        )}
-        style={props.style}
-        onKeyDown={handleKeyDown}
-        onClick={handleClick}
-      >
-        <EventHoverActions event={props.event} />
-        <div className="flex min-h-0 w-full flex-col gap-0.5 overflow-hidden">
-          <div className="flex items-center gap-1">
-            <TruncateText as="p" className="font-semibold">
-              {displayTitle}
+      <EventContextMenu event={props.event}>
+        <div
+          role="button"
+          tabIndex={0}
+          aria-pressed={isSelected}
+          className={cn(
+            'group/badge relative mx-1 flex h-full select-none rounded-md px-2 py-1 text-xs cursor-pointer',
+            isLate
+              ? 'text-rose-700 border border-rose-300 bg-rose-50 hover:bg-rose-100 transition-colors dark:text-rose-300 dark:border-rose-800 dark:bg-rose-950 dark:hover:bg-rose-900'
+              : 'text-primary border border-primary/15',
+            !isLate &&
+              (isSelected ? 'bg-primary-light-active' : 'bg-primary-light'),
+            !isLate && 'hover:bg-primary-light-active/80',
+            'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
+            props.className
+          )}
+          style={props.style}
+          onKeyDown={handleKeyDown}
+          onClick={handleClick}
+        >
+          <EventHoverActions event={props.event} />
+          <div className="flex min-h-0 w-full flex-col gap-0.5 overflow-hidden">
+            <div className="flex items-center gap-1">
+              <TruncateText as="p" className="font-semibold">
+                {displayTitle}
+              </TruncateText>
+              {isLate && (
+                <Badge variant="destructive" className="h-4 px-1 text-[10px] shrink-0">
+                  <ClockIcon className="size-2.5 me-0.5" weight="bold" />
+                  {t('bigCalendar.late')}
+                </Badge>
+              )}
+            </div>
+            <TruncateText className={cn(isLate ? 'text-rose-600 dark:text-rose-400' : 'text-text-secondary')}>
+              {timeLabel}
             </TruncateText>
-            {isLate && (
-              <Badge variant="destructive" className="h-4 px-1 text-[10px] shrink-0">
-                <ClockIcon className="size-2.5 me-0.5" weight="bold" />
-                {t('bigCalendar.late')}
-              </Badge>
-            )}
           </div>
-          <TruncateText className={cn(isLate ? 'text-rose-600 dark:text-rose-400' : 'text-text-secondary')}>
-            {timeLabel}
-          </TruncateText>
         </div>
-      </div>
+      </EventContextMenu>
     );
   }
 
@@ -254,92 +257,94 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
   );
 
   return (
-    <div
-      role="button"
-      tabIndex={0}
-      aria-pressed={isSelected}
-      className={cn(
-        'group/badge relative mx-1 flex h-full py-1.5 select-none rounded-md px-1.5 text-xs cursor-pointer transition-colors',
-        isLate
-          ? 'text-rose-700 border border-rose-300 bg-rose-50 hover:bg-rose-100 dark:text-rose-300 dark:border-rose-800 dark:bg-rose-950 dark:hover:bg-rose-900'
-          : doctorColor
-            ? 'border'
-            : 'text-primary border border-primary/15',
-        !isLate &&
-          !doctorColor &&
-          (isSelected ? 'bg-primary-light-active' : 'bg-primary-light'),
-        !isLate && !doctorColor && 'hover:bg-primary-light-active/80',
-        'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
-        props.className
-      )}
-      style={{
-        ...props.style,
-        ...(!isLate && doctorColor
-          ? {
-              color: doctorColor,
-              backgroundColor: lightenHex(doctorColor, isSelected ? 0.8 : 0.88),
-              borderColor: lightenHex(doctorColor, 0.7)
-            }
-          : {})
-      }}
-      onKeyDown={handleKeyDown}
-      onClick={handleClick}
-    >
-      <EventHoverActions event={props.event} />
+    <EventContextMenu event={props.event}>
       <div
-        ref={contentRef}
-        className="flex min-h-0 w-full flex-col gap-0.5 overflow-hidden"
-      >
-        <div className="flex w-full items-start gap-x-1">
-          <div className="flex-1 flex flex-row gap-x-1.5 items-center min-w-0">
-            <TruncateText as="p" className="min-w-fit font-semibold">
-              {displayTitle}
-            </TruncateText>
-            {isMinimal && (
-              <>
-                <span className="shrink-0">{timeText}</span>
-                <span className="min-w-0 shrink">{personBadge}</span>
-              </>
-            )}
-          </div>
-          <div
-            className={cn(
-              'size-4.5 shrink-0 rounded-lg flex justify-center items-center',
-              isLate ? 'bg-rose-500' : !doctorColor && 'bg-primary/80'
-            )}
-            style={
-              !isLate && doctorColor
-                ? { backgroundColor: lightenHex(doctorColor, 0.2) }
-                : undefined
-            }
-          >
-            {topEndIcon}
-          </div>
-        </div>
-        {!isMinimal &&
-          (isCompact ? (
-            <div className="flex min-w-0 items-center gap-1">
-              {timeText}
-              {personBadge}
-            </div>
-          ) : (
-            <>
-              {timeText}
-              <div className="mt-2">{personBadge}</div>
-            </>
-          ))}
-      </div>
-      <span
+        role="button"
+        tabIndex={0}
+        aria-pressed={isSelected}
         className={cn(
-          'pointer-events-none absolute inset-x-2 bottom-0 rounded-b-lg border-b-2 border-dashed opacity-0 group-hover:opacity-100',
-          isLate ? 'border-rose-400' : !doctorColor && 'border-primary/50'
+          'group/badge relative mx-1 flex h-full py-1.5 select-none rounded-md px-1.5 text-xs cursor-pointer transition-colors',
+          isLate
+            ? 'text-rose-700 border border-rose-300 bg-rose-50 hover:bg-rose-100 dark:text-rose-300 dark:border-rose-800 dark:bg-rose-950 dark:hover:bg-rose-900'
+            : doctorColor
+              ? 'border'
+              : 'text-primary border border-primary/15',
+          !isLate &&
+            !doctorColor &&
+            (isSelected ? 'bg-primary-light-active' : 'bg-primary-light'),
+          !isLate && !doctorColor && 'hover:bg-primary-light-active/80',
+          'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
+          props.className
         )}
-        style={
-          !isLate && doctorColor
-            ? { borderColor: lightenHex(doctorColor, 0.5) }
-            : undefined
-        }
-      />
-    </div>
+        style={{
+          ...props.style,
+          ...(!isLate && doctorColor
+            ? {
+                color: doctorColor,
+                backgroundColor: lightenHex(doctorColor, isSelected ? 0.8 : 0.88),
+                borderColor: lightenHex(doctorColor, 0.7)
+              }
+            : {})
+        }}
+        onKeyDown={handleKeyDown}
+        onClick={handleClick}
+      >
+        <EventHoverActions event={props.event} />
+        <div
+          ref={contentRef}
+          className="flex min-h-0 w-full flex-col gap-0.5 overflow-hidden"
+        >
+          <div className="flex w-full items-start gap-x-1">
+            <div className="flex-1 flex flex-row gap-x-1.5 items-center min-w-0">
+              <TruncateText as="p" className="min-w-fit font-semibold">
+                {displayTitle}
+              </TruncateText>
+              {isMinimal && (
+                <>
+                  <span className="shrink-0">{timeText}</span>
+                  <span className="min-w-0 shrink">{personBadge}</span>
+                </>
+              )}
+            </div>
+            <div
+              className={cn(
+                'size-4.5 shrink-0 rounded-lg flex justify-center items-center',
+                isLate ? 'bg-rose-500' : !doctorColor && 'bg-primary/80'
+              )}
+              style={
+                !isLate && doctorColor
+                  ? { backgroundColor: lightenHex(doctorColor, 0.2) }
+                  : undefined
+              }
+            >
+              {topEndIcon}
+            </div>
+          </div>
+          {!isMinimal &&
+            (isCompact ? (
+              <div className="flex min-w-0 items-center gap-1">
+                {timeText}
+                {personBadge}
+              </div>
+            ) : (
+              <>
+                {timeText}
+                <div className="mt-2">{personBadge}</div>
+              </>
+            ))}
+        </div>
+        <span
+          className={cn(
+            'pointer-events-none absolute inset-x-2 bottom-0 rounded-b-lg border-b-2 border-dashed opacity-0 group-hover:opacity-100',
+            isLate ? 'border-rose-400' : !doctorColor && 'border-primary/50'
+          )}
+          style={
+            !isLate && doctorColor
+              ? { borderColor: lightenHex(doctorColor, 0.5) }
+              : undefined
+          }
+        />
+      </div>
+    </EventContextMenu>
   );
 }

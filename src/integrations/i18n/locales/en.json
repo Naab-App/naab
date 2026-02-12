@@ -1583,7 +1583,8 @@
       "markOnTime": "Mark as on time",
       "markComplete": "Mark Complete",
       "payInvoice": "Pay Invoice",
-      "showDetails": "Show Details"
+      "showDetails": "Show Details",
+      "deleteAppointment": "Delete Appointment"
     },
     "overflow": {
       "above_one": "{{count}} appointment above",

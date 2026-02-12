@@ -1,6 +1,7 @@
 export * from './avatar-upload';
 export * from './badge-stack';
 export * from './big-calendar';
+export * from './big-calendar-context-menu';
 export * from './big-calendar-dnd';
 export * from './count-down';
 export * from './custom-tabs';
