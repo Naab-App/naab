@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { QuantityStepper } from '@/components/common/quantity-stepper';
 import {
   Empty,
-  EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle
