@@ -1,7 +1,7 @@
 import type { TFunction } from 'i18next';
 import z from 'zod';
 
-import { validatePhone } from '@/schemas/common/phone';
+import { createPhoneSchema, validatePhone } from '@/schemas/common/phone';
 
 interface CreatePatientFormSchemaOptions {
   allowUnchangedLegacyPhone?: boolean;
@@ -10,12 +10,36 @@ interface CreatePatientFormSchemaOptions {
 
 const normalizePhone = (value: string | null | undefined) => value?.trim() ?? '';
 
+function buildPatientPhoneSchema(
+  invalidMessage: string,
+  allowUnchangedLegacyPhone: boolean,
+  originalPhone: string
+) {
+  if (!allowUnchangedLegacyPhone || originalPhone === '') {
+    return createPhoneSchema({ invalidMessage });
+  }
+
+  return z
+    .string()
+    .optional()
+    .refine(
+      (value) => {
+        const normalized = normalizePhone(value);
+        if (normalized === '') return true;
+        if (normalized === originalPhone) return true;
+        return validatePhone(normalized).valid;
+      },
+      { message: invalidMessage }
+    );
+}
+
 export function createPatientFormSchema(
   t: TFunction,
   options?: CreatePatientFormSchemaOptions
 ) {
   const allowUnchangedLegacyPhone = options?.allowUnchangedLegacyPhone ?? false;
   const originalPhone = normalizePhone(options?.originalPhone);
+  const phoneInvalidMessage = t('patients.patientDialog.validation.phoneInvalid');
 
   return z.object({
     name: z
@@ -27,24 +51,7 @@ export function createPatientFormSchema(
       })
       .min(3, { message: t('patients.patientDialog.validation.nameMin') })
       .max(100, { message: t('patients.patientDialog.validation.nameMax') }),
-    phone: z.string().optional().refine(
-      (value) => {
-        const normalizedValue = normalizePhone(value);
-        if (normalizedValue === '') {
-          return true;
-        }
-        if (validatePhone(normalizedValue).valid) {
-          return true;
-        }
-        if (allowUnchangedLegacyPhone && normalizedValue === originalPhone) {
-          return true;
-        }
-        return false;
-      },
-      {
-        message: t('patients.patientDialog.validation.phoneInvalid')
-      }
-    ),
+    phone: buildPatientPhoneSchema(phoneInvalidMessage, allowUnchangedLegacyPhone, originalPhone),
     gender: z.enum(['male', 'female']).nullable().optional(),
     age: z
       .number({
