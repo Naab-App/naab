@@ -3004,6 +3004,7 @@
         "start": "Start Export",
         "newExport": "New Export"
       },
+      "submitLoading": "Starting export...",
       "submitSuccess": "Export job started.",
       "submitFailed": "Failed to start export job.",
       "cancelFailed": "Failed to cancel export job.",
