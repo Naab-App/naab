@@ -11,6 +11,9 @@ export function useAppearanceSync() {
   const primaryColor = useUserPreferencesStore(
     (store) => store.appearance.primaryColor
   );
+  const foregroundOverride = useUserPreferencesStore(
+    (store) => store.appearance.foregroundOverride
+  );
   const fontSize = useUserPreferencesStore(
     (store) => store.appearance.fontSize
   );
@@ -18,8 +21,8 @@ export function useAppearanceSync() {
     (store) => store.appearance.reduceMotion
   );
   useEffect(() => {
-    applyPrimaryColor(primaryColor);
-  }, [primaryColor]);
+    applyPrimaryColor(primaryColor, foregroundOverride);
+  }, [primaryColor, foregroundOverride]);
   useEffect(() => {
     applyFontSize(fontSize);
   }, [fontSize]);

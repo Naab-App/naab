@@ -5,7 +5,9 @@ import type { paths } from '@/@types/generated/api';
 export type InvoiceListResponse =
   paths['/api/v1/invoices']['get']['responses']['200']['content']['application/json'];
 
-export type InvoiceListItem = InvoiceListResponse['data'][number];
+export type InvoiceListItem = InvoiceListResponse['data'][number] & {
+  visitId?: string | null;
+};
 
 export type InvoiceResponse =
   paths['/api/v1/invoices/{invoiceId}']['get']['responses']['200']['content']['application/json'];

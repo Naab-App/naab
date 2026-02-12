@@ -2,6 +2,7 @@ import z from 'zod';
 
 export const appearanceFormSchema = z.object({
   primaryColor: z.string(),
+  foregroundOverride: z.enum(['auto', 'dark', 'light']),
   fontSize: z.enum(['small', 'medium', 'large']),
   theme: z.enum(['light', 'dark', 'system']),
   language: z.enum(['en', 'ar', 'system']),

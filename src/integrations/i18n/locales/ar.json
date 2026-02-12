@@ -2517,7 +2517,17 @@
         "customPlaceholder": "#000000",
         "invalidHex": "لون غير صالح",
         "livePreview": "معاينة مباشرة",
-        "maxColorsReached": "يمكنك إضافة {{count}} ألوان كحد أقصى."
+        "star": "تثبيت هذا اللون",
+        "unstar": "إزالة من الألوان المثبتة",
+        "starred": "لون مثبت",
+        "remove": "إزالة اللون المخصص",
+        "maxColorsReached": "يمكنك إضافة {{count}} ألوان كحد أقصى.",
+        "foregroundOverride": {
+          "auto": "لون النص التلقائي",
+          "dark": "فرض نص داكن",
+          "light": "فرض نص فاتح",
+          "description": "تجاوز لون النص: {{mode}}"
+        }
       },
       "fontSize": {
         "title": "حجم الخط",

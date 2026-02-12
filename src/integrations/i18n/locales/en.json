@@ -2378,7 +2378,14 @@
         "star": "Star this color",
         "unstar": "Remove from starred",
         "starred": "Starred color",
-        "maxColorsReached": "You can have a maximum of {{count}} colors."
+        "remove": "Remove custom color",
+        "maxColorsReached": "You can have a maximum of {{count}} colors.",
+        "foregroundOverride": {
+          "auto": "Auto text color",
+          "dark": "Force dark text",
+          "light": "Force light text",
+          "description": "Text color override: {{mode}}"
+        }
       },
       "fontSize": {
         "title": "Font size",
