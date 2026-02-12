@@ -166,7 +166,6 @@ export function NavigationLink(props: NavigationLinkProps) {
   const parentElement = props.href ? (
     <Link
       to={props.href}
-      preload={false}
       className={cn(
         buttonVariants({
           variant: isSelfActive ? 'secondary' : 'ghost',
@@ -289,7 +288,6 @@ export function NavigationLink(props: NavigationLinkProps) {
                     >
                       <Link
                         to={child.href}
-                        preload={false}
                         aria-label={isSidebarOpen ? undefined : child.label}
                         className={cn(
                           buttonVariants({

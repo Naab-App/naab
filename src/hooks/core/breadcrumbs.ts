@@ -330,10 +330,14 @@ export function useBreadcrumbs(): BreadcrumbsHook {
 
   const items = trimTrailingLoadingItems(buildItems());
   const navigate = (href: string) => router.navigate({ to: href });
+  const prefetch = (href: string) => {
+    void router.preloadRoute({ to: href }).catch(() => undefined);
+  };
 
   return {
     items,
     direction,
-    navigate
+    navigate,
+    prefetch
   };
 }
