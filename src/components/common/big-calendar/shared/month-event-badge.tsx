@@ -191,7 +191,7 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
         className={cn(
           'group/badge relative mx-1 flex h-full select-none rounded-md px-2 py-1 text-xs cursor-pointer transition-colors',
           isLate
-            ? 'text-rose-700 border border-rose-300 bg-rose-50 hover:bg-rose-100 dark:text-rose-300 dark:border-rose-800 dark:bg-rose-950 dark:hover:bg-rose-900'
+            ? 'text-slate-600 border border-slate-300 bg-slate-50 hover:bg-slate-100 transition-colors dark:text-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800'
             : doctorColor
               ? 'border'
               : 'text-primary border border-primary/15',
@@ -227,7 +227,7 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
             <div
               className={cn(
                 'size-4.5 shrink-0 rounded-lg flex justify-center items-center',
-                isLate ? 'bg-rose-500' : !doctorColor && 'bg-primary/80'
+                isLate ? 'bg-slate-500' : !doctorColor && 'bg-primary/80'
               )}
               style={
                 !isLate && doctorColor
@@ -241,7 +241,7 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
           <TruncateText
             className={cn(
               isLate
-                ? 'text-rose-600 dark:text-rose-400'
+                ? 'text-slate-500 dark:text-slate-400'
                 : 'text-text-secondary'
             )}
           >
@@ -258,7 +258,7 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
   const timeText = (
     <TruncateText
       className={cn(
-        isLate ? 'text-rose-600 dark:text-rose-400' : 'text-text-secondary',
+        isLate ? 'text-slate-500 dark:text-slate-400' : 'text-text-secondary',
         (isCompact || isMinimal) && 'min-w-0'
       )}
     >
@@ -295,7 +295,7 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
       className={cn(
         'group/badge relative mx-1 flex h-full py-1.5 select-none rounded-md px-1.5 text-xs cursor-pointer transition-colors',
         isLate
-          ? 'text-rose-700 border border-rose-300 bg-rose-50 hover:bg-rose-100 dark:text-rose-300 dark:border-rose-800 dark:bg-rose-950 dark:hover:bg-rose-900'
+          ? 'text-slate-600 border border-slate-300 bg-slate-50 hover:bg-slate-100 dark:text-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800'
           : doctorColor
             ? 'border'
             : 'text-primary border border-primary/15',
@@ -339,7 +339,7 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
           <div
             className={cn(
               'size-4.5 shrink-0 rounded-lg flex justify-center items-center',
-              isLate ? 'bg-rose-500' : !doctorColor && 'bg-primary/80'
+              isLate ? 'bg-slate-500' : !doctorColor && 'bg-primary/80'
             )}
             style={
               !isLate && doctorColor
@@ -366,7 +366,7 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
       <span
         className={cn(
           'pointer-events-none absolute inset-x-2 bottom-0 rounded-b-lg border-b-2 border-dashed opacity-0 group-hover:opacity-100',
-          isLate ? 'border-rose-400' : !doctorColor && 'border-primary/50'
+          isLate ? 'border-slate-400' : !doctorColor && 'border-primary/50'
         )}
         style={
           !isLate && doctorColor

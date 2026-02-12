@@ -125,9 +125,8 @@ function transformApiVisit(
     ? (branchNameMap.get(visit.branchId) ?? '')
     : '';
 
-  const isLate = isVisitLate(visit.status, visit.endTime);
-  const displayStatus =
-    isLate ? 'late' : visit.status === 'late' ? 'scheduled' : visit.status;
+  const isLate = isVisitLate(visit.status);
+  const displayStatus = visit.status;
 
   return {
     id: visit.id,
