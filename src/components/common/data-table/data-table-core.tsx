@@ -419,7 +419,7 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
             <TableRow
               key={row.id}
               className={cn(
-                'border-b border-border-default/40 outline-none',
+                'h-13 border-b border-border-default/40 outline-none',
                 props.onRowClick && 'cursor-pointer'
               )}
               onClick={() => props.onRowClick?.(row.original)}
