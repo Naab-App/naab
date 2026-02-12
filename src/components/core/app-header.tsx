@@ -35,6 +35,7 @@ import {
   TooltipTrigger
 } from '@/components/ui/tooltip';
 import { useSession } from '@/hooks/common';
+import { usePrefetchRoute } from '@/hooks/common/use-prefetch-route';
 import { useBreadcrumbs } from '@/hooks/core/breadcrumbs';
 import { authClient } from '@/lib/auth-client';
 import { useAuthStore } from '@/stores/auth';
@@ -181,6 +182,7 @@ interface ProfileMenuContentProps {
   onSettings: () => void;
   onSwitchClinic: () => void;
   onSignOut: () => void;
+  onPrefetchSettings?: () => void;
 }
 
 function ProfileMenuContent(props: ProfileMenuContentProps) {
@@ -247,6 +249,7 @@ function ProfileMenuContent(props: ProfileMenuContentProps) {
           type="button"
           className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-text-primary hover:bg-secondary transition-colors duration-200 cursor-pointer"
           onClick={handleSettings}
+          onPointerEnter={props.onPrefetchSettings}
         >
           <GearIcon className="size-5" weight="duotone" />
           {t('header.settings')}
@@ -277,6 +280,7 @@ export function AppHeader() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const prefetchRoute = usePrefetchRoute();
 
   const session = useSession();
   const memberRoleQuery = api.clinics.hooks.useGetActiveClinicMemberRole();
@@ -422,6 +426,7 @@ export function AppHeader() {
                 onSettings={handleSettings}
                 onSwitchClinic={handleSwitchClinic}
                 onSignOut={handleSignOut}
+                onPrefetchSettings={() => prefetchRoute('/settings')}
               />
             </DynamicPopoverPanel>
           </DynamicPopoverContent>
