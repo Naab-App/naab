@@ -687,6 +687,12 @@ export function CalendarDoctorView() {
               </div>
             </div>
             <div className="relative flex">
+              <CalendarTimeline
+                firstVisibleHour={earliestEventHour}
+                lastVisibleHour={latestEventHour}
+                days={[selectedDateInTimeZone]}
+                timeZone={selectedTimeZone}
+              />
               <div
                 className="sticky start-0 z-10 shrink-0 border-e bg-background"
                 style={{ width: `${TIME_COLUMN_WIDTH}px` }}
@@ -760,12 +766,6 @@ export function CalendarDoctorView() {
                     />
                   </div>
                 ))}
-                <CalendarTimeline
-                  firstVisibleHour={earliestEventHour}
-                  lastVisibleHour={latestEventHour}
-                  days={[selectedDateInTimeZone]}
-                  timeZone={selectedTimeZone}
-                />
               </div>
             </div>
             <div

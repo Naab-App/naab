@@ -47,9 +47,11 @@ export function CalendarTimeline(props: CalendarTimelineProps) {
       className="pointer-events-none absolute inset-x-0 z-[15]"
       style={{ top: `${getCurrentTimePosition()}%` }}
     >
-      <div className="absolute start-0 top-0 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary rtl:translate-x-1/2" />
-      <div className="absolute end-full top-0 me-2 -translate-y-1/2 whitespace-nowrap rounded bg-primary px-1.5 py-0.5 text-xs font-medium text-[var(--text-inverted)]">
-        {formatCurrentTime()}
+      <div className="sticky start-0 z-[16] inline-flex w-0 items-center">
+        <div className="absolute start-0 top-0 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary rtl:translate-x-1/2" />
+        <div className="absolute end-full top-0 me-2 -translate-y-1/2 whitespace-nowrap rounded bg-primary px-1.5 py-0.5 text-xs font-medium text-[var(--text-inverted)]">
+          {formatCurrentTime()}
+        </div>
       </div>
       <div
         className="grid w-full"
