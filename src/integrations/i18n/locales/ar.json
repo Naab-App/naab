@@ -1718,6 +1718,7 @@
     "createAppointment": "إنشاء موعد",
     "createTreatmentPlan": "إنشاء خطة علاجية",
     "callAction": "اتصال",
+    "smsAction": "إرسال رسالة نصية",
     "emailAction": "بريد إلكتروني",
     "uploadFilesAction": "رفع ملفات",
     "edit": "تعديل المريض",
@@ -1732,8 +1733,9 @@
       "unlinked": "غير مرتبط",
       "copied": "تم نسخ رمز الدعوة",
       "copyTooltip": "نسخ رمز الدعوة",
+      "copyInviteCode": "نسخ رمز الدعوة",
       "showQr": "عرض رمز QR",
-      "regenerate": "تجديد رمز الربط",
+      "regenerate": "تجديد رمز QR",
       "regenerateSuccess": "تم تجديد رمز الربط بنجاح",
       "qrTitle": "رمز QR للمريض",
       "qrDescription": "يمكن للمريض مسح رمز QR هذا من تطبيقه للجوال لربط حسابه، أو إدخال رمز الدعوة يدوياً."

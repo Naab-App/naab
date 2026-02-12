@@ -24,7 +24,7 @@ export function PatientHeaderQrDialog(props: PatientHeaderQrDialogProps) {
       title={t('patientDetail.linkCode.qrTitle')}
       icon={QrCodeIcon}
       hideFooter
-      maxWidth="sm:max-w-sm"
+      maxWidth="sm:max-w-md"
     >
       <div className="flex flex-col items-center gap-4 px-6 pb-6">
         <div className="bg-white p-4 rounded-xl">
