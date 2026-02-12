@@ -233,10 +233,18 @@ interface FieldSelectProps {
 }
 
 function FieldSelect(props: FieldSelectProps) {
+  const selectedField = props.fields.find((f) => f.id === props.value);
+  const SelectedIcon = selectedField?.icon
+    ? selectedField.icon
+    : selectedField
+      ? getFieldTypeIcon(selectedField.type)
+      : TextAaIcon;
+
   return (
     <Select value={props.value} onValueChange={props.onChange}>
       <SelectTrigger className="h-9 w-auto min-w-36 gap-2 text-sm px-3">
-        <SelectValue />
+        <SelectedIcon className="size-4 shrink-0 text-text-tertiary" />
+        <span className="truncate">{selectedField?.label ?? ''}</span>
       </SelectTrigger>
       <SelectContent>
         {props.fields.map((field) => {
