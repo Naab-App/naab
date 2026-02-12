@@ -53,8 +53,11 @@ export const hooks = {
       mutationFn: functions.createAllergy,
       ...options,
       onSuccess: (data, variables, context, mutationContext) => {
-        onSettledAllergy(queryClient);
         options?.onSuccess?.(data, variables, context, mutationContext);
+      },
+      onSettled: (data, error, variables, context, mutationContext) => {
+        onSettledAllergy(queryClient);
+        options?.onSettled?.(data, error, variables, context, mutationContext);
       }
     });
   },
@@ -74,8 +77,11 @@ export const hooks = {
         functions.updateAllergy(allergyId, body),
       ...options,
       onSuccess: (data, variables, context, mutationContext) => {
-        onSettledAllergy(queryClient);
         options?.onSuccess?.(data, variables, context, mutationContext);
+      },
+      onSettled: (data, error, variables, context, mutationContext) => {
+        onSettledAllergy(queryClient);
+        options?.onSettled?.(data, error, variables, context, mutationContext);
       }
     });
   },
@@ -90,8 +96,11 @@ export const hooks = {
       },
       ...options,
       onSuccess: (data, allergyId, context, mutationContext) => {
-        onSettledAllergy(queryClient);
         options?.onSuccess?.(data, allergyId, context, mutationContext);
+      },
+      onSettled: (data, error, allergyId, context, mutationContext) => {
+        onSettledAllergy(queryClient);
+        options?.onSettled?.(data, error, allergyId, context, mutationContext);
       }
     });
   },
@@ -111,9 +120,12 @@ export const hooks = {
         functions.assignPatientAllergies(patientId, body),
       ...options,
       onSuccess: (data, variables, context, mutationContext) => {
+        options?.onSuccess?.(data, variables, context, mutationContext);
+      },
+      onSettled: (data, error, variables, context, mutationContext) => {
         onSettledPatientAllergy(queryClient, variables.patientId);
         onSettledAllergy(queryClient);
-        options?.onSuccess?.(data, variables, context, mutationContext);
+        options?.onSettled?.(data, error, variables, context, mutationContext);
       }
     });
   },
@@ -134,8 +146,11 @@ export const hooks = {
       },
       ...options,
       onSuccess: (data, variables, context, mutationContext) => {
-        onSettledPatientAllergy(queryClient, variables.patientId);
         options?.onSuccess?.(data, variables, context, mutationContext);
+      },
+      onSettled: (data, error, variables, context, mutationContext) => {
+        onSettledPatientAllergy(queryClient, variables.patientId);
+        options?.onSettled?.(data, error, variables, context, mutationContext);
       }
     });
   }

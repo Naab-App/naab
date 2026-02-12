@@ -5,7 +5,7 @@ import {
   useQueryClient
 } from '@tanstack/react-query';
 
-import { api } from '@/api';
+import type { MutationCallbacks } from '@/api/common';
 
 import {
   onErrorUser,
@@ -32,28 +32,6 @@ import type {
   UpdateUserRequest,
   UpdateUserResponse
 } from './types';
-
-interface MutationCallbacks<TData, TVariables, TContext> {
-  onMutate?: (
-    variables: TVariables
-  ) => Promise<TContext | undefined> | TContext | undefined;
-  onSuccess?: (
-    data: TData,
-    variables: TVariables,
-    context: TContext | undefined
-  ) => void;
-  onError?: (
-    error: Error,
-    variables: TVariables,
-    context: TContext | undefined
-  ) => void;
-  onSettled?: (
-    data: TData | undefined,
-    error: Error | null,
-    variables: TVariables,
-    context: TContext | undefined
-  ) => void;
-}
 
 export const hooks = {
   useGetAccountInfo: (
@@ -167,10 +145,11 @@ export const hooks = {
     return useMutation({
       mutationKey: keys.changePassword,
       mutationFn: functions.changePassword,
+      onMutate: options?.onMutate,
       onSuccess: options?.onSuccess,
       onError: options?.onError,
       onSettled: (data, error, variables, context) => {
-        queryClient.invalidateQueries({ queryKey: api.auth.keys.getSession });
+        onSettledUser(queryClient);
         options?.onSettled?.(data, error, variables, context);
       }
     });

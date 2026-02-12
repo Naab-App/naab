@@ -38,7 +38,6 @@ const cacheUtils = createCacheUtils<
 export const onMutateCreateInvoice = cacheUtils.onMutateCreate;
 export const onMutateUpdateInvoice = cacheUtils.onMutateUpdate;
 export const onMutateDeleteInvoice = cacheUtils.onMutateDelete;
-export const onMutateInvoiceAction = cacheUtils.onMutateDelete;
 export const onErrorInvoice = cacheUtils.onError;
 
 export function onSettledInvoice(
@@ -48,6 +47,7 @@ export function onSettledInvoice(
   cacheUtils.onSettled(queryClient, invoiceId);
   invalidateSalesRelatedStats(queryClient);
   queryClient.invalidateQueries({ queryKey: patientsKeys.lists() });
+  queryClient.invalidateQueries({ queryKey: patientsKeys.summaries() });
   queryClient.invalidateQueries({ queryKey: visitsKeys.lists() });
   queryClient.invalidateQueries({ queryKey: treasuryKeys.all });
 }

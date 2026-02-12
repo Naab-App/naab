@@ -118,6 +118,3 @@ export function onSettledPatientAttachment(
     });
   }
 }
-
-export const optimisticUpdatePatientAttachment = cacheUtils.onMutateUpdate;
-export const rollbackPatientAttachment = cacheUtils.onError;

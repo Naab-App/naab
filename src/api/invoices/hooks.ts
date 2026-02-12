@@ -1,8 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { patientsKeys } from '@/api/patients/keys';
-import { treasuryKeys } from '@/api/treasury/keys';
-import { visitsKeys } from '@/api/visits/keys';
+import type { MutationCallbacks } from '@/api/common';
 
 import {
   type InvoiceOptimisticContext,
@@ -26,42 +24,10 @@ import type {
   UpdateInvoiceResponse
 } from './types';
 
-interface MutationCallbacks<TData, TVariables, TContext> {
-  onMutate?: (
-    variables: TVariables
-  ) => Promise<TContext | undefined> | TContext | undefined;
-  onSuccess?: (
-    data: TData,
-    variables: TVariables,
-    context: TContext | undefined
-  ) => void;
-  onError?: (
-    error: Error,
-    variables: TVariables,
-    context: TContext | undefined
-  ) => void;
-  onSettled?: (
-    data: TData | undefined,
-    error: Error | null,
-    variables: TVariables,
-    context: TContext | undefined
-  ) => void;
-}
-
 type CreateInvoiceVariables = CreateInvoiceRequest & {
   procedures?: InvoiceProcedure[];
   totalDurationMinutes?: number;
 };
-
-function invalidateRelatedInvoiceCaches(
-  queryClient: ReturnType<typeof useQueryClient>
-) {
-  queryClient.invalidateQueries({ queryKey: invoicesKeys.lists() });
-  queryClient.invalidateQueries({ queryKey: patientsKeys.lists() });
-  queryClient.invalidateQueries({ queryKey: patientsKeys.summaries() });
-  queryClient.invalidateQueries({ queryKey: visitsKeys.lists() });
-  queryClient.invalidateQueries({ queryKey: treasuryKeys.all });
-}
 
 export const invoices = {
   useGetInvoices: (
@@ -126,7 +92,6 @@ export const invoices = {
       },
       onSettled: (data, error, variables, context) => {
         onSettledInvoice(queryClient);
-        invalidateRelatedInvoiceCaches(queryClient);
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
@@ -162,7 +127,6 @@ export const invoices = {
       },
       onSettled: (data, error, variables, context) => {
         onSettledInvoice(queryClient, variables.invoiceId);
-        invalidateRelatedInvoiceCaches(queryClient);
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
@@ -188,7 +152,6 @@ export const invoices = {
       },
       onSettled: (data, error, invoiceId, context) => {
         onSettledInvoice(queryClient, invoiceId);
-        invalidateRelatedInvoiceCaches(queryClient);
         options?.onSettled?.(data, error, invoiceId, context);
       },
       onSuccess: (data, invoiceId, context) => {
@@ -214,7 +177,6 @@ export const invoices = {
       },
       onSettled: (data, error, invoiceId, context) => {
         onSettledInvoice(queryClient, invoiceId);
-        invalidateRelatedInvoiceCaches(queryClient);
         options?.onSettled?.(data, error, invoiceId, context);
       },
       onSuccess: (data, invoiceId, context) => {
@@ -250,7 +212,6 @@ export const invoices = {
       },
       onSettled: (data, error, variables, context) => {
         onSettledInvoice(queryClient, variables.invoiceId);
-        invalidateRelatedInvoiceCaches(queryClient);
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
@@ -287,7 +248,6 @@ export const invoices = {
       },
       onSettled: (data, error, variables, context) => {
         onSettledInvoice(queryClient, variables.invoiceId);
-        invalidateRelatedInvoiceCaches(queryClient);
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
@@ -318,7 +278,6 @@ export const invoices = {
       onSettled: (data, error, invoiceId, context) => {
         onSettledInvoice(queryClient, invoiceId);
         queryClient.removeQueries({ queryKey: invoicesKeys.detail(invoiceId) });
-        invalidateRelatedInvoiceCaches(queryClient);
         options?.onSettled?.(data, error, invoiceId, context);
       },
       onSuccess: (data, invoiceId, context) => {

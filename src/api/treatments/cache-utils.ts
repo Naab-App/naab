@@ -78,6 +78,3 @@ export const onMutateCreateTreatment = cacheUtils.onMutateCreate;
 export const onMutateUpdateTreatment = cacheUtils.onMutateUpdate;
 export const onErrorTreatment = cacheUtils.onError;
 export const onSettledTreatment = cacheUtils.onSettled;
-
-export const optimisticUpdateTreatment = cacheUtils.onMutateUpdate;
-export const rollbackTreatment = cacheUtils.onError;
