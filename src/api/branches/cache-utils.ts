@@ -50,5 +50,3 @@ export const onMutateUpdateBranch = cacheUtils.onMutateUpdate;
 export const onMutateDeleteBranch = cacheUtils.onMutateDelete;
 export const onErrorBranch = cacheUtils.onError;
 export const onSettledBranch = cacheUtils.onSettled;
-export const optimisticUpdateBranch = cacheUtils.onMutateUpdate;
-export const rollbackBranch = cacheUtils.onError;

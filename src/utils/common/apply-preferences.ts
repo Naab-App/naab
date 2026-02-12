@@ -6,6 +6,8 @@ export interface ColorTransitionCoords {
   y: number;
 }
 
+export type ForegroundOverride = 'auto' | 'dark' | 'light';
+
 const DEFAULT_PRIMARY_COLOR = '#2e6acd';
 const ACCENT_OVERRIDES_STYLE_ID = 'dms-accent-overrides';
 const DISABLE_TRANSITIONS_STYLE_ID = 'dms-disable-transitions';
@@ -91,7 +93,10 @@ export function applyThemeMode(theme: ThemeMode) {
   });
 }
 
-export function applyPrimaryColor(color: string) {
+export function applyPrimaryColor(
+  color: string,
+  foregroundOverride: ForegroundOverride = 'auto'
+) {
   if (typeof document === 'undefined') {
     return;
   }
@@ -103,7 +108,12 @@ export function applyPrimaryColor(color: string) {
 
   root.style.setProperty('--primary', color);
 
-  const foreground = computeContrastForeground(color);
+  const foreground =
+    foregroundOverride === 'dark'
+      ? FOREGROUND_DARK
+      : foregroundOverride === 'light'
+        ? FOREGROUND_LIGHT
+        : computeContrastForeground(color);
   root.style.setProperty('--primary-foreground', foreground);
 
   const hoverColor = adjustBrightness(color, -5);
@@ -116,10 +126,11 @@ export function applyPrimaryColor(color: string) {
 
 export function applyPrimaryColorWithTransition(
   color: string,
-  _coords?: ColorTransitionCoords
+  _coords?: ColorTransitionCoords,
+  foregroundOverride: ForegroundOverride = 'auto'
 ): void {
   withoutTransitions(() => {
-    applyPrimaryColor(color);
+    applyPrimaryColor(color, foregroundOverride);
   });
 }
 
@@ -427,6 +438,7 @@ function rgbToHex(rgb: Rgb): string {
 
 export interface UserPreferences {
   primaryColor: string;
+  foregroundOverride: ForegroundOverride;
   fontSize: FontSize;
   theme: ThemeMode;
   language: Locale;
@@ -434,7 +446,7 @@ export interface UserPreferences {
 }
 
 export function applyAllPreferences(preferences: UserPreferences) {
-  applyPrimaryColor(preferences.primaryColor);
+  applyPrimaryColor(preferences.primaryColor, preferences.foregroundOverride);
   applyFontSize(preferences.fontSize);
   applyThemeMode(preferences.theme);
   applyLanguageDirection(preferences.language);

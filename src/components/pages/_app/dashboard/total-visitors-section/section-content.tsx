@@ -89,27 +89,25 @@ export function SectionContent(props: SectionContentProps) {
     []
   );
 
-  const compactCurrencyFormatter = useMemo(
-    () =>
-      new Intl.NumberFormat(i18n.language, {
-        notation: 'compact',
-        style: 'currency',
-        currency: 'ILS',
-        maximumFractionDigits: 1
-      }),
-    [i18n.language]
-  );
-
   const formatCompactCurrency = useMemo(() => {
+    const isArabic = i18n.language === 'ar';
+    const compactFormatter = new Intl.NumberFormat('en', {
+      notation: 'compact',
+      maximumFractionDigits: 1
+    });
+
     return (value: number) => {
-      return compactCurrencyFormatter
-        .formatToParts(value)
-        .map((part) =>
-          part.type === 'compact' ? part.value.toLowerCase() : part.value
-        )
+      if (value === 0) return isArabic ? '₪0' : '₪0';
+      const parts = compactFormatter.formatToParts(value);
+      const numberPart = parts
+        .filter((p) => p.type !== 'compact')
+        .map((p) => p.value)
         .join('');
+      const compactPart =
+        parts.find((p) => p.type === 'compact')?.value.toLowerCase() ?? '';
+      return `₪${numberPart}${compactPart}`;
     };
-  }, [compactCurrencyFormatter]);
+  }, [i18n.language]);
 
   const dailyDateFormatter = useMemo(
     () =>
@@ -237,6 +235,18 @@ export function SectionContent(props: SectionContentProps) {
       <div
         onMouseMove={(e) => {
           mousePosition.current = { x: e.clientX, y: e.clientY };
+        }}
+        onTouchStart={(e) => {
+          const touch = e.touches[0];
+          if (touch) {
+            mousePosition.current = { x: touch.clientX, y: touch.clientY };
+          }
+        }}
+        onTouchMove={(e) => {
+          const touch = e.touches[0];
+          if (touch) {
+            mousePosition.current = { x: touch.clientX, y: touch.clientY };
+          }
         }}
       >
         <ChartContainer

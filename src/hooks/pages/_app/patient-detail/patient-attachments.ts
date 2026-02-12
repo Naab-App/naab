@@ -116,19 +116,17 @@ export function usePatientAttachments(options: UsePatientAttachmentsOptions) {
     setPendingDeleteName(null);
   };
 
-  const confirmDelete = async () => {
+  const confirmDelete = () => {
     if (!pendingDeleteId || !patientId) return;
-    try {
-      await deleteAttachmentMutation.mutateAsync({
-        attachmentId: pendingDeleteId,
-        patientId
-      });
-      toast.success(t('patientDetail.attachments.deleteSuccess'));
-    } catch {
-      toast.error(t('patientDetail.attachments.deleteFailed'));
-    } finally {
-      cancelDelete();
-    }
+    const attachmentId = pendingDeleteId;
+    cancelDelete();
+    deleteAttachmentMutation.mutate(
+      { attachmentId, patientId },
+      {
+        onSuccess: () => toast.success(t('patientDetail.attachments.deleteSuccess')),
+        onError: () => toast.error(t('patientDetail.attachments.deleteFailed'))
+      }
+    );
   };
 
   const mappedAttachments = useMemo((): PatientAttachment[] => {

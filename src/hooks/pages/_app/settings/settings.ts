@@ -25,6 +25,7 @@ import {
 } from '@/stores/user-preferences';
 import {
   type ColorTransitionCoords,
+  type ForegroundOverride,
   applyFontSize,
   applyPrimaryColor,
   applyPrimaryColorWithTransition,
@@ -41,6 +42,7 @@ function getAppearanceDefaults(
 ): AppearanceFormSchema {
   return {
     primaryColor: appearance.primaryColor,
+    foregroundOverride: appearance.foregroundOverride,
     fontSize: appearance.fontSize,
     theme: appearance.theme,
     language: appearance.language,
@@ -121,7 +123,17 @@ export function useSettings() {
   const handlePrimaryColorChange = useCallback(
     (color: string, coords?: ColorTransitionCoords) => {
       form.setValue('primaryColor', color, { shouldDirty: true });
-      applyPrimaryColorWithTransition(color, coords);
+      const foregroundOverride = form.getValues('foregroundOverride');
+      applyPrimaryColorWithTransition(color, coords, foregroundOverride);
+    },
+    [form]
+  );
+
+  const handleForegroundOverrideChange = useCallback(
+    (foregroundOverride: ForegroundOverride) => {
+      form.setValue('foregroundOverride', foregroundOverride, { shouldDirty: true });
+      const currentColor = form.getValues('primaryColor');
+      applyPrimaryColor(currentColor, foregroundOverride);
     },
     [form]
   );
@@ -222,7 +234,7 @@ export function useSettings() {
     }
 
     applyThemeMode(values.theme);
-    applyPrimaryColor(values.primaryColor);
+    applyPrimaryColor(values.primaryColor, values.foregroundOverride);
     applyFontSize(values.fontSize);
     applyReduceMotion(values.reduceMotion);
 
@@ -241,7 +253,7 @@ export function useSettings() {
   const handleCancel = useCallback(async () => {
     const defaults = form.formState.defaultValues as AppearanceFormSchema;
 
-    applyPrimaryColor(defaults.primaryColor);
+    applyPrimaryColor(defaults.primaryColor, defaults.foregroundOverride);
     applyFontSize(defaults.fontSize);
     applyThemeMode(defaults.theme);
     applyReduceMotion(defaults.reduceMotion);
@@ -286,6 +298,7 @@ export function useSettings() {
     isDirty,
     isSaving,
     handlePrimaryColorChange,
+    handleForegroundOverrideChange,
     handleFontSizeChange,
     handleThemeChange,
     handleLanguageChange,

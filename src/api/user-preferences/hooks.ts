@@ -5,6 +5,8 @@ import {
   useQueryClient
 } from '@tanstack/react-query';
 
+import type { MutationCallbacks } from '@/api/common';
+
 import { keys } from './keys';
 import { functions } from './requests';
 import type {
@@ -13,28 +15,6 @@ import type {
 } from './types';
 
 const STALE_TIME = 1000 * 60 * 5;
-
-interface MutationCallbacks<TData, TVariables, TContext> {
-  onMutate?: (
-    variables: TVariables
-  ) => Promise<TContext | undefined> | TContext | undefined;
-  onSuccess?: (
-    data: TData,
-    variables: TVariables,
-    context: TContext | undefined
-  ) => void;
-  onError?: (
-    error: Error,
-    variables: TVariables,
-    context: TContext | undefined
-  ) => void;
-  onSettled?: (
-    data: TData | undefined,
-    error: Error | null,
-    variables: TVariables,
-    context: TContext | undefined
-  ) => void;
-}
 
 export const hooks = {
   useGetUserPreferences: (
@@ -68,6 +48,7 @@ export const hooks = {
     >({
       mutationKey: keys.update,
       mutationFn: functions.updateUserPreferences,
+      onMutate: options?.onMutate,
       onSuccess: (data, variables, context) => {
         queryClient.setQueryData(keys.detail(), data);
         options?.onSuccess?.(data, variables, context);
@@ -76,6 +57,7 @@ export const hooks = {
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
+        queryClient.invalidateQueries({ queryKey: keys.detail() });
         options?.onSettled?.(data, error, variables, context);
       }
     });

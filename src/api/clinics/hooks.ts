@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import type { MutationCallbacks } from '@/api/common';
+
 import { auth } from '../auth';
 import {
   type ClinicOptimisticContext,
@@ -14,7 +16,10 @@ import {
   onMutateInviteStaffAction,
   onMutateMemberAction,
   onSettledClinic,
+  onSettledConfirmTransfer,
+  onSettledAcceptClinicInvitation,
   onSettledInvitation,
+  onSettledLeaveClinic,
   onSettledMember,
   type StaffOptimisticContext
 } from './cache-utils';
@@ -65,28 +70,6 @@ import type {
   UpdateClinicRequest,
   UpdateClinicResponse
 } from './types';
-
-interface MutationCallbacks<TData, TVariables, TContext> {
-  onMutate?: (
-    variables: TVariables
-  ) => Promise<TContext | undefined> | TContext | undefined;
-  onSuccess?: (
-    data: TData,
-    variables: TVariables,
-    context: TContext | undefined
-  ) => void;
-  onError?: (
-    error: Error,
-    variables: TVariables,
-    context: TContext | undefined
-  ) => void;
-  onSettled?: (
-    data: TData | undefined,
-    error: Error | null,
-    variables: TVariables,
-    context: TContext | undefined
-  ) => void;
-}
 
 export const hooks = {
   useGetClinics: (
@@ -329,17 +312,7 @@ export const hooks = {
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
-        onSettledInvitation(queryClient);
-        onSettledClinic(queryClient);
-        queryClient.invalidateQueries({ queryKey: clinicsKeys.all });
-        queryClient.invalidateQueries({ queryKey: clinicsKeys.active });
-        queryClient.invalidateQueries({
-          queryKey: clinicsKeys.invitationsList()
-        });
-        queryClient.invalidateQueries({
-          queryKey: clinicsKeys.userInvitations
-        });
-        queryClient.invalidateQueries({ queryKey: auth.keys.getSession });
+        onSettledAcceptClinicInvitation(queryClient);
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
@@ -559,13 +532,7 @@ export const hooks = {
         options?.onError?.(error, variables, context);
       },
       onSettled: (data, error, variables, context) => {
-        onSettledInvitation(queryClient);
-        onSettledMember(queryClient);
-        onSettledClinic(queryClient);
-        queryClient.invalidateQueries({ queryKey: clinicsKeys.all });
-        queryClient.invalidateQueries({ queryKey: clinicsKeys.active });
-        queryClient.invalidateQueries({ queryKey: clinicsKeys.membersList() });
-        queryClient.invalidateQueries({ queryKey: auth.keys.getSession });
+        onSettledLeaveClinic(queryClient);
         options?.onSettled?.(data, error, variables, context);
       },
       onSuccess: (data, variables, context) => {
@@ -668,16 +635,13 @@ export const hooks = {
       mutationKey: keys.confirmTransfer,
       mutationFn: functions.confirmTransfer,
       onSuccess: (data, variables, context) => {
-        queryClient.invalidateQueries({ queryKey: clinicsKeys.all });
-        queryClient.invalidateQueries({ queryKey: clinicsKeys.active });
-        queryClient.invalidateQueries({
-          queryKey: clinicsKeys.activeMemberRole
-        });
-        queryClient.invalidateQueries({ queryKey: auth.keys.getSession });
         options?.onSuccess?.(data, variables, context);
       },
       onError: options?.onError,
-      onSettled: options?.onSettled
+      onSettled: (data, error, variables, context) => {
+        onSettledConfirmTransfer(queryClient);
+        options?.onSettled?.(data, error, variables, context);
+      }
     });
   }
 };

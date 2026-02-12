@@ -222,7 +222,7 @@ export const DoctorColumn = memo(function DoctorColumn(
       </div>
       {props.hasNoVisits && (
         <div className="pointer-events-none absolute inset-0">
-          <div className="sticky top-20 z-16 flex justify-center">
+          <div className="sticky top-20 z-[5] flex justify-center">
             <div className="w-fit rounded-md border border-border-default bg-background-surface px-3 py-1.5 text-xs text-text-secondary shadow-sm">
               {t('bigCalendar.doctorNoVisitsToday')}
             </div>

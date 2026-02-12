@@ -1,4 +1,8 @@
+import type { QueryClient } from '@tanstack/react-query';
+
 import { createCacheUtils, type OptimisticContext } from '../common';
+import { treasuryKeys } from '../treasury/keys';
+import { visitsKeys } from '../visits/keys';
 import { dentistsKeys } from './keys';
 import type {
   CreateDentistRequest,
@@ -72,6 +76,11 @@ const cacheUtils = createCacheUtils<
         specialization: updates.specialization
       })
     })
+  },
+  additionalInvalidations: (queryClient) => {
+    queryClient.invalidateQueries({ queryKey: visitsKeys.lists() });
+    queryClient.invalidateQueries({ queryKey: visitsKeys.byDateRange() });
+    queryClient.invalidateQueries({ queryKey: visitsKeys.byDate() });
   }
 });
 
@@ -81,5 +90,6 @@ export const onMutateDeleteDentist = cacheUtils.onMutateDelete;
 export const onErrorDentist = cacheUtils.onError;
 export const onSettledDentist = cacheUtils.onSettled;
 
-export const optimisticUpdateDentist = cacheUtils.onMutateUpdate;
-export const rollbackDentist = cacheUtils.onError;
+export function invalidateDentistTreasurySummary(queryClient: QueryClient): void {
+  queryClient.invalidateQueries({ queryKey: [...treasuryKeys.all, 'summary'] });
+}

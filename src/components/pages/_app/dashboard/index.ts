@@ -1,4 +1,4 @@
-export * from './all-customers-table-section/all-customers-table-section';
+export * from './all-patients-table-section/all-patients-table-section';
 export * from './customer-breakdown-section/customer-breakdown-section';
 export * from './greeting-section';
 export * from './kpi-cards-section/kpi-cards-section';

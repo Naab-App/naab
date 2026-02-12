@@ -1,4 +1,6 @@
 import { dashboardKeys } from '@/api/dashboard/keys';
+import { invoicesKeys } from '@/api/invoices/keys';
+import { visitsKeys } from '@/api/visits/keys';
 
 import { createCacheUtils, type OptimisticContext } from '../common';
 import { patientsKeys } from './keys';
@@ -70,6 +72,10 @@ const cacheUtils = createCacheUtils<
     queryClient.invalidateQueries({
       queryKey: [...dashboardKeys.all, 'visitor-stats']
     });
+    queryClient.invalidateQueries({ queryKey: visitsKeys.lists() });
+    queryClient.invalidateQueries({ queryKey: visitsKeys.byDateRange() });
+    queryClient.invalidateQueries({ queryKey: visitsKeys.byDate() });
+    queryClient.invalidateQueries({ queryKey: invoicesKeys.lists() });
   }
 });
 
@@ -78,5 +84,3 @@ export const onMutateUpdatePatient = cacheUtils.onMutateUpdate;
 export const onMutateDeletePatient = cacheUtils.onMutateDelete;
 export const onErrorPatient = cacheUtils.onError;
 export const onSettledPatient = cacheUtils.onSettled;
-export const optimisticUpdatePatient = cacheUtils.onMutateUpdate;
-export const rollbackPatient = cacheUtils.onError;

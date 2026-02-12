@@ -21,7 +21,7 @@ import {
   type CreateVisitDialogPatient,
   useDialogsStore
 } from '@/stores/dialogs';
-import { handleFormApiError } from '@/utils/common/handle-api-error';
+import { handleApiError } from '@/utils/common/handle-api-error';
 
 const DEFAULT_DURATION_MINUTES = 15;
 
@@ -285,7 +285,7 @@ export function useCreateVisitDialog(options: UseCreateVisitDialogOptions) {
     closeFn('createVisit');
   };
 
-  const onSubmit = form.handleSubmit(async (values) => {
+  const onSubmit = form.handleSubmit((values) => {
     if (!selectedPatient) {
       toast.error(
         t(
@@ -296,12 +296,14 @@ export function useCreateVisitDialog(options: UseCreateVisitDialogOptions) {
       return;
     }
 
-    try {
-      const startDate = buildDateTime(values.date, values.startTime);
-      const endDate = buildDateTime(values.date, values.endTime);
+    const startDate = buildDateTime(values.date, values.startTime);
+    const endDate = buildDateTime(values.date, values.endTime);
 
-      if (isEditMode && editData) {
-        await updateVisitMutation.mutateAsync({
+    closeDialog();
+
+    if (isEditMode && editData) {
+      updateVisitMutation.mutate(
+        {
           visitId: editData.id,
           body: {
             dentistId: values.dentistId,
@@ -311,9 +313,12 @@ export function useCreateVisitDialog(options: UseCreateVisitDialogOptions) {
             endTime: endDate.toISOString()
           },
           patientId: values.patientId
-        });
-      } else {
-        await createVisitMutation.mutateAsync({
+        },
+        { onError: (error) => handleApiError(error) }
+      );
+    } else {
+      createVisitMutation.mutate(
+        {
           patientId: values.patientId,
           dentistId: values.dentistId,
           branchId: values.branchId,
@@ -321,10 +326,9 @@ export function useCreateVisitDialog(options: UseCreateVisitDialogOptions) {
           notes: values.notes || null,
           scheduledAt: startDate.toISOString(),
           endTime: endDate.toISOString()
-        });
-      }
-    } catch (error) {
-      handleFormApiError(error, form);
+        },
+        { onError: (error) => handleApiError(error) }
+      );
     }
   });
 

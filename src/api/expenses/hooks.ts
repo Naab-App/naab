@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import type { MutationCallbacks } from '@/api/common';
+
 import { invalidateExpenses, onSettledExpenses } from './cache-utils';
 import { keys } from './keys';
 import { functions } from './requests';
@@ -9,11 +11,6 @@ import type {
   ExpenseQueryOptions,
   ExpenseQueryParams
 } from './types';
-
-interface MutationCallbacks<TData, TVariables> {
-  onSuccess?: (data: TData, variables: TVariables) => void;
-  onError?: (error: Error, variables: TVariables) => void;
-}
 
 export const hooks = {
   useGetExpenses: (
@@ -50,12 +47,15 @@ export const hooks = {
     return useMutation({
       mutationKey: keys.create,
       mutationFn: functions.createExpense,
-      onSuccess: (data, variables) => {
-        invalidateExpenses(queryClient);
-        options?.onSuccess?.(data, variables);
+      onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
       },
-      onError: (error, variables) => {
-        options?.onError?.(error, variables);
+      onError: (error, variables, context) => {
+        options?.onError?.(error, variables, context);
+      },
+      onSettled: (data, error, variables, context) => {
+        invalidateExpenses(queryClient);
+        options?.onSettled?.(data, error, variables, context);
       }
     });
   },
@@ -65,12 +65,15 @@ export const hooks = {
     return useMutation({
       mutationKey: keys.delete,
       mutationFn: functions.deleteExpense,
-      onSuccess: (data, expenseId) => {
-        onSettledExpenses(queryClient, expenseId);
-        options?.onSuccess?.(data, expenseId);
+      onSuccess: (data, expenseId, context) => {
+        options?.onSuccess?.(data, expenseId, context);
       },
-      onError: (error, expenseId) => {
-        options?.onError?.(error, expenseId);
+      onError: (error, expenseId, context) => {
+        options?.onError?.(error, expenseId, context);
+      },
+      onSettled: (data, error, expenseId, context) => {
+        onSettledExpenses(queryClient, expenseId);
+        options?.onSettled?.(data, error, expenseId, context);
       }
     });
   }

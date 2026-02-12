@@ -140,9 +140,7 @@ export function useReservationsCalendar() {
     from: '/_app/reservations'
   });
   const navigate = useNavigate();
-  const updateVisit = api.visits.hooks.useUpdateVisit({
-    invalidateOnSuccess: false
-  });
+  const updateVisit = api.visits.hooks.useUpdateVisit();
   const {
     hasPermission,
     role,

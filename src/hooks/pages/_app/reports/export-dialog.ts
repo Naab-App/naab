@@ -7,8 +7,6 @@ import {
   ReceiptIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
-
 import { api } from '@/api';
 import type {
   CreateExportJobRequest,
@@ -17,6 +15,7 @@ import type {
   ExportFileFormat
 } from '@/api/exports';
 import type { CardSelectOption } from '@/components/common';
+import { loadingToast } from '@/lib/loading-toast';
 
 export type UseExportDialogHook = ReturnType<typeof useExportDialog>;
 
@@ -97,14 +96,7 @@ export function useExportDialog(params?: UseExportDialogParams) {
     }
   };
 
-  const createExportMutation = api.exports.hooks.useCreateExport({
-    onSuccess: () => {
-      toast.info(t('reports.exportDialog.submitSuccess'));
-    },
-    onError: () => {
-      toast.error(t('reports.exportDialog.submitFailed'));
-    }
-  });
+  const createExportMutation = api.exports.hooks.useCreateExport();
 
   const handleSubmit = () => {
     const payload: CreateExportJobRequest = {
@@ -113,9 +105,17 @@ export function useExportDialog(params?: UseExportDialogParams) {
       duration,
       ...(branchId !== ALL_BRANCHES_VALUE ? { branchId } : {})
     };
-    createExportMutation.mutate(payload);
     setIsOpen(false);
     resetForm();
+    const toastId = loadingToast.show(t('reports.exportDialog.submitLoading'));
+    createExportMutation.mutate(payload, {
+      onSuccess: () => {
+        loadingToast.success(toastId, t('reports.exportDialog.submitSuccess'));
+      },
+      onError: () => {
+        loadingToast.error(toastId, t('reports.exportDialog.submitFailed'));
+      }
+    });
   };
 
   const handleDurationChange = (value: string) => {

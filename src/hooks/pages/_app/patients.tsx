@@ -7,7 +7,7 @@ import {
   PlusIcon,
   StethoscopeIcon
 } from '@phosphor-icons/react';
-import { useNavigate, useSearch } from '@tanstack/react-router';
+import { useNavigate, useRouter, useSearch } from '@tanstack/react-router';
 import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 
@@ -291,12 +291,27 @@ export function usePatients(params: UsePatientsParams) {
     navigate({ to: '/patients', search: (prev) => ({ ...prev, tab: value }) });
   };
 
+  const router = useRouter();
+
   const handleRowClick = (patient: Patient) => {
     if (!patient.isActive) {
       return;
     }
     navigate({ to: '/patients/$patientId', params: { patientId: patient.id } });
   };
+
+  const handleRowHover = useCallback(
+    (patient: Patient) => {
+      if (!patient.isActive) return;
+      void router
+        .preloadRoute({
+          to: '/patients/$patientId',
+          params: { patientId: patient.id }
+        })
+        .catch(() => undefined);
+    },
+    [router]
+  );
 
   const filterFields: FilterFieldDefinition[] = [
     { id: 'name', label: t('patients.columns.name'), type: 'string' },
@@ -340,6 +355,7 @@ export function usePatients(params: UsePatientsParams) {
     tabFilter,
     handleTabFilterChange,
     handleRowClick: canReadPatient ? handleRowClick : undefined,
+    handleRowHover: canReadPatient ? handleRowHover : undefined,
     onSearchChange: params.onSearchChange,
     onSortingChange: params.onSortingChange,
     initialSorting: params.initialSorting,

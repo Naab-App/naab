@@ -34,7 +34,7 @@ import {
 import type { TreatmentTabFilter } from '@/schemas/routes/_app/treatments';
 import {
   getApiErrorMessage,
-  handleFormApiError
+  handleApiError
 } from '@/utils/common/handle-api-error';
 
 export type TreatmentStatus = 'active' | 'inactive';
@@ -167,29 +167,29 @@ export function useTreatments(params: UseTreatmentsParams) {
     setIsDialogOpen(false);
   }, []);
 
-  const onSubmit = form.handleSubmit(async (values) => {
-    try {
-      const payload = {
-        name: values.name.trim(),
-        price: values.price,
-        color: values.color.toUpperCase(),
-        isActive: selectedTreatment ? values.isActive : true
-      };
+  const onSubmit = form.handleSubmit((values) => {
+    const payload = {
+      name: values.name.trim(),
+      price: values.price,
+      color: values.color.toUpperCase(),
+      isActive: selectedTreatment ? values.isActive : true
+    };
 
-      if (selectedTreatment) {
-        await updateTreatmentMutation.mutateAsync({
-          treatmentId: selectedTreatment.id,
-          body: payload
-        });
-        toast.success(t('treatments.toasts.updateSuccess'));
-      } else {
-        await createTreatmentMutation.mutateAsync(payload);
-        toast.success(t('treatments.toasts.createSuccess'));
-      }
+    closeDialog();
 
-      closeDialog();
-    } catch (error) {
-      handleFormApiError(error, form);
+    if (selectedTreatment) {
+      updateTreatmentMutation.mutate(
+        { treatmentId: selectedTreatment.id, body: payload },
+        {
+          onSuccess: () => toast.success(t('treatments.toasts.updateSuccess')),
+          onError: (error) => handleApiError(error)
+        }
+      );
+    } else {
+      createTreatmentMutation.mutate(payload, {
+        onSuccess: () => toast.success(t('treatments.toasts.createSuccess')),
+        onError: (error) => handleApiError(error)
+      });
     }
   });
 

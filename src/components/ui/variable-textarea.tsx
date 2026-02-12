@@ -69,7 +69,7 @@ function FloatingList(props: FloatingListProps) {
     <div
       data-variable-dropdown
       ref={listRef}
-      className="fixed z-50 min-w-52 max-h-64 overflow-y-auto rounded-md border border-border-default bg-background-base p-1 shadow-lg"
+      className="fixed z-50 min-w-56 max-h-64 overflow-y-auto rounded-lg border border-border-default bg-background-base p-1.5 shadow-lg [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-track]:transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-border-default/0 hover:[&::-webkit-scrollbar-thumb]:bg-border-default/60"
       style={{ top: props.position.top, left: props.position.left }}
     >
       {props.header}
@@ -78,7 +78,7 @@ function FloatingList(props: FloatingListProps) {
           <div
             key={item.id}
             className={cn(
-              'flex items-center gap-2 rounded-sm px-2.5 py-1.5 cursor-pointer text-sm transition-colors',
+              'flex items-center gap-2.5 rounded-md px-3 py-2 cursor-pointer text-sm transition-colors',
               index === props.selectedIndex
                 ? 'bg-secondary text-text-primary'
                 : 'text-text-secondary hover:bg-secondary/50'

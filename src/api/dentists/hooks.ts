@@ -5,12 +5,13 @@ import {
   useQueryClient
 } from '@tanstack/react-query';
 
+import type { MutationCallbacks } from '@/api/common';
 import { optimisticallyUpdateDentistCommission } from '@/api/treasury/cache-utils';
-import { treasuryKeys } from '@/api/treasury/keys';
-import { visitsKeys } from '@/api/visits/keys';
+import { keys as visitsKeys } from '@/api/visits/keys';
 
 import {
   type DentistOptimisticContext,
+  invalidateDentistTreasurySummary,
   onErrorDentist,
   onMutateCreateDentist,
   onMutateDeleteDentist,
@@ -32,28 +33,6 @@ import type {
   UpdateDentistRequest,
   UpdateDentistResponse
 } from './types';
-
-interface MutationCallbacks<TData, TVariables, TContext> {
-  onMutate?: (
-    variables: TVariables
-  ) => Promise<TContext | undefined> | TContext | undefined;
-  onSuccess?: (
-    data: TData,
-    variables: TVariables,
-    context: TContext | undefined
-  ) => void;
-  onError?: (
-    error: Error,
-    variables: TVariables,
-    context: TContext | undefined
-  ) => void;
-  onSettled?: (
-    data: TData | undefined,
-    error: Error | null,
-    variables: TVariables,
-    context: TContext | undefined
-  ) => void;
-}
 
 export const hooks = {
   useGetDentists: (
@@ -188,9 +167,7 @@ export const hooks = {
       onError: (error, variables, context) => {
         onErrorDentist(queryClient, variables.dentistId, context);
         if (variables.body.commissionRate !== undefined) {
-          queryClient.invalidateQueries({
-            queryKey: [...treasuryKeys.all, 'summary']
-          });
+          invalidateDentistTreasurySummary(queryClient);
         }
         options?.onError?.(error, variables, context);
       },

@@ -213,15 +213,33 @@ function findDollarTrigger(
   };
 }
 
-function getDropdownPosition(editor: HTMLDivElement): DropdownPosition | null {
-  const selection = window.getSelection();
-  if (!selection || selection.rangeCount === 0) return null;
-
-  const range = selection.getRangeAt(0);
-  if (!editor.contains(range.startContainer)) return null;
-
-  const rect = range.getBoundingClientRect();
+function getDropdownPosition(
+  editor: HTMLDivElement,
+  triggerNode?: Text,
+  triggerOffset?: number
+): DropdownPosition | null {
   const editorRect = editor.getBoundingClientRect();
+
+  let rect: DOMRect;
+
+  if (triggerNode && triggerOffset !== undefined) {
+    const triggerRange = document.createRange();
+    try {
+      triggerRange.setStart(triggerNode, triggerOffset);
+      triggerRange.setEnd(triggerNode, triggerOffset + 1);
+      rect = triggerRange.getBoundingClientRect();
+    } catch {
+      const selection = window.getSelection();
+      if (!selection || selection.rangeCount === 0) return null;
+      rect = selection.getRangeAt(0).getBoundingClientRect();
+    }
+  } else {
+    const selection = window.getSelection();
+    if (!selection || selection.rangeCount === 0) return null;
+    const range = selection.getRangeAt(0);
+    if (!editor.contains(range.startContainer)) return null;
+    rect = range.getBoundingClientRect();
+  }
 
   let top: number;
   let left: number;
@@ -503,7 +521,11 @@ export function useVariableTextarea(params: UseVariableTextareaParams) {
     });
     if (trigger) {
       triggerInfoRef.current = trigger;
-      const position = getDropdownPosition(editor);
+      const position = getDropdownPosition(
+        editor,
+        trigger.triggerNode,
+        trigger.triggerOffset
+      );
       if (position) {
         setDropdown({
           isOpen: true,

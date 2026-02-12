@@ -5,8 +5,9 @@ import {
   useQueryClient
 } from '@tanstack/react-query';
 
-import { invoicesKeys } from '@/api/invoices/keys';
-import { visitsKeys } from '@/api/visits/keys';
+import type { MutationCallbacks } from '@/api/common';
+import { keys as invoicesKeys } from '@/api/invoices/keys';
+import { keys as visitsKeys } from '@/api/visits/keys';
 
 import {
   onErrorPatient,
@@ -34,28 +35,6 @@ import type {
   UpdatePatientRequest,
   UpdatePatientResponse
 } from './types';
-
-interface MutationCallbacks<TData, TVariables, TContext> {
-  onMutate?: (
-    variables: TVariables
-  ) => Promise<TContext | undefined> | TContext | undefined;
-  onSuccess?: (
-    data: TData,
-    variables: TVariables,
-    context: TContext | undefined
-  ) => void;
-  onError?: (
-    error: Error,
-    variables: TVariables,
-    context: TContext | undefined
-  ) => void;
-  onSettled?: (
-    data: TData | undefined,
-    error: Error | null,
-    variables: TVariables,
-    context: TContext | undefined
-  ) => void;
-}
 
 export const hooks = {
   useGetPatients: (
@@ -263,8 +242,10 @@ export const hooks = {
     const queryClient = useQueryClient();
     return useMutation<RegenerateLinkResponse, Error, string, undefined>({
       mutationFn: (patientId: string) => functions.regenerateLink(patientId),
-      onSettled: (_data, _error, patientId) => {
+      onMutate: options?.onMutate,
+      onSettled: (data, error, patientId, context) => {
         queryClient.invalidateQueries({ queryKey: keys.detail(patientId) });
+        options?.onSettled?.(data, error, patientId, context);
       },
       onSuccess: (data, patientId, context) => {
         options?.onSuccess?.(data, patientId, context);

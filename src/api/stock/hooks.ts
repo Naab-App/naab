@@ -5,6 +5,8 @@ import {
   useQueryClient
 } from '@tanstack/react-query';
 
+import type { MutationCallbacks } from '@/api/common';
+
 import { getNextPageParam } from '../common';
 import {
   type BulkRestockOptimisticContext,
@@ -34,28 +36,6 @@ import type {
   UpdateStockItemRequest,
   UpdateStockItemResponse
 } from './types';
-
-interface MutationCallbacks<TData, TVariables, TContext> {
-  onMutate?: (
-    variables: TVariables
-  ) => Promise<TContext | undefined> | TContext | undefined;
-  onSuccess?: (
-    data: TData,
-    variables: TVariables,
-    context: TContext | undefined
-  ) => void;
-  onError?: (
-    error: Error,
-    variables: TVariables,
-    context: TContext | undefined
-  ) => void;
-  onSettled?: (
-    data: TData | undefined,
-    error: Error | null,
-    variables: TVariables,
-    context: TContext | undefined
-  ) => void;
-}
 
 export const hooks = {
   useGetStockItems: (
@@ -226,17 +206,21 @@ export const hooks = {
       mutationKey: keys.addBranchStock,
       mutationFn: ({ stockItemId, body }: Variables) =>
         functions.addBranchStock(stockItemId, body),
+      onMutate: options?.onMutate,
       onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
+      },
+      onError: (error, variables, context) => {
+        options?.onError?.(error, variables, context);
+      },
+      onSettled: (data, error, variables, context) => {
         queryClient.invalidateQueries({
           queryKey: keys.branchStockList(variables.stockItemId)
         });
         queryClient.invalidateQueries({
           queryKey: keys.detail(variables.stockItemId)
         });
-        options?.onSuccess?.(data, variables, context);
-      },
-      onError: (error, variables, context) => {
-        options?.onError?.(error, variables, context);
+        options?.onSettled?.(data, error, variables, context);
       }
     });
   },
@@ -258,7 +242,14 @@ export const hooks = {
       mutationKey: keys.updateBranchStock,
       mutationFn: ({ stockItemId, branchId, body }: Variables) =>
         functions.updateBranchStock(stockItemId, branchId, body),
+      onMutate: options?.onMutate,
       onSuccess: (data, variables, context) => {
+        options?.onSuccess?.(data, variables, context);
+      },
+      onError: (error, variables, context) => {
+        options?.onError?.(error, variables, context);
+      },
+      onSettled: (data, error, variables, context) => {
         queryClient.invalidateQueries({
           queryKey: keys.branchStockList(variables.stockItemId)
         });
@@ -266,10 +257,7 @@ export const hooks = {
           queryKey: keys.detail(variables.stockItemId)
         });
         queryClient.invalidateQueries({ queryKey: keys.lists() });
-        options?.onSuccess?.(data, variables, context);
-      },
-      onError: (error, variables, context) => {
-        options?.onError?.(error, variables, context);
+        options?.onSettled?.(data, error, variables, context);
       }
     });
   },

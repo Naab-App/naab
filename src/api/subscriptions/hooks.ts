@@ -5,6 +5,8 @@ import {
   useQueryClient
 } from '@tanstack/react-query';
 
+import type { MutationCallbacks } from '@/api/common';
+
 import {
   onErrorSubscription,
   onMutateSubscriptionAction,
@@ -25,28 +27,6 @@ import type {
   UpgradeSubscriptionRequest,
   UpgradeSubscriptionResponse
 } from './types';
-
-interface MutationCallbacks<TData, TVariables, TContext> {
-  onMutate?: (
-    variables: TVariables
-  ) => Promise<TContext | undefined> | TContext | undefined;
-  onSuccess?: (
-    data: TData,
-    variables: TVariables,
-    context: TContext | undefined
-  ) => void;
-  onError?: (
-    error: Error,
-    variables: TVariables,
-    context: TContext | undefined
-  ) => void;
-  onSettled?: (
-    data: TData | undefined,
-    error: Error | null,
-    variables: TVariables,
-    context: TContext | undefined
-  ) => void;
-}
 
 export const hooks = {
   useSubscriptionUsage: (

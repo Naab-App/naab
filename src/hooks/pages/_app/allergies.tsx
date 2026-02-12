@@ -22,7 +22,7 @@ import { Menu, MenuItem, MenuPopup, MenuTrigger } from '@/components/ui/menu';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common';
 import type { AllergyTabFilter } from '@/schemas/routes/_app/allergies';
-import { getApiErrorMessage, handleFormApiError } from '@/utils/common/handle-api-error';
+import { getApiErrorMessage, handleApiError } from '@/utils/common/handle-api-error';
 import { zodResolver } from '@hookform/resolvers/zod';
 
 export interface AllergyRow {
@@ -166,28 +166,28 @@ export function useAllergies(params: UseAllergiesParams) {
     setIsDialogOpen(false);
   }, []);
 
-  const onSubmit = form.handleSubmit(async (values) => {
-    try {
-      const payload = {
-        name: values.name.trim(),
-        dangerLevel: values.dangerLevel,
-        description: values.description || null,
-      };
+  const onSubmit = form.handleSubmit((values) => {
+    const payload = {
+      name: values.name.trim(),
+      dangerLevel: values.dangerLevel,
+      description: values.description || null,
+    };
 
-      if (selectedAllergy) {
-        await updateAllergyMutation.mutateAsync({
-          allergyId: selectedAllergy.id,
-          body: payload,
-        });
-        toast.success(t('allergies.toast.updated'));
-      } else {
-        await createAllergyMutation.mutateAsync(payload);
-        toast.success(t('allergies.toast.created'));
-      }
+    closeDialog();
 
-      closeDialog();
-    } catch (error) {
-      handleFormApiError(error, form);
+    if (selectedAllergy) {
+      updateAllergyMutation.mutate(
+        { allergyId: selectedAllergy.id, body: payload },
+        {
+          onSuccess: () => toast.success(t('allergies.toast.updated')),
+          onError: (error) => handleApiError(error),
+        }
+      );
+    } else {
+      createAllergyMutation.mutate(payload, {
+        onSuccess: () => toast.success(t('allergies.toast.created')),
+        onError: (error) => handleApiError(error),
+      });
     }
   });
 
@@ -217,15 +217,12 @@ export function useAllergies(params: UseAllergiesParams) {
     }, 300);
   }, []);
 
-  const confirmDelete = useCallback(async () => {
+  const confirmDelete = useCallback(() => {
     if (!deleteTarget) return;
-    try {
-      await deleteAllergyMutation.mutateAsync(deleteTarget.id);
-      toast.success(t('allergies.toast.deleted'));
-      closeDeleteDialog();
-    } catch {
-      void 0;
-    }
+    closeDeleteDialog();
+    deleteAllergyMutation.mutate(deleteTarget.id, {
+      onSuccess: () => toast.success(t('allergies.toast.deleted')),
+    });
   }, [deleteTarget, deleteAllergyMutation, t, closeDeleteDialog]);
 
   const baseColumns: ColumnDef<AllergyRow>[] = [

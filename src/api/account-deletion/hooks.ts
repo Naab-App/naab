@@ -48,8 +48,11 @@ export const hooks = {
       mutationFn: functions.initiateAccountDeletion,
       ...options,
       onSuccess: (data, variables, context, mutationContext) => {
-        queryClient.invalidateQueries({ queryKey: keys.all });
         options?.onSuccess?.(data, variables, context, mutationContext);
+      },
+      onSettled: (data, error, variables, context, mutationContext) => {
+        queryClient.invalidateQueries({ queryKey: keys.all });
+        options?.onSettled?.(data, error, variables, context, mutationContext);
       }
     });
   }

@@ -1,9 +1,12 @@
 import {
+  ArrowsClockwiseIcon,
   ChatCircleDotsIcon,
+  CopyIcon,
   DotsThreeVerticalIcon,
   FileArrowUpIcon,
   PencilSimpleIcon,
   PhoneIcon,
+  QrCodeIcon,
   TrashIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
@@ -13,22 +16,22 @@ import { Menu, MenuItem, MenuPopup, MenuTrigger } from '@/components/ui/menu';
 import { Tooltip, TooltipPopup, TooltipTrigger } from '@/components/ui/tooltip';
 import type { PatientHeaderHook } from '@/hooks/pages/_app/patient-detail';
 
-import { PatientHeaderLinkCodeActions } from './patient-header-link-code-actions';
-
 interface PatientHeaderActionsProps {
   patientHeader: PatientHeaderHook;
 }
 
 export function PatientHeaderActions(props: PatientHeaderActionsProps) {
   const { t } = useTranslation();
+  const patient = props.patientHeader.patient;
 
-  if (!props.patientHeader.patient) {
+  if (!patient) {
     return null;
   }
 
+  const hasLinkCode = !!patient.linkCode;
+
   return (
     <div className="flex items-center gap-2 self-end sm:self-auto">
-      <PatientHeaderLinkCodeActions patientHeader={props.patientHeader} />
       {props.patientHeader.contactAction === 'call' && (
         <Tooltip>
           <TooltipTrigger
@@ -51,26 +54,6 @@ export function PatientHeaderActions(props: PatientHeaderActionsProps) {
           </TooltipPopup>
         </Tooltip>
       )}
-      {props.patientHeader.hasPhone && (
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                variant="outline"
-                size="equal"
-                className="sm:w-auto sm:px-3"
-                onClick={props.patientHeader.handleOpenSendSmsDialog}
-              />
-            }
-          >
-            <ChatCircleDotsIcon className="size-5" weight="duotone" />
-            <span className="hidden sm:inline">
-              {t('patientDetail.smsAction', 'Send SMS')}
-            </span>
-          </TooltipTrigger>
-          <TooltipPopup>{t('sendSms.title', 'Send SMS')}</TooltipPopup>
-        </Tooltip>
-      )}
       {props.patientHeader.canUploadAttachments && (
         <Button
           variant="outline"
@@ -84,35 +67,72 @@ export function PatientHeaderActions(props: PatientHeaderActionsProps) {
           </span>
         </Button>
       )}
-      {props.patientHeader.showActionsMenu && (
-        <Menu>
-          <MenuTrigger render={<Button variant="outline" size="equal" />}>
-            <DotsThreeVerticalIcon className="size-5" />
-          </MenuTrigger>
-          <MenuPopup align="end" className="w-48">
-            {props.patientHeader.canEditPatient && (
+      <Menu>
+        <MenuTrigger render={<Button variant="outline" size="equal" />}>
+          <DotsThreeVerticalIcon className="size-5" />
+        </MenuTrigger>
+        <MenuPopup align="end" className="w-52">
+          {props.patientHeader.hasPhone && (
+            <MenuItem
+              className="cursor-pointer"
+              onClick={props.patientHeader.handleOpenSendSmsDialog}
+            >
+              <ChatCircleDotsIcon className="size-4" />
+              {t('patientDetail.smsAction')}
+            </MenuItem>
+          )}
+          {hasLinkCode && (
+            <>
               <MenuItem
                 className="cursor-pointer"
-                onClick={props.patientHeader.editPatientDialog.openDialog}
+                onClick={props.patientHeader.openQrDialog}
               >
-                <PencilSimpleIcon className="size-4" />
-                {t('patientDetail.edit')}
+                <QrCodeIcon className="size-4" />
+                {t('patientDetail.linkCode.showQr')}
               </MenuItem>
-            )}
-            {props.patientHeader.canDeletePatient && (
               <MenuItem
-                className="cursor-pointer text-error"
-                variant="destructive"
-                disabled={props.patientHeader.patientDetail.isDeletingPatient}
-                onClick={props.patientHeader.openDeletePatientDialog}
+                className="cursor-pointer"
+                onClick={props.patientHeader.handleCopyLinkCode}
               >
-                <TrashIcon className="size-4" />
-                {t('patientDetail.delete')}
+                <CopyIcon className="size-4" />
+                {t('patientDetail.linkCode.copyInviteCode')}
               </MenuItem>
-            )}
-          </MenuPopup>
-        </Menu>
-      )}
+              {props.patientHeader.canEditPatient && (
+                <MenuItem
+                  className="cursor-pointer"
+                  onClick={props.patientHeader.handleRegenerateLink}
+                  disabled={
+                    props.patientHeader.regenerateLinkMutation.isPending
+                  }
+                >
+                  <ArrowsClockwiseIcon className="size-4" />
+                  {t('patientDetail.linkCode.regenerate')}
+                </MenuItem>
+              )}
+            </>
+          )}
+          {props.patientHeader.canEditPatient && (
+            <MenuItem
+              className="cursor-pointer"
+              onClick={props.patientHeader.editPatientDialog.openDialog}
+            >
+              <PencilSimpleIcon className="size-4" />
+              {t('patientDetail.edit')}
+            </MenuItem>
+          )}
+          {props.patientHeader.canDeletePatient && (
+            <MenuItem
+              className="cursor-pointer text-error"
+              variant="destructive"
+              disabled={props.patientHeader.patientDetail.isDeletingPatient}
+              onClick={props.patientHeader.openDeletePatientDialog}
+            >
+              <TrashIcon className="size-4" />
+              {t('patientDetail.delete')}
+            </MenuItem>
+          )}
+        </MenuPopup>
+      </Menu>
     </div>
   );
 }

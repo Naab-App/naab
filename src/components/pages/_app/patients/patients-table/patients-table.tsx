@@ -23,6 +23,7 @@ export function PatientsTable(props: PatientsTableProps) {
     labels: props.patients.labels,
     filterFields: props.patients.filterFields,
     onRowClick: props.patients.handleRowClick,
+    onRowHover: props.patients.handleRowHover,
     tabFilter: props.patients.tabFilter,
     onTabFilterChange: props.patients.handleTabFilterChange,
     onTabPrefetch: props.onTabPrefetch,

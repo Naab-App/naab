@@ -41,7 +41,12 @@ export function SectionHeader(props: SectionHeaderProps) {
           }
         >
           <SelectTrigger className="h-9 md:h-9 w-auto min-w-[90px] md:min-w-[120px] text-sm md:text-sm px-3 md:px-3">
-            <SelectValue />
+            <SelectValue
+              placeholder={t(
+                PERIOD_OPTIONS.find((o) => o.value === props.period)
+                  ?.labelKey ?? ''
+              )}
+            />
           </SelectTrigger>
           <SelectContent>
             {PERIOD_OPTIONS.map((option) => (

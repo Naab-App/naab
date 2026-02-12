@@ -28,6 +28,10 @@ export function TabAppearance(props: TabAppearanceProps) {
         <ColorPickerSection
           value={props.settings.formState.primaryColor}
           onChange={props.settings.handlePrimaryColorChange}
+          foregroundOverride={props.settings.formState.foregroundOverride}
+          onForegroundOverrideChange={
+            props.settings.handleForegroundOverrideChange
+          }
         />
         <Separator />
         <FontSizeSection

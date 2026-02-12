@@ -202,6 +202,22 @@ export function onSettledMember(queryClient: QueryClient): void {
   queryClient.invalidateQueries({ queryKey: dentistsKeys.all });
 }
 
+export function onSettledAcceptClinicInvitation(queryClient: QueryClient): void {
+  onSettledInvitation(queryClient);
+  onSettledClinic(queryClient);
+}
+
+export function onSettledLeaveClinic(queryClient: QueryClient): void {
+  onSettledInvitation(queryClient);
+  onSettledMember(queryClient);
+  onSettledClinic(queryClient);
+}
+
+export function onSettledConfirmTransfer(queryClient: QueryClient): void {
+  onSettledClinic(queryClient);
+  queryClient.invalidateQueries({ queryKey: clinicsKeys.activeMemberRole });
+}
+
 export async function onMutateStaffAction(
   queryClient: QueryClient
 ): Promise<void> {

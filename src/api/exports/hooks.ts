@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import type { MutationCallbacks } from '@/api/common';
+
 import { keys } from './keys';
 import { functions } from './requests';
 import type {
@@ -8,16 +10,6 @@ import type {
   ExportsQueryOptions,
   GetExportJobsQueryParams
 } from './types';
-
-interface MutationCallbacks<TData, TVariables> {
-  onSuccess?: (data: TData, variables: TVariables) => void;
-  onError?: (error: Error, variables: TVariables) => void;
-  onSettled?: (
-    data: TData | undefined,
-    error: Error | null,
-    variables: TVariables
-  ) => void;
-}
 
 export const hooks = {
   useGetExports: (
@@ -54,16 +46,17 @@ export const hooks = {
     return useMutation({
       mutationKey: keys.create,
       mutationFn: functions.createExport,
-      onSuccess: (data, variables) => {
+      onMutate: options?.onMutate,
+      onSuccess: (data, variables, context) => {
         queryClient.setQueryData(keys.detail(data.id), data);
+        options?.onSuccess?.(data, variables, context);
+      },
+      onError: (error, variables, context) => {
+        options?.onError?.(error, variables, context);
+      },
+      onSettled: (data, error, variables, context) => {
         queryClient.invalidateQueries({ queryKey: keys.lists() });
-        options?.onSuccess?.(data, variables);
-      },
-      onError: (error, variables) => {
-        options?.onError?.(error, variables);
-      },
-      onSettled: (data, error, variables) => {
-        options?.onSettled?.(data, error, variables);
+        options?.onSettled?.(data, error, variables, context);
       }
     });
   },
@@ -73,16 +66,17 @@ export const hooks = {
     return useMutation({
       mutationKey: keys.cancel,
       mutationFn: functions.cancelExport,
-      onSuccess: (data, variables) => {
+      onMutate: options?.onMutate,
+      onSuccess: (data, variables, context) => {
         queryClient.setQueryData(keys.detail(data.id), data);
+        options?.onSuccess?.(data, variables, context);
+      },
+      onError: (error, variables, context) => {
+        options?.onError?.(error, variables, context);
+      },
+      onSettled: (data, error, variables, context) => {
         queryClient.invalidateQueries({ queryKey: keys.lists() });
-        options?.onSuccess?.(data, variables);
-      },
-      onError: (error, variables) => {
-        options?.onError?.(error, variables);
-      },
-      onSettled: (data, error, variables) => {
-        options?.onSettled?.(data, error, variables);
+        options?.onSettled?.(data, error, variables, context);
       }
     });
   }

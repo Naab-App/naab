@@ -3,6 +3,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import type { CalendarView, RangeDays } from '@/@types/common/big-calendar';
 import type { LanguagePreference } from '@/integrations/i18n/config';
+import type { ForegroundOverride } from '@/utils/common/apply-preferences';
 import { getSystemTimeZone } from '@/utils/common/time-zone';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
@@ -17,6 +18,7 @@ interface CalendarPreferences {
 
 interface AppearancePreferences {
   primaryColor: string;
+  foregroundOverride: ForegroundOverride;
   fontSize: FontSize;
   theme: ThemeMode;
   language: LanguagePreference;
@@ -35,6 +37,7 @@ export interface DirtyAppearanceFields {
 
 export interface ServerAppearancePreferences {
   primaryColor: string;
+  foregroundOverride: ForegroundOverride;
   fontSize: FontSize;
   theme: ThemeMode;
   language: LanguagePreference;
@@ -49,6 +52,7 @@ interface UserPreferencesState {
   setCalendarRangeDays: (rangeDays: RangeDays) => void;
   setCalendarTimeZone: (timeZone: string) => void;
   setPrimaryColor: (color: string) => void;
+  setForegroundOverride: (override: ForegroundOverride) => void;
   setFontSize: (size: FontSize) => void;
   setTheme: (theme: ThemeMode) => void;
   setLanguage: (language: LanguagePreference) => void;
@@ -65,6 +69,7 @@ const STORAGE_KEY = 'user-preferences';
 
 const DEFAULT_APPEARANCE: AppearancePreferences = {
   primaryColor: '#2e6acd',
+  foregroundOverride: 'auto',
   fontSize: 'medium',
   theme: 'light',
   language: 'ar',
@@ -106,6 +111,10 @@ export const useUserPreferencesStore = create<UserPreferencesState>()(
       setPrimaryColor: (primaryColor) =>
         set((state) => ({
           appearance: { ...state.appearance, primaryColor }
+        })),
+      setForegroundOverride: (foregroundOverride) =>
+        set((state) => ({
+          appearance: { ...state.appearance, foregroundOverride }
         })),
       setFontSize: (fontSize) =>
         set((state) => ({
@@ -164,6 +173,7 @@ export const useUserPreferencesStore = create<UserPreferencesState>()(
         const { dirtyFields, appearance } = get();
         const merged: Partial<AppearancePreferences> = {
           primaryColor: serverPreferences.primaryColor,
+          foregroundOverride: serverPreferences.foregroundOverride ?? 'auto',
           fontSize: serverPreferences.fontSize,
           theme: dirtyFields.theme ? appearance.theme : serverPreferences.theme,
           language: dirtyFields.language

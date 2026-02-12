@@ -52,36 +52,38 @@ export function useDeleteAccountDialog(options: DeleteAccountDialogOptions) {
   const handleOwnerSelect = useCallback((ownerId: string | null) => {
     setSelectedOwnerId(ownerId);
   }, []);
-  const handleDelete = useCallback(async () => {
-    setIsDeleting(true);
-    try {
-      const response = await initiateDeletionMutation.mutateAsync({
+  const handleDelete = useCallback(() => {
+    options.onClose();
+    initiateDeletionMutation.mutate(
+      {
         confirmEmail: confirmationEmail,
         newOwnerId: selectedOwnerId ?? undefined
-      });
-      setLoggingOutGlobal(true);
-      setLoggingOut(true);
-      await queryClient.cancelQueries();
-      if (response.ownershipTransferred) {
-        toast.success(t('settings.deleteAccount.ownerTransferred'));
-      } else if (response.clinicsDeleted) {
-        toast.success(t('settings.deleteAccount.clinicsDeleted'));
-      } else {
-        toast.success(t('settings.deleteAccount.success'));
+      },
+      {
+        onSuccess: async (response) => {
+          setLoggingOutGlobal(true);
+          setLoggingOut(true);
+          await queryClient.cancelQueries();
+          if (response.ownershipTransferred) {
+            toast.success(t('settings.deleteAccount.ownerTransferred'));
+          } else if (response.clinicsDeleted) {
+            toast.success(t('settings.deleteAccount.clinicsDeleted'));
+          } else {
+            toast.success(t('settings.deleteAccount.success'));
+          }
+          try {
+            await authClient.signOut();
+          } catch {
+            void 0;
+          }
+          queryClient.clear();
+          navigate({ to: '/sign-in', replace: true });
+        },
+        onError: (error) => handleApiError(error)
       }
-      try {
-        await authClient.signOut();
-      } catch {
-        void 0;
-      }
-      queryClient.clear();
-      navigate({ to: '/sign-in', replace: true });
-    } catch (error) {
-      handleApiError(error);
-    } finally {
-      setIsDeleting(false);
-    }
+    );
   }, [
+    options,
     initiateDeletionMutation,
     confirmationEmail,
     selectedOwnerId,

@@ -11,6 +11,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { buttonVariants } from '@/components/ui/button';
 import { useDirection } from '@/hooks/common';
 import type { SidebarHook } from '@/hooks/pages/_app';
+import { useUnsavedChangesStore } from '@/stores/unsaved-changes';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { cn } from '@/utils/common';
 
@@ -98,25 +99,31 @@ export function NavigationLink(props: NavigationLinkProps) {
   const chevronRotation = props.isExpanded ? 90 : isRtl ? 180 : 0;
   const isSelfActive = isActive && !isChildActive;
 
+  const requestAction = useUnsavedChangesStore((s) => s.requestAction);
+
   const performNavigation = useCallback(() => {
-    if (hasChildren) {
-      props.onToggleExpand();
-      if (props.href && !isActive) {
-        router.navigate({ to: props.href });
+    const action = () => {
+      if (hasChildren) {
+        props.onToggleExpand();
+        if (props.href && !isActive) {
+          router.navigate({ to: props.href });
+        }
+        return;
       }
-      return;
-    }
-    if (props.href) {
-      router.navigate({ to: props.href });
-      props.onNavigate?.();
-    }
+      if (props.href) {
+        router.navigate({ to: props.href });
+        props.onNavigate?.();
+      }
+    };
+    requestAction(action);
   }, [
     router,
     props.href,
     isActive,
     props.onNavigate,
     hasChildren,
-    props.onToggleExpand
+    props.onToggleExpand,
+    requestAction
   ]);
 
   const handleMouseDown = useCallback(
@@ -139,10 +146,12 @@ export function NavigationLink(props: NavigationLinkProps) {
 
   const performChildNavigation = useCallback(
     (childHref: string) => {
-      router.navigate({ to: childHref });
-      props.onNavigate?.();
+      requestAction(() => {
+        router.navigate({ to: childHref });
+        props.onNavigate?.();
+      });
     },
-    [router, props.onNavigate]
+    [router, props.onNavigate, requestAction]
   );
 
   const handleChildMouseDown = useCallback(

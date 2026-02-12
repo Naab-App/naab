@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import type { MutationCallbacks } from '@/api/common';
+
 import {
   type NotificationOptimisticContext,
   onErrorNotification,
@@ -14,28 +16,6 @@ import type {
   MarkAsReadResponse,
   NotificationsQueryOptions
 } from './types';
-
-interface MutationCallbacks<TData, TVariables, TContext> {
-  onMutate?: (
-    variables: TVariables
-  ) => Promise<TContext | undefined> | TContext | undefined;
-  onSuccess?: (
-    data: TData,
-    variables: TVariables,
-    context: TContext | undefined
-  ) => void;
-  onError?: (
-    error: Error,
-    variables: TVariables,
-    context: TContext | undefined
-  ) => void;
-  onSettled?: (
-    data: TData | undefined,
-    error: Error | null,
-    variables: TVariables,
-    context: TContext | undefined
-  ) => void;
-}
 
 export const hooks = {
   useGetNotifications: (
@@ -74,7 +54,9 @@ export const hooks = {
       mutationKey: keys.markAsRead,
       mutationFn: functions.markAsRead,
       onMutate: async (notificationId) => {
-        return onMutateMarkAsRead(queryClient, notificationId);
+        const context = await onMutateMarkAsRead(queryClient, notificationId);
+        await options?.onMutate?.(notificationId);
+        return context;
       },
       onError: (error, variables, context) => {
         onErrorNotification(queryClient, context);
@@ -108,7 +90,9 @@ export const hooks = {
       mutationKey: keys.markAllAsRead,
       mutationFn: functions.markAllAsRead,
       onMutate: async () => {
-        return onMutateMarkAllAsRead(queryClient);
+        const context = await onMutateMarkAllAsRead(queryClient);
+        await options?.onMutate?.();
+        return context;
       },
       onError: (error, variables, context) => {
         onErrorNotification(queryClient, context);

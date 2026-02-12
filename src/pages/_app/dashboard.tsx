@@ -8,7 +8,7 @@ import {
   SubscriptionSuccessDialog
 } from '@/components/common/pricing-dialog';
 import {
-  AllCustomersTableSection,
+  AllPatientsTableSection,
   KpiCardsSection,
   PopularTreatmentsSection,
   StockAvailabilitySection,
@@ -74,7 +74,7 @@ export function DashboardPage() {
           </div>
           <div className="order-4 xl:col-start-1">
             <PermissionGate permission={PERMISSIONS.PATIENTS_READ}>
-              <AllCustomersTableSection />
+              <AllPatientsTableSection />
             </PermissionGate>
           </div>
         </div>

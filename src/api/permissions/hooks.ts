@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import type { MutationCallbacks } from '@/api/common';
+
 import { STALE_TIME } from '../common';
 import { keys } from './keys';
 import { functions } from './requests';
@@ -8,28 +10,6 @@ import type {
   PermissionsQueryOptions,
   SetMemberPermissionsRequest
 } from './types';
-
-interface MutationCallbacks<TData, TVariables, TContext> {
-  onMutate?: (
-    variables: TVariables
-  ) => Promise<TContext | undefined> | TContext | undefined;
-  onSuccess?: (
-    data: TData,
-    variables: TVariables,
-    context: TContext | undefined
-  ) => void;
-  onError?: (
-    error: Error,
-    variables: TVariables,
-    context: TContext | undefined
-  ) => void;
-  onSettled?: (
-    data: TData | undefined,
-    error: Error | null,
-    variables: TVariables,
-    context: TContext | undefined
-  ) => void;
-}
 
 export const hooks = {
   useGetMyPermissions: (
@@ -91,6 +71,7 @@ export const hooks = {
       mutationKey: keys.setMember,
       mutationFn: ({ memberId, body }: Variables) =>
         functions.setMemberPermissions(memberId, body),
+      onMutate: options?.onMutate,
       onSuccess: (data, variables, context) => {
         queryClient.setQueryData(keys.member(variables.memberId), data);
         options?.onSuccess?.(data, variables, context);
@@ -112,6 +93,7 @@ export const hooks = {
     return useMutation<MemberPermissionsResponse, Error, string, undefined>({
       mutationKey: keys.resetMember,
       mutationFn: functions.resetMemberPermissions,
+      onMutate: options?.onMutate,
       onSuccess: (data, memberId, context) => {
         queryClient.setQueryData(keys.member(memberId), data);
         options?.onSuccess?.(data, memberId, context);
