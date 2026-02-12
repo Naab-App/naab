@@ -391,7 +391,8 @@ export function useTreatments(params: UseTreatmentsParams) {
     isFetching: params.isFetching ?? false,
     tabFilter: params.tabFilter ?? 'all',
     handleTabFilterChange: params.onTabFilterChange,
-    handleRowClick: canReadTreatments ? handleRowClick : undefined,
+    handleRowClick:
+      canReadTreatments && canUpdateTreatments ? handleRowClick : undefined,
     onSearchChange: params.onSearchChange,
     onSortingChange: params.onSortingChange,
     initialSorting: params.initialSorting,

@@ -391,7 +391,7 @@ export function useAllergies(params: UseAllergiesParams) {
     isFetching: params.isFetching ?? false,
     tabFilter: params.tabFilter ?? 'all',
     handleTabFilterChange: params.onTabFilterChange,
-    handleRowClick,
+    handleRowClick: canUpdateAllergies ? handleRowClick : undefined,
     onSearchChange: params.onSearchChange,
     allergyDialog: allergyDialogState,
     deleteDialog: deleteDialogState,

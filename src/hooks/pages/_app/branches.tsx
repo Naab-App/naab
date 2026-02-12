@@ -223,7 +223,7 @@ export function useBranches(params: UseBranchesParams) {
     isFetching: params.isFetching ?? false,
     tabFilter,
     handleTabFilterChange,
-    handleRowClick,
+    handleRowClick: canUpdateBranch ? handleRowClick : undefined,
     onSearchChange: params.onSearchChange,
     onSortingChange: params.onSortingChange,
     initialSorting: params.initialSorting,
