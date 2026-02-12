@@ -38,22 +38,13 @@ export function DraggableTableHeader(props: DraggableTableHeaderProps) {
       className={cn(
         props.className,
         !props.disabled && 'group/drag-header',
-        sortable.isDragging && 'bg-background-surface/60 opacity-70',
-        sortable.isOver && !sortable.isDragging && 'bg-primary/4'
+        sortable.isDragging && 'bg-background-surface/60 opacity-70'
       )}
       aria-sort={props.ariaSort}
       {...sortable.attributes}
       {...sortable.listeners}
     >
       {props.children}
-      {!props.disabled && (
-        <span
-          className={cn(
-            'pointer-events-none absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-primary opacity-0 transition-opacity duration-150',
-            sortable.isOver && !sortable.isDragging && 'opacity-100'
-          )}
-        />
-      )}
     </TableHead>
   );
 }

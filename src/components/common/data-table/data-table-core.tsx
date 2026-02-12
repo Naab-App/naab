@@ -9,7 +9,10 @@ import {
   useSensor,
   useSensors
 } from '@dnd-kit/core';
-import { restrictToHorizontalAxis } from '@dnd-kit/modifiers';
+import {
+  restrictToHorizontalAxis,
+  restrictToParentElement
+} from '@dnd-kit/modifiers';
 import {
   horizontalListSortingStrategy,
   SortableContext
@@ -477,7 +480,7 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
       onDragCancel={handleDragCancel}
-      modifiers={[restrictToHorizontalAxis]}
+      modifiers={[restrictToHorizontalAxis, restrictToParentElement]}
     >
       <SortableContext
         items={sortableColumnIds}
