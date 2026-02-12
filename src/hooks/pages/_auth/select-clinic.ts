@@ -14,6 +14,7 @@ export interface UnifiedListItem {
   organizationId: string;
   name: string;
   ownerName: string | null;
+  logo: string | null;
   role?: string;
   hasAccess?: boolean;
 }
@@ -199,6 +200,7 @@ export function useSelectClinic() {
           id: clinic.id,
           name: clinic.name,
           ownerName: clinic.ownerName,
+          logo: clinic.logo,
           hasAccess: clinic.hasAccess
         }
       ];
@@ -216,6 +218,7 @@ export function useSelectClinic() {
       organizationId: inv.organizationId,
       name: inv.organizationName,
       ownerName: null,
+      logo: null,
       role: inv.role
     })),
     ...clinicsList.map((clinic) => ({
@@ -224,6 +227,7 @@ export function useSelectClinic() {
       organizationId: clinic.id,
       name: clinic.name,
       ownerName: clinic.ownerName,
+      logo: clinic.logo,
       hasAccess: clinic.hasAccess
     }))
   ];
