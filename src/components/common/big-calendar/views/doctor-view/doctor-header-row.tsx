@@ -1,5 +1,3 @@
-import type { VirtualItem } from '@tanstack/react-virtual';
-
 import type {
   CalendarDoctor,
   CalendarEvent
@@ -11,7 +9,7 @@ import { cn } from '@/utils/common';
 interface DoctorHeaderRowProps {
   doctors: CalendarDoctor[];
   eventsByDoctorId: Map<string, CalendarEvent[]>;
-  virtualColumns: VirtualItem[];
+  columnWidth: number;
   totalWidth: number;
 }
 
@@ -21,15 +19,10 @@ export function DoctorHeaderRow(props: DoctorHeaderRowProps) {
       className="relative h-14 shrink-0"
       style={{ width: `${props.totalWidth}px` }}
     >
-      {props.virtualColumns.map((column) => {
-        const doctor = props.doctors[column.index];
-        if (!doctor) {
-          return null;
-        }
-
+      {props.doctors.map((doctor, doctorIndex) => {
         const doctorEvents = props.eventsByDoctorId.get(doctor.id);
         const hasNoVisits = !doctorEvents || doctorEvents.length === 0;
-        const isLastColumn = column.index === props.doctors.length - 1;
+        const isLastColumn = doctorIndex === props.doctors.length - 1;
 
         return (
           <div
@@ -40,8 +33,8 @@ export function DoctorHeaderRow(props: DoctorHeaderRowProps) {
               hasNoVisits ? 'bg-muted/50' : 'bg-background-surface/50'
             )}
             style={{
-              width: `${column.size}px`,
-              transform: `translateX(${column.start}px)`,
+              width: `${props.columnWidth}px`,
+              transform: `translateX(${doctorIndex * props.columnWidth}px)`,
               borderTopColor: doctor.color
             }}
           >

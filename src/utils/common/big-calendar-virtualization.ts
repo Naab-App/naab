@@ -1,5 +1,3 @@
-import type { Range } from '@tanstack/react-virtual';
-import { defaultRangeExtractor } from '@tanstack/react-virtual';
 import { parseISO } from 'date-fns';
 
 import type { CalendarEvent } from '@/@types/common/big-calendar';
@@ -12,10 +10,6 @@ import {
 const MINUTES_PER_HOUR = 60;
 const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR;
 
-export const IDLE_ROW_OVERSCAN = 4;
-export const DRAG_ROW_OVERSCAN = 10;
-export const IDLE_COLUMN_OVERSCAN = 2;
-export const DRAG_COLUMN_OVERSCAN = 5;
 export const EVENT_WINDOW_OVERSCAN_MINUTES = 120;
 
 export interface MinuteWindow {
@@ -77,33 +71,6 @@ export function eventIntersectsMinuteWindow(
   const normalizedEnd =
     endMinutes > startMinutes ? endMinutes : startMinutes + 1;
   return startMinutes < windowEnd && normalizedEnd > windowStart;
-}
-
-export function createPinnedRangeExtractor(pinnedIndexes: number[]) {
-  const normalizedPinnedIndexes = Array.from(
-    new Set(
-      pinnedIndexes.filter(
-        (index) =>
-          Number.isInteger(index) && Number.isFinite(index) && index >= 0
-      )
-    )
-  ).sort((a, b) => a - b);
-
-  return (range: Range): number[] => {
-    const baseIndexes = defaultRangeExtractor(range);
-    if (normalizedPinnedIndexes.length === 0) {
-      return baseIndexes;
-    }
-
-    const mergedIndexes = new Set(baseIndexes);
-    for (const index of normalizedPinnedIndexes) {
-      if (index < range.count) {
-        mergedIndexes.add(index);
-      }
-    }
-
-    return Array.from(mergedIndexes).sort((a, b) => a - b);
-  };
 }
 
 export function buildEventTimeMeta(
