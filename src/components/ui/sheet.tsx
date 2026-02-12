@@ -148,19 +148,22 @@ function SheetOverlay({
   );
 }
 
-const sheetVariants = cva('fixed z-50 gap-4 bg-background p-6 shadow-lg', {
-  variants: {
-    side: {
-      top: 'inset-x-0 top-0 border-b',
-      bottom: 'inset-x-0 bottom-0 rounded-t-2xl border-t',
-      left: 'inset-y-0 left-0 h-full w-3/4 border-r sm:max-w-sm',
-      right: 'inset-y-0 right-0 h-full w-3/4 border-l sm:max-w-sm'
+const sheetVariants = cva(
+  'fixed z-50 flex min-h-0 flex-col gap-4 overflow-y-auto bg-background p-6 shadow-lg',
+  {
+    variants: {
+      side: {
+        top: 'inset-x-0 top-0 max-h-[95dvh] border-b',
+        bottom: 'inset-x-0 bottom-0 max-h-[95dvh] rounded-t-2xl border-t',
+        left: 'inset-y-0 left-0 h-full w-3/4 border-r sm:max-w-sm',
+        right: 'inset-y-0 right-0 h-full w-3/4 border-l sm:max-w-sm'
+      }
+    },
+    defaultVariants: {
+      side: 'right'
     }
-  },
-  defaultVariants: {
-    side: 'right'
   }
-});
+);
 
 interface SheetContentProps
   extends React.ComponentPropsWithoutRef<typeof SheetPrimitive.Content>,
@@ -235,7 +238,7 @@ const SheetContent = React.forwardRef<
                   {showCloseButton && (
                     <SheetClose
                       type="button"
-                      className="absolute end-4 top-4 rounded-sm opacity-70 ring-offset-background hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-secondary"
+                      className="absolute end-4 top-4 z-30 rounded-sm opacity-70 ring-offset-background hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-secondary"
                     >
                       <XIcon className="size-5" />
                       <span className="sr-only">Close</span>
@@ -258,7 +261,11 @@ function SheetHeader({
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn('flex flex-col gap-2 text-center sm:text-start', className)}
+      data-slot="sheet-header"
+      className={cn(
+        'bg-background sticky top-0 z-20 shrink-0 flex flex-col gap-2 text-center sm:text-start',
+        className
+      )}
       {...props}
     />
   );
@@ -270,8 +277,9 @@ function SheetFooter({
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
+      data-slot="sheet-footer"
       className={cn(
-        'flex flex-col-reverse sm:flex-row sm:justify-end sm:gap-x-2',
+        'bg-background sticky bottom-0 z-20 shrink-0 flex flex-col-reverse sm:flex-row sm:justify-end sm:gap-x-2',
         className
       )}
       {...props}
