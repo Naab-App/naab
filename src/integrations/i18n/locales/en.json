@@ -2280,6 +2280,37 @@
           "maxLength": "Name must be at most 100 characters"
         }
       },
+      "currencyConversion": {
+        "label": "Currency conversion",
+        "description": "Preview converted prices before enabling this setting",
+        "action": "Preview",
+        "selectCurrencyAriaLabel": "Select output currency",
+        "currencies": {
+          "ILS": "Israeli Shekel (ILS)",
+          "USD": "US Dollar (USD)"
+        },
+        "dialog": {
+          "title": "Currency Conversion Preview",
+          "description": "UI preview only. This does not change invoice or treatment prices yet.",
+          "baseAmountLabel": "Base price in ILS",
+          "baseAmountHint": "Current input: {{amount}}",
+          "suggestedPriceLabel": "Suggested converted price",
+          "convertedPriceLabel": "Live converted price",
+          "liveRateLabel": "Market rate",
+          "liveRatePending": "Waiting for the latest rate",
+          "lastUpdatedAt": "Updated at {{time}}",
+          "retry": "Retry rate fetch",
+          "fallbackTitle": "Using fallback conversion rate",
+          "fallbackDescription": "Live rate is temporarily unavailable. A safe fallback rate is being used for preview.",
+          "invalidAmount": "Enter a valid amount",
+          "invalidAmountDescription": "Use a positive number to see a suggested converted price.",
+          "recommendationHintWithBuffer": "Recommendation adds a {{bufferPercent}}% buffer and rounds up for cleaner pricing.",
+          "recommendationHintNoBuffer": "No buffer is added when the selected currency matches ILS.",
+          "adjustmentLabel": "Recommendation adjustment",
+          "adjustmentHint": "Difference between live conversion and suggested amount.",
+          "doneAction": "Done"
+        }
+      },
       "transferOwnership": {
         "label": "Transfer Ownership",
         "description": "Transfer clinic ownership to another staff member",

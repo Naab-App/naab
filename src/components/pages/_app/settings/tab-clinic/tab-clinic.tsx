@@ -2,9 +2,12 @@ import { useTranslation } from 'react-i18next';
 
 import { usePermissions } from '@/hooks/common';
 import { useClinicSettings } from '@/hooks/pages/_app/settings/clinic-settings';
+import { useCurrencyConversionSettings } from '@/hooks/pages/_app/settings/currency-conversion-settings';
 
 import { ProfileRow } from '../tab-profile/profile-row';
 import { ClinicLogo } from './clinic-logo';
+import { CurrencyConversionDialog } from './currency-conversion-dialog';
+import { CurrencyConversionRow } from './currency-conversion-row';
 import { EditClinicNameDialog } from './edit-clinic-name-dialog';
 import { TransferOwnershipDialog } from './transfer-ownership-dialog';
 
@@ -12,6 +15,8 @@ export function TabClinic() {
   const { t } = useTranslation();
   const { isOwner } = usePermissions();
   const clinic = useClinicSettings({ isOwner });
+  const currencyConversion = useCurrencyConversionSettings();
+
   return (
     <div className="flex flex-col">
       <ClinicLogo
@@ -46,6 +51,7 @@ export function TabClinic() {
           onClick: clinic.handleCopyId
         }}
       />
+      <CurrencyConversionRow currencyConversion={currencyConversion} />
       {isOwner && (
         <ProfileRow
           label={t('settings.clinic.transferOwnership.label')}
@@ -72,6 +78,7 @@ export function TabClinic() {
         isOpen={clinic.isTransferringOwnership}
         onClose={clinic.handleCloseTransferOwnership}
       />
+      <CurrencyConversionDialog currencyConversion={currencyConversion} />
     </div>
   );
 }

@@ -2418,6 +2418,37 @@
           "maxLength": "يجب أن لا يتجاوز الاسم 100 حرف"
         }
       },
+      "currencyConversion": {
+        "label": "تحويل العملات",
+        "description": "معاينة الأسعار المحولة قبل تفعيل هذا الإعداد",
+        "action": "معاينة",
+        "selectCurrencyAriaLabel": "اختر عملة العرض",
+        "currencies": {
+          "ILS": "الشيكل الإسرائيلي (ILS)",
+          "USD": "الدولار الأمريكي (USD)"
+        },
+        "dialog": {
+          "title": "معاينة تحويل العملات",
+          "description": "هذه معاينة للواجهة فقط. لن يتم تغيير أسعار الفواتير أو العلاجات حالياً.",
+          "baseAmountLabel": "السعر الأساسي بالشيكل",
+          "baseAmountHint": "القيمة الحالية: {{amount}}",
+          "suggestedPriceLabel": "السعر المقترح بعد التحويل",
+          "convertedPriceLabel": "السعر المحول المباشر",
+          "liveRateLabel": "سعر السوق",
+          "liveRatePending": "جارٍ انتظار أحدث سعر",
+          "lastUpdatedAt": "آخر تحديث {{time}}",
+          "retry": "إعادة محاولة جلب السعر",
+          "fallbackTitle": "يتم استخدام سعر تحويل احتياطي",
+          "fallbackDescription": "تعذر جلب السعر المباشر مؤقتاً. يتم استخدام سعر احتياطي آمن للمعاينة.",
+          "invalidAmount": "أدخل قيمة صحيحة",
+          "invalidAmountDescription": "استخدم رقماً موجباً لعرض السعر المقترح بعد التحويل.",
+          "recommendationHintWithBuffer": "يضيف الاقتراح هامش {{bufferPercent}}% ويتم التقريب للأعلى لسعر أوضح.",
+          "recommendationHintNoBuffer": "لا يتم إضافة هامش عندما تكون العملة المختارة هي الشيكل.",
+          "adjustmentLabel": "فرق الاقتراح",
+          "adjustmentHint": "الفرق بين التحويل المباشر والسعر المقترح.",
+          "doneAction": "تم"
+        }
+      },
       "transferOwnership": {
         "label": "نقل الملكية",
         "description": "نقل ملكية العيادة إلى عضو آخر من الفريق",
