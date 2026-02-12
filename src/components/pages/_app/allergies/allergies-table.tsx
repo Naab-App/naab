@@ -7,7 +7,7 @@ import { DeleteAllergyDialog } from './delete-allergy-dialog';
 interface AllergiesTableProps {
   allergies: AllergiesHook;
   onTabPrefetch?: (
-    value: Parameters<AllergiesHook['handleTabFilterChange']>[0]
+    value: Parameters<NonNullable<AllergiesHook['handleTabFilterChange']>>[0]
   ) => Promise<void>;
 }
 
@@ -21,6 +21,7 @@ export function AllergiesTable(props: AllergiesTableProps) {
         isFetching={props.allergies.isFetching}
         tabs={props.allergies.tabs}
         action={props.allergies.action ?? undefined}
+        rowActions={props.allergies.rowActions}
         labels={props.allergies.labels}
         tabFilter={props.allergies.tabFilter}
         onTabFilterChange={props.allergies.handleTabFilterChange}

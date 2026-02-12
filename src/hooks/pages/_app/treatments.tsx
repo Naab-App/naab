@@ -3,7 +3,6 @@ import { useCallback, useMemo, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   CheckCircleIcon,
-  DotsThreeVerticalIcon,
   MinusCircleIcon,
   PencilSimpleIcon,
   PillIcon,
@@ -17,13 +16,12 @@ import { toast } from 'sonner';
 
 import type {
   DataTableAction,
+  DataTableRowActionsConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
 import { api } from '@/api';
 import type { TreatmentListResponse } from '@/api/treatments';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Menu, MenuItem, MenuPopup, MenuTrigger } from '@/components/ui/menu';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { type ServerPaginationConfig, usePermissions } from '@/hooks/common';
 import {
@@ -193,9 +191,8 @@ export function useTreatments(params: UseTreatmentsParams) {
     }
   });
 
-  const handleEditClick = useCallback(
-    (treatment: TreatmentRow, event: React.MouseEvent) => {
-      event.stopPropagation();
+  const handleEdit = useCallback(
+    (treatment: TreatmentRow) => {
       if (!canUpdateTreatments) {
         return;
       }
@@ -271,40 +268,7 @@ export function useTreatments(params: UseTreatmentsParams) {
   const actionsColumn: ColumnDef<TreatmentRow> = {
     id: 'actions',
     header: '',
-    meta: { align: 'end' },
-    cell: (info) => {
-      if (!canUpdateTreatments) {
-        return null;
-      }
-      const treatment = info.row.original;
-      return (
-        <Menu>
-          <MenuTrigger
-            render={
-              <Button
-                variant="ghost"
-                size="equal"
-                className="size-9"
-                aria-label={t('common.menu')}
-              />
-            }
-            onClick={(event) => event.stopPropagation()}
-            onPointerDown={(event) => event.stopPropagation()}
-          >
-            <DotsThreeVerticalIcon className="size-5" />
-          </MenuTrigger>
-          <MenuPopup align="end" className="w-44">
-            <MenuItem
-              className="cursor-pointer"
-              onClick={(event) => handleEditClick(treatment, event)}
-            >
-              <PencilSimpleIcon className="size-4" />
-              {t('common.edit')}
-            </MenuItem>
-          </MenuPopup>
-        </Menu>
-      );
-    }
+    meta: { align: 'end' }
   };
 
   const columns: ColumnDef<TreatmentRow>[] = canUpdateTreatments
@@ -341,6 +305,26 @@ export function useTreatments(params: UseTreatmentsParams) {
       }
     : null;
 
+  const rowActions: DataTableRowActionsConfig<TreatmentRow> | undefined = useMemo(
+    () =>
+      canUpdateTreatments
+        ? {
+            mode: 'menu',
+            enableRowContextMenu: true,
+            menuWidthClassName: 'w-44',
+            getActions: (treatment) => [
+              {
+                key: 'edit',
+                label: t('common.edit'),
+                icon: PencilSimpleIcon,
+                onClick: () => handleEdit(treatment)
+              }
+            ]
+          }
+        : undefined,
+    [canUpdateTreatments, handleEdit, t]
+  );
+
   const labels = {
     allTabLabel: t('treatments.tabs.all'),
     entriesKey: 'treatments.labels.entries',
@@ -356,12 +340,9 @@ export function useTreatments(params: UseTreatmentsParams) {
 
   const handleRowClick = useCallback(
     (treatment: TreatmentRow) => {
-      if (!canUpdateTreatments) {
-        return;
-      }
-      openEditDialog(treatment);
+      handleEdit(treatment);
     },
-    [canUpdateTreatments, openEditDialog]
+    [handleEdit]
   );
 
   const dialogState: TreatmentDialogState = {
@@ -382,6 +363,7 @@ export function useTreatments(params: UseTreatmentsParams) {
     data,
     tabs,
     action,
+    rowActions,
     labels,
     customFilterFn,
     isFetching: params.isFetching ?? false,

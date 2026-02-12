@@ -2,11 +2,12 @@ import type { CalendarEvent } from '@/@types/common/big-calendar';
 
 import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
 
-const COMPLETABLE_STATUSES = [
+const LATE_TOGGLEABLE_STATUSES = [
   'draft',
   'scheduled',
   'confirmed',
   'in_progress',
+  'completed',
   'late'
 ];
 
@@ -17,23 +18,17 @@ export function useEventContextMenu(event: CalendarEvent) {
   const hasVisitId = Boolean(event.visitId);
   const status = event.status;
   const isReadOnly = event.isReadOnly ?? false;
-  const isCompleted = status === 'completed';
+  const isLate = status === 'late';
   const isDragging = calendar.activeEventId !== null;
 
   const canShowDetails = Boolean(calendar.onShowDetails && hasVisitId);
   const canViewPatient = Boolean(calendar.onViewPatientPress && hasPatient);
 
-  const canComplete =
-    Boolean(calendar.onEventStatusToggle) &&
-    hasVisitId &&
-    Boolean(status) &&
-    COMPLETABLE_STATUSES.includes(status ?? '') &&
-    !isReadOnly;
-
-  const canMarkLate =
+  const canToggleLate =
     Boolean(calendar.onMarkLate || calendar.onEventStatusToggle) &&
     hasVisitId &&
-    isCompleted &&
+    Boolean(status) &&
+    LATE_TOGGLEABLE_STATUSES.includes(status ?? '') &&
     !isReadOnly;
 
   const hasPayableInvoice = Boolean(event.invoiceId);
@@ -48,8 +43,7 @@ export function useEventContextMenu(event: CalendarEvent) {
   const hasAnyAction =
     canShowDetails ||
     canViewPatient ||
-    canComplete ||
-    canMarkLate ||
+    canToggleLate ||
     canPayInvoice ||
     canDelete;
 
@@ -61,11 +55,7 @@ export function useEventContextMenu(event: CalendarEvent) {
     calendar.onViewPatientPress?.(event);
   };
 
-  const handleStatusToggle = () => {
-    calendar.onEventStatusToggle?.(event);
-  };
-
-  const handleMarkLate = () => {
+  const handleToggleLate = () => {
     if (calendar.onMarkLate) {
       calendar.onMarkLate(event);
     } else {
@@ -84,17 +74,15 @@ export function useEventContextMenu(event: CalendarEvent) {
   return {
     canShowDetails,
     canViewPatient,
-    canComplete,
-    canMarkLate,
+    canToggleLate,
     canPayInvoice,
     canDelete,
-    isCompleted,
+    isLate,
     isDragging,
     hasAnyAction,
     handleShowDetails,
     handleViewPatient,
-    handleStatusToggle,
-    handleMarkLate,
+    handleToggleLate,
     handlePayInvoice,
     handleDelete
   };

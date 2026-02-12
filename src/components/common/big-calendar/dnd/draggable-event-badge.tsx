@@ -8,6 +8,7 @@ import { cn } from '@/utils/common';
 import { PIXELS_PER_HOUR } from '@/utils/common/big-calendar';
 
 import { useCalendarContext } from '../calendar-context';
+import { EventContextMenu } from '../shared/event-context-menu';
 import { MonthEventBadge } from '../shared/month-event-badge';
 
 interface DraggableEventBadgeProps {
@@ -95,12 +96,14 @@ export function DraggableEventBadge(props: DraggableEventBadgeProps) {
         />
       </div>
       {!disableDragDrop && !isReadOnly && (
-        <div
-          ref={setResizeNodeRef}
-          className="absolute inset-x-0 bottom-0 z-10 h-6 cursor-s-resize opacity-0 group-hover:opacity-100 sm:h-3 touch-none after:absolute after:inset-x-0 after:bottom-0.5 after:mx-auto after:h-1 after:w-8 after:rounded-full after:bg-current after:opacity-30"
-          {...resizeListeners}
-          {...resizeAttributes}
-        />
+        <EventContextMenu event={props.event}>
+          <div
+            ref={setResizeNodeRef}
+            className="pointer-events-none group-hover:pointer-events-auto absolute inset-x-0 bottom-0 z-10 h-6 cursor-s-resize opacity-0 group-hover:opacity-100 sm:h-3 touch-none after:absolute after:inset-x-0 after:bottom-0.5 after:mx-auto after:h-1 after:w-8 after:rounded-full after:bg-current after:opacity-30"
+            {...resizeListeners}
+            {...resizeAttributes}
+          />
+        </EventContextMenu>
       )}
     </div>
   );

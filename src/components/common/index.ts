@@ -10,6 +10,7 @@ export * from './data-table';
 export * from './date-time-input';
 export * from './date-time-picker';
 export * from './delete-confirmation-dialog';
+export * from './delete-visit-dialog';
 export * from './dialog-wrapper';
 export * from './form-wrapper';
 export * from './gender-select';

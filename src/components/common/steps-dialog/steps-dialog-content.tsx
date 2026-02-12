@@ -255,6 +255,14 @@ export function StepsDialogContent(props: StepsDialogContentProps) {
                     )}
                   </div>
                 )}
+                {!effectiveConfig && (
+                  <DialogPrimitive.Title
+                    data-slot="steps-dialog-title"
+                    className="sr-only"
+                  >
+                    Dialog
+                  </DialogPrimitive.Title>
+                )}
                 {!effectiveConfig && showCloseButton && (
                   <DialogPrimitive.Close
                     data-slot="steps-dialog-close"

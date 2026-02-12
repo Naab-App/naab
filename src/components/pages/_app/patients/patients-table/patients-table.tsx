@@ -20,6 +20,7 @@ export function PatientsTable(props: PatientsTableProps) {
     isFetching: props.patients.isFetching,
     tabs: props.patients.tabs,
     action: props.patients.action ?? undefined,
+    rowActions: props.patients.rowActions,
     labels: props.patients.labels,
     filterFields: props.patients.filterFields,
     onRowClick: props.patients.handleRowClick,

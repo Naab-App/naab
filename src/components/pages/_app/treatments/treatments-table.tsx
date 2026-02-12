@@ -19,6 +19,7 @@ export function TreatmentsTable(props: TreatmentsTableProps) {
         isFetching={props.treatments.isFetching}
         tabs={props.treatments.tabs}
         action={props.treatments.action ?? undefined}
+        rowActions={props.treatments.rowActions}
         labels={props.treatments.labels}
         tabFilter={props.treatments.tabFilter}
         onTabFilterChange={props.treatments.handleTabFilterChange}

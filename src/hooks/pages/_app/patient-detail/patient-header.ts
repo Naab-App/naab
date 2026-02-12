@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
@@ -24,9 +25,11 @@ interface UsePatientHeaderOptions {
 
 export function usePatientHeader(options: UsePatientHeaderOptions) {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const [isDeletePatientOpen, setIsDeletePatientOpen] = useState(false);
   const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
   const [isQrDialogOpen, setIsQrDialogOpen] = useState(false);
+  const prefetchedQrTokenRef = useRef<string | null>(null);
 
   const patient = options.patientDetail.patient;
 
@@ -139,6 +142,34 @@ export function usePatientHeader(options: UsePatientHeaderOptions) {
   const openUploadDialog = () => setIsUploadDialogOpen(true);
   const openQrDialog = () => setIsQrDialogOpen(true);
 
+  const prefetchQrDialog = useCallback(async () => {
+    const patientId = options.patientDetail.patientId;
+    if (!patientId) {
+      return;
+    }
+
+    let linkToken = patient?.linkToken?.trim() ?? '';
+
+    if (!linkToken) {
+      try {
+        const patientData = await queryClient.ensureQueryData(
+          api.patients.queryOptions.detail(patientId)
+        );
+        linkToken = patientData.linkToken?.trim() ?? '';
+      } catch {
+        return;
+      }
+    }
+
+    if (!linkToken || prefetchedQrTokenRef.current === linkToken) {
+      return;
+    }
+
+    const qrCodeImage = new Image();
+    qrCodeImage.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(linkToken)}`;
+    prefetchedQrTokenRef.current = linkToken;
+  }, [options.patientDetail.patientId, patient?.linkToken, queryClient]);
+
   const handleQrDialogOpenChange = (open: boolean) => {
     setIsQrDialogOpen(open);
   };
@@ -176,6 +207,7 @@ export function usePatientHeader(options: UsePatientHeaderOptions) {
     closeDeletePatientDialog,
     openUploadDialog,
     openQrDialog,
+    prefetchQrDialog,
     handleQrDialogOpenChange,
     handleContactAction,
     handleOpenSendSmsDialog,

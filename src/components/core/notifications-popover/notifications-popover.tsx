@@ -86,7 +86,7 @@ export function NotificationsContent() {
   }, [markAllAsReadMutation]);
 
   return (
-    <>
+    <div>
       <NotificationsHeader
         unreadCount={unreadCount}
         onMarkAllAsRead={handleMarkAllAsRead}
@@ -116,6 +116,6 @@ export function NotificationsContent() {
           </Empty>
         )}
       </ScrollArea>
-    </>
+    </div>
   );
 }

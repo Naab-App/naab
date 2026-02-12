@@ -11,7 +11,6 @@ import { AnimatePresence, motion } from 'motion/react';
 import { buttonVariants } from '@/components/ui/button';
 import { useDirection } from '@/hooks/common';
 import type { SidebarHook } from '@/hooks/pages/_app';
-import { useUnsavedChangesStore } from '@/stores/unsaved-changes';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { cn } from '@/utils/common';
 
@@ -99,31 +98,25 @@ export function NavigationLink(props: NavigationLinkProps) {
   const chevronRotation = props.isExpanded ? 90 : isRtl ? 180 : 0;
   const isSelfActive = isActive && !isChildActive;
 
-  const requestAction = useUnsavedChangesStore((s) => s.requestAction);
-
   const performNavigation = useCallback(() => {
-    const action = () => {
-      if (hasChildren) {
-        props.onToggleExpand();
-        if (props.href && !isActive) {
-          router.navigate({ to: props.href });
-        }
-        return;
-      }
-      if (props.href) {
+    if (hasChildren) {
+      props.onToggleExpand();
+      if (props.href && !isActive) {
         router.navigate({ to: props.href });
-        props.onNavigate?.();
       }
-    };
-    requestAction(action);
+      return;
+    }
+    if (props.href) {
+      router.navigate({ to: props.href });
+      props.onNavigate?.();
+    }
   }, [
     router,
     props.href,
     isActive,
     props.onNavigate,
     hasChildren,
-    props.onToggleExpand,
-    requestAction
+    props.onToggleExpand
   ]);
 
   const handleMouseDown = useCallback(
@@ -146,12 +139,10 @@ export function NavigationLink(props: NavigationLinkProps) {
 
   const performChildNavigation = useCallback(
     (childHref: string) => {
-      requestAction(() => {
-        router.navigate({ to: childHref });
-        props.onNavigate?.();
-      });
+      router.navigate({ to: childHref });
+      props.onNavigate?.();
     },
-    [router, props.onNavigate, requestAction]
+    [router, props.onNavigate]
   );
 
   const handleChildMouseDown = useCallback(

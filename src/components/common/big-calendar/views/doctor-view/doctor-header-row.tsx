@@ -12,6 +12,7 @@ interface DoctorHeaderRowProps {
   columnWidth: number;
   totalWidth: number;
   columnsWithHiddenAbove?: Set<string>;
+  isRtl?: boolean;
 }
 
 export function DoctorHeaderRow(props: DoctorHeaderRowProps) {
@@ -26,6 +27,8 @@ export function DoctorHeaderRow(props: DoctorHeaderRowProps) {
         const isLastColumn = doctorIndex === props.doctors.length - 1;
         const hasHiddenAbove =
           props.columnsWithHiddenAbove?.has(doctor.id) ?? false;
+        const offsetMultiplier = props.isRtl ? -1 : 1;
+        const columnOffset = doctorIndex * props.columnWidth * offsetMultiplier;
 
         return (
           <div
@@ -37,8 +40,7 @@ export function DoctorHeaderRow(props: DoctorHeaderRowProps) {
             )}
             style={{
               width: `${props.columnWidth}px`,
-              transform: `translateX(${doctorIndex * props.columnWidth}px)`,
-              borderTopColor: doctor.color
+              transform: `translateX(${columnOffset}px)`
             }}
           >
             <div

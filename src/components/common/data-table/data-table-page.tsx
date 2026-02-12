@@ -6,6 +6,7 @@ import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
 import type {
   DataTableAction,
+  DataTableRowActionsConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
@@ -45,6 +46,7 @@ interface DataTablePageProps<TData, TValue, TTab extends string = string> {
   isLoading?: boolean;
   tabs?: DataTableTabsConfig<TData>;
   action?: DataTableAction;
+  rowActions?: DataTableRowActionsConfig<TData>;
   pageSize?: number;
   labels?: DataTablePageLabels;
   onRowClick?: (row: TData) => void;
@@ -296,6 +298,7 @@ export function DataTablePage<
                 emptyTitle={props.labels?.emptyTitle}
                 emptyDescription={props.labels?.emptyDescription}
                 emptyIcon={props.labels?.emptyIcon}
+                rowActions={props.rowActions}
                 onRowClick={shouldHoldData ? undefined : props.onRowClick}
                 onRowHover={shouldHoldData ? undefined : props.onRowHover}
                 onColumnReorder={

@@ -213,9 +213,10 @@ export function usePaymentDialog() {
     const paymentMethodToSend: NonNullable<
       AddInvoicePaymentRequest['paymentMethod']
     > = paymentMethod === 'credit_card' ? 'credit_card' : 'cash';
+    const amountToSend = amountPaid.toFixed(2);
 
     const body: AddInvoicePaymentRequest = {
-      amount: amountPaid,
+      amount: amountToSend as unknown as AddInvoicePaymentRequest['amount'],
       paymentMethod: paymentMethodToSend,
       notes: notes || undefined,
       receivedAt: now.toISOString()

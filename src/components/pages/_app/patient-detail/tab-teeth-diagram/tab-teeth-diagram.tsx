@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 
 import { useTranslation } from 'react-i18next';
 
@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { useUnsavedChanges } from '@/hooks/common';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { useTeethDiagram } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
+import { useTeethDiagramPageStore } from '@/stores/teeth-diagram-page';
 
 import { CenterPanel } from './center-panel';
 import { PriceOverrideDialog } from './price-override-dialog';
@@ -26,6 +27,17 @@ interface TabTeethDiagramProps {
 export function TabTeethDiagram(props: TabTeethDiagramProps) {
   const diagram = useTeethDiagram(props.patientDetail);
   const { t } = useTranslation();
+  const registerTeethDiagramPage = useTeethDiagramPageStore(
+    (state) => state.register
+  );
+  const unregisterTeethDiagramPage = useTeethDiagramPageStore(
+    (state) => state.unregister
+  );
+
+  useEffect(() => {
+    registerTeethDiagramPage();
+    return unregisterTeethDiagramPage;
+  }, [registerTeethDiagramPage, unregisterTeethDiagramPage]);
 
   const handleSelectStockItem = useCallback(
     (visitId: string, item: StockItemListItem) => {

@@ -443,6 +443,27 @@ export function seedInvoiceCachesFromSyncedVisits(
   );
 }
 
+function invalidateVisitDetail(queryClient: QueryClient, visitId: string): void {
+  queryClient.invalidateQueries({ queryKey: keys.detail(visitId) });
+}
+
+function invalidateToothHistory(queryClient: QueryClient, patientId: string): void {
+  queryClient.invalidateQueries({
+    queryKey: keys.toothHistoryByPatient(patientId)
+  });
+}
+
+function invalidateVisitRelatedDashboard(queryClient: QueryClient): void {
+  queryClient.invalidateQueries({ queryKey: dashboardKeys.stats() });
+  queryClient.invalidateQueries({
+    queryKey: dashboardKeys.popularTreatments()
+  });
+  queryClient.invalidateQueries({
+    queryKey: [...dashboardKeys.all, 'visitor-stats']
+  });
+  invalidateDentistPatients(queryClient);
+}
+
 export function invalidateVisitDomain(
   queryClient: QueryClient,
   patientId?: string,

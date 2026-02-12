@@ -15,12 +15,12 @@ import { toast } from 'sonner';
 
 import type {
   DataTableAction,
+  DataTableRowActionsConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
 import { api } from '@/api';
 import type { ExportEntityType, ExportJobResponse } from '@/api/exports';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common';
 import { formatDate } from '@/utils/common';
@@ -103,39 +103,40 @@ export function useReportsTable(options: UseReportsTableOptions) {
     PERMISSIONS.INVOICES_READ
   ]);
 
-  const canReadEntityType = (entityType: ExportJobResponse['entityType']) => {
-    return entityType === 'payments'
-      ? hasPermission(PERMISSIONS.PAYMENTS_READ)
-      : hasPermission(PERMISSIONS.INVOICES_READ);
-  };
+  const canReadEntityType = useCallback(
+    (entityType: ExportJobResponse['entityType']) => {
+      return entityType === 'payments'
+        ? hasPermission(PERMISSIONS.PAYMENTS_READ)
+        : hasPermission(PERMISSIONS.INVOICES_READ);
+    },
+    [hasPermission]
+  );
 
-  const handleDownloadExport = async (
-    exportJob: ExportJobResponse,
-    event: React.MouseEvent
-  ) => {
-    event.stopPropagation();
-    if (!canReadEntityType(exportJob.entityType)) {
-      return;
-    }
+  const handleDownloadExport = useCallback(
+    async (exportJob: ExportJobResponse) => {
+      if (!canReadEntityType(exportJob.entityType)) {
+        return;
+      }
 
-    setDownloadingExportId(exportJob.id);
-    try {
-      const file = await api.exports.functions.downloadExport(exportJob.id);
-      triggerBrowserDownload(file.blob, file.fileName);
-    } catch {
-      toast.error(t('reports.toast.downloadFailed'));
-    } finally {
-      setDownloadingExportId(null);
-    }
-  };
+      setDownloadingExportId(exportJob.id);
+      try {
+        const file = await api.exports.functions.downloadExport(exportJob.id);
+        triggerBrowserDownload(file.blob, file.fileName);
+      } catch {
+        toast.error(t('reports.toast.downloadFailed'));
+      } finally {
+        setDownloadingExportId(null);
+      }
+    },
+    [canReadEntityType, t]
+  );
 
-  const handleCancelExport = (
-    exportJob: ExportJobResponse,
-    event: React.MouseEvent
-  ) => {
-    event.stopPropagation();
-    cancelMutation.mutate(exportJob.id);
-  };
+  const handleCancelExport = useCallback(
+    (exportJob: ExportJobResponse) => {
+      cancelMutation.mutate(exportJob.id);
+    },
+    [cancelMutation]
+  );
 
   const baseColumns: ColumnDef<ExportJobResponse>[] = [
     {
@@ -219,51 +220,7 @@ export function useReportsTable(options: UseReportsTableOptions) {
   const actionsColumn: ColumnDef<ExportJobResponse> = {
     id: 'actions',
     header: '',
-    meta: { align: 'center' },
-    cell: (info) => {
-      const exportJob = info.row.original;
-      const canCancel =
-        exportJob.createdByUserId === currentUserId &&
-        (exportJob.status === 'pending' || exportJob.status === 'processing') &&
-        canReadEntityType(exportJob.entityType);
-      const canDownload =
-        exportJob.status === 'completed' &&
-        canReadEntityType(exportJob.entityType);
-      const isDownloading = downloadingExportId === exportJob.id;
-
-      if (!canCancel && !canDownload) {
-        return null;
-      }
-
-      return (
-        <div className="flex items-center gap-1">
-          {canDownload ? (
-            <Button
-              variant="ghost"
-              size="equal"
-              className="size-9"
-              disabled={isDownloading}
-              aria-label={t('reports.actions.download')}
-              onClick={(event) => void handleDownloadExport(exportJob, event)}
-            >
-              <DownloadSimpleIcon className="size-5" />
-            </Button>
-          ) : null}
-          {canCancel ? (
-            <Button
-              variant="ghost"
-              size="equal"
-              className="size-9 text-error hover:text-error"
-              disabled={cancelMutation.isPending}
-              aria-label={t('reports.actions.cancel')}
-              onClick={(event) => handleCancelExport(exportJob, event)}
-            >
-              <ProhibitIcon className="size-5" />
-            </Button>
-          ) : null}
-        </div>
-      );
-    }
+    meta: { align: 'center', actionsWidth: 108 }
   };
 
   const columns: ColumnDef<ExportJobResponse>[] = canReadAnyExports
@@ -298,6 +255,68 @@ export function useReportsTable(options: UseReportsTableOptions) {
     emptyIcon: FileArrowDownIcon,
     searchPlaceholder: t('reports.labels.searchPlaceholder')
   };
+
+  const rowActions: DataTableRowActionsConfig<ExportJobResponse> | undefined =
+    useMemo(
+      () =>
+        canReadAnyExports
+          ? {
+              mode: 'inline',
+              inlineStyle: 'icon',
+              enableRowContextMenu: true,
+              actionsColumnWidth: 108,
+              getActions: (exportJob) => {
+                const canCancel =
+                  exportJob.createdByUserId === currentUserId &&
+                  (exportJob.status === 'pending' ||
+                    exportJob.status === 'processing') &&
+                  canReadEntityType(exportJob.entityType);
+                const canDownload =
+                  exportJob.status === 'completed' &&
+                  canReadEntityType(exportJob.entityType);
+                const isDownloading = downloadingExportId === exportJob.id;
+
+                return [
+                  ...(canDownload
+                    ? [
+                        {
+                          key: 'download',
+                          label: t('reports.actions.download'),
+                          icon: DownloadSimpleIcon,
+                          disabled: isDownloading,
+                          onClick: () => {
+                            void handleDownloadExport(exportJob);
+                          }
+                        }
+                      ]
+                    : []),
+                  ...(canCancel
+                    ? [
+                        {
+                          key: 'cancel',
+                          label: t('reports.actions.cancel'),
+                          icon: ProhibitIcon,
+                          destructive: true,
+                          disabled: cancelMutation.isPending,
+                          onClick: () => handleCancelExport(exportJob)
+                        }
+                      ]
+                    : [])
+                ];
+              }
+            }
+          : undefined,
+      [
+        canReadAnyExports,
+        canReadEntityType,
+        cancelMutation.isPending,
+        currentUserId,
+        downloadingExportId,
+        handleCancelExport,
+        handleDownloadExport,
+        t
+      ]
+    );
 
   useEffect(() => {
     if (tab) {
@@ -349,6 +368,7 @@ export function useReportsTable(options: UseReportsTableOptions) {
     data: filteredData,
     tabs,
     action,
+    rowActions,
     labels,
     isLoading: exportsQuery.isLoading,
     isFetching: exportsQuery.isFetching,

@@ -1,5 +1,4 @@
 import {
-  ArrowsClockwiseIcon,
   ChatCircleDotsIcon,
   CopyIcon,
   DotsThreeVerticalIcon,
@@ -29,6 +28,12 @@ export function PatientHeaderActions(props: PatientHeaderActionsProps) {
   }
 
   const hasLinkCode = !!patient.linkCode;
+  const handleActionsMenuOpenChange = (open: boolean) => {
+    if (!open || !hasLinkCode) {
+      return;
+    }
+    void props.patientHeader.prefetchQrDialog();
+  };
 
   return (
     <div className="flex items-center gap-2 self-end sm:self-auto">
@@ -40,11 +45,11 @@ export function PatientHeaderActions(props: PatientHeaderActionsProps) {
                 variant="outline"
                 size="equal"
                 className="sm:w-auto sm:px-3"
+                prefixIcon={PhoneIcon}
                 onClick={props.patientHeader.handleContactAction}
               />
             }
           >
-            <PhoneIcon className="size-5" weight="duotone" />
             <span className="hidden sm:inline">
               {t('patientDetail.callAction')}
             </span>
@@ -59,15 +64,15 @@ export function PatientHeaderActions(props: PatientHeaderActionsProps) {
           variant="outline"
           size="equal"
           className="sm:w-auto sm:px-3"
+          prefixIcon={FileArrowUpIcon}
           onClick={props.patientHeader.openUploadDialog}
         >
-          <FileArrowUpIcon className="size-5" weight="duotone" />
           <span className="hidden sm:inline">
             {t('patientDetail.uploadFilesAction')}
           </span>
         </Button>
       )}
-      <Menu>
+      <Menu onOpenChange={handleActionsMenuOpenChange}>
         <MenuTrigger render={<Button variant="outline" size="equal" />}>
           <DotsThreeVerticalIcon className="size-5" />
         </MenuTrigger>
@@ -97,18 +102,6 @@ export function PatientHeaderActions(props: PatientHeaderActionsProps) {
                 <CopyIcon className="size-4" />
                 {t('patientDetail.linkCode.copyInviteCode')}
               </MenuItem>
-              {props.patientHeader.canEditPatient && (
-                <MenuItem
-                  className="cursor-pointer"
-                  onClick={props.patientHeader.handleRegenerateLink}
-                  disabled={
-                    props.patientHeader.regenerateLinkMutation.isPending
-                  }
-                >
-                  <ArrowsClockwiseIcon className="size-4" />
-                  {t('patientDetail.linkCode.regenerate')}
-                </MenuItem>
-              )}
             </>
           )}
           {props.patientHeader.canEditPatient && (

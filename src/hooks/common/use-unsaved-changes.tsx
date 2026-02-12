@@ -27,9 +27,14 @@ export function useUnsavedChanges(options: UseUnsavedChangesOptions) {
     (state) => state.updateFormDiscard
   );
 
+  const handleStoreDiscard = useCallback(() => {
+    skipBlockingRef.current = true;
+    onLeave?.();
+  }, [onLeave]);
+
   useEffect(() => {
     if (isDirty && isDesktop) {
-      registerForm(formId, formName, onLeave);
+      registerForm(formId, formName, handleStoreDiscard);
     } else {
       unregisterForm(formId);
     }
@@ -43,14 +48,14 @@ export function useUnsavedChanges(options: UseUnsavedChangesOptions) {
     formName,
     registerForm,
     unregisterForm,
-    onLeave
+    handleStoreDiscard
   ]);
 
   useEffect(() => {
-    if (isDirty && isDesktop && onLeave) {
-      updateFormDiscard(formId, onLeave);
+    if (isDirty && isDesktop) {
+      updateFormDiscard(formId, handleStoreDiscard);
     }
-  }, [isDirty, isDesktop, formId, onLeave, updateFormDiscard]);
+  }, [isDirty, isDesktop, formId, handleStoreDiscard, updateFormDiscard]);
 
   const shouldBlock = isDirty && isDesktop && !skipBlockingRef.current;
 
@@ -93,10 +98,10 @@ export function useUnsavedChanges(options: UseUnsavedChangesOptions) {
 
   const handleLeave = useCallback(() => {
     if (blocker.status === 'blocked') {
-      onLeave?.();
+      handleStoreDiscard();
       blocker.proceed();
     }
-  }, [blocker, onLeave]);
+  }, [blocker, handleStoreDiscard]);
 
   const dialog = (
     <UnsavedChangesDialog

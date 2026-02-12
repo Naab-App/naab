@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import {
   CheckCircleIcon,
@@ -14,13 +14,13 @@ import { useTranslation } from 'react-i18next';
 import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
 import type {
   DataTableAction,
+  DataTableRowActionsConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
 import type { PatientListResponse } from '@/api/patients';
 import { CopyableText } from '@/components/common';
 import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common';
 import type { ServerPaginationConfig } from '@/hooks/common/data-table';
@@ -121,9 +121,8 @@ export function usePatients(params: UsePatientsParams) {
       };
     }) ?? [];
 
-  const handleEditClick = useCallback(
-    (patient: Patient, event: React.MouseEvent) => {
-      event.stopPropagation();
+  const handleEdit = useCallback(
+    (patient: Patient) => {
       setSelectedPatient(patient);
       editPatientDialog.openDialog();
     },
@@ -219,25 +218,7 @@ export function usePatients(params: UsePatientsParams) {
   const editColumn: ColumnDef<Patient> = {
     id: 'actions',
     header: '',
-    meta: { align: 'center' },
-    cell: (info) => {
-      const patient = info.row.original;
-      if (!canUpdatePatient) {
-        return null;
-      }
-      return (
-        <Button
-          variant="ghost"
-          size="equal"
-          className="size-8"
-          aria-label={t('common.edit')}
-          onClick={(event) => handleEditClick(patient, event)}
-          onPointerDown={(event) => event.stopPropagation()}
-        >
-          <PencilSimpleIcon className="size-4" />
-        </Button>
-      );
-    }
+    meta: { align: 'center' }
   };
 
   const columns: ColumnDef<Patient>[] = canUpdatePatient
@@ -275,6 +256,26 @@ export function usePatients(params: UsePatientsParams) {
     emptyIcon: StethoscopeIcon,
     searchPlaceholder: t('patients.labels.searchPlaceholder')
   };
+
+  const rowActions: DataTableRowActionsConfig<Patient> | undefined = useMemo(
+    () =>
+      canUpdatePatient
+        ? {
+            mode: 'inline',
+            inlineStyle: 'icon',
+            enableRowContextMenu: true,
+            getActions: (patient) => [
+              {
+                key: 'edit',
+                label: t('common.edit'),
+                icon: PencilSimpleIcon,
+                onClick: () => handleEdit(patient)
+              }
+            ]
+          }
+        : undefined,
+    [canUpdatePatient, handleEdit, t]
+  );
 
   useEffect(() => {
     if (tab) {
@@ -345,6 +346,7 @@ export function usePatients(params: UsePatientsParams) {
     data,
     tabs,
     action,
+    rowActions,
     labels,
     filterFields,
     addPatientDialog,

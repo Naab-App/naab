@@ -1,8 +1,27 @@
+import NumberFlow, { type Format } from '@number-flow/react';
+import { useRef } from 'react';
+
 import { StatCard } from '@/components/common';
 import { useSalesStatsSection } from '@/hooks/pages/_app/sales';
 
+const CURRENCY_FORMAT: Format = {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2
+};
+
+const INTEGER_FORMAT: Format = {
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 0,
+  useGrouping: false
+};
+
 export function SalesStatsSection() {
   const salesStatsSection = useSalesStatsSection();
+  const hasMounted = useRef(false);
+  const shouldAnimate = hasMounted.current;
+  if (!hasMounted.current) {
+    hasMounted.current = true;
+  }
 
   return (
     <div className="hidden md:flex md:flex-row md:flex-wrap md:gap-4">
@@ -13,7 +32,25 @@ export function SalesStatsSection() {
         >
           <StatCard
             title={card.title}
-            value={card.value}
+            value={
+              card.format === 'currency' ? (
+                <NumberFlow
+                  value={card.value}
+                  locales="en-IL"
+                  format={CURRENCY_FORMAT}
+                  prefix="₪"
+                  animated={shouldAnimate}
+                  className="tabular-nums"
+                />
+              ) : (
+                <NumberFlow
+                  value={card.value}
+                  format={INTEGER_FORMAT}
+                  animated={shouldAnimate}
+                  className="tabular-nums"
+                />
+              )
+            }
             icon={card.icon}
             sensitive
           />

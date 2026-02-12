@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import {
+  CalendarCheckIcon,
   CaretDownIcon,
   CaretRightIcon,
   CheckCircleIcon,
@@ -14,6 +15,7 @@ import {
   ReceiptIcon,
   StarIcon,
   TrashIcon,
+  UserIcon,
   WarningCircleIcon
 } from '@phosphor-icons/react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
@@ -22,6 +24,7 @@ import { useTranslation } from 'react-i18next';
 
 import type {
   DataTableAction,
+  DataTableRowActionsConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
 import { api } from '@/api';
@@ -34,10 +37,9 @@ import type {
 import { TruncateText } from '@/components/common';
 import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { getSortingParams, usePermissions } from '@/hooks/common';
-import { cn, formatCurrency, formatDate } from '@/utils/common';
+import { formatCurrency, formatDate } from '@/utils/common';
 import { downloadInvoice } from '@/utils/pages/sales';
 
 export type { InvoiceStatus, InvoicePayment };
@@ -120,6 +122,7 @@ interface UseSalesTableOptions {
 
 export function useInvoicesTable(options?: UseInvoicesTableOptions) {
   const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
   const [sorting, setSorting] = useState<SortingState>([]);
   const [searchTerm, setSearchTerm] = useState('');
@@ -127,11 +130,14 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const { hasPermission } = usePermissions();
   const canCancelInvoice = hasPermission(PERMISSIONS.INVOICES_CANCEL);
+  const canReadPatient = hasPermission(PERMISSIONS.PATIENTS_READ);
+  const canReadVisit = hasPermission(PERMISSIONS.VISITS_READ);
 
   const sortingParams = getSortingParams<InvoiceSortField>(
     sorting,
     invoiceSortFieldMap
   );
+  const onDeleteInvoice = options?.onDeleteInvoice;
   const statusFilter = options?.statusFilter;
   const normalizedSearchTerm = searchTerm.trim();
 
@@ -172,7 +178,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     enabled: shouldFetch
   });
 
-  const toggleRowExpansion = (rowId: string) => {
+  const toggleRowExpansion = useCallback((rowId: string) => {
     setExpandedRows((prev) => {
       const next = new Set(prev);
       if (next.has(rowId)) {
@@ -182,20 +188,54 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
       }
       return next;
     });
-  };
+  }, []);
 
-  const isRowExpanded = (rowId: string) => expandedRows.has(rowId);
+  const isRowExpanded = useCallback(
+    (rowId: string) => expandedRows.has(rowId),
+    [expandedRows]
+  );
 
-  const canExpand = (invoice: InvoiceListItem) =>
-    invoice.status === 'paid' || invoice.status === 'partial';
+  const canExpand = useCallback(
+    (invoice: InvoiceListItem) =>
+      invoice.status === 'paid' || invoice.status === 'partial',
+    []
+  );
 
-  const handleDownload = async (invoice: InvoiceListItem) => {
+  const handleDownload = useCallback(async (invoice: InvoiceListItem) => {
     try {
       await downloadInvoice(invoice);
     } catch (error) {
       console.error('Failed to download invoice:', error);
     }
-  };
+  }, []);
+
+  const handleNavigateToPatient = useCallback(
+    (invoice: InvoiceListItem) => {
+      if (!invoice.patientId) {
+        return;
+      }
+      navigate({
+        to: '/patients/$patientId',
+        params: { patientId: invoice.patientId },
+        search: { tab: 'patient-information' }
+      });
+    },
+    [navigate]
+  );
+
+  const handleNavigateToVisit = useCallback(
+    (invoice: InvoiceListItem) => {
+      if (!invoice.patientId || !invoice.visitId) {
+        return;
+      }
+      navigate({
+        to: '/patients/$patientId',
+        params: { patientId: invoice.patientId },
+        search: { tab: 'teeth-diagram', visitId: invoice.visitId }
+      });
+    },
+    [navigate]
+  );
 
   const columns: ColumnDef<InvoiceListItem>[] = [
     {
@@ -331,72 +371,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
       id: 'actions',
       header: '',
       enableSorting: false,
-      cell: (info) => {
-        const invoice = info.row.original;
-        const canExpandRow = canExpand(invoice);
-        const expanded = isRowExpanded(invoice.id);
-        return (
-          <div className="flex items-center justify-end gap-1">
-            {options?.onDeleteInvoice &&
-              invoice.status !== 'cancelled' &&
-              invoice.status !== 'paid' &&
-              invoice.paidAmount === 0 &&
-              canCancelInvoice && (
-                <Button
-                  variant="ghost"
-                  size="equal"
-                  className="size-9 text-text-secondary hover:text-destructive hover:bg-destructive/10"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    options.onDeleteInvoice?.(invoice);
-                  }}
-                  title={t('sales.table.actions.delete')}
-                >
-                  <TrashIcon className="size-5" weight="bold" />
-                </Button>
-              )}
-            <Button
-              variant="ghost"
-              size="equal"
-              className="size-9 text-text-secondary hover:text-secondary-foreground hover:bg-secondary/50"
-              onClick={(e) => {
-                e.stopPropagation();
-                handleDownload(invoice);
-              }}
-              title={t('sales.table.actions.download')}
-            >
-              <DownloadSimpleIcon className="size-5" weight="bold" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="equal"
-              className={cn(
-                'size-9',
-                canExpandRow
-                  ? 'text-text-secondary hover:text-secondary-foreground hover:bg-secondary/50'
-                  : 'text-text-tertiary/50'
-              )}
-              onClick={(e) => {
-                e.stopPropagation();
-                if (canExpandRow) {
-                  toggleRowExpansion(invoice.id);
-                }
-              }}
-              disabled={!canExpandRow}
-              title={t('sales.table.actions.togglePayments')}
-            >
-              {expanded ? (
-                <CaretDownIcon className="size-5" weight="bold" />
-              ) : (
-                <CaretRightIcon
-                  className="size-5 rtl:rotate-180"
-                  weight="bold"
-                />
-              )}
-            </Button>
-          </div>
-        );
-      }
+      meta: { actionsWidth: 132 }
     }
   ];
 
@@ -425,6 +400,111 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     searchPlaceholder: t('sales.table.labels.searchPlaceholder')
   };
 
+  const rowActions: DataTableRowActionsConfig<InvoiceListItem> = useMemo(
+    () => ({
+      mode: 'inline',
+      inlineStyle: 'icon',
+      enableRowContextMenu: true,
+      actionsColumnWidth: 132,
+      getActions: (invoice) => {
+        const canDelete =
+          Boolean(onDeleteInvoice) &&
+          invoice.status !== 'cancelled' &&
+          invoice.status !== 'paid' &&
+          invoice.paidAmount === 0 &&
+          canCancelInvoice;
+        const canOpenPatientDetails = canReadPatient && Boolean(invoice.patientId);
+        const canOpenVisit =
+          canReadPatient &&
+          canReadVisit &&
+          Boolean(invoice.patientId && invoice.visitId);
+        const canExpandRow = canExpand(invoice);
+        const expanded = expandedRows.has(invoice.id);
+
+        return [
+          ...(canOpenPatientDetails
+            ? [
+                {
+                  key: 'viewPatient',
+                  label: t('bigCalendar.eventActions.viewPatient'),
+                  icon: UserIcon,
+                  hideInInline: true,
+                  onClick: () => handleNavigateToPatient(invoice)
+                }
+              ]
+            : []),
+          ...(canOpenVisit
+            ? [
+                {
+                  key: 'viewVisit',
+                  label: t('bigCalendar.navigateToVisit.confirm'),
+                  icon: CalendarCheckIcon,
+                  hideInInline: true,
+                  onClick: () => handleNavigateToVisit(invoice)
+                }
+              ]
+            : []),
+          ...(canDelete
+            ? [
+                {
+                  key: 'delete',
+                  label: t('sales.table.actions.delete'),
+                  icon: TrashIcon,
+                  destructive: true,
+                  inlineButtonClassName:
+                    'text-text-secondary hover:text-destructive hover:bg-destructive/10',
+                  onClick: () => onDeleteInvoice?.(invoice)
+                }
+              ]
+            : []),
+          {
+            key: 'download',
+            label: t('sales.table.actions.download'),
+            icon: DownloadSimpleIcon,
+            inlineButtonClassName:
+              'text-text-secondary hover:text-secondary-foreground hover:bg-secondary/50',
+            onClick: () => {
+              void handleDownload(invoice);
+            }
+          },
+          {
+            key: 'togglePayments',
+            label: t('sales.table.actions.togglePayments'),
+            icon: expanded ? (
+              <CaretDownIcon className="size-5" weight="bold" />
+            ) : (
+              <CaretRightIcon className="size-5 rtl:rotate-180" weight="bold" />
+            ),
+            hideInDropdown: true,
+            disabled: !canExpandRow,
+            inlineButtonClassName: canExpandRow
+              ? 'text-text-secondary hover:text-secondary-foreground hover:bg-secondary/50'
+              : 'text-text-tertiary/50',
+            onClick: () => {
+              if (!canExpandRow) {
+                return;
+              }
+              toggleRowExpansion(invoice.id);
+            }
+          }
+        ];
+      }
+    }),
+    [
+      canCancelInvoice,
+      canExpand,
+      canReadPatient,
+      canReadVisit,
+      expandedRows,
+      handleDownload,
+      handleNavigateToPatient,
+      handleNavigateToVisit,
+      onDeleteInvoice,
+      t,
+      toggleRowExpansion
+    ]
+  );
+
   const searchFields: (keyof InvoiceListItem)[] = ['invoiceNumber', 'title'];
 
   const invoices = invoicesQuery.data?.data ?? [];
@@ -449,6 +529,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
     data: invoices,
     tabs,
     labels,
+    rowActions,
     searchFields,
     expandedRows,
     toggleRowExpansion,

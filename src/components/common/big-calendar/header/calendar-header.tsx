@@ -16,7 +16,6 @@ import { useCalendarContext } from '../calendar-context';
 import { DateNavigator } from './date-navigator';
 import { FullScreenButton } from './fullscreen-button';
 import { RangeDaysSelect } from './range-days-select';
-import { TimeZoneSelector } from './time-zone-selector';
 import { ViewSwitcher } from './view-switcher';
 
 export function CalendarHeader() {
@@ -103,10 +102,6 @@ export function CalendarHeader() {
         <div className="hidden sm:block">
           <RangeDaysSelect />
         </div>
-        <TimeZoneSelector
-          value={calendar.timeZone}
-          onChange={calendar.setTimeZone}
-        />
         {calendar.showViewSwitcher && <ViewSwitcher />}
         {calendar.showFullScreenButton && <FullScreenButton />}
         {calendar.renderers?.renderHeaderActions?.()}

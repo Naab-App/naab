@@ -13,7 +13,9 @@ import {
   TooltipTrigger
 } from '@/components/ui/tooltip';
 import { useKeyboardShortcut } from '@/hooks/core/keyboard-shortcuts';
+import { useIsBigCalendarPage } from '@/hooks/core/use-is-big-calendar-page';
 import { useIsTablePage } from '@/hooks/core/use-is-table-page';
+import { useIsTeethDiagramPage } from '@/hooks/core/use-is-teeth-diagram-page';
 import { useDialogsStore } from '@/stores/dialogs';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 
@@ -66,6 +68,8 @@ export function KeyboardShortcutsDialog() {
   const close = () => closeFn('keyboardShortcuts');
   const setTheme = useUserPreferencesStore((store) => store.setTheme);
   const isTablePage = useIsTablePage();
+  const isBigCalendarPage = useIsBigCalendarPage();
+  const isTeethDiagramPage = useIsTeethDiagramPage();
 
   useKeyboardShortcut({
     id: 'global.keyboard-shortcuts-dialog',
@@ -125,7 +129,7 @@ export function KeyboardShortcutsDialog() {
 
   return (
     <>
-      {!isTablePage && (
+      {!isTablePage && !isBigCalendarPage && !isTeethDiagramPage && (
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger

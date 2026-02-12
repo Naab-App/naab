@@ -29,7 +29,6 @@ import {
 } from '@/utils/common/big-calendar';
 import {
   buildEventTimeMeta,
-  EVENT_WINDOW_OVERSCAN_MINUTES,
   eventIntersectsMinuteWindow,
   getVisibleMinuteWindow
 } from '@/utils/common/big-calendar-virtualization';
@@ -41,6 +40,7 @@ import {
 } from '@/utils/common/time-zone';
 
 import { useCalendarContext } from '../../calendar-context';
+import { TimeZoneSelector } from '../../header/time-zone-selector';
 import { CalendarTimeline } from '../../shared/calendar-timeline';
 import { useColumnOverflow } from '../../shared/overflow-indicators';
 import { DoctorColumn } from './doctor-column';
@@ -49,6 +49,7 @@ import { DoctorHeaderRow } from './doctor-header-row';
 const TIME_COLUMN_WIDTH = 72;
 const MIN_COLUMN_WIDTH = 240;
 const DOCTOR_HEADER_HEIGHT = 56;
+const DOCTOR_EVENT_WINDOW_OVERSCAN_MINUTES = 0;
 const VIEWPORT_SELECTOR = '[data-slot="scroll-area-viewport"]';
 
 export function CalendarDoctorView() {
@@ -77,6 +78,7 @@ export function CalendarDoctorView() {
   const lastPointerXRef = useRef<number | null>(null);
 
   const locale = i18n.language === 'ar' ? ar : enUS;
+  const isRtlLayout = i18n.dir() === 'rtl';
   const selectedTimeZone = calendar.timeZone;
   const allDoctors = useMemo(() => calendar.doctors ?? [], [calendar.doctors]);
   const doctors = allDoctors;
@@ -385,6 +387,7 @@ export function CalendarDoctorView() {
 
   const totalRowsHeight = hours.length * PIXELS_PER_HOUR;
   const totalColumnsWidth = doctors.length * columnWidth;
+  const columnOffsetMultiplier = isRtlLayout ? -1 : 1;
 
   const rowViewportHeight = Math.max(
     0,
@@ -396,7 +399,7 @@ export function CalendarDoctorView() {
         scrollState.scrollTop,
         rowViewportHeight,
         earliestEventHour,
-        EVENT_WINDOW_OVERSCAN_MINUTES
+        DOCTOR_EVENT_WINDOW_OVERSCAN_MINUTES
       ),
     [earliestEventHour, rowViewportHeight, scrollState.scrollTop]
   );
@@ -666,12 +669,13 @@ export function CalendarDoctorView() {
           >
             <div className="sticky top-0 z-20 flex border-b bg-background">
               <div
-                className="sticky start-0 z-30 flex h-14 shrink-0 items-center justify-center border-e bg-background"
+                className="sticky start-0 z-30 h-14 shrink-0 border-e bg-background"
                 style={{ width: `${TIME_COLUMN_WIDTH}px` }}
               >
-                <span className="text-xs text-text-secondary">
-                  {format(selectedDate, 'EEE d', { locale })}
-                </span>
+                <TimeZoneSelector
+                  value={calendar.timeZone}
+                  onChange={calendar.setTimeZone}
+                />
               </div>
               <div
                 className="relative shrink-0"
@@ -683,6 +687,7 @@ export function CalendarDoctorView() {
                   columnWidth={columnWidth}
                   totalWidth={totalColumnsWidth}
                   columnsWithHiddenAbove={columnsWithAbove}
+                  isRtl={isRtlLayout}
                 />
               </div>
             </div>
@@ -734,38 +739,42 @@ export function CalendarDoctorView() {
                   height: `${totalRowsHeight}px`
                 }}
               >
-                {doctors.map((doctor, doctorIndex) => (
-                  <div
-                    key={doctor.id}
-                    className="absolute top-0 h-full"
-                    style={{
-                      width: `${columnWidth}px`,
-                      transform: `translateX(${doctorIndex * columnWidth}px)`
-                    }}
-                  >
-                    <DoctorColumn
-                      doctor={doctor}
-                      hours={hours}
-                      totalHeight={totalRowsHeight}
-                      events={visibleEventsByDoctorId.get(doctor.id) ?? []}
-                      hasNoVisits={doctorsWithNoVisits.has(doctor.id)}
-                      workingHours={calendar.workingHours}
-                      selectedDayIndex={selectedDayIndex}
-                      columnWidth={columnWidth}
-                      timeZone={selectedTimeZone}
-                      onTimeSlotClick={handleTimeSlotClick}
-                      canCreateInThisColumn={canCreateInDoctorColumn(
-                        doctor.id
-                      )}
-                      activeEvent={activeEvent}
-                      dragType={dragType}
-                      snappedDeltaMinutes={snappedDeltaMinutes}
-                      resizingEventId={resizingEventId}
-                      resizeDeltaMinutes={resizeDeltaMinutes}
-                      dragOverDoctorId={dragOverDoctorId}
-                    />
-                  </div>
-                ))}
+                {doctors.map((doctor, doctorIndex) => {
+                  const columnOffset =
+                    doctorIndex * columnWidth * columnOffsetMultiplier;
+                  return (
+                    <div
+                      key={doctor.id}
+                      className="absolute top-0 h-full"
+                      style={{
+                        width: `${columnWidth}px`,
+                        transform: `translateX(${columnOffset}px)`
+                      }}
+                    >
+                      <DoctorColumn
+                        doctor={doctor}
+                        hours={hours}
+                        totalHeight={totalRowsHeight}
+                        events={visibleEventsByDoctorId.get(doctor.id) ?? []}
+                        hasNoVisits={doctorsWithNoVisits.has(doctor.id)}
+                        workingHours={calendar.workingHours}
+                        selectedDayIndex={selectedDayIndex}
+                        columnWidth={columnWidth}
+                        timeZone={selectedTimeZone}
+                        onTimeSlotClick={handleTimeSlotClick}
+                        canCreateInThisColumn={canCreateInDoctorColumn(
+                          doctor.id
+                        )}
+                        activeEvent={activeEvent}
+                        dragType={dragType}
+                        snappedDeltaMinutes={snappedDeltaMinutes}
+                        resizingEventId={resizingEventId}
+                        resizeDeltaMinutes={resizeDeltaMinutes}
+                        dragOverDoctorId={dragOverDoctorId}
+                      />
+                    </div>
+                  );
+                })}
               </div>
             </div>
             <div
@@ -783,6 +792,8 @@ export function CalendarDoctorView() {
                 >
                   {doctors.map((doctor, doctorIndex) => {
                     const hasBelow = columnsWithBelow.has(doctor.id);
+                    const columnOffset =
+                      doctorIndex * columnWidth * columnOffsetMultiplier;
                     return (
                       <div
                         key={doctor.id}
@@ -792,7 +803,7 @@ export function CalendarDoctorView() {
                         )}
                         style={{
                           width: `${columnWidth}px`,
-                          transform: `translateX(${doctorIndex * columnWidth}px)`,
+                          transform: `translateX(${columnOffset}px)`,
                           backgroundColor: doctor.color
                         }}
                       />

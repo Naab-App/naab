@@ -1683,9 +1683,9 @@
     },
     "eventActions": {
       "viewPatient": "عرض المريض",
-      "markLate": "تحديد كمتأخر",
-      "markOnTime": "تحديد كمنتظم",
-      "markComplete": "تحديد كمكتمل",
+      "markLate": "متأخر",
+      "markOnTime": "غير متأخر",
+      "markComplete": "غير متأخر",
       "payInvoice": "دفع الفاتورة",
       "showDetails": "عرض التفاصيل",
       "deleteAppointment": "حذف الموعد"
@@ -2430,9 +2430,12 @@
         "dialog": {
           "title": "معاينة تحويل العملات",
           "description": "هذه معاينة للواجهة فقط. لن يتم تغيير أسعار الفواتير أو العلاجات حالياً.",
+          "targetCurrencyLabel": "التحويل إلى",
           "baseAmountLabel": "السعر الأساسي بالشيكل",
           "baseAmountHint": "القيمة الحالية: {{amount}}",
           "suggestedPriceLabel": "السعر المقترح بعد التحويل",
+          "originalAmountValue": "1 شيكل",
+          "fetchLiveAction": "جلب مباشر",
           "convertedPriceLabel": "السعر المحول المباشر",
           "liveRateLabel": "سعر السوق",
           "liveRatePending": "جارٍ انتظار أحدث سعر",
@@ -2931,7 +2934,7 @@
       "success": "تم نقل الموعد إلى {{doctorName}}"
     },
     "completeToast": {
-      "success": "تم تحديد الزيارة كمكتملة"
+      "success": "تم تحديد الزيارة كغير متأخرة"
     },
     "lateToast": {
       "success": "تم تحديد الزيارة كمتأخرة"
@@ -3042,7 +3045,7 @@
         "next": "التالي",
         "emptyMessage": "لا توجد معاملات.",
         "emptyDescription": "جرب تعديل فلاتر البحث للعثور على ما تبحث عنه.",
-        "searchPlaceholder": "أدخل رقم الفاتورة"
+        "searchPlaceholder": "ابحث في الفواتير"
       },
       "newBadge": "جديد"
     },

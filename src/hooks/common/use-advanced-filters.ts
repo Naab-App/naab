@@ -305,25 +305,36 @@ function evaluateGroup<TData>(
 export type UseAdvancedFiltersReturn = ReturnType<typeof useAdvancedFilters>;
 
 export function useAdvancedFilters(options: UseAdvancedFiltersOptions) {
-  const [root, setRoot] = useState<FilterGroup>(createRootGroup);
+  const [draftRoot, setDraftRoot] = useState<FilterGroup>(createRootGroup);
+  const [appliedRoot, setAppliedRoot] = useState<FilterGroup>(createRootGroup);
   const [isActive, setIsActive] = useState(false);
 
-  const activeRuleCount = useMemo(() => countRulesInGroup(root), [root]);
+  const activeRuleCount = useMemo(
+    () => countRulesInGroup(appliedRoot),
+    [appliedRoot]
+  );
+  const hasPendingChanges = useMemo(
+    () => JSON.stringify(draftRoot) !== JSON.stringify(appliedRoot),
+    [draftRoot, appliedRoot]
+  );
 
   const initialize = useCallback(() => {
-    const newRoot: FilterGroup = {
-      id: 'root',
-      type: 'group',
-      connector: 'and',
-      items: [createEmptyRule(options.fields)]
-    };
-    setRoot(newRoot);
-    setIsActive(true);
+    setDraftRoot((prev) => {
+      if (prev.items.length > 0) {
+        return prev;
+      }
+      return {
+        id: 'root',
+        type: 'group',
+        connector: 'and',
+        items: [createEmptyRule(options.fields)]
+      };
+    });
   }, [options.fields]);
 
   const addRule = useCallback(
     (groupId: string) => {
-      setRoot((prev) =>
+      setDraftRoot((prev) =>
         findAndUpdateInGroup(prev, groupId, (items) => [
           ...items,
           createEmptyRule(options.fields)
@@ -335,7 +346,7 @@ export function useAdvancedFilters(options: UseAdvancedFiltersOptions) {
 
   const addGroup = useCallback(
     (parentGroupId: string) => {
-      setRoot((prev) =>
+      setDraftRoot((prev) =>
         findAndUpdateInGroup(prev, parentGroupId, (items) => [
           ...items,
           createEmptyGroup(options.fields)
@@ -346,7 +357,7 @@ export function useAdvancedFilters(options: UseAdvancedFiltersOptions) {
   );
 
   const removeItem = useCallback((itemId: string, parentGroupId: string) => {
-    setRoot((prev) =>
+    setDraftRoot((prev) =>
       findAndUpdateInGroup(prev, parentGroupId, (items) =>
         items.filter((item) => item.id !== itemId)
       )
@@ -354,7 +365,7 @@ export function useAdvancedFilters(options: UseAdvancedFiltersOptions) {
   }, []);
 
   const duplicateItem = useCallback((itemId: string, parentGroupId: string) => {
-    setRoot((prev) =>
+    setDraftRoot((prev) =>
       findAndUpdateInGroup(prev, parentGroupId, (items) => {
         const index = items.findIndex((item) => item.id === itemId);
         if (index === -1) return items;
@@ -367,7 +378,7 @@ export function useAdvancedFilters(options: UseAdvancedFiltersOptions) {
   }, []);
 
   const turnIntoGroup = useCallback((ruleId: string, parentGroupId: string) => {
-    setRoot((prev) =>
+    setDraftRoot((prev) =>
       findAndUpdateInGroup(prev, parentGroupId, (items) => {
         const index = items.findIndex(
           (item) => item.id === ruleId && item.type === 'rule'
@@ -389,35 +400,40 @@ export function useAdvancedFilters(options: UseAdvancedFiltersOptions) {
 
   const updateRule = useCallback(
     (ruleId: string, updates: Partial<FilterRule>) => {
-      setRoot((prev) => updateRuleInGroup(prev, ruleId, updates));
+      setDraftRoot((prev) => updateRuleInGroup(prev, ruleId, updates));
     },
     []
   );
 
   const updateGroupConnector = useCallback(
     (groupId: string, connector: FilterConnector) => {
-      setRoot((prev) => updateGroupConnectorInTree(prev, groupId, connector));
+      setDraftRoot((prev) => updateGroupConnectorInTree(prev, groupId, connector));
     },
     []
   );
 
   const clearAll = useCallback(() => {
-    setRoot(createRootGroup());
-    setIsActive(false);
+    setDraftRoot(createRootGroup());
   }, []);
+
+  const apply = useCallback(() => {
+    setAppliedRoot(draftRoot);
+    setIsActive(draftRoot.items.length > 0);
+  }, [draftRoot]);
 
   const filterData = useCallback(
     <TData>(data: TData[]): TData[] => {
-      if (!isActive || root.items.length === 0) return data;
-      return data.filter((row) => evaluateGroup(row, root, options.fields));
+      if (!isActive || appliedRoot.items.length === 0) return data;
+      return data.filter((row) => evaluateGroup(row, appliedRoot, options.fields));
     },
-    [isActive, root, options.fields]
+    [isActive, appliedRoot, options.fields]
   );
 
   return {
-    root,
+    root: draftRoot,
     isActive,
     activeRuleCount,
+    hasPendingChanges,
     fields: options.fields,
     initialize,
     addRule,
@@ -428,6 +444,7 @@ export function useAdvancedFilters(options: UseAdvancedFiltersOptions) {
     updateRule,
     updateGroupConnector,
     clearAll,
+    apply,
     filterData
   };
 }

@@ -89,19 +89,40 @@ export function useSelectClinic() {
   };
 
   const handleContinue = async () => {
+    // #region agent log
+    fetch('http://127.0.0.1:7255/ingest/b05f982e-8691-4cc8-aabc-1d84c05aabfc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({runId:'select-clinic-initial',hypothesisId:'H2',location:'src/hooks/pages/_auth/select-clinic.ts:92',message:'handleContinue invoked',data:{selectedClinicId,activeClinicId,isSwitchPending:switchClinic.isPending,isNavigating},timestamp:Date.now()})}).catch(()=>{});
+    // #endregion
     if (!selectedClinicId) {
       return;
     }
     if (selectedClinicId === activeClinicId) {
+      // #region agent log
+      fetch('http://127.0.0.1:7255/ingest/b05f982e-8691-4cc8-aabc-1d84c05aabfc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({runId:'select-clinic-initial',hypothesisId:'H4',location:'src/hooks/pages/_auth/select-clinic.ts:96',message:'navigating to dashboard with already active clinic',data:{selectedClinicId,activeClinicId},timestamp:Date.now()})}).catch(()=>{});
+      // #endregion
       router.navigate({ to: '/dashboard', replace: true });
       return;
     }
     setIsNavigating(true);
+    // #region agent log
+    fetch('http://127.0.0.1:7255/ingest/b05f982e-8691-4cc8-aabc-1d84c05aabfc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({runId:'select-clinic-initial',hypothesisId:'H2',location:'src/hooks/pages/_auth/select-clinic.ts:101',message:'starting clinic switch mutation',data:{selectedClinicId,activeClinicId},timestamp:Date.now()})}).catch(()=>{});
+    // #endregion
     try {
       await switchClinic.mutateAsync({ organizationId: selectedClinicId });
+      // #region agent log
+      fetch('http://127.0.0.1:7255/ingest/b05f982e-8691-4cc8-aabc-1d84c05aabfc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({runId:'select-clinic-initial',hypothesisId:'H2',location:'src/hooks/pages/_auth/select-clinic.ts:105',message:'clinic switch mutation resolved',data:{selectedClinicId},timestamp:Date.now()})}).catch(()=>{});
+      // #endregion
       await executeClinicSwitch({ queryClient, router });
+      // #region agent log
+      fetch('http://127.0.0.1:7255/ingest/b05f982e-8691-4cc8-aabc-1d84c05aabfc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({runId:'select-clinic-initial',hypothesisId:'H3',location:'src/hooks/pages/_auth/select-clinic.ts:109',message:'executeClinicSwitch resolved',data:{selectedClinicId},timestamp:Date.now()})}).catch(()=>{});
+      // #endregion
+      // #region agent log
+      fetch('http://127.0.0.1:7255/ingest/b05f982e-8691-4cc8-aabc-1d84c05aabfc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({runId:'select-clinic-initial',hypothesisId:'H1',location:'src/hooks/pages/_auth/select-clinic.ts:112',message:'navigating to dashboard after switch',data:{selectedClinicId},timestamp:Date.now()})}).catch(()=>{});
+      // #endregion
       router.navigate({ to: '/dashboard', replace: true });
     } catch (error) {
+      // #region agent log
+      fetch('http://127.0.0.1:7255/ingest/b05f982e-8691-4cc8-aabc-1d84c05aabfc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({runId:'select-clinic-initial',hypothesisId:'H2',location:'src/hooks/pages/_auth/select-clinic.ts:116',message:'handleContinue failed',data:{selectedClinicId,errorMessage:error instanceof Error ? error.message : 'unknown'},timestamp:Date.now()})}).catch(()=>{});
+      // #endregion
       setIsNavigating(false);
       handleApiError(error);
     }

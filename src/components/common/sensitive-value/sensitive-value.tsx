@@ -1,4 +1,5 @@
 import { motion, useReducedMotion } from 'motion/react';
+import type { ReactNode } from 'react';
 
 import { useHideNumbers } from '@/hooks/common';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
@@ -6,7 +7,7 @@ import { useUserPreferencesStore } from '@/stores/user-preferences';
 type HideNumbersState = ReturnType<typeof useHideNumbers>;
 
 interface SensitiveValueProps {
-  value: string;
+  value: ReactNode;
   className?: string;
   as?: 'span' | 'p';
   hideNumbers?: HideNumbersState;

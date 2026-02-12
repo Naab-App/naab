@@ -1,4 +1,5 @@
-import { useCallback, useMemo } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 
 import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
 import {
@@ -20,8 +21,20 @@ import {
 import { flexRender } from '@tanstack/react-table';
 
 import { AnimatedSortIcon } from './animated-sort-icon';
+import {
+  DataTableRowActionsCell,
+  DataTableRowContextMenuItems,
+  resolveDataTableRowActions,
+  shouldShowDataTableRowContextMenu
+} from './row-actions';
 
+import type { DataTableRowActionsConfig } from '@/@types/common/data-table';
 import { Button } from '@/components/ui/button';
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuTrigger
+} from '@/components/ui/context-menu';
 import {
   Empty,
   EmptyDescription,
@@ -54,8 +67,18 @@ interface DataTableCoreProps<TData> {
   emptyDescription?: string;
   emptyIcon?: React.ElementType;
   onRowClick?: (row: TData) => void;
+  isRowClickable?: (row: TData) => boolean;
+  shouldIgnoreRowClick?: (
+    row: TData,
+    event: MouseEvent<HTMLTableRowElement>
+  ) => boolean;
+  getRowClassName?: (row: TData) => string;
+  isRowExpanded?: (row: TData) => boolean;
+  canExpand?: (row: TData) => boolean;
+  renderExpandedRow?: (row: TData, colSpan: number) => ReactNode;
   onRowHover?: (row: TData) => void;
   onColumnReorder?: (activeId: string, overId: string) => void;
+  rowActions?: DataTableRowActionsConfig<TData>;
 }
 
 type ColumnAlign = 'start';
@@ -72,12 +95,18 @@ function getAlignClasses(_align: ColumnAlign) {
 
 const HEADER_BASE_CLASSES =
   'font-medium text-text-table-header uppercase tracking-wider py-3 h-12.5 max-w-none min-w-0 overflow-hidden text-ellipsis';
+const SORT_TRANSITION_LOCK_FALLBACK_MS = 420;
 
 export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
   const { isMobile } = useBreakpoint();
   const table = props.dataTable.table;
   const emptyTitle = props.emptyTitle || 'No results found';
   const EmptyIcon = props.emptyIcon;
+  const sortLockTimeoutRef = useRef<
+    Map<string, ReturnType<typeof setTimeout>>
+  >(new Map());
+  const sortLockedColumnsRef = useRef<Set<string>>(new Set());
+  const [, setSortLockVersion] = useState(0);
 
   const isDndEnabled = Boolean(props.onColumnReorder) && !isMobile;
 
@@ -112,6 +141,57 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
 
   const handleDragCancel = useCallback(() => {
     document.body.style.cursor = '';
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      for (const timeoutId of sortLockTimeoutRef.current.values()) {
+        clearTimeout(timeoutId);
+      }
+      sortLockTimeoutRef.current.clear();
+      sortLockedColumnsRef.current.clear();
+    };
+  }, []);
+
+  const refreshSortLockState = useCallback(() => {
+    setSortLockVersion((value) => value + 1);
+  }, []);
+
+  const clearSortTransitionLock = useCallback(
+    (columnId: string) => {
+      const timeoutId = sortLockTimeoutRef.current.get(columnId);
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+        sortLockTimeoutRef.current.delete(columnId);
+      }
+      if (sortLockedColumnsRef.current.delete(columnId)) {
+        refreshSortLockState();
+      }
+    },
+    [refreshSortLockState]
+  );
+
+  const startSortTransitionLock = useCallback(
+    (columnId: string) => {
+      const existingTimeout = sortLockTimeoutRef.current.get(columnId);
+      if (existingTimeout) {
+        clearTimeout(existingTimeout);
+      }
+      const wasLocked = sortLockedColumnsRef.current.has(columnId);
+      sortLockedColumnsRef.current.add(columnId);
+      if (!wasLocked) {
+        refreshSortLockState();
+      }
+      const timeoutId = setTimeout(() => {
+        clearSortTransitionLock(columnId);
+      }, SORT_TRANSITION_LOCK_FALLBACK_MS);
+      sortLockTimeoutRef.current.set(columnId, timeoutId);
+    },
+    [clearSortTransitionLock, refreshSortLockState]
+  );
+
+  const isSortTransitionLocked = useCallback((columnId: string) => {
+    return sortLockedColumnsRef.current.has(columnId);
   }, []);
 
   const filterHeaders = <T,>(headers: T[]) => {
@@ -168,8 +248,29 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
       typeof col.columnDef.header === 'string' &&
       col.columnDef.header.trim() === '';
 
-    const getActionsFixedWidth = (col: (typeof renderedLeafColumns)[number]) =>
-      isIconActions(col) ? ICON_ACTIONS_WIDTH : ACTIONS_WIDTH;
+    const getActionsFixedWidth = (col: (typeof renderedLeafColumns)[number]) => {
+      const metaWidth = (
+        col.columnDef.meta as { actionsWidth?: number } | undefined
+      )?.actionsWidth;
+      if (
+        typeof metaWidth === 'number' &&
+        Number.isFinite(metaWidth) &&
+        metaWidth > 0
+      ) {
+        return metaWidth;
+      }
+
+      const sharedActionsWidth = props.rowActions?.actionsColumnWidth;
+      if (
+        typeof sharedActionsWidth === 'number' &&
+        Number.isFinite(sharedActionsWidth) &&
+        sharedActionsWidth > 0
+      ) {
+        return sharedActionsWidth;
+      }
+
+      return isIconActions(col) ? ICON_ACTIONS_WIDTH : ACTIONS_WIDTH;
+    };
 
     const totalFixedWidth = renderedLeafColumns
       .filter(isActionsCol)
@@ -260,7 +361,7 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
     }
 
     return { widths, minWidths };
-  }, [renderedLeafColumns]);
+  }, [renderedLeafColumns, props.rowActions?.actionsColumnWidth]);
 
   const visibleColumnsCount = renderedLeafColumns.length;
   const fallbackColumnWidth =
@@ -278,22 +379,39 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
       header.column.columnDef.header,
       header.getContext()
     );
+    const columnId = header.column.id;
+    const isColumnSortTransitionLocked = isSortTransitionLocked(columnId);
 
-    const sortIcon = <AnimatedSortIcon direction={sortState} />;
+    const sortIcon = (
+      <AnimatedSortIcon
+        direction={sortState}
+        onTransitionComplete={() => {
+          clearSortTransitionLock(columnId);
+        }}
+      />
+    );
+    const toggleSorting = header.column.getToggleSortingHandler();
 
     if (canSort) {
       return (
         <Button
           variant="ghost"
           size="sm"
+          suffixIcon={sortIcon}
           className={cn(
             'gap-1.5 px-0 min-w-0 w-full hover:bg-transparent active:bg-transparent focus-visible:bg-transparent focus-visible:ring-0',
             alignClasses.justify
           )}
-          onClick={header.column.getToggleSortingHandler()}
+          onClick={(event) => {
+            if (isColumnSortTransitionLocked) {
+              event.preventDefault();
+              return;
+            }
+            startSortTransitionLock(columnId);
+            toggleSorting?.(event);
+          }}
         >
           <TruncateText>{headerContent}</TruncateText>
-          {sortIcon}
         </Button>
       );
     }
@@ -405,42 +523,100 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
       </TableHeader>
       <TableBody>
         {table.getRowModel().rows.length > 0 ? (
-          table.getRowModel().rows.map((row) => (
-            <TableRow
-              key={row.id}
-              className={cn(
-                'min-h-[52px] h-13 border-b border-border-default/40 outline-none',
-                props.onRowClick && 'cursor-pointer'
-              )}
-              onClick={() => props.onRowClick?.(row.original)}
-              onMouseEnter={() => props.onRowHover?.(row.original)}
-            >
-              {filterCells(row.getVisibleCells()).map((cell) => {
-                const align = getColumnAlign(cell.column.columnDef.meta);
-                const alignClasses = getAlignClasses(align);
-                const width =
-                  columnSizing.widths[cell.column.id] ?? fallbackColumnWidth;
-                const minWidth = columnSizing.minWidths[cell.column.id];
+          table.getRowModel().rows.map((row) => {
+            const isClickable =
+              Boolean(props.onRowClick) &&
+              (props.isRowClickable?.(row.original) ?? true);
+            const isExpanded = props.isRowExpanded?.(row.original) ?? false;
+            const canExpand = props.canExpand?.(row.original) ?? true;
+            const rowActionItems = resolveDataTableRowActions(
+              row.original,
+              props.rowActions
+            );
+            const showRowContextMenu = shouldShowDataTableRowContextMenu(
+              props.rowActions,
+              rowActionItems
+            );
 
-                return (
-                  <TableCell
-                    key={cell.id}
-                    className={cn(
-                      'text-[15px] py-3',
-                      alignClasses.text,
-                      'max-w-none min-w-0 overflow-hidden text-ellipsis',
-                      '*:min-w-0 *:max-w-full',
-                      '**:min-w-0 **:max-w-full',
-                      '[&_span]:truncate [&_p]:truncate [&_a]:truncate [&_button]:truncate'
-                    )}
-                    style={{ width, minWidth }}
-                  >
-                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                  </TableCell>
-                );
-              })}
-            </TableRow>
-          ))
+            const handleRowClick = (event: MouseEvent<HTMLTableRowElement>) => {
+              if (!isClickable) {
+                return;
+              }
+              if (props.shouldIgnoreRowClick?.(row.original, event)) {
+                return;
+              }
+              props.onRowClick?.(row.original);
+            };
+
+            const rowElement = (
+              <TableRow
+                className={cn(
+                  'min-h-[52px] h-13 border-b border-border-default/40 outline-none',
+                  isClickable && 'cursor-pointer',
+                  props.getRowClassName?.(row.original)
+                )}
+                onClick={isClickable ? handleRowClick : undefined}
+                onMouseEnter={() => props.onRowHover?.(row.original)}
+              >
+                {filterCells(row.getVisibleCells()).map((cell) => {
+                  const align = getColumnAlign(cell.column.columnDef.meta);
+                  const alignClasses = getAlignClasses(align);
+                  const width =
+                    columnSizing.widths[cell.column.id] ?? fallbackColumnWidth;
+                  const minWidth = columnSizing.minWidths[cell.column.id];
+                  const rowActionsConfig = props.rowActions;
+                  const cellContent =
+                    rowActionsConfig && cell.column.id === 'actions' ? (
+                    <DataTableRowActionsCell
+                      row={row.original}
+                      rowActions={rowActionsConfig}
+                      actions={rowActionItems}
+                    />
+                  ) : (
+                    flexRender(cell.column.columnDef.cell, cell.getContext())
+                  );
+
+                  return (
+                    <TableCell
+                      key={cell.id}
+                      className={cn(
+                        'text-[15px] py-3',
+                        alignClasses.text,
+                        'max-w-none min-w-0 overflow-hidden text-ellipsis',
+                        '*:min-w-0 *:max-w-full',
+                        '**:min-w-0 **:max-w-full',
+                        '[&_span]:truncate [&_p]:truncate [&_a]:truncate [&_button]:truncate'
+                      )}
+                      style={{ width, minWidth }}
+                    >
+                      {cellContent}
+                    </TableCell>
+                  );
+                })}
+              </TableRow>
+            );
+
+            return (
+              <Fragment key={row.id}>
+                {showRowContextMenu ? (
+                  <ContextMenu>
+                    <ContextMenuTrigger asChild>{rowElement}</ContextMenuTrigger>
+                    <ContextMenuContent>
+                      <DataTableRowContextMenuItems
+                        row={row.original}
+                        actions={rowActionItems}
+                      />
+                    </ContextMenuContent>
+                  </ContextMenu>
+                ) : (
+                  rowElement
+                )}
+                {isExpanded &&
+                  canExpand &&
+                  props.renderExpandedRow?.(row.original, visibleColumnsCount)}
+              </Fragment>
+            );
+          })
         ) : (
           <tr className="hover:bg-transparent">
             <TableCell

@@ -136,11 +136,19 @@ export function useReservationsCalendar() {
   const paymentDialog = usePaymentDialog();
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [isFullScreen, setIsFullScreen] = useState(false);
+  const [pendingDeleteEvents, setPendingDeleteEvents] = useState<
+    CalendarEvent[]
+  >([]);
   const { dentistId: selectedDentistId } = useSearch({
     from: '/_app/reservations'
   });
   const navigate = useNavigate();
   const updateVisit = api.visits.hooks.useUpdateVisit();
+  const deleteVisit = api.visits.hooks.useDeleteVisit({
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error));
+    }
+  });
   const {
     hasPermission,
     role,
@@ -150,6 +158,7 @@ export function useReservationsCalendar() {
   const canReadPatients = hasPermission(PERMISSIONS.PATIENTS_READ);
   const canCreateVisit = hasPermission(PERMISSIONS.VISITS_CREATE);
   const canUpdateVisit = hasPermission(PERMISSIONS.VISITS_UPDATE);
+  const canDeleteVisit = hasPermission(PERMISSIONS.VISITS_DELETE);
   const canReadInvoices = hasPermission(PERMISSIONS.INVOICES_READ);
   const canCreatePayments = hasPermission(PERMISSIONS.PAYMENTS_CREATE);
   const isDentistRole = role.toLowerCase() === 'dentist';
@@ -386,6 +395,50 @@ export function useReservationsCalendar() {
     [canInteractWithDentist, doctors, updateVisit, t]
   );
 
+  const handleEventsDelete = useCallback(
+    (eventsToDelete: CalendarEvent[]) => {
+      const deletableEvents = eventsToDelete.filter((event) => {
+        if (event.isReadOnly) return false;
+        if (!canInteractWithDentist(event.dentistId)) return false;
+        return Boolean(event.visitId && event.patientId);
+      });
+
+      if (deletableEvents.length === 0) {
+        return;
+      }
+
+      setPendingDeleteEvents(deletableEvents);
+    },
+    [canInteractWithDentist]
+  );
+
+  const closeDeleteVisitDialog = useCallback(() => {
+    if (deleteVisit.isPending) {
+      return;
+    }
+    setPendingDeleteEvents([]);
+  }, [deleteVisit.isPending]);
+
+  const confirmDeleteVisits = useCallback(() => {
+    if (pendingDeleteEvents.length === 0) {
+      return;
+    }
+
+    const eventsToDelete = pendingDeleteEvents;
+    setPendingDeleteEvents([]);
+
+    eventsToDelete.forEach((event) => {
+      if (!event.visitId || !event.patientId) {
+        return;
+      }
+
+      deleteVisit.mutate({
+        visitId: String(event.visitId),
+        patientId: event.patientId
+      });
+    });
+  }, [deleteVisit, pendingDeleteEvents]);
+
   const handleEventConfirm = useCallback(
     (event: CalendarEvent) => {
       if (event.isReadOnly) return;
@@ -409,8 +462,8 @@ export function useReservationsCalendar() {
       if (!event.visitId) return;
       if (!event.patientId) return;
 
-      const isCompleted = event.status === 'completed';
-      const newStatus = isCompleted ? 'late' : 'completed';
+      const isLate = event.status === 'late';
+      const newStatus = isLate ? 'completed' : 'late';
 
       updateVisit.mutate(
         {
@@ -420,9 +473,9 @@ export function useReservationsCalendar() {
         },
         {
           onSuccess: () => {
-            const messageKey = isCompleted
-              ? 'reservations.lateToast.success'
-              : 'reservations.completeToast.success';
+            const messageKey = isLate
+              ? 'reservations.completeToast.success'
+              : 'reservations.lateToast.success';
             toast.success(t(messageKey));
           }
         }
@@ -507,6 +560,14 @@ export function useReservationsCalendar() {
     handleEventResize: canUpdateVisit ? handleEventResize : undefined,
     handleEventDoctorChange:
       canUpdateVisit && !isDentistRole ? handleEventDoctorChange : undefined,
+    handleEventsDelete: canDeleteVisit ? handleEventsDelete : undefined,
+    deleteVisitDialog: {
+      isOpen: pendingDeleteEvents.length > 0,
+      isDeleting: deleteVisit.isPending,
+      events: pendingDeleteEvents,
+      closeDialog: closeDeleteVisitDialog,
+      confirmDelete: confirmDeleteVisits
+    },
     patientsCount,
     visibleDentistsCount,
     countLabel: t('bigCalendar.visibleDentists', 'Visible dentists')

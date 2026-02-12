@@ -39,7 +39,7 @@ export function FilterGroupContent(props: FilterGroupContentProps) {
   return (
     <div
       className={cn(
-        'flex flex-col gap-2.5',
+        'flex flex-col gap-2.5 min-w-0',
         isNested &&
           'border border-border-default rounded-xl p-4 bg-background-elevated/30'
       )}
@@ -53,6 +53,7 @@ export function FilterGroupContent(props: FilterGroupContentProps) {
               rule={item}
               parentGroupId={props.group.id}
               isFirst={index === 0}
+              isConnectorEditable={index === 1}
               parentConnector={props.group.connector}
               depth={props.depth}
             />
@@ -66,6 +67,7 @@ export function FilterGroupContent(props: FilterGroupContentProps) {
             parentGroupId={props.group.id}
             parentConnector={props.group.connector}
             isFirst={index === 0}
+            isConnectorEditable={index === 1}
             depth={props.depth}
           />
         );
@@ -89,35 +91,36 @@ interface NestedGroupItemProps {
   parentGroupId: string;
   parentConnector: FilterConnectorType;
   isFirst: boolean;
+  isConnectorEditable: boolean;
   depth: number;
 }
 
 function NestedGroupItem(props: NestedGroupItemProps) {
   return (
-    <div className="flex flex-col gap-2.5">
-      <div className="flex items-center gap-2.5">
-        <FilterConnector
-          connector={props.parentConnector}
-          isFirst={props.isFirst}
-          onConnectorChange={(connector) =>
-            props.advancedFilters.updateGroupConnector(
-              props.parentGroupId,
-              connector
-            )
-          }
-        />
-        <div className="flex-1" />
-        <GroupActionsMenu
+    <div className="flex items-start gap-2.5 min-w-0">
+      <FilterConnector
+        connector={props.parentConnector}
+        isFirst={props.isFirst}
+        isEditable={props.isConnectorEditable}
+        onConnectorChange={(connector) =>
+          props.advancedFilters.updateGroupConnector(
+            props.parentGroupId,
+            connector
+          )
+        }
+      />
+      <div className="flex-1 min-w-0">
+        <FilterGroupContent
           advancedFilters={props.advancedFilters}
-          groupId={props.group.id}
+          group={props.group}
           parentGroupId={props.parentGroupId}
+          depth={props.depth + 1}
         />
       </div>
-      <FilterGroupContent
+      <GroupActionsMenu
         advancedFilters={props.advancedFilters}
-        group={props.group}
+        groupId={props.group.id}
         parentGroupId={props.parentGroupId}
-        depth={props.depth + 1}
       />
     </div>
   );
@@ -179,43 +182,59 @@ function AddFilterButton(props: AddFilterButtonProps) {
 
   if (!props.canAddGroup) {
     return (
-      <Button
-        variant="ghost"
-        size="sm"
-        className="w-fit h-8 text-sm text-text-tertiary hover:text-text-primary gap-1.5 px-2.5"
-        onClick={props.onAddRule}
-      >
-        <PlusIcon className="size-4" weight="bold" />
-        {t('common.advancedFilter.addFilterRule')}
-      </Button>
+      <div className="flex items-center gap-2.5 min-w-0">
+        <div className="w-12 shrink-0" />
+        <div className="flex-1 min-w-0">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="w-fit h-8 text-sm text-text-tertiary hover:text-text-primary gap-1.5 px-2.5 whitespace-nowrap"
+            prefixIcon={PlusIcon}
+            prefixIconProps={{ className: 'size-4', weight: 'bold' }}
+            onClick={props.onAddRule}
+          >
+            {t('common.advancedFilter.addFilterRule')}
+          </Button>
+        </div>
+        <div className="size-8 shrink-0" />
+      </div>
     );
   }
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            variant="ghost"
-            size="sm"
-            className="w-fit h-8 text-sm text-text-tertiary hover:text-text-primary gap-1.5 px-2.5"
-          />
-        }
-      >
-        <PlusIcon className="size-4" weight="bold" />
-        {t('common.advancedFilter.addFilterRule')}
-        <CaretDownIcon className="size-3.5" weight="bold" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent>
-        <DropdownMenuItem onClick={props.onAddRule}>
-          <PlusIcon className="size-4" />
-          {t('common.advancedFilter.addFilterRule')}
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={props.onAddGroup}>
-          <PlusIcon className="size-4" />
-          {t('common.advancedFilter.addFilterGroup')}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <div className="flex items-center gap-2.5 min-w-0">
+      <div className="w-12 shrink-0" />
+      <div className="flex-1 min-w-0">
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="sm"
+                className="w-fit h-8 text-sm text-text-tertiary hover:text-text-primary gap-1.5 px-2.5 whitespace-nowrap"
+                prefixIcon={PlusIcon}
+                prefixIconProps={{ className: 'size-4', weight: 'bold' }}
+                suffixIcon={CaretDownIcon}
+                suffixIconProps={{ className: 'size-3.5', weight: 'bold' }}
+              />
+            }
+          >
+            {t('common.advancedFilter.addFilterRule')}
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DropdownMenuItem onClick={props.onAddRule}>
+              <PlusIcon className="size-4" />
+              {t('common.advancedFilter.addFilterRule')}
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={props.onAddGroup}>
+              <PlusIcon className="size-4" />
+              {t('common.advancedFilter.addFilterGroup')}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+      <div className="size-8 shrink-0" />
+    </div>
   );
 }
+

@@ -1,20 +1,20 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { useQuery } from '@tanstack/react-query';
-import { useTranslation } from 'react-i18next';
 
 import {
   CLINIC_CURRENCY_FALLBACK_RATES,
   DEFAULT_CLINIC_CONVERSION_BASE_AMOUNT,
-  type SupportedClinicCurrency,
-  USD_RECOMMENDATION_BUFFER,
-  USD_RECOMMENDATION_ROUNDING_STEP
+  DEFAULT_TARGET_CLINIC_CURRENCY,
+  ORIGINAL_CLINIC_CURRENCY,
+  type SupportedClinicCurrency
 } from '@/constants/pages/_app/settings/currency-conversion';
 
 interface UseCurrencyConversionDialogProps {
   isOpen: boolean;
   onClose: () => void;
   selectedCurrency: SupportedClinicCurrency;
+  onCurrencyChange: (value: string) => void;
 }
 
 interface FrankfurterRateResponse {
@@ -26,7 +26,8 @@ interface ExchangeRateData {
   fetchedAt: string;
 }
 
-const BASE_AMOUNT_PATTERN = /^\d*\.?\d{0,2}$/;
+const PRICE_INPUT_PATTERN = /^\d*\.?\d{0,3}$/;
+const REFERENCE_PRICE_ILS = Number(DEFAULT_CLINIC_CONVERSION_BASE_AMOUNT);
 
 const EXCHANGE_RATE_QUERY_KEY = [
   'settings',
@@ -65,149 +66,103 @@ async function fetchExchangeRate(
   };
 }
 
-function formatCurrencyAmount(
-  amount: number,
-  selectedCurrency: SupportedClinicCurrency,
-  language: string
+function getSuggestedPriceFromRate(
+  rate: number,
+  _selectedCurrency: SupportedClinicCurrency
 ) {
-  const locale =
-    selectedCurrency === 'ILS'
-      ? language.startsWith('ar')
-        ? 'ar-IL'
-        : 'en-IL'
-      : 'en-US';
-
-  return new Intl.NumberFormat(locale, {
-    style: 'currency',
-    currency: selectedCurrency,
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  }).format(amount);
+  return REFERENCE_PRICE_ILS * rate;
 }
 
-function getRecommendedAmount(
-  convertedAmount: number,
-  selectedCurrency: SupportedClinicCurrency
-) {
-  if (selectedCurrency !== 'USD') {
-    return convertedAmount;
-  }
-
-  const bufferedAmount = convertedAmount * (1 + USD_RECOMMENDATION_BUFFER);
-  return (
-    Math.ceil(bufferedAmount / USD_RECOMMENDATION_ROUNDING_STEP) *
-    USD_RECOMMENDATION_ROUNDING_STEP
-  );
+function formatPriceInputValue(value: number) {
+  return value.toFixed(3);
 }
 
 export function useCurrencyConversionDialog(
   props: UseCurrencyConversionDialogProps
 ) {
-  const { i18n } = useTranslation();
   const onClose = props.onClose;
-  const selectedCurrency = props.selectedCurrency;
-  const [baseAmountInput, setBaseAmountInput] = useState(
-    DEFAULT_CLINIC_CONVERSION_BASE_AMOUNT
+  const onCurrencyChange = props.onCurrencyChange;
+  const selectedCurrency =
+    props.selectedCurrency === ORIGINAL_CLINIC_CURRENCY
+      ? DEFAULT_TARGET_CLINIC_CURRENCY
+      : props.selectedCurrency;
+
+  const [suggestedPriceInput, setSuggestedPriceInput] = useState(
+    formatPriceInputValue(
+      getSuggestedPriceFromRate(
+        selectedCurrency === ORIGINAL_CLINIC_CURRENCY
+          ? 1
+          : CLINIC_CURRENCY_FALLBACK_RATES[selectedCurrency],
+        selectedCurrency
+      )
+    )
   );
 
   const exchangeRateQuery = useQuery({
     queryKey: [...EXCHANGE_RATE_QUERY_KEY, selectedCurrency],
     queryFn: ({ signal }) => fetchExchangeRate(selectedCurrency, signal),
-    enabled: props.isOpen && selectedCurrency !== 'ILS',
+    enabled: false,
     staleTime: 5 * 60 * 1000,
     retry: 1
   });
 
-  const parsedBaseAmount = Number(baseAmountInput);
-  const isBaseAmountValid =
-    baseAmountInput.trim().length > 0 &&
-    Number.isFinite(parsedBaseAmount) &&
-    parsedBaseAmount > 0;
-  const baseAmount = isBaseAmountValid ? parsedBaseAmount : 0;
+  useEffect(() => {
+    if (!props.isOpen) {
+      return;
+    }
 
-  const effectiveRate =
-    selectedCurrency === 'ILS'
-      ? 1
-      : (exchangeRateQuery.data?.rate ??
-        CLINIC_CURRENCY_FALLBACK_RATES[selectedCurrency]);
+    const baseRate =
+      selectedCurrency === ORIGINAL_CLINIC_CURRENCY
+        ? 1
+        : CLINIC_CURRENCY_FALLBACK_RATES[selectedCurrency];
+    const suggestion = getSuggestedPriceFromRate(baseRate, selectedCurrency);
 
-  const convertedAmount = baseAmount * effectiveRate;
-  const recommendedAmount = getRecommendedAmount(
-    convertedAmount,
-    selectedCurrency
+    setSuggestedPriceInput(formatPriceInputValue(suggestion));
+  }, [props.isOpen, selectedCurrency]);
+
+  const parsedSuggestedPrice = Number(suggestedPriceInput);
+  const isSuggestedPriceValid =
+    suggestedPriceInput.trim().length > 0 &&
+    Number.isFinite(parsedSuggestedPrice) &&
+    parsedSuggestedPrice > 0;
+
+  const handleCurrencyChange = useCallback(
+    (value: string) => {
+      onCurrencyChange(value);
+    },
+    [onCurrencyChange]
   );
-  const recommendationDelta = recommendedAmount - convertedAmount;
 
-  const isUsingFallbackRate =
-    selectedCurrency !== 'ILS' &&
-    !exchangeRateQuery.isPending &&
-    !exchangeRateQuery.data;
-
-  const lastUpdatedLabel = useMemo(() => {
-    if (!exchangeRateQuery.data?.fetchedAt) {
-      return null;
-    }
-
-    return new Date(exchangeRateQuery.data.fetchedAt).toLocaleTimeString(
-      i18n.language.startsWith('ar') ? 'ar' : 'en-US',
-      {
-        hour: '2-digit',
-        minute: '2-digit'
-      }
-    );
-  }, [exchangeRateQuery.data?.fetchedAt, i18n.language]);
-
-  const formattedBaseAmount = useMemo(() => {
-    return formatCurrencyAmount(baseAmount, 'ILS', i18n.language);
-  }, [baseAmount, i18n.language]);
-
-  const formattedConvertedAmount = useMemo(() => {
-    return formatCurrencyAmount(
-      convertedAmount,
-      selectedCurrency,
-      i18n.language
-    );
-  }, [convertedAmount, selectedCurrency, i18n.language]);
-
-  const formattedRecommendedAmount = useMemo(() => {
-    return formatCurrencyAmount(
-      recommendedAmount,
-      selectedCurrency,
-      i18n.language
-    );
-  }, [recommendedAmount, selectedCurrency, i18n.language]);
-
-  const formattedRecommendationDelta = useMemo(() => {
-    if (recommendationDelta <= 0) {
-      return null;
-    }
-
-    return formatCurrencyAmount(
-      recommendationDelta,
-      selectedCurrency,
-      i18n.language
-    );
-  }, [recommendationDelta, selectedCurrency, i18n.language]);
-
-  const formattedRate = useMemo(() => {
-    return new Intl.NumberFormat('en-US', {
-      minimumFractionDigits: 4,
-      maximumFractionDigits: 4
-    }).format(effectiveRate);
-  }, [effectiveRate]);
-
-  const handleBaseAmountChange = useCallback((value: string) => {
+  const handleSuggestedPriceChange = useCallback((value: string) => {
     if (value === '') {
-      setBaseAmountInput(value);
+      setSuggestedPriceInput(value);
       return;
     }
 
-    if (!BASE_AMOUNT_PATTERN.test(value)) {
+    if (!PRICE_INPUT_PATTERN.test(value)) {
       return;
     }
 
-    setBaseAmountInput(value);
+    setSuggestedPriceInput(value);
   }, []);
+
+  const handleFetchSuggestedPrice = useCallback(async () => {
+    if (selectedCurrency === ORIGINAL_CLINIC_CURRENCY) {
+      const suggestedPrice = getSuggestedPriceFromRate(1, selectedCurrency);
+      setSuggestedPriceInput(formatPriceInputValue(suggestedPrice));
+      return;
+    }
+
+    const result = await exchangeRateQuery.refetch();
+    const nextRate =
+      result.data?.rate ?? CLINIC_CURRENCY_FALLBACK_RATES[selectedCurrency];
+    const suggestedPrice = getSuggestedPriceFromRate(
+      nextRate,
+      selectedCurrency
+    );
+
+    setSuggestedPriceInput(formatPriceInputValue(suggestedPrice));
+  }, [exchangeRateQuery, selectedCurrency]);
 
   const handleOpenChange = useCallback(
     (open: boolean) => {
@@ -218,32 +173,21 @@ export function useCurrencyConversionDialog(
     [onClose]
   );
 
-  const handleRefetchRate = useCallback(() => {
-    if (selectedCurrency === 'ILS') {
-      return;
-    }
-
-    void exchangeRateQuery.refetch();
-  }, [exchangeRateQuery, selectedCurrency]);
+  const handleConfirm = useCallback(() => {
+    onClose();
+  }, [onClose]);
 
   return {
-    baseAmountInput,
-    baseAmount,
-    isBaseAmountValid,
-    isLoadingRate: selectedCurrency !== 'ILS' && exchangeRateQuery.isPending,
-    isErrorRate: exchangeRateQuery.isError,
-    isUsingFallbackRate,
+    suggestedPriceInput,
+    isSuggestedPriceValid,
+    isLoadingRate:
+      selectedCurrency !== ORIGINAL_CLINIC_CURRENCY &&
+      exchangeRateQuery.isFetching,
     selectedCurrency,
-    convertedAmount,
-    recommendedAmount,
-    formattedBaseAmount,
-    formattedConvertedAmount,
-    formattedRecommendedAmount,
-    formattedRecommendationDelta,
-    formattedRate,
-    lastUpdatedLabel,
-    handleBaseAmountChange,
+    handleCurrencyChange,
+    handleSuggestedPriceChange,
+    handleFetchSuggestedPrice,
     handleOpenChange,
-    handleRefetchRate
+    handleConfirm
   };
 }

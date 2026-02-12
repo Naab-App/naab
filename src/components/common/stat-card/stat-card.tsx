@@ -1,4 +1,5 @@
 import type { Icon } from '@phosphor-icons/react';
+import type { ReactNode } from 'react';
 
 import { SensitiveValue, TruncateText } from '@/components/common';
 import { Card, CardContent } from '@/components/ui/card';
@@ -7,7 +8,7 @@ import { cn } from '@/utils/common';
 
 export interface StatCardProps {
   title: string;
-  value: string;
+  value: ReactNode;
   icon: Icon;
   sensitive?: boolean;
   variant?: 'default' | 'success' | 'error';
@@ -16,7 +17,18 @@ export interface StatCardProps {
 export function StatCard(props: StatCardProps) {
   const IconComponent = props.icon;
   const variant = props.variant ?? 'default';
-  const displayValue = variant === 'error' ? `-${props.value}` : props.value;
+  const displayValue =
+    variant === 'error' ? (
+      typeof props.value === 'string' || typeof props.value === 'number' ? (
+        `-${props.value}`
+      ) : (
+        <>
+          -{props.value}
+        </>
+      )
+    ) : (
+      props.value
+    );
   const hideNumbers = useHideNumbers();
   const isSensitive = props.sensitive ?? false;
 

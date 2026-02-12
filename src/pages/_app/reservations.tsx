@@ -1,4 +1,5 @@
 import { BigCalendar } from '@/components/common/big-calendar';
+import { DeleteVisitDialog } from '@/components/common/delete-visit-dialog';
 import { PageLayout } from '@/components/common/page-layout';
 import { useReservationsCalendar } from '@/hooks/pages/_app/reservations';
 
@@ -30,12 +31,14 @@ export function ReservationsPage() {
           onEventDrop={reservations.handleEventDrop}
           onEventResize={reservations.handleEventResize}
           onEventDoctorChange={reservations.handleEventDoctorChange}
+          onEventsDelete={reservations.handleEventsDelete}
           showViewSwitcher={false}
           showFullScreenButton={true}
           countValue={reservations.visibleDentistsCount}
           countLabel={reservations.countLabel}
           patientsCount={reservations.patientsCount}
         />
+        <DeleteVisitDialog dialog={reservations.deleteVisitDialog} />
       </div>
     </PageLayout>
   );

@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import { BigCalendar } from '@/components/common/big-calendar';
+import { DeleteVisitDialog } from '@/components/common/delete-visit-dialog';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { useBreakpoint, usePermissions } from '@/hooks/common';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
@@ -64,6 +65,7 @@ export function TabVisitHistory(props: TabVisitHistoryProps) {
         onEventStatusToggle={
           canEditVisit ? tabVisitHistory.handleEventStatusToggle : undefined
         }
+        onEventsDelete={tabVisitHistory.handleEventsDelete}
         onShowDetails={tabVisitHistory.handleShowDetails}
         onViewPatientPress={tabVisitHistory.handleViewPatientPress}
         onPayInvoicePress={tabVisitHistory.handlePayInvoicePress}
@@ -77,6 +79,7 @@ export function TabVisitHistory(props: TabVisitHistoryProps) {
         onFullScreenToggle={patientDetail.toggleFullScreen}
         patientsCount={1}
       />
+      <DeleteVisitDialog dialog={tabVisitHistory.deleteVisitDialog} />
     </div>
   );
 }

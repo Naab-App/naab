@@ -110,6 +110,17 @@ function renderIcon(
   return icon;
 }
 
+function shouldWrapButtonLabel(children: React.ReactNode): boolean {
+  const visibleChildren = React.Children.toArray(children).filter(
+    (child) => typeof child !== 'boolean'
+  );
+  if (visibleChildren.length !== 1) {
+    return false;
+  }
+  const [onlyChild] = visibleChildren;
+  return typeof onlyChild === 'string' || typeof onlyChild === 'number';
+}
+
 export type ButtonProps = React.ComponentProps<'button'> &
   VariantProps<typeof buttonVariants> & {
     suffixIcon?: Icon | React.ReactNode;
@@ -155,6 +166,7 @@ function Button(props: ButtonProps) {
   const hasPrefixIcon = Boolean(prefixIcon);
   const showInlineSpinner = loading && !hasPrefixIcon && !isLinkVariant;
   const showPrefixSpinner = loading && hasPrefixIcon && !isLinkVariant;
+  const shouldWrapLabel = shouldWrapButtonLabel(children);
 
   return (
     <button
@@ -232,7 +244,11 @@ function Button(props: ButtonProps) {
           </motion.span>
         )}
       </AnimatePresence>
-      <span className="truncate min-w-0">{children}</span>
+      {shouldWrapLabel ? (
+        <span className="truncate min-w-0">{children}</span>
+      ) : (
+        children
+      )}
       {suffixIcon && renderIcon(suffixIcon, suffixIconProps)}
     </button>
   );
@@ -349,6 +365,7 @@ function SplitButton(props: SplitButtonProps) {
   const hasPrefixIcon = Boolean(prefixIcon);
   const showInlineSpinner = loading && !hasPrefixIcon;
   const showPrefixSpinner = loading && hasPrefixIcon;
+  const shouldWrapLabel = shouldWrapButtonLabel(children);
 
   return (
     <Menu>
@@ -438,7 +455,11 @@ function SplitButton(props: SplitButtonProps) {
               </motion.span>
             )}
           </AnimatePresence>
-          <span className="truncate min-w-0">{children}</span>
+          {shouldWrapLabel ? (
+            <span className="truncate min-w-0">{children}</span>
+          ) : (
+            children
+          )}
         </button>
 
         <div

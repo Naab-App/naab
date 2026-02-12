@@ -22,6 +22,11 @@ interface SectionHeaderProps {
 
 export function SectionHeader(props: SectionHeaderProps) {
   const { t } = useTranslation();
+  const selectedPeriodOption =
+    PERIOD_OPTIONS.find((option) => option.value === props.period) ??
+    PERIOD_OPTIONS[0];
+  const selectedPeriodLabel = t(selectedPeriodOption.labelKey);
+
   return (
     <CardHeader className="flex flex-row items-center justify-between gap-2 p-0 md:p-0 !px-5">
       <CardTitle className="flex flex-col gap-y-0">
@@ -41,12 +46,7 @@ export function SectionHeader(props: SectionHeaderProps) {
           }
         >
           <SelectTrigger className="h-9 md:h-9 w-auto min-w-[90px] md:min-w-[120px] text-sm md:text-sm px-3 md:px-3">
-            <SelectValue
-              placeholder={t(
-                PERIOD_OPTIONS.find((o) => o.value === props.period)
-                  ?.labelKey ?? ''
-              )}
-            />
+            <SelectValue>{selectedPeriodLabel}</SelectValue>
           </SelectTrigger>
           <SelectContent>
             {PERIOD_OPTIONS.map((option) => (

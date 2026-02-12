@@ -1,4 +1,4 @@
-import { Suspense, useCallback } from 'react';
+import { useCallback } from 'react';
 
 import {
   BellIcon,
@@ -47,18 +47,10 @@ import { cn } from '@/utils/common';
 import { UserAvatar } from '../ui/avatar';
 import { Separator } from '../ui/separator';
 import {
-  LazyNotificationsContent,
   queryOptions as notificationsPopoverQueryOptions,
   preloadNotificationsPopover
 } from './notifications-popover/query-options';
-
-function NotificationsLoadingFallback() {
-  return (
-    <div className="flex flex-col items-center justify-center py-10 px-6 gap-2">
-      <div className="size-8 animate-spin rounded-full border-2 border-border-default border-t-primary" />
-    </div>
-  );
-}
+import { NotificationsContent } from './notifications-popover';
 
 function NotificationsTrigger() {
   const { t } = useTranslation();
@@ -406,13 +398,8 @@ export function AppHeader() {
             userRole={memberRole}
           />
           <DynamicPopoverContent align="end" sideOffset={0}>
-            <DynamicPopoverPanel
-              panelId="notifications"
-              className="md:w-[350px]"
-            >
-              <Suspense fallback={<NotificationsLoadingFallback />}>
-                <LazyNotificationsContent />
-              </Suspense>
+            <DynamicPopoverPanel panelId="notifications" className="md:w-[350px]">
+              <NotificationsContent />
             </DynamicPopoverPanel>
             <DynamicPopoverPanel panelId="profile" className="w-72">
               <ProfileMenuContent

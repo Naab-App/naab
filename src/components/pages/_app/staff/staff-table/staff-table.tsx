@@ -22,6 +22,7 @@ export function StaffTable(props: StaffTableProps) {
         isFetching={props.staff.isFetching}
         tabs={props.staff.tabs}
         action={props.staff.action}
+        rowActions={props.staff.rowActions}
         labels={props.staff.labels}
         tabFilter={props.staff.tabFilter}
         onTabFilterChange={props.staff.handleTabFilterChange}

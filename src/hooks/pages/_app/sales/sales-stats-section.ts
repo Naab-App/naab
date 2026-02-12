@@ -9,27 +9,34 @@ import { useTranslation } from 'react-i18next';
 import { api } from '@/api';
 import type { SalesStatsResponse } from '@/api/dashboard/types';
 import type { StatCardProps } from '@/components/common';
-import { formatCurrency } from '@/utils/common';
+
+type SalesStatsCard = Pick<StatCardProps, 'title' | 'icon'> & {
+  value: number;
+  format: 'currency' | 'integer';
+};
 
 function mapStatsToCards(
   stats: SalesStatsResponse,
   t: (key: string) => string
-): Array<StatCardProps> {
+): Array<SalesStatsCard> {
   return [
     {
       title: t('sales.stats.totalSales.title'),
-      value: formatCurrency(stats.totalSales),
-      icon: CoinsIcon
+      value: stats.totalSales,
+      icon: CoinsIcon,
+      format: 'currency'
     },
     {
       title: t('sales.stats.totalPayments.title'),
-      value: stats.totalPayments.toString(),
-      icon: ReceiptIcon
+      value: stats.totalPayments,
+      icon: ReceiptIcon,
+      format: 'integer'
     },
     {
       title: t('sales.stats.totalUnpaid.title'),
-      value: formatCurrency(stats.totalUnpaid),
-      icon: WarningCircleIcon
+      value: stats.totalUnpaid,
+      icon: WarningCircleIcon,
+      format: 'currency'
     }
   ];
 }

@@ -295,13 +295,6 @@ function DynamicPopoverContent(props: DynamicPopoverContentProps) {
   return <DynamicPopoverDesktopContent props={props} />;
 }
 
-const SPRING_CONFIG = {
-  type: 'spring' as const,
-  stiffness: 500,
-  damping: 35,
-  mass: 0.8
-};
-
 const CONTENT_VARIANTS = {
   initial: (direction: number) => ({
     opacity: 0,
@@ -324,6 +317,12 @@ const CONTENT_TRANSITION = {
   duration: 0.2,
   ease: [0.4, 0, 0.2, 1] as [number, number, number, number]
 };
+
+const INSTANT_TRANSITION = {
+  duration: 0
+} as const;
+
+const ENTER_Y_OFFSET = -6;
 
 function extractPanels(
   children: React.ReactNode
@@ -366,64 +365,205 @@ function DynamicPopoverDesktopContent(internalProps: DesktopContentInternalProps
   const isRTL = textDirection === 'rtl';
 
   const containerRef = React.useRef<HTMLDivElement>(null);
-  const contentRef = React.useRef<HTMLDivElement>(null);
+  const activePanelRef = React.useRef<HTMLDivElement | null>(null);
   const [measuredSize, setMeasuredSize] = React.useState<{
     width: number;
     height: number;
   } | null>(null);
   const [position, setPosition] = React.useState({ left: 0, top: 0 });
+  const [isLayoutReady, setIsLayoutReady] = React.useState(false);
   const hasBeenMeasured = React.useRef(false);
+  const resizeRafRef = React.useRef<number | null>(null);
+  const layoutReadyRafRef = React.useRef<number | null>(null);
+  const previousActivePanelRef = React.useRef<PanelId | null>(null);
 
   const align = internalProps.props.align ?? 'end';
   const sideOffset = internalProps.props.sideOffset ?? 0;
+  const isOpen = state.activePanel !== null;
 
-  React.useEffect(() => {
-    if (!state.activePanel) return;
-    const el = contentRef.current;
-    if (!el) return;
+  const updateLayout = React.useCallback(() => {
+    if (!state.activePanel) {
+      return;
+    }
 
-    const observer = new ResizeObserver(([entry]) => {
-      if (!entry.borderBoxSize?.[0]) return;
-      const { inlineSize, blockSize } = entry.borderBoxSize[0];
-      if (inlineSize > 0 && blockSize > 0) {
-        setMeasuredSize({
-          width: Math.ceil(inlineSize),
-          height: Math.ceil(blockSize)
-        });
-        hasBeenMeasured.current = true;
-      }
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [state.activePanel]);
-
-  const updatePosition = React.useCallback(() => {
-    if (!state.activePanel) return;
     const triggerEntry = triggersRef.current.get(state.activePanel);
-    if (!triggerEntry?.ref.current) return;
+    if (!triggerEntry?.ref.current) {
+      return;
+    }
+
+    const panelElement = activePanelRef.current;
+    if (!panelElement) {
+      return;
+    }
+
+    const nextWidth = Math.ceil(
+      Math.max(panelElement.getBoundingClientRect().width, panelElement.scrollWidth)
+    );
+    const nextHeight = Math.ceil(
+      Math.max(
+        panelElement.getBoundingClientRect().height,
+        panelElement.scrollHeight
+      )
+    );
+
+    if (nextWidth <= 0 || nextHeight <= 0) {
+      return;
+    }
 
     const triggerRect = triggerEntry.ref.current.getBoundingClientRect();
-    const contentWidth = measuredSize?.width ?? 0;
-
-    setPosition(
-      calculatePosition(triggerRect, contentWidth, align, sideOffset, isRTL)
+    const nextPosition = calculatePosition(
+      triggerRect,
+      nextWidth,
+      align,
+      sideOffset,
+      isRTL
     );
-  }, [state.activePanel, measuredSize, align, sideOffset, isRTL, triggersRef]);
+
+    setMeasuredSize((previous) => {
+      if (
+        previous &&
+        previous.width === nextWidth &&
+        previous.height === nextHeight
+      ) {
+        return previous;
+      }
+
+      return {
+        width: nextWidth,
+        height: nextHeight
+      };
+    });
+    setPosition((previous) => {
+      if (
+        previous.left === nextPosition.left &&
+        previous.top === nextPosition.top
+      ) {
+        return previous;
+      }
+      return nextPosition;
+    });
+    if (!isLayoutReady) {
+      if (layoutReadyRafRef.current !== null) {
+        window.cancelAnimationFrame(layoutReadyRafRef.current);
+      }
+      layoutReadyRafRef.current = window.requestAnimationFrame(() => {
+        layoutReadyRafRef.current = null;
+        setIsLayoutReady(true);
+      });
+    }
+    hasBeenMeasured.current = true;
+  }, [state.activePanel, triggersRef, align, sideOffset, isRTL, isLayoutReady]);
+
+  const scheduleLayoutUpdate = React.useCallback(() => {
+    if (!state.activePanel) {
+      return;
+    }
+
+    const panelElement = activePanelRef.current;
+    if (!panelElement) {
+      return;
+    }
+
+    if (resizeRafRef.current !== null) {
+      window.cancelAnimationFrame(resizeRafRef.current);
+    }
+
+    resizeRafRef.current = window.requestAnimationFrame(() => {
+      resizeRafRef.current = null;
+      updateLayout();
+    });
+  }, [state.activePanel, updateLayout]);
 
   React.useLayoutEffect(() => {
-    updatePosition();
-  }, [updatePosition]);
+    if (!state.activePanel) {
+      return;
+    }
+
+    updateLayout();
+    if (!activePanelRef.current) {
+      const retryFrame = window.requestAnimationFrame(() => {
+        updateLayout();
+      });
+      return () => window.cancelAnimationFrame(retryFrame);
+    }
+  }, [state.activePanel, updateLayout]);
 
   React.useEffect(() => {
-    if (!state.activePanel) return;
+    const previousPanel = previousActivePanelRef.current;
+    const currentPanel = state.activePanel;
 
-    window.addEventListener('resize', updatePosition);
-    window.addEventListener('scroll', updatePosition, true);
+    if (!currentPanel) {
+      setIsLayoutReady(false);
+      setMeasuredSize(null);
+      setPosition({ left: 0, top: 0 });
+      hasBeenMeasured.current = false;
+      activePanelRef.current = null;
+      if (resizeRafRef.current !== null) {
+        window.cancelAnimationFrame(resizeRafRef.current);
+        resizeRafRef.current = null;
+      }
+      if (layoutReadyRafRef.current !== null) {
+        window.cancelAnimationFrame(layoutReadyRafRef.current);
+        layoutReadyRafRef.current = null;
+      }
+    } else if (!previousPanel) {
+      setIsLayoutReady(false);
+    }
+
+    previousActivePanelRef.current = currentPanel;
+  }, [state.activePanel]);
+
+  React.useEffect(() => {
+    if (!isOpen) {
+      if (resizeRafRef.current !== null) {
+        window.cancelAnimationFrame(resizeRafRef.current);
+        resizeRafRef.current = null;
+      }
+      if (layoutReadyRafRef.current !== null) {
+        window.cancelAnimationFrame(layoutReadyRafRef.current);
+        layoutReadyRafRef.current = null;
+      }
+      return;
+    }
+
+    const panelElement = activePanelRef.current;
+    if (!panelElement) {
+      return;
+    }
+
+    scheduleLayoutUpdate();
+
+    const observer = new ResizeObserver(() => {
+      scheduleLayoutUpdate();
+    });
+
+    observer.observe(panelElement);
+
     return () => {
-      window.removeEventListener('resize', updatePosition);
-      window.removeEventListener('scroll', updatePosition, true);
+      observer.disconnect();
+      if (resizeRafRef.current !== null) {
+        window.cancelAnimationFrame(resizeRafRef.current);
+        resizeRafRef.current = null;
+      }
+      if (layoutReadyRafRef.current !== null) {
+        window.cancelAnimationFrame(layoutReadyRafRef.current);
+        layoutReadyRafRef.current = null;
+      }
     };
-  }, [state.activePanel, updatePosition]);
+  }, [isOpen, state.activePanel, scheduleLayoutUpdate]);
+
+  React.useEffect(() => {
+    if (!state.activePanel) {
+      return;
+    }
+
+    window.addEventListener('resize', scheduleLayoutUpdate);
+    window.addEventListener('scroll', scheduleLayoutUpdate, true);
+    return () => {
+      window.removeEventListener('resize', scheduleLayoutUpdate);
+      window.removeEventListener('scroll', scheduleLayoutUpdate, true);
+    };
+  }, [state.activePanel, scheduleLayoutUpdate]);
 
   React.useEffect(() => {
     if (!state.activePanel) return;
@@ -476,20 +616,18 @@ function DynamicPopoverDesktopContent(internalProps: DesktopContentInternalProps
           ref={containerRef}
           key="dynamic-popover-container"
           className={cn(
-            'fixed z-50 overflow-hidden rounded-xl border border-border-default bg-background-base shadow-lg',
+            'fixed z-50 box-content overflow-hidden rounded-xl border border-border-default bg-background-base shadow-lg',
             internalProps.props.className
           )}
           initial={{
             opacity: 0,
-            scale: 0.96,
-            y: -4,
+            y: ENTER_Y_OFFSET,
             left: position.left,
             top: position.top
           }}
           animate={{
-            opacity: 1,
-            scale: 1,
-            y: 0,
+            opacity: isLayoutReady ? 1 : 0,
+            y: isLayoutReady ? 0 : ENTER_Y_OFFSET,
             left: position.left,
             top: position.top,
             ...(shouldAnimateSize
@@ -498,22 +636,24 @@ function DynamicPopoverDesktopContent(internalProps: DesktopContentInternalProps
           }}
           exit={{
             opacity: 0,
-            scale: 0.96,
-            y: -4
+            y: 0
           }}
           transition={{
-            ...SPRING_CONFIG,
-            opacity: { duration: 0.15 },
-            scale: { duration: 0.15 },
-            y: { type: 'tween', duration: 0.15 }
+            opacity: { duration: 0.18, ease: CONTENT_TRANSITION.ease },
+            y: { duration: 0.18, ease: CONTENT_TRANSITION.ease },
+            left: isLayoutReady ? CONTENT_TRANSITION : INSTANT_TRANSITION,
+            top: isLayoutReady ? CONTENT_TRANSITION : INSTANT_TRANSITION,
+            width: isLayoutReady ? CONTENT_TRANSITION : INSTANT_TRANSITION,
+            height: isLayoutReady ? CONTENT_TRANSITION : INSTANT_TRANSITION
           }}
           style={
-            !shouldAnimateSize
-              ? { width: 'auto', height: 'auto' }
-              : undefined
+            {
+              ...(!shouldAnimateSize ? { width: 'auto', height: 'auto' } : {}),
+              ...(!isLayoutReady ? { pointerEvents: 'none' as const } : {})
+            }
           }
         >
-          <div ref={contentRef} className="relative">
+          <div className="relative">
             <AnimatePresence
               mode="popLayout"
               initial={false}
@@ -521,6 +661,7 @@ function DynamicPopoverDesktopContent(internalProps: DesktopContentInternalProps
             >
               <motion.div
                 key={state.activePanel}
+                ref={activePanelRef}
                 custom={state.direction}
                 className={activePanelElement.props.className}
                 variants={CONTENT_VARIANTS}

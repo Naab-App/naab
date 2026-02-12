@@ -1,4 +1,7 @@
+import { useState } from 'react';
+
 import { FunnelIcon } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -17,34 +20,38 @@ interface AdvancedFilterTriggerProps {
 }
 
 export function AdvancedFilterTrigger(props: AdvancedFilterTriggerProps) {
+  const { t } = useTranslation();
+  const [isOpen, setIsOpen] = useState(false);
   const isActive = props.advancedFilters.isActive;
   const ruleCount = props.advancedFilters.activeRuleCount;
 
   const handleOpenChange = (open: boolean) => {
-    if (open && !isActive) {
+    setIsOpen(open);
+    if (open) {
       props.advancedFilters.initialize();
     }
   };
 
   return (
-    <Popover onOpenChange={handleOpenChange}>
+    <Popover open={isOpen} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>
         <Button
-          variant="secondary"
+          variant="outline"
           size="equal"
           className={cn(
-            'size-9 relative',
-            isActive && 'border-primary/50 bg-primary/10'
+            'relative min-w-10 max-md:px-3 transition-colors size-9 md:size-10 shrink-0 overflow-visible',
+            (isOpen || isActive) && 'border-primary/40 bg-background-elevated'
           )}
+          aria-label={t('common.advancedFilter.filter')}
         >
           <FunnelIcon
             weight={isActive ? 'fill' : 'regular'}
-            className={cn('size-4.5', isActive && 'text-primary')}
+            className={cn('size-4.5 shrink-0', isActive && 'text-primary')}
           />
           {isActive && ruleCount > 0 && (
             <Badge
               variant="default"
-              className="absolute -top-1.5 -end-1.5 size-4 p-0 flex items-center justify-center text-[10px] leading-none bg-primary text-white rounded-full"
+              className="absolute -top-1 -end-1 z-10 size-4 p-0 flex items-center justify-center text-[10px] leading-none bg-primary text-white rounded-full border border-background-base"
             >
               {ruleCount}
             </Badge>

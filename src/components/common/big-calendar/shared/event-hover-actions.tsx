@@ -1,5 +1,4 @@
 import {
-  CheckIcon,
   ClockIcon,
   ReceiptIcon,
   ToothIcon,
@@ -18,7 +17,14 @@ import { cn } from '@/utils/common';
 
 import { useCalendarContext } from '../calendar-context';
 
-const COMPLETABLE_STATUSES = ['draft', 'scheduled', 'confirmed', 'in_progress', 'late'];
+const LATE_TOGGLEABLE_STATUSES = [
+  'draft',
+  'scheduled',
+  'confirmed',
+  'in_progress',
+  'completed',
+  'late'
+];
 
 interface EventHoverActionsProps {
   event: CalendarEvent;
@@ -86,15 +92,13 @@ export function EventHoverActions(props: EventHoverActionsProps) {
   const hasVisitId = Boolean(props.event.visitId);
   const status = props.event.status;
   const isReadOnly = props.event.isReadOnly;
-  const isCompleted = status === 'completed';
+  const isLate = status === 'late';
 
-  const canComplete =
+  const canToggleLate =
     hasVisitId &&
     status &&
-    COMPLETABLE_STATUSES.includes(status) &&
+    LATE_TOGGLEABLE_STATUSES.includes(status) &&
     !isReadOnly;
-
-  const canMarkLate = hasVisitId && isCompleted && !isReadOnly;
   const hasPayableInvoice = Boolean(props.event.invoiceId);
   const canPayInvoice =
     hasPayableInvoice &&
@@ -109,11 +113,7 @@ export function EventHoverActions(props: EventHoverActionsProps) {
     calendar.onShowDetails?.(props.event);
   };
 
-  const handleMarkComplete = () => {
-    calendar.onEventStatusToggle?.(props.event);
-  };
-
-  const handleMarkLate = () => {
+  const handleToggleLate = () => {
     calendar.onMarkLate?.(props.event);
     if (!calendar.onMarkLate) {
       calendar.onEventStatusToggle?.(props.event);
@@ -135,18 +135,15 @@ export function EventHoverActions(props: EventHoverActionsProps) {
           'pointer-events-none group-hover/badge:pointer-events-auto'
         )}
       >
-        {calendar.onEventStatusToggle && canComplete && (
+        {(calendar.onMarkLate || calendar.onEventStatusToggle) && canToggleLate && (
           <ActionButton
-            label={t('bigCalendar.eventActions.markComplete')}
-            icon={<CheckIcon className="size-3.5" weight="bold" />}
-            onClick={handleMarkComplete}
-          />
-        )}
-        {(calendar.onMarkLate || calendar.onEventStatusToggle) && canMarkLate && (
-          <ActionButton
-            label={t('bigCalendar.eventActions.markLate')}
+            label={t(
+              isLate
+                ? 'bigCalendar.eventActions.markOnTime'
+                : 'bigCalendar.eventActions.markLate'
+            )}
             icon={<ClockIcon className="size-3.5" weight="bold" />}
-            onClick={handleMarkLate}
+            onClick={handleToggleLate}
           />
         )}
         {calendar.onPayInvoicePress && canPayInvoice && (

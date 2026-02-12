@@ -69,7 +69,12 @@ function FloatingList(props: FloatingListProps) {
     <div
       data-variable-dropdown
       ref={listRef}
-      className="fixed z-50 min-w-56 max-h-64 overflow-y-auto rounded-lg border border-border-default bg-background-base p-1.5 shadow-lg [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-track]:transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-border-default/0 hover:[&::-webkit-scrollbar-thumb]:bg-border-default/60"
+      onWheel={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        e.currentTarget.scrollTop += e.deltaY;
+      }}
+      className="hide-scrollbar fixed z-50 min-w-56 max-h-64 overflow-y-auto overscroll-contain rounded-lg border border-border-default bg-background-base p-1.5 shadow-lg"
       style={{ top: props.position.top, left: props.position.left }}
     >
       {props.header}
@@ -86,6 +91,10 @@ function FloatingList(props: FloatingListProps) {
             onMouseDown={(e) => {
               e.preventDefault();
               e.stopPropagation();
+            }}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
               props.onSelect(index);
             }}
             onMouseEnter={() => props.onHover(index)}
@@ -95,7 +104,7 @@ function FloatingList(props: FloatingListProps) {
             )}
             <span className="flex-1 truncate">{item.label}</span>
             {item.hasFollowUp && (
-              <CaretRightIcon className="ms-auto size-3.5 shrink-0 text-text-tertiary" />
+              <CaretRightIcon className="ms-auto size-3.5 shrink-0 text-text-tertiary rtl:rotate-180" />
             )}
           </div>
         ))
@@ -138,6 +147,24 @@ function VariableTextarea(props: VariableTextareaProps) {
     );
   }, [vt.dropdown.mode, t]);
 
+  const handleToolbarWheel = React.useCallback(
+    (e: React.WheelEvent<HTMLDivElement>) => {
+      const element = e.currentTarget;
+      if (element.scrollWidth <= element.clientWidth) {
+        return;
+      }
+      const delta =
+        Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      if (delta === 0) {
+        return;
+      }
+      e.preventDefault();
+      e.stopPropagation();
+      element.scrollLeft += delta;
+    },
+    []
+  );
+
   return (
     <div className="flex flex-col gap-2">
       <div className="relative">
@@ -179,7 +206,8 @@ function VariableTextarea(props: VariableTextareaProps) {
       </div>
       <div
         data-variable-toolbar
-        className="hide-scrollbar flex gap-1.5 overflow-x-auto pb-0.5"
+        className="hide-scrollbar flex gap-1.5 overflow-x-auto px-1 pb-0.5"
+        onWheel={handleToolbarWheel}
       >
         {props.variables.map((variable) => (
           <button

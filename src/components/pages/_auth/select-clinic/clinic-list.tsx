@@ -2,6 +2,7 @@ import { Buildings, CheckIcon, XIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 
+import { TruncateText } from '@/components/common/truncate-text';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -64,8 +65,8 @@ function ClinicCard(props: ClinicCardProps) {
             : 'cursor-pointer hover:bg-background-surface active:bg-background-surface/70 focus-within:bg-background-elevated/80 focus-visible:border-border-dark'
       )}
     >
-      <div className="flex items-center gap-x-3">
-        <Avatar className="size-11">
+      <div className="flex items-center gap-x-3 min-w-0 flex-1">
+        <Avatar className="size-11 shrink-0">
           {props.logo && (
             <AvatarImage src={props.logo} alt={props.name} />
           )}
@@ -76,11 +77,14 @@ function ClinicCard(props: ClinicCardProps) {
             />
           </AvatarFallback>
         </Avatar>
-        <div className="flex flex-col gap-y-1">
-          <div className="flex items-center gap-x-2">
-            <p className="text-text-primary text-sm font-medium">
+        <div className="flex flex-col gap-y-1 min-w-0 flex-1">
+          <div className="flex items-center gap-x-2 min-w-0">
+            <TruncateText
+              as="p"
+              className="text-text-primary text-sm font-medium w-full max-w-full"
+            >
               {props.name}
-            </p>
+            </TruncateText>
           </div>
           <p className="text-text-secondary text-xs">
             {props.ownerName
@@ -89,7 +93,7 @@ function ClinicCard(props: ClinicCardProps) {
           </p>
         </div>
       </div>
-      <div className="flex items-center gap-x-2">
+      <div className="flex items-center gap-x-2 shrink-0">
         {props.isSelected && props.hasAccess && (
           <CheckIcon weight="regular" className="size-5" />
         )}
@@ -111,8 +115,8 @@ function InvitationCard(props: InvitationCardProps) {
           transition={{ duration: 0.3, ease: 'easeOut' }}
           className="flex items-center justify-between bg-background-surface/50 rounded-2xl px-5 border py-4 w-full overflow-hidden"
         >
-          <div className="flex items-center gap-x-3">
-            <Avatar className="size-11">
+          <div className="flex items-center gap-x-3 min-w-0 flex-1">
+            <Avatar className="size-11 shrink-0">
               <AvatarFallback className="bg-purple-bg">
                 <Buildings
                   className="size-6 text-purple"
@@ -120,12 +124,17 @@ function InvitationCard(props: InvitationCardProps) {
                 />
               </AvatarFallback>
             </Avatar>
-            <div className="flex flex-col gap-y-1">
-              <div className="flex items-center gap-x-2">
-                <p className="text-text-primary text-sm font-medium">
+            <div className="flex flex-col gap-y-1 min-w-0 flex-1">
+              <div className="flex items-center gap-x-2 min-w-0">
+                <TruncateText
+                  as="p"
+                  className="text-text-primary text-sm font-medium w-full max-w-full"
+                >
                   {props.item.name}
-                </p>
-                <Badge variant="purple">{t('selectClinic.pendingTag')}</Badge>
+                </TruncateText>
+                <Badge variant="purple" className="shrink-0">
+                  {t('selectClinic.pendingTag')}
+                </Badge>
               </div>
               <p className="text-text-secondary text-xs capitalize">
                 {t('selectClinic.invitations.roleLabel', {
@@ -134,7 +143,7 @@ function InvitationCard(props: InvitationCardProps) {
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-x-1">
+          <div className="flex items-center gap-x-1 shrink-0">
             <Tooltip>
               <TooltipTrigger
                 render={

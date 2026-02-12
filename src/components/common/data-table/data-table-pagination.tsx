@@ -70,7 +70,7 @@ export function DataTablePagination<TData>(
   );
   return (
     <div className="flex flex-row items-center justify-between gap-2 md:gap-3 border-t border-border-default pt-3 md:pt-4">
-      <span className="text-sm text-text-tertiary shrink-0 tabular-nums">
+      <span className="text-sm text-text-tertiary shrink-0 tabular-nums min-w-[120px]">
         {props.dataTable.totalRows > 0 &&
           t('common.dataTable.showingEntries', {
             start: props.dataTable.startEntry,
@@ -148,7 +148,7 @@ export function DataTablePagination<TData>(
         value={String(props.dataTable.pageSize)}
         onValueChange={(value) => props.dataTable.setPageSize(Number(value))}
       >
-        <SelectTrigger className="w-auto h-9 md:h-10 text-sm md:text-sm px-2.5 md:px-3">
+        <SelectTrigger className="w-auto h-9 md:h-10 text-sm md:text-sm px-2.5 md:px-3 min-w-[120px]">
           <SelectValue>
             <span className="sm:hidden">{props.dataTable.pageSize}</span>
             <span className="hidden sm:inline">

@@ -1,24 +1,47 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { addMinutes, parseISO } from 'date-fns';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 
+import type { CalendarEvent } from '@/@types/common/big-calendar';
+import type { InvoiceListItem } from '@/api/invoices/types';
 import { api } from '@/api';
-import type { VisitListResponse, VisitStatus } from '@/api/visits/types';
+import type {
+  InvoiceStatus,
+  VisitListResponse,
+  VisitStatus
+} from '@/api/visits/types';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common';
+import { usePaymentDialog } from '@/hooks/pages/_app/sales';
+import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 
 type ApiVisit = VisitListResponse['data'][number];
+const LATE_TOGGLEABLE_STATUSES = [
+  'draft',
+  'scheduled',
+  'confirmed',
+  'in_progress',
+  'completed',
+  'late'
+];
 
 export interface TodayVisit {
   id: string;
+  patientId: string;
+  dentistId: string;
   patientName: string;
   dentistName: string;
   startTime: Date;
   endTime: Date;
   treatment: string;
   status: VisitStatus;
+  invoiceId?: string | null;
+  invoiceStatus?: InvoiceStatus | null;
+  isReadOnly?: boolean;
   raw: ApiVisit;
 }
 
@@ -34,25 +57,65 @@ function transformApiVisitToTodayVisit(visit: ApiVisit): TodayVisit {
 
   return {
     id: visit.id,
+    patientId: visit.patientId,
+    dentistId: visit.dentistId,
     patientName,
     dentistName,
     startTime,
     endTime,
     treatment: visit.notes ?? '',
     status: visit.status,
+    invoiceId: visit.invoiceId ?? null,
+    invoiceStatus: visit.invoiceStatus ?? null,
+    isReadOnly: false,
     raw: visit
+  };
+}
+
+function mapVisitToCalendarEvent(visit: TodayVisit): CalendarEvent {
+  return {
+    id: visit.id,
+    title: visit.patientName,
+    startDate: visit.startTime.toISOString(),
+    endDate: visit.endTime.toISOString(),
+    patientName: visit.patientName,
+    color: 'blue',
+    description: visit.treatment,
+    user: {
+      id: visit.dentistId,
+      name: visit.dentistName,
+      picturePath: null
+    },
+    patientId: visit.patientId,
+    dentistId: visit.dentistId,
+    visitId: visit.id,
+    invoiceId: visit.invoiceId,
+    invoiceStatus: visit.invoiceStatus,
+    isReadOnly: visit.isReadOnly,
+    status: visit.status
   };
 }
 
 export type TodayVisitsSectionHook = ReturnType<typeof useTodayVisitsSection>;
 
 export function useTodayVisitsSection() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const paymentDialog = usePaymentDialog();
   const { hasPermission, dentistId } = usePermissions();
   const todayStr = useMemo(() => new Date().toISOString().slice(0, 10), []);
   const [now, setNow] = useState(() => Date.now());
+  const [pendingDeleteVisits, setPendingDeleteVisits] = useState<TodayVisit[]>(
+    []
+  );
 
   const canRead = hasPermission(PERMISSIONS.VISITS_READ);
+  const canViewPatient = hasPermission(PERMISSIONS.PATIENTS_READ);
+  const canUpdateVisit = hasPermission(PERMISSIONS.VISITS_UPDATE);
+  const canDeleteVisit = hasPermission(PERMISSIONS.VISITS_DELETE);
+  const canReadInvoices = hasPermission(PERMISSIONS.INVOICES_READ);
+  const canCreatePayments = hasPermission(PERMISSIONS.PAYMENTS_CREATE);
 
   const visitsQuery = useQuery({
     ...api.visits.queryOptions.list({
@@ -63,6 +126,18 @@ export function useTodayVisitsSection() {
     }),
     enabled: canRead,
     placeholderData: (previousData) => previousData
+  });
+
+  const updateVisit = api.visits.hooks.useUpdateVisit({
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error));
+    }
+  });
+
+  const deleteVisit = api.visits.hooks.useDeleteVisit({
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error));
+    }
   });
 
   const visits = useMemo(() => {
@@ -100,22 +175,129 @@ export function useTodayVisitsSection() {
 
   const handleVisitClick = useCallback(
     (visit: TodayVisit) => {
-      const apiVisit = visitsQuery.data?.data.find((v) => v.id === visit.id);
-      if (!apiVisit?.patientId) return;
+      if (!visit.patientId) return;
 
       navigate({
         to: '/patients/$patientId',
-        params: { patientId: apiVisit.patientId },
-        search: { tab: 'teeth-diagram', visitId: apiVisit.id }
+        params: { patientId: visit.patientId },
+        search: { tab: 'teeth-diagram', visitId: visit.id }
       });
     },
-    [navigate, visitsQuery.data]
+    [navigate]
+  );
+
+  const handleViewPatient = useCallback(
+    (visit: TodayVisit) => {
+      if (!visit.patientId) return;
+      navigate({
+        to: '/patients/$patientId',
+        params: { patientId: visit.patientId }
+      });
+    },
+    [navigate]
+  );
+
+  const handleStatusToggle = useCallback(
+    (visit: TodayVisit) => {
+      if (!visit.patientId || !visit.id) return;
+      if (!LATE_TOGGLEABLE_STATUSES.includes(visit.status)) return;
+      const isLate = visit.status === 'late';
+      const newStatus = isLate ? 'completed' : 'late';
+      updateVisit.mutate(
+        {
+          visitId: visit.id,
+          body: { status: newStatus },
+          patientId: visit.patientId
+        },
+        {
+          onSuccess: () => {
+            const messageKey = isLate
+              ? 'reservations.completeToast.success'
+              : 'reservations.lateToast.success';
+            toast.success(t(messageKey));
+          }
+        }
+      );
+    },
+    [t, updateVisit]
+  );
+
+  const handlePayInvoice = useCallback(
+    async (visit: TodayVisit) => {
+      if (!visit.invoiceId) return;
+      if (visit.invoiceStatus === 'paid' || visit.invoiceStatus === 'cancelled') {
+        return;
+      }
+
+      try {
+        const invoice = await queryClient.ensureQueryData(
+          api.invoices.queryOptions.detail(visit.invoiceId)
+        );
+        paymentDialog.openDialog(invoice as InvoiceListItem);
+      } catch (error) {
+        toast.error(getApiErrorMessage(error));
+      }
+    },
+    [paymentDialog, queryClient]
+  );
+
+  const handleDeleteVisit = useCallback((visit: TodayVisit) => {
+    if (!visit.id || !visit.patientId || visit.isReadOnly) {
+      return;
+    }
+    setPendingDeleteVisits([visit]);
+  }, []);
+
+  const closeDeleteVisitDialog = useCallback(() => {
+    if (deleteVisit.isPending) {
+      return;
+    }
+    setPendingDeleteVisits([]);
+  }, [deleteVisit.isPending]);
+
+  const confirmDeleteVisits = useCallback(() => {
+    if (pendingDeleteVisits.length === 0) {
+      return;
+    }
+
+    const visitsToDelete = pendingDeleteVisits;
+    setPendingDeleteVisits([]);
+
+    visitsToDelete.forEach((visit) => {
+      if (!visit.id || !visit.patientId) {
+        return;
+      }
+      deleteVisit.mutate({
+        visitId: visit.id,
+        patientId: visit.patientId
+      });
+    });
+  }, [deleteVisit, pendingDeleteVisits]);
+
+  const deleteVisitEvents = useMemo(
+    () => pendingDeleteVisits.map(mapVisitToCalendarEvent),
+    [pendingDeleteVisits]
   );
 
   return {
     visits,
     isFetching: visitsQuery.isFetching,
     isEmpty: visits.length === 0,
-    handleVisitClick
+    canViewPatient,
+    canUpdateVisit,
+    canDeleteVisit,
+    canPayInvoice: canReadInvoices && canCreatePayments,
+    handleVisitClick,
+    handleViewPatient,
+    handleStatusToggle,
+    handlePayInvoice,
+    handleDeleteVisit,
+    deleteVisitDialog: {
+      isOpen: pendingDeleteVisits.length > 0,
+      isDeleting: deleteVisit.isPending,
+      events: deleteVisitEvents,
+      closeDialog: closeDeleteVisitDialog,
+      confirmDelete: confirmDeleteVisits
+    }
   };
 }

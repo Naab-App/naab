@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 
 import { PackageIcon, PlusIcon } from '@phosphor-icons/react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
@@ -8,11 +8,11 @@ import { useTranslation } from 'react-i18next';
 import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
 import type {
   DataTableAction,
+  DataTableRowActionsConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
 import type { StockItemListResponse, StockStatus } from '@/api/stock';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common';
 import type { ServerPaginationConfig } from '@/hooks/common/data-table';
@@ -57,6 +57,7 @@ export function useStock(params: UseStockParams) {
   const { hasPermission } = usePermissions();
   const canCreateStock = hasPermission(PERMISSIONS.STOCK_CREATE);
   const canUpdateStock = hasPermission(PERMISSIONS.STOCK_UPDATE);
+  const onRestockClick = params.onRestockClick;
 
   const data: StockItem[] =
     params.stockData.data?.map((item) => ({
@@ -164,21 +165,7 @@ export function useStock(params: UseStockParams) {
           {
             id: 'actions',
             header: t('stock.columns.actions'),
-            meta: { align: 'center' },
-            cell: (info: { row: { original: StockItem } }) => (
-              <div className="flex justify-center">
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    params.onRestockClick?.(info.row.original);
-                  }}
-                >
-                  {t('stock.actions.restock')}
-                </Button>
-              </div>
-            )
+            meta: { align: 'center' }
           }
         ]
       : [])
@@ -214,6 +201,27 @@ export function useStock(params: UseStockParams) {
     emptyIcon: PackageIcon,
     searchPlaceholder: t('stock.labels.searchPlaceholder')
   };
+
+  const rowActions: DataTableRowActionsConfig<StockItem> | undefined = useMemo(
+    () =>
+      canUpdateStock
+        ? {
+            mode: 'inline',
+            inlineStyle: 'text',
+            enableRowContextMenu: true,
+            getActions: (item) => [
+              {
+                key: 'restock',
+                label: t('stock.actions.restock'),
+                inlineButtonVariant: 'primary',
+                inlineButtonSize: 'sm',
+                onClick: () => onRestockClick?.(item)
+              }
+            ]
+          }
+        : undefined,
+    [canUpdateStock, onRestockClick, t]
+  );
 
   useEffect(() => {
     if (tab) {
@@ -258,6 +266,7 @@ export function useStock(params: UseStockParams) {
     data,
     tabs,
     action,
+    rowActions,
     labels,
     filterFields,
     isFetching: params.isFetching ?? false,

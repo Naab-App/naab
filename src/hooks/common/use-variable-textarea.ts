@@ -71,7 +71,7 @@ const INITIAL_TOOLBAR_FOLLOWUP: ToolbarFollowUpState = {
 };
 
 const CHIP_CLASSES =
-  'inline-flex items-center rounded-md border border-primary/20 bg-primary-light text-primary px-1.5 py-0.5 text-xs font-medium mx-0.5 select-none cursor-default whitespace-nowrap align-middle leading-normal';
+  'inline-flex items-center rounded-md border border-border-default bg-background-surface text-text-secondary px-1.5 py-0.5 text-xs font-medium mx-0.5 select-none cursor-default whitespace-nowrap align-middle leading-normal';
 
 function createChipNode(
   variableId: string,

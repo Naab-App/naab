@@ -1,7 +1,6 @@
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 
 import {
-  DotsThreeVerticalIcon,
   PencilSimpleIcon,
   TrashIcon,
   UserIcon
@@ -9,12 +8,13 @@ import {
 import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 
-import type { DataTableTabsConfig } from '@/@types/common/data-table';
+import type {
+  DataTableRowActionsConfig,
+  DataTableTabsConfig
+} from '@/@types/common/data-table';
 import type { DentistListResponse } from '@/api/dentists';
 import { CopyableText } from '@/components/common';
 import { UserAvatar } from '@/components/ui/avatar';
-import { Button } from '@/components/ui/button';
-import { Menu, MenuItem, MenuPopup, MenuTrigger } from '@/components/ui/menu';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common';
 import type { ServerPaginationConfig } from '@/hooks/common/data-table';
@@ -116,17 +116,8 @@ export function useDentists(params: UseDentistsParams) {
     [editDentistDialog]
   );
 
-  const handleEditClick = useCallback(
-    (dentist: Dentist, event: React.MouseEvent) => {
-      event.stopPropagation();
-      openEditDialog(dentist);
-    },
-    [openEditDialog]
-  );
-
-  const handleDeleteClick = useCallback(
-    (dentist: Dentist, event: React.MouseEvent) => {
-      event.stopPropagation();
+  const handleDelete = useCallback(
+    (dentist: Dentist) => {
       deleteDentistDialog.openDialog({
         id: dentist.odataId,
         name: dentist.name
@@ -208,52 +199,7 @@ export function useDentists(params: UseDentistsParams) {
   const actionsColumn: ColumnDef<Dentist> = {
     id: 'actions',
     header: '',
-    meta: { align: 'end' },
-    cell: (info) => {
-      const dentist = info.row.original;
-      if (!canUpdateDentist && !canDeleteDentist) {
-        return null;
-      }
-      return (
-        <Menu>
-          <MenuTrigger
-            render={
-              <Button
-                variant="ghost"
-                size="equal"
-                className="size-9"
-                aria-label={t('common.menu')}
-              />
-            }
-            onClick={(event) => event.stopPropagation()}
-            onPointerDown={(event) => event.stopPropagation()}
-          >
-            <DotsThreeVerticalIcon className="size-5" />
-          </MenuTrigger>
-          <MenuPopup align="end" className="w-48">
-            {canUpdateDentist ? (
-              <MenuItem
-                className="cursor-pointer"
-                onClick={(event) => handleEditClick(dentist, event)}
-              >
-                <PencilSimpleIcon className="size-4" />
-                {t('common.edit')}
-              </MenuItem>
-            ) : null}
-            {canDeleteDentist ? (
-              <MenuItem
-                className="cursor-pointer"
-                variant="destructive"
-                onClick={(event) => handleDeleteClick(dentist, event)}
-              >
-                <TrashIcon className="size-4" />
-                {t('common.delete')}
-              </MenuItem>
-            ) : null}
-          </MenuPopup>
-        </Menu>
-      );
-    }
+    meta: { align: 'end' }
   };
 
   const columns: ColumnDef<Dentist>[] =
@@ -295,6 +241,41 @@ export function useDentists(params: UseDentistsParams) {
     searchPlaceholder: t('dentists.labels.searchPlaceholder')
   };
 
+  const rowActions: DataTableRowActionsConfig<Dentist> | undefined = useMemo(
+    () =>
+      canUpdateDentist || canDeleteDentist
+        ? {
+            mode: 'menu',
+            enableRowContextMenu: true,
+            menuWidthClassName: 'w-48',
+            getActions: (dentist) => [
+              ...(canUpdateDentist
+                ? [
+                    {
+                      key: 'edit',
+                      label: t('common.edit'),
+                      icon: PencilSimpleIcon,
+                      onClick: () => openEditDialog(dentist)
+                    }
+                  ]
+                : []),
+              ...(canDeleteDentist
+                ? [
+                    {
+                      key: 'delete',
+                      label: t('common.delete'),
+                      icon: TrashIcon,
+                      destructive: true,
+                      onClick: () => handleDelete(dentist)
+                    }
+                  ]
+                : [])
+            ]
+          }
+        : undefined,
+    [canDeleteDentist, canUpdateDentist, handleDelete, openEditDialog, t]
+  );
+
   const handleRowClick = useCallback(
     (dentist: Dentist) => {
       if (!canUpdateDentist) {
@@ -318,6 +299,7 @@ export function useDentists(params: UseDentistsParams) {
     data,
     tabs,
     labels,
+    rowActions,
     editDentistDialog,
     deleteDentistDialog,
     editStaffDialog,

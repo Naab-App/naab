@@ -18,6 +18,7 @@ export function StockTable(props: StockTableProps) {
     isFetching: props.stock.isFetching,
     tabs: props.stock.tabs,
     action: props.stock.action ?? undefined,
+    rowActions: props.stock.rowActions,
     labels: props.stock.labels,
     filterFields: props.stock.filterFields,
     onRowClick: props.stock.handleRowClick,

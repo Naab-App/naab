@@ -10,25 +10,40 @@ import { reservationsSearchSchema } from '@/schemas/routes/_app/reservations';
 import { withRouteErrorHandling } from '@/utils/common';
 import { prefetchIfAllowed } from '@/utils/core';
 
-function buildMustIncludeParam(ids: string[]): string {
-  return Array.from(new Set(ids)).sort().join(',');
+function buildMustIncludeParam(
+  ids: Array<string | null | undefined>
+): string {
+  return Array.from(new Set(ids.filter((id): id is string => Boolean(id))))
+    .sort()
+    .join(',');
+}
+
+async function getPermissionsData(): Promise<MyPermissionsResponse | null> {
+  const session = (await queryClient.ensureQueryData(
+    api.auth.queryOptions.session()
+  )) as Awaited<ReturnType<typeof api.auth.functions.getSession>>;
+  const sessionData = session?.data?.session as
+    | { activeOrganizationId?: string | null }
+    | undefined;
+  const organizationId = sessionData?.activeOrganizationId ?? null;
+  const userId = session?.data?.user?.id ?? null;
+
+  if (!organizationId || !userId) {
+    return null;
+  }
+
+  return queryClient.ensureQueryData(
+    api.permissions.queryOptions.my({ organizationId, userId })
+  );
 }
 
 export const Route = createFileRoute('/_app/reservations')({
-  loader: withRouteErrorHandling(async () => {
-    const session = queryClient.getQueryData(api.auth.keys.getSession) as
-      | Awaited<ReturnType<typeof api.auth.functions.getSession>>
-      | undefined;
-    const sessionData = session?.data?.session as
-      | { activeOrganizationId?: string | null }
-      | undefined;
-    const organizationId = sessionData?.activeOrganizationId ?? null;
-    const userId = session?.data?.user?.id ?? null;
-
-    const permissionsData = queryClient.getQueryData(
-      api.permissions.keys.my({ organizationId, userId })
-    ) as MyPermissionsResponse | null;
-
+  loaderDeps: ({ search }) => ({
+    dentistId: search.dentistId ?? null
+  }),
+  loader: withRouteErrorHandling(async (args: unknown) => {
+    const { deps } = args as { deps: { dentistId?: string | null } };
+    const permissionsData = await getPermissionsData();
     const today = startOfDay(new Date());
     const start = new Date(today);
     start.setDate(start.getDate() - 7);
@@ -43,7 +58,11 @@ export const Route = createFileRoute('/_app/reservations')({
     );
 
     const dentistMustInclude = buildMustIncludeParam(
-      visitsData.data.map((visit) => visit.dentistId)
+      [
+        ...visitsData.data.map((visit) => visit.dentistId),
+        deps.dentistId,
+        permissionsData?.dentistId
+      ]
     );
     const patientMustInclude = buildMustIncludeParam(
       visitsData.data.map((visit) => visit.patientId)

@@ -9,7 +9,7 @@ import type { TreatmentItem } from '@/hooks/pages/_app/dashboard';
 import { getContrastForeground } from '@/utils/common/apply-preferences';
 
 const COLLAPSED_COUNT = 4;
-const ITEM_HEIGHT = 42;
+const ITEM_HEIGHT = 44;
 const ITEM_GAP = 6;
 const BUTTON_COLLAPSED_OVERLAP = -60;
 const BUTTON_COLLAPSED_PADDING_TOP = 40;
@@ -37,7 +37,7 @@ export function TreatmentList(props: TreatmentListProps) {
     COLLAPSED_COUNT * ITEM_HEIGHT + (COLLAPSED_COUNT - 1) * ITEM_GAP;
 
   return (
-    <div>
+    <div className='rounded-lg overflow-hidden'>
       <motion.div
         className="flex flex-col gap-y-1.5 overflow-hidden"
         initial={false}

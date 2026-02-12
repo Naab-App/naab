@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 
 import {
-  CheckIcon,
   ClockIcon,
   ReceiptIcon,
   ToothIcon,
@@ -53,20 +52,16 @@ export function EventContextMenu(props: EventContextMenuProps) {
             {t('bigCalendar.eventActions.viewPatient')}
           </ContextMenuItem>
         )}
-        {eventContextMenu.canComplete && (
-          <ContextMenuItem
-            icon={<CheckIcon weight="bold" />}
-            onSelect={eventContextMenu.handleStatusToggle}
-          >
-            {t('bigCalendar.eventActions.markComplete')}
-          </ContextMenuItem>
-        )}
-        {eventContextMenu.canMarkLate && (
+        {eventContextMenu.canToggleLate && (
           <ContextMenuItem
             icon={<ClockIcon weight="bold" />}
-            onSelect={eventContextMenu.handleMarkLate}
+            onSelect={eventContextMenu.handleToggleLate}
           >
-            {t('bigCalendar.eventActions.markLate')}
+            {t(
+              eventContextMenu.isLate
+                ? 'bigCalendar.eventActions.markOnTime'
+                : 'bigCalendar.eventActions.markLate'
+            )}
           </ContextMenuItem>
         )}
         {eventContextMenu.canPayInvoice && (

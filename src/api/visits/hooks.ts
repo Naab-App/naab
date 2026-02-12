@@ -154,6 +154,22 @@ export const hooks = {
           string,
           number | undefined
         >();
+        const cachedPatientDetail = queryClient.getQueryData<PatientResponse>(
+          patientsKeys.detail(variables.patientId)
+        );
+        const cachedPatientName = cachedPatientDetail
+          ? `${cachedPatientDetail.firstName} ${cachedPatientDetail.lastName}`.trim()
+          : null;
+        const trimmedInputTitle =
+          typeof variables.title === 'string' ? variables.title.trim() : '';
+        const optimisticTitle =
+          trimmedInputTitle.length > 0 ? trimmedInputTitle : cachedPatientName;
+        const optimisticDentistName =
+          Array.from(previousLists.values())
+            .flatMap((list) => list.data)
+            .find((visit) => visit.dentistId === variables.dentistId)
+            ?.dentistName ?? null;
+        const optimisticStatus: VisitStatus = 'draft';
 
         const optimisticVisit: VisitResponse = {
           id: crypto.randomUUID(),
@@ -161,13 +177,15 @@ export const hooks = {
           dentistId: variables.dentistId,
           branchId: variables.branchId,
           organizationId: '',
-          title: variables.title ?? null,
+          title: optimisticTitle,
           notes: variables.notes ?? null,
-          status: 'draft',
+          status: optimisticStatus,
           scheduledAt: variables.scheduledAt ?? null,
+          endTime: variables.endTime ?? null,
+          cancellationReason: null,
           completedAt: null,
           totalPrice: 0,
-          dentistName: null,
+          dentistName: optimisticDentistName,
           toothTreatments: [],
           stockItems: [],
           invoiceId: null,

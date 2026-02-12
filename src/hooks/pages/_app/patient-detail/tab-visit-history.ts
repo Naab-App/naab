@@ -77,6 +77,7 @@ export function useTabVisitHistory(
 
   const canCreateVisit = hasPermission(PERMISSIONS.VISITS_CREATE);
   const canEditVisit = hasPermission(PERMISSIONS.VISITS_UPDATE);
+  const canDeleteVisit = hasPermission(PERMISSIONS.VISITS_DELETE);
   const canReadDentists = hasPermission(PERMISSIONS.DENTISTS_READ);
   const canReadInvoices = hasPermission(PERMISSIONS.INVOICES_READ);
   const canCreatePayments = hasPermission(PERMISSIONS.PAYMENTS_CREATE);
@@ -90,7 +91,7 @@ export function useTabVisitHistory(
   );
   const branchesQuery = api.branches.hooks.useGetBranches({
     limit: 100,
-    isActive: true
+    isActive: 'true'
   });
   const patientDentistsQuery = api.patients.hooks.useGetPatientDentists(
     patientId,
@@ -144,11 +145,20 @@ export function useTabVisitHistory(
     }
   });
 
+  const deleteVisitMutation = api.visits.hooks.useDeleteVisit({
+    onError: (error) => {
+      handleApiError(error);
+    }
+  });
+
   const [view, setView] = useState<CalendarView>(storedPreferences.view);
   const [rangeDays, setRangeDays] = useState<RangeDays>(
     storedPreferences.rangeDays
   );
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
+  const [pendingDeleteEvents, setPendingDeleteEvents] = useState<
+    CalendarEvent[]
+  >([]);
 
   const rangeStart = useMemo(() => {
     if (view === 'month') {
@@ -416,8 +426,8 @@ export function useTabVisitHistory(
       if (event.isReadOnly) return;
       if (!event.visitId || !event.patientId) return;
 
-      const isCompleted = event.status === 'completed';
-      const newStatus = isCompleted ? 'late' : 'completed';
+      const isLate = event.status === 'late';
+      const newStatus = isLate ? 'completed' : 'late';
 
       updateVisitMutation.mutate(
         {
@@ -427,9 +437,9 @@ export function useTabVisitHistory(
         },
         {
           onSuccess: () => {
-            const messageKey = isCompleted
-              ? 'reservations.lateToast.success'
-              : 'reservations.completeToast.success';
+            const messageKey = isLate
+              ? 'reservations.completeToast.success'
+              : 'reservations.lateToast.success';
             toast.success(t(messageKey));
           }
         }
@@ -437,6 +447,49 @@ export function useTabVisitHistory(
     },
     [t, updateVisitMutation]
   );
+
+  const handleEventsDelete = useCallback(
+    (eventsToDelete: CalendarEvent[]) => {
+      const deletableEvents = eventsToDelete.filter((event) => {
+        if (event.isReadOnly) return false;
+        return Boolean(event.visitId && event.patientId);
+      });
+
+      if (deletableEvents.length === 0) {
+        return;
+      }
+
+      setPendingDeleteEvents(deletableEvents);
+    },
+    []
+  );
+
+  const closeDeleteVisitDialog = useCallback(() => {
+    if (deleteVisitMutation.isPending) {
+      return;
+    }
+    setPendingDeleteEvents([]);
+  }, [deleteVisitMutation.isPending]);
+
+  const confirmDeleteVisits = useCallback(() => {
+    if (pendingDeleteEvents.length === 0) {
+      return;
+    }
+
+    const eventsToDelete = pendingDeleteEvents;
+    setPendingDeleteEvents([]);
+
+    eventsToDelete.forEach((event) => {
+      if (!event.visitId || !event.patientId) {
+        return;
+      }
+
+      deleteVisitMutation.mutate({
+        visitId: String(event.visitId),
+        patientId: event.patientId
+      });
+    });
+  }, [deleteVisitMutation, pendingDeleteEvents]);
 
   const handlePayInvoicePress = useCallback(
     async (event: CalendarEvent) => {
@@ -479,6 +532,14 @@ export function useTabVisitHistory(
     handleEventResize: canEditVisit ? handleEventResize : undefined,
     handleEventDoctorChange: canEditVisit ? handleEventDoctorChange : undefined,
     handleEventStatusToggle: canEditVisit ? handleEventStatusToggle : undefined,
+    handleEventsDelete: canDeleteVisit ? handleEventsDelete : undefined,
+    deleteVisitDialog: {
+      isOpen: pendingDeleteEvents.length > 0,
+      isDeleting: deleteVisitMutation.isPending,
+      events: pendingDeleteEvents,
+      closeDialog: closeDeleteVisitDialog,
+      confirmDelete: confirmDeleteVisits
+    },
     handleTimeSlotPress: canCreateVisit ? handleTimeSlotPress : undefined,
     handleTimeSlotWithDoctorPress: canCreateVisit
       ? handleTimeSlotWithDoctorPress

@@ -1,4 +1,3 @@
-import { TrashIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
@@ -28,15 +27,17 @@ export function AdvancedFilterBuilder(props: AdvancedFilterBuilderProps) {
       </ScrollArea>
       <div className="px-4 pb-4 flex flex-col gap-3">
         <Separator />
-        <Button
-          variant="ghost"
-          size="sm"
-          className="w-fit h-8 text-sm text-error hover:text-error hover:bg-error/10 gap-2 px-2.5"
-          onClick={props.advancedFilters.clearAll}
-        >
-          <TrashIcon className="size-4" weight="bold" />
-          {t('common.advancedFilter.deleteFilter')}
-        </Button>
+        <div className="flex items-center justify-end">
+          <Button
+            variant="primary"
+            size="sm"
+            className="h-8 px-3 whitespace-nowrap"
+            onClick={props.advancedFilters.apply}
+            disabled={!props.advancedFilters.hasPendingChanges}
+          >
+            {t('common.apply')}
+          </Button>
+        </div>
       </div>
     </div>
   );

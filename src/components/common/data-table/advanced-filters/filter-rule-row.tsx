@@ -52,9 +52,14 @@ interface FilterRuleRowProps {
   rule: FilterRule;
   parentGroupId: string;
   isFirst: boolean;
+  isConnectorEditable: boolean;
   parentConnector: 'and' | 'or';
   depth: number;
 }
+
+const FIELD_TRIGGER_WIDTH_CLASS = 'w-44 min-w-44 max-w-44';
+const OPERATOR_TRIGGER_WIDTH_CLASS = 'w-28 min-w-28 max-w-28';
+const VALUE_CONTROL_WIDTH_CLASS = 'flex-1 min-w-36';
 
 function getFieldTypeIcon(type: string): React.ElementType {
   switch (type) {
@@ -144,6 +149,7 @@ export function FilterRuleRow(props: FilterRuleRowProps) {
       <FilterConnector
         connector={props.parentConnector}
         isFirst={props.isFirst}
+        isEditable={props.isConnectorEditable}
         onConnectorChange={(connector) =>
           props.advancedFilters.updateGroupConnector(
             props.parentGroupId,
@@ -242,9 +248,18 @@ function FieldSelect(props: FieldSelectProps) {
 
   return (
     <Select value={props.value} onValueChange={props.onChange}>
-      <SelectTrigger className="h-9 w-auto min-w-36 gap-2 text-sm px-3">
-        <SelectedIcon className="size-4 shrink-0 text-text-tertiary" />
-        <span className="truncate">{selectedField?.label ?? ''}</span>
+      <SelectTrigger
+        className={cn(
+          'h-9 gap-2 text-sm px-3 whitespace-nowrap',
+          FIELD_TRIGGER_WIDTH_CLASS
+        )}
+      >
+        <span className="flex min-w-0 items-center gap-2">
+          <SelectedIcon className="size-4 shrink-0 text-text-tertiary" />
+          <span className="min-w-0 truncate whitespace-nowrap">
+            {selectedField?.label ?? ''}
+          </span>
+        </span>
       </SelectTrigger>
       <SelectContent>
         {props.fields.map((field) => {
@@ -274,7 +289,12 @@ function OperatorSelect(props: OperatorSelectProps) {
 
   return (
     <Select value={props.value} onValueChange={props.onChange}>
-      <SelectTrigger className="h-9 w-auto min-w-28 gap-2 text-sm px-3">
+      <SelectTrigger
+        className={cn(
+          'h-9 gap-2 text-sm px-3 whitespace-nowrap',
+          OPERATOR_TRIGGER_WIDTH_CLASS
+        )}
+      >
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -312,7 +332,12 @@ function ValueInput(props: ValueInputProps) {
     }
     return (
       <Select value={String(props.value)} onValueChange={props.onChange}>
-        <SelectTrigger className="h-9 flex-1 min-w-36 gap-2 text-sm px-3">
+        <SelectTrigger
+          className={cn(
+            'h-9 gap-2 text-sm px-3 whitespace-nowrap',
+            VALUE_CONTROL_WIDTH_CLASS
+          )}
+        >
           <SelectValue placeholder={t('common.advancedFilter.value')} />
         </SelectTrigger>
         <SelectContent>
@@ -331,7 +356,7 @@ function ValueInput(props: ValueInputProps) {
       <Input
         type="number"
         size="lg"
-        className="h-9 flex-1 min-w-36 text-sm"
+        className={cn('h-9 text-sm', VALUE_CONTROL_WIDTH_CLASS)}
         placeholder={t('common.advancedFilter.value')}
         value={props.value === '' ? '' : String(props.value)}
         onChange={(e) => {
@@ -346,7 +371,7 @@ function ValueInput(props: ValueInputProps) {
     <Input
       type="text"
       size="lg"
-      className="h-9 flex-1 min-w-36 text-sm"
+      className={cn('h-9 text-sm', VALUE_CONTROL_WIDTH_CLASS)}
       placeholder={t('common.advancedFilter.value')}
       value={String(props.value ?? '')}
       onChange={(e) => props.onChange(e.target.value)}
@@ -394,8 +419,9 @@ function MultiSelectValue(props: MultiSelectValueProps) {
         <button
           ref={triggerRef}
           className={cn(
-            'flex items-center h-9 flex-1 min-w-36 px-3 text-sm rounded-lg border border-border-default',
+            'flex items-center h-9 px-3 text-sm rounded-lg border border-border-default whitespace-nowrap',
             'bg-background-base hover:border-border-dark transition-colors cursor-pointer truncate',
+            VALUE_CONTROL_WIDTH_CLASS,
             selectedLabels.length === 0 && 'text-text-tertiary'
           )}
         >

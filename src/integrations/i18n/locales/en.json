@@ -1581,9 +1581,9 @@
     },
     "eventActions": {
       "viewPatient": "View Patient",
-      "markLate": "Mark Late",
-      "markOnTime": "Mark as on time",
-      "markComplete": "Mark Complete",
+      "markLate": "Late",
+      "markOnTime": "Not Late",
+      "markComplete": "Not Late",
       "payInvoice": "Pay Invoice",
       "showDetails": "Show Details",
       "deleteAppointment": "Delete Appointment"
@@ -2292,9 +2292,12 @@
         "dialog": {
           "title": "Currency Conversion Preview",
           "description": "UI preview only. This does not change invoice or treatment prices yet.",
+          "targetCurrencyLabel": "Switch to",
           "baseAmountLabel": "Base price in ILS",
           "baseAmountHint": "Current input: {{amount}}",
+          "originalAmountValue": "1 ILS",
           "suggestedPriceLabel": "Suggested converted price",
+          "fetchLiveAction": "Fetch live",
           "convertedPriceLabel": "Live converted price",
           "liveRateLabel": "Market rate",
           "liveRatePending": "Waiting for the latest rate",
@@ -2758,7 +2761,7 @@
       "success": "Appointment transferred to {{doctorName}}"
     },
     "completeToast": {
-      "success": "Visit marked as complete"
+      "success": "Visit marked as not late"
     },
     "lateToast": {
       "success": "Visit marked as late"

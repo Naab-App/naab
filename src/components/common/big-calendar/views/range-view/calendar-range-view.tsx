@@ -51,6 +51,7 @@ import {
 } from '@/utils/common/time-zone';
 
 import { useCalendarContext } from '../../calendar-context';
+import { TimeZoneSelector } from '../../header/time-zone-selector';
 import { DraggableEventBadge, EventDropIndicator } from '../../dnd';
 import { CalendarTimeline } from '../../shared/calendar-timeline';
 import { useColumnOverflow } from '../../shared/overflow-indicators';
@@ -592,7 +593,12 @@ export function CalendarRangeView() {
       >
         <div>
           <div className="relative z-20 flex border-b">
-            <div className="w-18" />
+            <div className="w-18 shrink-0">
+              <TimeZoneSelector
+                value={calendar.timeZone}
+                onChange={calendar.setTimeZone}
+              />
+            </div>
             <div className="grid flex-1 divide-x border-s" style={gridStyle}>
               {rangeDates.map((day, dayIndex) => {
                 const dayKey = rangeDateKeys[dayIndex];

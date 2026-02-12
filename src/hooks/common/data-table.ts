@@ -37,6 +37,7 @@ interface UseDataTableOptions<TData, TValue> {
   searchFields?: (keyof TData)[];
 
   initialSorting?: SortingState;
+  sortDescFirst?: boolean;
 
   onSortingChange?: (sorting: SortingState) => void;
 
@@ -59,6 +60,7 @@ export function useDataTable<TData, TValue = unknown>(
     customFilterFn,
     searchFields,
     initialSorting = [],
+    sortDescFirst = true,
     onSortingChange: onSortingChangeProp,
     serverPagination
   } = options;
@@ -163,6 +165,7 @@ export function useDataTable<TData, TValue = unknown>(
     onColumnFiltersChange: setColumnFilters,
     onPaginationChange: setPagination,
     autoResetPageIndex: isServerPaginated ? false : autoResetPageIndex,
+    sortDescFirst,
     manualPagination: isServerPaginated,
     manualSorting: isServerPaginated,
     pageCount: serverPageCount,

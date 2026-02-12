@@ -9,6 +9,7 @@ import { cn } from '@/utils/common';
 import { getCalendarCells } from '@/utils/common/big-calendar';
 
 import { useCalendarContext } from '../../calendar-context';
+import { TimeZoneSelector } from '../../header/time-zone-selector';
 import { DayCell } from './day-cell';
 
 export function CalendarMonthView() {
@@ -38,6 +39,12 @@ export function CalendarMonthView() {
         calendar.classNames?.monthView
       )}
     >
+      <div className="border-b">
+        <TimeZoneSelector
+          value={calendar.timeZone}
+          onChange={calendar.setTimeZone}
+        />
+      </div>
       <div className="grid grid-cols-7 border-b">
         {weekDays.map((day, index) => (
           <div

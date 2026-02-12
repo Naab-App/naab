@@ -23,6 +23,7 @@ import type {
 import { useBreakpoint } from '@/hooks/common';
 import { useBigCalendar } from '@/hooks/common/big-calendar';
 import { useDirection } from '@/hooks/common/use-direction';
+import { useBigCalendarPageStore } from '@/stores/big-calendar-page';
 import { cn, isVisitInvoiceLocked } from '@/utils/common';
 import {
   calculateSnappedMoveMinutes,
@@ -154,6 +155,12 @@ export function BigCalendar(props: BigCalendarProps) {
   const navigate = useNavigate();
   const direction = useDirection();
   const { isMobile, isBelow } = useBreakpoint();
+  const registerBigCalendarPage = useBigCalendarPageStore(
+    (state) => state.register
+  );
+  const unregisterBigCalendarPage = useBigCalendarPageStore(
+    (state) => state.unregister
+  );
   const [hideEscapeHint, setHideEscapeHint] = useState(true);
   const [activeEvent, setActiveEvent] = useState<CalendarEvent | null>(null);
   const [draggedHeight, setDraggedHeight] = useState(0);
@@ -182,6 +189,11 @@ export function BigCalendar(props: BigCalendarProps) {
 
   const getTargetDoctorId = useCallback(() => targetDoctorIdRef.current, []);
   const getEventsForDrag = useCallback(() => eventsForDragRef.current, []);
+
+  useEffect(() => {
+    registerBigCalendarPage();
+    return unregisterBigCalendarPage;
+  }, [registerBigCalendarPage, unregisterBigCalendarPage]);
 
   const {
     isFullScreen,

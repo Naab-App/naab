@@ -5,6 +5,7 @@ import type { ColumnDef } from '@tanstack/react-table';
 import type { InvoiceListItem } from '@/api/invoices/types';
 import {
   DataTableActionBar,
+  DataTableCore,
   DataTablePagination,
   DataTableTabs
 } from '@/components/common/data-table';
@@ -19,7 +20,7 @@ import {
 import { cn } from '@/utils/common';
 
 import { DeleteInvoiceDialog } from './delete-invoice-dialog';
-import { SalesDataTable } from './sales-data-table';
+import { InvoicePaymentsExpansionRow } from './invoice-payments-expansion-row';
 
 const SALES_TABLE_ID = 'sales';
 
@@ -205,14 +206,35 @@ export function SalesTableSection(props: SalesTableSectionProps) {
             </div>
           ) : (
             <>
-              <SalesDataTable
+              <DataTableCore
                 dataTable={dataTable}
                 emptyTitle={salesTable.labels.emptyTitle}
                 emptyDescription={salesTable.labels.emptyDescription}
                 emptyIcon={salesTable.labels.emptyIcon}
+                rowActions={salesTable.rowActions}
                 onRowClick={shouldHoldData ? undefined : handleRowClick}
-                isRowExpanded={salesTable.isRowExpanded}
+                isRowClickable={(invoice) => invoice.status !== 'cancelled'}
+                shouldIgnoreRowClick={(_invoice, event) => {
+                  const target = event.target as HTMLElement;
+                  return target.closest('button') !== null;
+                }}
+                getRowClassName={(invoice) =>
+                  cn(
+                    'hover:bg-background-surface/30',
+                    invoice.status === 'cancelled' && 'opacity-60',
+                    salesTable.isRowExpanded(invoice.id) &&
+                      'bg-background-surface/20'
+                  )
+                }
+                isRowExpanded={(invoice) => salesTable.isRowExpanded(invoice.id)}
                 canExpand={salesTable.canExpand}
+                renderExpandedRow={(invoice, colSpan) => (
+                  <InvoicePaymentsExpansionRow
+                    payments={invoice.payments}
+                    colSpan={colSpan}
+                    invoiceId={invoice.id}
+                  />
+                )}
                 onColumnReorder={columnSettings.reorderColumns}
               />
               <div

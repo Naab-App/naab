@@ -1,11 +1,10 @@
 import { useCallback, useMemo, useState } from 'react';
 
 import {
-  DotsThreeVerticalIcon,
   PencilSimpleIcon,
   PlusIcon,
-  WarningDiamondIcon,
   TrashIcon,
+  WarningDiamondIcon
 } from '@phosphor-icons/react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useForm } from 'react-hook-form';
@@ -13,12 +12,14 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
-import type { DataTableAction, DataTableTabsConfig } from '@/@types/common/data-table';
+import type {
+  DataTableAction,
+  DataTableRowActionsConfig,
+  DataTableTabsConfig
+} from '@/@types/common/data-table';
 import { api } from '@/api';
 import type { AllergyResponse, DangerLevel } from '@/api/allergies';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Menu, MenuItem, MenuPopup, MenuTrigger } from '@/components/ui/menu';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common';
 import type { AllergyTabFilter } from '@/schemas/routes/_app/allergies';
@@ -191,18 +192,16 @@ export function useAllergies(params: UseAllergiesParams) {
     }
   });
 
-  const handleEditClick = useCallback(
-    (allergy: AllergyRow, event: React.MouseEvent) => {
-      event.stopPropagation();
+  const handleEdit = useCallback(
+    (allergy: AllergyRow) => {
       if (!canUpdateAllergies) return;
       openEditDialog(allergy);
     },
     [canUpdateAllergies, openEditDialog]
   );
 
-  const handleDeleteClick = useCallback(
-    (allergy: AllergyRow, event: React.MouseEvent) => {
-      event.stopPropagation();
+  const handleDelete = useCallback(
+    (allergy: AllergyRow) => {
       if (!canDeleteAllergies) return;
       setDeleteTarget(allergy);
       setIsDeleteOpen(true);
@@ -263,49 +262,7 @@ export function useAllergies(params: UseAllergiesParams) {
   const actionsColumn: ColumnDef<AllergyRow> = {
     id: 'actions',
     header: '',
-    meta: { align: 'end' },
-    cell: (info) => {
-      if (!canUpdateAllergies && !canDeleteAllergies) return null;
-      const allergy = info.row.original;
-      return (
-        <Menu>
-          <MenuTrigger
-            render={
-              <Button
-                variant="ghost"
-                size="equal"
-                className="size-9"
-                aria-label={t('common.menu')}
-              />
-            }
-            onClick={(event) => event.stopPropagation()}
-            onPointerDown={(event) => event.stopPropagation()}
-          >
-            <DotsThreeVerticalIcon className="size-5" />
-          </MenuTrigger>
-          <MenuPopup align="end" className="w-44">
-            {canUpdateAllergies && (
-              <MenuItem
-                className="cursor-pointer"
-                onClick={(event) => handleEditClick(allergy, event)}
-              >
-                <PencilSimpleIcon className="size-4" />
-                {t('common.edit')}
-              </MenuItem>
-            )}
-            {canDeleteAllergies && (
-              <MenuItem
-                className="cursor-pointer text-error"
-                onClick={(event) => handleDeleteClick(allergy, event)}
-              >
-                <TrashIcon className="size-4" />
-                {t('common.delete')}
-              </MenuItem>
-            )}
-          </MenuPopup>
-        </Menu>
-      );
-    },
+    meta: { align: 'end' }
   };
 
   const columns: ColumnDef<AllergyRow>[] =
@@ -330,6 +287,41 @@ export function useAllergies(params: UseAllergiesParams) {
       }
     : null;
 
+  const rowActions: DataTableRowActionsConfig<AllergyRow> | undefined = useMemo(
+    () =>
+      canUpdateAllergies || canDeleteAllergies
+        ? {
+            mode: 'menu',
+            enableRowContextMenu: true,
+            menuWidthClassName: 'w-44',
+            getActions: (allergy) => [
+              ...(canUpdateAllergies
+                ? [
+                    {
+                      key: 'edit',
+                      label: t('common.edit'),
+                      icon: PencilSimpleIcon,
+                      onClick: () => handleEdit(allergy)
+                    }
+                  ]
+                : []),
+              ...(canDeleteAllergies
+                ? [
+                    {
+                      key: 'delete',
+                      label: t('common.delete'),
+                      icon: TrashIcon,
+                      destructive: true,
+                      onClick: () => handleDelete(allergy)
+                    }
+                  ]
+                : [])
+            ]
+          }
+        : undefined,
+    [canDeleteAllergies, canUpdateAllergies, handleDelete, handleEdit, t]
+  );
+
   const labels = {
     allTabLabel: t('allergies.tabs.all'),
     entriesKey: 'allergies.labels.entries',
@@ -345,10 +337,9 @@ export function useAllergies(params: UseAllergiesParams) {
 
   const handleRowClick = useCallback(
     (allergy: AllergyRow) => {
-      if (!canUpdateAllergies) return;
-      openEditDialog(allergy);
+      handleEdit(allergy);
     },
-    [canUpdateAllergies, openEditDialog]
+    [handleEdit]
   );
 
   const allergyDialogState: AllergyDialogState = {
@@ -380,6 +371,7 @@ export function useAllergies(params: UseAllergiesParams) {
     data,
     tabs,
     action,
+    rowActions,
     labels,
     isFetching: params.isFetching ?? false,
     tabFilter: params.tabFilter ?? 'all',
