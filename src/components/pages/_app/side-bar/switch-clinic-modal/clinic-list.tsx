@@ -2,12 +2,12 @@ import {
   Buildings,
   CheckIcon,
   SpinnerIcon,
-  StethoscopeIcon,
   XIcon
 } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -35,6 +35,7 @@ interface ClinicListProps {
 interface ClinicCardProps {
   id: string;
   name: string;
+  logo: string | null;
   ownerName: string | null;
   isSelected: boolean;
   isActive: boolean;
@@ -65,12 +66,17 @@ function ClinicCard(props: ClinicCardProps) {
       )}
     >
       <div className="flex items-center gap-x-3">
-        <div className="flex size-11 rounded-full bg-background-elevated full-center">
-          <StethoscopeIcon
-            className="size-6 text-text-secondary"
-            weight="regular"
-          />
-        </div>
+        <Avatar className="size-11">
+          {props.logo && (
+            <AvatarImage src={props.logo} alt={props.name} />
+          )}
+          <AvatarFallback className="bg-background-elevated">
+            <Buildings
+              className="size-6 text-text-secondary"
+              weight="regular"
+            />
+          </AvatarFallback>
+        </Avatar>
         <div className="flex flex-col gap-y-1">
           <p className="text-text-primary text-sm font-medium flex gap-x-1">
             {props.name}
@@ -108,12 +114,14 @@ function InvitationCard(props: InvitationCardProps) {
           className="flex items-center justify-between bg-background-surface/50 rounded-2xl px-5 border py-4 w-full overflow-hidden"
         >
           <div className="flex items-center gap-x-3">
-            <div className="flex size-11 rounded-full bg-purple-bg full-center">
-              <StethoscopeIcon
-                className="size-6 text-purple"
-                weight="regular"
-              />
-            </div>
+            <Avatar className="size-11">
+              <AvatarFallback className="bg-purple-bg">
+                <Buildings
+                  className="size-6 text-purple"
+                  weight="regular"
+                />
+              </AvatarFallback>
+            </Avatar>
             <div className="flex flex-col gap-y-1">
               <div className="flex items-center gap-x-2">
                 <p className="text-text-primary text-sm font-medium">
@@ -230,6 +238,7 @@ export function ClinicList(props: ClinicListProps) {
               key={item.id}
               id={item.id}
               name={item.name}
+              logo={item.logo}
               ownerName={item.ownerName}
               isSelected={switchClinicModal.selectedClinicId === item.id}
               isActive={switchClinicModal.activeClinicId === item.id}

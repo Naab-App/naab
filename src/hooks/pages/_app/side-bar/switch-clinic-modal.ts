@@ -16,6 +16,7 @@ export interface ModalUnifiedListItem {
   organizationId: string;
   name: string;
   ownerName: string | null;
+  logo: string | null;
   inviterEmail?: string;
   role?: string;
 }
@@ -113,7 +114,8 @@ export function useSwitchClinicModal() {
         {
           id: clinic.id,
           name: clinic.name,
-          ownerName: clinic.ownerName
+          ownerName: clinic.ownerName,
+          logo: clinic.logo
         }
       ];
     }) ?? [];
@@ -196,6 +198,7 @@ export function useSwitchClinicModal() {
       organizationId: inv.organizationId,
       name: inv.organizationName,
       ownerName: null,
+      logo: null,
       inviterEmail: inv.inviterEmail,
       role: inv.role
     })),
@@ -204,7 +207,8 @@ export function useSwitchClinicModal() {
       id: clinic.id,
       organizationId: clinic.id,
       name: clinic.name,
-      ownerName: clinic.ownerName
+      ownerName: clinic.ownerName,
+      logo: clinic.logo
     }))
   ];
 
