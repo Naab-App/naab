@@ -17,8 +17,8 @@ export function AdvancedFilterBuilder(props: AdvancedFilterBuilderProps) {
 
   return (
     <div className="flex flex-col">
-      <ScrollArea className="max-h-96">
-        <div className="p-3">
+      <ScrollArea className="max-h-[28rem]">
+        <div className="p-4">
           <FilterGroupContent
             advancedFilters={props.advancedFilters}
             group={props.advancedFilters.root}
@@ -26,15 +26,15 @@ export function AdvancedFilterBuilder(props: AdvancedFilterBuilderProps) {
           />
         </div>
       </ScrollArea>
-      <div className="px-3 pb-3 flex flex-col gap-3">
+      <div className="px-4 pb-4 flex flex-col gap-3">
         <Separator />
         <Button
           variant="ghost"
           size="sm"
-          className="w-fit h-7 text-xs text-error hover:text-error hover:bg-error/10 gap-1.5 px-2"
+          className="w-fit h-8 text-sm text-error hover:text-error hover:bg-error/10 gap-2 px-2.5"
           onClick={props.advancedFilters.clearAll}
         >
-          <TrashIcon className="size-3.5" weight="bold" />
+          <TrashIcon className="size-4" weight="bold" />
           {t('common.advancedFilter.deleteFilter')}
         </Button>
       </div>

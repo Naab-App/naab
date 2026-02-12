@@ -20,7 +20,7 @@ export function FilterConnector(props: FilterConnectorProps) {
 
   if (props.isFirst) {
     return (
-      <span className="text-xs font-medium text-text-tertiary w-14 shrink-0 ps-0.5">
+      <span className="text-sm font-medium text-text-tertiary w-16 shrink-0 ps-1">
         {t('common.advancedFilter.where')}
       </span>
     );
@@ -30,7 +30,7 @@ export function FilterConnector(props: FilterConnectorProps) {
     <DropdownMenu>
       <DropdownMenuTrigger
         className={cn(
-          'flex items-center gap-1 text-xs font-medium rounded-md px-1.5 py-0.5 w-14 shrink-0',
+          'flex items-center gap-1.5 text-sm font-medium rounded-lg px-2.5 py-1 w-16 shrink-0',
           'text-primary bg-primary/10 hover:bg-primary/15 transition-colors cursor-pointer'
         )}
       >

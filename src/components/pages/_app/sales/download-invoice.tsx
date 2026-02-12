@@ -8,6 +8,20 @@ function getPatientFullName(patient: InvoiceListItem['patient']): string {
   return `${patient.firstName} ${patient.lastName}`;
 }
 
+function getPatientPhone(
+  patient: InvoiceListItem['patient'],
+  patientDetail: { phone?: string | null } | null
+): string | null {
+  if (patientDetail?.phone) {
+    return patientDetail.phone;
+  }
+  const patientRecord = patient as Record<string, unknown> | undefined;
+  if (patientRecord?.phone && typeof patientRecord.phone === 'string') {
+    return patientRecord.phone;
+  }
+  return null;
+}
+
 function normalizeClinicLogoUrl(url: string): string {
   const trimmedUrl = url.trim();
   if (!trimmedUrl) {
@@ -157,11 +171,32 @@ export async function downloadInvoice(invoice: InvoiceListItem) {
     api.invoices.functions.getInvoice(invoice.id).catch(() => null)
   ]);
   registerInvoiceFonts();
-  const clinicLogo = activeClinic?.logo
-    ? await fetchImageAsDataUri(activeClinic.logo)
-    : null;
-  const patientName = getPatientFullName(invoice.patient);
+
   const effectiveInvoice = invoiceDetails ?? invoice;
+  const visitId = effectiveInvoice.visitId ?? invoice.visitId;
+
+  const [clinicLogo, patientDetail, visitDetail] = await Promise.all([
+    activeClinic?.logo
+      ? fetchImageAsDataUri(activeClinic.logo)
+      : Promise.resolve(null),
+    invoice.patientId
+      ? api.patients.functions
+          .getPatient(invoice.patientId)
+          .catch(() => null)
+      : Promise.resolve(null),
+    visitId
+      ? api.visits.functions.getVisit(visitId).catch(() => null)
+      : Promise.resolve(null)
+  ]);
+
+  const patientName = getPatientFullName(invoice.patient);
+  const patientPhone = getPatientPhone(invoice.patient, patientDetail);
+
+  const dentistNames: string[] = [];
+  if (visitDetail?.dentistName) {
+    dentistNames.push(visitDetail.dentistName);
+  }
+
   const subtotal = effectiveInvoice.totalAmount ?? invoice.totalAmount;
   const tax = 0;
   const total = subtotal + tax;
@@ -218,12 +253,10 @@ export async function downloadInvoice(invoice: InvoiceListItem) {
     invoice: invoiceForPdf,
     treatments,
     patientName,
-    patientAddress: '-',
+    patientPhone,
     clinicName: activeClinic?.name ?? 'Dental Clinic',
     clinicLogo,
-    clinicAddress: '-',
-    clinicPhone: '-',
-    clinicEmail: '-',
+    dentistNames,
     subtotal,
     tax,
     total,

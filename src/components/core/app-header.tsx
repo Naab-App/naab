@@ -362,6 +362,16 @@ export function AppHeader() {
                 )}
                 prefixIcon={item.icon}
                 onClick={() => breadcrumbs.navigate(item.href)}
+                onPointerEnter={
+                  item.isCurrent
+                    ? undefined
+                    : () => breadcrumbs.prefetch(item.href)
+                }
+                onFocusCapture={
+                  item.isCurrent
+                    ? undefined
+                    : () => breadcrumbs.prefetch(item.href)
+                }
                 aria-current={item.isCurrent ? 'page' : undefined}
               >
                 <TruncateText className="max-w-48" title={item.label}>
