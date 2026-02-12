@@ -31,12 +31,10 @@ export interface InvoiceData {
   invoice: InvoiceListItem;
   treatments: InvoiceTreatmentItem[];
   patientName: string;
-  patientAddress: string;
+  patientPhone?: string | null;
   clinicName: string;
   clinicLogo?: string | null;
-  clinicAddress: string;
-  clinicPhone: string;
-  clinicEmail: string;
+  dentistNames: string[];
   subtotal: number;
   tax: number;
   total: number;
@@ -254,6 +252,20 @@ const styles = StyleSheet.create({
     color: '#000000',
     textAlign: 'right',
     flexShrink: 0
+  },
+  statusBadge: {
+    fontSize: 10,
+    fontWeight: 700,
+    color: '#000000',
+    marginBottom: 4,
+    textAlign: 'left'
+  },
+  totalAmount: {
+    fontSize: 14,
+    fontWeight: 700,
+    color: '#000000',
+    marginTop: 4,
+    textAlign: 'left'
   }
 });
 
@@ -278,11 +290,23 @@ function getStatusLabel(status: InvoiceListItem['status']): string {
   return labels[status] ?? status;
 }
 
+function getDentistDisplay(dentistNames: string[]): string {
+  if (dentistNames.length === 0) {
+    return '';
+  }
+  if (dentistNames.length === 1) {
+    return dentistNames[0];
+  }
+  return `${String(dentistNames.length)} dentists`;
+}
+
 export function InvoicePDF(props: InvoicePDFProps) {
   const paidAmount = props.data.paidAmount ?? 0;
   const remainingAmount =
     props.data.remainingAmount ?? Math.max(props.data.total - paidAmount, 0);
   const statusLabel = getStatusLabel(props.data.invoice.status);
+  const treatmentCount = props.data.treatments.length;
+  const dentistDisplay = getDentistDisplay(props.data.dentistNames);
   return (
     <Document>
       <Page size="A4" style={styles.page}>
@@ -312,39 +336,29 @@ export function InvoicePDF(props: InvoicePDFProps) {
           <View style={styles.infoColumn}>
             <Text style={styles.infoLabel}>Customer</Text>
             <Text style={styles.infoTextBold}>{props.data.patientName}</Text>
-            <Text style={styles.infoText}>{props.data.patientAddress}</Text>
+            {props.data.patientPhone ? (
+              <Text style={styles.infoText}>{props.data.patientPhone}</Text>
+            ) : null}
           </View>
           <View style={[styles.infoColumn, styles.infoColumnBorder]}>
-            <Text style={styles.infoLabel}>Invoice Details</Text>
+            <Text style={styles.infoLabel}>Treatment Information</Text>
+            {dentistDisplay ? (
+              <Text style={styles.infoText}>
+                {props.data.dentistNames.length === 1
+                  ? `Dentist: ${dentistDisplay}`
+                  : dentistDisplay}
+              </Text>
+            ) : null}
             <Text style={styles.infoText}>
-              Invoice No: {props.data.invoice.invoiceNumber}
-            </Text>
-            <Text style={styles.infoText}>
-              Invoice Date: {formatInvoiceDate(props.data.invoiceDate)}
-            </Text>
-            <Text style={styles.infoText}>
-              Title: {props.data.invoice.title}
+              {treatmentCount === 1
+                ? '1 treatment'
+                : `${String(treatmentCount)} treatments`}
             </Text>
           </View>
           <View style={[styles.infoColumn, styles.infoColumnBorder]}>
-            <Text style={styles.infoLabel}>Payment</Text>
-            <Text style={styles.infoText}>Status: {statusLabel}</Text>
-            {props.data.dueDate && (
-              <Text style={styles.infoText}>
-                Due Date: {formatInvoiceDate(props.data.dueDate)}
-              </Text>
-            )}
-            {props.data.paidAt && props.data.isPaid && (
-              <Text style={styles.infoText}>
-                Paid At: {formatInvoiceDate(props.data.paidAt)}
-              </Text>
-            )}
-            {props.data.paymentMethod && (
-              <Text style={styles.infoText}>
-                Payment Method: {props.data.paymentMethod}
-              </Text>
-            )}
-            <Text style={styles.infoTextBold}>
+            <Text style={styles.infoLabel}>Status</Text>
+            <Text style={styles.statusBadge}>{statusLabel}</Text>
+            <Text style={styles.totalAmount}>
               {formatCurrency(props.data.total)}
             </Text>
           </View>
@@ -384,14 +398,14 @@ export function InvoicePDF(props: InvoicePDFProps) {
                 {formatCurrency(props.data.subtotal)}
               </Text>
             </View>
-            {props.data.tax > 0 && (
+            {props.data.tax > 0 ? (
               <View style={styles.summaryRow}>
                 <Text style={styles.summaryLabel}>Tax</Text>
                 <Text style={styles.summaryValue}>
                   {formatCurrency(props.data.tax)}
                 </Text>
               </View>
-            )}
+            ) : null}
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabel}>Paid</Text>
               <Text style={styles.summaryValue}>
