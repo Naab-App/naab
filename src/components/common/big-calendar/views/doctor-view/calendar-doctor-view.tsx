@@ -781,9 +781,7 @@ export function CalendarDoctorView() {
                   className="relative shrink-0"
                   style={{ width: `${totalColumnsWidth}px` }}
                 >
-                  {virtualColumns.map((column) => {
-                    const doctor = doctors[column.index];
-                    if (!doctor) return null;
+                  {doctors.map((doctor, doctorIndex) => {
                     const hasBelow = columnsWithBelow.has(doctor.id);
                     return (
                       <div
@@ -793,8 +791,8 @@ export function CalendarDoctorView() {
                           hasBelow ? 'opacity-70' : 'opacity-0'
                         )}
                         style={{
-                          width: `${column.size}px`,
-                          transform: `translateX(${column.start}px)`,
+                          width: `${columnWidth}px`,
+                          transform: `translateX(${doctorIndex * columnWidth}px)`,
                           backgroundColor: doctor.color
                         }}
                       />
