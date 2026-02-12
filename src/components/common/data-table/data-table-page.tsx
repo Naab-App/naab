@@ -16,6 +16,7 @@ import {
 } from '@/hooks/common/data-table';
 import { useAdvancedFilters } from '@/hooks/common/use-advanced-filters';
 import { useColumnSettings } from '@/hooks/common/use-column-settings';
+import { useDataTablePageStore } from '@/stores/data-table-page';
 import { cn } from '@/utils/common';
 
 import { DataTableActionBar } from './data-table-action-bar';
@@ -79,6 +80,18 @@ export function DataTablePage<
   TValue = unknown,
   TTab extends string = string
 >(props: DataTablePageProps<TData, TValue, TTab>) {
+  const registerDataTablePage = useDataTablePageStore(
+    (state) => state.register
+  );
+  const unregisterDataTablePage = useDataTablePageStore(
+    (state) => state.unregister
+  );
+
+  useEffect(() => {
+    registerDataTablePage();
+    return unregisterDataTablePage;
+  }, [registerDataTablePage, unregisterDataTablePage]);
+
   const isDataFetching = props.isFetching ?? props.isLoading ?? false;
   const [stableData, setStableData] = useState<TData[]>(props.data);
 
