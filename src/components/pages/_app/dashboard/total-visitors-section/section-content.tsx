@@ -236,6 +236,18 @@ export function SectionContent(props: SectionContentProps) {
         onMouseMove={(e) => {
           mousePosition.current = { x: e.clientX, y: e.clientY };
         }}
+        onTouchStart={(e) => {
+          const touch = e.touches[0];
+          if (touch) {
+            mousePosition.current = { x: touch.clientX, y: touch.clientY };
+          }
+        }}
+        onTouchMove={(e) => {
+          const touch = e.touches[0];
+          if (touch) {
+            mousePosition.current = { x: touch.clientX, y: touch.clientY };
+          }
+        }}
       >
         <ChartContainer
           config={chartConfig}
