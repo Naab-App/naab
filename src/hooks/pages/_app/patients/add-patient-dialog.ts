@@ -46,7 +46,7 @@ export function useAddPatientDialog() {
   const patientLimit = useSubscriptionLimit('patients');
   const isLimitReached = !patientLimit.allowed;
 
-  const allergiesQuery = api.allergies.hooks.useGetAllergies({
+  const allergiesQuery = api.allergies.hooks.useGetAllergies(undefined, {
     enabled: isOpen,
   });
   const assignAllergiesMutation = api.allergies.hooks.useAssignPatientAllergies();

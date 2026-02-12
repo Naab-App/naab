@@ -5,8 +5,9 @@ export interface SSEEventMap {
   permission_changed: { timestamp: number };
   data_invalidate: {
     entity: string;
-    action: 'created' | 'updated' | 'deleted';
+    action: string;
     id?: string;
+    timestamp?: number;
   };
 }
 

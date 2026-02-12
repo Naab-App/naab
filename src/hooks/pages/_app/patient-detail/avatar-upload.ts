@@ -39,7 +39,7 @@ export function usePatientAvatarUpload(options: UsePatientAvatarUploadOptions) {
     mutationKey: ['patients', 'avatar', options.patientId],
     mutationFn: async ({ file }: UploadAvatarVariables) => {
       const extension = file.name.split('.').pop() || 'bin';
-      const fileName = `patient-${options.patientId}.${extension}`;
+      const fileName = `patient-${options.patientId}-${Date.now()}.${extension}`;
 
       const presigned = await getPresignedUploadUrlFn({
         category: 'patient-photo',
@@ -59,6 +59,18 @@ export function usePatientAvatarUpload(options: UsePatientAvatarUploadOptions) {
       } catch (error) {
         await deleteFileFn({ key: presigned.key }).catch(() => undefined);
         throw error;
+      }
+
+      if (options.currentPhotoUrl) {
+        try {
+          const oldUrl = new URL(options.currentPhotoUrl);
+          const oldKey = oldUrl.pathname.startsWith('/')
+            ? oldUrl.pathname.slice(1)
+            : oldUrl.pathname;
+          void deleteFileFn({ key: oldKey }).catch(() => undefined);
+        } catch {
+          void 0;
+        }
       }
 
       return { photoUrl };

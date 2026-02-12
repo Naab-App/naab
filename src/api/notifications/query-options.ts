@@ -1,15 +1,19 @@
 import { queryOptions as tanstackQueryOptions } from '@tanstack/react-query';
 
+import { GC_TIME } from '@/api/common/constants';
+
 import { keys } from './keys';
 import { functions } from './requests';
 import type { GetNotificationsQueryParams } from './types';
 
+const NOTIFICATIONS_STALE_TIME = 1000 * 60 * 10;
+
 const SSE_QUERY_OPTIONS = {
-  staleTime: Infinity,
-  gcTime: Infinity,
+  staleTime: NOTIFICATIONS_STALE_TIME,
+  gcTime: GC_TIME.LONG,
   refetchOnWindowFocus: false,
   refetchOnMount: false,
-  refetchOnReconnect: false
+  refetchOnReconnect: true
 } as const;
 
 export const queryOptions = {

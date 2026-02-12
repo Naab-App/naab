@@ -54,27 +54,6 @@ export interface CacheUtilsConfig<
   additionalInvalidations?: (queryClient: QueryClient) => void;
 }
 
-function saveAllQueries<T>(
-  queryClient: QueryClient,
-  queryKey: readonly unknown[]
-): Map<string, T> {
-  const allQueries = queryClient.getQueriesData<T>({ queryKey });
-  return new Map(
-    allQueries
-      .filter(([, data]) => data !== undefined)
-      .map(([key, data]) => [JSON.stringify(key), data as T])
-  );
-}
-
-function restoreAllQueries<T>(
-  queryClient: QueryClient,
-  previousQueries: Map<string, T>
-): void {
-  for (const [keyStr, data] of previousQueries) {
-    const key = JSON.parse(keyStr) as readonly unknown[];
-    queryClient.setQueryData(key, data);
-  }
-}
 
 export function createCacheUtils<
   TDetail,
@@ -108,10 +87,6 @@ export function createCacheUtils<
         exact: false
       });
     }
-    const previousLists = saveAllQueries<TList>(queryClient, keys.lists());
-    const previousSummaries = summary
-      ? saveAllQueries<TSummaryList>(queryClient, summary.keys.summaries())
-      : undefined;
     if (createOptimisticItem) {
       const optimisticItem = createOptimisticItem(newItem);
       queryClient.setQueriesData<TList>({ queryKey: keys.lists() }, (old) => {
@@ -136,7 +111,7 @@ export function createCacheUtils<
         }
       );
     }
-    return { previousDetail: undefined, previousLists, previousSummaries };
+    return { previousDetail: undefined, previousLists: new Map(), previousSummaries: undefined };
   }
 
   async function onMutateUpdate(
@@ -153,10 +128,6 @@ export function createCacheUtils<
       });
     }
     const previousDetail = queryClient.getQueryData<TDetail>(keys.detail(id));
-    const previousLists = saveAllQueries<TList>(queryClient, keys.lists());
-    const previousSummaries = summary
-      ? saveAllQueries<TSummaryList>(queryClient, summary.keys.summaries())
-      : undefined;
     if (previousDetail) {
       queryClient.setQueryData<TDetail>(keys.detail(id), {
         ...previousDetail,
@@ -196,7 +167,7 @@ export function createCacheUtils<
         }
       );
     }
-    return { previousDetail, previousLists, previousSummaries };
+    return { previousDetail, previousLists: new Map(), previousSummaries: undefined };
   }
 
   async function onMutateDelete(
@@ -212,10 +183,6 @@ export function createCacheUtils<
       });
     }
     const previousDetail = queryClient.getQueryData<TDetail>(keys.detail(id));
-    const previousLists = saveAllQueries<TList>(queryClient, keys.lists());
-    const previousSummaries = summary
-      ? saveAllQueries<TSummaryList>(queryClient, summary.keys.summaries())
-      : undefined;
     queryClient.setQueriesData<TList>({ queryKey: keys.lists() }, (old) => {
       if (!old) return old;
       return {
@@ -237,23 +204,24 @@ export function createCacheUtils<
       );
     }
     queryClient.removeQueries({ queryKey: keys.detail(id) });
-    return { previousDetail, previousLists, previousSummaries };
+    return { previousDetail, previousLists: new Map(), previousSummaries: undefined };
   }
 
   function onError(
     queryClient: QueryClient,
     id: string | undefined,
-    context: OptimisticContext<TDetail, TList, TSummaryList> | undefined
+    _context: OptimisticContext<TDetail, TList, TSummaryList> | undefined
   ): void {
-    if (context?.previousDetail && id) {
-      queryClient.setQueryData(keys.detail(id), context.previousDetail);
+    queryClient.invalidateQueries({ queryKey: keys.lists() });
+    if (summary) {
+      queryClient.invalidateQueries({
+        queryKey: summary.keys.summaries()
+      });
     }
-    if (context?.previousLists) {
-      restoreAllQueries(queryClient, context.previousLists);
+    if (id) {
+      queryClient.invalidateQueries({ queryKey: keys.detail(id) });
     }
-    if (context?.previousSummaries) {
-      restoreAllQueries(queryClient, context.previousSummaries);
-    }
+    additionalInvalidations?.(queryClient);
   }
 
   function onSettled(queryClient: QueryClient, id?: string): void {

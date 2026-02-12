@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { getDirection, i18n, resolveLocale } from '@/integrations/i18n';
 import { setRouterInstance } from '@/lib/router';
 import { useAppUpdateStore } from '@/stores/app-update';
+import { clearLegacyApiCaches } from '@/utils/common/clear-legacy-api-caches';
 
 import {
   NavigationProgress,
@@ -51,6 +52,8 @@ declare module '@tanstack/react-router' {
 }
 
 async function initApp() {
+  void clearLegacyApiCaches();
+
   if ('serviceWorker' in navigator) {
     registerSW({
       onNeedRefresh() {

@@ -36,7 +36,7 @@ export function useClinicLogoUpload(options: UseClinicLogoUploadOptions) {
     mutationKey: ['clinics', 'logo', options.clinicId],
     mutationFn: async ({ file }: UploadLogoVariables) => {
       const extension = file.name.split('.').pop() || 'bin';
-      const fileName = `clinic-${options.clinicId}.${extension}`;
+      const fileName = `clinic-${options.clinicId}-${Date.now()}.${extension}`;
 
       const presigned = await getPresignedUploadUrlFn({
         category: 'organization-logo',
