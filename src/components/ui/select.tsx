@@ -240,13 +240,11 @@ function SelectTrigger({
         {...props}
       >
         {typeof children === 'string' ? (
-          <TruncateText className="flex-1 min-w-0 text-start flex justify-center">
+          <TruncateText className="flex-1 min-w-0 text-start">
             {children}
           </TruncateText>
         ) : (
-          <span className="flex-1 min-w-0 text-start flex justify-center">
-            {children}
-          </span>
+          <span className="flex-1 min-w-0 text-start">{children}</span>
         )}
         <CaretDownIcon
           className="size-4 opacity-50 shrink-0"
