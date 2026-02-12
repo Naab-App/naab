@@ -14,10 +14,10 @@ export const queryOptions = {
   lazy: loadNotificationsPopover
 } as const;
 
-export const LazyNotificationsPopover = lazy(async () => {
+export const LazyNotificationsContent = lazy(async () => {
   const module = await queryOptions.lazy();
   return {
-    default: module.NotificationsPopover
+    default: module.NotificationsContent
   };
 });
 
