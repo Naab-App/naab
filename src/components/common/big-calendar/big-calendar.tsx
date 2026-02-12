@@ -200,7 +200,7 @@ export function BigCalendar(props: BigCalendarProps) {
       activationConstraint: { distance: 8 }
     }),
     useSensor(TouchSensor, {
-      activationConstraint: { delay: 200, tolerance: 10 }
+      activationConstraint: { delay: 100, tolerance: 8 }
     })
   );
 
@@ -518,6 +518,64 @@ export function BigCalendar(props: BigCalendarProps) {
 
     return () => {
       window.removeEventListener('wheel', handleWheel, true);
+    };
+  }, [isDraggingEvent]);
+
+  useEffect(() => {
+    if (!isDraggingEvent) return;
+
+    const EDGE_ZONE = 40;
+    const MAX_SPEED = 10;
+
+    let lastTouchX = -1;
+    let lastTouchY = -1;
+    let rafId: number | null = null;
+
+    const onTouchMove = (e: TouchEvent) => {
+      const touch = e.touches[0];
+      if (touch) {
+        lastTouchX = touch.clientX;
+        lastTouchY = touch.clientY;
+      }
+    };
+
+    const tick = () => {
+      if (lastTouchX >= 0 && lastTouchY >= 0) {
+        const root = rootRef.current;
+        if (root) {
+          const viewports = root.querySelectorAll<HTMLElement>(
+            '[data-slot="scroll-area-viewport"]'
+          );
+
+          for (const viewport of viewports) {
+            if (viewport.scrollWidth <= viewport.clientWidth) continue;
+
+            const rect = viewport.getBoundingClientRect();
+            if (lastTouchY < rect.top || lastTouchY > rect.bottom) continue;
+
+            const distLeft = lastTouchX - rect.left;
+            const distRight = rect.right - lastTouchX;
+
+            if (distLeft >= 0 && distLeft < EDGE_ZONE) {
+              const ratio = 1 - distLeft / EDGE_ZONE;
+              viewport.scrollBy({ left: -Math.ceil(MAX_SPEED * ratio) });
+            } else if (distRight >= 0 && distRight < EDGE_ZONE) {
+              const ratio = 1 - distRight / EDGE_ZONE;
+              viewport.scrollBy({ left: Math.ceil(MAX_SPEED * ratio) });
+            }
+          }
+        }
+      }
+
+      rafId = requestAnimationFrame(tick);
+    };
+
+    window.addEventListener('touchmove', onTouchMove, { passive: true });
+    rafId = requestAnimationFrame(tick);
+
+    return () => {
+      window.removeEventListener('touchmove', onTouchMove);
+      if (rafId !== null) cancelAnimationFrame(rafId);
     };
   }, [isDraggingEvent]);
 
@@ -920,8 +978,9 @@ export function BigCalendar(props: BigCalendarProps) {
       sensors={sensors}
       autoScroll={{
         layoutShiftCompensation: false,
-        acceleration: 5,
-        threshold: { x: 0.1, y: 0.2 },
+        acceleration: 10,
+        interval: 5,
+        threshold: { x: 0.15, y: 0.2 },
         canScroll(element) {
           if (
             element === document.documentElement ||

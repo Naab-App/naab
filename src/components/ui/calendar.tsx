@@ -14,18 +14,22 @@ import {
 import { Button, buttonVariants } from '@/components/ui/button';
 import { cn } from '@/utils/common';
 
-function Calendar({
-  className,
-  classNames,
-  showOutsideDays = true,
-  captionLayout = 'label',
-  buttonVariant = 'ghost',
-  formatters,
-  components,
-  ...props
-}: React.ComponentProps<typeof DayPicker> & {
-  buttonVariant?: React.ComponentProps<typeof Button>['variant'];
-}) {
+function Calendar(
+  props: React.ComponentProps<typeof DayPicker> & {
+    buttonVariant?: React.ComponentProps<typeof Button>['variant'];
+  }
+) {
+  const {
+    className,
+    classNames,
+    showOutsideDays = true,
+    captionLayout = 'label',
+    buttonVariant = 'ghost',
+    formatters,
+    components,
+    ...dayPickerProps
+  } = props;
+
   const defaultClassNames = getDefaultClassNames();
 
   return (
@@ -98,7 +102,7 @@ function Calendar({
         ),
         day: cn(
           'relative w-full h-full p-0 text-center [&:last-child[data-selected=true]_button]:rounded-r-md group/day aspect-square select-none',
-          props.showWeekNumber
+          dayPickerProps.showWeekNumber
             ? '[&:nth-child(2)[data-selected=true]_button]:rounded-l-md'
             : '[&:first-child[data-selected=true]_button]:rounded-l-md',
           defaultClassNames.day
@@ -125,37 +129,50 @@ function Calendar({
         ...classNames
       }}
       components={{
-        Root: ({ className, rootRef, ...props }) => {
+        Root: (rootProps) => {
+          const { className, rootRef, ...rootElementProps } = rootProps;
           return (
             <div
               data-slot="calendar"
               ref={rootRef}
               className={cn(className)}
-              {...props}
+              {...rootElementProps}
             />
           );
         },
-        Chevron: ({ className, orientation, ...props }) => {
+        Chevron: (chevronProps) => {
+          const { className, orientation, ...chevronElementProps } =
+            chevronProps;
           if (orientation === 'left') {
             return (
-              <CaretLeftIcon className={cn('size-4', className)} {...props} />
+              <CaretLeftIcon
+                className={cn('size-4', className)}
+                {...chevronElementProps}
+              />
             );
           }
 
           if (orientation === 'right') {
             return (
-              <CaretRightIcon className={cn('size-4', className)} {...props} />
+              <CaretRightIcon
+                className={cn('size-4', className)}
+                {...chevronElementProps}
+              />
             );
           }
 
           return (
-            <CaretDownIcon className={cn('size-4', className)} {...props} />
+            <CaretDownIcon
+              className={cn('size-4', className)}
+              {...chevronElementProps}
+            />
           );
         },
         DayButton: CalendarDayButton,
-        WeekNumber: ({ children, ...props }) => {
+        WeekNumber: (weekNumberProps) => {
+          const { children, ...weekNumberElementProps } = weekNumberProps;
           return (
-            <td {...props}>
+            <td {...weekNumberElementProps}>
               <div className="flex size-(--cell-size) items-center justify-center text-center">
                 {children}
               </div>
@@ -164,17 +181,13 @@ function Calendar({
         },
         ...components
       }}
-      {...props}
+      {...dayPickerProps}
     />
   );
 }
 
-function CalendarDayButton({
-  className,
-  day,
-  modifiers,
-  ...props
-}: React.ComponentProps<typeof DayButton>) {
+function CalendarDayButton(props: React.ComponentProps<typeof DayButton>) {
+  const { className, day, modifiers, ...dayButtonProps } = props;
   const defaultClassNames = getDefaultClassNames();
 
   const ref = React.useRef<HTMLButtonElement>(null);
@@ -202,7 +215,7 @@ function CalendarDayButton({
         defaultClassNames.day,
         className
       )}
-      {...props}
+      {...dayButtonProps}
     />
   );
 }

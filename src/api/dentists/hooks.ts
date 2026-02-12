@@ -7,6 +7,7 @@ import {
 
 import type { MutationCallbacks } from '@/api/common';
 import { optimisticallyUpdateDentistCommission } from '@/api/treasury/cache-utils';
+import { keys as visitsKeys } from '@/api/visits/keys';
 
 import {
   type DentistOptimisticContext,
@@ -201,6 +202,7 @@ export const hooks = {
       onSettled: (data, error, dentistId, context) => {
         onSettledDentist(queryClient, dentistId);
         queryClient.removeQueries({ queryKey: keys.detail(dentistId) });
+        queryClient.invalidateQueries({ queryKey: visitsKeys.lists() });
         options?.onSettled?.(data, error, dentistId, context);
       },
       onSuccess: (data, dentistId, context) => {
@@ -229,6 +231,7 @@ export const hooks = {
       },
       onSettled: (data, error, dentistId, context) => {
         onSettledDentist(queryClient, dentistId);
+        queryClient.invalidateQueries({ queryKey: visitsKeys.lists() });
         options?.onSettled?.(data, error, dentistId, context);
       },
       onSuccess: (data, dentistId, context) => {

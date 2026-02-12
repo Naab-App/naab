@@ -46,7 +46,7 @@ export function useAddPatientDialog() {
   const patientLimit = useSubscriptionLimit('patients');
   const isLimitReached = !patientLimit.allowed;
 
-  const allergiesQuery = api.allergies.hooks.useGetAllergies({
+  const allergiesQuery = api.allergies.hooks.useGetAllergies(undefined, {
     enabled: isOpen,
   });
   const assignAllergiesMutation = api.allergies.hooks.useAssignPatientAllergies();
@@ -94,14 +94,14 @@ export function useAddPatientDialog() {
     }
   });
 
-  const openDialog = () => setIsOpen(true);
+  const openDialog = () => {
+    form.reset();
+    setSelectedAllergyIds([]);
+    setIsOpen(true);
+  };
 
   const closeDialog = () => {
     setIsOpen(false);
-    setTimeout(() => {
-      form.reset();
-      setSelectedAllergyIds([]);
-    }, 300);
   };
 
   const onSubmit = form.handleSubmit((values) => {
@@ -125,10 +125,6 @@ export function useAddPatientDialog() {
     });
 
     setIsOpen(false);
-    setTimeout(() => {
-      form.reset();
-      setSelectedAllergyIds([]);
-    }, 300);
   });
 
   return {

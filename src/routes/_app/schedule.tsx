@@ -32,7 +32,7 @@ export const Route = createFileRoute('/_app/schedule')({
 
     await Promise.all([
       queryClient.ensureQueryData(
-        api.visits.queryOptions.byDateRange({
+        api.visits.queryOptions.list({
           start: start.toISOString(),
           end: end.toISOString()
         })

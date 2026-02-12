@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
 import { api } from '@/api';
+import { executeClinicSwitch } from '@/api/clinics/switch-runtime';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 export interface UnifiedListItem {
@@ -14,6 +15,7 @@ export interface UnifiedListItem {
   organizationId: string;
   name: string;
   ownerName: string | null;
+  logo: string | null;
   role?: string;
   hasAccess?: boolean;
 }
@@ -97,38 +99,7 @@ export function useSelectClinic() {
     setIsNavigating(true);
     try {
       await switchClinic.mutateAsync({ organizationId: selectedClinicId });
-      queryClient.removeQueries({ queryKey: api.clinics.keys.active });
-      queryClient.removeQueries({ queryKey: api.auth.keys.getSession });
-      const [session, activeClinic] = await Promise.all([
-        queryClient.fetchQuery({
-          queryKey: api.auth.keys.getSession,
-          queryFn: api.auth.functions.getSession,
-          staleTime: 0
-        }),
-        queryClient.fetchQuery({
-          queryKey: api.clinics.keys.active,
-          queryFn: api.clinics.functions.getActiveClinic,
-          staleTime: 0
-        })
-      ]);
-      const sessionData = session?.data?.session as
-        | { activeOrganizationId?: string | null }
-        | undefined;
-      const activeOrganizationId = sessionData?.activeOrganizationId ?? null;
-      const sessionUser = session?.data?.user ?? null;
-      if (!activeOrganizationId || !activeClinic || !sessionUser) {
-        throw new Error('Failed to activate clinic');
-      }
-      await queryClient.invalidateQueries({
-        queryKey: api.permissions.keys.all
-      });
-      await queryClient.prefetchQuery(
-        api.permissions.queryOptions.my({
-          organizationId: activeOrganizationId,
-          userId: sessionUser.id,
-          enabled: true
-        })
-      );
+      await executeClinicSwitch({ queryClient, router });
       router.navigate({ to: '/dashboard', replace: true });
     } catch (error) {
       setIsNavigating(false);
@@ -199,6 +170,7 @@ export function useSelectClinic() {
           id: clinic.id,
           name: clinic.name,
           ownerName: clinic.ownerName,
+          logo: clinic.logo,
           hasAccess: clinic.hasAccess
         }
       ];
@@ -216,6 +188,7 @@ export function useSelectClinic() {
       organizationId: inv.organizationId,
       name: inv.organizationName,
       ownerName: null,
+      logo: null,
       role: inv.role
     })),
     ...clinicsList.map((clinic) => ({
@@ -224,6 +197,7 @@ export function useSelectClinic() {
       organizationId: clinic.id,
       name: clinic.name,
       ownerName: clinic.ownerName,
+      logo: clinic.logo,
       hasAccess: clinic.hasAccess
     }))
   ];

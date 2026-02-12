@@ -79,10 +79,8 @@ function transformVisitToCalendarEvent(
   isReadOnly = false
 ): CalendarEvent {
   const patientName = visit.title ?? 'Unknown Patient';
-  const late = isVisitLate(visit.status, visit.endTime);
+  const late = isVisitLate(visit.status);
   const isLockedByInvoice = isVisitInvoiceLocked(visit.invoiceStatus);
-  const calendarStatus =
-    late || visit.status !== 'late' ? visit.status : 'scheduled';
   const startDate = visit.scheduledAt ?? new Date().toISOString();
   const endDate =
     visit.endTime ??
@@ -97,7 +95,7 @@ function transformVisitToCalendarEvent(
     startDate,
     endDate,
     patientName,
-    color: mapVisitStatusToColor(calendarStatus),
+    color: mapVisitStatusToColor(visit.status),
     description: visit.notes ?? '',
     dentistId: visit.dentistId,
     patientId: visit.patientId,
@@ -112,7 +110,7 @@ function transformVisitToCalendarEvent(
     isReadOnly: isReadOnly || isLockedByInvoice,
     readOnlyReasons: [],
     isLate: late,
-    status: calendarStatus
+    status: visit.status
   };
 }
 
@@ -183,7 +181,7 @@ export function useReservationsCalendar() {
   end.setDate(end.getDate() + 30);
 
   const visitsQuery = useQuery({
-    ...api.visits.queryOptions.byDateRange({
+    ...api.visits.queryOptions.list({
       start: start.toISOString(),
       end: end.toISOString()
     }),

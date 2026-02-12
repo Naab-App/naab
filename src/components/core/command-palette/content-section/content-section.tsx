@@ -11,6 +11,7 @@ import {
   EmptyTitle
 } from '@/components/ui/empty';
 import type { CommandPaletteHook } from '@/hooks/core/command-palette';
+import { cn } from '@/utils/common';
 
 import { ItemRow } from './item-row';
 
@@ -78,7 +79,10 @@ export function ContentSection(props: ContentSectionProps) {
     <Command.List
       ref={listRef}
       onScroll={handleScroll}
-      className="overflow-y-auto py-2 px-3 h-[42vh]"
+      className={cn(
+        'h-[42vh] overflow-y-auto px-3',
+        shouldShowEmptyState ? 'py-0' : 'py-2'
+      )}
       style={{ maxHeight: '507px' }}
     >
       {props.commandPalette.hasResults &&
@@ -108,17 +112,17 @@ export function ContentSection(props: ContentSectionProps) {
           </Command.Group>
         ))}
       {shouldShowEmptyState && (
-          <Command.Empty className="h-full flex flex-col items-center justify-center">
-            <Empty>
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <MagnifyingGlassIcon className="size-5" />
-                </EmptyMedia>
-                <EmptyTitle>{translation.t('commandPalette.empty')}</EmptyTitle>
-              </EmptyHeader>
-            </Empty>
-          </Command.Empty>
-        )}
+        <Command.Empty className="flex h-full min-h-full items-center justify-center">
+          <Empty>
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <MagnifyingGlassIcon className="size-5" />
+              </EmptyMedia>
+              <EmptyTitle>{translation.t('commandPalette.empty')}</EmptyTitle>
+            </EmptyHeader>
+          </Empty>
+        </Command.Empty>
+      )}
     </Command.List>
   );
 }

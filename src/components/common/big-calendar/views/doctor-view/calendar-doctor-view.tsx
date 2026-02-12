@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useDndMonitor } from '@dnd-kit/core';
 import { UsersIcon } from '@phosphor-icons/react';
-import { useVirtualizer } from '@tanstack/react-virtual';
 import { addMinutes, differenceInMinutes, format, parseISO } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
@@ -30,14 +29,9 @@ import {
 } from '@/utils/common/big-calendar';
 import {
   buildEventTimeMeta,
-  createPinnedRangeExtractor,
-  DRAG_COLUMN_OVERSCAN,
-  DRAG_ROW_OVERSCAN,
   EVENT_WINDOW_OVERSCAN_MINUTES,
   eventIntersectsMinuteWindow,
-  getVisibleMinuteWindow,
-  IDLE_COLUMN_OVERSCAN,
-  IDLE_ROW_OVERSCAN
+  getVisibleMinuteWindow
 } from '@/utils/common/big-calendar-virtualization';
 import {
   createDateInTimeZone,
@@ -48,7 +42,7 @@ import {
 
 import { useCalendarContext } from '../../calendar-context';
 import { CalendarTimeline } from '../../shared/calendar-timeline';
-import { OverflowIndicators } from '../../shared/overflow-indicators';
+import { useColumnOverflow } from '../../shared/overflow-indicators';
 import { DoctorColumn } from './doctor-column';
 import { DoctorHeaderRow } from './doctor-header-row';
 
@@ -80,15 +74,12 @@ export function CalendarDoctorView() {
     scrollTop: 0,
     viewportHeight: 0
   });
+  const lastPointerXRef = useRef<number | null>(null);
 
   const locale = i18n.language === 'ar' ? ar : enUS;
   const selectedTimeZone = calendar.timeZone;
   const allDoctors = useMemo(() => calendar.doctors ?? [], [calendar.doctors]);
   const doctors = allDoctors;
-  const doctorIndexById = useMemo(
-    () => new Map(doctors.map((doctor, index) => [doctor.id, index] as const)),
-    [doctors]
-  );
   const selectedDate = calendar.selectedDate;
   const selectedDateParts = useMemo(
     () => ({
@@ -224,6 +215,7 @@ export function CalendarDoctorView() {
           }
           if (clientX !== undefined) {
             const currentX = clientX + event.delta.x;
+            lastPointerXRef.current = currentX;
             const hoveredDoctorId = getDoctorIdFromPosition(currentX);
             const canTransferBetweenDoctors = Boolean(
               calendar.onEventDoctorChange
@@ -292,7 +284,41 @@ export function CalendarDoctorView() {
         setResizeDeltaMinutes(snapped);
       }
     },
-    onDragEnd() {
+    onDragEnd(event) {
+      const calendarEvent = event.active.data.current?.event as
+        | CalendarEvent
+        | undefined;
+      const type = event.active.data.current?.type as
+        | 'move'
+        | 'resize'
+        | undefined;
+
+      if (type === 'move' && calendarEvent) {
+        const activatorEvent = event.activatorEvent;
+        if (activatorEvent) {
+          let clientX: number | undefined;
+          if ('clientX' in activatorEvent) {
+            clientX = (activatorEvent as PointerEvent).clientX;
+          } else if ('touches' in activatorEvent) {
+            const touch = (activatorEvent as TouchEvent).touches[0];
+            if (touch) {
+              clientX = touch.clientX;
+            }
+          }
+          if (clientX !== undefined) {
+            const currentX = clientX + event.delta.x;
+            const finalDoctorId = getDoctorIdFromPosition(currentX);
+            const canTransferBetweenDoctors = Boolean(
+              calendar.onEventDoctorChange
+            );
+            calendar.setTargetDoctorId(
+              canTransferBetweenDoctors ? finalDoctorId : null
+            );
+          }
+        }
+      }
+
+      lastPointerXRef.current = null;
       setActiveEvent(null);
       setDragType(null);
       setSnappedDeltaMinutes(0);
@@ -301,6 +327,7 @@ export function CalendarDoctorView() {
       setDragOverDoctorId(null);
     },
     onDragCancel() {
+      lastPointerXRef.current = null;
       setActiveEvent(null);
       setDragType(null);
       setSnappedDeltaMinutes(0);
@@ -310,6 +337,37 @@ export function CalendarDoctorView() {
       calendar.setTargetDoctorId(null);
     }
   });
+
+  useEffect(() => {
+    if (dragType !== 'move' || !viewportElement) return;
+
+    let rafId: number | null = null;
+    const handleScroll = () => {
+      if (rafId !== null) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = null;
+        const pointerX = lastPointerXRef.current;
+        if (pointerX === null) return;
+        const hoveredDoctorId = getDoctorIdFromPosition(pointerX);
+        const canTransfer = Boolean(calendar.onEventDoctorChange);
+        const effective = canTransfer ? hoveredDoctorId : null;
+        setDragOverDoctorId(effective);
+        calendar.setTargetDoctorId(effective);
+      });
+    };
+
+    viewportElement.addEventListener('scroll', handleScroll, { passive: true });
+    return () => {
+      viewportElement.removeEventListener('scroll', handleScroll);
+      if (rafId !== null) cancelAnimationFrame(rafId);
+    };
+  }, [
+    dragType,
+    viewportElement,
+    getDoctorIdFromPosition,
+    calendar.onEventDoctorChange,
+    calendar.setTargetDoctorId
+  ]);
 
   const doctorViewEvents = useMemo(() => {
     return calendar.events.filter((event) => {
@@ -325,80 +383,8 @@ export function CalendarDoctorView() {
     selectedTimeZone
   );
 
-  const resizingEvent = useMemo(() => {
-    if (resizingEventId === null) {
-      return null;
-    }
-    return (
-      doctorViewEvents.find((event) => event.id === resizingEventId) ?? null
-    );
-  }, [doctorViewEvents, resizingEventId]);
-
-  const pinnedRowIndexes = useMemo(() => {
-    const result: number[] = [];
-    if (hours.length === 0) {
-      return result;
-    }
-
-    const pushEvent = (event: CalendarEvent | null) => {
-      if (!event) return;
-      const eventMeta = buildEventTimeMeta(event, selectedTimeZone);
-      const eventHour = Math.floor(eventMeta.startMinutes / 60);
-      const rowIndex = eventHour - earliestEventHour;
-      if (rowIndex >= 0 && rowIndex < hours.length) {
-        result.push(rowIndex);
-      }
-    };
-
-    pushEvent(activeEvent);
-    pushEvent(resizingEvent);
-
-    return result;
-  }, [
-    activeEvent,
-    earliestEventHour,
-    hours.length,
-    resizingEvent,
-    selectedTimeZone
-  ]);
-
-  const pinnedDoctorIndexes = useMemo(() => {
-    const result: number[] = [];
-    if (activeEvent?.dentistId) {
-      const activeIndex = doctorIndexById.get(activeEvent.dentistId);
-      if (activeIndex !== undefined) {
-        result.push(activeIndex);
-      }
-    }
-    if (dragOverDoctorId) {
-      const hoveredIndex = doctorIndexById.get(dragOverDoctorId);
-      if (hoveredIndex !== undefined) {
-        result.push(hoveredIndex);
-      }
-    }
-    return result;
-  }, [activeEvent, dragOverDoctorId, doctorIndexById]);
-
-  const rowVirtualizer = useVirtualizer({
-    count: hours.length,
-    getScrollElement: () => viewportElement,
-    estimateSize: () => PIXELS_PER_HOUR,
-    overscan: dragType ? DRAG_ROW_OVERSCAN : IDLE_ROW_OVERSCAN,
-    rangeExtractor: createPinnedRangeExtractor(pinnedRowIndexes)
-  });
-  const virtualRows = rowVirtualizer.getVirtualItems();
-  const totalRowsHeight = rowVirtualizer.getTotalSize();
-
-  const columnVirtualizer = useVirtualizer({
-    horizontal: true,
-    count: doctors.length,
-    getScrollElement: () => viewportElement,
-    estimateSize: () => columnWidth,
-    overscan: dragType ? DRAG_COLUMN_OVERSCAN : IDLE_COLUMN_OVERSCAN,
-    rangeExtractor: createPinnedRangeExtractor(pinnedDoctorIndexes)
-  });
-  const virtualColumns = columnVirtualizer.getVirtualItems();
-  const totalColumnsWidth = columnVirtualizer.getTotalSize();
+  const totalRowsHeight = hours.length * PIXELS_PER_HOUR;
+  const totalColumnsWidth = doctors.length * columnWidth;
 
   const rowViewportHeight = Math.max(
     0,
@@ -493,6 +479,14 @@ export function CalendarDoctorView() {
     }
     return result;
   }, [doctors, eventsByDoctorId]);
+
+  const { columnsWithAbove, columnsWithBelow } = useColumnOverflow({
+    scrollAreaRef,
+    eventsByColumnId: eventsByDoctorId,
+    earliestEventHour,
+    headerOffset: DOCTOR_HEADER_HEIGHT,
+    timeZone: selectedTimeZone
+  });
 
   const handleTimeSlotClick = useCallback(
     (doctorId: string, hour: number, minute: number) => {
@@ -610,17 +604,6 @@ export function CalendarDoctorView() {
   }, [allDoctors.length]);
 
   useEffect(() => {
-    if (doctors.length === 0) {
-      columnVirtualizer.measure();
-      return;
-    }
-    if (columnWidth <= 0) {
-      return;
-    }
-    columnVirtualizer.measure();
-  }, [columnVirtualizer, columnWidth, doctors.length]);
-
-  useEffect(() => {
     if (!selectedDateKey || !selectedTimeZone) {
       return;
     }
@@ -697,8 +680,9 @@ export function CalendarDoctorView() {
                 <DoctorHeaderRow
                   doctors={doctors}
                   eventsByDoctorId={eventsByDoctorId}
-                  virtualColumns={virtualColumns}
+                  columnWidth={columnWidth}
                   totalWidth={totalColumnsWidth}
+                  columnsWithHiddenAbove={columnsWithAbove}
                 />
               </div>
             </div>
@@ -711,36 +695,30 @@ export function CalendarDoctorView() {
                   className="relative"
                   style={{ height: `${totalRowsHeight}px` }}
                 >
-                  {virtualRows.map((row) => {
-                    const hour = hours[row.index];
-                    if (hour === undefined) {
-                      return null;
-                    }
-                    return (
-                      <div
-                        key={row.key}
-                        className="absolute inset-x-0"
-                        style={{
-                          height: `${row.size}px`,
-                          transform: `translateY(${row.start}px)`
-                        }}
-                      >
-                        <div className="absolute -top-2.5 end-2 z-0 flex h-5 items-center">
-                          {row.index !== 0 && (
-                            <span className="text-xs text-text-secondary">
-                              {format(
-                                new Date().setHours(hour, 0, 0, 0),
-                                'h a',
-                                {
-                                  locale
-                                }
-                              )}
-                            </span>
-                          )}
-                        </div>
+                  {hours.map((hour, hourIndex) => (
+                    <div
+                      key={hour}
+                      className="absolute inset-x-0"
+                      style={{
+                        height: `${PIXELS_PER_HOUR}px`,
+                        transform: `translateY(${hourIndex * PIXELS_PER_HOUR}px)`
+                      }}
+                    >
+                      <div className="absolute -top-2.5 end-2 z-0 flex h-5 items-center">
+                        {hourIndex !== 0 && (
+                          <span className="text-xs text-text-secondary">
+                            {format(
+                              new Date().setHours(hour, 0, 0, 0),
+                              'h a',
+                              {
+                                locale
+                              }
+                            )}
+                          </span>
+                        )}
                       </div>
-                    );
-                  })}
+                    </div>
+                  ))}
                 </div>
               </div>
               <div
@@ -750,46 +728,38 @@ export function CalendarDoctorView() {
                   height: `${totalRowsHeight}px`
                 }}
               >
-                {virtualColumns.map((column) => {
-                  const doctor = doctors[column.index];
-                  if (!doctor) {
-                    return null;
-                  }
-
-                  return (
-                    <div
-                      key={doctor.id}
-                      className="absolute top-0 h-full"
-                      style={{
-                        width: `${column.size}px`,
-                        transform: `translateX(${column.start}px)`
-                      }}
-                    >
-                      <DoctorColumn
-                        doctor={doctor}
-                        hours={hours}
-                        virtualRows={virtualRows}
-                        totalHeight={totalRowsHeight}
-                        events={visibleEventsByDoctorId.get(doctor.id) ?? []}
-                        hasNoVisits={doctorsWithNoVisits.has(doctor.id)}
-                        workingHours={calendar.workingHours}
-                        selectedDayIndex={selectedDayIndex}
-                        columnWidth={column.size}
-                        timeZone={selectedTimeZone}
-                        onTimeSlotClick={handleTimeSlotClick}
-                        canCreateInThisColumn={canCreateInDoctorColumn(
-                          doctor.id
-                        )}
-                        activeEvent={activeEvent}
-                        dragType={dragType}
-                        snappedDeltaMinutes={snappedDeltaMinutes}
-                        resizingEventId={resizingEventId}
-                        resizeDeltaMinutes={resizeDeltaMinutes}
-                        dragOverDoctorId={dragOverDoctorId}
-                      />
-                    </div>
-                  );
-                })}
+                {doctors.map((doctor, doctorIndex) => (
+                  <div
+                    key={doctor.id}
+                    className="absolute top-0 h-full"
+                    style={{
+                      width: `${columnWidth}px`,
+                      transform: `translateX(${doctorIndex * columnWidth}px)`
+                    }}
+                  >
+                    <DoctorColumn
+                      doctor={doctor}
+                      hours={hours}
+                      totalHeight={totalRowsHeight}
+                      events={visibleEventsByDoctorId.get(doctor.id) ?? []}
+                      hasNoVisits={doctorsWithNoVisits.has(doctor.id)}
+                      workingHours={calendar.workingHours}
+                      selectedDayIndex={selectedDayIndex}
+                      columnWidth={columnWidth}
+                      timeZone={selectedTimeZone}
+                      onTimeSlotClick={handleTimeSlotClick}
+                      canCreateInThisColumn={canCreateInDoctorColumn(
+                        doctor.id
+                      )}
+                      activeEvent={activeEvent}
+                      dragType={dragType}
+                      snappedDeltaMinutes={snappedDeltaMinutes}
+                      resizingEventId={resizingEventId}
+                      resizeDeltaMinutes={resizeDeltaMinutes}
+                      dragOverDoctorId={dragOverDoctorId}
+                    />
+                  </div>
+                ))}
                 <CalendarTimeline
                   firstVisibleHour={earliestEventHour}
                   lastVisibleHour={latestEventHour}
@@ -798,17 +768,45 @@ export function CalendarDoctorView() {
                 />
               </div>
             </div>
+            <div
+              aria-hidden="true"
+              className="sticky bottom-0 z-20 pointer-events-none"
+            >
+              <div className="flex">
+                <div
+                  className="shrink-0"
+                  style={{ width: `${TIME_COLUMN_WIDTH}px` }}
+                />
+                <div
+                  className="relative shrink-0"
+                  style={{ width: `${totalColumnsWidth}px` }}
+                >
+                  {virtualColumns.map((column) => {
+                    const doctor = doctors[column.index];
+                    if (!doctor) return null;
+                    const hasBelow = columnsWithBelow.has(doctor.id);
+                    return (
+                      <div
+                        key={doctor.id}
+                        className={cn(
+                          'absolute top-0 h-0.5 transition-opacity duration-200',
+                          hasBelow ? 'opacity-70' : 'opacity-0'
+                        )}
+                        style={{
+                          width: `${column.size}px`,
+                          transform: `translateX(${column.start}px)`,
+                          backgroundColor: doctor.color
+                        }}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
           </div>
           <ScrollBar orientation="horizontal" />
           <ScrollBar orientation="vertical" />
         </ScrollArea>
-        <OverflowIndicators
-          scrollAreaRef={scrollAreaRef}
-          events={doctorViewEvents}
-          earliestEventHour={earliestEventHour}
-          headerOffset={DOCTOR_HEADER_HEIGHT}
-          timeZone={selectedTimeZone}
-        />
       </div>
     </div>
   );

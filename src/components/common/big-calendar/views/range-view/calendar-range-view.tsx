@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useDndMonitor } from '@dnd-kit/core';
 import { CalendarXIcon, PlusIcon } from '@phosphor-icons/react';
-import { useVirtualizer } from '@tanstack/react-virtual';
 import {
   addDays,
   addMinutes,
@@ -39,12 +38,9 @@ import {
 } from '@/utils/common/big-calendar';
 import {
   buildEventTimeMeta,
-  createPinnedRangeExtractor,
-  DRAG_ROW_OVERSCAN,
   EVENT_WINDOW_OVERSCAN_MINUTES,
   eventIntersectsMinuteWindow,
-  getVisibleMinuteWindow,
-  IDLE_ROW_OVERSCAN
+  getVisibleMinuteWindow
 } from '@/utils/common/big-calendar-virtualization';
 import {
   createDateInTimeZone,
@@ -57,7 +53,7 @@ import {
 import { useCalendarContext } from '../../calendar-context';
 import { DraggableEventBadge, EventDropIndicator } from '../../dnd';
 import { CalendarTimeline } from '../../shared/calendar-timeline';
-import { OverflowIndicators } from '../../shared/overflow-indicators';
+import { useColumnOverflow } from '../../shared/overflow-indicators';
 
 const VIEWPORT_SELECTOR = '[data-slot="scroll-area-viewport"]';
 
@@ -407,47 +403,7 @@ export function CalendarRangeView() {
     [calendar, selectedTimeZone]
   );
 
-  const resizingEvent = useMemo(() => {
-    if (resizingEventId === null) {
-      return null;
-    }
-    return (
-      calendar.filteredEvents.find((event) => event.id === resizingEventId) ??
-      null
-    );
-  }, [calendar.filteredEvents, resizingEventId]);
-
-  const pinnedRowIndexes = useMemo(() => {
-    const pinnedEvent = activeEvent ?? resizingEvent;
-    if (!pinnedEvent || hours.length === 0) {
-      return [];
-    }
-
-    const rowIndex =
-      getTimePartsInTimeZone(parseISO(pinnedEvent.startDate), selectedTimeZone)
-        .hour - earliestEventHour;
-    if (rowIndex < 0 || rowIndex >= hours.length) {
-      return [];
-    }
-
-    return [rowIndex];
-  }, [
-    activeEvent,
-    resizingEvent,
-    hours.length,
-    earliestEventHour,
-    selectedTimeZone
-  ]);
-
-  const rowVirtualizer = useVirtualizer({
-    count: hours.length,
-    getScrollElement: () => viewportElement,
-    estimateSize: () => PIXELS_PER_HOUR,
-    overscan: dragType ? DRAG_ROW_OVERSCAN : IDLE_ROW_OVERSCAN,
-    rangeExtractor: createPinnedRangeExtractor(pinnedRowIndexes)
-  });
-  const virtualRows = rowVirtualizer.getVirtualItems();
-  const totalRowsHeight = rowVirtualizer.getTotalSize();
+  const totalRowsHeight = hours.length * PIXELS_PER_HOUR;
 
   useEffect(() => {
     const scrollArea = scrollAreaRef.current;
@@ -560,6 +516,13 @@ export function CalendarRangeView() {
     return result;
   }, [calendar.filteredEvents, eventMetaById]);
 
+  const { columnsWithAbove, columnsWithBelow } = useColumnOverflow({
+    scrollAreaRef,
+    eventsByColumnId: eventsByDayKey,
+    earliestEventHour,
+    timeZone: selectedTimeZone
+  });
+
   const forcedEventIds = useMemo(() => {
     const result = new Set<CalendarEvent['id']>();
     if (activeEvent) {
@@ -633,10 +596,13 @@ export function CalendarRangeView() {
             <div className="grid flex-1 divide-x border-s" style={gridStyle}>
               {rangeDates.map((day, dayIndex) => {
                 const dayKey = rangeDateKeys[dayIndex];
+                const hasAbove = dayKey
+                  ? columnsWithAbove.has(dayKey)
+                  : false;
                 return (
-                  <span
+                  <div
                     key={day.toISOString()}
-                    className="py-2 text-center text-xs font-medium text-muted-foreground"
+                    className="relative py-2 text-center text-xs font-medium text-muted-foreground"
                   >
                     {format(day, 'EE', { locale })}{' '}
                     <span
@@ -648,7 +614,14 @@ export function CalendarRangeView() {
                     >
                       {format(day, 'd', { locale })}
                     </span>
-                  </span>
+                    <div
+                      aria-hidden="true"
+                      className={cn(
+                        'absolute inset-x-0 bottom-0 h-0.5 bg-primary transition-opacity duration-200',
+                        hasAbove ? 'opacity-50' : 'opacity-0'
+                      )}
+                    />
+                  </div>
                 );
               })}
             </div>
@@ -656,41 +629,36 @@ export function CalendarRangeView() {
         </div>
         <div className="relative flex-1 min-h-0">
           <ScrollArea ref={scrollAreaRef} className="h-full" type="always">
-            <div className="flex overflow-hidden">
+            <div className="flex flex-col">
+              <div className="flex overflow-hidden">
               <div
                 className="relative w-18 shrink-0"
                 style={{ height: `${totalRowsHeight}px` }}
               >
-                {virtualRows.map((row) => {
-                  const hour = hours[row.index];
-                  if (hour === undefined) {
-                    return null;
-                  }
-                  return (
-                    <div
-                      key={row.key}
-                      className="absolute inset-x-0"
-                      style={{
-                        height: `${row.size}px`,
-                        transform: `translateY(${row.start}px)`
-                      }}
-                    >
-                      <div className="absolute -top-3 end-2 flex h-6 items-center">
-                        {row.index !== 0 && (
-                          <span className="text-xs text-muted-foreground">
-                            {format(
-                              new Date().setHours(hour, 0, 0, 0),
-                              'hh a',
-                              {
-                                locale
-                              }
-                            )}
-                          </span>
-                        )}
-                      </div>
+                {hours.map((hour, hourIndex) => (
+                  <div
+                    key={hour}
+                    className="absolute inset-x-0"
+                    style={{
+                      height: `${PIXELS_PER_HOUR}px`,
+                      transform: `translateY(${hourIndex * PIXELS_PER_HOUR}px)`
+                    }}
+                  >
+                    <div className="absolute -top-3 end-2 flex h-6 items-center">
+                      {hourIndex !== 0 && (
+                        <span className="text-xs text-muted-foreground">
+                          {format(
+                            new Date().setHours(hour, 0, 0, 0),
+                            'hh a',
+                            {
+                              locale
+                            }
+                          )}
+                        </span>
+                      )}
                     </div>
-                  );
-                })}
+                  </div>
+                ))}
               </div>
               <div
                 className="relative flex-1 border-s"
@@ -710,11 +678,7 @@ export function CalendarRangeView() {
                       calculateOverlapPositions(dayEvents);
                     return (
                       <div key={day.toISOString()} className="relative h-full">
-                        {virtualRows.map((row) => {
-                          const hour = hours[row.index];
-                          if (hour === undefined) {
-                            return null;
-                          }
+                        {hours.map((hour, hourIndex) => {
                           const isOffHours = !isWorkingHour(
                             timelineDay,
                             hour,
@@ -723,17 +687,17 @@ export function CalendarRangeView() {
                           );
                           return (
                             <div
-                              key={`${day.toISOString()}-${row.key}`}
+                              key={hour}
                               className={cn(
                                 'absolute inset-x-0',
                                 isOffHours && 'bg-muted/50 calendar-off-hours'
                               )}
                               style={{
-                                height: `${row.size}px`,
-                                transform: `translateY(${row.start}px)`
+                                height: `${PIXELS_PER_HOUR}px`,
+                                transform: `translateY(${hourIndex * PIXELS_PER_HOUR}px)`
                               }}
                             >
-                              {row.index !== 0 && (
+                              {hourIndex !== 0 && (
                                 <div className="pointer-events-none absolute inset-x-0 top-0 border-b" />
                               )}
                               {(calendar.patientsCount ?? 0) > 0 && (
@@ -835,14 +799,37 @@ export function CalendarRangeView() {
                   timeZone={selectedTimeZone}
                 />
               </div>
+              </div>
+              <div
+                aria-hidden="true"
+                className="sticky bottom-0 z-20 pointer-events-none"
+              >
+                <div className="flex">
+                  <div className="w-18 shrink-0" />
+                  <div
+                    className="grid flex-1 border-s"
+                    style={gridStyle}
+                  >
+                    {rangeDates.map((day, dayIndex) => {
+                      const dayKey = rangeDateKeys[dayIndex];
+                      const hasBelow = dayKey
+                        ? columnsWithBelow.has(dayKey)
+                        : false;
+                      return (
+                        <div
+                          key={day.toISOString()}
+                          className={cn(
+                            'h-0.5 bg-primary transition-opacity duration-200',
+                            hasBelow ? 'opacity-50' : 'opacity-0'
+                          )}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
             </div>
           </ScrollArea>
-          <OverflowIndicators
-            scrollAreaRef={scrollAreaRef}
-            events={calendar.filteredEvents}
-            earliestEventHour={earliestEventHour}
-            timeZone={selectedTimeZone}
-          />
         </div>
       </div>
     </>

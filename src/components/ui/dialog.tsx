@@ -9,7 +9,7 @@ import { SheetContent, SheetContext } from '@/components/ui/sheet';
 import { useBreakpoint, useDirection } from '@/hooks/common';
 import { useDialogSubmit } from '@/hooks/common/use-dialog-submit';
 import { useDialogsStore } from '@/stores/dialogs';
-import { cn } from '@/utils/common';
+import { canAutoFocus, cn } from '@/utils/common';
 
 const LOADING_ANIMATION = {
   initial: { opacity: 0 },
@@ -69,17 +69,20 @@ const getFirstFocusableInput = (container: HTMLElement) => {
   return null;
 };
 
-function Dialog({
-  open: openProp,
-  defaultOpen,
-  onOpenChange,
-  onEnterSubmit,
-  isEnterDisabled,
-  ...props
-}: React.ComponentProps<typeof DialogPrimitive.Root> & {
-  onEnterSubmit?: () => void;
-  isEnterDisabled?: () => boolean;
-}) {
+function Dialog(
+  props: React.ComponentProps<typeof DialogPrimitive.Root> & {
+    onEnterSubmit?: () => void;
+    isEnterDisabled?: () => boolean;
+  }
+) {
+  const {
+    open: openProp,
+    defaultOpen,
+    onOpenChange,
+    onEnterSubmit,
+    isEnterDisabled,
+    ...rootProps
+  } = props;
   const isControlled = openProp !== undefined;
   const [uncontrolledOpen, setUncontrolledOpen] = React.useState(
     defaultOpen ?? false
@@ -138,34 +141,39 @@ function Dialog({
         data-slot="dialog"
         open={open}
         onOpenChange={handleOpenChange}
-        {...props}
+        {...rootProps}
       />
     </DialogContext.Provider>
   );
 }
 
-function DialogTrigger({
-  ...props
-}: React.ComponentProps<typeof DialogPrimitive.Trigger>) {
-  return <DialogPrimitive.Trigger data-slot="dialog-trigger" {...props} />;
+function DialogTrigger(
+  props: React.ComponentProps<typeof DialogPrimitive.Trigger>
+) {
+  const { ...triggerProps } = props;
+  return (
+    <DialogPrimitive.Trigger data-slot="dialog-trigger" {...triggerProps} />
+  );
 }
 
-function DialogPortal({
-  ...props
-}: React.ComponentProps<typeof DialogPrimitive.Portal>) {
-  return <DialogPrimitive.Portal data-slot="dialog-portal" {...props} />;
+function DialogPortal(
+  props: React.ComponentProps<typeof DialogPrimitive.Portal>
+) {
+  const { ...portalProps } = props;
+  return <DialogPrimitive.Portal data-slot="dialog-portal" {...portalProps} />;
 }
 
-function DialogClose({
-  ...props
-}: React.ComponentProps<typeof DialogPrimitive.Close>) {
-  return <DialogPrimitive.Close data-slot="dialog-close" {...props} />;
+function DialogClose(
+  props: React.ComponentProps<typeof DialogPrimitive.Close>
+) {
+  const { ...closeProps } = props;
+  return <DialogPrimitive.Close data-slot="dialog-close" {...closeProps} />;
 }
 
-function DialogOverlay({
-  className,
-  ...props
-}: React.ComponentProps<typeof DialogPrimitive.Overlay>) {
+function DialogOverlay(
+  props: React.ComponentProps<typeof DialogPrimitive.Overlay>
+) {
+  const { className, ...overlayProps } = props;
   return (
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
@@ -175,34 +183,37 @@ function DialogOverlay({
         'data-[state=closed]:animate-[dialog-overlay-exit_130ms_cubic-bezier(0.4,0,1,1)_both]',
         className
       )}
-      {...props}
+      {...overlayProps}
     />
   );
 }
 
-function DialogContent({
-  className,
-  children,
-  showCloseButton = true,
-  showDragHandle,
-  isLoading = false,
-  style,
-  onOpenAutoFocus,
-  onInteractOutside,
-  onPointerDownOutside,
-  ...props
-}: React.ComponentProps<typeof DialogPrimitive.Content> & {
-  showCloseButton?: boolean;
-  showDragHandle?: boolean;
-  isLoading?: boolean;
-}) {
+function DialogContent(
+  props: React.ComponentProps<typeof DialogPrimitive.Content> & {
+    showCloseButton?: boolean;
+    showDragHandle?: boolean;
+    isLoading?: boolean;
+  }
+) {
+  const {
+    className,
+    children,
+    showCloseButton = true,
+    showDragHandle,
+    isLoading = false,
+    style,
+    onOpenAutoFocus,
+    onInteractOutside,
+    onPointerDownOutside,
+    ...contentProps
+  } = props;
   const dialog = React.useContext(DialogContext);
   const dialogId = dialog?.dialogId ?? '';
   const open = dialog?.open ?? false;
   const onClose = dialog?.onClose ?? (() => {});
-  const { isMobile, isTablet } = useBreakpoint();
+  const { isMobile } = useBreakpoint();
   const direction = useDirection();
-  const shouldAutoFocus = !isMobile && !isTablet;
+  const shouldAutoFocus = canAutoFocus();
 
   useDialogSubmit({
     open,
@@ -277,14 +288,14 @@ function DialogContent({
           data-dms-dialog-open="true"
           side="bottom"
           className={cn(
-            'grid gap-3.5 p-0 max-h-[95dvh] overflow-y-auto',
+            'max-h-[95dvh] gap-3.5 overflow-y-auto p-0',
             className
           )}
           showCloseButton={showCloseButton}
           onOpenAutoFocus={handleOpenAutoFocus}
           onInteractOutside={handleInteractOutside}
           onPointerDownOutside={handlePointerDownOutside}
-          {...props}
+          {...contentProps}
         >
           {children}
           <AnimatePresence>
@@ -320,7 +331,7 @@ function DialogContent({
         onInteractOutside={handleInteractOutside}
         onPointerDownOutside={handlePointerDownOutside}
         className={cn(
-          'bg-background fixed z-50 grid w-full gap-6 border shadow-lg',
+          'bg-background fixed z-50 flex min-h-0 w-full flex-col gap-6 overflow-y-auto border shadow-lg',
           'top-[50%] left-[50%] max-h-[85dvh] translate-x-[-50%] translate-y-[-50%] rounded-3xl',
           'data-[state=open]:animate-[dialog-content-enter_220ms_cubic-bezier(0.16,1,0.3,1)_both]',
           'data-[state=closed]:animate-[dialog-content-exit_150ms_cubic-bezier(0.4,0,1,1)_both]',
@@ -328,14 +339,14 @@ function DialogContent({
         )}
         aria-busy={isLoading}
         style={style}
-        {...props}
+        {...contentProps}
       >
         {children}
         {showCloseButton && (
           <DialogPrimitive.Close
             type="button"
             data-slot="dialog-close"
-            className="ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-4 end-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none cursor-pointer [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+            className="ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-4 end-4 z-30 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none cursor-pointer [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
           >
             <XIcon className="size-5" />
             <span className="sr-only">Close</span>
@@ -363,51 +374,56 @@ function DialogContent({
   );
 }
 
-function DialogHeader({ className, ...props }: React.ComponentProps<'div'>) {
+function DialogHeader(props: React.ComponentProps<'div'>) {
+  const { className, ...headerProps } = props;
   return (
     <div
       data-slot="dialog-header"
-      className={cn('flex flex-col gap-2 text-center sm:text-start', className)}
-      {...props}
+      className={cn(
+        'bg-background sticky top-0 z-20 shrink-0 flex flex-col gap-2 text-center sm:text-start',
+        className
+      )}
+      {...headerProps}
     />
   );
 }
 
-function DialogFooter({ className, ...props }: React.ComponentProps<'div'>) {
+function DialogFooter(props: React.ComponentProps<'div'>) {
+  const { className, ...footerProps } = props;
   return (
     <div
       data-slot="dialog-footer"
       className={cn(
-        'flex flex-col-reverse gap-2 sm:flex-row sm:justify-center border-t border-border-default',
+        'bg-background sticky bottom-0 z-20 shrink-0 flex flex-col-reverse gap-2 border-t border-border-default sm:flex-row sm:justify-center',
         className
       )}
-      {...props}
+      {...footerProps}
     />
   );
 }
 
-function DialogTitle({
-  className,
-  ...props
-}: React.ComponentProps<typeof DialogPrimitive.Title>) {
+function DialogTitle(
+  props: React.ComponentProps<typeof DialogPrimitive.Title>
+) {
+  const { className, ...titleProps } = props;
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
       className={cn('text-lg leading-normal font-medium text-start', className)}
-      {...props}
+      {...titleProps}
     />
   );
 }
 
-function DialogDescription({
-  className,
-  ...props
-}: React.ComponentProps<typeof DialogPrimitive.Description>) {
+function DialogDescription(
+  props: React.ComponentProps<typeof DialogPrimitive.Description>
+) {
+  const { className, ...descriptionProps } = props;
   return (
     <DialogPrimitive.Description
       data-slot="dialog-description"
       className={cn('text-muted-foreground text-sm text-start', className)}
-      {...props}
+      {...descriptionProps}
     />
   );
 }

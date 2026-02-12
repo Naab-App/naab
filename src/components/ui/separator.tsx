@@ -13,14 +13,16 @@ export interface SeparatorProps
   containerClassName?: string;
 }
 
-function Separator({
-  containerClassName,
-  className,
-  orientation = 'horizontal',
-  decorative = true,
-  text,
-  ...props
-}: SeparatorProps) {
+function Separator(props: SeparatorProps) {
+  const {
+    containerClassName,
+    className,
+    orientation = 'horizontal',
+    decorative = true,
+    text,
+    ...separatorProps
+  } = props;
+
   return (
     <div className={cn(text && 'relative h-6', containerClassName)}>
       {text && (
@@ -37,7 +39,7 @@ function Separator({
           text && 'my-[5px]',
           className
         )}
-        {...props}
+        {...separatorProps}
       />
     </div>
   );

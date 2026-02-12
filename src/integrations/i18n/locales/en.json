@@ -1436,6 +1436,7 @@
         "nameRequired": "Please enter the branch name",
         "nameMin": "Branch name must be at least 2 characters",
         "nameMax": "Branch name must be at most 100 characters",
+        "phoneInvalid": "Invalid phone number",
         "addressMax": "Address must be at most 200 characters"
       }
     }
@@ -1584,7 +1585,8 @@
       "markOnTime": "Mark as on time",
       "markComplete": "Mark Complete",
       "payInvoice": "Pay Invoice",
-      "showDetails": "Show Details"
+      "showDetails": "Show Details",
+      "deleteAppointment": "Delete Appointment"
     },
     "overflow": {
       "above_one": "{{count}} appointment above",

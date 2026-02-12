@@ -82,14 +82,13 @@ function ComboboxValue(props: ComboboxPrimitive.Value.Props) {
   return <ComboboxPrimitive.Value data-slot="combobox-value" {...props} />;
 }
 
-function ComboboxTrigger({
-  className,
-  children,
-  size = 'default',
-  ...props
-}: React.ComponentProps<'span'> & {
-  size?: ComboboxSize;
-}) {
+function ComboboxTrigger(
+  props: React.ComponentProps<'span'> & {
+    size?: ComboboxSize;
+  }
+) {
+  const { className, children, size = 'default', ...triggerProps } = props;
+
   return (
     <span
       data-slot="combobox-trigger"
@@ -99,7 +98,7 @@ function ComboboxTrigger({
         size === 'sm' ? 'size-4' : 'size-5',
         className
       )}
-      {...props}
+      {...triggerProps}
     >
       {children ?? (
         <CaretDownIcon
@@ -112,18 +111,21 @@ function ComboboxTrigger({
   );
 }
 
-function ComboboxInput({
-  className,
-  children,
-  disabled = false,
-  showTrigger = true,
-  size = 'default',
-  ...props
-}: ComboboxInputProps) {
+function ComboboxInput(props: ComboboxInputProps) {
+  const {
+    className,
+    children,
+    disabled = false,
+    showTrigger = true,
+    size = 'default',
+    ...inputProps
+  } = props;
+
   const anchorRef = React.useContext(ComboboxInternalAnchorContext);
   const inputRef = React.useRef<HTMLInputElement | null>(null);
   const isInvalid =
-    props['aria-invalid'] === true || props['aria-invalid'] === 'true';
+    inputProps['aria-invalid'] === true ||
+    inputProps['aria-invalid'] === 'true';
 
   const handleMouseDown = React.useCallback(
     (event: React.MouseEvent<HTMLDivElement>) => {
@@ -157,7 +159,7 @@ function ComboboxInput({
         data-slot="combobox-input"
         disabled={disabled}
         className="peer/combobox-input min-w-0 flex-1 bg-transparent text-sm text-text-primary outline-none placeholder:text-text-tertiary"
-        {...props}
+        {...inputProps}
       />
       {showTrigger && <ComboboxTrigger size={size} />}
       {children}
@@ -165,20 +167,24 @@ function ComboboxInput({
   );
 }
 
-function ComboboxContent({
-  className,
-  children,
-  side = 'bottom',
-  sideOffset = 6,
-  align = 'start',
-  alignOffset = 0,
-  anchor,
-  ...props
-}: ComboboxPrimitive.Popup.Props &
-  Pick<
-    ComboboxPrimitive.Positioner.Props,
-    'side' | 'align' | 'sideOffset' | 'alignOffset' | 'anchor'
-  >) {
+function ComboboxContent(
+  props: ComboboxPrimitive.Popup.Props &
+    Pick<
+      ComboboxPrimitive.Positioner.Props,
+      'side' | 'align' | 'sideOffset' | 'alignOffset' | 'anchor'
+    >
+) {
+  const {
+    className,
+    children,
+    side = 'bottom',
+    sideOffset = 6,
+    align = 'start',
+    alignOffset = 0,
+    anchor,
+    ...contentProps
+  } = props;
+
   const internalAnchorRef = React.useContext(ComboboxInternalAnchorContext);
   const [highlightRect, setHighlightRect] =
     React.useState<HighlightRect | null>(null);
@@ -216,7 +222,7 @@ function ComboboxContent({
             'group/combobox-content bg-background-base text-text-primary data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 data-closed:zoom-out-95 data-open:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 relative max-h-96 w-(--anchor-width) min-w-(--anchor-width) max-w-(--available-width) origin-(--transform-origin) overflow-hidden rounded-lg border border-border-default shadow-md duration-100',
             className
           )}
-          {...props}
+          {...contentProps}
         >
           <ComboboxHighlightContext.Provider value={contextValue}>
             {children}
@@ -227,12 +233,8 @@ function ComboboxContent({
   );
 }
 
-function ComboboxList({
-  className,
-  children,
-  onMouseLeave,
-  ...props
-}: ComboboxListProps) {
+function ComboboxList(props: ComboboxListProps) {
+  const { className, children, onMouseLeave, ...listProps } = props;
   const highlightContext = useComboboxHighlight();
   const renderItems =
     typeof children === 'function'
@@ -256,7 +258,7 @@ function ComboboxList({
         className
       )}
       onMouseLeave={handleMouseLeave}
-      {...props}
+      {...listProps}
     >
       <AnimatePresence>
         {highlightContext?.highlightRect && (
@@ -297,12 +299,14 @@ function ComboboxList({
   );
 }
 
-function ComboboxItem({
-  className,
-  children,
-  onMouseEnter: onMouseEnterProp,
-  ...props
-}: ComboboxPrimitive.Item.Props) {
+function ComboboxItem(props: ComboboxPrimitive.Item.Props) {
+  const {
+    className,
+    children,
+    onMouseEnter: onMouseEnterProp,
+    ...itemProps
+  } = props;
+
   const { itemRef, onMouseEnter } = useComboboxItemHighlight();
 
   const handleMouseEnter: ComboboxPrimitive.Item.Props['onMouseEnter'] = (
@@ -321,7 +325,7 @@ function ComboboxItem({
         className
       )}
       onMouseEnter={handleMouseEnter}
-      {...props}
+      {...itemProps}
     >
       {children}
       <ComboboxPrimitive.ItemIndicator
@@ -343,15 +347,13 @@ function ComboboxGroup(props: ComboboxPrimitive.Group.Props) {
   return <ComboboxPrimitive.Group data-slot="combobox-group" {...props} />;
 }
 
-function ComboboxLabel({
-  className,
-  ...props
-}: ComboboxPrimitive.GroupLabel.Props) {
+function ComboboxLabel(props: ComboboxPrimitive.GroupLabel.Props) {
+  const { className, ...labelProps } = props;
   return (
     <ComboboxPrimitive.GroupLabel
       data-slot="combobox-label"
       className={cn('px-2 py-1.5 text-xs text-text-tertiary', className)}
-      {...props}
+      {...labelProps}
     />
   );
 }
@@ -362,7 +364,8 @@ function ComboboxCollection(props: ComboboxPrimitive.Collection.Props) {
   );
 }
 
-function ComboboxEmpty({ className, ...props }: ComboboxPrimitive.Empty.Props) {
+function ComboboxEmpty(props: ComboboxPrimitive.Empty.Props) {
+  const { className, ...emptyProps } = props;
   return (
     <ComboboxPrimitive.Empty
       data-slot="combobox-empty"
@@ -370,29 +373,27 @@ function ComboboxEmpty({ className, ...props }: ComboboxPrimitive.Empty.Props) {
         'w-full py-3 text-center text-sm text-text-tertiary empty:hidden',
         className
       )}
-      {...props}
+      {...emptyProps}
     />
   );
 }
 
-function ComboboxSeparator({
-  className,
-  ...props
-}: ComboboxPrimitive.Separator.Props) {
+function ComboboxSeparator(props: ComboboxPrimitive.Separator.Props) {
+  const { className, ...separatorProps } = props;
   return (
     <ComboboxPrimitive.Separator
       data-slot="combobox-separator"
       className={cn('bg-border-default -mx-1 my-1 h-px', className)}
-      {...props}
+      {...separatorProps}
     />
   );
 }
 
-function ComboboxChips({
-  className,
-  ...props
-}: React.ComponentPropsWithRef<typeof ComboboxPrimitive.Chips> &
-  ComboboxPrimitive.Chips.Props) {
+function ComboboxChips(
+  props: React.ComponentPropsWithRef<typeof ComboboxPrimitive.Chips> &
+    ComboboxPrimitive.Chips.Props
+) {
+  const { className, ...chipsProps } = props;
   return (
     <ComboboxPrimitive.Chips
       data-slot="combobox-chips"
@@ -400,19 +401,17 @@ function ComboboxChips({
         'flex min-h-10 flex-wrap items-center gap-1.5 rounded-lg border border-border-default bg-background-base px-2.5 py-1.5 text-sm text-text-primary transition-all duration-200 hover:border-border-dark focus-within:border-border-dark focus-within:ring-0.4 has-aria-invalid:border-error/90 has-aria-invalid:focus-within:border-error has-aria-invalid:focus-within:ring-error/20 has-data-[slot=combobox-chip]:px-1.5',
         className
       )}
-      {...props}
+      {...chipsProps}
     />
   );
 }
 
-function ComboboxChip({
-  className,
-  children,
-  showRemove = true,
-  ...props
-}: ComboboxPrimitive.Chip.Props & {
-  showRemove?: boolean;
-}) {
+function ComboboxChip(
+  props: ComboboxPrimitive.Chip.Props & {
+    showRemove?: boolean;
+  }
+) {
+  const { className, children, showRemove = true, ...chipProps } = props;
   return (
     <ComboboxPrimitive.Chip
       data-slot="combobox-chip"
@@ -420,7 +419,7 @@ function ComboboxChip({
         'flex h-6 w-fit items-center justify-center gap-1 rounded-md bg-secondary px-2 text-xs font-medium whitespace-nowrap text-secondary-foreground has-disabled:pointer-events-none has-disabled:cursor-not-allowed has-disabled:opacity-50 has-data-[slot=combobox-chip-remove]:pe-1',
         className
       )}
-      {...props}
+      {...chipProps}
     >
       {children}
       {showRemove && (
@@ -441,10 +440,8 @@ function ComboboxChip({
   );
 }
 
-function ComboboxChipsInput({
-  className,
-  ...props
-}: ComboboxPrimitive.Input.Props) {
+function ComboboxChipsInput(props: ComboboxPrimitive.Input.Props) {
+  const { className, ...inputProps } = props;
   return (
     <ComboboxPrimitive.Input
       data-slot="combobox-chip-input"
@@ -452,7 +449,7 @@ function ComboboxChipsInput({
         'min-w-16 flex-1 bg-transparent text-sm text-text-primary outline-none placeholder:text-text-tertiary',
         className
       )}
-      {...props}
+      {...inputProps}
     />
   );
 }

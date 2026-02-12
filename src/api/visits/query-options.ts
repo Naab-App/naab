@@ -5,40 +5,14 @@ import { keys } from './keys';
 import {
   getToothHistoryFn,
   getVisitFn,
-  getVisitsByDateFn,
-  getVisitsByDateRangeFn,
   getVisitsFn
 } from './requests';
-import type {
-  GetVisitsByDateParams,
-  GetVisitsByDateRangeParams,
-  GetVisitsQueryParams
-} from './types';
+import type { VisitListFilters } from './types';
 
-export function visitsListQueryOptions(params: GetVisitsQueryParams) {
+export function visitsListQueryOptions(filters: VisitListFilters) {
   return queryOptions({
-    queryKey: keys.list(params),
-    queryFn: () => getVisitsFn(params),
-    staleTime: STALE_TIME.DEFAULT,
-    gcTime: GC_TIME.DEFAULT
-  });
-}
-
-export function visitsByDateRangeQueryOptions(
-  params: GetVisitsByDateRangeParams
-) {
-  return queryOptions({
-    queryKey: keys.byDateRangeParams(params),
-    queryFn: () => getVisitsByDateRangeFn(params),
-    staleTime: STALE_TIME.DEFAULT,
-    gcTime: GC_TIME.DEFAULT
-  });
-}
-
-export function visitsByDateQueryOptions(params: GetVisitsByDateParams) {
-  return queryOptions({
-    queryKey: keys.byDateParams(params),
-    queryFn: () => getVisitsByDateFn(params),
+    queryKey: keys.list(filters),
+    queryFn: () => getVisitsFn(filters),
     staleTime: STALE_TIME.DEFAULT,
     gcTime: GC_TIME.DEFAULT
   });
@@ -64,8 +38,6 @@ export function toothHistoryQueryOptions(patientId: string) {
 
 export const visitsQueryOptions = {
   list: visitsListQueryOptions,
-  byDateRange: visitsByDateRangeQueryOptions,
-  byDate: visitsByDateQueryOptions,
   detail: visitDetailQueryOptions,
   toothHistory: toothHistoryQueryOptions
 };

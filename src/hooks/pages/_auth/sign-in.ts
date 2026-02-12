@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 
 import { api } from '@/api';
-import { setLoggingOutGlobal } from '@/api/openapi-instance';
+import {
+  resetUnauthorizedRedirectState,
+  setLoggingOutGlobal
+} from '@/api/openapi-instance';
 import { authClient } from '@/lib/auth-client';
 import {
   type SignInFormSchema,
@@ -41,6 +44,7 @@ export function useSignIn() {
 
   useEffect(() => {
     setLoggingOutGlobal(false);
+    resetUnauthorizedRedirectState();
     useAuthStore.getState().setLoggingOut(false);
   }, []);
 

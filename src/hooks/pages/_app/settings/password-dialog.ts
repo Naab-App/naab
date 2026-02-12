@@ -126,17 +126,19 @@ export function usePasswordDialog(props: UsePasswordDialogProps) {
 
   useEffect(() => {
     if (!isOpen) {
-      setStep('verify');
-      otpForm.reset({ code: '' });
-      passwordForm.reset({ password: '', confirmPassword: '' });
-      setResendAvailableAt(null);
-      setVerifiedOtp(null);
-      setIsSendingCode(false);
-      setIsVerifyingOtp(false);
-      setIsSubmittingPassword(false);
       hasSentInitialOtpRef.current = false;
       return;
     }
+
+    setStep('verify');
+    otpForm.reset({ code: '' });
+    passwordForm.reset({ password: '', confirmPassword: '' });
+    setResendAvailableAt(null);
+    setVerifiedOtp(null);
+    setIsSendingCode(false);
+    setIsVerifyingOtp(false);
+    setIsSubmittingPassword(false);
+
     if (!email || hasSentInitialOtpRef.current) {
       return;
     }

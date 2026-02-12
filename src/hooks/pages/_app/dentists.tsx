@@ -324,7 +324,7 @@ export function useDentists(params: UseDentistsParams) {
     isFetching: params.isFetching ?? false,
     tabFilter: params.tabFilter ?? 'all',
     handleTabFilterChange,
-    handleRowClick,
+    handleRowClick: canUpdateDentist ? handleRowClick : undefined,
     onSearchChange: params.onSearchChange,
     onSortingChange: params.onSortingChange,
     initialSorting: params.initialSorting,

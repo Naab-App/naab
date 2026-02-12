@@ -128,12 +128,12 @@ const SheetClose = React.forwardRef<
 SheetClose.displayName = SheetPrimitive.Close.displayName;
 const SheetPortal = SheetPrimitive.Portal;
 
-function SheetOverlay({
-  className,
-  ...props
-}: React.ComponentProps<typeof SheetPrimitive.Overlay>) {
+function SheetOverlay(
+  props: React.ComponentProps<typeof SheetPrimitive.Overlay>
+) {
+  const { className, ...overlayProps } = props;
   return (
-    <SheetPrimitive.Overlay forceMount asChild {...props}>
+    <SheetPrimitive.Overlay forceMount asChild {...overlayProps}>
       <motion.div
         className={cn(
           'fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px]',
@@ -148,19 +148,22 @@ function SheetOverlay({
   );
 }
 
-const sheetVariants = cva('fixed z-50 gap-4 bg-background p-6 shadow-lg', {
-  variants: {
-    side: {
-      top: 'inset-x-0 top-0 border-b',
-      bottom: 'inset-x-0 bottom-0 rounded-t-2xl border-t',
-      left: 'inset-y-0 left-0 h-full w-3/4 border-r sm:max-w-sm',
-      right: 'inset-y-0 right-0 h-full w-3/4 border-l sm:max-w-sm'
+const sheetVariants = cva(
+  'fixed z-50 flex min-h-0 flex-col gap-4 overflow-y-auto bg-background p-6 shadow-lg',
+  {
+    variants: {
+      side: {
+        top: 'inset-x-0 top-0 max-h-[95dvh] border-b',
+        bottom: 'inset-x-0 bottom-0 max-h-[95dvh] rounded-t-2xl border-t',
+        left: 'inset-y-0 left-0 h-full w-3/4 border-r sm:max-w-sm',
+        right: 'inset-y-0 right-0 h-full w-3/4 border-l sm:max-w-sm'
+      }
+    },
+    defaultVariants: {
+      side: 'right'
     }
-  },
-  defaultVariants: {
-    side: 'right'
   }
-});
+);
 
 interface SheetContentProps
   extends React.ComponentPropsWithoutRef<typeof SheetPrimitive.Content>,
@@ -180,125 +183,126 @@ const SWIPE_DIRECTION_MAP = {
 const SheetContent = React.forwardRef<
   React.ElementRef<typeof SheetPrimitive.Content>,
   SheetContentProps
->(
-  (
-    {
-      side = 'right',
-      className,
-      children,
-      showCloseButton = true,
-      showDragHandle,
-      disableSwipe = true,
-      ...props
-    },
-    ref
-  ) => {
-    const context = React.useContext(SheetContext);
-    const sheetId = context?.sheetId ?? '';
-    const open = context?.open ?? false;
-    const onClose = context?.onClose ?? (() => {});
-    const animation = CONTENT_ANIMATIONS[side ?? 'right'];
+>((contentProps, ref) => {
+  const {
+    side = 'right',
+    className,
+    children,
+    showCloseButton = true,
+    showDragHandle,
+    disableSwipe = true,
+    ...primitiveContentProps
+  } = contentProps;
 
-    const swipeDirection = SWIPE_DIRECTION_MAP[side ?? 'right'];
-    const isVertical = side === 'top' || side === 'bottom';
-    const motionValue = useMotionValue(0);
+  const context = React.useContext(SheetContext);
+  const sheetId = context?.sheetId ?? '';
+  const open = context?.open ?? false;
+  const onClose = context?.onClose ?? (() => {});
+  const animation = CONTENT_ANIMATIONS[side ?? 'right'];
 
-    const { dragProps } = useSwipeToDismiss({
-      direction: swipeDirection,
-      onDismiss: onClose
-    });
+  const swipeDirection = SWIPE_DIRECTION_MAP[side ?? 'right'];
+  const isVertical = side === 'top' || side === 'bottom';
+  const motionValue = useMotionValue(0);
 
-    return (
-      <SheetPortal forceMount>
-        <AnimatePresence>
-          {open && (
-            <React.Fragment key={sheetId}>
-              <SheetOverlay />
-              <SheetPrimitive.Content ref={ref} forceMount asChild {...props}>
-                <motion.div
-                  className={cn(sheetVariants({ side }), className)}
-                  layout={false}
-                  initial={animation.initial}
-                  animate={animation.animate}
-                  exit={animation.exit}
-                  transition={animation.transition}
-                  style={
-                    disableSwipe
-                      ? undefined
-                      : isVertical
-                        ? { y: motionValue }
-                        : { x: motionValue }
-                  }
-                  {...(disableSwipe ? {} : dragProps)}
-                >
-                  {children}
-                  {showCloseButton && (
-                    <SheetClose
-                      type="button"
-                      className="absolute end-4 top-4 rounded-sm opacity-70 ring-offset-background hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-secondary"
-                    >
-                      <XIcon className="size-5" />
-                      <span className="sr-only">Close</span>
-                    </SheetClose>
-                  )}
-                </motion.div>
-              </SheetPrimitive.Content>
-            </React.Fragment>
-          )}
-        </AnimatePresence>
-      </SheetPortal>
-    );
-  }
-);
+  const { dragProps } = useSwipeToDismiss({
+    direction: swipeDirection,
+    onDismiss: onClose
+  });
+
+  return (
+    <SheetPortal forceMount>
+      <AnimatePresence>
+        {open && (
+          <React.Fragment key={sheetId}>
+            <SheetOverlay />
+            <SheetPrimitive.Content
+              ref={ref}
+              forceMount
+              asChild
+              {...primitiveContentProps}
+            >
+              <motion.div
+                className={cn(sheetVariants({ side }), className)}
+                layout={false}
+                initial={animation.initial}
+                animate={animation.animate}
+                exit={animation.exit}
+                transition={animation.transition}
+                style={
+                  disableSwipe
+                    ? undefined
+                    : isVertical
+                      ? { y: motionValue }
+                      : { x: motionValue }
+                }
+                {...(disableSwipe ? {} : dragProps)}
+              >
+                {children}
+                {showCloseButton && (
+                  <SheetClose
+                    type="button"
+                    className="absolute end-4 top-4 z-30 rounded-sm opacity-70 ring-offset-background hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-secondary"
+                  >
+                    <XIcon className="size-5" />
+                    <span className="sr-only">Close</span>
+                  </SheetClose>
+                )}
+              </motion.div>
+            </SheetPrimitive.Content>
+          </React.Fragment>
+        )}
+      </AnimatePresence>
+    </SheetPortal>
+  );
+});
 SheetContent.displayName = SheetPrimitive.Content.displayName;
 
-function SheetHeader({
-  className,
-  ...props
-}: React.HTMLAttributes<HTMLDivElement>) {
+function SheetHeader(props: React.HTMLAttributes<HTMLDivElement>) {
+  const { className, ...headerProps } = props;
   return (
     <div
-      className={cn('flex flex-col gap-2 text-center sm:text-start', className)}
-      {...props}
-    />
-  );
-}
-
-function SheetFooter({
-  className,
-  ...props
-}: React.HTMLAttributes<HTMLDivElement>) {
-  return (
-    <div
+      data-slot="sheet-header"
       className={cn(
-        'flex flex-col-reverse sm:flex-row sm:justify-end sm:gap-x-2',
+        'bg-background sticky top-0 z-20 shrink-0 flex flex-col gap-2 text-center sm:text-start',
         className
       )}
-      {...props}
+      {...headerProps}
     />
   );
 }
 
-function SheetTitle({
-  className,
-  ...props
-}: React.ComponentProps<typeof SheetPrimitive.Title>) {
+function SheetFooter(props: React.HTMLAttributes<HTMLDivElement>) {
+  const { className, ...footerProps } = props;
+  return (
+    <div
+      data-slot="sheet-footer"
+      className={cn(
+        'bg-background sticky bottom-0 z-20 shrink-0 flex flex-col-reverse sm:flex-row sm:justify-end sm:gap-x-2',
+        className
+      )}
+      {...footerProps}
+    />
+  );
+}
+
+function SheetTitle(props: React.ComponentProps<typeof SheetPrimitive.Title>) {
+  const { className, ...titleProps } = props;
   return (
     <SheetPrimitive.Title
       className={cn('text-lg font-semibold text-foreground', className)}
-      {...props}
+      {...titleProps}
     />
   );
 }
 
-function SheetDescription({
-  className,
-  ...props
-}: React.ComponentProps<typeof SheetPrimitive.Description>) {
+function SheetDescription(
+  props: React.ComponentProps<typeof SheetPrimitive.Description>
+) {
+  const { className, ...descriptionProps } = props;
   return (
     <SheetPrimitive.Description
       className={cn('text-sm text-muted-foreground', className)}
-      {...props}
+      {...descriptionProps}
     />
   );
 }

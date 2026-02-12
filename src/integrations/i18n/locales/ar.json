@@ -1514,6 +1514,7 @@
         "nameRequired": "الرجاء إدخال اسم الفرع",
         "nameMin": "يجب أن يكون اسم الفرع حرفين على الأقل",
         "nameMax": "يجب ألا يتجاوز اسم الفرع 100 حرف",
+        "phoneInvalid": "رقم الهاتف غير صالح",
         "addressMax": "يجب ألا يتجاوز العنوان 200 حرف"
       }
     }
@@ -1686,7 +1687,8 @@
       "markOnTime": "تحديد كمنتظم",
       "markComplete": "تحديد كمكتمل",
       "payInvoice": "دفع الفاتورة",
-      "showDetails": "عرض التفاصيل"
+      "showDetails": "عرض التفاصيل",
+      "deleteAppointment": "حذف الموعد"
     },
     "overflow": {
       "above_zero": "لا توجد مواعيد أعلى",

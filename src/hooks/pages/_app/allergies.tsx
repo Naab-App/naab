@@ -164,11 +164,7 @@ export function useAllergies(params: UseAllergiesParams) {
 
   const closeDialog = useCallback(() => {
     setIsDialogOpen(false);
-    setTimeout(() => {
-      setSelectedAllergy(null);
-      form.reset(getInitialFormValues());
-    }, 300);
-  }, [form]);
+  }, []);
 
   const onSubmit = form.handleSubmit(async (values) => {
     try {
@@ -391,7 +387,7 @@ export function useAllergies(params: UseAllergiesParams) {
     isFetching: params.isFetching ?? false,
     tabFilter: params.tabFilter ?? 'all',
     handleTabFilterChange: params.onTabFilterChange,
-    handleRowClick,
+    handleRowClick: canUpdateAllergies ? handleRowClick : undefined,
     onSearchChange: params.onSearchChange,
     allergyDialog: allergyDialogState,
     deleteDialog: deleteDialogState,

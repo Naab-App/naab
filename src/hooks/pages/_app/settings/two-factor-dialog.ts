@@ -73,15 +73,15 @@ export function useTwoFactorDialog(props: UseTwoFactorDialogProps) {
   const isOtpComplete = code.length === TWO_FACTOR_OTP_LENGTH;
   const isResendCooldownActive = Boolean(resendAvailableAt);
   useEffect(() => {
-    if (!isOpen) {
-      setStep('password');
-      otpForm.reset({ code: '' });
-      passwordForm.reset({ password: '' });
-      setResendAvailableAt(null);
-      setStoredPassword(null);
-      setIsSendingCode(false);
-      setIsVerifying(false);
-    }
+    if (!isOpen) return;
+
+    setStep('password');
+    otpForm.reset({ code: '' });
+    passwordForm.reset({ password: '' });
+    setResendAvailableAt(null);
+    setStoredPassword(null);
+    setIsSendingCode(false);
+    setIsVerifying(false);
   }, [isOpen, otpForm, passwordForm]);
 
   useEffect(() => {

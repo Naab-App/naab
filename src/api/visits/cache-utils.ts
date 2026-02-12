@@ -442,3 +442,25 @@ export function seedInvoiceCachesFromSyncedVisits(
     }
   );
 }
+
+export function invalidateVisitDomain(
+  queryClient: QueryClient,
+  patientId?: string,
+  visitId?: string
+): void {
+  queryClient.invalidateQueries({ queryKey: keys.lists() });
+  if (visitId) {
+    invalidateVisitDetail(queryClient, visitId);
+  }
+  if (patientId) {
+    invalidateToothHistory(queryClient, patientId);
+    queryClient.invalidateQueries({ queryKey: patientsKeys.lists() });
+    queryClient.invalidateQueries({ queryKey: patientsKeys.summaries() });
+    queryClient.invalidateQueries({
+      queryKey: patientsKeys.detail(patientId)
+    });
+  }
+  invalidateVisitRelatedDashboard(queryClient);
+}
+
+export const invalidateVisitsAndHistory = invalidateVisitDomain;

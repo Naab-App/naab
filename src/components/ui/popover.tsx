@@ -51,28 +51,34 @@ function Popover(props: React.ComponentProps<typeof PopoverPrimitive.Root>) {
   );
 }
 
-function PopoverTrigger({
-  ...props
-}: React.ComponentProps<typeof PopoverPrimitive.Trigger>) {
+function PopoverTrigger(
+  props: React.ComponentProps<typeof PopoverPrimitive.Trigger>
+) {
+  const { ...triggerProps } = props;
   const mode = usePopoverMode();
 
   if (mode === 'sheet') {
-    return <SheetTrigger {...props} />;
+    return <SheetTrigger {...triggerProps} />;
   }
 
-  return <PopoverPrimitive.Trigger data-slot="popover-trigger" {...props} />;
+  return (
+    <PopoverPrimitive.Trigger data-slot="popover-trigger" {...triggerProps} />
+  );
 }
 
-function PopoverContent({
-  className,
-  align = 'center',
-  sideOffset = 4,
-  showMobileCloseButton = true,
-  children,
-  ...props
-}: React.ComponentProps<typeof PopoverPrimitive.Content> & {
-  showMobileCloseButton?: boolean;
-}) {
+function PopoverContent(
+  props: React.ComponentProps<typeof PopoverPrimitive.Content> & {
+    showMobileCloseButton?: boolean;
+  }
+) {
+  const {
+    className,
+    align = 'center',
+    sideOffset = 4,
+    showMobileCloseButton = true,
+    children,
+    ...contentProps
+  } = props;
   const mode = usePopoverMode();
 
   if (mode === 'sheet') {
@@ -98,7 +104,7 @@ function PopoverContent({
           'bg-background-base text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:slide-out-to-top-2 data-[state=open]:slide-in-from-top-2 z-50 w-[calc(100vw-2rem)] sm:w-72 max-w-sm origin-(--radix-popover-content-transform-origin) rounded-xl border p-4 shadow-md outline-hidden',
           className
         )}
-        {...props}
+        {...contentProps}
       >
         {children}
       </PopoverPrimitive.Content>
@@ -106,28 +112,32 @@ function PopoverContent({
   );
 }
 
-function PopoverClose({
-  ...props
-}: React.ComponentProps<typeof PopoverPrimitive.Close>) {
+function PopoverClose(
+  props: React.ComponentProps<typeof PopoverPrimitive.Close>
+) {
+  const { ...closeProps } = props;
   const mode = usePopoverMode();
 
   if (mode === 'sheet') {
-    return <SheetClose {...props} />;
+    return <SheetClose {...closeProps} />;
   }
 
-  return <PopoverPrimitive.Close data-slot="popover-close" {...props} />;
+  return <PopoverPrimitive.Close data-slot="popover-close" {...closeProps} />;
 }
 
-function PopoverAnchor({
-  ...props
-}: React.ComponentProps<typeof PopoverPrimitive.Anchor>) {
+function PopoverAnchor(
+  props: React.ComponentProps<typeof PopoverPrimitive.Anchor>
+) {
+  const { ...anchorProps } = props;
   const mode = usePopoverMode();
 
   if (mode === 'sheet') {
     return null;
   }
 
-  return <PopoverPrimitive.Anchor data-slot="popover-anchor" {...props} />;
+  return (
+    <PopoverPrimitive.Anchor data-slot="popover-anchor" {...anchorProps} />
+  );
 }
 
 export {

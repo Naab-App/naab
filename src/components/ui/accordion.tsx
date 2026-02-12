@@ -10,7 +10,8 @@ function Accordion(props: AccordionPrimitive.Root.Props) {
   return <AccordionPrimitive.Root data-slot="accordion" {...props} />;
 }
 
-function AccordionItem({ className, ...props }: AccordionPrimitive.Item.Props) {
+function AccordionItem(props: AccordionPrimitive.Item.Props) {
+  const { className, ...itemProps } = props;
   const direction = useDirection();
   return (
     <AccordionPrimitive.Item
@@ -19,17 +20,14 @@ function AccordionItem({ className, ...props }: AccordionPrimitive.Item.Props) {
         className
       )}
       data-slot="accordion-item"
-      {...props}
+      {...itemProps}
       style={{ direction }}
     />
   );
 }
 
-function AccordionTrigger({
-  className,
-  children,
-  ...props
-}: AccordionPrimitive.Trigger.Props) {
+function AccordionTrigger(props: AccordionPrimitive.Trigger.Props) {
+  const { className, children, ...triggerProps } = props;
   const direction = useDirection();
 
   return (
@@ -40,7 +38,7 @@ function AccordionTrigger({
           className
         )}
         data-slot="accordion-trigger"
-        {...props}
+        {...triggerProps}
       >
         {children}
         <div className="size-6 rounded-md bg-muted flex items-center justify-center">
@@ -51,16 +49,13 @@ function AccordionTrigger({
   );
 }
 
-function AccordionPanel({
-  className,
-  children,
-  ...props
-}: AccordionPrimitive.Panel.Props) {
+function AccordionPanel(props: AccordionPrimitive.Panel.Props) {
+  const { className, children, ...panelProps } = props;
   return (
     <AccordionPrimitive.Panel
       className="h-(--accordion-panel-height) overflow-hidden text-muted-foreground text-sm transition-[height] duration-200 ease-in-out data-ending-style:h-0 data-starting-style:h-0"
       data-slot="accordion-panel"
-      {...props}
+      {...panelProps}
     >
       <div className={cn('pt-0 pb-4', className)}>{children}</div>
     </AccordionPrimitive.Panel>

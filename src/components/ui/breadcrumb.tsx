@@ -8,11 +8,15 @@ import { CaretRightIcon, DotsThreeIcon } from '@phosphor-icons/react';
 
 import { cn } from '@/utils/common';
 
-function Breadcrumb({ ...props }: React.ComponentProps<'nav'>) {
-  return <nav aria-label="breadcrumb" data-slot="breadcrumb" {...props} />;
+function Breadcrumb(props: React.ComponentProps<'nav'>) {
+  const { ...breadcrumbProps } = props;
+  return (
+    <nav aria-label="breadcrumb" data-slot="breadcrumb" {...breadcrumbProps} />
+  );
 }
 
-function BreadcrumbList({ className, ...props }: React.ComponentProps<'ol'>) {
+function BreadcrumbList(props: React.ComponentProps<'ol'>) {
+  const { className, ...breadcrumbListProps } = props;
   return (
     <ol
       data-slot="breadcrumb-list"
@@ -20,40 +24,41 @@ function BreadcrumbList({ className, ...props }: React.ComponentProps<'ol'>) {
         'text-muted-foreground flex flex-wrap items-center gap-1.5 text-sm break-words sm:gap-2.5',
         className
       )}
-      {...props}
+      {...breadcrumbListProps}
     />
   );
 }
 
-function BreadcrumbItem({ className, ...props }: React.ComponentProps<'li'>) {
+function BreadcrumbItem(props: React.ComponentProps<'li'>) {
+  const { className, ...breadcrumbItemProps } = props;
   return (
     <li
       data-slot="breadcrumb-item"
       className={cn('inline-flex items-center gap-1.5', className)}
-      {...props}
+      {...breadcrumbItemProps}
     />
   );
 }
 
-function BreadcrumbLink({
-  asChild,
-  className,
-  ...props
-}: React.ComponentProps<'a'> & {
-  asChild?: boolean;
-}) {
+function BreadcrumbLink(
+  props: React.ComponentProps<'a'> & {
+    asChild?: boolean;
+  }
+) {
+  const { asChild, className, ...linkProps } = props;
   const Comp = asChild ? Slot : 'a';
 
   return (
     <Comp
       data-slot="breadcrumb-link"
       className={cn('hover:text-foreground transition-colors', className)}
-      {...props}
+      {...linkProps}
     />
   );
 }
 
-function BreadcrumbPage({ className, ...props }: React.ComponentProps<'span'>) {
+function BreadcrumbPage(props: React.ComponentProps<'span'>) {
+  const { className, ...breadcrumbPageProps } = props;
   return (
     <span
       data-slot="breadcrumb-page"
@@ -61,40 +66,35 @@ function BreadcrumbPage({ className, ...props }: React.ComponentProps<'span'>) {
       aria-disabled="true"
       aria-current="page"
       className={cn('text-foreground font-normal', className)}
-      {...props}
+      {...breadcrumbPageProps}
     />
   );
 }
 
-function BreadcrumbSeparator({
-  children,
-  className,
-  ...props
-}: React.ComponentProps<'li'>) {
+function BreadcrumbSeparator(props: React.ComponentProps<'li'>) {
+  const { children, className, ...separatorProps } = props;
   return (
     <li
       data-slot="breadcrumb-separator"
       role="presentation"
       aria-hidden="true"
       className={cn('[&>svg]:size-3.5', className)}
-      {...props}
+      {...separatorProps}
     >
       {children ?? <CaretRightIcon />}
     </li>
   );
 }
 
-function BreadcrumbEllipsis({
-  className,
-  ...props
-}: React.ComponentProps<'span'>) {
+function BreadcrumbEllipsis(props: React.ComponentProps<'span'>) {
+  const { className, ...ellipsisProps } = props;
   return (
     <span
       data-slot="breadcrumb-ellipsis"
       role="presentation"
       aria-hidden="true"
       className={cn('flex size-9 items-center justify-center', className)}
-      {...props}
+      {...ellipsisProps}
     >
       <DotsThreeIcon className="size-4" />
       <span className="sr-only">More</span>

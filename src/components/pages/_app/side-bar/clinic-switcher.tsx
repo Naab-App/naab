@@ -1,10 +1,11 @@
-import { BuildingOfficeIcon, CaretUpDownIcon } from '@phosphor-icons/react';
+import { Buildings, CaretUpDownIcon } from '@phosphor-icons/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
 import { api } from '@/api';
 import { TruncateText } from '@/components/common';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import type { SidebarHook } from '@/hooks/pages/_app';
 import { useSwitchClinicModal } from '@/hooks/pages/_app/side-bar/switch-clinic-modal';
 import { cn } from '@/utils/common';
@@ -41,12 +42,20 @@ export function ClinicSwitcher(props: ClinicSwitcherProps) {
       )}
     >
       <div className="flex gap-x-3 items-center flex-1">
-        <div className="bg-background-elevated p-2 rounded-full">
-          <BuildingOfficeIcon
-            className="size-6 text-text-secondary"
-            weight="regular"
-          />
-        </div>
+        <Avatar className="size-10">
+          {switchClinicModal.activeClinic?.logo && (
+            <AvatarImage
+              src={switchClinicModal.activeClinic.logo}
+              alt={switchClinicModal.activeClinic?.name ?? ''}
+            />
+          )}
+          <AvatarFallback className="bg-background-elevated">
+            <Buildings
+              className="size-5 text-text-secondary"
+              weight="regular"
+            />
+          </AvatarFallback>
+        </Avatar>
         <div
           className={cn(
             'flex flex-col gap-x-1 whitespace-nowrap transition-opacity duration-300 text-start',

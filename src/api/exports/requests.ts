@@ -1,6 +1,6 @@
+import { authenticatedFetch } from '@/api/common/authenticated-fetch';
 import { ensureData } from '@/api/common';
 import { apiClient } from '@/api/openapi-instance';
-import { appEnv } from '@/config/env';
 
 import type {
   CreateExportJobRequest,
@@ -105,12 +105,8 @@ async function cancelExportFn(exportId: string) {
 async function downloadExportFn(
   exportId: string
 ): Promise<ExportDownloadResponse> {
-  const response = await fetch(
-    `${appEnv.VITE_API_BASE_URL}/api/v1/exports/${exportId}/download`,
-    {
-      method: 'GET',
-      credentials: 'include'
-    }
+  const response = await authenticatedFetch(
+    `/api/v1/exports/${exportId}/download`
   );
 
   if (!response.ok) {

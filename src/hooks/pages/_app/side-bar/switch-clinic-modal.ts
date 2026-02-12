@@ -6,8 +6,8 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
 import { api } from '@/api';
+import { executeClinicSwitch } from '@/api/clinics/switch-runtime';
 import { useDialogsStore } from '@/stores/dialogs';
-import { clearQueryCacheExceptAuth } from '@/utils/common';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 export interface ModalUnifiedListItem {
@@ -16,6 +16,7 @@ export interface ModalUnifiedListItem {
   organizationId: string;
   name: string;
   ownerName: string | null;
+  logo: string | null;
   inviterEmail?: string;
   role?: string;
 }
@@ -84,14 +85,7 @@ export function useSwitchClinicModal() {
         onSuccess: () => {
           toast.dismiss();
           closeModal();
-          void (async () => {
-            await clearQueryCacheExceptAuth(queryClient);
-            await queryClient.invalidateQueries({
-              queryKey: api.permissions.keys.all
-            });
-            router.clearCache();
-            await router.invalidate({ sync: true, forcePending: true });
-          })();
+          void executeClinicSwitch({ queryClient, router });
         },
         onError: (error) => {
           handleApiError(error);
@@ -113,7 +107,8 @@ export function useSwitchClinicModal() {
         {
           id: clinic.id,
           name: clinic.name,
-          ownerName: clinic.ownerName
+          ownerName: clinic.ownerName,
+          logo: clinic.logo
         }
       ];
     }) ?? [];
@@ -196,6 +191,7 @@ export function useSwitchClinicModal() {
       organizationId: inv.organizationId,
       name: inv.organizationName,
       ownerName: null,
+      logo: null,
       inviterEmail: inv.inviterEmail,
       role: inv.role
     })),
@@ -204,7 +200,8 @@ export function useSwitchClinicModal() {
       id: clinic.id,
       organizationId: clinic.id,
       name: clinic.name,
-      ownerName: clinic.ownerName
+      ownerName: clinic.ownerName,
+      logo: clinic.logo
     }))
   ];
 

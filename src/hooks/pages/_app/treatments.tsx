@@ -165,11 +165,7 @@ export function useTreatments(params: UseTreatmentsParams) {
 
   const closeDialog = useCallback(() => {
     setIsDialogOpen(false);
-    setTimeout(() => {
-      setSelectedTreatment(null);
-      form.reset(getInitialFormValues());
-    }, 300);
-  }, [form]);
+  }, []);
 
   const onSubmit = form.handleSubmit(async (values) => {
     try {
@@ -391,7 +387,8 @@ export function useTreatments(params: UseTreatmentsParams) {
     isFetching: params.isFetching ?? false,
     tabFilter: params.tabFilter ?? 'all',
     handleTabFilterChange: params.onTabFilterChange,
-    handleRowClick: canReadTreatments ? handleRowClick : undefined,
+    handleRowClick:
+      canReadTreatments && canUpdateTreatments ? handleRowClick : undefined,
     onSearchChange: params.onSearchChange,
     onSortingChange: params.onSortingChange,
     initialSorting: params.initialSorting,

@@ -248,10 +248,8 @@ export function useTabVisitHistory(
             DEFAULT_VISIT_DURATION_MINUTES
           ).toISOString();
 
-        const late = isVisitLate(visit.status, visit.endTime);
+        const late = isVisitLate(visit.status);
         const isLockedByInvoice = isVisitInvoiceLocked(visit.invoiceStatus);
-        const calendarStatus =
-          late || visit.status !== 'late' ? visit.status : 'scheduled';
 
         return {
           id: visit.id,
@@ -260,12 +258,12 @@ export function useTabVisitHistory(
           description: visit.notes ?? '',
           startDate,
           endDate,
-          color: late ? 'orange' : mapVisitStatusToColor(calendarStatus),
+          color: mapVisitStatusToColor(visit.status),
           user,
           patientId: visit.patientId,
           dentistId: visit.dentistId,
           visitId: visit.id,
-          status: calendarStatus,
+          status: visit.status,
           invoiceId: visit.invoiceId ?? null,
           invoiceStatus: visit.invoiceStatus ?? null,
           isReadOnly: isLockedByInvoice,

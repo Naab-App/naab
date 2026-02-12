@@ -5,6 +5,17 @@ const MAX_CACHED_IMAGES = 120;
 const resolvedImageSrcCache = new Map<string, string>();
 const inFlightImageRequests = new Map<string, Promise<string>>();
 
+export function invalidateCachedImageSrc(src: string): void {
+  const cached = resolvedImageSrcCache.get(src);
+  if (cached) {
+    if (cached.startsWith('blob:')) {
+      URL.revokeObjectURL(cached);
+    }
+    resolvedImageSrcCache.delete(src);
+  }
+  inFlightImageRequests.delete(src);
+}
+
 function isHttpSource(src: string): boolean {
   return /^https?:\/\//i.test(src);
 }
@@ -58,7 +69,7 @@ function loadCachedImageSrc(src: string): Promise<string> {
     return inFlightRequest;
   }
   const request = fetch(src, {
-    cache: 'force-cache',
+    cache: 'default',
     mode: 'cors'
   })
     .then((response) => {

@@ -1,7 +1,6 @@
 import { memo, useMemo } from 'react';
 
 import { PlusIcon } from '@phosphor-icons/react';
-import type { VirtualItem } from '@tanstack/react-virtual';
 import { useTranslation } from 'react-i18next';
 
 import type {
@@ -21,7 +20,6 @@ import { DraggableEventBadge, EventDropIndicator } from '../../dnd';
 interface DoctorColumnProps {
   doctor: CalendarDoctor;
   hours: number[];
-  virtualRows: VirtualItem[];
   totalHeight: number;
   events: CalendarEvent[];
   hasNoVisits: boolean;
@@ -89,26 +87,21 @@ export const DoctorColumn = memo(function DoctorColumn(
         />
       )}
       <div className="relative" style={{ height: `${props.totalHeight}px` }}>
-        {props.virtualRows.map((row) => {
-          const hour = props.hours[row.index];
-          if (hour === undefined) {
-            return null;
-          }
-
+        {props.hours.map((hour, hourIndex) => {
           const dayHours = props.workingHours[props.selectedDayIndex];
           const isOffHours =
             !dayHours || hour < dayHours.from || hour >= dayHours.to;
 
           return (
             <div
-              key={row.key}
+              key={hour}
               className={cn('absolute inset-x-0', isOffHours && 'bg-muted/50')}
               style={{
-                height: `${row.size}px`,
-                transform: `translateY(${row.start}px)`
+                height: `${PIXELS_PER_HOUR}px`,
+                transform: `translateY(${hourIndex * PIXELS_PER_HOUR}px)`
               }}
             >
-              {row.index !== 0 && (
+              {hourIndex !== 0 && (
                 <div className="pointer-events-none absolute inset-x-0 top-0 border-b" />
               )}
               <div
