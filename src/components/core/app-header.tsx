@@ -296,17 +296,13 @@ export function AppHeader() {
     navigate({ to: '/settings' });
   }, [navigate]);
 
-  const performSignOut = useCallback(async () => {
+  const performSignOut = useCallback(() => {
     setLoggingOutGlobal(true);
     setLoggingOut(true);
-    try {
-      await authClient.signOut();
-    } catch (error) {
-      console.error('Sign-out error:', error);
-    }
-    await queryClient.cancelQueries();
+    queryClient.cancelQueries();
     queryClient.clear();
     navigate({ to: '/sign-in', replace: true });
+    authClient.signOut().catch(() => undefined);
   }, [navigate, queryClient, setLoggingOut]);
 
   const handleSignOut = useCallback(() => {
