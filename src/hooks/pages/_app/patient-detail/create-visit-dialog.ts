@@ -272,47 +272,17 @@ export function useCreateVisitDialog(options: UseCreateVisitDialogOptions) {
   const createVisitMutation = api.visits.hooks.useCreateVisit({
     onSuccess: () => {
       closeFn('createVisit');
-      setTimeout(() => {
-        form.reset(
-          getDefaultValues(
-            undefined,
-            defaultPatientId,
-            currentUserDentist?.id,
-            defaultBranchId
-          )
-        );
-      }, 300);
     }
   });
 
   const updateVisitMutation = api.visits.hooks.useUpdateVisit({
     onSuccess: () => {
       closeFn('createVisit');
-      setTimeout(() => {
-        form.reset(
-          getDefaultValues(
-            undefined,
-            defaultPatientId,
-            currentUserDentist?.id,
-            defaultBranchId
-          )
-        );
-      }, 300);
     }
   });
 
   const closeDialog = () => {
     closeFn('createVisit');
-    setTimeout(() => {
-      form.reset(
-        getDefaultValues(
-          undefined,
-          defaultPatientId,
-          currentUserDentist?.id,
-          defaultBranchId
-        )
-      );
-    }, 300);
   };
 
   const onSubmit = form.handleSubmit(async (values) => {

@@ -122,11 +122,7 @@ export function useAddBranchDialog() {
 
   const closeDialog = useCallback(() => {
     setIsOpen(false);
-    setTimeout(() => {
-      form.reset();
-      setEditingBranch(null);
-    }, 300);
-  }, [form]);
+  }, []);
 
   const onSubmit = form.handleSubmit((values) => {
     if (isEditMode && editingBranch) {
@@ -152,10 +148,6 @@ export function useAddBranchDialog() {
     }
 
     setIsOpen(false);
-    setTimeout(() => {
-      form.reset();
-      setEditingBranch(null);
-    }, 300);
   });
 
   return {

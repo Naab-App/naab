@@ -140,18 +140,13 @@ export function useEditStaffDialog(params: UseEditStaffDialogParams) {
     setSelectedStaff(staff);
     form.reset({ role: staff.currentRole });
     setPendingDentistRemoval(false);
+    setShowRemoveConfirm(false);
+    setShowRemoveDentistConfirm(false);
     setIsOpen(true);
   };
 
   const closeDialog = () => {
     setIsOpen(false);
-    setShowRemoveConfirm(false);
-    setShowRemoveDentistConfirm(false);
-    setPendingDentistRemoval(false);
-    setTimeout(() => {
-      setSelectedStaff(null);
-      form.reset({ role: 'dentist' });
-    }, 300);
   };
 
   const onSubmit = form.handleSubmit(async (values) => {

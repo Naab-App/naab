@@ -43,12 +43,14 @@ export function useInviteMemberDialog() {
     reValidateMode: 'onChange'
   });
 
-  const openDialog = () => setIsOpen(true);
+  const openDialog = () => {
+    form.reset();
+    setIsSuccessClosing(false);
+    setIsOpen(true);
+  };
 
   const closeDialog = () => {
     setIsOpen(false);
-    setIsSuccessClosing(false);
-    setTimeout(() => form.reset(), 300);
   };
 
   const onSubmit = form.handleSubmit(async (values) => {
@@ -79,12 +81,7 @@ export function useInviteMemberDialog() {
       }
 
       toast.success(t('staff.inviteMemberDialog.invitationSent'));
-      setIsSuccessClosing(true);
       setIsOpen(false);
-      setTimeout(() => {
-        form.reset();
-        setIsSuccessClosing(false);
-      }, 300);
     } catch (error) {
       handleFormApiError(error, form);
     }

@@ -65,7 +65,6 @@ export function useEditNotesDialog(options: EditNotesDialogOptions) {
 
   const handleClose = () => {
     options.onClose();
-    setTimeout(() => form.reset({ notes: options.currentNotes }), 300);
   };
 
   const onSubmit = form.handleSubmit((values) => {

@@ -95,15 +95,15 @@ export function useTransferOwnershipDialog(
   const isResendCooldownActive = Boolean(resendAvailableAt);
 
   useEffect(() => {
-    if (!isOpen) {
-      setStep('select');
-      setSelectedOwnerId(null);
-      otpForm.reset({ code: '' });
-      passwordForm.reset({ password: '' });
-      setResendAvailableAt(null);
-      setIsSendingCode(false);
-      setIsVerifying(false);
-    }
+    if (!isOpen) return;
+
+    setStep('select');
+    setSelectedOwnerId(null);
+    otpForm.reset({ code: '' });
+    passwordForm.reset({ password: '' });
+    setResendAvailableAt(null);
+    setIsSendingCode(false);
+    setIsVerifying(false);
   }, [isOpen, otpForm, passwordForm]);
 
   useEffect(() => {
