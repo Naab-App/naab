@@ -80,6 +80,7 @@ export function CalendarDoctorView() {
     scrollTop: 0,
     viewportHeight: 0
   });
+  const lastPointerXRef = useRef<number | null>(null);
 
   const locale = i18n.language === 'ar' ? ar : enUS;
   const selectedTimeZone = calendar.timeZone;
@@ -224,6 +225,7 @@ export function CalendarDoctorView() {
           }
           if (clientX !== undefined) {
             const currentX = clientX + event.delta.x;
+            lastPointerXRef.current = currentX;
             const hoveredDoctorId = getDoctorIdFromPosition(currentX);
             const canTransferBetweenDoctors = Boolean(
               calendar.onEventDoctorChange
@@ -292,7 +294,41 @@ export function CalendarDoctorView() {
         setResizeDeltaMinutes(snapped);
       }
     },
-    onDragEnd() {
+    onDragEnd(event) {
+      const calendarEvent = event.active.data.current?.event as
+        | CalendarEvent
+        | undefined;
+      const type = event.active.data.current?.type as
+        | 'move'
+        | 'resize'
+        | undefined;
+
+      if (type === 'move' && calendarEvent) {
+        const activatorEvent = event.activatorEvent;
+        if (activatorEvent) {
+          let clientX: number | undefined;
+          if ('clientX' in activatorEvent) {
+            clientX = (activatorEvent as PointerEvent).clientX;
+          } else if ('touches' in activatorEvent) {
+            const touch = (activatorEvent as TouchEvent).touches[0];
+            if (touch) {
+              clientX = touch.clientX;
+            }
+          }
+          if (clientX !== undefined) {
+            const currentX = clientX + event.delta.x;
+            const finalDoctorId = getDoctorIdFromPosition(currentX);
+            const canTransferBetweenDoctors = Boolean(
+              calendar.onEventDoctorChange
+            );
+            calendar.setTargetDoctorId(
+              canTransferBetweenDoctors ? finalDoctorId : null
+            );
+          }
+        }
+      }
+
+      lastPointerXRef.current = null;
       setActiveEvent(null);
       setDragType(null);
       setSnappedDeltaMinutes(0);
@@ -301,6 +337,7 @@ export function CalendarDoctorView() {
       setDragOverDoctorId(null);
     },
     onDragCancel() {
+      lastPointerXRef.current = null;
       setActiveEvent(null);
       setDragType(null);
       setSnappedDeltaMinutes(0);
@@ -310,6 +347,37 @@ export function CalendarDoctorView() {
       calendar.setTargetDoctorId(null);
     }
   });
+
+  useEffect(() => {
+    if (dragType !== 'move' || !viewportElement) return;
+
+    let rafId: number | null = null;
+    const handleScroll = () => {
+      if (rafId !== null) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = null;
+        const pointerX = lastPointerXRef.current;
+        if (pointerX === null) return;
+        const hoveredDoctorId = getDoctorIdFromPosition(pointerX);
+        const canTransfer = Boolean(calendar.onEventDoctorChange);
+        const effective = canTransfer ? hoveredDoctorId : null;
+        setDragOverDoctorId(effective);
+        calendar.setTargetDoctorId(effective);
+      });
+    };
+
+    viewportElement.addEventListener('scroll', handleScroll, { passive: true });
+    return () => {
+      viewportElement.removeEventListener('scroll', handleScroll);
+      if (rafId !== null) cancelAnimationFrame(rafId);
+    };
+  }, [
+    dragType,
+    viewportElement,
+    getDoctorIdFromPosition,
+    calendar.onEventDoctorChange,
+    calendar.setTargetDoctorId
+  ]);
 
   const doctorViewEvents = useMemo(() => {
     return calendar.events.filter((event) => {
