@@ -35,12 +35,13 @@ const FormFieldContext = React.createContext<FormFieldContextValue>(
 const FormField = <
   TFieldValues extends FieldValues = FieldValues,
   TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>
->({
-  ...props
-}: ControllerProps<TFieldValues, TName>) => {
+>(
+  props: ControllerProps<TFieldValues, TName>
+) => {
+  const { ...controllerProps } = props;
   return (
-    <FormFieldContext.Provider value={{ name: props.name }}>
-      <Controller {...props} />
+    <FormFieldContext.Provider value={{ name: controllerProps.name }}>
+      <Controller {...controllerProps} />
     </FormFieldContext.Provider>
   );
 };
@@ -76,7 +77,8 @@ const FormItemContext = React.createContext<FormItemContextValue>(
   {} as FormItemContextValue
 );
 
-function FormItem({ className, ...props }: React.ComponentProps<'div'>) {
+function FormItem(props: React.ComponentProps<'div'>) {
+  const { className, ...itemProps } = props;
   const id = React.useId();
 
   return (
@@ -87,18 +89,18 @@ function FormItem({ className, ...props }: React.ComponentProps<'div'>) {
           'grid gap-2 text-start flex flex-col overflow-hidden',
           className
         )}
-        {...props}
+        {...itemProps}
       />
     </FormItemContext.Provider>
   );
 }
 
-function FormLabel({
-  className,
-  required,
-  children,
-  ...props
-}: React.ComponentProps<typeof LabelPrimitive.Root> & { required?: boolean }) {
+function FormLabel(
+  props: React.ComponentProps<typeof LabelPrimitive.Root> & {
+    required?: boolean;
+  }
+) {
+  const { className, required, children, ...labelProps } = props;
   const { error, formItemId } = useFormField();
 
   return (
@@ -107,7 +109,7 @@ function FormLabel({
       data-error={!!error}
       className={cn('data-[error=true]:text-destructive', className)}
       htmlFor={formItemId}
-      {...props}
+      {...labelProps}
     >
       {children}
       {required && (
@@ -119,7 +121,8 @@ function FormLabel({
   );
 }
 
-function FormControl({ ...props }: React.ComponentProps<typeof Slot>) {
+function FormControl(props: React.ComponentProps<typeof Slot>) {
+  const { ...controlProps } = props;
   const { error, formItemId, formDescriptionId, formMessageId } =
     useFormField();
 
@@ -133,12 +136,13 @@ function FormControl({ ...props }: React.ComponentProps<typeof Slot>) {
           : `${formDescriptionId} ${formMessageId}`
       }
       aria-invalid={!!error}
-      {...props}
+      {...controlProps}
     />
   );
 }
 
-function FormDescription({ className, ...props }: React.ComponentProps<'p'>) {
+function FormDescription(props: React.ComponentProps<'p'>) {
+  const { className, ...descriptionProps } = props;
   const { formDescriptionId } = useFormField();
 
   return (
@@ -146,14 +150,15 @@ function FormDescription({ className, ...props }: React.ComponentProps<'p'>) {
       data-slot="form-description"
       id={formDescriptionId}
       className={cn('text-muted-foreground text-sm', className)}
-      {...props}
+      {...descriptionProps}
     />
   );
 }
 
-function FormMessage({ className, ...props }: React.ComponentProps<'p'>) {
+function FormMessage(props: React.ComponentProps<'p'>) {
+  const { className, ...messageProps } = props;
   const { error, formMessageId } = useFormField();
-  const body = error ? String(error?.message ?? '') : props.children;
+  const body = error ? String(error?.message ?? '') : messageProps.children;
 
   if (!body) {
     return null;
@@ -164,7 +169,7 @@ function FormMessage({ className, ...props }: React.ComponentProps<'p'>) {
       data-slot="form-message"
       id={formMessageId}
       className={cn('text-destructive text-sm', className)}
-      {...props}
+      {...messageProps}
     >
       {body}
     </p>

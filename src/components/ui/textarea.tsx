@@ -28,14 +28,15 @@ type TextareaProps = Omit<
 > &
   TextareaVariantProps;
 
-function Textarea({ className, variant, ...props }: TextareaProps) {
-  const textareaVariant = props['aria-invalid'] ? 'error' : variant;
+function Textarea(props: TextareaProps) {
+  const { className, variant, ...textareaProps } = props;
+  const textareaVariant = textareaProps['aria-invalid'] ? 'error' : variant;
 
   return (
     <textarea
       data-slot="textarea"
       className={cn(textareaVariants({ variant: textareaVariant }), className)}
-      {...props}
+      {...textareaProps}
     />
   );
 }

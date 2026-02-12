@@ -68,20 +68,24 @@ function MenuTrigger(props: MenuPrimitive.Trigger.Props) {
   return <MenuPrimitive.Trigger data-slot="menu-trigger" {...props} />;
 }
 
-function MenuPopup({
-  children,
-  className,
-  sideOffset = 4,
-  align = 'center',
-  alignOffset,
-  side = 'bottom',
-  ...props
-}: MenuPrimitive.Popup.Props & {
-  align?: MenuPrimitive.Positioner.Props['align'];
-  sideOffset?: MenuPrimitive.Positioner.Props['sideOffset'];
-  alignOffset?: MenuPrimitive.Positioner.Props['alignOffset'];
-  side?: MenuPrimitive.Positioner.Props['side'];
-}) {
+function MenuPopup(
+  props: MenuPrimitive.Popup.Props & {
+    align?: MenuPrimitive.Positioner.Props['align'];
+    sideOffset?: MenuPrimitive.Positioner.Props['sideOffset'];
+    alignOffset?: MenuPrimitive.Positioner.Props['alignOffset'];
+    side?: MenuPrimitive.Positioner.Props['side'];
+  }
+) {
+  const {
+    children,
+    className,
+    sideOffset = 4,
+    align = 'center',
+    alignOffset,
+    side = 'bottom',
+    ...popupProps
+  } = props;
+
   const [highlightRect, setHighlightRect] = useState<HighlightRect | null>(
     null
   );
@@ -109,7 +113,7 @@ function MenuPopup({
               className
             )}
             data-slot="menu-popup"
-            {...props}
+            {...popupProps}
           >
             <div
               ref={containerRef}
@@ -157,16 +161,20 @@ function MenuGroup(props: MenuPrimitive.Group.Props) {
   return <MenuPrimitive.Group data-slot="menu-group" {...props} />;
 }
 
-function MenuItem({
-  className,
-  inset,
-  variant = 'default',
-  onMouseEnter: onMouseEnterProp,
-  ...props
-}: MenuPrimitive.Item.Props & {
-  inset?: boolean;
-  variant?: 'default' | 'destructive';
-}) {
+function MenuItem(
+  props: MenuPrimitive.Item.Props & {
+    inset?: boolean;
+    variant?: 'default' | 'destructive';
+  }
+) {
+  const {
+    className,
+    inset,
+    variant = 'default',
+    onMouseEnter: onMouseEnterProp,
+    ...itemProps
+  } = props;
+
   const { itemRef, onMouseEnter } = useMenuItemHighlight();
 
   const handleMouseEnter: MenuPrimitive.Item.Props['onMouseEnter'] = (e) => {
@@ -185,18 +193,20 @@ function MenuItem({
       data-slot="menu-item"
       data-variant={variant}
       onMouseEnter={handleMouseEnter}
-      {...props}
+      {...itemProps}
     />
   );
 }
 
-function MenuCheckboxItem({
-  className,
-  children,
-  checked,
-  onMouseEnter: onMouseEnterProp,
-  ...props
-}: MenuPrimitive.CheckboxItem.Props) {
+function MenuCheckboxItem(props: MenuPrimitive.CheckboxItem.Props) {
+  const {
+    className,
+    children,
+    checked,
+    onMouseEnter: onMouseEnterProp,
+    ...checkboxItemProps
+  } = props;
+
   const { itemRef, onMouseEnter } = useMenuItemHighlight();
 
   const handleMouseEnter: MenuPrimitive.CheckboxItem.Props['onMouseEnter'] = (
@@ -216,7 +226,7 @@ function MenuCheckboxItem({
       )}
       data-slot="menu-checkbox-item"
       onMouseEnter={handleMouseEnter}
-      {...props}
+      {...checkboxItemProps}
     >
       <MenuPrimitive.CheckboxItemIndicator className="col-start-1 flex full-center">
         <CheckIcon weight="bold" />
@@ -230,12 +240,14 @@ function MenuRadioGroup(props: MenuPrimitive.RadioGroup.Props) {
   return <MenuPrimitive.RadioGroup data-slot="menu-radio-group" {...props} />;
 }
 
-function MenuRadioItem({
-  className,
-  children,
-  onMouseEnter: onMouseEnterProp,
-  ...props
-}: MenuPrimitive.RadioItem.Props) {
+function MenuRadioItem(props: MenuPrimitive.RadioItem.Props) {
+  const {
+    className,
+    children,
+    onMouseEnter: onMouseEnterProp,
+    ...radioItemProps
+  } = props;
+
   const { itemRef, onMouseEnter } = useMenuItemHighlight();
 
   const handleMouseEnter: MenuPrimitive.RadioItem.Props['onMouseEnter'] = (
@@ -254,7 +266,7 @@ function MenuRadioItem({
       )}
       data-slot="menu-radio-item"
       onMouseEnter={handleMouseEnter}
-      {...props}
+      {...radioItemProps}
     >
       <MenuPrimitive.RadioItemIndicator className="col-start-1 flex full-center">
         <CheckIcon weight="bold" />
@@ -264,13 +276,13 @@ function MenuRadioItem({
   );
 }
 
-function MenuGroupLabel({
-  className,
-  inset,
-  ...props
-}: MenuPrimitive.GroupLabel.Props & {
-  inset?: boolean;
-}) {
+function MenuGroupLabel(
+  props: MenuPrimitive.GroupLabel.Props & {
+    inset?: boolean;
+  }
+) {
+  const { className, inset, ...groupLabelProps } = props;
+
   return (
     <MenuPrimitive.GroupLabel
       className={cn(
@@ -279,22 +291,26 @@ function MenuGroupLabel({
       )}
       data-inset={inset}
       data-slot="menu-label"
-      {...props}
+      {...groupLabelProps}
     />
   );
 }
 
-function MenuSeparator({ className, ...props }: MenuPrimitive.Separator.Props) {
+function MenuSeparator(props: MenuPrimitive.Separator.Props) {
+  const { className, ...separatorProps } = props;
+
   return (
     <MenuPrimitive.Separator
       className={cn('-mx-1.5 my-1.5 h-px bg-border', className)}
       data-slot="menu-separator"
-      {...props}
+      {...separatorProps}
     />
   );
 }
 
-function MenuShortcut({ className, ...props }: React.ComponentProps<'span'>) {
+function MenuShortcut(props: React.ComponentProps<'span'>) {
+  const { className, ...shortcutProps } = props;
+
   return (
     <span
       className={cn(
@@ -302,7 +318,7 @@ function MenuShortcut({ className, ...props }: React.ComponentProps<'span'>) {
         className
       )}
       data-slot="menu-shortcut"
-      {...props}
+      {...shortcutProps}
     />
   );
 }
@@ -311,15 +327,19 @@ function MenuSub(props: MenuPrimitive.SubmenuRoot.Props) {
   return <MenuPrimitive.SubmenuRoot data-slot="menu-sub" {...props} />;
 }
 
-function MenuSubTrigger({
-  className,
-  inset,
-  children,
-  onMouseEnter: onMouseEnterProp,
-  ...props
-}: MenuPrimitive.SubmenuTrigger.Props & {
-  inset?: boolean;
-}) {
+function MenuSubTrigger(
+  props: MenuPrimitive.SubmenuTrigger.Props & {
+    inset?: boolean;
+  }
+) {
+  const {
+    className,
+    inset,
+    children,
+    onMouseEnter: onMouseEnterProp,
+    ...submenuTriggerProps
+  } = props;
+
   const { itemRef, onMouseEnter } = useMenuItemHighlight();
 
   const handleMouseEnter: MenuPrimitive.SubmenuTrigger.Props['onMouseEnter'] = (
@@ -339,7 +359,7 @@ function MenuSubTrigger({
       data-inset={inset}
       data-slot="menu-sub-trigger"
       onMouseEnter={handleMouseEnter}
-      {...props}
+      {...submenuTriggerProps}
     >
       {children}
       <CaretRightIcon
@@ -350,17 +370,21 @@ function MenuSubTrigger({
   );
 }
 
-function MenuSubPopup({
-  className,
-  sideOffset = 0,
-  alignOffset,
-  align = 'start',
-  ...props
-}: MenuPrimitive.Popup.Props & {
-  align?: MenuPrimitive.Positioner.Props['align'];
-  sideOffset?: MenuPrimitive.Positioner.Props['sideOffset'];
-  alignOffset?: MenuPrimitive.Positioner.Props['alignOffset'];
-}) {
+function MenuSubPopup(
+  props: MenuPrimitive.Popup.Props & {
+    align?: MenuPrimitive.Positioner.Props['align'];
+    sideOffset?: MenuPrimitive.Positioner.Props['sideOffset'];
+    alignOffset?: MenuPrimitive.Positioner.Props['alignOffset'];
+  }
+) {
+  const {
+    className,
+    sideOffset = 0,
+    alignOffset,
+    align = 'start',
+    ...subPopupProps
+  } = props;
+
   const defaultAlignOffset = align !== 'center' ? -6 : undefined;
 
   return (
@@ -371,7 +395,7 @@ function MenuSubPopup({
       data-slot="menu-sub-content"
       side="inline-end"
       sideOffset={sideOffset}
-      {...props}
+      {...subPopupProps}
     />
   );
 }

@@ -9,17 +9,19 @@ interface ScrollAreaProps
   hideScrollbar?: boolean;
 }
 
-function ScrollArea({
-  className,
-  children,
-  hideScrollbar = false,
-  ...props
-}: ScrollAreaProps) {
+function ScrollArea(props: ScrollAreaProps) {
+  const {
+    className,
+    children,
+    hideScrollbar = false,
+    ...scrollAreaProps
+  } = props;
+
   return (
     <ScrollAreaPrimitive.Root
       data-slot="scroll-area"
       className={cn('relative overflow-hidden', className)}
-      {...props}
+      {...scrollAreaProps}
     >
       <ScrollAreaPrimitive.Viewport
         data-slot="scroll-area-viewport"
@@ -34,11 +36,11 @@ function ScrollArea({
   );
 }
 
-function ScrollBar({
-  className,
-  orientation = 'vertical',
-  ...props
-}: React.ComponentProps<typeof ScrollAreaPrimitive.ScrollAreaScrollbar>) {
+function ScrollBar(
+  props: React.ComponentProps<typeof ScrollAreaPrimitive.ScrollAreaScrollbar>
+) {
+  const { className, orientation = 'vertical', ...scrollBarProps } = props;
+
   return (
     <ScrollAreaPrimitive.ScrollAreaScrollbar
       data-slot="scroll-area-scrollbar"
@@ -51,7 +53,7 @@ function ScrollBar({
           'h-2.5 flex-col border-t border-t-transparent',
         className
       )}
-      {...props}
+      {...scrollBarProps}
     >
       <ScrollAreaPrimitive.ScrollAreaThumb
         data-slot="scroll-area-thumb"

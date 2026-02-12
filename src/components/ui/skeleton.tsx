@@ -1,11 +1,12 @@
 import { cn } from '@/utils/common';
 
-function Skeleton({ className, ...props }: React.ComponentProps<'div'>) {
+function Skeleton(props: React.ComponentProps<'div'>) {
+  const { className, ...skeletonProps } = props;
   return (
     <div
       data-slot="skeleton"
       className={cn('bg-accent animate-pulse rounded-md', className)}
-      {...props}
+      {...skeletonProps}
     />
   );
 }

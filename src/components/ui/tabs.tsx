@@ -22,7 +22,8 @@ const INDICATOR_TRANSITION = {
   damping: 35
 };
 
-function Tabs({ className, ...props }: TabsPrimitive.Root.Props) {
+function Tabs(props: TabsPrimitive.Root.Props) {
+  const { className, ...rootProps } = props;
   return (
     <TabsPrimitive.Root
       className={cn(
@@ -30,21 +31,25 @@ function Tabs({ className, ...props }: TabsPrimitive.Root.Props) {
         className
       )}
       data-slot="tabs"
-      {...props}
+      {...rootProps}
     />
   );
 }
 
-function TabsList({
-  variant = 'default',
-  animated = true,
-  className,
-  children,
-  ...props
-}: TabsPrimitive.List.Props & {
-  variant?: TabsVariant;
-  animated?: boolean;
-}) {
+function TabsList(
+  props: TabsPrimitive.List.Props & {
+    variant?: TabsVariant;
+    animated?: boolean;
+  }
+) {
+  const {
+    variant = 'default',
+    animated = true,
+    className,
+    children,
+    ...listProps
+  } = props;
+
   const listRef = useRef<HTMLDivElement>(null);
   const [indicatorPosition, setIndicatorPosition] =
     useState<IndicatorPosition | null>(null);
@@ -104,7 +109,7 @@ function TabsList({
         className
       )}
       data-slot="tabs-list"
-      {...props}
+      {...listProps}
     >
       {children}
       {indicatorPosition && (
@@ -131,7 +136,8 @@ function TabsList({
   );
 }
 
-function TabsTab({ className, ...props }: TabsPrimitive.Tab.Props) {
+function TabsTab(props: TabsPrimitive.Tab.Props) {
+  const { className, ...tabProps } = props;
   return (
     <TabsPrimitive.Tab
       className={cn(
@@ -142,17 +148,18 @@ function TabsTab({ className, ...props }: TabsPrimitive.Tab.Props) {
         className
       )}
       data-slot="tabs-trigger"
-      {...props}
+      {...tabProps}
     />
   );
 }
 
-function TabsPanel({ className, ...props }: TabsPrimitive.Panel.Props) {
+function TabsPanel(props: TabsPrimitive.Panel.Props) {
+  const { className, ...panelProps } = props;
   return (
     <TabsPrimitive.Panel
       className={cn('flex-1 outline-none', className)}
       data-slot="tabs-content"
-      {...props}
+      {...panelProps}
     />
   );
 }
