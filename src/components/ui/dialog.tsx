@@ -277,7 +277,7 @@ function DialogContent({
           data-dms-dialog-open="true"
           side="bottom"
           className={cn(
-            'grid gap-3.5 p-0 max-h-[95dvh] overflow-y-auto',
+            'max-h-[95dvh] gap-3.5 overflow-y-auto p-0',
             className
           )}
           showCloseButton={showCloseButton}
@@ -320,7 +320,7 @@ function DialogContent({
         onInteractOutside={handleInteractOutside}
         onPointerDownOutside={handlePointerDownOutside}
         className={cn(
-          'bg-background fixed z-50 grid w-full gap-6 border shadow-lg',
+          'bg-background fixed z-50 flex min-h-0 w-full flex-col gap-6 overflow-y-auto border shadow-lg',
           'top-[50%] left-[50%] max-h-[85dvh] translate-x-[-50%] translate-y-[-50%] rounded-3xl',
           'data-[state=open]:animate-[dialog-content-enter_220ms_cubic-bezier(0.16,1,0.3,1)_both]',
           'data-[state=closed]:animate-[dialog-content-exit_150ms_cubic-bezier(0.4,0,1,1)_both]',
@@ -335,7 +335,7 @@ function DialogContent({
           <DialogPrimitive.Close
             type="button"
             data-slot="dialog-close"
-            className="ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-4 end-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none cursor-pointer [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+            className="ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-4 end-4 z-30 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none cursor-pointer [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
           >
             <XIcon className="size-5" />
             <span className="sr-only">Close</span>
@@ -367,7 +367,10 @@ function DialogHeader({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot="dialog-header"
-      className={cn('flex flex-col gap-2 text-center sm:text-start', className)}
+      className={cn(
+        'bg-background sticky top-0 z-20 shrink-0 flex flex-col gap-2 text-center sm:text-start',
+        className
+      )}
       {...props}
     />
   );
@@ -378,7 +381,7 @@ function DialogFooter({ className, ...props }: React.ComponentProps<'div'>) {
     <div
       data-slot="dialog-footer"
       className={cn(
-        'flex flex-col-reverse gap-2 sm:flex-row sm:justify-center border-t border-border-default',
+        'bg-background sticky bottom-0 z-20 shrink-0 flex flex-col-reverse gap-2 border-t border-border-default sm:flex-row sm:justify-center',
         className
       )}
       {...props}
