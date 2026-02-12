@@ -1,0 +1,73 @@
+{"sessionId":"8c71f9","location":"_app.tsx:loader:start","message":"_app layout loader START","data":{},"timestamp":1770919404383,"hypothesisId":"C"}
+{"sessionId":"8c71f9","location":"sales.tsx:loader:start","message":"Sales loader START","data":{},"timestamp":1770919404383,"hypothesisId":"A"}
+{"sessionId":"8c71f9","location":"_app.tsx:loader:afterSession","message":"_app loader after session ensureQueryData","data":{"elapsed":29},"timestamp":1770919404412,"hypothesisId":"C"}
+{"sessionId":"8c71f9","location":"_app.tsx:permissions","message":"permissions resolved","data":{"elapsed":1},"timestamp":1770919404414,"hypothesisId":"C2"}
+{"sessionId":"8c71f9","location":"sales.tsx:loader:end","message":"Sales loader END","data":{"totalElapsed":81},"timestamp":1770919404464,"hypothesisId":"A"}
+{"sessionId":"8c71f9","location":"_app.tsx:branches","message":"branches resolved","data":{"elapsed":56},"timestamp":1770919404469,"hypothesisId":"C2"}
+{"sessionId":"8c71f9","location":"_app.tsx:notifications","message":"notifications resolved","data":{"elapsed":56},"timestamp":1770919404469,"hypothesisId":"C2"}
+{"sessionId":"8c71f9","location":"_app.tsx:activeClinic","message":"activeClinic resolved","data":{"elapsed":60},"timestamp":1770919404473,"hypothesisId":"C2"}
+{"sessionId":"8c71f9","location":"_app.tsx:loader:end","message":"_app layout loader END","data":{"totalElapsed":90},"timestamp":1770919404473,"hypothesisId":"C"}
+{"sessionId":"8c71f9","location":"_app.tsx:notifPopover","message":"notifPopover resolved (fire-and-forget)","data":{"elapsed":121},"timestamp":1770919404534,"hypothesisId":"C2-fix"}
+{"sessionId":"8c71f9","location":"sales-page.tsx:render","message":"SalesPage component RENDER","data":{},"timestamp":1770919404574,"hypothesisId":"B"}
+{"sessionId":"8c71f9","location":"sales-page.tsx:render","message":"SalesPage component RENDER","data":{},"timestamp":1770919404574,"hypothesisId":"B"}
+{"sessionId":"8c71f9","location":"sales-page.tsx:useEffect-paint","message":"SalesPage DOM COMMITTED","data":{"sinceNavClick":null},"timestamp":1770919404733,"hypothesisId":"F"}
+{"sessionId":"8c71f9","location":"sales-page.tsx:useEffect-paint","message":"SalesPage DOM COMMITTED","data":{"sinceNavClick":null},"timestamp":1770919404745,"hypothesisId":"F"}
+{"sessionId":"8c71f9","location":"sales-page.tsx:rAF-paint","message":"SalesPage PAINT frame","data":{"sinceNavClick":null},"timestamp":1770919404775,"hypothesisId":"F"}
+{"sessionId":"8c71f9","location":"sales-page.tsx:rAF-paint","message":"SalesPage PAINT frame","data":{"sinceNavClick":null},"timestamp":1770919404775,"hypothesisId":"F"}
+{"sessionId":"8c71f9","location":"patients.tsx:loader:start","message":"Patients loader START","data":{},"timestamp":1770919411280,"hypothesisId":"A"}
+{"sessionId":"8c71f9","location":"patients.tsx:loader:end","message":"Patients loader END","data":{"totalElapsed":39},"timestamp":1770919411319,"hypothesisId":"A"}
+{"sessionId":"8c71f9","location":"navigation-link.tsx:performNavigation","message":"Navigation triggered","data":{"href":"/patients","isActive":false,"timestamp":1770919414840},"timestamp":1770919414840,"hypothesisId":"D"}
+{"sessionId":"8c71f9","location":"patients-page.tsx:render","message":"PatientsPage component RENDER","data":{},"timestamp":1770919414878,"hypothesisId":"B"}
+{"sessionId":"8c71f9","location":"patients-page.tsx:render","message":"PatientsPage component RENDER","data":{},"timestamp":1770919414882,"hypothesisId":"B"}
+{"sessionId":"8c71f9","location":"patients-page.tsx:useEffect-paint","message":"PatientsPage DOM COMMITTED","data":{"sinceNavClick":141,"navHref":"/patients"},"timestamp":1770919414981,"hypothesisId":"F"}
+{"sessionId":"8c71f9","location":"patients-page.tsx:useEffect-paint","message":"PatientsPage DOM COMMITTED","data":{"sinceNavClick":151,"navHref":"/patients"},"timestamp":1770919414991,"hypothesisId":"F"}
+{"sessionId":"8c71f9","location":"patients-page.tsx:render","message":"PatientsPage component RENDER","data":{},"timestamp":1770919414996,"hypothesisId":"B"}
+{"sessionId":"8c71f9","location":"patients-page.tsx:render","message":"PatientsPage component RENDER","data":{},"timestamp":1770919414997,"hypothesisId":"B"}
+{"sessionId":"8c71f9","location":"patients-page.tsx:useEffect-paint","message":"PatientsPage DOM COMMITTED","data":{"sinceNavClick":270,"navHref":"/patients"},"timestamp":1770919415110,"hypothesisId":"F"}
+{"sessionId":"8c71f9","location":"patients-page.tsx:render","message":"PatientsPage component RENDER","data":{},"timestamp":1770919415182,"hypothesisId":"B"}
+{"sessionId":"8c71f9","location":"patients-page.tsx:render","message":"PatientsPage component RENDER","data":{},"timestamp":1770919415183,"hypothesisId":"B"}
+{"sessionId":"8c71f9","location":"patients-page.tsx:useEffect-paint","message":"PatientsPage DOM COMMITTED","data":{"sinceNavClick":391,"navHref":"/patients"},"timestamp":1770919415231,"hypothesisId":"F"}
+{"sessionId":"8c71f9","location":"patients-page.tsx:render","message":"PatientsPage component RENDER","data":{},"timestamp":1770919415233,"hypothesisId":"B"}
+{"sessionId":"8c71f9","location":"patients-page.tsx:render","message":"PatientsPage component RENDER","data":{},"timestamp":1770919415233,"hypothesisId":"B"}
+{"sessionId":"8c71f9","location":"patients-page.tsx:rAF-paint","message":"PatientsPage PAINT frame","data":{"sinceNavClick":429,"navHref":"/patients"},"timestamp":1770919415269,"hypothesisId":"F"}
+{"sessionId":"8c71f9","location":"patients-page.tsx:rAF-paint","message":"PatientsPage PAINT frame","data":{"sinceNavClick":429,"navHref":"/patients"},"timestamp":1770919415269,"hypothesisId":"F"}
+{"sessionId":"8c71f9","location":"patients-page.tsx:rAF-paint","message":"PatientsPage PAINT frame","data":{"sinceNavClick":429,"navHref":"/patients"},"timestamp":1770919415269,"hypothesisId":"F"}
+{"sessionId":"8c71f9","location":"patients-page.tsx:rAF-paint","message":"PatientsPage PAINT frame","data":{"sinceNavClick":429,"navHref":"/patients"},"timestamp":1770919415269,"hypothesisId":"F"}
+{"sessionId":"8c71f9","location":"navigation-link.tsx:performNavigation","message":"Navigation triggered","data":{"href":"/sales","isActive":false,"timestamp":1770919421036},"timestamp":1770919421036,"hypothesisId":"D"}
+{"sessionId":"8c71f9","location":"sales-page.tsx:render","message":"SalesPage component RENDER","data":{},"timestamp":1770919421065,"hypothesisId":"B"}
+{"sessionId":"8c71f9","location":"sales-page.tsx:render","message":"SalesPage component RENDER","data":{},"timestamp":1770919421066,"hypothesisId":"B"}
+{"sessionId":"8c71f9","location":"sales-page.tsx:useEffect-paint","message":"SalesPage DOM COMMITTED","data":{"sinceNavClick":134,"navHref":"/sales"},"timestamp":1770919421170,"hypothesisId":"F"}
+{"sessionId":"8c71f9","location":"sales-page.tsx:useEffect-paint","message":"SalesPage DOM COMMITTED","data":{"sinceNavClick":141,"navHref":"/sales"},"timestamp":1770919421177,"hypothesisId":"F"}
+{"sessionId":"8c71f9","location":"sales-page.tsx:rAF-paint","message":"SalesPage PAINT frame","data":{"sinceNavClick":253,"navHref":"/sales"},"timestamp":1770919421289,"hypothesisId":"F"}
+{"sessionId":"8c71f9","location":"sales-page.tsx:rAF-paint","message":"SalesPage PAINT frame","data":{"sinceNavClick":253,"navHref":"/sales"},"timestamp":1770919421289,"hypothesisId":"F"}
+{"sessionId":"8c71f9","location":"navigation-link.tsx:performNavigation","message":"Navigation triggered","data":{"href":"/patients","isActive":false,"timestamp":1770919427964},"timestamp":1770919427964,"hypothesisId":"D"}
+{"sessionId":"8c71f9","location":"patients-page.tsx:render","message":"PatientsPage component RENDER","data":{},"timestamp":1770919427995,"hypothesisId":"B"}
+{"sessionId":"8c71f9","location":"patients-page.tsx:render","message":"PatientsPage component RENDER","data":{},"timestamp":1770919427998,"hypothesisId":"B"}
+{"sessionId":"8c71f9","location":"patients-page.tsx:useEffect-paint","message":"PatientsPage DOM COMMITTED","data":{"sinceNavClick":123,"navHref":"/patients"},"timestamp":1770919428087,"hypothesisId":"F"}
+{"sessionId":"8c71f9","location":"patients-page.tsx:useEffect-paint","message":"PatientsPage DOM COMMITTED","data":{"sinceNavClick":128,"navHref":"/patients"},"timestamp":1770919428092,"hypothesisId":"F"}
+{"sessionId":"8c71f9","location":"patients-page.tsx:render","message":"PatientsPage component RENDER","data":{},"timestamp":1770919428096,"hypothesisId":"B"}
+{"sessionId":"8c71f9","location":"patients-page.tsx:render","message":"PatientsPage component RENDER","data":{},"timestamp":1770919428097,"hypothesisId":"B"}
+{"sessionId":"8c71f9","location":"patients-page.tsx:useEffect-paint","message":"PatientsPage DOM COMMITTED","data":{"sinceNavClick":206,"navHref":"/patients"},"timestamp":1770919428170,"hypothesisId":"F"}
+{"sessionId":"8c71f9","location":"patients-page.tsx:render","message":"PatientsPage component RENDER","data":{},"timestamp":1770919428225,"hypothesisId":"B"}
+{"sessionId":"8c71f9","location":"patients-page.tsx:render","message":"PatientsPage component RENDER","data":{},"timestamp":1770919428226,"hypothesisId":"B"}
+{"sessionId":"8c71f9","location":"patients-page.tsx:useEffect-paint","message":"PatientsPage DOM COMMITTED","data":{"sinceNavClick":308,"navHref":"/patients"},"timestamp":1770919428272,"hypothesisId":"F"}
+{"sessionId":"8c71f9","location":"patients-page.tsx:render","message":"PatientsPage component RENDER","data":{},"timestamp":1770919428274,"hypothesisId":"B"}
+{"sessionId":"8c71f9","location":"patients-page.tsx:render","message":"PatientsPage component RENDER","data":{},"timestamp":1770919428275,"hypothesisId":"B"}
+{"sessionId":"8c71f9","location":"patients-page.tsx:rAF-paint","message":"PatientsPage PAINT frame","data":{"sinceNavClick":345,"navHref":"/patients"},"timestamp":1770919428309,"hypothesisId":"F"}
+{"sessionId":"8c71f9","location":"patients-page.tsx:rAF-paint","message":"PatientsPage PAINT frame","data":{"sinceNavClick":345,"navHref":"/patients"},"timestamp":1770919428309,"hypothesisId":"F"}
+{"sessionId":"8c71f9","location":"patients-page.tsx:rAF-paint","message":"PatientsPage PAINT frame","data":{"sinceNavClick":345,"navHref":"/patients"},"timestamp":1770919428309,"hypothesisId":"F"}
+{"sessionId":"8c71f9","location":"patients-page.tsx:rAF-paint","message":"PatientsPage PAINT frame","data":{"sinceNavClick":345,"navHref":"/patients"},"timestamp":1770919428309,"hypothesisId":"F"}
+{"sessionId":"8c71f9","location":"patients-page.tsx:render","message":"PatientsPage component RENDER","data":{},"timestamp":1770919525925,"hypothesisId":"B"}
+{"sessionId":"8c71f9","location":"patients-page.tsx:render","message":"PatientsPage component RENDER","data":{},"timestamp":1770919525930,"hypothesisId":"B"}
+{"sessionId":"8c71f9","location":"patients-page.tsx:useEffect-paint","message":"PatientsPage DOM COMMITTED","data":{"sinceNavClick":98066,"navHref":"/patients"},"timestamp":1770919526030,"hypothesisId":"F"}
+{"sessionId":"8c71f9","location":"patients-page.tsx:useEffect-paint","message":"PatientsPage DOM COMMITTED","data":{"sinceNavClick":98074,"navHref":"/patients"},"timestamp":1770919526038,"hypothesisId":"F"}
+{"sessionId":"8c71f9","location":"patients-page.tsx:render","message":"PatientsPage component RENDER","data":{},"timestamp":1770919526039,"hypothesisId":"B"}
+{"sessionId":"8c71f9","location":"patients-page.tsx:render","message":"PatientsPage component RENDER","data":{},"timestamp":1770919526041,"hypothesisId":"B"}
+{"sessionId":"8c71f9","location":"patients-page.tsx:useEffect-paint","message":"PatientsPage DOM COMMITTED","data":{"sinceNavClick":98180,"navHref":"/patients"},"timestamp":1770919526144,"hypothesisId":"F"}
+{"sessionId":"8c71f9","location":"patients-page.tsx:render","message":"PatientsPage component RENDER","data":{},"timestamp":1770919538539,"hypothesisId":"B"}
+{"sessionId":"8c71f9","location":"patients-page.tsx:render","message":"PatientsPage component RENDER","data":{},"timestamp":1770919538546,"hypothesisId":"B"}
+{"sessionId":"8c71f9","location":"patients-page.tsx:useEffect-paint","message":"PatientsPage DOM COMMITTED","data":{"sinceNavClick":110722,"navHref":"/patients"},"timestamp":1770919538686,"hypothesisId":"F"}
+{"sessionId":"8c71f9","location":"patients-page.tsx:useEffect-paint","message":"PatientsPage DOM COMMITTED","data":{"sinceNavClick":110732,"navHref":"/patients"},"timestamp":1770919538696,"hypothesisId":"F"}
+{"sessionId":"8c71f9","location":"patients-page.tsx:render","message":"PatientsPage component RENDER","data":{},"timestamp":1770919538697,"hypothesisId":"B"}
+{"sessionId":"8c71f9","location":"patients-page.tsx:render","message":"PatientsPage component RENDER","data":{},"timestamp":1770919538700,"hypothesisId":"B"}
+{"sessionId":"8c71f9","location":"patients-page.tsx:useEffect-paint","message":"PatientsPage DOM COMMITTED","data":{"sinceNavClick":110881,"navHref":"/patients"},"timestamp":1770919538845,"hypothesisId":"F"}

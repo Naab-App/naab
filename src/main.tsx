@@ -38,7 +38,9 @@ const router = createRouter({
   scrollRestoration: true,
   defaultStructuralSharing: true,
   defaultPreloadStaleTime: 1000 * 30,
-  defaultPendingMs: Infinity,
+  defaultStaleTime: Infinity,
+  defaultPendingMs: 0,
+  defaultPendingMinMs: 0,
   defaultPendingComponent: RoutePending,
   defaultErrorComponent: RouteErrorFallback
 });
