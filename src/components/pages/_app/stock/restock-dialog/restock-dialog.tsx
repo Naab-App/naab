@@ -220,21 +220,26 @@ export function RestockDialog(props: RestockDialogProps) {
             />
           </div>
         </div>
-        <div className="flex items-center gap-3 rounded-lg border border-border-default p-4">
+        <div
+          className="flex items-center gap-3 rounded-lg border border-border-default p-4 cursor-pointer transition-colors hover:bg-secondary/30"
+          onClick={() =>
+            restockDialog.setRecordExpense(!restockDialog.recordExpense)
+          }
+        >
           <Checkbox
-            id="recordExpense"
             checked={restockDialog.recordExpense}
             onCheckedChange={(checked) =>
               restockDialog.setRecordExpense(checked === true)
             }
+            onClick={(e) => e.stopPropagation()}
           />
-          <Label htmlFor="recordExpense" className="cursor-pointer font-medium">
+          <span className="select-none font-medium">
             {restockDialog.totalExpenseAmount > 0
               ? t('stock.restockDialog.recordExpenseWithAmount', {
                   amount: formatCurrency(restockDialog.totalExpenseAmount)
                 })
               : t('stock.restockDialog.recordExpense')}
-          </Label>
+          </span>
         </div>
         <div className="flex flex-col gap-2">
           <Label>{t('stock.restockDialog.notes')}</Label>
