@@ -1,5 +1,5 @@
-export * from './all-customers-table';
-export * from './all-customers-table-filters';
+export * from './all-patients-table';
+export * from './all-patients-table-filters';
 export * from './customer-breakdown';
 export * from './dashboard';
 export * from './kpi-cards-section';

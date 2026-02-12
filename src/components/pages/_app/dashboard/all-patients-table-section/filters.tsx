@@ -11,20 +11,20 @@ import {
   SelectValue
 } from '@/components/ui/select';
 import { useBreakpoint } from '@/hooks/common';
-import type { AllCustomersTableHook } from '@/hooks/pages/_app/dashboard/all-customers-table';
-import { useAllCustomersTableFilters } from '@/hooks/pages/_app/dashboard/all-customers-table-filters';
+import type { AllPatientsTableHook } from '@/hooks/pages/_app/dashboard/all-patients-table';
+import { useAllPatientsTableFilters } from '@/hooks/pages/_app/dashboard/all-patients-table-filters';
 
-interface AllCustomersTableFiltersProps {
-  allCustomersTable: AllCustomersTableHook;
+interface AllPatientsTableFiltersProps {
+  allPatientsTable: AllPatientsTableHook;
 }
 
-export function AllCustomersTableFilters(props: AllCustomersTableFiltersProps) {
+export function AllPatientsTableFilters(props: AllPatientsTableFiltersProps) {
   const { t } = useTranslation();
   const { isMobile } = useBreakpoint();
-  const filters = useAllCustomersTableFilters({
-    allCustomersTable: props.allCustomersTable
+  const filters = useAllPatientsTableFilters({
+    allPatientsTable: props.allPatientsTable
   });
-  const table = props.allCustomersTable;
+  const table = props.allPatientsTable;
 
   if (isMobile) {
     return (
@@ -76,7 +76,7 @@ export function AllCustomersTableFilters(props: AllCustomersTableFiltersProps) {
             />
           }
           placeholder={t('dashboard.allCustomers.filters.searchPlaceholder')}
-          className="flex-1 min-w-64 max-w-xl"
+          className="flex-1 min-w-0"
         />
         <Select
           value={table.statusFilter}

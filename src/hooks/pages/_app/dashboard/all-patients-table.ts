@@ -8,13 +8,13 @@ import { api } from '@/api';
 import { getSortingParams } from '@/hooks/common';
 
 const ROWS_PER_PAGE_OPTIONS = [5, 8, 10, 15];
-const allCustomersSortFieldMap = {
+const allPatientsSortFieldMap = {
   name: 'firstName',
   phone: 'phone',
   status: 'status'
 } as const;
 
-type AllCustomersSortField = 'firstName' | 'phone' | 'status';
+type AllPatientsSortField = 'firstName' | 'phone' | 'status';
 
 export type PatientGender = 'male' | 'female' | 'other';
 
@@ -47,9 +47,9 @@ const PATIENT_STATUS_META: Record<
   }
 };
 
-export type AllCustomersTableHook = ReturnType<typeof useAllCustomersTable>;
+export type AllPatientsTableHook = ReturnType<typeof useAllPatientsTable>;
 
-export function useAllCustomersTable() {
+export function useAllPatientsTable() {
   const { t } = useTranslation();
   const router = useRouter();
   const [searchTerm, setSearchTerm] = useState('');
@@ -59,9 +59,9 @@ export function useAllCustomersTable() {
   const [sorting, setSorting] = useState<SortingState>([]);
 
   const normalizedSearchTerm = searchTerm.trim();
-  const sortingParams = getSortingParams<AllCustomersSortField>(
+  const sortingParams = getSortingParams<AllPatientsSortField>(
     sorting,
-    allCustomersSortFieldMap
+    allPatientsSortFieldMap
   );
   const statusQueryParam =
     statusFilter === 'active'

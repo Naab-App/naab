@@ -27,12 +27,12 @@ import {
   TableRow
 } from '@/components/ui/table';
 import type {
-  AllCustomersTableHook,
+  AllPatientsTableHook,
   PatientStatus
-} from '@/hooks/pages/_app/dashboard/all-customers-table';
+} from '@/hooks/pages/_app/dashboard/all-patients-table';
 
-interface AllCustomersTableDataTableProps {
-  allCustomersTable: AllCustomersTableHook;
+interface AllPatientsTableDataTableProps {
+  allPatientsTable: AllPatientsTableHook;
 }
 
 const STATUS_ICONS: Record<PatientStatus, React.ReactNode> = {
@@ -40,11 +40,11 @@ const STATUS_ICONS: Record<PatientStatus, React.ReactNode> = {
   inactive: <MinusCircleIcon weight="bold" />
 };
 
-export function AllCustomersTableDataTable(
-  props: AllCustomersTableDataTableProps
+export function AllPatientsTableDataTable(
+  props: AllPatientsTableDataTableProps
 ) {
   const { t } = useTranslation();
-  const table = props.allCustomersTable;
+  const table = props.allPatientsTable;
   const getSortDirection = (columnId: string) => {
     const entry = table.sorting.find((item) => item.id === columnId);
     if (!entry) return 'none';
@@ -97,7 +97,7 @@ export function AllCustomersTableDataTable(
 
   return (
     <div className="rounded-lg md:rounded-xl overflow-hidden">
-      <Table containerClassName="hide-scrollbar">
+      <Table containerClassName="overflow-x-auto" className="min-w-[500px]">
         <TableHeader>
           <TableRow className="h-11 md:h-13 hover:bg-background-base">
             {renderSortableHeader(
@@ -108,9 +108,9 @@ export function AllCustomersTableDataTable(
             {renderSortableHeader(
               'phone',
               t('dashboard.allCustomers.table.headers.phone'),
-              'text-start xl:text-center text-sm md:text-sm font-semibold px-3 md:px-4 hidden sm:table-cell'
+              'text-start xl:text-center text-sm md:text-sm font-semibold px-3 md:px-4'
             )}
-            <TableHead className="text-start xl:text-center text-sm md:text-sm font-semibold px-3 md:px-4 hidden sm:table-cell">
+            <TableHead className="text-start xl:text-center text-sm md:text-sm font-semibold px-3 md:px-4">
               <TruncateText className="font-semibold">
                 {t('dashboard.allCustomers.table.headers.gender')}
               </TruncateText>
@@ -134,10 +134,10 @@ export function AllCustomersTableDataTable(
                   {patient.name}
                 </TruncateText>
               </TableCell>
-              <TableCell className="text-start xl:text-center text-sm md:text-sm text-text-secondary px-3 md:px-4 hidden sm:table-cell">
+              <TableCell className="text-start xl:text-center text-sm md:text-sm text-text-secondary px-3 md:px-4">
                 <span dir="ltr">{patient.phone || '-'}</span>
               </TableCell>
-              <TableCell className="text-start xl:text-center text-sm md:text-sm text-text-secondary px-3 md:px-4 hidden sm:table-cell">
+              <TableCell className="text-start xl:text-center text-sm md:text-sm text-text-secondary px-3 md:px-4">
                 {getGenderLabel(patient.gender)}
               </TableCell>
               <TableCell className="text-start xl:text-center px-3 md:px-4">

@@ -8,17 +8,17 @@ import {
   CardHeader,
   CardTitle
 } from '@/components/ui/card';
-import { useAllCustomersTable } from '@/hooks/pages/_app/dashboard/all-customers-table';
+import { useAllPatientsTable } from '@/hooks/pages/_app/dashboard/all-patients-table';
 import { cn } from '@/utils/common';
 
-import { AllCustomersTableFilters } from './filters';
-import { AllCustomersTableDataTable } from './table-content';
-import { AllCustomersTableFooter } from './table-footer';
+import { AllPatientsTableFilters } from './filters';
+import { AllPatientsTableDataTable } from './table-content';
+import { AllPatientsTableFooter } from './table-footer';
 
-export function AllCustomersTableSection() {
+export function AllPatientsTableSection() {
   const { t } = useTranslation();
-  const allCustomersTable = useAllCustomersTable();
-  const isTransitioning = allCustomersTable.isPlaceholderData;
+  const allPatientsTable = useAllPatientsTable();
+  const isTransitioning = allPatientsTable.isPlaceholderData;
 
   return (
     <Card className="gap-y-2 md:gap-y-4 h-full" aria-busy={isTransitioning}>
@@ -28,7 +28,7 @@ export function AllCustomersTableSection() {
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-2 md:gap-4 p-0 md:p-0">
-        <AllCustomersTableFilters allCustomersTable={allCustomersTable} />
+        <AllPatientsTableFilters allPatientsTable={allPatientsTable} />
         <div className="relative">
           <div
             className={cn(
@@ -36,7 +36,7 @@ export function AllCustomersTableSection() {
               isTransitioning && 'opacity-40 pointer-events-none'
             )}
           >
-            <AllCustomersTableDataTable allCustomersTable={allCustomersTable} />
+            <AllPatientsTableDataTable allPatientsTable={allPatientsTable} />
           </div>
           <TableLoadingOverlay isActive={isTransitioning} />
         </div>
@@ -47,7 +47,7 @@ export function AllCustomersTableSection() {
           isTransitioning && 'pointer-events-none'
         )}
       >
-        <AllCustomersTableFooter allCustomersTable={allCustomersTable} />
+        <AllPatientsTableFooter allPatientsTable={allPatientsTable} />
       </CardFooter>
     </Card>
   );
