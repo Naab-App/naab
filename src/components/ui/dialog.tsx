@@ -69,17 +69,20 @@ const getFirstFocusableInput = (container: HTMLElement) => {
   return null;
 };
 
-function Dialog({
-  open: openProp,
-  defaultOpen,
-  onOpenChange,
-  onEnterSubmit,
-  isEnterDisabled,
-  ...props
-}: React.ComponentProps<typeof DialogPrimitive.Root> & {
-  onEnterSubmit?: () => void;
-  isEnterDisabled?: () => boolean;
-}) {
+function Dialog(
+  props: React.ComponentProps<typeof DialogPrimitive.Root> & {
+    onEnterSubmit?: () => void;
+    isEnterDisabled?: () => boolean;
+  }
+) {
+  const {
+    open: openProp,
+    defaultOpen,
+    onOpenChange,
+    onEnterSubmit,
+    isEnterDisabled,
+    ...rootProps
+  } = props;
   const isControlled = openProp !== undefined;
   const [uncontrolledOpen, setUncontrolledOpen] = React.useState(
     defaultOpen ?? false
@@ -138,34 +141,39 @@ function Dialog({
         data-slot="dialog"
         open={open}
         onOpenChange={handleOpenChange}
-        {...props}
+        {...rootProps}
       />
     </DialogContext.Provider>
   );
 }
 
-function DialogTrigger({
-  ...props
-}: React.ComponentProps<typeof DialogPrimitive.Trigger>) {
-  return <DialogPrimitive.Trigger data-slot="dialog-trigger" {...props} />;
+function DialogTrigger(
+  props: React.ComponentProps<typeof DialogPrimitive.Trigger>
+) {
+  const { ...triggerProps } = props;
+  return (
+    <DialogPrimitive.Trigger data-slot="dialog-trigger" {...triggerProps} />
+  );
 }
 
-function DialogPortal({
-  ...props
-}: React.ComponentProps<typeof DialogPrimitive.Portal>) {
-  return <DialogPrimitive.Portal data-slot="dialog-portal" {...props} />;
+function DialogPortal(
+  props: React.ComponentProps<typeof DialogPrimitive.Portal>
+) {
+  const { ...portalProps } = props;
+  return <DialogPrimitive.Portal data-slot="dialog-portal" {...portalProps} />;
 }
 
-function DialogClose({
-  ...props
-}: React.ComponentProps<typeof DialogPrimitive.Close>) {
-  return <DialogPrimitive.Close data-slot="dialog-close" {...props} />;
+function DialogClose(
+  props: React.ComponentProps<typeof DialogPrimitive.Close>
+) {
+  const { ...closeProps } = props;
+  return <DialogPrimitive.Close data-slot="dialog-close" {...closeProps} />;
 }
 
-function DialogOverlay({
-  className,
-  ...props
-}: React.ComponentProps<typeof DialogPrimitive.Overlay>) {
+function DialogOverlay(
+  props: React.ComponentProps<typeof DialogPrimitive.Overlay>
+) {
+  const { className, ...overlayProps } = props;
   return (
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
@@ -175,27 +183,30 @@ function DialogOverlay({
         'data-[state=closed]:animate-[dialog-overlay-exit_130ms_cubic-bezier(0.4,0,1,1)_both]',
         className
       )}
-      {...props}
+      {...overlayProps}
     />
   );
 }
 
-function DialogContent({
-  className,
-  children,
-  showCloseButton = true,
-  showDragHandle,
-  isLoading = false,
-  style,
-  onOpenAutoFocus,
-  onInteractOutside,
-  onPointerDownOutside,
-  ...props
-}: React.ComponentProps<typeof DialogPrimitive.Content> & {
-  showCloseButton?: boolean;
-  showDragHandle?: boolean;
-  isLoading?: boolean;
-}) {
+function DialogContent(
+  props: React.ComponentProps<typeof DialogPrimitive.Content> & {
+    showCloseButton?: boolean;
+    showDragHandle?: boolean;
+    isLoading?: boolean;
+  }
+) {
+  const {
+    className,
+    children,
+    showCloseButton = true,
+    showDragHandle,
+    isLoading = false,
+    style,
+    onOpenAutoFocus,
+    onInteractOutside,
+    onPointerDownOutside,
+    ...contentProps
+  } = props;
   const dialog = React.useContext(DialogContext);
   const dialogId = dialog?.dialogId ?? '';
   const open = dialog?.open ?? false;
@@ -284,7 +295,7 @@ function DialogContent({
           onOpenAutoFocus={handleOpenAutoFocus}
           onInteractOutside={handleInteractOutside}
           onPointerDownOutside={handlePointerDownOutside}
-          {...props}
+          {...contentProps}
         >
           {children}
           <AnimatePresence>
@@ -328,7 +339,7 @@ function DialogContent({
         )}
         aria-busy={isLoading}
         style={style}
-        {...props}
+        {...contentProps}
       >
         {children}
         {showCloseButton && (
@@ -363,7 +374,8 @@ function DialogContent({
   );
 }
 
-function DialogHeader({ className, ...props }: React.ComponentProps<'div'>) {
+function DialogHeader(props: React.ComponentProps<'div'>) {
+  const { className, ...headerProps } = props;
   return (
     <div
       data-slot="dialog-header"
@@ -371,12 +383,13 @@ function DialogHeader({ className, ...props }: React.ComponentProps<'div'>) {
         'bg-background sticky top-0 z-20 shrink-0 flex flex-col gap-2 text-center sm:text-start',
         className
       )}
-      {...props}
+      {...headerProps}
     />
   );
 }
 
-function DialogFooter({ className, ...props }: React.ComponentProps<'div'>) {
+function DialogFooter(props: React.ComponentProps<'div'>) {
+  const { className, ...footerProps } = props;
   return (
     <div
       data-slot="dialog-footer"
@@ -384,33 +397,33 @@ function DialogFooter({ className, ...props }: React.ComponentProps<'div'>) {
         'bg-background sticky bottom-0 z-20 shrink-0 flex flex-col-reverse gap-2 border-t border-border-default sm:flex-row sm:justify-center',
         className
       )}
-      {...props}
+      {...footerProps}
     />
   );
 }
 
-function DialogTitle({
-  className,
-  ...props
-}: React.ComponentProps<typeof DialogPrimitive.Title>) {
+function DialogTitle(
+  props: React.ComponentProps<typeof DialogPrimitive.Title>
+) {
+  const { className, ...titleProps } = props;
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
       className={cn('text-lg leading-normal font-medium text-start', className)}
-      {...props}
+      {...titleProps}
     />
   );
 }
 
-function DialogDescription({
-  className,
-  ...props
-}: React.ComponentProps<typeof DialogPrimitive.Description>) {
+function DialogDescription(
+  props: React.ComponentProps<typeof DialogPrimitive.Description>
+) {
+  const { className, ...descriptionProps } = props;
   return (
     <DialogPrimitive.Description
       data-slot="dialog-description"
       className={cn('text-muted-foreground text-sm text-start', className)}
-      {...props}
+      {...descriptionProps}
     />
   );
 }

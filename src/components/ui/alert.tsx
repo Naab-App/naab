@@ -15,7 +15,8 @@ const variantClasses: Record<AlertVariant, string> = {
   success: 'bg-success/10 border-success/30 text-success'
 };
 
-function Alert({ className, variant = 'default', ...props }: AlertProps) {
+function Alert(props: AlertProps) {
+  const { className, variant = 'default', ...alertProps } = props;
   return (
     <div
       data-slot="alert"
@@ -25,30 +26,29 @@ function Alert({ className, variant = 'default', ...props }: AlertProps) {
         variantClasses[variant],
         className
       )}
-      {...props}
+      {...alertProps}
     />
   );
 }
 
-function AlertTitle({ className, ...props }: React.ComponentProps<'h5'>) {
+function AlertTitle(props: React.ComponentProps<'h5'>) {
+  const { className, ...titleProps } = props;
   return (
     <h5
       data-slot="alert-title"
       className={cn('font-medium leading-[1.5]', className)}
-      {...props}
+      {...titleProps}
     />
   );
 }
 
-function AlertDescription({
-  className,
-  ...props
-}: React.ComponentProps<'div'>) {
+function AlertDescription(props: React.ComponentProps<'div'>) {
+  const { className, ...descriptionProps } = props;
   return (
     <div
       data-slot="alert-description"
       className={cn('text-sm opacity-90', className)}
-      {...props}
+      {...descriptionProps}
     />
   );
 }

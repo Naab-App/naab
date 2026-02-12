@@ -35,20 +35,23 @@ interface ToastProviderProps extends Toast.Provider.Props {
   position?: ToastPosition;
 }
 
-function ToastProvider({
-  children,
-  position = 'bottom-right',
-  ...props
-}: ToastProviderProps) {
+interface ToastsProps {
+  position?: ToastPosition;
+}
+
+function ToastProvider(props: ToastProviderProps) {
+  const { children, position = 'bottom-right', ...providerProps } = props;
+
   return (
-    <Toast.Provider toastManager={toastManager} {...props}>
+    <Toast.Provider toastManager={toastManager} {...providerProps}>
       {children}
       <Toasts position={position} />
     </Toast.Provider>
   );
 }
 
-function Toasts({ position = 'bottom-right' }: { position: ToastPosition }) {
+function Toasts(props: ToastsProps) {
+  const { position = 'bottom-right' } = props;
   const { toasts } = Toast.useToastManager();
   const isTop = position.startsWith('top');
 
@@ -166,9 +169,11 @@ function Toasts({ position = 'bottom-right' }: { position: ToastPosition }) {
   );
 }
 
-function AnchoredToastProvider({ children, ...props }: Toast.Provider.Props) {
+function AnchoredToastProvider(props: Toast.Provider.Props) {
+  const { children, ...providerProps } = props;
+
   return (
-    <Toast.Provider toastManager={anchoredToastManager} {...props}>
+    <Toast.Provider toastManager={anchoredToastManager} {...providerProps}>
       {children}
       <AnchoredToasts />
     </Toast.Provider>

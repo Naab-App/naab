@@ -28,13 +28,9 @@ type TextareaProps = Omit<
 > &
   TextareaVariantProps;
 
-function Textarea({
-  className,
-  variant,
-  autoFocus: rawAutoFocus,
-  ...props
-}: TextareaProps) {
-  const textareaVariant = props['aria-invalid'] ? 'error' : variant;
+function Textarea(props: TextareaProps) {
+  const { className, variant, autoFocus: rawAutoFocus, ...textareaProps } = props;
+  const textareaVariant = textareaProps['aria-invalid'] ? 'error' : variant;
   const resolvedAutoFocus = rawAutoFocus && canAutoFocus();
 
   return (
@@ -42,7 +38,7 @@ function Textarea({
       data-slot="textarea"
       className={cn(textareaVariants({ variant: textareaVariant }), className)}
       autoFocus={resolvedAutoFocus}
-      {...props}
+      {...textareaProps}
     />
   );
 }

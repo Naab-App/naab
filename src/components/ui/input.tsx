@@ -109,19 +109,21 @@ const InputIcon = (props: {
   );
 };
 
-export const Input = ({
-  value,
-  className,
-  variant,
-  size,
-  roundness,
-  prefixIcon,
-  suffixIcon,
-  preferredDir = 'ltr',
-  autoFocus: rawAutoFocus,
-  ...props
-}: InputProps) => {
-  const inputVariant = props['aria-invalid'] ? 'error' : variant;
+export const Input = (props: InputProps) => {
+  const {
+    value,
+    className,
+    variant,
+    size,
+    roundness,
+    prefixIcon,
+    suffixIcon,
+    preferredDir = 'ltr',
+    autoFocus: rawAutoFocus,
+    ...inputProps
+  } = props;
+
+  const inputVariant = inputProps['aria-invalid'] ? 'error' : variant;
   const resolvedAutoFocus = rawAutoFocus && canAutoFocus();
   const strValue = value?.toString();
 
@@ -130,8 +132,8 @@ export const Input = ({
   const displayValue = value != null ? strValue : internalValue;
   const hasValue = value != null && value !== '';
 
-  const effectiveDir = React.useMemo(() => {
-    if (props.type === 'password' || props.type === 'email') {
+  const effectiveDir = (() => {
+    if (inputProps.type === 'password' || inputProps.type === 'email') {
       return 'ltr';
     }
 
@@ -139,15 +141,15 @@ export const Input = ({
       return computeTextDirection(displayValue);
     }
 
-    if (props.placeholder) {
-      return computeTextDirection(props.placeholder);
+    if (inputProps.placeholder) {
+      return computeTextDirection(inputProps.placeholder);
     }
 
     return 'rtl';
-  }, [displayValue, props.placeholder, props.type]);
+  })();
 
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const originalOnChange = props.onChange;
+    const originalOnChange = inputProps.onChange;
     const inputValue = event.target.value;
     setInternalValue(inputValue);
 
@@ -155,17 +157,17 @@ export const Input = ({
   };
 
   const handleInputWheel = (event: React.WheelEvent<HTMLInputElement>) => {
-    if (props.type === 'number') {
+    if (inputProps.type === 'number') {
       event.currentTarget.blur();
     }
 
-    props.onWheel?.(event);
+    inputProps.onWheel?.(event);
   };
 
   return (
     <div
       onClick={(e) => {
-        if (props.readOnly) return;
+        if (inputProps.readOnly) return;
         const inputElement = e.currentTarget.querySelector('input');
         inputElement?.focus();
       }}
@@ -176,7 +178,7 @@ export const Input = ({
           size,
           hasIcon: !!(prefixIcon || suffixIcon)
         }),
-        props.readOnly && 'pointer-events-none',
+        inputProps.readOnly && 'pointer-events-none',
         className
       )}
     >
@@ -193,11 +195,11 @@ export const Input = ({
         className={cn(
           inputInnerVariants({ size }),
           `direction-${effectiveDir}`,
-          props.type === 'password' && 'password-input-hide-reveal'
+          inputProps.type === 'password' && 'password-input-hide-reveal'
         )}
-        {...props}
+        {...inputProps}
         autoFocus={resolvedAutoFocus}
-        tabIndex={props.readOnly ? -1 : props.tabIndex}
+        tabIndex={inputProps.readOnly ? -1 : inputProps.tabIndex}
         value={value ?? ''}
         onChange={handleInputChange}
         onWheel={handleInputWheel}

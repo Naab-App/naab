@@ -83,15 +83,16 @@ function useSelectItemHighlight() {
   return { itemRef, onMouseEnter };
 }
 
-function Select({
-  children,
-  value,
-  defaultValue,
-  onValueChange,
-  open: controlledOpen,
-  onOpenChange,
-  ...props
-}: React.ComponentProps<typeof SelectPrimitive.Root>) {
+function Select(props: React.ComponentProps<typeof SelectPrimitive.Root>) {
+  const {
+    children,
+    value,
+    defaultValue,
+    onValueChange,
+    open: controlledOpen,
+    onOpenChange,
+    ...rootProps
+  } = props;
   const { isMobile } = useBreakpoint();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [selectedLabel, setSelectedLabel] = useState<string | undefined>();
@@ -163,34 +164,38 @@ function Select({
       onValueChange={onValueChange}
       open={controlledOpen}
       onOpenChange={onOpenChange}
-      {...props}
+      {...rootProps}
     >
       {children}
     </SelectPrimitive.Root>
   );
 }
 
-function SelectGroup({
-  ...props
-}: React.ComponentProps<typeof SelectPrimitive.Group>) {
+function SelectGroup(
+  props: React.ComponentProps<typeof SelectPrimitive.Group>
+) {
+  const { ...groupProps } = props;
   const mobileContext = useMobileSelect();
   if (mobileContext) {
-    return <div data-slot="select-group" {...props} />;
+    return <div data-slot="select-group" {...groupProps} />;
   }
-  return <SelectPrimitive.Group data-slot="select-group" {...props} />;
+  return <SelectPrimitive.Group data-slot="select-group" {...groupProps} />;
 }
 
-function SelectValue({
-  placeholder,
-  children,
-  ...props
-}: React.ComponentProps<typeof SelectPrimitive.Value>) {
+function SelectValue(
+  props: React.ComponentProps<typeof SelectPrimitive.Value>
+) {
+  const { placeholder, children, ...valueProps } = props;
   const mobileContext = useMobileSelect();
 
   if (mobileContext) {
     const displayValue = mobileContext.selectedLabel || children || placeholder;
     return (
-      <TruncateText data-slot="select-value" className="text-start" {...props}>
+      <TruncateText
+        data-slot="select-value"
+        className="text-start"
+        {...valueProps}
+      >
         {typeof displayValue === 'string'
           ? displayValue
           : String(displayValue ?? '')}
@@ -203,7 +208,7 @@ function SelectValue({
       data-slot="select-value"
       placeholder={placeholder}
       className="text-start"
-      {...props}
+      {...valueProps}
     >
       {typeof children === 'string' ? (
         <TruncateText>{children}</TruncateText>
@@ -214,14 +219,12 @@ function SelectValue({
   );
 }
 
-function SelectTrigger({
-  className,
-  size = 'default',
-  children,
-  ...props
-}: React.ComponentProps<typeof SelectPrimitive.Trigger> & {
-  size?: 'sm' | 'default';
-}) {
+function SelectTrigger(
+  props: React.ComponentProps<typeof SelectPrimitive.Trigger> & {
+    size?: 'sm' | 'default';
+  }
+) {
+  const { className, size = 'default', children, ...triggerProps } = props;
   const mobileContext = useMobileSelect();
   const direction = useDirection();
 
@@ -237,7 +240,7 @@ function SelectTrigger({
           className
         )}
         onClick={() => mobileContext.setOpen(true)}
-        {...props}
+        {...triggerProps}
       >
         {typeof children === 'string' ? (
           <TruncateText className="flex-1 min-w-0 text-start">
@@ -265,7 +268,7 @@ function SelectTrigger({
         'h-10 flex items-center justify-between px-3 gap-x-3 rounded-lg outline-none focus-visible:ring-0.4 cursor-pointer transition-all border border-transparent duration-200 bg-background-base border-border-default overflow-hidden',
         className
       )}
-      {...props}
+      {...triggerProps}
     >
       {typeof children === 'string' ? (
         <TruncateText className="flex-1 min-w-0 text-start">
@@ -286,16 +289,19 @@ function SelectTrigger({
   );
 }
 
-function SelectContent({
-  className,
-  children,
-  position = 'popper',
-  align = 'center',
-  title,
-  ...props
-}: React.ComponentProps<typeof SelectPrimitive.Content> & {
-  title?: string;
-}) {
+function SelectContent(
+  props: React.ComponentProps<typeof SelectPrimitive.Content> & {
+    title?: string;
+  }
+) {
+  const {
+    className,
+    children,
+    position = 'popper',
+    align = 'center',
+    title,
+    ...contentProps
+  } = props;
   const { t } = useTranslation();
   const mobileContext = useMobileSelect();
   const direction = useDirection();
@@ -349,7 +355,7 @@ function SelectContent({
           )}
           position={position}
           align={align}
-          {...props}
+          {...contentProps}
         >
           <SelectScrollUpButton />
           <SelectPrimitive.Viewport
@@ -398,17 +404,17 @@ function SelectContent({
   );
 }
 
-function SelectLabel({
-  className,
-  ...props
-}: React.ComponentProps<typeof SelectPrimitive.Label>) {
+function SelectLabel(
+  props: React.ComponentProps<typeof SelectPrimitive.Label>
+) {
+  const { className, ...labelProps } = props;
   const mobileContext = useMobileSelect();
   if (mobileContext) {
     return (
       <div
         data-slot="select-label"
         className={cn('text-muted-foreground px-2 py-1.5 text-xs', className)}
-        {...props}
+        {...labelProps}
       />
     );
   }
@@ -416,18 +422,19 @@ function SelectLabel({
     <SelectPrimitive.Label
       data-slot="select-label"
       className={cn('text-muted-foreground px-2 py-1.5 text-xs', className)}
-      {...props}
+      {...labelProps}
     />
   );
 }
 
-function SelectItem({
-  className,
-  children,
-  value,
-  onMouseEnter: onMouseEnterProp,
-  ...props
-}: React.ComponentProps<typeof SelectPrimitive.Item>) {
+function SelectItem(props: React.ComponentProps<typeof SelectPrimitive.Item>) {
+  const {
+    className,
+    children,
+    value,
+    onMouseEnter: onMouseEnterProp,
+    ...itemProps
+  } = props;
   const mobileContext = useMobileSelect();
   const { itemRef, onMouseEnter } = useSelectItemHighlight();
 
@@ -475,7 +482,7 @@ function SelectItem({
         className
       )}
       onMouseEnter={handleMouseEnter}
-      {...props}
+      {...itemProps}
     >
       <span className="absolute end-2 flex size-3.5 items-center justify-center">
         <SelectPrimitive.ItemIndicator>
@@ -487,10 +494,10 @@ function SelectItem({
   );
 }
 
-function SelectSeparator({
-  className,
-  ...props
-}: React.ComponentProps<typeof SelectPrimitive.Separator>) {
+function SelectSeparator(
+  props: React.ComponentProps<typeof SelectPrimitive.Separator>
+) {
+  const { className, ...separatorProps } = props;
   const mobileContext = useMobileSelect();
   if (mobileContext) {
     return (
@@ -500,7 +507,7 @@ function SelectSeparator({
           'bg-border pointer-events-none -mx-1 my-1 h-px',
           className
         )}
-        {...props}
+        {...separatorProps}
       />
     );
   }
@@ -508,15 +515,15 @@ function SelectSeparator({
     <SelectPrimitive.Separator
       data-slot="select-separator"
       className={cn('bg-border pointer-events-none -mx-1 my-1 h-px', className)}
-      {...props}
+      {...separatorProps}
     />
   );
 }
 
-function SelectScrollUpButton({
-  className,
-  ...props
-}: React.ComponentProps<typeof SelectPrimitive.ScrollUpButton>) {
+function SelectScrollUpButton(
+  props: React.ComponentProps<typeof SelectPrimitive.ScrollUpButton>
+) {
+  const { className, ...scrollUpProps } = props;
   return (
     <SelectPrimitive.ScrollUpButton
       data-slot="select-scroll-up-button"
@@ -524,17 +531,17 @@ function SelectScrollUpButton({
         'flex cursor-default items-center justify-center py-1',
         className
       )}
-      {...props}
+      {...scrollUpProps}
     >
       <CaretUpIcon className="size-4" weight="regular" />
     </SelectPrimitive.ScrollUpButton>
   );
 }
 
-function SelectScrollDownButton({
-  className,
-  ...props
-}: React.ComponentProps<typeof SelectPrimitive.ScrollDownButton>) {
+function SelectScrollDownButton(
+  props: React.ComponentProps<typeof SelectPrimitive.ScrollDownButton>
+) {
+  const { className, ...scrollDownProps } = props;
   return (
     <SelectPrimitive.ScrollDownButton
       data-slot="select-scroll-down-button"
@@ -542,7 +549,7 @@ function SelectScrollDownButton({
         'flex cursor-default items-center justify-center py-1',
         className
       )}
-      {...props}
+      {...scrollDownProps}
     >
       <CaretDownIcon className="size-4" weight="regular" />
     </SelectPrimitive.ScrollDownButton>
