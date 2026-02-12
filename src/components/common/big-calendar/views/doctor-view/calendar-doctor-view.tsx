@@ -48,7 +48,7 @@ import {
 
 import { useCalendarContext } from '../../calendar-context';
 import { CalendarTimeline } from '../../shared/calendar-timeline';
-import { OverflowIndicators } from '../../shared/overflow-indicators';
+import { useColumnOverflow } from '../../shared/overflow-indicators';
 import { DoctorColumn } from './doctor-column';
 import { DoctorHeaderRow } from './doctor-header-row';
 
@@ -494,6 +494,14 @@ export function CalendarDoctorView() {
     return result;
   }, [doctors, eventsByDoctorId]);
 
+  const { columnsWithAbove, columnsWithBelow } = useColumnOverflow({
+    scrollAreaRef,
+    eventsByColumnId: eventsByDoctorId,
+    earliestEventHour,
+    headerOffset: DOCTOR_HEADER_HEIGHT,
+    timeZone: selectedTimeZone
+  });
+
   const handleTimeSlotClick = useCallback(
     (doctorId: string, hour: number, minute: number) => {
       const selectedInstant = createDateInTimeZone(
@@ -699,6 +707,7 @@ export function CalendarDoctorView() {
                   eventsByDoctorId={eventsByDoctorId}
                   virtualColumns={virtualColumns}
                   totalWidth={totalColumnsWidth}
+                  columnsWithHiddenAbove={columnsWithAbove}
                 />
               </div>
             </div>
@@ -798,17 +807,45 @@ export function CalendarDoctorView() {
                 />
               </div>
             </div>
+            <div
+              aria-hidden="true"
+              className="sticky bottom-0 z-20 pointer-events-none"
+            >
+              <div className="flex">
+                <div
+                  className="shrink-0"
+                  style={{ width: `${TIME_COLUMN_WIDTH}px` }}
+                />
+                <div
+                  className="relative shrink-0"
+                  style={{ width: `${totalColumnsWidth}px` }}
+                >
+                  {virtualColumns.map((column) => {
+                    const doctor = doctors[column.index];
+                    if (!doctor) return null;
+                    const hasBelow = columnsWithBelow.has(doctor.id);
+                    return (
+                      <div
+                        key={doctor.id}
+                        className={cn(
+                          'absolute top-0 h-0.5 transition-opacity duration-200',
+                          hasBelow ? 'opacity-70' : 'opacity-0'
+                        )}
+                        style={{
+                          width: `${column.size}px`,
+                          transform: `translateX(${column.start}px)`,
+                          backgroundColor: doctor.color
+                        }}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
           </div>
           <ScrollBar orientation="horizontal" />
           <ScrollBar orientation="vertical" />
         </ScrollArea>
-        <OverflowIndicators
-          scrollAreaRef={scrollAreaRef}
-          events={doctorViewEvents}
-          earliestEventHour={earliestEventHour}
-          headerOffset={DOCTOR_HEADER_HEIGHT}
-          timeZone={selectedTimeZone}
-        />
       </div>
     </div>
   );
