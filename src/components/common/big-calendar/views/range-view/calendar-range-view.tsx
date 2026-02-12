@@ -53,7 +53,7 @@ import {
 import { useCalendarContext } from '../../calendar-context';
 import { DraggableEventBadge, EventDropIndicator } from '../../dnd';
 import { CalendarTimeline } from '../../shared/calendar-timeline';
-import { OverflowIndicators } from '../../shared/overflow-indicators';
+import { useColumnOverflow } from '../../shared/overflow-indicators';
 
 const VIEWPORT_SELECTOR = '[data-slot="scroll-area-viewport"]';
 
@@ -516,6 +516,13 @@ export function CalendarRangeView() {
     return result;
   }, [calendar.filteredEvents, eventMetaById]);
 
+  const { columnsWithAbove, columnsWithBelow } = useColumnOverflow({
+    scrollAreaRef,
+    eventsByColumnId: eventsByDayKey,
+    earliestEventHour,
+    timeZone: selectedTimeZone
+  });
+
   const forcedEventIds = useMemo(() => {
     const result = new Set<CalendarEvent['id']>();
     if (activeEvent) {
@@ -589,10 +596,13 @@ export function CalendarRangeView() {
             <div className="grid flex-1 divide-x border-s" style={gridStyle}>
               {rangeDates.map((day, dayIndex) => {
                 const dayKey = rangeDateKeys[dayIndex];
+                const hasAbove = dayKey
+                  ? columnsWithAbove.has(dayKey)
+                  : false;
                 return (
-                  <span
+                  <div
                     key={day.toISOString()}
-                    className="py-2 text-center text-xs font-medium text-muted-foreground"
+                    className="relative py-2 text-center text-xs font-medium text-muted-foreground"
                   >
                     {format(day, 'EE', { locale })}{' '}
                     <span
@@ -604,7 +614,14 @@ export function CalendarRangeView() {
                     >
                       {format(day, 'd', { locale })}
                     </span>
-                  </span>
+                    <div
+                      aria-hidden="true"
+                      className={cn(
+                        'absolute inset-x-0 bottom-0 h-0.5 bg-primary transition-opacity duration-200',
+                        hasAbove ? 'opacity-50' : 'opacity-0'
+                      )}
+                    />
+                  </div>
                 );
               })}
             </div>
@@ -612,7 +629,8 @@ export function CalendarRangeView() {
         </div>
         <div className="relative flex-1 min-h-0">
           <ScrollArea ref={scrollAreaRef} className="h-full" type="always">
-            <div className="flex overflow-hidden">
+            <div className="flex flex-col">
+              <div className="flex overflow-hidden">
               <div
                 className="relative w-18 shrink-0"
                 style={{ height: `${totalRowsHeight}px` }}
@@ -781,14 +799,37 @@ export function CalendarRangeView() {
                   timeZone={selectedTimeZone}
                 />
               </div>
+              </div>
+              <div
+                aria-hidden="true"
+                className="sticky bottom-0 z-20 pointer-events-none"
+              >
+                <div className="flex">
+                  <div className="w-18 shrink-0" />
+                  <div
+                    className="grid flex-1 border-s"
+                    style={gridStyle}
+                  >
+                    {rangeDates.map((day, dayIndex) => {
+                      const dayKey = rangeDateKeys[dayIndex];
+                      const hasBelow = dayKey
+                        ? columnsWithBelow.has(dayKey)
+                        : false;
+                      return (
+                        <div
+                          key={day.toISOString()}
+                          className={cn(
+                            'h-0.5 bg-primary transition-opacity duration-200',
+                            hasBelow ? 'opacity-50' : 'opacity-0'
+                          )}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
             </div>
           </ScrollArea>
-          <OverflowIndicators
-            scrollAreaRef={scrollAreaRef}
-            events={calendar.filteredEvents}
-            earliestEventHour={earliestEventHour}
-            timeZone={selectedTimeZone}
-          />
         </div>
       </div>
     </>

@@ -11,6 +11,7 @@ interface DoctorHeaderRowProps {
   eventsByDoctorId: Map<string, CalendarEvent[]>;
   columnWidth: number;
   totalWidth: number;
+  columnsWithHiddenAbove?: Set<string>;
 }
 
 export function DoctorHeaderRow(props: DoctorHeaderRowProps) {
@@ -23,6 +24,8 @@ export function DoctorHeaderRow(props: DoctorHeaderRowProps) {
         const doctorEvents = props.eventsByDoctorId.get(doctor.id);
         const hasNoVisits = !doctorEvents || doctorEvents.length === 0;
         const isLastColumn = doctorIndex === props.doctors.length - 1;
+        const hasHiddenAbove =
+          props.columnsWithHiddenAbove?.has(doctor.id) ?? false;
 
         return (
           <div
@@ -62,6 +65,14 @@ export function DoctorHeaderRow(props: DoctorHeaderRowProps) {
                 </TruncateText>
               </div>
             </div>
+            <div
+              aria-hidden="true"
+              className={cn(
+                'absolute inset-x-0 bottom-0 h-0.5 transition-opacity duration-200',
+                hasHiddenAbove ? 'opacity-70' : 'opacity-0'
+              )}
+              style={{ backgroundColor: doctor.color }}
+            />
           </div>
         );
       })}
