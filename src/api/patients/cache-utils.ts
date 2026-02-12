@@ -38,6 +38,8 @@ const cacheUtils = createCacheUtils<
   createOptimisticItem: (newPatient) => ({
     id: crypto.randomUUID(),
     organizationId: '',
+    linkCode: '',
+    linkToken: '',
     firstName: newPatient.firstName,
     lastName: newPatient.lastName,
     email: newPatient.email ?? null,
@@ -46,6 +48,8 @@ const cacheUtils = createCacheUtils<
     gender: newPatient.gender ?? null,
     address: newPatient.address ?? null,
     notes: newPatient.notes ?? null,
+    allergies: [],
+    hasDangerAllergy: false,
     totalPaid: 0,
     totalUnpaid: 0,
     isActive: true,

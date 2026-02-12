@@ -26,7 +26,6 @@ export function useDeleteAccountDialog(options: DeleteAccountDialogOptions) {
   const setLoggingOut = useAuthStore((state) => state.setLoggingOut);
   const [confirmationEmail, setConfirmationEmail] = useState('');
   const [selectedOwnerId, setSelectedOwnerId] = useState<string | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
   const session = useSession();
   const userEmail = session.data?.user?.email ?? '';
   const ownedClinicsQuery = accountDeletion.hooks.useGetOwnedClinics({
@@ -37,6 +36,7 @@ export function useDeleteAccountDialog(options: DeleteAccountDialogOptions) {
   });
   const initiateDeletionMutation =
     accountDeletion.hooks.useInitiateAccountDeletion();
+  const isDeleting = initiateDeletionMutation.isPending;
   const isOwner = ownedClinicsQuery.data?.isOwner ?? false;
   const eligibleOwners = eligibleOwnersQuery.data?.owners ?? [];
   const isLoadingData =

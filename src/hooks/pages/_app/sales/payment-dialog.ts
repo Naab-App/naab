@@ -432,9 +432,15 @@ export function usePaymentDialog() {
     }));
   }, [invoice, invoiceDetailQuery.data]);
 
+  const invoiceWithDuration = invoice as
+    | (InvoiceListItem & { totalDurationMinutes?: number | null })
+    | null;
+  const invoiceDetailWithDuration = invoiceDetailQuery.data as
+    | { totalDurationMinutes?: number | null }
+    | undefined;
   const totalDurationMinutes =
-    invoiceDetailQuery.data?.totalDurationMinutes ??
-    invoice?.totalDurationMinutes ??
+    invoiceDetailWithDuration?.totalDurationMinutes ??
+    invoiceWithDuration?.totalDurationMinutes ??
     0;
 
   return {

@@ -98,7 +98,7 @@ export async function getToothHistoryFn(
   return ensureData(
     response.data,
     `/api/v1/patients/${patientId}/tooth-history`
-  ) as ToothHistoryResponse;
+  ) as unknown as ToothHistoryResponse;
 }
 
 export async function regenerateLinkFn(

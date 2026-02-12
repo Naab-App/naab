@@ -4,7 +4,6 @@ import { CaretDownIcon, CaretUpIcon } from '@phosphor-icons/react';
 import { motion, useReducedMotion } from 'motion/react';
 
 import { useUserPreferencesStore } from '@/stores/user-preferences';
-import { cn } from '@/utils/common';
 
 type SortDirection = 'asc' | 'desc' | false;
 

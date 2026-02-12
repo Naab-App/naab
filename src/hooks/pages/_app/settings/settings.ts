@@ -87,7 +87,7 @@ export function useSettings() {
 
   const form = useForm<AppearanceFormSchema>({
     defaultValues: getAppearanceDefaults(store.appearance),
-    resolver: zodResolver(appearanceFormSchema),
+    resolver: zodResolver(appearanceFormSchema) as never,
     mode: 'onChange'
   });
 

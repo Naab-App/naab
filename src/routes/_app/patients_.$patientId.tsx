@@ -35,7 +35,7 @@ async function ensureVisitHistoryCalendarData(patientId: string) {
     queryClient.ensureQueryData(
       api.branches.queryOptions.list({
         limit: 100,
-        isActive: 'true'
+        isActive: true
       })
     )
   ];

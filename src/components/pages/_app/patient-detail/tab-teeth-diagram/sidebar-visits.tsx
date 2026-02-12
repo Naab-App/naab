@@ -216,7 +216,7 @@ const VisitCard = memo(function VisitCard(props: {
       )}
       <div className="flex items-center gap-1 min-w-0">
         <Tooltip>
-          <TooltipTrigger asChild>
+          <TooltipTrigger>
             <Button
               ref={datePickerTriggerRef}
               type="button"
@@ -250,7 +250,7 @@ const VisitCard = memo(function VisitCard(props: {
           onOpenChange={(open) => !isLocked && setIsDentistPopoverOpen(open)}
         >
           <Tooltip>
-            <TooltipTrigger asChild>
+            <TooltipTrigger>
               <PopoverTrigger asChild>
                 <Button
                   type="button"

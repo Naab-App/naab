@@ -143,6 +143,8 @@ export interface VisitListFilters {
   sortOrder?: 'asc' | 'desc';
 }
 
+export type GetVisitsQueryParams = VisitListFilters;
+
 export interface SyncVisitInvoicesRequest {
   patientId: string;
 }

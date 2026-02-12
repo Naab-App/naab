@@ -23,8 +23,12 @@ export type UpdateTreatmentRequest = NonNullable<
 export type UpdateTreatmentResponse =
   paths['/api/v1/treatments/{treatmentId}']['patch']['responses']['200']['content']['application/json'];
 
-export type GetTreatmentsQueryParams =
-  paths['/api/v1/treatments']['get']['parameters']['query'];
+export type GetTreatmentsQueryParams = Omit<
+  NonNullable<paths['/api/v1/treatments']['get']['parameters']['query']>,
+  'isActive'
+> & {
+  isActive?: boolean;
+};
 
 export type GetTreatmentsSummaryQueryParams =
   paths['/api/v1/treatments/summary']['get']['parameters']['query'];

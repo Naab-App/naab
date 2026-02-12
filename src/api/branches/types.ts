@@ -20,8 +20,13 @@ export type UpdateBranchRequest = NonNullable<
 export type UpdateBranchResponse =
   paths['/api/v1/branches/{branchId}']['patch']['responses']['200']['content']['application/json'];
 
-export type GetBranchesQueryParams =
-  paths['/api/v1/branches']['get']['parameters']['query'];
+export type GetBranchesQueryParams = Omit<
+  NonNullable<paths['/api/v1/branches']['get']['parameters']['query']>,
+  'isActive' | 'isMain'
+> & {
+  isActive?: boolean;
+  isMain?: boolean;
+};
 
 export type BranchesQueryOptions<TData> = Omit<
   UseQueryOptions<TData, unknown>,

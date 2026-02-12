@@ -157,7 +157,7 @@ export function useCreateVisitDialog(options: UseCreateVisitDialogOptions) {
       currentUserDentist?.id,
       defaultBranchId
     ),
-    resolver: zodResolver(formSchema),
+    resolver: zodResolver(formSchema) as never,
     mode: 'onSubmit',
     reValidateMode: 'onChange'
   });

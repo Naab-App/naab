@@ -27,7 +27,6 @@ const stockSortFieldMap = {
   category: 'category',
   sku: 'sku',
   vendor: 'vendor',
-  quantity: 'quantity',
   assetValue: 'assetValue'
 } as const;
 
@@ -37,7 +36,6 @@ type StockSortField =
   | 'category'
   | 'sku'
   | 'vendor'
-  | 'quantity'
   | 'assetValue';
 
 const DEFAULT_PAGE_SIZE = 10;

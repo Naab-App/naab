@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
 import { api } from '@/api';
-import type { BranchListResponse } from '@/api/branches';
+import type { BranchListResponse, BranchOptimisticContext } from '@/api/branches';
 import type { GetActiveClinicResponse } from '@/api/clinics';
 import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
 import {
@@ -43,6 +43,12 @@ export function useAddBranchDialog() {
     reValidateMode: 'onChange'
   });
 
+  const emptyBranchOptimisticContext: BranchOptimisticContext = {
+    previousDetail: undefined,
+    previousLists: new Map<string, BranchListResponse>(),
+    previousSummaries: undefined
+  };
+
   const createBranchMutation = api.branches.hooks.useCreateBranch({
     onMutate: async () => {
       await queryClient.cancelQueries({ queryKey: api.clinics.keys.active });
@@ -52,7 +58,7 @@ export function useAddBranchDialog() {
         ) ?? null;
 
       if (!previousActiveClinicRef.current) {
-        return undefined;
+        return emptyBranchOptimisticContext;
       }
 
       const currentBranchCount = previousActiveClinicRef.current.branchesCount;
@@ -65,7 +71,7 @@ export function useAddBranchDialog() {
             1
         }
       );
-      return undefined;
+      return emptyBranchOptimisticContext;
     },
     onSuccess: () => {
       toast.success(t('toast.success.branchCreated'));

@@ -2,7 +2,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { MutationCallbacks } from '@/api/common';
 
-import { auth } from '../auth';
 import {
   type ClinicOptimisticContext,
   type InvitationOptimisticContext,
@@ -23,7 +22,7 @@ import {
   onSettledMember,
   type StaffOptimisticContext
 } from './cache-utils';
-import { clinicsKeys, keys } from './keys';
+import { keys } from './keys';
 import { functions } from './requests';
 import type {
   AcceptClinicInvitationRequest,

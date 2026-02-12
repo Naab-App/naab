@@ -4,7 +4,6 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ContextMenu as ContextMenuPrimitive } from 'radix-ui';
 
-import { useDirection } from '@/hooks/common';
 import { cn } from '@/utils/common';
 
 interface HighlightRect {
@@ -73,7 +72,6 @@ function ContextMenuContent({
   children,
   ...props
 }: React.ComponentProps<typeof ContextMenuPrimitive.Content>) {
-  const direction = useDirection();
   const [highlightRect, setHighlightRect] = useState<HighlightRect | null>(
     null
   );
@@ -89,7 +87,6 @@ function ContextMenuContent({
       <ContextMenuPrimitive.Portal>
         <ContextMenuPrimitive.Content
           data-slot="context-menu-content"
-          dir={direction}
           className={cn(
             'bg-background-base text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 data-[state=open]:slide-in-from-top-2 data-[state=closed]:slide-out-to-top-2 data-[state=open]:duration-200 data-[state=closed]:duration-150 data-[state=open]:ease-out data-[state=closed]:ease-in z-50 min-w-52 origin-(--radix-context-menu-content-transform-origin) overflow-hidden rounded-xl border p-1 shadow-lg',
             className

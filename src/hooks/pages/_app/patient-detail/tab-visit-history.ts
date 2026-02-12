@@ -91,7 +91,7 @@ export function useTabVisitHistory(
   );
   const branchesQuery = api.branches.hooks.useGetBranches({
     limit: 100,
-    isActive: 'true'
+    isActive: true
   });
   const patientDentistsQuery = api.patients.hooks.useGetPatientDentists(
     patientId,

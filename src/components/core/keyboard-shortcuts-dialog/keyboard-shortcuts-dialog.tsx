@@ -145,7 +145,7 @@ export function KeyboardShortcutsDialog() {
                 </Button>
               )}
             />
-            <TooltipContent side="top" sideOffset={8} avoidCollisions={false}>
+            <TooltipContent side="top" sideOffset={8}>
               <span className="flex items-center gap-1.5">
                 {t('keyboardShortcuts.button.tooltip')}
                 <KbdGroup>

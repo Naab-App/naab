@@ -127,7 +127,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
   });
   const branchesQuery = api.branches.hooks.useGetBranches({
     limit: 100,
-    isActive: 'true'
+    isActive: true
   });
 
   const dentistOptions = useMemo(

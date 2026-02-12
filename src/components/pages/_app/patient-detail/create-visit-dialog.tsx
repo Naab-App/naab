@@ -80,7 +80,7 @@ export function CreateVisitDialog(props: CreateVisitDialogProps) {
             <div className="flex flex-col gap-4 p-4">
               {!createVisitDialog.isPatientContext && (
                 <FormField
-                  control={createVisitDialog.form.control}
+                  control={createVisitDialog.form.control as never}
                   name="patientId"
                   render={({ field }) => (
                     <FormItem>

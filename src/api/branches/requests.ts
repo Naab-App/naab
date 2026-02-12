@@ -12,7 +12,7 @@ import type {
 async function getBranchesFn(params?: GetBranchesQueryParams) {
   const response = await apiClient.GET('/api/v1/branches', {
     params: {
-      query: params
+      query: params as Record<string, unknown>
     }
   });
 

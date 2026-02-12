@@ -189,7 +189,7 @@ export function Visit(props: VisitProps) {
   }
 
   return (
-    <ContextMenu open={isContextMenuOpen} onOpenChange={setIsContextMenuOpen}>
+    <ContextMenu onOpenChange={setIsContextMenuOpen}>
       <ContextMenuTrigger asChild>{visitCard}</ContextMenuTrigger>
       <ContextMenuContent>
         {canShowDetails && (

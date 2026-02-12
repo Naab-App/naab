@@ -12,7 +12,7 @@ import type {
 
 async function getTreatmentsFn(params?: GetTreatmentsQueryParams) {
   const response = await apiClient.GET('/api/v1/treatments', {
-    params: { query: params }
+    params: { query: params as Record<string, unknown> }
   });
   return ensureData(response.data, '/api/v1/treatments');
 }
