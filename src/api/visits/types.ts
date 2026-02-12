@@ -62,8 +62,18 @@ export interface VisitResponse {
 
 export type InvoiceStatus = 'draft' | 'pending' | 'partial' | 'paid' | 'overdue' | 'cancelled';
 
+export interface PaginationMeta {
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPrevPage: boolean;
+}
+
 export interface VisitListResponse {
   data: VisitResponse[];
+  meta: PaginationMeta;
 }
 
 export interface ToothHistoryItem {
@@ -115,22 +125,19 @@ export interface UpdateToothTreatmentRequest {
   priceOverride?: number | null;
 }
 
-export interface GetVisitsQueryParams {
-  patientId: string;
+export interface VisitListFilters {
+  patientId?: string;
+  dentistId?: string;
   status?: VisitStatus;
-}
-
-export interface GetVisitsByDateRangeParams {
-  start: string;
-  end: string;
-  dentistId?: string;
-}
-
-export interface GetVisitsByDateParams {
-  date: string;
-  dentistId?: string;
+  date?: string;
+  start?: string;
+  end?: string;
   excludeFinished?: boolean;
   upcomingOnly?: boolean;
+  page?: number;
+  limit?: number;
+  sortBy?: 'createdAt' | 'scheduledAt' | 'status';
+  sortOrder?: 'asc' | 'desc';
 }
 
 export interface SyncVisitInvoicesRequest {

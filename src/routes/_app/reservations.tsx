@@ -36,7 +36,7 @@ export const Route = createFileRoute('/_app/reservations')({
     end.setDate(end.getDate() + 30);
 
     const visitsData = await queryClient.ensureQueryData(
-      api.visits.queryOptions.byDateRange({
+      api.visits.queryOptions.list({
         start: start.toISOString(),
         end: end.toISOString()
       })

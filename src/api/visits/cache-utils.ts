@@ -35,20 +35,24 @@ export function invalidateVisitRelatedDashboard(
   invalidateDentistPatients(queryClient);
 }
 
-export function invalidateVisitsAndHistory(
+export function invalidateVisitDomain(
   queryClient: QueryClient,
-  patientId: string,
+  patientId?: string,
   visitId?: string
 ): void {
   queryClient.invalidateQueries({ queryKey: keys.lists() });
-  queryClient.invalidateQueries({ queryKey: keys.byDateRange() });
-  queryClient.invalidateQueries({ queryKey: keys.byDate() });
   if (visitId) {
     invalidateVisitDetail(queryClient, visitId);
   }
-  invalidateToothHistory(queryClient, patientId);
-  queryClient.invalidateQueries({ queryKey: patientsKeys.lists() });
-  queryClient.invalidateQueries({ queryKey: patientsKeys.summaries() });
-  queryClient.invalidateQueries({ queryKey: patientsKeys.detail(patientId) });
+  if (patientId) {
+    invalidateToothHistory(queryClient, patientId);
+    queryClient.invalidateQueries({ queryKey: patientsKeys.lists() });
+    queryClient.invalidateQueries({ queryKey: patientsKeys.summaries() });
+    queryClient.invalidateQueries({
+      queryKey: patientsKeys.detail(patientId)
+    });
+  }
   invalidateVisitRelatedDashboard(queryClient);
 }
+
+export const invalidateVisitsAndHistory = invalidateVisitDomain;

@@ -226,8 +226,6 @@ export const hooks = {
         onSettledDentist(queryClient, dentistId);
         queryClient.removeQueries({ queryKey: keys.detail(dentistId) });
         queryClient.invalidateQueries({ queryKey: visitsKeys.lists() });
-        queryClient.invalidateQueries({ queryKey: visitsKeys.byDateRange() });
-        queryClient.invalidateQueries({ queryKey: visitsKeys.byDate() });
         options?.onSettled?.(data, error, dentistId, context);
       },
       onSuccess: (data, dentistId, context) => {
@@ -257,8 +255,6 @@ export const hooks = {
       onSettled: (data, error, dentistId, context) => {
         onSettledDentist(queryClient, dentistId);
         queryClient.invalidateQueries({ queryKey: visitsKeys.lists() });
-        queryClient.invalidateQueries({ queryKey: visitsKeys.byDateRange() });
-        queryClient.invalidateQueries({ queryKey: visitsKeys.byDate() });
         options?.onSettled?.(data, error, dentistId, context);
       },
       onSuccess: (data, dentistId, context) => {

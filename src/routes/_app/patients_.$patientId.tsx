@@ -35,7 +35,7 @@ async function ensureVisitHistory() {
   const dentistId = permissionsData?.dentistId ?? null;
 
   await queryClient.ensureQueryData(
-    api.visits.queryOptions.byDateRange({
+    api.visits.queryOptions.list({
       start: rangeStart.toISOString(),
       end: rangeEnd.toISOString(),
       dentistId: dentistId ?? undefined

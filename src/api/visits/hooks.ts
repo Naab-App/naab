@@ -10,7 +10,7 @@ import type { InvoiceListResponse } from '@/api/invoices/types';
 import { patientsKeys } from '@/api/patients/keys';
 import type { PatientResponse } from '@/api/patients/types';
 
-import { invalidateVisitsAndHistory } from './cache-utils';
+import { invalidateVisitDomain } from './cache-utils';
 import { keys } from './keys';
 import { functions } from './requests';
 import type {
@@ -18,13 +18,11 @@ import type {
   BatchSyncRequest,
   BatchSyncResponse,
   CreateVisitRequest,
-  GetVisitsByDateParams,
-  GetVisitsByDateRangeParams,
-  GetVisitsQueryParams,
   SyncVisitInvoicesRequest,
   ToothTreatmentResponse,
   UpdateToothTreatmentRequest,
   UpdateVisitRequest,
+  VisitListFilters,
   VisitListResponse,
   VisitResponse,
   VisitStatus,
@@ -59,15 +57,8 @@ function saveVisitLists(
   const listQueries = queryClient.getQueriesData<VisitListResponse>({
     queryKey: keys.lists()
   });
-  const dateRangeQueries = queryClient.getQueriesData<VisitListResponse>({
-    queryKey: keys.byDateRange()
-  });
-  const dateQueries = queryClient.getQueriesData<VisitListResponse>({
-    queryKey: keys.byDate()
-  });
-  const allQueries = [...listQueries, ...dateRangeQueries, ...dateQueries];
   return new Map(
-    allQueries
+    listQueries
       .filter(([, data]) => data !== undefined)
       .map(([key, data]) => [JSON.stringify(key), data as VisitListResponse])
   );
@@ -105,43 +96,14 @@ function restoreDentistPatientCounts(
 
 export const hooks = {
   useGetVisits: (
-    params: GetVisitsQueryParams,
+    filters: VisitListFilters,
     options?: VisitsQueryOptions<
       Awaited<ReturnType<typeof functions.getVisits>>
     >
   ) => {
     return useQuery({
-      queryKey: keys.list(params),
-      queryFn: () => functions.getVisits(params),
-      enabled: !!params.patientId,
-      ...options
-    });
-  },
-
-  useGetVisitsByDateRange: (
-    params: GetVisitsByDateRangeParams,
-    options?: VisitsQueryOptions<
-      Awaited<ReturnType<typeof functions.getVisitsByDateRange>>
-    >
-  ) => {
-    return useQuery({
-      queryKey: keys.byDateRangeParams(params),
-      queryFn: () => functions.getVisitsByDateRange(params),
-      enabled: !!params.start && !!params.end,
-      ...options
-    });
-  },
-
-  useGetVisitsByDate: (
-    params: GetVisitsByDateParams,
-    options?: VisitsQueryOptions<
-      Awaited<ReturnType<typeof functions.getVisitsByDate>>
-    >
-  ) => {
-    return useQuery({
-      queryKey: keys.byDateParams(params),
-      queryFn: () => functions.getVisitsByDate(params),
-      enabled: !!params.date,
+      queryKey: keys.list(filters),
+      queryFn: () => functions.getVisits(filters),
       ...options
     });
   },
@@ -231,7 +193,7 @@ export const hooks = {
         return { previousLists, previousDentistPatientCounts };
       },
       onSuccess: (data, variables) => {
-        invalidateVisitsAndHistory(queryClient, variables.patientId);
+        invalidateVisitDomain(queryClient, variables.patientId);
         options?.onSuccess?.(data, variables);
       },
       onError: (error, variables, context) => {
@@ -281,14 +243,6 @@ export const hooks = {
 
         queryClient.setQueriesData<VisitListResponse>(
           { queryKey: keys.lists() },
-          updater
-        );
-        queryClient.setQueriesData<VisitListResponse>(
-          { queryKey: keys.byDateRange() },
-          updater
-        );
-        queryClient.setQueriesData<VisitListResponse>(
-          { queryKey: keys.byDate() },
           updater
         );
 
@@ -359,7 +313,7 @@ export const hooks = {
       },
       onSuccess: (data, variables) => {
         if (options?.invalidateOnSuccess !== false) {
-          invalidateVisitsAndHistory(
+          invalidateVisitDomain(
             queryClient,
             variables.patientId,
             variables.visitId
@@ -446,7 +400,7 @@ export const hooks = {
         return { previousLists, previousDentistPatientCounts };
       },
       onSuccess: (data, variables) => {
-        invalidateVisitsAndHistory(
+        invalidateVisitDomain(
           queryClient,
           variables.patientId,
           variables.visitId
@@ -486,7 +440,7 @@ export const hooks = {
         patientId: string;
       }) => functions.addToothTreatment(visitId, body),
       onSuccess: (data, variables) => {
-        invalidateVisitsAndHistory(
+        invalidateVisitDomain(
           queryClient,
           variables.patientId,
           variables.visitId
@@ -527,7 +481,7 @@ export const hooks = {
         patientId: string;
       }) => functions.updateToothTreatment(visitId, toothTreatmentId, body),
       onSuccess: (data, variables) => {
-        invalidateVisitsAndHistory(
+        invalidateVisitDomain(
           queryClient,
           variables.patientId,
           variables.visitId
@@ -558,7 +512,7 @@ export const hooks = {
         patientId: string;
       }) => functions.removeToothTreatment(visitId, toothTreatmentId),
       onSuccess: (data, variables) => {
-        invalidateVisitsAndHistory(
+        invalidateVisitDomain(
           queryClient,
           variables.patientId,
           variables.visitId
@@ -632,7 +586,7 @@ export const hooks = {
             };
           }
         );
-        invalidateVisitsAndHistory(queryClient, variables.patientId);
+        invalidateVisitDomain(queryClient, variables.patientId);
         queryClient.invalidateQueries({ queryKey: invoicesKeys.lists() });
         options?.onSuccess?.(data, variables);
       },
@@ -660,7 +614,7 @@ export const hooks = {
         return { previousLists, previousDentistPatientCounts };
       },
       onSuccess: (data, variables) => {
-        invalidateVisitsAndHistory(queryClient, variables.patientId);
+        invalidateVisitDomain(queryClient, variables.patientId);
         queryClient.invalidateQueries({ queryKey: invoicesKeys.lists() });
         options?.onSuccess?.(data, variables);
       },

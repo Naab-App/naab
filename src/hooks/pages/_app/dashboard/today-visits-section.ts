@@ -55,7 +55,7 @@ export function useTodayVisitsSection() {
   const canRead = hasPermission(PERMISSIONS.VISITS_READ);
 
   const visitsQuery = useQuery({
-    ...api.visits.queryOptions.byDate({
+    ...api.visits.queryOptions.list({
       date: todayStr,
       excludeFinished: true,
       upcomingOnly: true,
