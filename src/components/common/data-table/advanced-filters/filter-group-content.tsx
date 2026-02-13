@@ -237,4 +237,3 @@ function AddFilterButton(props: AddFilterButtonProps) {
     </div>
   );
 }
-

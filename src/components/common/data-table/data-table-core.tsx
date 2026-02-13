@@ -1,5 +1,12 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { MouseEvent, ReactNode } from 'react';
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react';
 
 import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
 import {
@@ -19,14 +26,6 @@ import {
   SortableContext
 } from '@dnd-kit/sortable';
 import { flexRender } from '@tanstack/react-table';
-
-import { AnimatedSortIcon } from './animated-sort-icon';
-import {
-  DataTableRowActionsCell,
-  DataTableRowContextMenuItems,
-  resolveDataTableRowActions,
-  shouldShowDataTableRowContextMenu
-} from './row-actions';
 
 import type { DataTableRowActionsConfig } from '@/@types/common/data-table';
 import { Button } from '@/components/ui/button';
@@ -55,7 +54,14 @@ import type { DataTableHook } from '@/hooks/common/data-table';
 import { cn } from '@/utils/common';
 
 import { TruncateText } from '../truncate-text';
+import { AnimatedSortIcon } from './animated-sort-icon';
 import { DraggableTableHeader } from './draggable-table-header';
+import {
+  DataTableRowActionsCell,
+  DataTableRowContextMenuItems,
+  resolveDataTableRowActions,
+  shouldShowDataTableRowContextMenu
+} from './row-actions';
 
 function isHiddenOnMobile(meta?: unknown): boolean {
   return Boolean((meta as { hideOnMobile?: boolean })?.hideOnMobile);
@@ -102,9 +108,9 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
   const table = props.dataTable.table;
   const emptyTitle = props.emptyTitle || 'No results found';
   const EmptyIcon = props.emptyIcon;
-  const sortLockTimeoutRef = useRef<
-    Map<string, ReturnType<typeof setTimeout>>
-  >(new Map());
+  const sortLockTimeoutRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(
+    new Map()
+  );
   const sortLockedColumnsRef = useRef<Set<string>>(new Set());
   const [, setSortLockVersion] = useState(0);
 
@@ -248,7 +254,9 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
       typeof col.columnDef.header === 'string' &&
       col.columnDef.header.trim() === '';
 
-    const getActionsFixedWidth = (col: (typeof renderedLeafColumns)[number]) => {
+    const getActionsFixedWidth = (
+      col: (typeof renderedLeafColumns)[number]
+    ) => {
       const metaWidth = (
         col.columnDef.meta as { actionsWidth?: number } | undefined
       )?.actionsWidth;
@@ -276,9 +284,7 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
       .filter(isActionsCol)
       .reduce((sum, col) => sum + getActionsFixedWidth(col), 0);
 
-    const dataColumns = renderedLeafColumns.filter(
-      (col) => !isActionsCol(col)
-    );
+    const dataColumns = renderedLeafColumns.filter((col) => !isActionsCol(col));
 
     const hasExplicitSizes = dataColumns.some((col) => {
       const size = (col.columnDef as { size?: number }).size;
@@ -567,14 +573,14 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
                   const rowActionsConfig = props.rowActions;
                   const cellContent =
                     rowActionsConfig && cell.column.id === 'actions' ? (
-                    <DataTableRowActionsCell
-                      row={row.original}
-                      rowActions={rowActionsConfig}
-                      actions={rowActionItems}
-                    />
-                  ) : (
-                    flexRender(cell.column.columnDef.cell, cell.getContext())
-                  );
+                      <DataTableRowActionsCell
+                        row={row.original}
+                        rowActions={rowActionsConfig}
+                        actions={rowActionItems}
+                      />
+                    ) : (
+                      flexRender(cell.column.columnDef.cell, cell.getContext())
+                    );
 
                   return (
                     <TableCell
@@ -600,7 +606,9 @@ export function DataTableCore<TData>(props: DataTableCoreProps<TData>) {
               <Fragment key={row.id}>
                 {showRowContextMenu ? (
                   <ContextMenu>
-                    <ContextMenuTrigger asChild>{rowElement}</ContextMenuTrigger>
+                    <ContextMenuTrigger asChild>
+                      {rowElement}
+                    </ContextMenuTrigger>
                     <ContextMenuContent>
                       <DataTableRowContextMenuItems
                         row={row.original}

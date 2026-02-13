@@ -407,7 +407,9 @@ export function useAdvancedFilters(options: UseAdvancedFiltersOptions) {
 
   const updateGroupConnector = useCallback(
     (groupId: string, connector: FilterConnector) => {
-      setDraftRoot((prev) => updateGroupConnectorInTree(prev, groupId, connector));
+      setDraftRoot((prev) =>
+        updateGroupConnectorInTree(prev, groupId, connector)
+      );
     },
     []
   );
@@ -424,7 +426,9 @@ export function useAdvancedFilters(options: UseAdvancedFiltersOptions) {
   const filterData = useCallback(
     <TData>(data: TData[]): TData[] => {
       if (!isActive || appliedRoot.items.length === 0) return data;
-      return data.filter((row) => evaluateGroup(row, appliedRoot, options.fields));
+      return data.filter((row) =>
+        evaluateGroup(row, appliedRoot, options.fields)
+      );
     },
     [isActive, appliedRoot, options.fields]
   );

@@ -1,13 +1,10 @@
-import {
-  FloppyDiskIcon,
-  PackageIcon
-} from '@phosphor-icons/react';
+import { FloppyDiskIcon, PackageIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
+import { TruncateText } from '@/components/common';
 import { CreatableCombobox } from '@/components/common/creatable-combobox';
 import { Form } from '@/components/common/form-wrapper';
 import { ProductImageUpload } from '@/components/common/product-image-upload';
-import { TruncateText } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import {
@@ -20,8 +17,8 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import {
-  useStockFormPage,
-  type StockFormPageProps
+  type StockFormPageProps,
+  useStockFormPage
 } from '@/hooks/pages/_app/stock/stock-form';
 
 import { SectionHeader } from './section-header';
@@ -84,7 +81,10 @@ export function StockFormPage(props: StockFormPageProps) {
                           name="name"
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel required className="text-sm font-medium">
+                              <FormLabel
+                                required
+                                className="text-sm font-medium"
+                              >
                                 {t('stock.form.name')}
                               </FormLabel>
                               <FormControl>
@@ -199,7 +199,10 @@ export function StockFormPage(props: StockFormPageProps) {
                           name="assetValue"
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel required className="text-sm font-medium">
+                              <FormLabel
+                                required
+                                className="text-sm font-medium"
+                              >
                                 {t('stock.form.price')}
                               </FormLabel>
                               <FormControl>

@@ -1,4 +1,3 @@
-import type { SetNewPasswordFormSchema } from '@/schemas/pages/_auth/set-new-password';
 import { useTranslation } from 'react-i18next';
 
 import { Form, PasswordInput } from '@/components/common';
@@ -11,6 +10,7 @@ import {
   FormMessage
 } from '@/components/ui/form';
 import type { SetNewPasswordHook } from '@/hooks/pages/_auth';
+import type { SetNewPasswordFormSchema } from '@/schemas/pages/_auth/set-new-password';
 
 interface FormContentProps {
   setNewPassword: SetNewPasswordHook;

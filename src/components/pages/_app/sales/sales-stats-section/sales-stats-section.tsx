@@ -1,5 +1,6 @@
-import NumberFlow, { type Format } from '@number-flow/react';
 import { useRef } from 'react';
+
+import NumberFlow, { type Format } from '@number-flow/react';
 
 import { StatCard } from '@/components/common';
 import { useSalesStatsSection } from '@/hooks/pages/_app/sales';
@@ -28,7 +29,9 @@ export function SalesStatsSection() {
       {salesStatsSection.cards.map((card, index) => (
         <div
           key={card.title}
-          className={index > 1 ? 'hidden flex-1 min-w-0 xl:flex' : 'flex flex-1 min-w-0'}
+          className={
+            index > 1 ? 'hidden flex-1 min-w-0 xl:flex' : 'flex flex-1 min-w-0'
+          }
         >
           <StatCard
             title={card.title}

@@ -1,5 +1,8 @@
-import { EDITABLE_STAFF_ROLES } from '@/schemas/pages/_app/staff/edit-staff-dialog';
-import { PencilSimpleIcon, TrashIcon, WarningIcon } from '@phosphor-icons/react';
+import {
+  PencilSimpleIcon,
+  TrashIcon,
+  WarningIcon
+} from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -26,6 +29,7 @@ import {
   SelectValue
 } from '@/components/ui/select';
 import type { UseEditStaffDialogHook } from '@/hooks/pages/_app/staff/edit-staff-dialog';
+import { EDITABLE_STAFF_ROLES } from '@/schemas/pages/_app/staff/edit-staff-dialog';
 
 interface EditStaffDialogProps {
   editStaffDialog: UseEditStaffDialogHook;
@@ -41,9 +45,12 @@ export function EditStaffDialog(props: EditStaffDialogProps) {
         open={editStaffDialog.isOpen}
         onOpenChange={editStaffDialog.closeDialog}
         title={t('staff.editStaffDialog.removeDentistConfirmTitle')}
-        description={t('staff.editStaffDialog.removeDentistConfirmDescription', {
-          name: editStaffDialog.selectedStaff?.name
-        })}
+        description={t(
+          'staff.editStaffDialog.removeDentistConfirmDescription',
+          {
+            name: editStaffDialog.selectedStaff?.name
+          }
+        )}
         icon={WarningIcon}
         isLoading={editStaffDialog.isSubmitting}
         cancelLabel={t('common.cancel')}
@@ -113,16 +120,10 @@ export function EditStaffDialog(props: EditStaffDialogProps) {
               size="md"
             />
             <div className="flex-1 min-w-0">
-              <TruncateText
-                as="p"
-                className="font-medium text-text-primary"
-              >
+              <TruncateText as="p" className="font-medium text-text-primary">
                 {editStaffDialog.selectedStaff?.name}
               </TruncateText>
-              <TruncateText
-                as="p"
-                className="text-sm text-text-secondary"
-              >
+              <TruncateText as="p" className="text-sm text-text-secondary">
                 {editStaffDialog.selectedStaff?.email}
               </TruncateText>
             </div>
@@ -145,7 +146,9 @@ export function EditStaffDialog(props: EditStaffDialogProps) {
             name="role"
             render={({ field }) => (
               <FormItem>
-                <FormLabel required>{t('staff.editStaffDialog.roleLabel')}</FormLabel>
+                <FormLabel required>
+                  {t('staff.editStaffDialog.roleLabel')}
+                </FormLabel>
                 <FormControl>
                   <Select
                     value={field.value}

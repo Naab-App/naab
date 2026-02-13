@@ -287,10 +287,7 @@ function DialogContent(
           data-slot="dialog-content"
           data-dms-dialog-open="true"
           side="bottom"
-          className={cn(
-            'max-h-[95dvh] gap-3.5 overflow-y-auto p-0',
-            className
-          )}
+          className={cn('max-h-[95dvh] gap-3.5 overflow-y-auto p-0', className)}
           showCloseButton={showCloseButton}
           onOpenAutoFocus={handleOpenAutoFocus}
           onInteractOutside={handleInteractOutside}

@@ -368,7 +368,8 @@ export function CalendarDoctorView() {
     viewportElement,
     getDoctorIdFromPosition,
     calendar.onEventDoctorChange,
-    calendar.setTargetDoctorId
+    calendar.setTargetDoctorId,
+    calendar
   ]);
 
   const doctorViewEvents = useMemo(() => {
@@ -718,13 +719,9 @@ export function CalendarDoctorView() {
                       <div className="absolute -top-2.5 end-2 z-0 flex h-5 items-center">
                         {hourIndex !== 0 && (
                           <span className="text-xs text-text-secondary">
-                            {format(
-                              new Date().setHours(hour, 0, 0, 0),
-                              'h a',
-                              {
-                                locale
-                              }
-                            )}
+                            {format(new Date().setHours(hour, 0, 0, 0), 'h a', {
+                              locale
+                            })}
                           </span>
                         )}
                       </div>

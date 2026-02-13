@@ -23,8 +23,8 @@ import { api } from '@/api';
 import type { InvoiceListItem } from '@/api/invoices/types';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common';
-import { usePaymentDialog } from '@/hooks/pages/_app/sales';
 import { useSession } from '@/hooks/common/use-session';
+import { usePaymentDialog } from '@/hooks/pages/_app/sales';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import {
   isVisitInvoiceLocked,
@@ -448,21 +448,18 @@ export function useTabVisitHistory(
     [t, updateVisitMutation]
   );
 
-  const handleEventsDelete = useCallback(
-    (eventsToDelete: CalendarEvent[]) => {
-      const deletableEvents = eventsToDelete.filter((event) => {
-        if (event.isReadOnly) return false;
-        return Boolean(event.visitId && event.patientId);
-      });
+  const handleEventsDelete = useCallback((eventsToDelete: CalendarEvent[]) => {
+    const deletableEvents = eventsToDelete.filter((event) => {
+      if (event.isReadOnly) return false;
+      return Boolean(event.visitId && event.patientId);
+    });
 
-      if (deletableEvents.length === 0) {
-        return;
-      }
+    if (deletableEvents.length === 0) {
+      return;
+    }
 
-      setPendingDeleteEvents(deletableEvents);
-    },
-    []
-  );
+    setPendingDeleteEvents(deletableEvents);
+  }, []);
 
   const closeDeleteVisitDialog = useCallback(() => {
     if (deleteVisitMutation.isPending) {
@@ -494,7 +491,10 @@ export function useTabVisitHistory(
   const handlePayInvoicePress = useCallback(
     async (event: CalendarEvent) => {
       if (!event.invoiceId) return;
-      if (event.invoiceStatus === 'paid' || event.invoiceStatus === 'cancelled') {
+      if (
+        event.invoiceStatus === 'paid' ||
+        event.invoiceStatus === 'cancelled'
+      ) {
         return;
       }
 

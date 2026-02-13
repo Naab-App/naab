@@ -37,7 +37,7 @@ export function TreatmentList(props: TreatmentListProps) {
     COLLAPSED_COUNT * ITEM_HEIGHT + (COLLAPSED_COUNT - 1) * ITEM_GAP;
 
   return (
-    <div className='rounded-lg overflow-hidden'>
+    <div className="rounded-lg overflow-hidden">
       <motion.div
         className="flex flex-col gap-y-1.5 overflow-hidden"
         initial={false}

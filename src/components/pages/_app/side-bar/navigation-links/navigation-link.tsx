@@ -64,6 +64,7 @@ export function NavigationLink(props: NavigationLinkProps) {
   const router = useRouter();
   const direction = useDirection();
   const hasMounted = useRef(false);
+  const { href, onNavigate, onToggleExpand } = props;
   const currentPathname = useRouterState({
     select: (state) => state.location.pathname
   });
@@ -88,9 +89,7 @@ export function NavigationLink(props: NavigationLinkProps) {
   const innerTransition = reduceMotion
     ? { duration: 0 }
     : { duration: 0.3, ease: [0.4, 0, 0.2, 1] as const };
-  const isActive = props.href
-    ? isPathActive(currentPathname, props.href)
-    : false;
+  const isActive = href ? isPathActive(currentPathname, href) : false;
   const isChildActive = hasChildren
     ? nestedLinks.some((child) => isPathActive(currentPathname, child.href))
     : false;
@@ -98,26 +97,33 @@ export function NavigationLink(props: NavigationLinkProps) {
   const chevronRotation = props.isExpanded ? 90 : isRtl ? 180 : 0;
   const isSelfActive = isActive && !isChildActive;
 
+  const prefetchRoute = useCallback(
+    (to: string) => {
+      void router.preloadRoute({ to }).catch(() => undefined);
+    },
+    [router]
+  );
+
+  const prefetchCurrentLink = useCallback(() => {
+    if (!href) {
+      return;
+    }
+    prefetchRoute(href);
+  }, [prefetchRoute, href]);
+
   const performNavigation = useCallback(() => {
     if (hasChildren) {
-      props.onToggleExpand();
-      if (props.href && !isActive) {
-        router.navigate({ to: props.href });
+      onToggleExpand();
+      if (href && !isActive) {
+        router.navigate({ to: href });
       }
       return;
     }
-    if (props.href) {
-      router.navigate({ to: props.href });
-      props.onNavigate?.();
+    if (href) {
+      router.navigate({ to: href });
+      onNavigate?.();
     }
-  }, [
-    router,
-    props.href,
-    isActive,
-    props.onNavigate,
-    hasChildren,
-    props.onToggleExpand
-  ]);
+  }, [router, href, isActive, onNavigate, hasChildren, onToggleExpand]);
 
   const handleMouseDown = useCallback(
     (e: React.MouseEvent) => {
@@ -137,12 +143,20 @@ export function NavigationLink(props: NavigationLinkProps) {
     [performNavigation]
   );
 
+  const handlePointerEnter = useCallback(() => {
+    prefetchCurrentLink();
+  }, [prefetchCurrentLink]);
+
+  const handleFocusCapture = useCallback(() => {
+    prefetchCurrentLink();
+  }, [prefetchCurrentLink]);
+
   const performChildNavigation = useCallback(
     (childHref: string) => {
       router.navigate({ to: childHref });
-      props.onNavigate?.();
+      onNavigate?.();
     },
-    [router, props.onNavigate]
+    [router, onNavigate]
   );
 
   const handleChildMouseDown = useCallback(
@@ -163,9 +177,24 @@ export function NavigationLink(props: NavigationLinkProps) {
     [performChildNavigation]
   );
 
-  const parentElement = props.href ? (
+  const handleChildPointerEnter = useCallback(
+    (childHref: string) => {
+      prefetchRoute(childHref);
+    },
+    [prefetchRoute]
+  );
+
+  const handleChildFocusCapture = useCallback(
+    (childHref: string) => {
+      prefetchRoute(childHref);
+    },
+    [prefetchRoute]
+  );
+
+  const parentElement = href ? (
     <Link
-      to={props.href}
+      to={href}
+      preload="intent"
       className={cn(
         buttonVariants({
           variant: isSelfActive ? 'secondary' : 'ghost',
@@ -175,6 +204,8 @@ export function NavigationLink(props: NavigationLinkProps) {
       )}
       onMouseDown={handleMouseDown}
       onClick={handleClick}
+      onPointerEnter={handlePointerEnter}
+      onFocusCapture={handleFocusCapture}
     >
       <props.icon {...DEFAULT_ICON_PROPS} />
       <p
@@ -208,6 +239,8 @@ export function NavigationLink(props: NavigationLinkProps) {
       )}
       onMouseDown={handleMouseDown}
       onClick={handleClick}
+      onPointerEnter={handlePointerEnter}
+      onFocusCapture={handleFocusCapture}
     >
       <props.icon {...DEFAULT_ICON_PROPS} />
       <p
@@ -288,6 +321,7 @@ export function NavigationLink(props: NavigationLinkProps) {
                     >
                       <Link
                         to={child.href}
+                        preload="intent"
                         aria-label={isSidebarOpen ? undefined : child.label}
                         className={cn(
                           buttonVariants({
@@ -298,6 +332,12 @@ export function NavigationLink(props: NavigationLinkProps) {
                         )}
                         onMouseDown={(e) => handleChildMouseDown(e, child.href)}
                         onClick={(e) => handleChildClick(e, child.href)}
+                        onPointerEnter={() =>
+                          handleChildPointerEnter(child.href)
+                        }
+                        onFocusCapture={() =>
+                          handleChildFocusCapture(child.href)
+                        }
                       >
                         <ChildIcon
                           weight="duotone"

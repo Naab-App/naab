@@ -1,13 +1,7 @@
 import { useMemo } from 'react';
 
 import { useQuery } from '@tanstack/react-query';
-import {
-  addMinutes,
-  format,
-  isAfter,
-  parseISO,
-  startOfDay
-} from 'date-fns';
+import { addMinutes, format, isAfter, parseISO, startOfDay } from 'date-fns';
 
 import { api } from '@/api';
 import type { VisitListResponse } from '@/api/visits/types';

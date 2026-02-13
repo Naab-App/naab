@@ -10,7 +10,10 @@ import {
   PopoverTrigger
 } from '@/components/ui/popover';
 import { cn } from '@/utils/common';
-import { getTimeZoneOptions, type TimeZoneOption } from '@/utils/common/time-zone';
+import {
+  getTimeZoneOptions,
+  type TimeZoneOption
+} from '@/utils/common/time-zone';
 
 interface TimeZoneSelectorProps {
   value: string;
@@ -81,15 +84,14 @@ export function TimeZoneSelector(props: TimeZoneSelectorProps) {
   const { t, i18n } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [highlightRect, setHighlightRect] = useState<HighlightRect | null>(null);
+  const [highlightRect, setHighlightRect] = useState<HighlightRect | null>(
+    null
+  );
   const optionsContainerRef = useRef<HTMLDivElement>(null);
   const isArabic = i18n.language.startsWith('ar');
   const locale = isArabic ? 'ar-EG' : 'en-US';
 
-  const options = useMemo(
-    () => getTimeZoneOptions({ locale }),
-    [locale]
-  );
+  const options = useMemo(() => getTimeZoneOptions({ locale }), [locale]);
 
   const selectedOption = useMemo(
     () => options.find((option) => option.value === props.value),
@@ -216,7 +218,9 @@ export function TimeZoneSelector(props: TimeZoneSelectorProps) {
               groupedOptions.map((group, groupIndex) => (
                 <div
                   key={group.offsetLabel}
-                  className={cn(groupIndex > 0 && 'border-t border-border-default')}
+                  className={cn(
+                    groupIndex > 0 && 'border-t border-border-default'
+                  )}
                 >
                   {group.options.map((option) => (
                     <TimeZoneRow

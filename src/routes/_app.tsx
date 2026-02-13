@@ -13,9 +13,7 @@ export const Route = createFileRoute('/_app')({
     const session = await queryClient.ensureQueryData(
       api.auth.queryOptions.session()
     );
-    const sessionData = session?.data?.session as
-      | { activeOrganizationId?: string | null }
-      | undefined;
+    const sessionData = session?.data?.session;
     const organizationId = sessionData?.activeOrganizationId ?? null;
     const userId = session?.data?.user?.id ?? null;
 
@@ -78,3 +76,4 @@ function RouteComponent() {
     </main>
   );
 }
+

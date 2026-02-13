@@ -1,11 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 
-import { api } from '@/api';
-import { authClient } from '@/lib/auth-client';
-import {
-  type SignUpFormSchema,
-  createSignUpFormSchema
-} from '@/schemas/pages/_auth/sign-up';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSearch } from '@tanstack/react-router';
@@ -13,13 +7,20 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
-import { useInvitationData } from './use-invitation-data';
+import { api } from '@/api';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/sign-up';
+import { authClient } from '@/lib/auth-client';
+import {
+  createSignUpFormSchema,
+  type SignUpFormSchema
+} from '@/schemas/pages/_auth/sign-up';
 import {
   getOAuthErrorMessage,
   handleApiError,
   handleFormApiError
 } from '@/utils/common/handle-api-error';
+
+import { useInvitationData } from './use-invitation-data';
 
 export type SignUpHook = ReturnType<typeof useSignUp>;
 
@@ -108,7 +109,9 @@ export function useSignUp() {
           setIsEmailLoading(false);
           return;
         }
-        await queryClient.invalidateQueries({ queryKey: api.auth.keys.getSession });
+        await queryClient.invalidateQueries({
+          queryKey: api.auth.keys.getSession
+        });
         router.navigate({
           to: '/verify-otp',
           search: {

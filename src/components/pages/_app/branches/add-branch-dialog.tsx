@@ -58,7 +58,9 @@ export function AddBranchDialog(props: AddBranchDialogProps) {
             name="name"
             render={({ field }) => (
               <FormItem>
-                <FormLabel required>{t('branches.addBranchDialog.nameLabel')}</FormLabel>
+                <FormLabel required>
+                  {t('branches.addBranchDialog.nameLabel')}
+                </FormLabel>
                 <FormControl>
                   <Input
                     autoFocus={shouldAutoFocus}

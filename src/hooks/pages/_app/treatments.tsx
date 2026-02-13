@@ -305,25 +305,26 @@ export function useTreatments(params: UseTreatmentsParams) {
       }
     : null;
 
-  const rowActions: DataTableRowActionsConfig<TreatmentRow> | undefined = useMemo(
-    () =>
-      canUpdateTreatments
-        ? {
-            mode: 'menu',
-            enableRowContextMenu: true,
-            menuWidthClassName: 'w-44',
-            getActions: (treatment) => [
-              {
-                key: 'edit',
-                label: t('common.edit'),
-                icon: PencilSimpleIcon,
-                onClick: () => handleEdit(treatment)
-              }
-            ]
-          }
-        : undefined,
-    [canUpdateTreatments, handleEdit, t]
-  );
+  const rowActions: DataTableRowActionsConfig<TreatmentRow> | undefined =
+    useMemo(
+      () =>
+        canUpdateTreatments
+          ? {
+              mode: 'menu',
+              enableRowContextMenu: true,
+              menuWidthClassName: 'w-44',
+              getActions: (treatment) => [
+                {
+                  key: 'edit',
+                  label: t('common.edit'),
+                  icon: PencilSimpleIcon,
+                  onClick: () => handleEdit(treatment)
+                }
+              ]
+            }
+          : undefined,
+      [canUpdateTreatments, handleEdit, t]
+    );
 
   const labels = {
     allTabLabel: t('treatments.tabs.all'),

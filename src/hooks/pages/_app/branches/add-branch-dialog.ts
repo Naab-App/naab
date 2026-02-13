@@ -1,12 +1,16 @@
+import { useCallback, useMemo, useRef, useState } from 'react';
+
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
-import { useCallback, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
 import { api } from '@/api';
-import type { BranchListResponse, BranchOptimisticContext } from '@/api/branches';
+import type {
+  BranchListResponse,
+  BranchOptimisticContext
+} from '@/api/branches';
 import type { GetActiveClinicResponse } from '@/api/clinics';
 import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
 import {
@@ -137,9 +141,7 @@ export function useAddBranchDialog() {
         body: {
           name: values.name,
           ...(values.phone?.trim() ? { phone: values.phone.trim() } : {}),
-          ...(values.address?.trim()
-            ? { address: values.address.trim() }
-            : {}),
+          ...(values.address?.trim() ? { address: values.address.trim() } : {}),
           isActive: values.isActive
         }
       });

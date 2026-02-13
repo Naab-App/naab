@@ -1,5 +1,6 @@
-import { motion, useReducedMotion } from 'motion/react';
 import type { ReactNode } from 'react';
+
+import { motion, useReducedMotion } from 'motion/react';
 
 import { useHideNumbers } from '@/hooks/common';
 import { useUserPreferencesStore } from '@/stores/user-preferences';

@@ -60,7 +60,9 @@ export function AddTreatmentDialog(props: AddTreatmentDialogProps) {
                 <FormControl>
                   <Input
                     autoFocus
-                    placeholder={t('treatments.addTreatmentDialog.namePlaceholder')}
+                    placeholder={t(
+                      'treatments.addTreatmentDialog.namePlaceholder'
+                    )}
                     disabled={dialog.isSubmitting}
                     {...field}
                   />
@@ -68,7 +70,7 @@ export function AddTreatmentDialog(props: AddTreatmentDialogProps) {
                 <FormMessage />
               </FormItem>
             )}
-            />
+          />
           <div className="grid gap-4 md:grid-cols-2">
             <FormField
               control={dialog.form.control}
@@ -91,7 +93,9 @@ export function AddTreatmentDialog(props: AddTreatmentDialogProps) {
                           nextValue === '' ? undefined : Number(nextValue)
                         );
                       }}
-                      placeholder={t('treatments.addTreatmentDialog.pricePlaceholder')}
+                      placeholder={t(
+                        'treatments.addTreatmentDialog.pricePlaceholder'
+                      )}
                     />
                   </FormControl>
                   <FormMessage />
@@ -128,7 +132,9 @@ export function AddTreatmentDialog(props: AddTreatmentDialogProps) {
                           </span>
                           <CaretDownIcon className="size-4 text-text-tertiary" />
                           <span className="sr-only">
-                            {t('treatments.addTreatmentDialog.colorPickerLabel')}
+                            {t(
+                              'treatments.addTreatmentDialog.colorPickerLabel'
+                            )}
                           </span>
                         </Button>
                       </PopoverTrigger>
@@ -178,7 +184,9 @@ export function AddTreatmentDialog(props: AddTreatmentDialogProps) {
                     <label className="inline-flex cursor-pointer items-center gap-3 rounded-lg border border-border-default bg-background-surface px-3 py-2.5">
                       <Checkbox
                         checked={field.value}
-                        onCheckedChange={(checked) => field.onChange(Boolean(checked))}
+                        onCheckedChange={(checked) =>
+                          field.onChange(Boolean(checked))
+                        }
                         disabled={dialog.isSubmitting}
                       />
                       <span className="text-sm text-text-primary">

@@ -136,7 +136,7 @@ function VariableTextarea(props: VariableTextareaProps) {
     if (resolvedAutoFocus) {
       vt.editorRef.current?.focus();
     }
-  }, []);
+  }, [resolvedAutoFocus, vt.editorRef]);
 
   const followUpHeader = React.useMemo(() => {
     if (vt.dropdown.mode !== 'followUp') return undefined;

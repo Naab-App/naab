@@ -38,7 +38,9 @@ export interface VisitOptimisticContext {
   previousVisitDetail?: VisitResponse;
 }
 
-function saveVisitLists(queryClient: QueryClient): Map<string, VisitListResponse> {
+function saveVisitLists(
+  queryClient: QueryClient
+): Map<string, VisitListResponse> {
   const listQueries = queryClient.getQueriesData<VisitListResponse>({
     queryKey: keys.lists()
   });
@@ -284,7 +286,10 @@ export async function onMutateDeleteVisit(
     keys.detail(variables.visitId)
   );
 
-  const deletedVisit = findVisitInCachedLists(previousVisitLists, variables.visitId);
+  const deletedVisit = findVisitInCachedLists(
+    previousVisitLists,
+    variables.visitId
+  );
 
   updateAllVisitListFamilies(queryClient, (old) => {
     if (!old) return old;
@@ -333,7 +338,10 @@ export function onErrorVisit(
   if (!context) return;
 
   restoreVisitLists(queryClient, context.previousVisitLists);
-  restoreDentistPatientCounts(queryClient, context.previousDentistPatientCounts);
+  restoreDentistPatientCounts(
+    queryClient,
+    context.previousDentistPatientCounts
+  );
 
   if (context.previousVisitDetail && visitId) {
     queryClient.setQueryData(keys.detail(visitId), context.previousVisitDetail);
@@ -443,11 +451,17 @@ export function seedInvoiceCachesFromSyncedVisits(
   );
 }
 
-function invalidateVisitDetail(queryClient: QueryClient, visitId: string): void {
+function invalidateVisitDetail(
+  queryClient: QueryClient,
+  visitId: string
+): void {
   queryClient.invalidateQueries({ queryKey: keys.detail(visitId) });
 }
 
-function invalidateToothHistory(queryClient: QueryClient, patientId: string): void {
+function invalidateToothHistory(
+  queryClient: QueryClient,
+  patientId: string
+): void {
   queryClient.invalidateQueries({
     queryKey: keys.toothHistoryByPatient(patientId)
   });

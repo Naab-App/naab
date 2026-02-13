@@ -226,7 +226,9 @@ export function SalesTableSection(props: SalesTableSectionProps) {
                       'bg-background-surface/20'
                   )
                 }
-                isRowExpanded={(invoice) => salesTable.isRowExpanded(invoice.id)}
+                isRowExpanded={(invoice) =>
+                  salesTable.isRowExpanded(invoice.id)
+                }
                 canExpand={salesTable.canExpand}
                 renderExpandedRow={(invoice, colSpan) => (
                   <InvoicePaymentsExpansionRow

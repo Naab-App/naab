@@ -57,11 +57,17 @@ export function canAccessRoute(
     return true;
   }
 
-  if (requiredPermission && hasPermission(permissionsData, requiredPermission)) {
+  if (
+    requiredPermission &&
+    hasPermission(permissionsData, requiredPermission)
+  ) {
     return true;
   }
 
-  if (anyPermissions.length > 0 && hasAnyPermission(permissionsData, anyPermissions)) {
+  if (
+    anyPermissions.length > 0 &&
+    hasAnyPermission(permissionsData, anyPermissions)
+  ) {
     return true;
   }
 

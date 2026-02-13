@@ -9,6 +9,7 @@ import type { Permission } from '@/constants/core/permissions';
 import { getRouteType, type Route } from '@/constants/core/route-config';
 import { i18n } from '@/integrations/i18n';
 import { queryClient } from '@/integrations/tanstack-query/root-provider';
+
 import { canAccessRoute, hasPermission } from './permission-evaluator';
 
 export interface SessionProperties {

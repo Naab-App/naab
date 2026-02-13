@@ -53,7 +53,9 @@ export function EditNameDialog(props: EditNameDialogProps) {
             name="name"
             render={({ field }) => (
               <FormItem>
-                <FormLabel required>{t('settings.editNameDialog.nameLabel')}</FormLabel>
+                <FormLabel required>
+                  {t('settings.editNameDialog.nameLabel')}
+                </FormLabel>
                 <FormControl>
                   <Input
                     autoFocus={shouldAutoFocus}

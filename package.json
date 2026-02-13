@@ -9,11 +9,11 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "tsc": "tsc --noEmit --pretty",
-    "lint": "biome lint .",
-    "lint:fix": "biome check --write .",
+    "lint": "biome lint . && bun run scripts/fix-import-spacing.ts",
+    "lint:fix": "biome check --write . && bun run scripts/fix-import-spacing.ts --write",
     "format": "biome format --write .",
     "format:check": "biome format .",
-    "check": "biome ci . && tsc --noEmit",
+    "check": "biome ci . && bun run scripts/fix-import-spacing.ts && tsc --noEmit",
     "typegen": "bun run scripts/typegen.ts"
   },
   "dependencies": {

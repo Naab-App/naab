@@ -20,10 +20,10 @@ import { useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
 import { Separator } from '@/components/ui/separator';
-import { canAccessRoute } from '@/utils/core';
 import { usePermissions } from '@/hooks/common';
 import type { SidebarHook } from '@/hooks/pages/_app';
 import type { FileRouteTypes } from '@/routeTree.gen';
+import { canAccessRoute } from '@/utils/core';
 
 import { isPathActive, NavigationLink } from './navigation-link';
 

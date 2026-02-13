@@ -374,10 +374,9 @@ export function formatTimeInTimeZone(
   }
 }
 
-export function getTimeZoneOptions(params: {
-  date?: Date;
-  locale?: string;
-} = {}): TimeZoneOption[] {
+export function getTimeZoneOptions(
+  params: { date?: Date; locale?: string } = {}
+): TimeZoneOption[] {
   const date = params.date ?? new Date();
   const locale = resolveLocale(params.locale);
 

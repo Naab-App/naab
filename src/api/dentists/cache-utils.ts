@@ -90,6 +90,8 @@ export const onMutateDeleteDentist = cacheUtils.onMutateDelete;
 export const onErrorDentist = cacheUtils.onError;
 export const onSettledDentist = cacheUtils.onSettled;
 
-export function invalidateDentistTreasurySummary(queryClient: QueryClient): void {
+export function invalidateDentistTreasurySummary(
+  queryClient: QueryClient
+): void {
   queryClient.invalidateQueries({ queryKey: [...treasuryKeys.all, 'summary'] });
 }

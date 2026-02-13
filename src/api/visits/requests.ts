@@ -17,7 +17,9 @@ import type {
   VisitResponse
 } from './types';
 
-function toQueryParams(filters: VisitListFilters): Record<string, string | undefined> {
+function toQueryParams(
+  filters: VisitListFilters
+): Record<string, string | undefined> {
   const params: Record<string, string | undefined> = {};
 
   if (filters.patientId) params.patientId = filters.patientId;
@@ -26,8 +28,10 @@ function toQueryParams(filters: VisitListFilters): Record<string, string | undef
   if (filters.date) params.date = filters.date;
   if (filters.start) params.start = filters.start;
   if (filters.end) params.end = filters.end;
-  if (filters.excludeFinished !== undefined) params.excludeFinished = String(filters.excludeFinished);
-  if (filters.upcomingOnly !== undefined) params.upcomingOnly = String(filters.upcomingOnly);
+  if (filters.excludeFinished !== undefined)
+    params.excludeFinished = String(filters.excludeFinished);
+  if (filters.upcomingOnly !== undefined)
+    params.upcomingOnly = String(filters.upcomingOnly);
   if (filters.page !== undefined) params.page = String(filters.page);
   if (filters.limit !== undefined) params.limit = String(filters.limit);
   if (filters.sortBy) params.sortBy = filters.sortBy;

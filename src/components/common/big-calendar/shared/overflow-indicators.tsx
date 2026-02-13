@@ -36,10 +36,8 @@ function getEventPixelBounds(
   const endMinutes = endParts.hour * 60 + endParts.minute;
   const firstHourMinutes = earliestEventHour * 60;
 
-  const topPixels =
-    ((startMinutes - firstHourMinutes) / 60) * PIXELS_PER_HOUR;
-  const bottomPixels =
-    ((endMinutes - firstHourMinutes) / 60) * PIXELS_PER_HOUR;
+  const topPixels = ((startMinutes - firstHourMinutes) / 60) * PIXELS_PER_HOUR;
+  const bottomPixels = ((endMinutes - firstHourMinutes) / 60) * PIXELS_PER_HOUR;
 
   return { topPixels, bottomPixels };
 }

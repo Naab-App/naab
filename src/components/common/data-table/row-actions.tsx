@@ -7,11 +7,11 @@ import type {
   DataTableRowActionsConfig,
   ResolvedDataTableRowAction
 } from '@/@types/common/data-table';
+import { Button } from '@/components/ui/button';
 import {
   ContextMenuItem,
   ContextMenuSeparator
 } from '@/components/ui/context-menu';
-import { Button } from '@/components/ui/button';
 import {
   Menu,
   MenuItem,
@@ -93,7 +93,9 @@ export function DataTableRowActionsCell<TData>(
   }
 
   if (props.rowActions.mode === 'menu') {
-    const menuActions = props.actions.filter((action) => !action.hideInDropdown);
+    const menuActions = props.actions.filter(
+      (action) => !action.hideInDropdown
+    );
     if (menuActions.length === 0) {
       return null;
     }
@@ -101,13 +103,7 @@ export function DataTableRowActionsCell<TData>(
     return (
       <Menu>
         <MenuTrigger
-          render={
-            <Button
-              variant="ghost"
-              size="equal"
-              className="size-9"
-            />
-          }
+          render={<Button variant="ghost" size="equal" className="size-9" />}
           onClick={(event) => event.stopPropagation()}
           onPointerDown={(event) => event.stopPropagation()}
         >
@@ -205,7 +201,9 @@ export function DataTableRowContextMenuItems<TData>(
     <>
       {dropdownActions.map((action, index) => (
         <React.Fragment key={action.key}>
-          {action.separatorBefore && index > 0 ? <ContextMenuSeparator /> : null}
+          {action.separatorBefore && index > 0 ? (
+            <ContextMenuSeparator />
+          ) : null}
           <ContextMenuItem
             icon={renderActionIcon(action.icon)}
             destructive={action.destructive}

@@ -1,21 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import { api } from '@/api';
-import type { PatientSummaryListResponse } from '@/api/patients';
-import {
-  type CreateVisitDialogFormSchema,
-  createVisitFormSchema
-} from '@/schemas/pages/_app/patient-detail/create-visit-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { addMinutes, format } from 'date-fns';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
+import { api } from '@/api';
+import type { PatientSummaryListResponse } from '@/api/patients';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common';
 import { useSession } from '@/hooks/common/use-session';
 import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
+import {
+  type CreateVisitDialogFormSchema,
+  createVisitFormSchema
+} from '@/schemas/pages/_app/patient-detail/create-visit-dialog';
 import {
   type CreateVisitDialogOpenOptions,
   type CreateVisitDialogPatient,
@@ -115,7 +115,8 @@ export function useCreateVisitDialog(options: UseCreateVisitDialogOptions) {
   const openDialog = (payload?: CreateVisitDialogOpenOptions) =>
     openFn('createVisit', payload);
   const editData = openOptions?.editData ?? null;
-  const defaultPatientId = options.defaultPatientId ?? options.defaultPatient?.id;
+  const defaultPatientId =
+    options.defaultPatientId ?? options.defaultPatient?.id;
 
   const currentUserId = sessionQuery.data?.user?.id;
   const [isDateTimePickerOpen, setIsDateTimePickerOpen] = useState(false);
@@ -172,7 +173,14 @@ export function useCreateVisitDialog(options: UseCreateVisitDialogOptions) {
         defaultBranchId
       )
     );
-  }, [form, isOpen, openOptions, defaultPatientId, currentUserDentist?.id, defaultBranchId]);
+  }, [
+    form,
+    isOpen,
+    openOptions,
+    defaultPatientId,
+    currentUserDentist?.id,
+    defaultBranchId
+  ]);
 
   const selectedPatientId = useWatch({
     control: form.control,
@@ -355,7 +363,8 @@ export function useCreateVisitDialog(options: UseCreateVisitDialogOptions) {
       selectedPatientQuery.isFetching &&
       !openPatient,
     hasPatientSelected: !!selectedPatientId,
-    isSubmitting: createVisitMutation.isPending || updateVisitMutation.isPending,
+    isSubmitting:
+      createVisitMutation.isPending || updateVisitMutation.isPending,
     isDateTimePickerOpen,
     setIsDateTimePickerOpen,
     dateTimePickerTriggerRef,

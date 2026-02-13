@@ -37,8 +37,7 @@ export function CreateVisitDialog(props: CreateVisitDialogProps) {
   };
 
   const selectedPatientId = createVisitDialog.form.watch('patientId');
-  const isCreateDisabled =
-    !selectedPatientId || createVisitDialog.isSubmitting;
+  const isCreateDisabled = !selectedPatientId || createVisitDialog.isSubmitting;
 
   return (
     <Form form={createVisitDialog.form} onSubmit={(e) => e.preventDefault()}>
@@ -85,7 +84,10 @@ export function CreateVisitDialog(props: CreateVisitDialogProps) {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel required>
-                        {t('patientDetail.createVisitDialog.patientLabel', 'Patient')}
+                        {t(
+                          'patientDetail.createVisitDialog.patientLabel',
+                          'Patient'
+                        )}
                       </FormLabel>
                       <Select
                         value={field.value ?? ''}

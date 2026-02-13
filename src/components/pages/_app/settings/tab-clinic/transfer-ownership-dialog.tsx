@@ -4,7 +4,12 @@ import { CrownIcon, UserSwitchIcon } from '@phosphor-icons/react';
 import { REGEXP_ONLY_DIGITS } from 'input-otp';
 import { useTranslation } from 'react-i18next';
 
-import { CountDown, DialogWrapper, Form, TruncateText } from '@/components/common';
+import {
+  CountDown,
+  DialogWrapper,
+  Form,
+  TruncateText
+} from '@/components/common';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { DialogFooter } from '@/components/ui/dialog';
@@ -344,7 +349,9 @@ export function TransferOwnershipDialog(props: TransferOwnershipDialogProps) {
                 type="button"
                 variant="primary"
                 className="min-w-18 flex-1"
-                disabled={!dialog.selectedOwnerId || dialog.eligibleOwners.length === 0}
+                disabled={
+                  !dialog.selectedOwnerId || dialog.eligibleOwners.length === 0
+                }
                 onClick={() => dialog.setStep('password')}
               >
                 {t('settings.clinic.transferOwnership.continueButton')}

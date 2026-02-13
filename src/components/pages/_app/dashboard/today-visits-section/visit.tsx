@@ -131,7 +131,11 @@ export function Visit(props: VisitProps) {
             !isPast && !isCurrent && 'bg-secondary group-hover:bg-error-bg',
             !isPast && !isCurrent && keepHoverState && 'bg-error-bg',
             hasHoursSegment && !isPast && !isCurrent && 'group-hover:w-[90px]',
-            hasHoursSegment && !isPast && !isCurrent && keepHoverState && 'w-[90px]'
+            hasHoursSegment &&
+              !isPast &&
+              !isCurrent &&
+              keepHoverState &&
+              'w-[90px]'
           )}
         >
           <p
@@ -139,8 +143,14 @@ export function Visit(props: VisitProps) {
               'absolute transition-all duration-250 font-medium text-base',
               isPast && !isCurrent && 'text-muted-foreground translate-y-0',
               isCurrent && 'text-secondary-foreground translate-y-0',
-              !isPast && !isCurrent && !keepHoverState && 'translate-y-0 group-hover:-translate-y-8 text-secondary-foreground',
-              !isPast && !isCurrent && keepHoverState && '-translate-y-8 text-secondary-foreground'
+              !isPast &&
+                !isCurrent &&
+                !keepHoverState &&
+                'translate-y-0 group-hover:-translate-y-8 text-secondary-foreground',
+              !isPast &&
+                !isCurrent &&
+                keepHoverState &&
+                '-translate-y-8 text-secondary-foreground'
             )}
           >
             {timeLabel}

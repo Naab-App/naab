@@ -72,7 +72,7 @@ export function usePermissions() {
       : null;
 
   const permissionsData = isIdentityReady
-    ? permissionsQuery.data ?? cachedPermissionsData ?? sameIdentityFallback
+    ? (permissionsQuery.data ?? cachedPermissionsData ?? sameIdentityFallback)
     : null;
 
   const canUsePermissions = !!permissionsData;
@@ -98,16 +98,10 @@ export function usePermissions() {
     return hasPermission(permissionsData, permission as Permission);
   };
   const canAny = (permissions: string[]): boolean => {
-    return hasAnyPermission(
-      permissionsData,
-      permissions as Permission[]
-    );
+    return hasAnyPermission(permissionsData, permissions as Permission[]);
   };
   const canAll = (permissions: string[]): boolean => {
-    return hasAllPermission(
-      permissionsData,
-      permissions as Permission[]
-    );
+    return hasAllPermission(permissionsData, permissions as Permission[]);
   };
   const isPermissionsReady = isIdentityReady && !!permissionsData;
 

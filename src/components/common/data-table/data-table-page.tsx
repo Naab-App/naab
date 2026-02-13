@@ -66,7 +66,6 @@ interface DataTablePageProps<TData, TValue, TTab extends string = string> {
   filterFields?: FilterFieldDefinition[];
 }
 
-
 function getColumnId<TData, TValue>(column: ColumnDef<TData, TValue>): string {
   if ('accessorKey' in column && column.accessorKey) {
     return String(column.accessorKey);

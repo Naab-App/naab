@@ -1,4 +1,3 @@
-import type { SignUpFormSchema } from '@/schemas/pages/_auth/sign-up';
 import { useTranslation } from 'react-i18next';
 
 import { GoogleLogo } from '@/assets/pages/_auth/sign-in';
@@ -14,6 +13,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import type { SignUpHook } from '@/hooks/pages/_auth';
+import type { SignUpFormSchema } from '@/schemas/pages/_auth/sign-up';
 import { cn } from '@/utils/common';
 
 export interface FormContentProps {
@@ -38,7 +38,9 @@ export function FormContent(props: FormContentProps) {
             name="firstName"
             render={({ field }) => (
               <FormItem className="flex-1">
-                <FormLabel required>{t('signUp.formContent.firstNameLabel')}</FormLabel>
+                <FormLabel required>
+                  {t('signUp.formContent.firstNameLabel')}
+                </FormLabel>
                 <FormControl>
                   <Input
                     id="firstName"
@@ -58,7 +60,9 @@ export function FormContent(props: FormContentProps) {
             name="lastName"
             render={({ field }) => (
               <FormItem className="flex-1">
-                <FormLabel required>{t('signUp.formContent.lastNameLabel')}</FormLabel>
+                <FormLabel required>
+                  {t('signUp.formContent.lastNameLabel')}
+                </FormLabel>
                 <FormControl>
                   <Input
                     id="lastName"
@@ -78,7 +82,9 @@ export function FormContent(props: FormContentProps) {
           name="email"
           render={({ field }) => (
             <FormItem>
-              <FormLabel required>{t('signUp.formContent.emailLabel')}</FormLabel>
+              <FormLabel required>
+                {t('signUp.formContent.emailLabel')}
+              </FormLabel>
               <FormControl>
                 <Input
                   id="email"
@@ -101,7 +107,9 @@ export function FormContent(props: FormContentProps) {
           name="password"
           render={({ field }) => (
             <FormItem>
-              <FormLabel required>{t('signUp.formContent.passwordLabel')}</FormLabel>
+              <FormLabel required>
+                {t('signUp.formContent.passwordLabel')}
+              </FormLabel>
               <FormControl>
                 <PasswordInput
                   id="password"

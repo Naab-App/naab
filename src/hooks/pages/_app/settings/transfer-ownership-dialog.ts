@@ -1,12 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { api } from '@/api';
-import type { EligibleOwner } from '@/api/clinics/types';
-import {
-  TWO_FACTOR_OTP_LENGTH,
-  type VerifyOtpFormSchema,
-  createVerifyOtpFormSchema
-} from '@/schemas/pages/_auth/verify-otp';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { useForm, useWatch } from 'react-hook-form';
@@ -14,7 +7,14 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
+import { api } from '@/api';
+import type { EligibleOwner } from '@/api/clinics/types';
 import { useBreakpoint } from '@/hooks/common';
+import {
+  createVerifyOtpFormSchema,
+  TWO_FACTOR_OTP_LENGTH,
+  type VerifyOtpFormSchema
+} from '@/schemas/pages/_auth/verify-otp';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 const RESEND_COOLDOWN_MS = 60_000;

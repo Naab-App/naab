@@ -58,7 +58,8 @@ const DEBOUNCE_DELAY = 150;
 export function useCommandPalette() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { hasPermission, isPermissionsReady, permissionsData } = usePermissions();
+  const { hasPermission, isPermissionsReady, permissionsData } =
+    usePermissions();
 
   const closeDialog = useDialogsStore((state) => state.close);
   const isOpen = useDialogsStore((state) => state.isOpen('commandPalette'));

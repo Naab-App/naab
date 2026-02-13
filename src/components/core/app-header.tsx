@@ -46,11 +46,11 @@ import { cn } from '@/utils/common';
 
 import { UserAvatar } from '../ui/avatar';
 import { Separator } from '../ui/separator';
+import { NotificationsContent } from './notifications-popover';
 import {
   queryOptions as notificationsPopoverQueryOptions,
   preloadNotificationsPopover
 } from './notifications-popover/query-options';
-import { NotificationsContent } from './notifications-popover';
 
 function NotificationsTrigger() {
   const { t } = useTranslation();
@@ -143,11 +143,7 @@ function ProfileTrigger(props: ProfileTriggerProps) {
       onClick={toggle}
       {...triggerProps}
     >
-      <UserAvatar
-        name={props.userName}
-        imageUrl={props.userImage}
-        size="md"
-      />
+      <UserAvatar name={props.userName} imageUrl={props.userImage} size="md" />
       <div className="hidden md:flex flex-col items-start max-w-32">
         <TruncateText
           as="p"
@@ -228,10 +224,7 @@ function ProfileMenuContent(props: ProfileMenuContentProps) {
           >
             {props.userName}
           </TruncateText>
-          <TruncateText
-            as="p"
-            className="text-sm text-text-tertiary max-w-46"
-          >
+          <TruncateText as="p" className="text-sm text-text-tertiary max-w-46">
             {props.userEmail}
           </TruncateText>
         </div>
@@ -388,17 +381,17 @@ export function AppHeader() {
       <DynamicPopover onPanelChange={handlePanelChange}>
         <div className="flex items-center">
           <NotificationsTrigger />
-          <Separator
-            orientation="vertical"
-            containerClassName="h-12 md:h-16"
-          />
+          <Separator orientation="vertical" containerClassName="h-12 md:h-16" />
           <ProfileTrigger
             userName={userName}
             userImage={userImage}
             userRole={memberRole}
           />
           <DynamicPopoverContent align="end" sideOffset={0}>
-            <DynamicPopoverPanel panelId="notifications" className="md:w-[350px]">
+            <DynamicPopoverPanel
+              panelId="notifications"
+              className="md:w-[350px]"
+            >
               <NotificationsContent />
             </DynamicPopoverPanel>
             <DynamicPopoverPanel panelId="profile" className="w-72">

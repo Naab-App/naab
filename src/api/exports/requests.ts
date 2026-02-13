@@ -1,5 +1,5 @@
-import { authenticatedFetch } from '@/api/common/authenticated-fetch';
 import { ensureData } from '@/api/common';
+import { authenticatedFetch } from '@/api/common/authenticated-fetch';
 import { apiClient } from '@/api/openapi-instance';
 
 import type {

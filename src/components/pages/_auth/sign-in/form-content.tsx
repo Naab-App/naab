@@ -1,4 +1,3 @@
-import type { SignInFormSchema } from '@/schemas/pages/_auth/sign-in';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
@@ -15,6 +14,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import type { SignInHook } from '@/hooks/pages/_auth';
+import type { SignInFormSchema } from '@/schemas/pages/_auth/sign-in';
 import { cn } from '@/utils/common';
 
 export interface FormContentProps {
@@ -38,7 +38,9 @@ export function FormContent(props: FormContentProps) {
           name="email"
           render={({ field }) => (
             <FormItem>
-              <FormLabel required>{t('signIn.formContent.emailLabel')}</FormLabel>
+              <FormLabel required>
+                {t('signIn.formContent.emailLabel')}
+              </FormLabel>
               <FormControl>
                 <Input
                   id="email"
@@ -62,7 +64,9 @@ export function FormContent(props: FormContentProps) {
           name="password"
           render={({ field }) => (
             <FormItem>
-              <FormLabel required>{t('signIn.formContent.passwordLabel')}</FormLabel>
+              <FormLabel required>
+                {t('signIn.formContent.passwordLabel')}
+              </FormLabel>
               <FormControl>
                 <PasswordInput
                   id="password"

@@ -1,10 +1,6 @@
 import { useCallback, useMemo } from 'react';
 
-import {
-  PencilSimpleIcon,
-  TrashIcon,
-  UserIcon
-} from '@phosphor-icons/react';
+import { PencilSimpleIcon, TrashIcon, UserIcon } from '@phosphor-icons/react';
 import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 

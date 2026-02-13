@@ -1,9 +1,6 @@
 import * as React from 'react';
 
-import type {
-  AllPatientsTableHook,
-  FilterStatus
-} from './all-patients-table';
+import type { AllPatientsTableHook, FilterStatus } from './all-patients-table';
 
 interface UseAllPatientsTableFiltersProps {
   allPatientsTable: AllPatientsTableHook;

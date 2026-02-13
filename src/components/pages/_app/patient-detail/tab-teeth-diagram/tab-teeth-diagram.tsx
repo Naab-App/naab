@@ -70,7 +70,9 @@ export function TabTeethDiagram(props: TabTeethDiagramProps) {
 
   const selectedStockIds = diagram.visits.reduce(
     (acc, visit) => {
-      const stockIds = new Set(visit.stockItems?.map((s) => s.stockItemId) ?? []);
+      const stockIds = new Set(
+        visit.stockItems?.map((s) => s.stockItemId) ?? []
+      );
       if (stockIds.size > 0) {
         acc[visit.id] = stockIds;
       }

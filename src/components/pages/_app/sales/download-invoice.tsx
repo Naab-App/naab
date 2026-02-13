@@ -180,9 +180,7 @@ export async function downloadInvoice(invoice: InvoiceListItem) {
       ? fetchImageAsDataUri(activeClinic.logo)
       : Promise.resolve(null),
     invoice.patientId
-      ? api.patients.functions
-          .getPatient(invoice.patientId)
-          .catch(() => null)
+      ? api.patients.functions.getPatient(invoice.patientId).catch(() => null)
       : Promise.resolve(null),
     visitId
       ? api.visits.functions.getVisit(visitId).catch(() => null)

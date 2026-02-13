@@ -271,7 +271,7 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
 
   const isDoctorView = calendar.view === 'doctor';
   const personBadgeName = isDoctorView
-    ? (props.event.patientName || t('bigCalendar.unknownPatient'))
+    ? props.event.patientName || t('bigCalendar.unknownPatient')
     : props.event.user.name;
 
   const personBadge = (
@@ -315,7 +315,10 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
           ...(!isLate && doctorColor
             ? {
                 color: doctorColor,
-                backgroundColor: lightenHex(doctorColor, isSelected ? 0.8 : 0.88),
+                backgroundColor: lightenHex(
+                  doctorColor,
+                  isSelected ? 0.8 : 0.88
+                ),
                 borderColor: lightenHex(doctorColor, 0.7)
               }
             : {})

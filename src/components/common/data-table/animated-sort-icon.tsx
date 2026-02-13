@@ -48,19 +48,20 @@ export function AnimatedSortIcon(props: AnimatedSortIconProps) {
       : lastSortedDirectionRef.current
     : props.direction;
   const activeRotation = directionForActive === 'asc' ? 180 : 0;
-  const activeNeutralY = directionForActive === 'asc' ? -STACK_OFFSET : STACK_OFFSET;
+  const activeNeutralY =
+    directionForActive === 'asc' ? -STACK_OFFSET : STACK_OFFSET;
   const shouldShowBottomCarryArrow =
     isNeutral && !isNeutralCanonical && directionForActive === 'asc';
   const activeTransition = shouldReduceMotion
     ? INSTANT_TRANSITION
     : isSilentSwap
       ? INSTANT_TRANSITION
-    : ACTIVE_TRANSITION;
+      : ACTIVE_TRANSITION;
   const stackTransition = shouldReduceMotion
     ? INSTANT_TRANSITION
     : isSilentSwap
       ? INSTANT_TRANSITION
-    : STACK_TRANSITION;
+      : STACK_TRANSITION;
 
   useEffect(() => {
     if (props.direction !== false) {
@@ -97,7 +98,7 @@ export function AnimatedSortIcon(props: AnimatedSortIconProps) {
       setIsNeutralCanonical(true);
       setIsSilentSwap(false);
     }
-  }, [shouldReduceMotion, props.direction, props.onTransitionComplete]);
+  }, [shouldReduceMotion, props.direction, props.onTransitionComplete, props]);
 
   const handleActiveAnimationComplete = useCallback(() => {
     if (shouldReduceMotion) {
@@ -116,7 +117,8 @@ export function AnimatedSortIcon(props: AnimatedSortIconProps) {
     shouldReduceMotion,
     isNeutral,
     isNeutralCanonical,
-    props.onTransitionComplete
+    props.onTransitionComplete,
+    props
   ]);
 
   return (

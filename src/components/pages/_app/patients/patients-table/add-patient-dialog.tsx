@@ -22,7 +22,11 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger
+} from '@/components/ui/popover';
 import { useBreakpoint } from '@/hooks/common';
 import type { UseAddPatientDialogHook } from '@/hooks/pages/_app/patients/add-patient-dialog';
 import { cn } from '@/utils/common';
@@ -202,7 +206,9 @@ function AddPatientAllergySelector(props: AddPatientAllergySelectorProps) {
         {selectedAllergies.map((allergy) => (
           <Badge
             key={allergy.id}
-            variant={allergy.dangerLevel === 'danger' ? 'destructive' : 'secondary'}
+            variant={
+              allergy.dangerLevel === 'danger' ? 'destructive' : 'secondary'
+            }
             className="gap-1 pe-1"
           >
             {allergy.name}

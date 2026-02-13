@@ -1,19 +1,19 @@
 import { useMemo, useState } from 'react';
 
-import { api } from '@/api';
-import type { AllergyResponse } from '@/api/allergies';
-import { refetchNotifications } from '@/api/notifications';
-import {
-  type AddPatientDialogFormSchema,
-  createAddPatientFormSchema
-} from '@/schemas/pages/_app/patients/add-patient-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
+import { api } from '@/api';
+import type { AllergyResponse } from '@/api/allergies';
+import { refetchNotifications } from '@/api/notifications';
 import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
+import {
+  type AddPatientDialogFormSchema,
+  createAddPatientFormSchema
+} from '@/schemas/pages/_app/patients/add-patient-dialog';
 import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 
 export type UseAddPatientDialogHook = ReturnType<typeof useAddPatientDialog>;
@@ -47,9 +47,10 @@ export function useAddPatientDialog() {
   const isLimitReached = !patientLimit.allowed;
 
   const allergiesQuery = api.allergies.hooks.useGetAllergies(undefined, {
-    enabled: isOpen,
+    enabled: isOpen
   });
-  const assignAllergiesMutation = api.allergies.hooks.useAssignPatientAllergies();
+  const assignAllergiesMutation =
+    api.allergies.hooks.useAssignPatientAllergies();
 
   const allAllergies: AllergyResponse[] = allergiesQuery.data?.data ?? [];
   const dangerAllergies = useMemo(
@@ -82,7 +83,7 @@ export function useAddPatientDialog() {
         try {
           await assignAllergiesMutation.mutateAsync({
             patientId: data.id,
-            body: { allergyIds: selectedAllergyIds },
+            body: { allergyIds: selectedAllergyIds }
           });
         } catch {
           void 0;
@@ -142,7 +143,7 @@ export function useAddPatientDialog() {
       normal: normalAllergies,
       selectedIds: selectedAllergyIds,
       setSelectedIds: setSelectedAllergyIds,
-      isLoading: allergiesQuery.isLoading,
-    },
+      isLoading: allergiesQuery.isLoading
+    }
   };
 }

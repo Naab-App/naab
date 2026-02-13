@@ -52,11 +52,17 @@ const isStarredColor = (color: string, starredColors: string[]) =>
   starredColors.some((value) => value.toLowerCase() === color.toLowerCase());
 
 const isPresetColor = (color: string) =>
-  COLOR_OPTIONS.some((option) => option.value.toLowerCase() === color.toLowerCase());
+  COLOR_OPTIONS.some(
+    (option) => option.value.toLowerCase() === color.toLowerCase()
+  );
 
 const MAX_CUSTOM_COLORS = 10;
 const EMPTY_STARRED_COLORS: string[] = [];
-const FOREGROUND_OVERRIDE_ORDER: ForegroundOverride[] = ['auto', 'dark', 'light'];
+const FOREGROUND_OVERRIDE_ORDER: ForegroundOverride[] = [
+  'auto',
+  'dark',
+  'light'
+];
 
 export function useColorPickerSection(props: UseColorPickerSectionProps) {
   const { t } = useTranslation();
@@ -65,7 +71,9 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
   const [editingStarredColor, setEditingStarredColor] = useState<string | null>(
     null
   );
-  const [tempCustomColors, setTempCustomColors] = useState<TempCustomColor[]>([]);
+  const [tempCustomColors, setTempCustomColors] = useState<TempCustomColor[]>(
+    []
+  );
   const [activeAnchorKey, setActiveAnchorKey] = useState<string | null>(null);
   const [anchorPosition, setAnchorPosition] = useState({ left: 0 });
 
@@ -187,7 +195,8 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
 
     const containerRect = containerRef.current.getBoundingClientRect();
     const buttonRect = button.getBoundingClientRect();
-    const nextLeft = buttonRect.left - containerRect.left + buttonRect.width / 2;
+    const nextLeft =
+      buttonRect.left - containerRect.left + buttonRect.width / 2;
 
     setAnchorPosition({ left: nextLeft });
   }, [activeAnchorKey]);
@@ -387,7 +396,8 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
     toggleStarredColor(localColor);
     setTempCustomColors((previous) =>
       previous.filter(
-        (tempColor) => tempColor.color.toLowerCase() !== localColor.toLowerCase()
+        (tempColor) =>
+          tempColor.color.toLowerCase() !== localColor.toLowerCase()
       )
     );
     editingTempColorRef.current = null;
@@ -402,7 +412,9 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
       if (color.toLowerCase() === props.value.toLowerCase()) {
         setTempCustomColors((previous) => {
           if (
-            previous.some((item) => item.color.toLowerCase() === color.toLowerCase())
+            previous.some(
+              (item) => item.color.toLowerCase() === color.toLowerCase()
+            )
           ) {
             return previous;
           }
@@ -432,9 +444,15 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
   );
 
   const handleCustomColorClick = useCallback(
-    (customColor: VisibleCustomColor, event: React.MouseEvent<HTMLButtonElement>) => {
+    (
+      customColor: VisibleCustomColor,
+      event: React.MouseEvent<HTMLButtonElement>
+    ) => {
       if (customColor.source === 'starred') {
-        handleStarredColorClick(customColor.color, getButtonCenterCoords(event));
+        handleStarredColorClick(
+          customColor.color,
+          getButtonCenterCoords(event)
+        );
         return;
       }
 
@@ -452,7 +470,10 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
   );
 
   const handleRemoveCustomColor = useCallback(
-    (customColor: VisibleCustomColor, event: React.MouseEvent<HTMLButtonElement>) => {
+    (
+      customColor: VisibleCustomColor,
+      event: React.MouseEvent<HTMLButtonElement>
+    ) => {
       if (customColor.source === 'starred') {
         handleRemoveStarred(customColor.color, event);
         return;
@@ -480,7 +501,9 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
   );
 
   const handleForegroundOverrideToggle = useCallback(() => {
-    const currentIndex = FOREGROUND_OVERRIDE_ORDER.indexOf(props.foregroundOverride);
+    const currentIndex = FOREGROUND_OVERRIDE_ORDER.indexOf(
+      props.foregroundOverride
+    );
     const nextIndex = (currentIndex + 1) % FOREGROUND_OVERRIDE_ORDER.length;
     const nextOverride = FOREGROUND_OVERRIDE_ORDER[nextIndex] ?? 'auto';
     props.onForegroundOverrideChange(nextOverride);

@@ -10,9 +10,7 @@ import { reservationsSearchSchema } from '@/schemas/routes/_app/reservations';
 import { withRouteErrorHandling } from '@/utils/common';
 import { prefetchIfAllowed } from '@/utils/core';
 
-function buildMustIncludeParam(
-  ids: Array<string | null | undefined>
-): string {
+function buildMustIncludeParam(ids: Array<string | null | undefined>): string {
   return Array.from(new Set(ids.filter((id): id is string => Boolean(id))))
     .sort()
     .join(',');
@@ -57,13 +55,11 @@ export const Route = createFileRoute('/_app/reservations')({
       })
     );
 
-    const dentistMustInclude = buildMustIncludeParam(
-      [
-        ...visitsData.data.map((visit) => visit.dentistId),
-        deps.dentistId,
-        permissionsData?.dentistId
-      ]
-    );
+    const dentistMustInclude = buildMustIncludeParam([
+      ...visitsData.data.map((visit) => visit.dentistId),
+      deps.dentistId,
+      permissionsData?.dentistId
+    ]);
     const patientMustInclude = buildMustIncludeParam(
       visitsData.data.map((visit) => visit.patientId)
     );

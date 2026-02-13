@@ -204,8 +204,12 @@ function useDynamicPopoverTrigger(
   panelId: PanelId,
   index: number
 ): UseDynamicPopoverTriggerResult {
-  const { registerTrigger, unregisterTrigger, toggle: contextToggle, state } =
-    useDynamicPopover();
+  const {
+    registerTrigger,
+    unregisterTrigger,
+    toggle: contextToggle,
+    state
+  } = useDynamicPopover();
   const ref = React.useRef<HTMLElement>(null);
 
   React.useEffect(() => {
@@ -359,7 +363,9 @@ interface DesktopContentInternalProps {
   props: DynamicPopoverContentProps;
 }
 
-function DynamicPopoverDesktopContent(internalProps: DesktopContentInternalProps) {
+function DynamicPopoverDesktopContent(
+  internalProps: DesktopContentInternalProps
+) {
   const { state, triggersRef, close } = useDynamicPopover();
   const textDirection = useDirection();
   const isRTL = textDirection === 'rtl';
@@ -397,7 +403,10 @@ function DynamicPopoverDesktopContent(internalProps: DesktopContentInternalProps
     }
 
     const nextWidth = Math.ceil(
-      Math.max(panelElement.getBoundingClientRect().width, panelElement.scrollWidth)
+      Math.max(
+        panelElement.getBoundingClientRect().width,
+        panelElement.scrollWidth
+      )
     );
     const nextHeight = Math.ceil(
       Math.max(
@@ -550,7 +559,7 @@ function DynamicPopoverDesktopContent(internalProps: DesktopContentInternalProps
         layoutReadyRafRef.current = null;
       }
     };
-  }, [isOpen, state.activePanel, scheduleLayoutUpdate]);
+  }, [isOpen, scheduleLayoutUpdate]);
 
   React.useEffect(() => {
     if (!state.activePanel) {
@@ -646,12 +655,10 @@ function DynamicPopoverDesktopContent(internalProps: DesktopContentInternalProps
             width: isLayoutReady ? CONTENT_TRANSITION : INSTANT_TRANSITION,
             height: isLayoutReady ? CONTENT_TRANSITION : INSTANT_TRANSITION
           }}
-          style={
-            {
-              ...(!shouldAnimateSize ? { width: 'auto', height: 'auto' } : {}),
-              ...(!isLayoutReady ? { pointerEvents: 'none' as const } : {})
-            }
-          }
+          style={{
+            ...(!shouldAnimateSize ? { width: 'auto', height: 'auto' } : {}),
+            ...(!isLayoutReady ? { pointerEvents: 'none' as const } : {})
+          }}
         >
           <div className="relative">
             <AnimatePresence
@@ -685,7 +692,9 @@ interface MobileContentInternalProps {
   props: DynamicPopoverContentProps;
 }
 
-function DynamicPopoverMobileContent(internalProps: MobileContentInternalProps) {
+function DynamicPopoverMobileContent(
+  internalProps: MobileContentInternalProps
+) {
   const { state, close } = useDynamicPopover();
 
   const panels = extractPanels(internalProps.props.children);

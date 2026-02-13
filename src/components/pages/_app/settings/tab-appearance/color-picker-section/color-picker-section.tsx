@@ -34,7 +34,10 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
       title={t('settings.appearance.systemColor.title')}
       description={t('settings.appearance.systemColor.description')}
     >
-      <div ref={colorPickerSection.containerRef} className="relative flex items-center gap-x-2">
+      <div
+        ref={colorPickerSection.containerRef}
+        className="relative flex items-center gap-x-2"
+      >
         {COLOR_OPTIONS.map((color) => (
           <PresetSwatch
             key={color.value}
@@ -50,7 +53,9 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
           <CustomSwatch
             key={customColor.anchorKey}
             customColor={customColor}
-            isSelected={props.value.toLowerCase() === customColor.color.toLowerCase()}
+            isSelected={
+              props.value.toLowerCase() === customColor.color.toLowerCase()
+            }
             onClick={colorPickerSection.handleCustomColorClick}
             onRemove={colorPickerSection.handleRemoveCustomColor}
             onRegisterAnchor={colorPickerSection.registerAnchorElement}
@@ -61,7 +66,9 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
           />
         ))}
         <AddColorButton
-          isCustomColorLimitReached={colorPickerSection.isCustomColorLimitReached}
+          isCustomColorLimitReached={
+            colorPickerSection.isCustomColorLimitReached
+          }
           maxCustomColors={colorPickerSection.maxCustomColors}
           onClick={colorPickerSection.handleAddNewClick}
           onRegisterAnchor={colorPickerSection.registerAnchorElement}
@@ -76,7 +83,9 @@ export function ColorPickerSection(props: ColorPickerSectionProps) {
           onOpenChange={colorPickerSection.handleOpenChange}
           onColorChange={colorPickerSection.handleColorChange}
           onStarClick={colorPickerSection.handleStarClick}
-          onForegroundOverrideToggle={colorPickerSection.handleForegroundOverrideToggle}
+          onForegroundOverrideToggle={
+            colorPickerSection.handleForegroundOverrideToggle
+          }
         />
       </div>
     </AppearanceSection>

@@ -54,7 +54,6 @@ export interface CacheUtilsConfig<
   additionalInvalidations?: (queryClient: QueryClient) => void;
 }
 
-
 export function createCacheUtils<
   TDetail,
   TList extends PaginatedListResponse<TListItem>,
@@ -111,7 +110,11 @@ export function createCacheUtils<
         }
       );
     }
-    return { previousDetail: undefined, previousLists: new Map(), previousSummaries: undefined };
+    return {
+      previousDetail: undefined,
+      previousLists: new Map(),
+      previousSummaries: undefined
+    };
   }
 
   async function onMutateUpdate(
@@ -167,7 +170,11 @@ export function createCacheUtils<
         }
       );
     }
-    return { previousDetail, previousLists: new Map(), previousSummaries: undefined };
+    return {
+      previousDetail,
+      previousLists: new Map(),
+      previousSummaries: undefined
+    };
   }
 
   async function onMutateDelete(
@@ -204,7 +211,11 @@ export function createCacheUtils<
       );
     }
     queryClient.removeQueries({ queryKey: keys.detail(id) });
-    return { previousDetail, previousLists: new Map(), previousSummaries: undefined };
+    return {
+      previousDetail,
+      previousLists: new Map(),
+      previousSummaries: undefined
+    };
   }
 
   function onError(

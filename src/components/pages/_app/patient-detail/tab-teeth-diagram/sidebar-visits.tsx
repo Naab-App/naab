@@ -1,7 +1,5 @@
 import { memo, useCallback, useMemo, useRef, useState } from 'react';
 
-import { useQueryClient } from '@tanstack/react-query';
-import { addMinutes } from 'date-fns';
 import {
   CalendarBlankIcon,
   CalendarIcon,
@@ -17,6 +15,8 @@ import {
   UserIcon,
   XIcon
 } from '@phosphor-icons/react';
+import { useQueryClient } from '@tanstack/react-query';
+import { addMinutes } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
@@ -169,7 +169,9 @@ const VisitCard = memo(function VisitCard(props: {
     setIsDentistPopoverOpen(false);
   };
 
-  const handlePayInvoice = async (event: React.MouseEvent<HTMLButtonElement>) => {
+  const handlePayInvoice = async (
+    event: React.MouseEvent<HTMLButtonElement>
+  ) => {
     event.stopPropagation();
     if (!canPayInvoice || !props.onPayInvoice || isPayingInvoice) {
       return;
@@ -241,7 +243,10 @@ const VisitCard = memo(function VisitCard(props: {
           </TooltipTrigger>
           {isLocked && (
             <TooltipContent>
-              {props.t('teethDiagram.visitLocked', 'Visit is locked due to payment')}
+              {props.t(
+                'teethDiagram.visitLocked',
+                'Visit is locked due to payment'
+              )}
             </TooltipContent>
           )}
         </Tooltip>
@@ -274,7 +279,11 @@ const VisitCard = memo(function VisitCard(props: {
                     </>
                   ) : (
                     <>
-                      <UserIcon size={16} weight="duotone" className="shrink-0" />
+                      <UserIcon
+                        size={16}
+                        weight="duotone"
+                        className="shrink-0"
+                      />
                       <span className="text-sm font-medium truncate">
                         {visit.dentistName ?? props.t('common.unknownDoctor')}
                       </span>
@@ -285,7 +294,10 @@ const VisitCard = memo(function VisitCard(props: {
             </TooltipTrigger>
             {isLocked && (
               <TooltipContent>
-                {props.t('teethDiagram.visitLocked', 'Visit is locked due to payment')}
+                {props.t(
+                  'teethDiagram.visitLocked',
+                  'Visit is locked due to payment'
+                )}
               </TooltipContent>
             )}
           </Tooltip>
@@ -518,9 +530,15 @@ const VisitCard = memo(function VisitCard(props: {
               {props.t('teethDiagram.invoiceStatus.partial', 'Partially Paid')}
             </Badge>
           ) : (
-            <Badge variant={config.variant} className="text-[13px] px-2.5 py-0.5">
+            <Badge
+              variant={config.variant}
+              className="text-[13px] px-2.5 py-0.5"
+            >
               <StatusIcon className="size-4" weight="bold" />
-              {props.t(`teethDiagram.visitStatus.${visit.status}`, visit.status)}
+              {props.t(
+                `teethDiagram.visitStatus.${visit.status}`,
+                visit.status
+              )}
             </Badge>
           )}
           {canPayInvoice && (
@@ -557,7 +575,10 @@ export function SidebarVisits(props: SidebarVisitsProps) {
   const handlePayInvoice = useCallback(
     async (visit: VisitResponse) => {
       if (!visit.invoiceId) return;
-      if (visit.invoiceStatus === 'paid' || visit.invoiceStatus === 'cancelled') {
+      if (
+        visit.invoiceStatus === 'paid' ||
+        visit.invoiceStatus === 'cancelled'
+      ) {
         return;
       }
 

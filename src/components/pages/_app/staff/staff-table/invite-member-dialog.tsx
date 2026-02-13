@@ -1,4 +1,3 @@
-import type { StaffRole } from '@/schemas/pages/_app/staff/edit-staff-dialog';
 import { EnvelopeSimpleIcon, InfoIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 
@@ -22,6 +21,7 @@ import {
 } from '@/components/ui/select';
 import { useBreakpoint } from '@/hooks/common';
 import type { UseInviteMemberDialogHook } from '@/hooks/pages/_app/staff/invite-member-dialog';
+import type { StaffRole } from '@/schemas/pages/_app/staff/edit-staff-dialog';
 
 interface RoleDescriptionNoteProps {
   role: StaffRole | undefined;
@@ -99,7 +99,9 @@ export function InviteMemberDialog(props: InviteMemberDialogProps) {
             name="role"
             render={({ field }) => (
               <FormItem>
-                <FormLabel required>{t('staff.inviteMemberDialog.roleLabel')}</FormLabel>
+                <FormLabel required>
+                  {t('staff.inviteMemberDialog.roleLabel')}
+                </FormLabel>
                 <FormControl>
                   <Select
                     value={field.value}

@@ -191,7 +191,15 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
           .map((t) => {
             const treatment = treatmentsCatalog.find(
               (tc: { id: string }) => tc.id === t.body.treatmentId
-            ) as { id: string; name: string; color: string; price: number; code?: string | null } | undefined;
+            ) as
+              | {
+                  id: string;
+                  name: string;
+                  color: string;
+                  price: number;
+                  code?: string | null;
+                }
+              | undefined;
             return {
               id: t.tempId,
               visitId: visit.id,
@@ -278,87 +286,88 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
         };
       });
 
-    const newVisits = pendingChanges.createVisits.map(
-      (pv) => {
-        const pendingTreatments = pendingChanges.addTreatments
-          .filter((t) => t.visitId === pv.tempId)
-          .map((t) => {
-            const treatment = treatmentsCatalog.find(
-              (tc: { id: string }) => tc.id === t.body.treatmentId
-            ) as { id: string; name: string; color: string; price: number; code?: string | null } | undefined;
-            return {
-              id: t.tempId,
-              visitId: pv.tempId,
-              toothNumber: t.body.toothNumber,
-              treatmentId: t.body.treatmentId,
-              treatmentName: treatment?.name ?? 'Unknown',
-              treatmentColor: treatment?.color ?? '#888888',
-              treatmentCode: treatment?.code ?? null,
-              catalogPrice: treatment?.price ?? 0,
-              priceOverride: t.body.priceOverride ?? null,
-              effectivePrice: t.body.priceOverride ?? treatment?.price ?? 0,
-              createdAt: new Date().toISOString(),
-              updatedAt: new Date().toISOString()
-            };
-          });
+    const newVisits = pendingChanges.createVisits.map((pv) => {
+      const pendingTreatments = pendingChanges.addTreatments
+        .filter((t) => t.visitId === pv.tempId)
+        .map((t) => {
+          const treatment = treatmentsCatalog.find(
+            (tc: { id: string }) => tc.id === t.body.treatmentId
+          ) as
+            | {
+                id: string;
+                name: string;
+                color: string;
+                price: number;
+                code?: string | null;
+              }
+            | undefined;
+          return {
+            id: t.tempId,
+            visitId: pv.tempId,
+            toothNumber: t.body.toothNumber,
+            treatmentId: t.body.treatmentId,
+            treatmentName: treatment?.name ?? 'Unknown',
+            treatmentColor: treatment?.color ?? '#888888',
+            treatmentCode: treatment?.code ?? null,
+            catalogPrice: treatment?.price ?? 0,
+            priceOverride: t.body.priceOverride ?? null,
+            effectivePrice: t.body.priceOverride ?? treatment?.price ?? 0,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
+          };
+        });
 
-        const pendingStockItems = pendingChanges.addStockItems
-          .filter((s) => s.visitId === pv.tempId)
-          .map(
-            (s): VisitStockItemResponse => ({
-              id: s.tempId,
-              visitId: pv.tempId,
-              stockItemId: s.stockItemId,
-              stockItemName: s.stockItemName,
-              stockItemImageUrl: s.stockItemImageUrl,
-              quantity: s.quantity,
-              unitPrice: s.unitPrice,
-              totalPrice: s.quantity * s.unitPrice,
-              createdAt: new Date().toISOString(),
-              updatedAt: new Date().toISOString()
-            })
-          );
-
-        const treatmentsTotal = pendingTreatments.reduce(
-          (sum, tt) => sum + tt.effectivePrice,
-          0
-        );
-        const stockItemsTotal = pendingStockItems.reduce(
-          (sum, si) => sum + si.totalPrice,
-          0
+      const pendingStockItems = pendingChanges.addStockItems
+        .filter((s) => s.visitId === pv.tempId)
+        .map(
+          (s): VisitStockItemResponse => ({
+            id: s.tempId,
+            visitId: pv.tempId,
+            stockItemId: s.stockItemId,
+            stockItemName: s.stockItemName,
+            stockItemImageUrl: s.stockItemImageUrl,
+            quantity: s.quantity,
+            unitPrice: s.unitPrice,
+            totalPrice: s.quantity * s.unitPrice,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
+          })
         );
 
-        const dentist = dentistOptions.find((d) => d.id === pv.data.dentistId);
+      const treatmentsTotal = pendingTreatments.reduce(
+        (sum, tt) => sum + tt.effectivePrice,
+        0
+      );
+      const stockItemsTotal = pendingStockItems.reduce(
+        (sum, si) => sum + si.totalPrice,
+        0
+      );
 
-        return {
-          id: pv.tempId,
-          patientId: pv.data.patientId,
-          dentistId: pv.data.dentistId,
-          branchId: pv.data.branchId,
-          organizationId: '',
-          title: pv.data.title ?? null,
-          notes: pv.data.notes ?? null,
-          status: 'draft' as const,
-          scheduledAt: pv.data.scheduledAt ?? null,
-          completedAt: null,
-          totalPrice: treatmentsTotal + stockItemsTotal,
-          dentistName: dentist?.user.name ?? null,
-          toothTreatments: pendingTreatments,
-          stockItems: pendingStockItems,
-          invoiceId: null,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString()
-        };
-      }
-    );
+      const dentist = dentistOptions.find((d) => d.id === pv.data.dentistId);
+
+      return {
+        id: pv.tempId,
+        patientId: pv.data.patientId,
+        dentistId: pv.data.dentistId,
+        branchId: pv.data.branchId,
+        organizationId: '',
+        title: pv.data.title ?? null,
+        notes: pv.data.notes ?? null,
+        status: 'draft' as const,
+        scheduledAt: pv.data.scheduledAt ?? null,
+        completedAt: null,
+        totalPrice: treatmentsTotal + stockItemsTotal,
+        dentistName: dentist?.user.name ?? null,
+        toothTreatments: pendingTreatments,
+        stockItems: pendingStockItems,
+        invoiceId: null,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      };
+    });
 
     return [...mergedVisits, ...newVisits] as VisitResponse[];
-  }, [
-    serverVisits,
-    pendingChanges,
-    treatmentsCatalog,
-    dentistOptions
-  ]);
+  }, [serverVisits, pendingChanges, treatmentsCatalog, dentistOptions]);
 
   useEffect(() => {
     if (visits.length > 0 && !selectedVisitId) {
@@ -447,7 +456,9 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
 
       setPendingChanges(EMPTY_PENDING);
       tempIdMapRef.current.clear();
-      toast.success(t('teethDiagram.saveSuccess', 'Changes saved successfully'));
+      toast.success(
+        t('teethDiagram.saveSuccess', 'Changes saved successfully')
+      );
     },
     onError: () => {
       toast.error(t('teethDiagram.saveError', 'Failed to save changes'));
@@ -677,7 +688,9 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
         setPendingChanges((prev) => ({
           ...prev,
           createVisits: prev.createVisits.filter((cv) => cv.tempId !== visitId),
-          addTreatments: prev.addTreatments.filter((t) => t.visitId !== visitId),
+          addTreatments: prev.addTreatments.filter(
+            (t) => t.visitId !== visitId
+          ),
           addStockItems: prev.addStockItems.filter((s) => s.visitId !== visitId)
         }));
       } else {
@@ -783,7 +796,9 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       if (stockItemId.startsWith('temp-')) {
         setPendingChanges((prev) => ({
           ...prev,
-          addStockItems: prev.addStockItems.filter((s) => s.tempId !== stockItemId)
+          addStockItems: prev.addStockItems.filter(
+            (s) => s.tempId !== stockItemId
+          )
         }));
       } else {
         setPendingChanges((prev) => ({
@@ -811,7 +826,9 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
         }));
       } else {
         setPendingChanges((prev) => {
-          const existing = prev.updateStockItems.find((u) => u.id === stockItemId);
+          const existing = prev.updateStockItems.find(
+            (u) => u.id === stockItemId
+          );
           if (existing) {
             return {
               ...prev,
@@ -822,7 +839,10 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
           }
           return {
             ...prev,
-            updateStockItems: [...prev.updateStockItems, { id: stockItemId, quantity }]
+            updateStockItems: [
+              ...prev.updateStockItems,
+              { id: stockItemId, quantity }
+            ]
           };
         });
       }

@@ -1,5 +1,6 @@
-import type { Icon } from '@phosphor-icons/react';
 import type { ReactNode } from 'react';
+
+import type { Icon } from '@phosphor-icons/react';
 
 import { SensitiveValue, TruncateText } from '@/components/common';
 import { Card, CardContent } from '@/components/ui/card';
@@ -22,9 +23,7 @@ export function StatCard(props: StatCardProps) {
       typeof props.value === 'string' || typeof props.value === 'number' ? (
         `-${props.value}`
       ) : (
-        <>
-          -{props.value}
-        </>
+        <>-{props.value}</>
       )
     ) : (
       props.value

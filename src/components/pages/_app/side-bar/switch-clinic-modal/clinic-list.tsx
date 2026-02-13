@@ -67,9 +67,7 @@ function ClinicCard(props: ClinicCardProps) {
     >
       <div className="flex items-center gap-x-3">
         <Avatar className="size-11">
-          {props.logo && (
-            <AvatarImage src={props.logo} alt={props.name} />
-          )}
+          {props.logo && <AvatarImage src={props.logo} alt={props.name} />}
           <AvatarFallback className="bg-background-elevated">
             <Buildings
               className="size-6 text-text-secondary"
@@ -116,10 +114,7 @@ function InvitationCard(props: InvitationCardProps) {
           <div className="flex items-center gap-x-3">
             <Avatar className="size-11">
               <AvatarFallback className="bg-purple-bg">
-                <Buildings
-                  className="size-6 text-purple"
-                  weight="regular"
-                />
+                <Buildings className="size-6 text-purple" weight="regular" />
               </AvatarFallback>
             </Avatar>
             <div className="flex flex-col gap-y-1">

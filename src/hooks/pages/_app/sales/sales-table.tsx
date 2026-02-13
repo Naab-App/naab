@@ -413,7 +413,8 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
           invoice.status !== 'paid' &&
           invoice.paidAmount === 0 &&
           canCancelInvoice;
-        const canOpenPatientDetails = canReadPatient && Boolean(invoice.patientId);
+        const canOpenPatientDetails =
+          canReadPatient && Boolean(invoice.patientId);
         const canOpenVisit =
           canReadPatient &&
           canReadVisit &&

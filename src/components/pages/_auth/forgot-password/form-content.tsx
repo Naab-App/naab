@@ -1,4 +1,3 @@
-import type { ForgotPasswordFormSchema } from '@/schemas/pages/_auth/forgot-password';
 import { useTranslation } from 'react-i18next';
 
 import { Form } from '@/components/common';
@@ -12,6 +11,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import type { ForgotPasswordHook } from '@/hooks/pages/_auth';
+import type { ForgotPasswordFormSchema } from '@/schemas/pages/_auth/forgot-password';
 
 interface FormContentProps {
   forgotPassword: ForgotPasswordHook;
@@ -30,7 +30,9 @@ export function FormContent(props: FormContentProps) {
         name="email"
         render={({ field }) => (
           <FormItem>
-            <FormLabel required>{t('forgotPassword.formContent.emailLabel')}</FormLabel>
+            <FormLabel required>
+              {t('forgotPassword.formContent.emailLabel')}
+            </FormLabel>
             <FormControl>
               <Input
                 id="email"

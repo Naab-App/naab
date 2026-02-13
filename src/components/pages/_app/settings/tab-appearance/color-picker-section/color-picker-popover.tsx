@@ -60,7 +60,9 @@ function getPreviewStyle(
   };
 }
 
-function getToggleSwatchStyle(foregroundOverride: ForegroundOverride): CSSProperties {
+function getToggleSwatchStyle(
+  foregroundOverride: ForegroundOverride
+): CSSProperties {
   if (foregroundOverride === 'dark') {
     return { backgroundColor: '#000000' };
   }
@@ -102,7 +104,10 @@ export function ColorPickerPopover(props: ColorPickerPopoverProps) {
             <div className="flex items-center gap-x-2">
               <div
                 className="size-10 rounded-lg border border-border-default shrink-0 shadow-sm transition-colors duration-300"
-                style={getPreviewStyle(props.localColor, props.foregroundOverride)}
+                style={getPreviewStyle(
+                  props.localColor,
+                  props.foregroundOverride
+                )}
               />
               <Tooltip>
                 <TooltipTrigger>
@@ -130,7 +135,9 @@ export function ColorPickerPopover(props: ColorPickerPopoverProps) {
                     />
                   </Button>
                 </TooltipTrigger>
-                <TooltipContent side="top">{foregroundOverrideTooltip}</TooltipContent>
+                <TooltipContent side="top">
+                  {foregroundOverrideTooltip}
+                </TooltipContent>
               </Tooltip>
               <Button
                 type="button"

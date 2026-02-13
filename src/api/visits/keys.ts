@@ -1,10 +1,14 @@
 import type { VisitListFilters } from './types';
 
-function normalizeFilters(filters?: VisitListFilters): VisitListFilters | undefined {
+function normalizeFilters(
+  filters?: VisitListFilters
+): VisitListFilters | undefined {
   if (!filters) return undefined;
 
   const normalized: Record<string, unknown> = {};
-  const entries = Object.entries(filters).sort(([a], [b]) => a.localeCompare(b));
+  const entries = Object.entries(filters).sort(([a], [b]) =>
+    a.localeCompare(b)
+  );
 
   for (const [key, value] of entries) {
     if (value !== undefined && value !== null && value !== '') {

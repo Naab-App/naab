@@ -41,8 +41,7 @@ const cardSelectItemVariants = cva(
       {
         variant: 'danger',
         selected: true,
-        class:
-          'border-error bg-error/10 text-error focus-visible:ring-error'
+        class: 'border-error bg-error/10 text-error focus-visible:ring-error'
       },
       {
         variant: 'danger',

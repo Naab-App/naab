@@ -7,8 +7,8 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
 import type { CalendarEvent } from '@/@types/common/big-calendar';
-import type { InvoiceListItem } from '@/api/invoices/types';
 import { api } from '@/api';
+import type { InvoiceListItem } from '@/api/invoices/types';
 import type {
   InvoiceStatus,
   VisitListResponse,
@@ -225,7 +225,10 @@ export function useTodayVisitsSection() {
   const handlePayInvoice = useCallback(
     async (visit: TodayVisit) => {
       if (!visit.invoiceId) return;
-      if (visit.invoiceStatus === 'paid' || visit.invoiceStatus === 'cancelled') {
+      if (
+        visit.invoiceStatus === 'paid' ||
+        visit.invoiceStatus === 'cancelled'
+      ) {
         return;
       }
 

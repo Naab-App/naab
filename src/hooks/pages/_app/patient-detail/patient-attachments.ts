@@ -123,7 +123,8 @@ export function usePatientAttachments(options: UsePatientAttachmentsOptions) {
     deleteAttachmentMutation.mutate(
       { attachmentId, patientId },
       {
-        onSuccess: () => toast.success(t('patientDetail.attachments.deleteSuccess')),
+        onSuccess: () =>
+          toast.success(t('patientDetail.attachments.deleteSuccess')),
         onError: () => toast.error(t('patientDetail.attachments.deleteFailed'))
       }
     );

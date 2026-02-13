@@ -33,7 +33,7 @@ const ENTITY_TO_QUERY_KEYS: Record<string, readonly (readonly unknown[])[]> = {
   allergies: [api.allergies.keys.all],
   'patient-attachments': [api.patientAttachments.keys.all],
   exports: [api.exports.keys.all],
-  notifications: [api.notifications.keys.all],
+  notifications: [api.notifications.keys.all]
 };
 
 interface SSEHandlerDeps {

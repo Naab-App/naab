@@ -28,7 +28,11 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger
+} from '@/components/ui/popover';
 import { useBreakpoint } from '@/hooks/common';
 import type { UsePatientDialogHook } from '@/hooks/pages/_app/patients/patient-dialog';
 import { cn } from '@/utils/common';
@@ -95,9 +99,7 @@ export function PatientDialog(props: PatientDialogProps) {
             name="gender"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>
-                  {t('patients.patientDialog.genderLabel')}
-                </FormLabel>
+                <FormLabel>{t('patients.patientDialog.genderLabel')}</FormLabel>
                 <FormControl>
                   <GenderSelect
                     value={field.value}
@@ -114,9 +116,7 @@ export function PatientDialog(props: PatientDialogProps) {
             name="phone"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>
-                  {t('patients.patientDialog.phoneLabel')}
-                </FormLabel>
+                <FormLabel>{t('patients.patientDialog.phoneLabel')}</FormLabel>
                 <FormControl>
                   <PhoneInput
                     placeholder={t('patients.patientDialog.phonePlaceholder')}
@@ -133,9 +133,7 @@ export function PatientDialog(props: PatientDialogProps) {
             name="age"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>
-                  {t('patients.patientDialog.ageLabel')}
-                </FormLabel>
+                <FormLabel>{t('patients.patientDialog.ageLabel')}</FormLabel>
                 <FormControl>
                   <Input
                     type="number"
@@ -247,7 +245,11 @@ function PatientAllergySelector(props: PatientAllergySelectorProps) {
       setSearch('');
       inputRef.current?.blur();
     }
-    if (e.key === 'Backspace' && search === '' && selectedAllergies.length > 0) {
+    if (
+      e.key === 'Backspace' &&
+      search === '' &&
+      selectedAllergies.length > 0
+    ) {
       const last = selectedAllergies[selectedAllergies.length - 1];
       if (last) removeAllergy(last.id);
     }
@@ -279,7 +281,9 @@ function PatientAllergySelector(props: PatientAllergySelectorProps) {
           {selectedAllergies.map((allergy) => (
             <Badge
               key={allergy.id}
-              variant={allergy.dangerLevel === 'danger' ? 'destructive' : 'secondary'}
+              variant={
+                allergy.dangerLevel === 'danger' ? 'destructive' : 'secondary'
+              }
               className="gap-1 pe-1"
             >
               {allergy.name}

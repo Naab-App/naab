@@ -19,7 +19,10 @@ async function getAllergiesFn(params?: GetAllergiesQueryParams) {
         opts?: { params?: { query?: GetAllergiesQueryParams } }
       ) => Promise<{ data: AllergyListResponse | undefined }>;
     }
-  ).GET('/api/v1/allergies', params ? { params: { query: params } } : undefined);
+  ).GET(
+    '/api/v1/allergies',
+    params ? { params: { query: params } } : undefined
+  );
   return ensureData(response.data, '/api/v1/allergies') as AllergyListResponse;
 }
 

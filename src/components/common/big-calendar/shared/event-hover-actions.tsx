@@ -135,17 +135,18 @@ export function EventHoverActions(props: EventHoverActionsProps) {
           'pointer-events-none group-hover/badge:pointer-events-auto'
         )}
       >
-        {(calendar.onMarkLate || calendar.onEventStatusToggle) && canToggleLate && (
-          <ActionButton
-            label={t(
-              isLate
-                ? 'bigCalendar.eventActions.markOnTime'
-                : 'bigCalendar.eventActions.markLate'
-            )}
-            icon={<ClockIcon className="size-3.5" weight="bold" />}
-            onClick={handleToggleLate}
-          />
-        )}
+        {(calendar.onMarkLate || calendar.onEventStatusToggle) &&
+          canToggleLate && (
+            <ActionButton
+              label={t(
+                isLate
+                  ? 'bigCalendar.eventActions.markOnTime'
+                  : 'bigCalendar.eventActions.markLate'
+              )}
+              icon={<ClockIcon className="size-3.5" weight="bold" />}
+              onClick={handleToggleLate}
+            />
+          )}
         {calendar.onPayInvoicePress && canPayInvoice && (
           <ActionButton
             label={t('bigCalendar.eventActions.payInvoice', 'Pay Invoice')}

@@ -148,7 +148,9 @@ export function PasswordDialog(props: PasswordDialogProps) {
               name="password"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel required>{t('settings.password.passwordLabel')}</FormLabel>
+                  <FormLabel required>
+                    {t('settings.password.passwordLabel')}
+                  </FormLabel>
                   <FormControl>
                     <PasswordInput
                       {...field}
@@ -244,7 +246,7 @@ export function PasswordDialog(props: PasswordDialogProps) {
           />
           <div className="flex items-center justify-center text-sm text-text-tertiary">
             {passwordDialog.isResendCooldownActive &&
-              passwordDialog.resendAvailableAt ? (
+            passwordDialog.resendAvailableAt ? (
               <span className="flex items-center gap-x-1">
                 {t('verifyOtp.pageFooter.resendIn')}
                 <CountDown

@@ -19,10 +19,7 @@ interface PermissionGateProps {
 const emptyPermissions: Permission[] = [];
 
 export function PermissionGate(props: PermissionGateProps) {
-  const {
-    permissionsData,
-    isPermissionsReady
-  } = usePermissions();
+  const { permissionsData, isPermissionsReady } = usePermissions();
 
   if (!isPermissionsReady) {
     return props.fallback ?? null;
@@ -56,10 +53,7 @@ interface UsePermissionGateOptions {
 }
 
 export function usePermissionGate(options: UsePermissionGateOptions): boolean {
-  const {
-    permissionsData,
-    isPermissionsReady
-  } = usePermissions();
+  const { permissionsData, isPermissionsReady } = usePermissions();
 
   if (!isPermissionsReady && !options.allowWhileLoading) {
     return false;

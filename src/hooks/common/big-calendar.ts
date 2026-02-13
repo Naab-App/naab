@@ -163,7 +163,15 @@ export function useBigCalendar(
       rangeDays,
       timeZone
     );
-  }, [events, rangeDays, selectedDate, selectedUserId, timeZone, view, weekStartsOn]);
+  }, [
+    events,
+    rangeDays,
+    selectedDate,
+    selectedUserId,
+    timeZone,
+    view,
+    weekStartsOn
+  ]);
 
   const goToToday = useCallback(() => {
     setSelectedDate(new Date());
