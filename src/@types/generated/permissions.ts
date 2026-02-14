@@ -1,7 +1,10 @@
 import type { paths } from './api';
 
-export type Permission =
+type BasePermission =
   paths['/api/v1/roles/me/permissions']['get']['responses']['200']['content']['application/json']['permissions'][number];
+
+/** Extended with split visits permissions (BE updated, pending API typegen) */
+export type Permission = BasePermission | `${'my_visits' | 'other_visits'}:${'create' | 'read' | 'update' | 'delete'}`;
 
 export const ALL_PERMISSIONS = [
   'patients:create',
