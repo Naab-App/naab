@@ -1719,6 +1719,8 @@
     "createTreatmentPlan": "إنشاء خطة علاجية",
     "callAction": "اتصال",
     "smsAction": "إرسال رسالة نصية",
+    "sendAppointmentReminder": "إرسال تذكير بالموعد القادم",
+    "appointmentReminderTemplate": "مرحبًا $patient_name، نود تذكيرك بموعدك القادم في $clinic_name. نرجو الحضور في الوقت المحدد. شكرًا لك.",
     "emailAction": "بريد إلكتروني",
     "uploadFilesAction": "رفع ملفات",
     "edit": "تعديل المريض",
