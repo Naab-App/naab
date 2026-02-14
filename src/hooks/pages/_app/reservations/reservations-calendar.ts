@@ -151,14 +151,15 @@ export function useReservationsCalendar() {
   });
   const {
     hasPermission,
+    hasAnyPermission,
     role,
     dentistId: currentUserDentistId
   } = usePermissions();
   const canReadDentists = hasPermission(PERMISSIONS.DENTISTS_READ);
   const canReadPatients = hasPermission(PERMISSIONS.PATIENTS_READ);
-  const canCreateVisit = hasPermission(PERMISSIONS.VISITS_CREATE);
-  const canUpdateVisit = hasPermission(PERMISSIONS.VISITS_UPDATE);
-  const canDeleteVisit = hasPermission(PERMISSIONS.VISITS_DELETE);
+  const canCreateVisit = hasAnyPermission([PERMISSIONS.MY_VISITS_CREATE, PERMISSIONS.OTHER_VISITS_CREATE]);
+  const canUpdateVisit = hasAnyPermission([PERMISSIONS.MY_VISITS_UPDATE, PERMISSIONS.OTHER_VISITS_UPDATE]);
+  const canDeleteVisit = hasAnyPermission([PERMISSIONS.MY_VISITS_DELETE, PERMISSIONS.OTHER_VISITS_DELETE]);
   const canReadInvoices = hasPermission(PERMISSIONS.INVOICES_READ);
   const canCreatePayments = hasPermission(PERMISSIONS.PAYMENTS_CREATE);
   const isDentistRole = role.toLowerCase() === 'dentist';

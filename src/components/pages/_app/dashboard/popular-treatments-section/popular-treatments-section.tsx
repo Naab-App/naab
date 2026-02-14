@@ -19,7 +19,14 @@ export function PopularTreatmentsSection() {
   const popularTreatments = usePopularTreatmentsSection();
 
   return (
-    <Card className="flex flex-col gap-y-1.5 md:gap-y-3 w-full">
+    <Card
+      className="flex flex-col gap-y-1.5 md:gap-y-3 w-full cursor-pointer select-none"
+      onClick={popularTreatments.toggleExpanded}
+      onKeyDown={popularTreatments.handleCardKeyDown}
+      role="button"
+      tabIndex={0}
+      aria-expanded={popularTreatments.isExpanded}
+    >
       <CardHeader className="flex flex-row items-center justify-between gap-2 p-0 md:p-0">
         <CardTitle className="flex flex-col gap-y-0">
           <p className="text-text-primary text-sm md:text-base font-semibold">
@@ -50,7 +57,10 @@ export function PopularTreatmentsSection() {
             </EmptyHeader>
           </Empty>
         ) : (
-          <TreatmentList treatments={popularTreatments.treatments} />
+          <TreatmentList
+            treatments={popularTreatments.treatments}
+            isExpanded={popularTreatments.isExpanded}
+          />
         )}
       </CardContent>
     </Card>

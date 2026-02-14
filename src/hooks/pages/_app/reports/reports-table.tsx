@@ -13,6 +13,7 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
+import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
 import type {
   DataTableAction,
   DataTableRowActionsConfig,
@@ -363,6 +364,49 @@ export function useReportsTable(options: UseReportsTableOptions) {
     setSearchQuery(value);
   }, []);
 
+  const filterFields: FilterFieldDefinition[] = [
+    {
+      id: 'entityType',
+      label: t('reports.columns.entityType'),
+      type: 'enum',
+      options: [
+        { label: t('reports.entityType.payments'), value: 'payments' },
+        { label: t('reports.entityType.invoices'), value: 'invoices' }
+      ]
+    },
+    {
+      id: 'format',
+      label: t('reports.columns.format'),
+      type: 'enum',
+      options: [
+        { label: 'CSV', value: 'csv' },
+        { label: 'XLSX', value: 'xlsx' }
+      ]
+    },
+    {
+      id: 'status',
+      label: t('reports.columns.status'),
+      type: 'enum',
+      options: [
+        { label: t('reports.status.pending'), value: 'pending' },
+        { label: t('reports.status.processing'), value: 'processing' },
+        { label: t('reports.status.completed'), value: 'completed' },
+        { label: t('reports.status.failed'), value: 'failed' },
+        { label: t('reports.status.cancelled'), value: 'cancelled' }
+      ]
+    },
+    {
+      id: 'branchName',
+      label: t('reports.columns.branch'),
+      type: 'string'
+    },
+    {
+      id: 'createdByName',
+      label: t('reports.columns.createdBy'),
+      type: 'string'
+    }
+  ];
+
   return {
     columns,
     data: filteredData,
@@ -370,6 +414,7 @@ export function useReportsTable(options: UseReportsTableOptions) {
     action,
     rowActions,
     labels,
+    filterFields,
     isLoading: exportsQuery.isLoading,
     isFetching: exportsQuery.isFetching,
     tabFilter,

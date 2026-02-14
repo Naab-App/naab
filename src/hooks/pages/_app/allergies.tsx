@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
+import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
 import type {
   DataTableAction,
   DataTableRowActionsConfig,
@@ -366,6 +367,24 @@ export function useAllergies(params: UseAllergiesParams) {
     confirm: confirmDelete,
   };
 
+  const filterFields: FilterFieldDefinition[] = [
+    { id: 'name', label: t('allergies.columns.name'), type: 'string' },
+    {
+      id: 'dangerLevel',
+      label: t('allergies.columns.dangerLevel'),
+      type: 'enum',
+      options: [
+        { label: t('allergies.dangerLevel.danger'), value: 'danger' },
+        { label: t('allergies.dangerLevel.normal'), value: 'normal' }
+      ]
+    },
+    {
+      id: 'description',
+      label: t('allergies.columns.description'),
+      type: 'string'
+    }
+  ];
+
   return {
     columns,
     data,
@@ -373,6 +392,7 @@ export function useAllergies(params: UseAllergiesParams) {
     action,
     rowActions,
     labels,
+    filterFields,
     isFetching: params.isFetching ?? false,
     tabFilter: params.tabFilter ?? 'all',
     handleTabFilterChange: params.onTabFilterChange,

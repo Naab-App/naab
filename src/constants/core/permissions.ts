@@ -18,10 +18,15 @@ export const PERMISSIONS = {
   BRANCHES_UPDATE: 'branches:update',
   BRANCHES_DELETE: 'branches:delete',
 
-  VISITS_CREATE: 'visits:create',
-  VISITS_READ: 'visits:read',
-  VISITS_UPDATE: 'visits:update',
-  VISITS_DELETE: 'visits:delete',
+  MY_VISITS_CREATE: 'my_visits:create',
+  MY_VISITS_READ: 'my_visits:read',
+  MY_VISITS_UPDATE: 'my_visits:update',
+  MY_VISITS_DELETE: 'my_visits:delete',
+
+  OTHER_VISITS_CREATE: 'other_visits:create',
+  OTHER_VISITS_READ: 'other_visits:read',
+  OTHER_VISITS_UPDATE: 'other_visits:update',
+  OTHER_VISITS_DELETE: 'other_visits:delete',
 
   INVOICES_CREATE: 'invoices:create',
   INVOICES_READ: 'invoices:read',

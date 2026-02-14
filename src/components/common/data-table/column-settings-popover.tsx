@@ -1,24 +1,24 @@
-import { useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 
 import type {
   DragCancelEvent,
   DragEndEvent,
   DragMoveEvent,
-  DragStartEvent
+  DragStartEvent,
+  Modifier
 } from '@dnd-kit/core';
 import {
   closestCenter,
   DndContext,
+  DragOverlay,
   KeyboardSensor,
   PointerSensor,
   TouchSensor,
+  useDroppable,
   useSensor,
   useSensors
 } from '@dnd-kit/core';
-import {
-  restrictToFirstScrollableAncestor,
-  restrictToVerticalAxis
-} from '@dnd-kit/modifiers';
+import { restrictToVerticalAxis } from '@dnd-kit/modifiers';
 import {
   SortableContext,
   sortableKeyboardCoordinates,
@@ -50,7 +50,13 @@ import {
 import type { UseColumnSettingsReturn } from '@/hooks/common/use-column-settings';
 import { cn } from '@/utils/common';
 
-import { ColumnSettingsItem } from './column-settings-item';
+import {
+  ColumnSettingsItem,
+  ColumnSettingsItemOverlay
+} from './column-settings-item';
+
+const VISIBLE_DROPPABLE_ID = 'visible-columns-zone';
+const HIDDEN_DROPPABLE_ID = 'hidden-columns-zone';
 
 interface ColumnSettingsPopoverProps {
   columnSettings: UseColumnSettingsReturn;
@@ -107,10 +113,22 @@ function ColumnSettingsLoadingState() {
   );
 }
 
+interface DroppableColumnZoneProps {
+  id: string;
+  children: React.ReactNode;
+}
+
+function DroppableColumnZone(props: DroppableColumnZoneProps) {
+  const { setNodeRef } = useDroppable({ id: props.id });
+  return <div ref={setNodeRef}>{props.children}</div>;
+}
+
 function ColumnSettingsContent(props: ColumnSettingsContentProps) {
   const { t } = useTranslation();
   const [searchValue, setSearchValue] = useState('');
+  const [activeId, setActiveId] = useState<string | null>(null);
   const scrollViewportRef = useRef<HTMLElement | null>(null);
+  const listContainerRef = useRef<HTMLDivElement | null>(null);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -157,7 +175,39 @@ function ColumnSettingsContent(props: ColumnSettingsContentProps) {
   const isReorderDisabled =
     props.columnSettings.isLoading || normalizedSearch.length > 0;
 
-  const handleDragStart = (_event: DragStartEvent) => {
+  const restrictToListContainer: Modifier = useCallback(
+    ({ transform, draggingNodeRect }) => {
+      const container = listContainerRef.current;
+      if (!container || !draggingNodeRect) {
+        return { ...transform, x: 0 };
+      }
+
+      const containerRect = container.getBoundingClientRect();
+      const scrollViewport = scrollViewportRef.current;
+      const scrollTop = scrollViewport?.scrollTop ?? 0;
+
+      const minY = containerRect.top - draggingNodeRect.top + scrollTop;
+      const maxY =
+        containerRect.bottom -
+        draggingNodeRect.bottom +
+        scrollTop -
+        (scrollViewport
+          ? scrollViewport.scrollHeight - scrollViewport.clientHeight
+          : 0);
+
+      const clampedY = Math.max(minY, Math.min(maxY, transform.y));
+
+      return {
+        ...transform,
+        x: 0,
+        y: clampedY
+      };
+    },
+    []
+  );
+
+  const handleDragStart = (event: DragStartEvent) => {
+    setActiveId(String(event.active.id));
     const scrollAreaElement = document.querySelector<HTMLElement>(
       '[data-column-settings-scroll-area]'
     );
@@ -210,20 +260,63 @@ function ColumnSettingsContent(props: ColumnSettingsContentProps) {
 
   const handleDragEnd = (event: DragEndEvent) => {
     scrollViewportRef.current = null;
+    setActiveId(null);
 
     if (isReorderDisabled) {
       return;
     }
 
     const { active, over } = event;
-    if (over && active.id !== over.id) {
-      props.columnSettings.reorderColumns(String(active.id), String(over.id));
+    if (!over) return;
+
+    const activeColumnId = String(active.id);
+    const overId = String(over.id);
+
+    const activeColumn = props.columnSettings.columns.find(
+      (col) => col.id === activeColumnId
+    );
+    if (!activeColumn) return;
+
+    if (overId === VISIBLE_DROPPABLE_ID) {
+      if (!activeColumn.visible) {
+        props.columnSettings.setColumnVisibility(activeColumnId, true);
+      }
+      return;
+    }
+
+    if (overId === HIDDEN_DROPPABLE_ID) {
+      if (activeColumn.visible && props.columnSettings.visibleCount > 1) {
+        props.columnSettings.setColumnVisibility(activeColumnId, false);
+      }
+      return;
+    }
+
+    const overColumn = props.columnSettings.columns.find(
+      (col) => col.id === overId
+    );
+    if (!overColumn) return;
+
+    if (activeColumn.visible !== overColumn.visible) {
+      if (overColumn.visible) {
+        props.columnSettings.setColumnVisibility(activeColumnId, true);
+      } else if (props.columnSettings.visibleCount > 1) {
+        props.columnSettings.setColumnVisibility(activeColumnId, false);
+      }
+    }
+
+    if (activeColumn.visible && overColumn.visible && active.id !== over.id) {
+      props.columnSettings.reorderColumns(activeColumnId, overId);
     }
   };
 
   const handleDragCancel = (_event: DragCancelEvent) => {
     scrollViewportRef.current = null;
+    setActiveId(null);
   };
+
+  const activeColumn = activeId
+    ? props.columnSettings.columns.find((col) => col.id === activeId)
+    : null;
 
   const visibleColumnIds = visibleColumns.map((col) => col.id);
   const hiddenColumnIds = hiddenColumns.map((col) => col.id);
@@ -273,14 +366,14 @@ function ColumnSettingsContent(props: ColumnSettingsContentProps) {
         onDragMove={handleDragMove}
         onDragEnd={handleDragEnd}
         onDragCancel={handleDragCancel}
-        modifiers={[restrictToVerticalAxis, restrictToFirstScrollableAncestor]}
+        modifiers={[restrictToVerticalAxis, restrictToListContainer]}
         autoScroll={false}
       >
         <ScrollArea
           data-column-settings-scroll-area
           className="max-h-96 flex-1 overscroll-y-contain"
         >
-          <div className="px-1 pb-1">
+          <div ref={listContainerRef} className="px-1 pb-1">
             {props.columnSettings.isLoading ? (
               <ColumnSettingsLoadingState />
             ) : filteredColumns.length === 0 ? (
@@ -288,9 +381,15 @@ function ColumnSettingsContent(props: ColumnSettingsContentProps) {
                 {t('common.dataTable.noMatchingColumns')}
               </div>
             ) : (
-              <>
+              <SortableContext
+                items={[
+                  ...visibleColumnIds,
+                  ...hiddenColumnIds
+                ]}
+                strategy={verticalListSortingStrategy}
+              >
                 {visibleColumns.length > 0 && (
-                  <div>
+                  <DroppableColumnZone id={VISIBLE_DROPPABLE_ID}>
                     <ColumnGroupHeader
                       title={t('common.dataTable.shownInTable')}
                       actionLabel={t('common.dataTable.hideAllColumns')}
@@ -299,34 +398,29 @@ function ColumnSettingsContent(props: ColumnSettingsContentProps) {
                       }
                       actionDisabled={props.columnSettings.visibleCount <= 1}
                     />
-                    <SortableContext
-                      items={visibleColumnIds}
-                      strategy={verticalListSortingStrategy}
-                    >
-                      {visibleColumns.map((column) => (
-                        <ColumnSettingsItem
-                          key={column.id}
-                          id={column.id}
-                          header={column.header}
-                          visible={column.visible}
-                          toggleDisabled={
-                            column.visible &&
-                            props.columnSettings.visibleCount <= 1
-                          }
-                          sortableDisabled={isReorderDisabled}
-                          onToggleVisibility={() =>
-                            props.columnSettings.setColumnVisibility(
-                              column.id,
-                              !column.visible
-                            )
-                          }
-                        />
-                      ))}
-                    </SortableContext>
-                  </div>
+                    {visibleColumns.map((column) => (
+                      <ColumnSettingsItem
+                        key={column.id}
+                        id={column.id}
+                        header={column.header}
+                        visible={column.visible}
+                        toggleDisabled={
+                          column.visible &&
+                          props.columnSettings.visibleCount <= 1
+                        }
+                        sortableDisabled={isReorderDisabled}
+                        onToggleVisibility={() =>
+                          props.columnSettings.setColumnVisibility(
+                            column.id,
+                            !column.visible
+                          )
+                        }
+                      />
+                    ))}
+                  </DroppableColumnZone>
                 )}
                 {hiddenColumns.length > 0 && (
-                  <div>
+                  <DroppableColumnZone id={HIDDEN_DROPPABLE_ID}>
                     <ColumnGroupHeader
                       title={t('common.dataTable.hiddenFromTable')}
                       actionLabel={t('common.dataTable.showAllColumns')}
@@ -334,33 +428,36 @@ function ColumnSettingsContent(props: ColumnSettingsContentProps) {
                         props.columnSettings.setAllVisibility(true)
                       }
                     />
-                    <SortableContext
-                      items={hiddenColumnIds}
-                      strategy={verticalListSortingStrategy}
-                    >
-                      {hiddenColumns.map((column) => (
-                        <ColumnSettingsItem
-                          key={column.id}
-                          id={column.id}
-                          header={column.header}
-                          visible={column.visible}
-                          toggleDisabled={false}
-                          sortableDisabled
-                          onToggleVisibility={() =>
-                            props.columnSettings.setColumnVisibility(
-                              column.id,
-                              !column.visible
-                            )
-                          }
-                        />
-                      ))}
-                    </SortableContext>
-                  </div>
+                    {hiddenColumns.map((column) => (
+                      <ColumnSettingsItem
+                        key={column.id}
+                        id={column.id}
+                        header={column.header}
+                        visible={column.visible}
+                        toggleDisabled={false}
+                        sortableDisabled={isReorderDisabled}
+                        onToggleVisibility={() =>
+                          props.columnSettings.setColumnVisibility(
+                            column.id,
+                            !column.visible
+                          )
+                        }
+                      />
+                    ))}
+                  </DroppableColumnZone>
                 )}
-              </>
+              </SortableContext>
             )}
           </div>
         </ScrollArea>
+        <DragOverlay dropAnimation={null}>
+          {activeColumn && (
+            <ColumnSettingsItemOverlay
+              header={activeColumn.header}
+              visible={activeColumn.visible}
+            />
+          )}
+        </DragOverlay>
       </DndContext>
     </div>
   );

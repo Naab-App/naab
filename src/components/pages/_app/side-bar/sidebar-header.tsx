@@ -24,7 +24,7 @@ export function SideBarHeader(props: SideBarHeaderProps) {
           <CaretDoubleLeftIcon
             weight="bold"
             className={cn(
-              'absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 transition-all duration-300',
+              'absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 transition-opacity duration-300',
               props.sidebar.isOpen || props.sidebar.isTablet
                 ? 'opacity-0'
                 : 'opacity-100'
@@ -33,7 +33,7 @@ export function SideBarHeader(props: SideBarHeaderProps) {
           <NaabLogo
             size={30}
             containerClassName={cn(
-              'transition-all duration-300',
+              'transition-opacity duration-300',
               props.sidebar.isOpen || props.sidebar.isTablet
                 ? 'opacity-100'
                 : 'opacity-0'

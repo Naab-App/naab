@@ -121,7 +121,7 @@ function DesktopSidebar() {
   return (
     <div
       className={cn(
-        'relative hidden md:flex flex-col h-full bg-background-surface border-e transition-all duration-300 group',
+        'relative hidden md:flex flex-col h-full bg-background-surface border-e transition-[width] duration-300 group',
         sidebar.isOpen ? 'w-70' : 'w-17'
       )}
     >

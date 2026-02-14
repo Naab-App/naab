@@ -23,6 +23,7 @@ export function AllergiesTable(props: AllergiesTableProps) {
         action={props.allergies.action ?? undefined}
         rowActions={props.allergies.rowActions}
         labels={props.allergies.labels}
+        filterFields={props.allergies.filterFields}
         tabFilter={props.allergies.tabFilter}
         onTabFilterChange={props.allergies.handleTabFilterChange}
         onTabPrefetch={props.onTabPrefetch}

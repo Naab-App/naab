@@ -110,10 +110,10 @@ export function useTodayVisitsSection() {
     []
   );
 
-  const canRead = hasPermission(PERMISSIONS.VISITS_READ);
+  const canRead = hasPermission(PERMISSIONS.MY_VISITS_READ);
   const canViewPatient = hasPermission(PERMISSIONS.PATIENTS_READ);
-  const canUpdateVisit = hasPermission(PERMISSIONS.VISITS_UPDATE);
-  const canDeleteVisit = hasPermission(PERMISSIONS.VISITS_DELETE);
+  const canUpdateVisit = hasPermission(PERMISSIONS.MY_VISITS_UPDATE);
+  const canDeleteVisit = hasPermission(PERMISSIONS.MY_VISITS_DELETE);
   const canReadInvoices = hasPermission(PERMISSIONS.INVOICES_READ);
   const canCreatePayments = hasPermission(PERMISSIONS.PAYMENTS_CREATE);
 

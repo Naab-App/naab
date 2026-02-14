@@ -10,12 +10,18 @@ import { LimitedActionButton } from '@/components/common/limited-action-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle
+} from '@/components/ui/sheet';
+import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger
 } from '@/components/ui/tooltip';
-import { useBreakpoint } from '@/hooks/common';
+import { useBreakpoint, useDirection } from '@/hooks/common';
 import type { DataTableHook } from '@/hooks/common/data-table';
 import type { UseAdvancedFiltersReturn } from '@/hooks/common/use-advanced-filters';
 import type { UseColumnSettingsReturn } from '@/hooks/common/use-column-settings';
@@ -79,12 +85,8 @@ export function DataTableActionBar<TData>(
     </p>
   );
 
-  const handleToggleSearch = () => {
-    if (isSearchOpen) {
-      handleCloseSearch();
-    } else {
-      setIsSearchOpen(true);
-    }
+  const handleOpenSearch = () => {
+    setIsSearchOpen(true);
   };
 
   const handleCloseSearch = () => {
@@ -108,10 +110,15 @@ export function DataTableActionBar<TData>(
   };
 
   useEffect(() => {
-    if (isSearchOpen) {
-      inputRef.current?.focus();
+    if (isSearchOpen && isMobile) {
+      const timer = setTimeout(() => {
+        inputRef.current?.focus();
+      }, 100);
+      return () => clearTimeout(timer);
     }
-  }, [isSearchOpen]);
+  }, [isSearchOpen, isMobile]);
+
+  const direction = useDirection();
 
   const mobileSearchButton = (
     <TooltipProvider>
@@ -121,7 +128,7 @@ export function DataTableActionBar<TData>(
             variant="secondary"
             size="equal"
             className="size-9"
-            onClick={handleToggleSearch}
+            onClick={handleOpenSearch}
             aria-label={t('common.dataTable.search')}
           >
             <MagnifyingGlassIcon weight="regular" className="size-4.5" />
@@ -130,6 +137,32 @@ export function DataTableActionBar<TData>(
         <TooltipContent>{t('common.dataTable.search')}</TooltipContent>
       </Tooltip>
     </TooltipProvider>
+  );
+
+  const mobileSearchSheet = (
+    <Sheet open={isSearchOpen} onOpenChange={setIsSearchOpen}>
+      <SheetContent
+        side={direction === 'rtl' ? 'left' : 'right'}
+        className="w-full sm:max-w-md"
+      >
+        <SheetHeader>
+          <SheetTitle>{t('common.dataTable.search')}</SheetTitle>
+        </SheetHeader>
+        <div className="mt-4">
+          <Input
+            ref={inputRef}
+            value={inputValue}
+            onChange={handleInputChange}
+            onKeyDown={handleKeyDown}
+            placeholder={placeholder}
+            size="lg"
+            prefixIcon={
+              <MagnifyingGlassIcon className="size-4" weight="regular" />
+            }
+          />
+        </div>
+      </SheetContent>
+    </Sheet>
   );
 
   const desktopSearchInput = (
@@ -183,27 +216,7 @@ export function DataTableActionBar<TData>(
         </div>
       </div>
 
-      {isMobile && (
-        <div
-          className={cn(
-            'grid transition-all duration-200 ease-in-out',
-            isSearchOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
-          )}
-        >
-          <div className="overflow-hidden">
-            <Input
-              ref={inputRef}
-              value={inputValue}
-              onChange={handleInputChange}
-              onKeyDown={handleKeyDown}
-              placeholder={placeholder}
-              prefixIcon={
-                <MagnifyingGlassIcon className="size-4" weight="regular" />
-              }
-            />
-          </div>
-        </div>
-      )}
+      {isMobile && mobileSearchSheet}
     </div>
   );
 }
