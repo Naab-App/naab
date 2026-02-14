@@ -12,12 +12,16 @@ export const Route = createFileRoute('/_app')({
 function RouteComponent() {
   useDocumentTitle();
 
+  // #region agent log
+  fetch('http://127.0.0.1:7247/ingest/d2e53b8d-a1b3-40de-aa79-eab289f8c328',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'853ba7'},body:JSON.stringify({sessionId:'853ba7',location:'_app.tsx:RouteComponent',message:'_app RouteComponent render',data:{},timestamp:Date.now(),hypothesisId:'C'})}).catch(()=>{});
+  // #endregion
+
   return (
     <main className="flex overflow-y-hidden h-dvh">
       <Sidebar />
-      <div className="flex flex-1 flex-col overflow-y-hidden">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-hidden">
         <AppHeader />
-        <div className="overflow-y-auto overflow-x-hidden h-full">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden">
           <Outlet />
         </div>
       </div>

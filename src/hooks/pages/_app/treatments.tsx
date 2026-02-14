@@ -29,6 +29,7 @@ import { Badge } from '@/components/ui/badge';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import type { ServerPaginationConfig } from '@/hooks/common/data-table';
 import { usePermissions } from '@/hooks/common/use-permissions';
+import { formatCurrency, parseNumeric } from '@/utils/common/currency';
 import {
   getApiErrorMessage,
   handleApiError
@@ -110,7 +111,7 @@ export function useTreatments(params: UseTreatmentsParams) {
       return {
         id: treatment.id,
         name: treatment.name,
-        price: treatment.price ?? 0,
+        price: parseNumeric(treatment.price),
         color: treatment.color,
         isActive,
         status: isActive ? 'active' : 'inactive'
@@ -217,7 +218,7 @@ export function useTreatments(params: UseTreatmentsParams) {
       meta: { align: 'center' },
       cell: (info) => (
         <span className="text-text-primary">
-          {info.getValue<number>().toLocaleString()}
+          {formatCurrency(info.getValue<number>())}
         </span>
       )
     },

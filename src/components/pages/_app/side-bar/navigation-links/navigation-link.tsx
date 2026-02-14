@@ -114,11 +114,11 @@ export function NavigationLink(props: NavigationLinkProps) {
   );
 
   const prefetchCurrentLink = useCallback(() => {
-    if (!href) {
-      return;
+    if (href) {
+      prefetchRoute(href);
     }
-    prefetchRoute(href);
-  }, [prefetchRoute, href]);
+    nestedLinks?.forEach((child) => prefetchRoute(child.href));
+  }, [prefetchRoute, href, nestedLinks]);
 
   const performNavigation = useCallback(() => {
     if (hasChildren) {

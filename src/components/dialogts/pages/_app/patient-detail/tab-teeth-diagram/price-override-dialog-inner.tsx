@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { formatCurrency } from '@/utils/common/currency';
 import type {
   PriceOverrideState,
   TeethDiagramHook
@@ -62,7 +63,7 @@ export function PriceOverrideDialogInner(props: PriceOverrideDialogInnerProps) {
         <div className="flex items-center justify-between text-xs text-text-tertiary">
           <span>{t('teethDiagram.priceOverride.originalPrice')}</span>
           <span className="font-medium tabular-nums">
-            {props.state.originalPrice.toLocaleString()}
+            {formatCurrency(props.state.originalPrice)}
           </span>
         </div>
         <div>

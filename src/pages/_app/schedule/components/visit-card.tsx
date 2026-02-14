@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { ScheduleVisit } from '@/hooks/pages/_app/schedule/use-schedule-page';
 import { cn } from '@/utils/common/cn';
+import { formatCurrency } from '@/utils/common/currency';
 import { formatTime } from '@/utils/common/date-format';
 
 interface VisitCardProps {
@@ -112,7 +113,7 @@ export function VisitCard(props: VisitCardProps) {
               {t('schedulePage.totalPayment')}
             </p>
             <p className="text-base font-semibold text-text-primary">
-              ₪{props.visit.mockInvoiceAmount.toFixed(2)}
+              {formatCurrency(props.visit.mockInvoiceAmount)}
             </p>
           </div>
           <Button

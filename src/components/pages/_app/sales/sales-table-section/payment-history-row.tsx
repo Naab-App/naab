@@ -7,6 +7,7 @@ import type {
   PaymentMethodType,
   PaymentRecord
 } from '@/hooks/pages/_app/sales/sales-table';
+import { formatCurrency } from '@/utils/common/currency';
 import { formatDateTime } from '@/utils/common/date-format';
 
 interface PaymentHistoryRowProps {
@@ -15,10 +16,6 @@ interface PaymentHistoryRowProps {
   onRefund?: (paymentId: string) => void;
   isRefunding?: boolean;
   refundingPaymentId?: string | null;
-}
-
-function formatCurrency(amount: number): string {
-  return `₪${amount.toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
 }
 
 export function PaymentHistoryRow(props: PaymentHistoryRowProps) {
