@@ -8,6 +8,7 @@ import { getSystemTimeZone } from '@/utils/common/time-zone';
 export type ThemeMode = 'light' | 'dark' | 'system';
 export type FontSize = 'small' | 'medium' | 'large';
 export type SidebarPreference = 'open' | 'closed' | 'remember';
+export type UnsavedChangesBehaviour = 'ask' | 'discard';
 
 interface CalendarPreferences {
   view: CalendarView;
@@ -27,6 +28,7 @@ interface AppearancePreferences {
   hideNumbers: boolean;
   openCommandPaletteOnType: boolean;
   reduceMotion: boolean;
+  unsavedChangesBehaviour: UnsavedChangesBehaviour;
 }
 
 export interface DirtyAppearanceFields {
@@ -77,7 +79,8 @@ const DEFAULT_APPEARANCE: AppearancePreferences = {
   sidebarLastOpen: true,
   hideNumbers: false,
   openCommandPaletteOnType: true,
-  reduceMotion: false
+  reduceMotion: false,
+  unsavedChangesBehaviour: 'ask'
 };
 
 const DEFAULT_DIRTY_FIELDS: DirtyAppearanceFields = {

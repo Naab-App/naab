@@ -3,6 +3,7 @@ import { useBlocker } from '@tanstack/react-router';
 import { UnsavedChangesDialog } from '@/components/dialogts/common/unsaved-changes-dialog/unsaved-changes-dialog';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useUnsavedChangesStore } from '@/stores/unsaved-changes';
+import { useUserPreferencesStore } from '@/stores/user-preferences';
 
 interface UseUnsavedChangesOptions {
   isDirty: boolean;
@@ -16,6 +17,10 @@ export function useUnsavedChanges(options: UseUnsavedChangesOptions) {
   const isDesktop = isAbove('xl');
   const skipBlockingRef = useRef(false);
   const formId = useId();
+  const unsavedChangesBehaviour = useUserPreferencesStore(
+    (state) => state.appearance.unsavedChangesBehaviour
+  );
+  const isDiscardMode = unsavedChangesBehaviour === 'discard';
 
   const registerForm = useUnsavedChangesStore((state) => state.registerForm);
   const unregisterForm = useUnsavedChangesStore(
@@ -68,13 +73,20 @@ export function useUnsavedChanges(options: UseUnsavedChangesOptions) {
     }
   }, [blocker]);
 
+  useEffect(() => {
+    if (blocker.status === 'blocked' && isDiscardMode) {
+      handleStoreDiscard();
+      blocker.proceed();
+    }
+  }, [blocker, isDiscardMode, handleStoreDiscard]);
+
   const skipBlockingAndNavigate = useCallback((navigateFn: () => void) => {
     skipBlockingRef.current = true;
     navigateFn();
   }, []);
 
   useEffect(() => {
-    if (!shouldBlock) {
+    if (!shouldBlock || isDiscardMode) {
       return;
     }
 
@@ -88,7 +100,7 @@ export function useUnsavedChanges(options: UseUnsavedChangesOptions) {
     return () => {
       window.removeEventListener('beforeunload', handleBeforeUnload);
     };
-  }, [shouldBlock]);
+  }, [shouldBlock, isDiscardMode]);
 
   const handleStay = useCallback(() => {
     if (blocker.status === 'blocked') {
@@ -106,7 +118,11 @@ export function useUnsavedChanges(options: UseUnsavedChangesOptions) {
   return {
     dialog: (
       <UnsavedChangesDialog
-        isOpen={blocker.status === 'blocked' && !skipBlockingRef.current}
+        isOpen={
+          blocker.status === 'blocked' &&
+          !skipBlockingRef.current &&
+          !isDiscardMode
+        }
         onStay={handleStay}
         onLeave={handleLeave}
       />

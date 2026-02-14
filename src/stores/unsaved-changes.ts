@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { useUserPreferencesStore } from '@/stores/user-preferences';
 
 interface FormEntry {
   id: string;
@@ -70,6 +71,20 @@ export const useUnsavedChangesStore = create<UnsavedChangesState>()(
 
         return true;
       }
+
+      const { unsavedChangesBehaviour } =
+        useUserPreferencesStore.getState().appearance;
+      if (unsavedChangesBehaviour === 'discard') {
+        const { forms } = get();
+        for (const form of forms.values()) {
+          form.onDiscard?.();
+        }
+        set({ forms: new Map(), pendingAction: null });
+        action();
+
+        return true;
+      }
+
       set({ pendingAction: action, isConfirmDialogOpen: true });
 
       return false;
