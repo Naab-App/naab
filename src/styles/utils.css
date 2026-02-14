@@ -97,22 +97,22 @@
   background-size: 13px 13px;
 }
 
-html[dir="rtl"] .font-special {
-  font-family: "Amiri", serif;
+html[dir='rtl'] .font-special {
+  font-family: 'Amiri', serif;
 }
-html[dir="ltr"] .font-special {
-  font-family: "PT Serif", serif;
+html[dir='ltr'] .font-special {
+  font-family: 'PT Serif', serif;
 }
 
 /* Email and password inputs: content is always LTR, but placeholder follows document direction */
-html[dir="rtl"] input[type="email"][dir="ltr"]::placeholder,
-html[dir="rtl"] input[type="password"][dir="ltr"]::placeholder {
+html[dir='rtl'] input[type='email'][dir='ltr']::placeholder,
+html[dir='rtl'] input[type='password'][dir='ltr']::placeholder {
   direction: rtl;
   text-align: right;
 }
 
-html[dir="ltr"] input[type="email"][dir="ltr"]::placeholder,
-html[dir="ltr"] input[type="password"][dir="ltr"]::placeholder {
+html[dir='ltr'] input[type='email'][dir='ltr']::placeholder,
+html[dir='ltr'] input[type='password'][dir='ltr']::placeholder {
   direction: ltr;
   text-align: left;
 }
@@ -165,7 +165,7 @@ div:has(> input:-webkit-autofill) {
    ============================================================================= */
 
 /* Microsoft Edge & IE - Password Reveal Eye Icon (MOST IMPORTANT) */
-input[type="password"]::-ms-reveal,
+input[type='password']::-ms-reveal,
 input::-ms-reveal {
   display: none;
   visibility: hidden;
@@ -191,7 +191,7 @@ input::-ms-reveal {
 }
 
 /* Microsoft Edge & IE - Clear Button (X icon) */
-input[type="password"]::-ms-clear,
+input[type='password']::-ms-clear,
 input::-ms-clear {
   display: none;
   visibility: hidden;
@@ -211,7 +211,7 @@ input::-ms-clear {
 }
 
 /* Webkit - Credentials Autofill Button */
-input[type="password"]::-webkit-credentials-auto-fill-button {
+input[type='password']::-webkit-credentials-auto-fill-button {
   display: none;
   visibility: hidden;
   opacity: 0;
@@ -228,7 +228,7 @@ input[type="password"]::-webkit-credentials-auto-fill-button {
 }
 
 /* Webkit - Contacts Autofill Button */
-input[type="password"]::-webkit-contacts-auto-fill-button {
+input[type='password']::-webkit-contacts-auto-fill-button {
   display: none;
   visibility: hidden;
   opacity: 0;
@@ -236,7 +236,7 @@ input[type="password"]::-webkit-contacts-auto-fill-button {
 }
 
 /* Webkit - Strong Password Autofill Button */
-input[type="password"]::-webkit-strong-password-auto-fill-button {
+input[type='password']::-webkit-strong-password-auto-fill-button {
   display: none;
   visibility: hidden;
   opacity: 0;
@@ -244,15 +244,15 @@ input[type="password"]::-webkit-strong-password-auto-fill-button {
 }
 
 /* Webkit - Caps Lock Indicator */
-input[type="password"]::-webkit-caps-lock-indicator {
+input[type='password']::-webkit-caps-lock-indicator {
   display: none;
   visibility: hidden;
   opacity: 0;
 }
 
 /* Webkit - Inner/Outer Spin Buttons (shouldn't appear on password but just in case) */
-input[type="password"]::-webkit-inner-spin-button,
-input[type="password"]::-webkit-outer-spin-button {
+input[type='password']::-webkit-inner-spin-button,
+input[type='password']::-webkit-outer-spin-button {
   display: none;
   -webkit-appearance: none;
   margin: 0;
@@ -275,47 +275,47 @@ input[type="password"]::-webkit-outer-spin-button {
 /* Empty state icon hover animation
    Tailwind v4 uses CSS custom properties for transforms which don't 
    interpolate by default. This CSS handles the rotation transition directly. */
-[data-slot="empty-media"][data-variant="icon"] > [aria-hidden="true"] {
+[data-slot='empty-media'][data-variant='icon'] > [aria-hidden='true'] {
   transition: rotate 300ms ease-out;
 }
 
-[data-slot="empty-media"][data-variant="icon"]
-  > [aria-hidden="true"]:first-child {
+[data-slot='empty-media'][data-variant='icon']
+  > [aria-hidden='true']:first-child {
   rotate: -10deg;
 }
 
-[data-slot="empty-media"][data-variant="icon"]
-  > [aria-hidden="true"]:nth-child(2) {
+[data-slot='empty-media'][data-variant='icon']
+  > [aria-hidden='true']:nth-child(2) {
   rotate: 10deg;
 }
 
-[data-slot="empty-media"][data-variant="icon"] > div:last-child {
+[data-slot='empty-media'][data-variant='icon'] > div:last-child {
   transition: scale 300ms ease-out;
 }
 
 .group\/card:hover
-  [data-slot="empty-media"][data-variant="icon"]
-  > [aria-hidden="true"]:first-child,
+  [data-slot='empty-media'][data-variant='icon']
+  > [aria-hidden='true']:first-child,
 .group\/table:hover
-  [data-slot="empty-media"][data-variant="icon"]
-  > [aria-hidden="true"]:first-child {
+  [data-slot='empty-media'][data-variant='icon']
+  > [aria-hidden='true']:first-child {
   rotate: -16deg;
 }
 
 .group\/card:hover
-  [data-slot="empty-media"][data-variant="icon"]
-  > [aria-hidden="true"]:nth-child(2),
+  [data-slot='empty-media'][data-variant='icon']
+  > [aria-hidden='true']:nth-child(2),
 .group\/table:hover
-  [data-slot="empty-media"][data-variant="icon"]
-  > [aria-hidden="true"]:nth-child(2) {
+  [data-slot='empty-media'][data-variant='icon']
+  > [aria-hidden='true']:nth-child(2) {
   rotate: 16deg;
 }
 
 .group\/card:hover
-  [data-slot="empty-media"][data-variant="icon"]
+  [data-slot='empty-media'][data-variant='icon']
   > div:last-child,
 .group\/table:hover
-  [data-slot="empty-media"][data-variant="icon"]
+  [data-slot='empty-media'][data-variant='icon']
   > div:last-child {
   scale: 1.05;
 }

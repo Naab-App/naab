@@ -34,6 +34,7 @@ export function useTabIndicator(options: UseTabIndicatorOptions) {
 
     if (!activeButton || !container) {
       setIndicatorStyle(null);
+
       return;
     }
 

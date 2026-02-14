@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-
+import type { CalendarEvent } from '@/@types/common/big-calendar';
 import { useDndMonitor } from '@dnd-kit/core';
 import { CalendarXIcon, PlusIcon } from '@phosphor-icons/react';
 import {
@@ -11,8 +11,12 @@ import {
 } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
-
-import type { CalendarEvent } from '@/@types/common/big-calendar';
+import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
+import { DraggableEventBadge } from '@/components/common/big-calendar/dnd/draggable-event-badge';
+import { EventDropIndicator } from '@/components/common/big-calendar/dnd/event-drop-indicator';
+import { TimeZoneSelector } from '@/components/common/big-calendar/header/time-zone-selector';
+import { CalendarTimeline } from '@/components/common/big-calendar/shared/calendar-timeline';
+import { useColumnOverflow } from '@/components/common/big-calendar/shared/overflow-indicators';
 import {
   Empty,
   EmptyDescription,
@@ -21,8 +25,10 @@ import {
   EmptyTitle
 } from '@/components/ui/empty';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { cn } from '@/utils/common';
 import {
+  MINUTES_PER_SNAP,
+  type OverlapPosition,
+  PIXELS_PER_HOUR,
   calculateOverlapPositions,
   calculateSnappedMoveMinutes,
   calculateSnappedResizeMinutes,
@@ -31,17 +37,15 @@ import {
   getMaxResizeEndTime,
   getRangeStartDate,
   getVisibleHours,
-  isWorkingHour,
-  MINUTES_PER_SNAP,
-  type OverlapPosition,
-  PIXELS_PER_HOUR
+  isWorkingHour
 } from '@/utils/common/big-calendar';
 import {
-  buildEventTimeMeta,
   EVENT_WINDOW_OVERSCAN_MINUTES,
+  buildEventTimeMeta,
   eventIntersectsMinuteWindow,
   getVisibleMinuteWindow
 } from '@/utils/common/big-calendar-virtualization';
+import { cn } from '@/utils/common/cn';
 import {
   createDateInTimeZone,
   getDateKeyFromDate,
@@ -49,12 +53,6 @@ import {
   getTimePartsInTimeZone,
   getWeekdayIndexInTimeZone
 } from '@/utils/common/time-zone';
-
-import { useCalendarContext } from '../../calendar-context';
-import { DraggableEventBadge, EventDropIndicator } from '../../dnd';
-import { TimeZoneSelector } from '../../header/time-zone-selector';
-import { CalendarTimeline } from '../../shared/calendar-timeline';
-import { useColumnOverflow } from '../../shared/overflow-indicators';
 
 const VIEWPORT_SELECTOR = '[data-slot="scroll-area-viewport"]';
 
@@ -129,6 +127,7 @@ export function CalendarRangeView() {
     ): number => {
       if (!event) {
         const rawMinutes = (deltaY / PIXELS_PER_HOUR) * 60;
+
         return Math.round(rawMinutes / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
       }
 
@@ -171,6 +170,7 @@ export function CalendarRangeView() {
     (deltaY: number, event: CalendarEvent | null): number => {
       if (!event) {
         const rawMinutes = (deltaY / PIXELS_PER_HOUR) * 60;
+
         return Math.round(rawMinutes / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
       }
 
@@ -199,6 +199,7 @@ export function CalendarRangeView() {
     (deltaX: number): number => {
       if (columnWidth === 0) return 0;
       const offset = Math.round(deltaX / columnWidth);
+
       return Math.max(
         -(calendar.rangeDays - 1),
         Math.min(calendar.rangeDays - 1, offset)
@@ -410,6 +411,7 @@ export function CalendarRangeView() {
     const scrollArea = scrollAreaRef.current;
     if (!scrollArea) {
       setViewportElement(null);
+
       return;
     }
 
@@ -419,7 +421,11 @@ export function CalendarRangeView() {
       return;
     }
 
-    const updateScrollState = () => {
+    const THROTTLE_MS = 150;
+    let resizeLastRun = 0;
+    let resizeTimeoutId: ReturnType<typeof setTimeout> | null = null;
+
+    const runScrollUpdate = () => {
       setScrollState((previous) => {
         const next = {
           scrollTop: viewport.scrollTop,
@@ -431,18 +437,38 @@ export function CalendarRangeView() {
         ) {
           return previous;
         }
+
         return next;
       });
     };
 
-    updateScrollState();
+    const updateScrollState = () => {
+      const now = Date.now();
+      const elapsed = now - resizeLastRun;
+      if (elapsed >= THROTTLE_MS || resizeLastRun === 0) {
+        resizeLastRun = now;
+        runScrollUpdate();
+        if (resizeTimeoutId !== null) {
+          clearTimeout(resizeTimeoutId);
+          resizeTimeoutId = null;
+        }
+      } else if (resizeTimeoutId === null) {
+        resizeTimeoutId = setTimeout(() => {
+          resizeTimeoutId = null;
+          resizeLastRun = Date.now();
+          runScrollUpdate();
+        }, THROTTLE_MS - elapsed);
+      }
+    };
+
+    runScrollUpdate();
 
     let rafId: number | null = null;
     const handleScroll = () => {
       if (rafId !== null) return;
       rafId = requestAnimationFrame(() => {
         rafId = null;
-        updateScrollState();
+        runScrollUpdate();
       });
     };
 
@@ -451,9 +477,8 @@ export function CalendarRangeView() {
     viewport.addEventListener('scroll', handleScroll, { passive: true });
 
     return () => {
-      if (rafId !== null) {
-        cancelAnimationFrame(rafId);
-      }
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      if (resizeTimeoutId !== null) clearTimeout(resizeTimeoutId);
       observer.disconnect();
       viewport.removeEventListener('scroll', handleScroll);
     };
@@ -499,6 +524,7 @@ export function CalendarRangeView() {
     for (const event of calendar.filteredEvents) {
       result.set(event.id, buildEventTimeMeta(event, selectedTimeZone));
     }
+
     return result;
   }, [calendar.filteredEvents, selectedTimeZone]);
 
@@ -514,6 +540,7 @@ export function CalendarRangeView() {
         result.set(eventMeta.dayKey, [event]);
       }
     }
+
     return result;
   }, [calendar.filteredEvents, eventMetaById]);
 
@@ -532,6 +559,7 @@ export function CalendarRangeView() {
     if (resizingEventId !== null) {
       result.add(resizingEventId);
     }
+
     return result;
   }, [activeEvent, resizingEventId]);
 
@@ -547,6 +575,7 @@ export function CalendarRangeView() {
         if (!eventMeta) {
           return false;
         }
+
         return eventIntersectsMinuteWindow(
           eventMeta.startMinutes,
           eventMeta.endMinutes,
@@ -556,6 +585,7 @@ export function CalendarRangeView() {
       });
       result.set(dayKey, visibleEvents);
     }
+
     return result;
   }, [
     eventsByDayKey,
@@ -603,6 +633,7 @@ export function CalendarRangeView() {
               {rangeDates.map((day, dayIndex) => {
                 const dayKey = rangeDateKeys[dayIndex];
                 const hasAbove = dayKey ? columnsWithAbove.has(dayKey) : false;
+
                 return (
                   <div
                     key={day.toISOString()}
@@ -680,6 +711,7 @@ export function CalendarRangeView() {
                       const timelineDay = rangeTimelineDays[dayIndex] ?? day;
                       const overlapPositions =
                         calculateOverlapPositions(dayEvents);
+
                       return (
                         <div
                           key={day.toISOString()}
@@ -692,6 +724,7 @@ export function CalendarRangeView() {
                               calendar.workingHours,
                               selectedTimeZone
                             );
+
                             return (
                               <div
                                 key={hour}
@@ -772,6 +805,7 @@ export function CalendarRangeView() {
                             const isBeingResized =
                               resizingEventId === event.id &&
                               dragType === 'resize';
+
                             return (
                               <div
                                 key={event.id}
@@ -821,6 +855,7 @@ export function CalendarRangeView() {
                       const hasBelow = dayKey
                         ? columnsWithBelow.has(dayKey)
                         : false;
+
                       return (
                         <div
                           key={day.toISOString()}

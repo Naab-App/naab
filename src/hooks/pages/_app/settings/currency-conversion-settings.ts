@@ -1,8 +1,7 @@
 import { useCallback, useState } from 'react';
-
 import {
-  isSupportedClinicCurrency,
-  type SupportedClinicCurrency
+  type SupportedClinicCurrency,
+  isSupportedClinicCurrency
 } from '@/constants/pages/_app/settings/currency-conversion';
 
 export type CurrencyConversionSettingsHook = ReturnType<

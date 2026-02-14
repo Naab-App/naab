@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-
 import { keys } from './keys';
 import { functions } from './requests';
 import type { CashFlowPeriod, DashboardQueryOptions } from './types';

@@ -1,12 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-
+import { api } from '@/api';
+import type { GetClinicInvitationResponse } from '@/api/clinics/types';
 import { useQueryClient } from '@tanstack/react-query';
 import { useParams, useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-
-import { api } from '@/api';
-import type { GetClinicInvitationResponse } from '@/api/clinics/types';
 import { useSession } from '@/hooks/common/use-session';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
@@ -42,6 +40,7 @@ export function useAcceptInvitation() {
     async (skipLoadingState = false) => {
       if (!invitationId) {
         setStatus('not-found');
+
         return;
       }
 
@@ -56,6 +55,7 @@ export function useAcceptInvitation() {
 
         if (!data) {
           setStatus('not-found');
+
           return;
         }
 
@@ -65,12 +65,14 @@ export function useAcceptInvitation() {
         if (expiresAt < now) {
           setInvitation(data);
           setStatus('expired');
+
           return;
         }
 
         if (data.status !== 'pending') {
           setInvitation(data);
           setStatus('expired');
+
           return;
         }
 
@@ -139,6 +141,7 @@ export function useAcceptInvitation() {
   const handleSignIn = useCallback(() => {
     if (invitationId) {
       router.navigate({ to: '/sign-in', search: { invitationId } });
+
       return;
     }
     router.navigate({ to: '/sign-in' });
@@ -147,6 +150,7 @@ export function useAcceptInvitation() {
   const handleSignUp = useCallback(() => {
     if (invitationId) {
       router.navigate({ to: '/sign-up', search: { invitationId } });
+
       return;
     }
     router.navigate({ to: '/sign-up' });

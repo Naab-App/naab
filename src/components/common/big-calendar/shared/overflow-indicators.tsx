@@ -5,10 +5,8 @@ import {
   useMemo,
   useState
 } from 'react';
-
-import { parseISO } from 'date-fns';
-
 import type { CalendarEvent } from '@/@types/common/big-calendar';
+import { parseISO } from 'date-fns';
 import { PIXELS_PER_HOUR } from '@/utils/common/big-calendar';
 import { getTimePartsInTimeZone } from '@/utils/common/time-zone';
 
@@ -19,6 +17,7 @@ function getScrollViewport(
 ): HTMLElement | null {
   const scrollArea = scrollAreaRef.current;
   if (!scrollArea) return null;
+
   return scrollArea.querySelector(VIEWPORT_SELECTOR) as HTMLElement | null;
 }
 
@@ -94,6 +93,7 @@ export function useColumnOverflow(
       ) {
         return prev;
       }
+
       return { scrollTop: nextScrollTop, viewportHeight: nextViewportHeight };
     });
   }, [getViewport]);
@@ -113,15 +113,39 @@ export function useColumnOverflow(
       });
     };
 
+    const THROTTLE_MS = 150;
+    let resizeLastRun = 0;
+    let resizeTimeoutId: ReturnType<typeof setTimeout> | null = null;
+
+    const handleResize = () => {
+      const now = Date.now();
+      const elapsed = now - resizeLastRun;
+      if (elapsed >= THROTTLE_MS || resizeLastRun === 0) {
+        resizeLastRun = now;
+        updateScrollState();
+        if (resizeTimeoutId !== null) {
+          clearTimeout(resizeTimeoutId);
+          resizeTimeoutId = null;
+        }
+      } else if (resizeTimeoutId === null) {
+        resizeTimeoutId = setTimeout(() => {
+          resizeTimeoutId = null;
+          resizeLastRun = Date.now();
+          updateScrollState();
+        }, THROTTLE_MS - elapsed);
+      }
+    };
+
     viewport.addEventListener('scroll', handleScroll, { passive: true });
 
-    const resizeObserver = new ResizeObserver(updateScrollState);
+    const resizeObserver = new ResizeObserver(handleResize);
     resizeObserver.observe(viewport);
 
     return () => {
       viewport.removeEventListener('scroll', handleScroll);
       resizeObserver.disconnect();
       if (rafId !== null) cancelAnimationFrame(rafId);
+      if (resizeTimeoutId !== null) clearTimeout(resizeTimeoutId);
     };
   }, [getViewport, updateScrollState]);
 
@@ -138,6 +162,7 @@ export function useColumnOverflow(
         )
       );
     }
+
     return result;
   }, [eventsByColumnId, earliestEventHour, timeZone]);
 

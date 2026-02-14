@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useId, useRef } from 'react';
-
 import { useBlocker } from '@tanstack/react-router';
-
-import { UnsavedChangesDialog } from '@/components/common/unsaved-changes-dialog';
+import { UnsavedChangesDialog } from '@/components/dialogts/common/unsaved-changes-dialog/unsaved-changes-dialog';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useUnsavedChangesStore } from '@/stores/unsaved-changes';
 
@@ -38,6 +36,7 @@ export function useUnsavedChanges(options: UseUnsavedChangesOptions) {
     } else {
       unregisterForm(formId);
     }
+
     return () => {
       unregisterForm(formId);
     };
@@ -85,6 +84,7 @@ export function useUnsavedChanges(options: UseUnsavedChangesOptions) {
     };
 
     window.addEventListener('beforeunload', handleBeforeUnload);
+
     return () => {
       window.removeEventListener('beforeunload', handleBeforeUnload);
     };
@@ -103,16 +103,14 @@ export function useUnsavedChanges(options: UseUnsavedChangesOptions) {
     }
   }, [blocker, handleStoreDiscard]);
 
-  const dialog = (
-    <UnsavedChangesDialog
-      isOpen={blocker.status === 'blocked' && !skipBlockingRef.current}
-      onStay={handleStay}
-      onLeave={handleLeave}
-    />
-  );
-
   return {
-    dialog,
+    dialog: (
+      <UnsavedChangesDialog
+        isOpen={blocker.status === 'blocked' && !skipBlockingRef.current}
+        onStay={handleStay}
+        onLeave={handleLeave}
+      />
+    ),
     isBlocked: blocker.status === 'blocked',
     skipBlockingAndNavigate
   };

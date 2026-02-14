@@ -1,6 +1,5 @@
 import { CloudSlashIcon, GearIcon, WifiSlashIcon } from '@phosphor-icons/react';
 import { motion } from 'motion/react';
-
 import type { ConnectionIssue } from '@/stores/connection';
 
 const GEAR_ANIMATION = {

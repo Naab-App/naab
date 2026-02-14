@@ -1,5 +1,4 @@
 import { $ } from 'bun';
-
 import { readFile, writeFile } from 'node:fs/promises';
 
 const OPENAPI_URL =

@@ -1,5 +1,4 @@
-import { apiClient } from '@/api/openapi-instance';
-
+import { apiClient } from '../openapi-instance';
 import type {
   GroupedPermissionsResponse,
   MemberPermissionsResponse,

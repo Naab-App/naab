@@ -1,25 +1,20 @@
 import { StrictMode } from 'react';
-
+import { isPermissionError } from '@/api';
 import '@/config/env';
-
-import { createRouter, RouterProvider } from '@tanstack/react-router';
+import { getDirection, i18n, resolveLocale } from '@/integrations/i18n/config';
+import { setRouterInstance } from '@/lib/router';
+import { scheduleAfterFirstPaint } from '@/lib/schedule-after-first-paint';
+import { routeTree } from '@/routeTree.gen';
+import { RouterProvider, createRouter } from '@tanstack/react-router';
 import ReactDOM from 'react-dom/client';
 import { toast } from 'sonner';
-
-import { getDirection, i18n, resolveLocale } from '@/integrations/i18n';
-import { setRouterInstance } from '@/lib/router';
-import { useAppUpdateStore } from '@/stores/app-update';
-import { clearLegacyApiCaches } from '@/utils/common/clear-legacy-api-caches';
-
-import {
-  NavigationProgress,
-  RootProviders,
-  RouteErrorFallback
-} from './components/core';
-import { routeTree } from './routeTree.gen';
-
 import { registerSW } from 'virtual:pwa-register';
 import './styles.css';
+import { NavigationProgress } from '@/components/core/navigation-progress';
+import { RootProviders } from '@/components/core/root-providers';
+import { RouteErrorFallback } from '@/components/core/route-error-fallback';
+import { useAppUpdateStore } from '@/stores/app-update';
+import { clearLegacyApiCaches } from '@/utils/common/clear-legacy-api-caches';
 
 const router = createRouter({
   routeTree,
@@ -30,7 +25,17 @@ const router = createRouter({
   defaultStaleTime: Infinity,
   defaultPendingMs: Number.POSITIVE_INFINITY,
   defaultPendingMinMs: 0,
-  defaultErrorComponent: RouteErrorFallback
+  defaultErrorComponent: RouteErrorFallback,
+  defaultOnCatch: (error) => {
+    if (isPermissionError(error)) {
+      toast.error(i18n.t('errors.permissionDenied'));
+      void router.navigate({ to: '/dashboard', replace: true });
+
+      return;
+    }
+
+    toast.error(i18n.t('errors.default'));
+  }
 });
 
 setRouterInstance(router);
@@ -79,6 +84,13 @@ function registerServiceWorker() {
   });
 }
 
+function scheduleNonCriticalStartupTasks() {
+  scheduleAfterFirstPaint(() => {
+    registerServiceWorker();
+    void clearLegacyApiCaches();
+  });
+}
+
 function mountApp() {
   const rootElement = document.getElementById('app');
   if (!rootElement) {
@@ -98,9 +110,8 @@ function mountApp() {
 
 function initApp() {
   applyInitialDocumentLocale();
-  void clearLegacyApiCaches();
-  registerServiceWorker();
   mountApp();
+  scheduleNonCriticalStartupTasks();
 }
 
 initApp();

@@ -1,18 +1,16 @@
 import { useTranslation } from 'react-i18next';
-
+import { ColorPickerSection } from '@/components/pages/_app/settings/tab-appearance/color-picker-section/color-picker-section';
+import { CommandPaletteOnTypeSection } from '@/components/pages/_app/settings/tab-appearance/command-palette-on-type-section';
+import { FontSizeSection } from '@/components/pages/_app/settings/tab-appearance/font-size-section';
+import { HideNumbersSection } from '@/components/pages/_app/settings/tab-appearance/hide-numbers-section';
+import { LanguageSection } from '@/components/pages/_app/settings/tab-appearance/language-section';
+import { ReduceMotionSection } from '@/components/pages/_app/settings/tab-appearance/reduce-motion-section';
+import { SidebarSection } from '@/components/pages/_app/settings/tab-appearance/sidebar-section';
+import { ThemeModeSection } from '@/components/pages/_app/settings/tab-appearance/theme-mode-section';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
-import { useBreakpoint } from '@/hooks/common';
-import type { SettingsHook } from '@/hooks/pages/_app/settings';
-
-import { ColorPickerSection } from './color-picker-section';
-import { CommandPaletteOnTypeSection } from './command-palette-on-type-section';
-import { FontSizeSection } from './font-size-section';
-import { HideNumbersSection } from './hide-numbers-section';
-import { LanguageSection } from './language-section';
-import { ReduceMotionSection } from './reduce-motion-section';
-import { SidebarSection } from './sidebar-section';
-import { ThemeModeSection } from './theme-mode-section';
+import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+import type { SettingsHook } from '@/hooks/pages/_app/settings/settings';
 
 interface TabAppearanceProps {
   settings: SettingsHook;
@@ -22,17 +20,11 @@ export function TabAppearance(props: TabAppearanceProps) {
   const { t } = useTranslation();
   const { isAbove } = useBreakpoint();
   const showSidebarPreference = isAbove('lg');
+
   return (
     <>
       <div className="flex flex-col max-md:ps-1.5 md:pe-1.5">
-        <ColorPickerSection
-          value={props.settings.formState.primaryColor}
-          onChange={props.settings.handlePrimaryColorChange}
-          foregroundOverride={props.settings.formState.foregroundOverride}
-          onForegroundOverrideChange={
-            props.settings.handleForegroundOverrideChange
-          }
-        />
+        <ColorPickerSection settings={props.settings} />
         <Separator />
         <FontSizeSection
           value={props.settings.formState.fontSize}

@@ -1,9 +1,7 @@
 import { type KeyboardEvent, useRef, useState } from 'react';
-
 import { XIcon } from '@phosphor-icons/react';
-
 import { Badge } from '@/components/ui/badge';
-import { cn } from '@/utils/common';
+import { cn } from '@/utils/common/cn';
 
 interface TagsInputProps {
   value: string[];

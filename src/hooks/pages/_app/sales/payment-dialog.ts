@@ -1,19 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-
-import { useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
-
 import { api } from '@/api';
 import type {
   AddInvoicePaymentRequest,
   InvoiceListItem
 } from '@/api/invoices/types';
-import { refetchNotifications } from '@/api/notifications';
-import {
-  type PaymentDialogPayload,
-  useDialogsStore,
-  type VisitDetails
-} from '@/stores/dialogs';
+import { useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import type {
+  PaymentDialogPayload,
+  VisitDetails
+} from '@/stores/dialogs/store';
+import { useDialogsStore } from '@/stores/dialogs/store';
 import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 
 export interface Visit {
@@ -144,6 +141,7 @@ export function usePaymentDialog() {
   const handleBackToVisitDetails = () => {
     if (!visitDetails) {
       closeDialog();
+
       return;
     }
     closeDialog();
@@ -153,6 +151,7 @@ export function usePaymentDialog() {
   useEffect(() => {
     if (!isOpen || !invoice) {
       lastInvoiceIdRef.current = null;
+
       return;
     }
     if (lastInvoiceIdRef.current === invoice.id) {
@@ -259,12 +258,14 @@ export function usePaymentDialog() {
         body: payload.body
       })
       .then(() => {
-        refetchNotifications(queryClient);
+        api.notifications.cacheUtils.refetchNotifications(queryClient);
+
         return true;
       })
       .catch((error) => {
         console.error('Failed to add payment:', error);
         toast.error(getApiErrorMessage(error));
+
         return false;
       });
 
@@ -288,14 +289,16 @@ export function usePaymentDialog() {
         invoiceId: payload.invoiceId,
         body: payload.body
       });
-      refetchNotifications(queryClient);
+      api.notifications.cacheUtils.refetchNotifications(queryClient);
     } catch (error) {
       console.error('Failed to add payment:', error);
+
       return false;
     }
 
     setPaymentResult(payload.result);
     setIsPaymentComplete(true);
+
     return true;
   };
 
@@ -349,6 +352,7 @@ export function usePaymentDialog() {
     const latestPayment = payments.reduce<null | { receivedAt: string }>(
       (latest, current) => {
         if (!latest) return current;
+
         return new Date(current.receivedAt).getTime() >
           new Date(latest.receivedAt).getTime()
           ? current
@@ -376,12 +380,12 @@ export function usePaymentDialog() {
   };
 
   const visits: Visit[] = useMemo(() => {
-    type RawVisit = {
+    interface RawVisit {
       id: string;
       title?: string | null;
       startTime: string;
       dentistName?: string | null;
-    };
+    }
 
     const invoiceRecord = invoice as Record<string, unknown> | null;
     const detailRecord = invoiceDetailQuery.data as
@@ -399,6 +403,7 @@ export function usePaymentDialog() {
         dentistName: visit.dentistName
       }));
     }
+
     return fetchedVisits.map((visit) => ({
       id: visit.id,
       title: visit.title,
@@ -408,12 +413,12 @@ export function usePaymentDialog() {
   }, [invoice, invoiceDetailQuery.data]);
 
   const treatments: InvoiceTreatment[] = useMemo(() => {
-    type RawTreatment = {
+    interface RawTreatment {
       id: string;
       treatmentName: string;
       toothNumber: number;
       effectivePrice: number;
-    };
+    }
     const invoiceRecord = invoice as Record<string, unknown> | null;
     const detailRecord = invoiceDetailQuery.data as
       | Record<string, unknown>
@@ -424,6 +429,7 @@ export function usePaymentDialog() {
       []) as RawTreatment[];
     const source =
       passedTreatments.length > 0 ? passedTreatments : fetchedTreatments;
+
     return source.map((t) => ({
       id: t.id,
       treatmentName: t.treatmentName,

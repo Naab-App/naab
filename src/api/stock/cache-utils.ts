@@ -1,6 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
-
-import { createCacheUtils, type OptimisticContext } from '../common';
+import type { OptimisticContext } from '../common/cache-utils-factory';
+import { createCacheUtils } from '../common/cache-utils-factory';
 import { dashboardKeys } from '../dashboard/keys';
 import type { CashFlowResponse } from '../dashboard/types';
 import { expenseKeys } from '../expenses/keys';
@@ -25,6 +25,7 @@ function computeStockStatus(
 ): StockStatus {
   if (quantity === 0) return 'out_of_stock';
   if (quantity <= lowStockThreshold) return 'low_stock';
+
   return 'in_stock';
 }
 
@@ -87,6 +88,7 @@ function getTodayDateString(): string {
   const year = now.getFullYear();
   const month = String(now.getMonth() + 1).padStart(2, '0');
   const day = String(now.getDate()).padStart(2, '0');
+
   return `${year}-${month}-${day}`;
 }
 
@@ -111,6 +113,7 @@ function updateCashFlowWithExpense(
         expense: existing.expense + expenseAmount
       };
     }
+
     return {
       ...cashFlow,
       data: updatedData,
@@ -125,6 +128,7 @@ function updateCashFlowWithExpense(
       ...lastPeriod,
       expense: lastPeriod.expense + expenseAmount
     };
+
     return {
       ...cashFlow,
       data: updatedData,
@@ -182,6 +186,7 @@ export async function onMutateBulkRestock(
           const threshold =
             (item as StockItemListItem & { lowStockThreshold?: number })
               .lowStockThreshold ?? DEFAULT_LOW_STOCK_THRESHOLD;
+
           return {
             ...item,
             quantity: newQuantity,
@@ -191,8 +196,10 @@ export async function onMutateBulkRestock(
             })
           };
         }
+
         return item;
       });
+
       return {
         ...old,
         data: newData
@@ -220,14 +227,17 @@ export async function onMutateBulkRestock(
       const newData = old.data.map((branchStock) => {
         if (branchStock.branchId === variables.branchId) {
           const newQuantity = branchStock.quantity + addedQuantity;
+
           return {
             ...branchStock,
             quantity: newQuantity,
             status: computeStockStatus(newQuantity, threshold)
           };
         }
+
         return branchStock;
       });
+
       return { ...old, data: newData };
     });
   }
@@ -276,6 +286,7 @@ export async function onMutateBulkRestock(
     for (const [queryKey] of previousExpenseLists) {
       queryClient.setQueryData<ExpenseListResponse>(queryKey, (old) => {
         if (!old) return old;
+
         return {
           ...old,
           data: [optimisticExpense, ...old.data],

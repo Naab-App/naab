@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
-
 import type { Permission } from '@/constants/core/permissions';
-import { usePermissions } from '@/hooks/common';
+import { usePermissions } from '@/hooks/common/use-permissions';
 import {
   hasAllPermission,
   hasAnyPermission,
@@ -35,6 +34,7 @@ export function PermissionGate(props: PermissionGateProps) {
     if (props.allOf && props.allOf.length > 0) {
       return hasAllPermission(permissionsData, props.allOf);
     }
+
     return true;
   })();
 
@@ -68,6 +68,7 @@ export function usePermissionGate(options: UsePermissionGateOptions): boolean {
   if (options.allOf && options.allOf.length > 0) {
     return hasAllPermission(permissionsData, options.allOf);
   }
+
   return true;
 }
 

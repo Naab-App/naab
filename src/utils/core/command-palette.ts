@@ -1,10 +1,12 @@
-import type { TFunction } from 'i18next';
-
 import type { DeepSearchConfig } from '@/@types/core/command-palette';
 import type {
   CommandPaletteGroup,
   CommandPaletteItem
 } from '@/constants/core/command-palette';
+
+export interface CommandPaletteTranslate {
+  (key: string, options?: Record<string, unknown>): unknown;
+}
 
 export function normalizeQuery(value: string): string {
   return value.trim().toLowerCase();
@@ -14,9 +16,21 @@ export function stripQuery(value: string): string {
   return value.trim();
 }
 
+function toStringArray(value: unknown): string[] {
+  if (Array.isArray(value)) {
+    return value.map(String);
+  }
+
+  if (typeof value === 'string') {
+    return [value];
+  }
+
+  return [];
+}
+
 export function resolveKeywords(
   item: CommandPaletteItem,
-  t: TFunction
+  t: CommandPaletteTranslate
 ): string[] {
   const baseKeywords = item.keywords ?? [];
   if (!item.keywordsKey) {
@@ -26,31 +40,38 @@ export function resolveKeywords(
   const translated = t(item.keywordsKey as never, {
     returnObjects: true
   }) as unknown;
-
-  if (Array.isArray(translated)) {
-    return [...baseKeywords, ...translated.map(String)];
+  const translatedKeywords = toStringArray(translated);
+  if (translatedKeywords.length === 0) {
+    return baseKeywords;
   }
 
-  if (typeof translated === 'string') {
-    return [...baseKeywords, translated];
-  }
-
-  return baseKeywords;
+  return [...baseKeywords, ...translatedKeywords];
 }
 
 export function computeItemSearchText(
   item: CommandPaletteItem,
-  t: TFunction
+  t: CommandPaletteTranslate
 ): string {
-  const label = t(item.labelKey);
+  const label = String(t(item.labelKey));
   const resolvedKeywords = resolveKeywords(item, t);
+
   return normalizeQuery([label, ...resolvedKeywords].join(' '));
+}
+
+function itemMatchesQuery(
+  item: CommandPaletteItem,
+  normalizedQuery: string,
+  t: CommandPaletteTranslate
+): boolean {
+  const searchText = computeItemSearchText(item, t);
+
+  return searchText.includes(normalizedQuery);
 }
 
 interface FilterGroupsParams {
   groups: CommandPaletteGroup[];
   query: string;
-  t: TFunction;
+  t: CommandPaletteTranslate;
 }
 
 export function filterGroups(
@@ -61,10 +82,9 @@ export function filterGroups(
 
   return params.groups
     .map((group) => {
-      const items = group.items.filter((item) => {
-        const searchText = computeItemSearchText(item, params.t);
-        return searchText.includes(normalized);
-      });
+      const items = group.items.filter((item) =>
+        itemMatchesQuery(item, normalized, params.t)
+      );
 
       return {
         ...group,
@@ -77,7 +97,7 @@ export function filterGroups(
 interface GetDeepSearchItemsParams {
   configs: DeepSearchConfig[];
   query: string;
-  t: TFunction;
+  t: CommandPaletteTranslate;
 }
 
 export function getDeepSearchItems(
@@ -89,12 +109,11 @@ export function getDeepSearchItems(
   const results: CommandPaletteItem[] = [];
 
   for (const config of params.configs) {
-    const parentLabel = params.t(config.parentLabelKey);
+    const parentLabel = String(params.t(config.parentLabelKey));
 
     for (const item of config.items) {
-      const searchText = computeItemSearchText(item, params.t);
-      if (searchText.includes(normalized)) {
-        const itemLabel = params.t(item.labelKey);
+      if (itemMatchesQuery(item, normalized, params.t)) {
+        const itemLabel = String(params.t(item.labelKey));
         results.push({
           ...item,
           id: `deepSearch.${item.id}`,

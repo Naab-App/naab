@@ -8,6 +8,7 @@ interface SectionHeaderProps {
 
 export function SectionHeader(props: SectionHeaderProps) {
   const IconComponent = props.icon;
+
   return (
     <div className="flex items-start gap-3">
       <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">

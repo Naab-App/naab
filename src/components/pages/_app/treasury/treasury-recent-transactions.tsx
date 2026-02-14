@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next';
-
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Table,
@@ -9,8 +8,9 @@ import {
   TableHeader,
   TableRow
 } from '@/components/ui/table';
-import { useTreasury } from '@/hooks/pages/_app/treasury';
-import { formatCurrency, formatDate } from '@/utils/common';
+import { useTreasury } from '@/hooks/pages/_app/treasury/treasury';
+import { formatCurrency } from '@/utils/common/currency';
+import { formatDate } from '@/utils/common/date-format';
 
 export function TreasuryRecentTransactions() {
   const { t, i18n } = useTranslation();

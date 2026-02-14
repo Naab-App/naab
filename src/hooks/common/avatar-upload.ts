@@ -34,6 +34,7 @@ export function useAvatarUpload(options: UseAvatarUploadOptions) {
 
   const initials = useMemo(() => {
     if (!options.name) return '';
+
     return options.name
       .split(' ')
       .filter(Boolean)
@@ -88,6 +89,7 @@ export function useAvatarUpload(options: UseAvatarUploadOptions) {
     async (event: React.ChangeEvent<HTMLInputElement>) => {
       if (isDisabled) {
         event.target.value = '';
+
         return;
       }
       const file = event.target.files?.[0];
@@ -98,6 +100,7 @@ export function useAvatarUpload(options: UseAvatarUploadOptions) {
         if (validationMessage) {
           options.onError?.(new Error(validationMessage));
           event.target.value = '';
+
           return;
         }
       }

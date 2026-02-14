@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-
 import { CloudArrowUpIcon, PackageIcon, XIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-
-import { UploadOverlay } from '@/components/common/upload-overlay';
+import { UploadOverlay } from '@/components/common/upload-overlay/upload-overlay';
 import { Button } from '@/components/ui/button';
 import { PERMISSIONS } from '@/constants/core/permissions';
-import { usePermissions } from '@/hooks/common';
-import { cn } from '@/utils/common';
+import { usePermissions } from '@/hooks/common/use-permissions';
+import { cn } from '@/utils/common/cn';
 
 interface ProductImageUploadProps {
   imageUrl?: string | null;
@@ -94,6 +92,7 @@ export function ProductImageUpload(props: ProductImageUploadProps) {
     async (event: React.ChangeEvent<HTMLInputElement>) => {
       if (isUploadDisabled) {
         event.target.value = '';
+
         return;
       }
       const file = event.target.files?.[0];

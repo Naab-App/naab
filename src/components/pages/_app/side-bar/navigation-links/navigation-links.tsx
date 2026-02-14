@@ -1,6 +1,3 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-
-import type { Icon } from '@phosphor-icons/react';
 import {
   BuildingsIcon,
   CalendarCheckIcon,
@@ -16,33 +13,16 @@ import {
   UsersIcon,
   WarningDiamondIcon
 } from '@phosphor-icons/react';
-import { useRouterState } from '@tanstack/react-router';
-import { useTranslation } from 'react-i18next';
-
+import { NavigationLink } from '@/components/pages/_app/side-bar/navigation-links/navigation-link';
 import { Separator } from '@/components/ui/separator';
-import { usePermissions } from '@/hooks/common';
-import type { SidebarHook } from '@/hooks/pages/_app';
-import type { FileRouteTypes } from '@/routeTree.gen';
-import { canAccessRoute } from '@/utils/core';
+import type {
+  NavigationLinkConfig,
+  NavigationLinksHook
+} from '@/hooks/pages/_app/side-bar/navigation-links';
+import { getLinkKey } from '@/hooks/pages/_app/side-bar/navigation-links';
+import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
 
-import { isPathActive, NavigationLink } from './navigation-link';
-
-type Route = FileRouteTypes['fullPaths'];
-
-interface NavigationLinkChild {
-  icon: Icon;
-  labelKey: string;
-  href: Route;
-}
-
-interface NavigationLinkConfig {
-  icon: Icon;
-  labelKey: string;
-  href?: Route;
-  children?: NavigationLinkChild[];
-}
-
-const PATIENT_LINKS: NavigationLinkConfig[] = [
+export const PATIENT_LINKS: NavigationLinkConfig[] = [
   {
     icon: HouseIcon,
     labelKey: 'commandPalette.items.dashboard',
@@ -70,7 +50,7 @@ const PATIENT_LINKS: NavigationLinkConfig[] = [
   }
 ];
 
-const CLINIC_LINKS: NavigationLinkConfig[] = [
+export const CLINIC_LINKS: NavigationLinkConfig[] = [
   {
     icon: IdentificationBadgeIcon,
     labelKey: 'commandPalette.items.staff',
@@ -112,7 +92,7 @@ const CLINIC_LINKS: NavigationLinkConfig[] = [
   }
 ];
 
-const SETTINGS_LINKS: NavigationLinkConfig[] = [
+export const SETTINGS_LINKS: NavigationLinkConfig[] = [
   {
     icon: GearIcon,
     labelKey: 'commandPalette.items.settings',
@@ -120,141 +100,38 @@ const SETTINGS_LINKS: NavigationLinkConfig[] = [
   }
 ];
 
-function getLinkKey(link: NavigationLinkConfig) {
-  if (link.children?.length) {
-    return link.labelKey;
-  }
-  return link.href ?? link.labelKey;
-}
-
-function findActiveGroupKey(
-  pathname: string,
-  allLinks: NavigationLinkConfig[]
-): string | null {
-  for (const link of allLinks) {
-    if (!link.children?.length) continue;
-    const parentActive = link.href ? isPathActive(pathname, link.href) : false;
-    const childActive = link.children.some((child) =>
-      isPathActive(pathname, child.href)
-    );
-    if (parentActive || childActive) {
-      return getLinkKey(link);
-    }
-  }
-  return null;
-}
-
 interface NavigationLinksProps {
+  navigationLinks: NavigationLinksHook;
   sidebar: SidebarHook;
   onNavigate?: () => void;
 }
 
 export function NavigationLinks(props: NavigationLinksProps) {
-  const { t } = useTranslation();
-  const { isPermissionsReady, permissionsData } = usePermissions();
-  const currentPathname = useRouterState({
-    select: (state) => state.location.pathname
-  });
-
-  const allConfigLinks = useMemo(
-    () => [...PATIENT_LINKS, ...CLINIC_LINKS, ...SETTINGS_LINKS],
-    []
-  );
-
-  const isInitialRender = useRef(true);
-  const prevSidebarOpen = useRef(props.sidebar.isOpen);
-
-  const [expandedKey, setExpandedKey] = useState<string | null>(() =>
-    findActiveGroupKey(currentPathname, allConfigLinks)
-  );
-
-  useEffect(() => {
-    if (isInitialRender.current) {
-      isInitialRender.current = false;
-      return;
-    }
-    const wasOpen = prevSidebarOpen.current;
-    prevSidebarOpen.current = props.sidebar.isOpen;
-    if (wasOpen && !props.sidebar.isOpen) {
-      setExpandedKey(null);
-    }
-    if (!wasOpen && props.sidebar.isOpen) {
-      const activeKey = findActiveGroupKey(currentPathname, allConfigLinks);
-      setExpandedKey(activeKey);
-    }
-  }, [props.sidebar.isOpen, currentPathname, allConfigLinks]);
-
-  useEffect(() => {
-    if (!props.sidebar.isOpen) return;
-    const activeKey = findActiveGroupKey(currentPathname, allConfigLinks);
-    if (activeKey) {
-      setExpandedKey(activeKey);
-    }
-  }, [currentPathname, props.sidebar.isOpen, allConfigLinks]);
-
-  const handleToggleExpand = useCallback((linkKey: string) => {
-    setExpandedKey((prev) => (prev === linkKey ? null : linkKey));
-  }, []);
-
-  const filterLinks = useMemo(() => {
-    if (!isPermissionsReady) {
-      return { patient: [], clinic: [], settings: [] };
-    }
-
-    const hasRoutePermission = (href?: Route) => {
-      if (!href) {
-        return true;
-      }
-      return canAccessRoute(href, permissionsData);
-    };
-
-    const filterByPermission = (links: NavigationLinkConfig[]) =>
-      links.reduce<NavigationLinkConfig[]>((filteredLinks, link) => {
-        const hasParentPermission = hasRoutePermission(link.href);
-        if (!link.children?.length) {
-          if (hasParentPermission) {
-            filteredLinks.push(link);
-          }
-          return filteredLinks;
-        }
-        const filteredChildren = link.children.filter((child) =>
-          hasRoutePermission(child.href)
-        );
-        if (!hasParentPermission && filteredChildren.length === 0) {
-          return filteredLinks;
-        }
-        filteredLinks.push({
-          ...link,
-          href: hasParentPermission ? link.href : undefined,
-          children: filteredChildren
-        });
-        return filteredLinks;
-      }, []);
-    return {
-      patient: filterByPermission(PATIENT_LINKS),
-      clinic: filterByPermission(CLINIC_LINKS),
-      settings: filterByPermission(SETTINGS_LINKS)
-    };
-  }, [isPermissionsReady, permissionsData]);
+  const { t, expandedKey, handleToggleExpand, filterLinks } =
+    props.navigationLinks;
 
   const renderLinks = (links: NavigationLinkConfig[]) =>
     links.map((navigationLink) => {
       const linkKey = getLinkKey(navigationLink);
+      const nestedLinks = navigationLink.children?.map((child) => ({
+        icon: child.icon,
+        label: t(child.labelKey),
+        href: child.href
+      }));
+
       return (
         <NavigationLink
           key={linkKey}
-          icon={navigationLink.icon}
-          label={t(navigationLink.labelKey)}
-          href={navigationLink.href}
+          navigationLink={{
+            icon: navigationLink.icon,
+            label: t(navigationLink.labelKey),
+            href: navigationLink.href,
+            nestedLinks
+          }}
           sidebar={props.sidebar}
           onNavigate={props.onNavigate}
           isExpanded={expandedKey === linkKey}
           onToggleExpand={() => handleToggleExpand(linkKey)}
-          nestedLinks={navigationLink.children?.map((child) => ({
-            icon: child.icon,
-            label: t(child.labelKey),
-            href: child.href
-          }))}
         />
       );
     });

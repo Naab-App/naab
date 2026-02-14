@@ -1,11 +1,11 @@
 const RTL_CHAR_RANGES = [
-  /[\u0600-\u06FF]/, // Arabic
-  /[\u0750-\u077F]/, // Arabic Supplement
-  /[\u08A0-\u08FF]/, // Arabic Extended-A
-  /[\uFB50-\uFDFF]/, // Arabic Presentation Forms-A
-  /[\uFE70-\uFEFF]/, // Arabic Presentation Forms-B
-  /[\u0590-\u05FF]/, // Hebrew
-  /[\uFB1D-\uFB4F]/ // Hebrew Presentation Forms
+  /[\u0600-\u06FF]/,
+  /[\u0750-\u077F]/,
+  /[\u08A0-\u08FF]/,
+  /[\uFB50-\uFDFF]/,
+  /[\uFE70-\uFEFF]/,
+  /[\u0590-\u05FF]/,
+  /[\uFB1D-\uFB4F]/
 ];
 
 const RTL_COMBINED_REGEX = new RegExp(
@@ -14,6 +14,7 @@ const RTL_COMBINED_REGEX = new RegExp(
 
 export function isLtrOnlyText(text: string | null | undefined): boolean {
   if (!text) return true;
+
   return !RTL_COMBINED_REGEX.test(text);
 }
 
@@ -28,5 +29,6 @@ export function getTruncateDirection(
   documentDir: 'ltr' | 'rtl'
 ): 'ltr' | 'rtl' | undefined {
   if (documentDir === 'ltr') return undefined;
+
   return isLtrOnlyText(text) ? 'ltr' : undefined;
 }

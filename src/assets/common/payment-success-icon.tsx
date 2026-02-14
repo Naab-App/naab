@@ -4,6 +4,7 @@ interface PaymentSuccessIconProps {
 
 export function PaymentSuccessIcon(props: PaymentSuccessIconProps) {
   const { size = 20 } = props;
+
   return (
     <svg
       width="100%"

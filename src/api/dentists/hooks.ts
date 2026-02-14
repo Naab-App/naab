@@ -4,11 +4,9 @@ import {
   useQuery,
   useQueryClient
 } from '@tanstack/react-query';
-
-import type { MutationCallbacks } from '@/api/common';
-import { optimisticallyUpdateDentistCommission } from '@/api/treasury/cache-utils';
-import { keys as visitsKeys } from '@/api/visits/keys';
-
+import type { MutationCallbacks } from '../common/types';
+import { optimisticallyUpdateDentistCommission } from '../treasury/cache-utils';
+import { keys as visitsKeys } from '../visits/keys';
 import {
   type DentistOptimisticContext,
   invalidateDentistTreasurySummary,
@@ -113,12 +111,14 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
+
     return useMutation({
       mutationKey: keys.create,
       mutationFn: functions.createDentist,
       onMutate: async (newDentist) => {
         const context = await onMutateCreateDentist(queryClient, newDentist);
         await options?.onMutate?.(newDentist);
+
         return context;
       },
       onError: (error, variables, context) => {
@@ -143,7 +143,11 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
-    type Variables = { dentistId: string; body: UpdateDentistRequest };
+    interface Variables {
+      dentistId: string;
+      body: UpdateDentistRequest;
+    }
+
     return useMutation({
       mutationKey: keys.update,
       mutationFn: ({ dentistId, body }: Variables) =>
@@ -162,6 +166,7 @@ export const hooks = {
           );
         }
         await options?.onMutate?.(variables);
+
         return context;
       },
       onError: (error, variables, context) => {
@@ -185,6 +190,7 @@ export const hooks = {
     options?: MutationCallbacks<void, string, DentistOptimisticContext>
   ) => {
     const queryClient = useQueryClient();
+
     return useMutation({
       mutationKey: keys.delete,
       mutationFn: async (dentistId: string) => {
@@ -193,6 +199,7 @@ export const hooks = {
       onMutate: async (dentistId) => {
         const context = await onMutateDeleteDentist(queryClient, dentistId);
         await options?.onMutate?.(dentistId);
+
         return context;
       },
       onError: (error, dentistId, context) => {
@@ -219,11 +226,13 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
+
     return useMutation({
       mutationKey: keys.restore,
       mutationFn: (dentistId: string) => functions.restoreDentist(dentistId),
       onMutate: async (dentistId) => {
         await options?.onMutate?.(dentistId);
+
         return undefined;
       },
       onError: (error, dentistId, context) => {
@@ -260,6 +269,7 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
+
     return useMutation<
       PromoteMemberResponse,
       Error,

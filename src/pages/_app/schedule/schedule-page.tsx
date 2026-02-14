@@ -1,10 +1,8 @@
 import { DotsThreeVerticalIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-
 import { LoadingSpinner } from '@/components/common/loading-spinner';
-import { PageLayout } from '@/components/common/page-layout';
 import { Button } from '@/components/ui/button';
-import { useSchedulePage } from '@/hooks/pages/_app/schedule';
+import { useSchedulePage } from '@/hooks/pages/_app/schedule/use-schedule-page';
 import { ScheduleSection } from '@/pages/_app/schedule/components/schedule-section';
 
 export function SchedulePage() {
@@ -24,53 +22,48 @@ export function SchedulePage() {
     schedule.upcoming.count === 0;
 
   return (
-    <PageLayout>
-      <div className="mx-auto w-full max-w-lg">
-        <header className="flex items-center justify-between px-3 pt-4 pb-3">
-          <h1 className="text-xl font-semibold text-text-primary">
-            {t('schedulePage.title')}
-          </h1>
-          <Button
-            variant="outline"
-            size="equal"
-            aria-label={t('common.menu')}
-            onClick={() => {
-              // Placeholder for future actions menu
-            }}
-          >
-            <DotsThreeVerticalIcon className="size-5" />
-          </Button>
-        </header>
-
-        <div className="flex flex-col gap-4 px-3 pb-10">
-          {schedule.isLoading ? (
-            <div className="py-10 flex justify-center">
-              <LoadingSpinner size="md" />
-            </div>
-          ) : (
-            <>
-              <ScheduleSection
-                title={t('schedulePage.current')}
-                count={schedule.current.count}
-                visits={schedule.current.groups}
-                defaultExpanded={currentExpanded}
-              />
-              <ScheduleSection
-                title={t('schedulePage.upcoming')}
-                count={schedule.upcoming.count}
-                visits={schedule.upcoming.groups}
-                defaultExpanded={upcomingExpanded}
-              />
-              <ScheduleSection
-                title={t('schedulePage.finished')}
-                count={schedule.finished.count}
-                visits={schedule.finished.groups}
-                defaultExpanded={finishedExpanded}
-              />
-            </>
-          )}
-        </div>
+    <div className="mx-auto w-full max-w-lg">
+      <header className="flex items-center justify-between px-3 pt-4 pb-3">
+        <h1 className="text-xl font-semibold text-text-primary">
+          {t('schedulePage.title')}
+        </h1>
+        <Button
+          variant="outline"
+          size="equal"
+          aria-label={t('common.menu')}
+          onClick={() => {}}
+        >
+          <DotsThreeVerticalIcon className="size-5" />
+        </Button>
+      </header>
+      <div className="flex flex-col gap-4 px-3 pb-10">
+        {schedule.isLoading ? (
+          <div className="py-10 flex justify-center">
+            <LoadingSpinner size="md" />
+          </div>
+        ) : (
+          <>
+            <ScheduleSection
+              title={t('schedulePage.current')}
+              count={schedule.current.count}
+              visits={schedule.current.groups}
+              defaultExpanded={currentExpanded}
+            />
+            <ScheduleSection
+              title={t('schedulePage.upcoming')}
+              count={schedule.upcoming.count}
+              visits={schedule.upcoming.groups}
+              defaultExpanded={upcomingExpanded}
+            />
+            <ScheduleSection
+              title={t('schedulePage.finished')}
+              count={schedule.finished.count}
+              visits={schedule.finished.groups}
+              defaultExpanded={finishedExpanded}
+            />
+          </>
+        )}
       </div>
-    </PageLayout>
+    </div>
   );
 }

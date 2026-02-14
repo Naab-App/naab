@@ -1,23 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-
+import { api } from '@/api';
+import { authClient } from '@/lib/auth-client';
+import type { PasswordDialogFormSchema } from '@/schemas/pages/_app/settings/password-dialog';
+import { createPasswordDialogFormSchema } from '@/schemas/pages/_app/settings/password-dialog';
+import {
+  EMAIL_OTP_LENGTH,
+  type VerifyOtpFormSchema,
+  createVerifyOtpFormSchema
+} from '@/schemas/pages/_auth/verify-otp';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-
-import { api } from '@/api';
-import { useBreakpoint } from '@/hooks/common';
-import { authClient } from '@/lib/auth-client';
-import {
-  createPasswordDialogFormSchema,
-  type PasswordDialogFormSchema
-} from '@/schemas/pages/_app/settings';
-import {
-  createVerifyOtpFormSchema,
-  EMAIL_OTP_LENGTH,
-  type VerifyOtpFormSchema
-} from '@/schemas/pages/_auth/verify-otp';
+import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import {
   getApiError,
   handleApiError,
@@ -111,13 +107,16 @@ export function usePasswordDialog(props: UsePasswordDialogProps) {
       });
       if (response.error) {
         handleApiError(response.error);
+
         return false;
       }
       const nextAvailableAt = Date.now() + RESEND_COOLDOWN_MS;
       setResendAvailableAt(new Date(nextAvailableAt));
+
       return true;
     } catch (error) {
       handleApiError(error);
+
       return false;
     } finally {
       setIsSendingCode(false);
@@ -127,6 +126,7 @@ export function usePasswordDialog(props: UsePasswordDialogProps) {
   useEffect(() => {
     if (!isOpen) {
       hasSentInitialOtpRef.current = false;
+
       return;
     }
 
@@ -145,6 +145,7 @@ export function usePasswordDialog(props: UsePasswordDialogProps) {
     hasSentInitialOtpRef.current = true;
     if (skipInitialOtp) {
       setResendAvailableAt(new Date(Date.now() + RESEND_COOLDOWN_MS));
+
       return;
     }
     const sendInitialOtp = async () => {
@@ -160,11 +161,13 @@ export function usePasswordDialog(props: UsePasswordDialogProps) {
     const msRemaining = resendAvailableAt.getTime() - Date.now();
     if (msRemaining <= 0) {
       setResendAvailableAt(null);
+
       return;
     }
     const timeoutId = window.setTimeout(() => {
       setResendAvailableAt(null);
     }, msRemaining + 1000);
+
     return () => {
       window.clearTimeout(timeoutId);
     };
@@ -177,6 +180,7 @@ export function usePasswordDialog(props: UsePasswordDialogProps) {
     const timeoutId = setTimeout(() => {
       passwordInputRef.current?.focus();
     }, 100);
+
     return () => clearTimeout(timeoutId);
   }, [shouldAutoFocus, step]);
 
@@ -188,6 +192,7 @@ export function usePasswordDialog(props: UsePasswordDialogProps) {
       otpInputRef.current?.focus();
     };
     document.addEventListener('click', handleClick);
+
     return () => {
       document.removeEventListener('click', handleClick);
     };
@@ -210,6 +215,7 @@ export function usePasswordDialog(props: UsePasswordDialogProps) {
             code: 'code',
             otp: 'code'
           });
+
           return;
         }
         setVerifiedOtp(otp);
@@ -251,9 +257,11 @@ export function usePasswordDialog(props: UsePasswordDialogProps) {
               code: 'code',
               otp: 'code'
             });
+
             return;
           }
           handleFormApiError(response.error, passwordForm);
+
           return;
         }
         toast.success(
@@ -279,6 +287,7 @@ export function usePasswordDialog(props: UsePasswordDialogProps) {
             code: 'code',
             otp: 'code'
           });
+
           return;
         }
         handleFormApiError(error, passwordForm);

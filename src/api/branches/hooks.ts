@@ -1,7 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-
-import type { MutationCallbacks } from '@/api/common';
-
+import type { MutationCallbacks } from '../common/types';
 import {
   type BranchOptimisticContext,
   onErrorBranch,
@@ -56,12 +54,14 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
+
     return useMutation({
       mutationKey: keys.create,
       mutationFn: functions.createBranch,
       onMutate: async (newBranch) => {
         const context = await onMutateCreateBranch(queryClient, newBranch);
         await options?.onMutate?.(newBranch);
+
         return context;
       },
       onError: (error, variables, context) => {
@@ -86,7 +86,11 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
-    type Variables = { branchId: string; body: UpdateBranchRequest };
+    interface Variables {
+      branchId: string;
+      body: UpdateBranchRequest;
+    }
+
     return useMutation({
       mutationKey: keys.update,
       mutationFn: ({ branchId, body }: Variables) =>
@@ -98,6 +102,7 @@ export const hooks = {
           variables.body
         );
         await options?.onMutate?.(variables);
+
         return context;
       },
       onError: (error, variables, context) => {
@@ -118,6 +123,7 @@ export const hooks = {
     options?: MutationCallbacks<void, string, BranchOptimisticContext>
   ) => {
     const queryClient = useQueryClient();
+
     return useMutation({
       mutationKey: keys.delete,
       mutationFn: async (branchId: string) => {
@@ -128,6 +134,7 @@ export const hooks = {
           isActive: false
         });
         await options?.onMutate?.(branchId);
+
         return context;
       },
       onError: (error, branchId, context) => {

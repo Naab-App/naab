@@ -1,5 +1,4 @@
-import { apiClient } from '@/api/openapi-instance';
-
+import { apiClient } from '../openapi-instance';
 import type {
   AcceptClinicInvitationRequest,
   AcceptClinicInvitationResponse,
@@ -334,6 +333,7 @@ export async function deleteStaffMemberFn(
       params: { path: { organizationId, memberId } }
     }
   );
+
   return response;
 }
 

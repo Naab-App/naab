@@ -1,19 +1,14 @@
 import type { QueryClient } from '@tanstack/react-query';
-
 import {
   invalidateDentistPatients,
   optimisticallyAdjustDentistPatientCount,
   restoreDentistPatientCount
-} from '@/api/dashboard/cache-utils';
-import { dashboardKeys } from '@/api/dashboard/keys';
-import { invoicesKeys } from '@/api/invoices/keys';
-import type {
-  InvoiceListItem,
-  InvoiceListResponse
-} from '@/api/invoices/types';
-import { patientsKeys } from '@/api/patients/keys';
-import type { PatientResponse } from '@/api/patients/types';
-
+} from '../dashboard/cache-utils';
+import { dashboardKeys } from '../dashboard/keys';
+import { invoicesKeys } from '../invoices/keys';
+import type { InvoiceListItem, InvoiceListResponse } from '../invoices/types';
+import { patientsKeys } from '../patients/keys';
+import type { PatientResponse } from '../patients/types';
 import { keys } from './keys';
 import type {
   CreateVisitRequest,
@@ -51,6 +46,7 @@ function saveVisitLists(
     queryKey: keys.byDate()
   });
   const allQueries = [...listQueries, ...dateRangeQueries, ...dateQueries];
+
   return new Map(
     allQueries
       .filter(([, data]) => data !== undefined)
@@ -79,6 +75,7 @@ function findVisitInCachedLists(
     const visit = listData.data.find((item) => item.id === visitId);
     if (visit) return visit;
   }
+
   return undefined;
 }
 
@@ -156,6 +153,7 @@ export async function onMutateCreateVisit(
     }
     queryClient.setQueryData<VisitListResponse>(queryKey, (old) => {
       if (!old) return old;
+
       return { ...old, data: [optimisticVisit, ...old.data] };
     });
   }
@@ -184,6 +182,7 @@ export async function onMutateUpdateVisit(
 
   const listUpdater = (old: VisitListResponse | undefined) => {
     if (!old) return old;
+
     return {
       ...old,
       data: old.data.map((item) =>
@@ -293,6 +292,7 @@ export async function onMutateDeleteVisit(
 
   updateAllVisitListFamilies(queryClient, (old) => {
     if (!old) return old;
+
     return {
       ...old,
       data: old.data.filter((item) => item.id !== variables.visitId)
@@ -323,6 +323,7 @@ export async function onMutateBatchSyncVisits(
   queryClient: QueryClient
 ): Promise<VisitOptimisticContext> {
   await queryClient.cancelQueries({ queryKey: keys.all, exact: false });
+
   return {
     previousVisitLists: saveVisitLists(queryClient),
     previousDentistPatientCounts: new Map<string, number | undefined>()
@@ -430,6 +431,7 @@ export function seedInvoiceCachesFromSyncedVisits(
     { queryKey: invoicesKeys.lists() },
     (old) => {
       if (!old) return old;
+
       return {
         ...old,
         data: old.data.map((invoice) => {

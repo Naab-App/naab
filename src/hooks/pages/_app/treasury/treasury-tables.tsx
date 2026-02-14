@@ -1,39 +1,64 @@
-import { useEffect, useMemo } from 'react';
-
+import { useCallback, useEffect, useMemo } from 'react';
+import type { DataTableTabsConfig } from '@/@types/common/data-table';
+import { api } from '@/api';
+import type { DentistEarning, RecentTransaction } from '@/api/treasury/types';
 import { ReceiptIcon, UsersIcon } from '@phosphor-icons/react';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
-
-import type { DataTableTabsConfig } from '@/@types/common/data-table';
-import { api } from '@/api';
-import type { DentistEarning, RecentTransaction } from '@/api/treasury/types';
-import { formatCurrency, formatDate } from '@/utils/common';
+import { formatCurrency } from '@/utils/common/currency';
+import { formatDate } from '@/utils/common/date-format';
 
 export type TreasuryTabFilter = 'top-doctors' | 'transactions';
+
 const DEFAULT_TAB_FILTER: TreasuryTabFilter = 'top-doctors';
+const TAB_FILTERS: TreasuryTabFilter[] = ['top-doctors', 'transactions'];
+
+interface TreasuryTableLabels {
+  entriesKey: string;
+  entriesIcon: typeof UsersIcon;
+  previousLabel: string;
+  nextLabel: string;
+  emptyTitle: string;
+  emptyDescription: string;
+  emptyIcon: typeof UsersIcon;
+}
+
+interface TreasuryTableLabelsMap {
+  topDoctors: TreasuryTableLabels;
+  transactions: TreasuryTableLabels;
+}
+
+function toTreasuryTabFilter(value: string | undefined): TreasuryTabFilter {
+  if (value && TAB_FILTERS.includes(value as TreasuryTabFilter)) {
+    return value as TreasuryTabFilter;
+  }
+
+  return DEFAULT_TAB_FILTER;
+}
 
 export function useTreasuryTables() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { tab } = useSearch({ from: '/_app/treasury' });
-  const tabFilter = (tab as TreasuryTabFilter) ?? DEFAULT_TAB_FILTER;
+  const tabFilter = toTreasuryTabFilter(tab);
 
   useEffect(() => {
-    if (tab) {
+    if (tab === tabFilter) {
       return;
     }
+
     navigate({
       to: '/treasury',
-      search: (prev) => ({ ...prev, tab: DEFAULT_TAB_FILTER }),
+      search: (previousSearch) => ({ ...previousSearch, tab: tabFilter }),
       replace: true
     });
-  }, [navigate, tab]);
+  }, [navigate, tab, tabFilter]);
 
   const summaryQuery = useSuspenseQuery(api.treasury.queryOptions.summary());
 
-  const dentistColumns: ColumnDef<DentistEarning>[] = useMemo(
+  const dentistColumns = useMemo<ColumnDef<DentistEarning>[]>(
     () => [
       {
         accessorKey: 'dentistName',
@@ -80,7 +105,7 @@ export function useTreasuryTables() {
     [t]
   );
 
-  const transactionColumns: ColumnDef<RecentTransaction>[] = useMemo(
+  const transactionColumns = useMemo<ColumnDef<RecentTransaction>[]>(
     () => [
       {
         accessorKey: 'invoiceNumber',
@@ -88,6 +113,7 @@ export function useTreasuryTables() {
         size: 150,
         cell: (info) => {
           const transaction = info.row.original;
+
           return (
             <div className="flex flex-col">
               <span className="font-medium text-text-primary">
@@ -139,60 +165,72 @@ export function useTreasuryTables() {
         size: 150,
         meta: { align: 'end' },
         cell: (info) => (
-          <span className="text-text-secondary text-sm">
+          <span className="text-sm text-text-secondary">
             {formatDate(i18n.language, info.getValue<string>())}
           </span>
         )
       }
     ],
-    [t, i18n.language]
+    [i18n.language, t]
   );
 
-  const tabs: DataTableTabsConfig<DentistEarning | RecentTransaction> = {
-    field: '_tabType' as never,
-    tabs: [
-      {
-        label: t('treasury.tables.tabs.topDoctors'),
-        value: 'top-doctors'
+  const tabs = useMemo<DataTableTabsConfig<DentistEarning | RecentTransaction>>(
+    () => ({
+      field: '_tabType' as never,
+      tabs: [
+        {
+          label: t('treasury.tables.tabs.topDoctors'),
+          value: 'top-doctors'
+        },
+        {
+          label: t('treasury.tables.tabs.transactions'),
+          value: 'transactions'
+        }
+      ]
+    }),
+    [t]
+  );
+
+  const labels = useMemo<TreasuryTableLabelsMap>(() => {
+    const previousLabel = t('common.dataTable.previous');
+    const nextLabel = t('common.dataTable.next');
+
+    return {
+      topDoctors: {
+        entriesKey: 'treasury.tables.topDoctors.entriesLabel',
+        entriesIcon: UsersIcon,
+        previousLabel,
+        nextLabel,
+        emptyTitle: t('treasury.tables.topDoctors.empty'),
+        emptyDescription: t('treasury.tables.topDoctors.emptyDescription'),
+        emptyIcon: UsersIcon
       },
-      {
-        label: t('treasury.tables.tabs.transactions'),
-        value: 'transactions'
+      transactions: {
+        entriesKey: 'treasury.tables.transactions.entriesLabel',
+        entriesIcon: ReceiptIcon,
+        previousLabel,
+        nextLabel,
+        emptyTitle: t('treasury.tables.transactions.empty'),
+        emptyDescription: t('treasury.tables.transactions.emptyDescription'),
+        emptyIcon: ReceiptIcon
       }
-    ]
-  };
+    };
+  }, [t]);
 
-  const labels = {
-    topDoctors: {
-      entriesKey: 'treasury.tables.topDoctors.entriesLabel',
-      entriesIcon: UsersIcon,
-      previousLabel: t('common.dataTable.previous'),
-      nextLabel: t('common.dataTable.next'),
-      emptyTitle: t('treasury.tables.topDoctors.empty'),
-      emptyDescription: t('treasury.tables.topDoctors.emptyDescription'),
-      emptyIcon: UsersIcon
+  const handleTabFilterChange = useCallback(
+    (value: string) => {
+      const nextTab = toTreasuryTabFilter(value);
+      if (nextTab === tabFilter) {
+        return;
+      }
+
+      navigate({
+        to: '/treasury',
+        search: (previousSearch) => ({ ...previousSearch, tab: nextTab })
+      });
     },
-    transactions: {
-      entriesKey: 'treasury.tables.transactions.entriesLabel',
-      entriesIcon: ReceiptIcon,
-      previousLabel: t('common.dataTable.previous'),
-      nextLabel: t('common.dataTable.next'),
-      emptyTitle: t('treasury.tables.transactions.empty'),
-      emptyDescription: t('treasury.tables.transactions.emptyDescription'),
-      emptyIcon: ReceiptIcon
-    }
-  };
-
-  const handleTabFilterChange = (value: string) => {
-    const nextTab = value as TreasuryTabFilter;
-    if (nextTab === tabFilter) {
-      return;
-    }
-    navigate({
-      to: '/treasury',
-      search: (prev) => ({ ...prev, tab: nextTab })
-    });
-  };
+    [navigate, tabFilter]
+  );
 
   return {
     tabFilter,

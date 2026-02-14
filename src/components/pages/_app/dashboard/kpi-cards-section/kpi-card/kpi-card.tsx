@@ -1,46 +1,45 @@
 import type { Icon } from '@phosphor-icons/react';
-
+import { KpiCardContent } from '@/components/pages/_app/dashboard/kpi-cards-section/kpi-card/kpi-card-content';
+import { KpiCardHeader } from '@/components/pages/_app/dashboard/kpi-cards-section/kpi-card/kpi-card-header';
 import { Card } from '@/components/ui/card';
-import { useHideNumbers } from '@/hooks/common';
-import { cn } from '@/utils/common';
+import { useSensitiveNumbers } from '@/hooks/common/use-sensitive-numbers';
+import { cn } from '@/utils/common/cn';
 
-import { KpiCardContent } from './kpi-card-content';
-import { KpiCardHeader } from './kpi-card-header';
-
-export interface KpiCardProps {
-  title: string;
-  description: string;
+export interface KpiCardData {
+  titleKey: string;
+  descriptionKey: string;
   value: string;
   icon: Icon;
   change: {
     value: string;
     type: 'increase' | 'decrease';
   };
+}
+
+export interface KpiCardProps {
+  kpiCard: KpiCardData;
   className?: string;
 }
 
 export function KpiCard(props: KpiCardProps) {
-  const hideNumbers = useHideNumbers();
+  const sensitiveNumbers = useSensitiveNumbers();
 
   return (
     <Card
       className={cn(
-        'group md:min-w-52 flex-1 text-text-primary gap-y-1 md:gap-y-3 border transition-transform duration-300 p-3 md:py-4 md:px-5',
-        hideNumbers.hideByDefault ? 'cursor-pointer' : 'cursor-default',
+        'group shrink-0 snap-start text-text-primary gap-y-1 md:gap-y-3 border transition-transform duration-300 p-3 md:py-4 md:px-5',
+        'flex-[0_0_100%]',
+        '@[334px]:flex-[0_0_calc(50%-0.5*var(--kpi-gap))]',
+        '@[752px]:flex-[0_0_calc(33.333%-0.667*var(--kpi-gap))]',
+        sensitiveNumbers.hideByDefault ? 'cursor-pointer' : 'cursor-default',
         props.className
       )}
-      onClick={hideNumbers.hideByDefault ? hideNumbers.toggle : undefined}
+      onClick={
+        sensitiveNumbers.hideByDefault ? sensitiveNumbers.toggle : undefined
+      }
     >
-      <KpiCardHeader
-        title={props.title}
-        icon={props.icon}
-        change={props.change}
-      />
-      <KpiCardContent
-        value={props.value}
-        description={props.description}
-        hideNumbers={hideNumbers}
-      />
+      <KpiCardHeader kpiCard={props.kpiCard} />
+      <KpiCardContent kpiCard={props.kpiCard} hideNumbers={sensitiveNumbers} />
     </Card>
   );
 }

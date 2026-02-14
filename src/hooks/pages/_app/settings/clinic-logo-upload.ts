@@ -1,15 +1,13 @@
 import { useCallback, useMemo } from 'react';
-
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useTranslation } from 'react-i18next';
-
 import { api } from '@/api';
 import {
   deleteFileFn,
   getPresignedUploadUrlFn,
   getPublicUrlFromPresignedUrl,
   uploadToPresignedUrlFn
-} from '@/api/uploads';
+} from '@/api/uploads/requests';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { UPLOAD_CONFIG } from '@/constants/common/upload-config';
 
 interface UseClinicLogoUploadOptions {
@@ -74,6 +72,7 @@ export function useClinicLogoUpload(options: UseClinicLogoUploadOptions) {
 
   const formatMaxSize = useCallback((bytes: number) => {
     const sizeMb = bytes / 1024 / 1024;
+
     return sizeMb % 1 === 0 ? `${sizeMb}` : sizeMb.toFixed(1);
   }, []);
 
@@ -96,7 +95,7 @@ export function useClinicLogoUpload(options: UseClinicLogoUploadOptions) {
 
       return null;
     },
-    [formatMaxSize, t]
+    [allowedTypes, formatMaxSize, maxImageSize, t]
   );
 
   const uploadLogo = useCallback(
@@ -117,7 +116,7 @@ export function useClinicLogoUpload(options: UseClinicLogoUploadOptions) {
 
   const canUpload = Boolean(options.clinicId);
 
-  const accept = useMemo(() => [...allowedTypes].join(','), []);
+  const accept = useMemo(() => [...allowedTypes].join(','), [allowedTypes]);
 
   return {
     accept,

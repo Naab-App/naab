@@ -1,20 +1,19 @@
+import {
+  type Locale,
+  SUPPORTED_LANGUAGES,
+  getDirection,
+  i18n,
+  resolveLocale
+} from '@/integrations/i18n/config';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-
 import { useAppearanceSync } from '@/hooks/core/use-appearance-sync';
 import { useLanguageSync } from '@/hooks/core/use-language-sync';
 import { useThemeSync } from '@/hooks/core/use-theme-sync';
-import {
-  getDirection,
-  i18n,
-  type Locale,
-  resolveLocale,
-  SUPPORTED_LANGUAGES
-} from '@/integrations/i18n/config';
 
 export type ThemePreference = 'light' | 'dark' | 'system';
 
-type GlobalState = {
+interface GlobalState {
   theme: ThemePreference;
   language: Locale;
   direction: 'ltr' | 'rtl';
@@ -24,7 +23,7 @@ type GlobalState = {
   setThemeAdapter: (adapter: (theme: ThemePreference) => void) => void;
   syncTheme: (theme: ThemePreference) => void;
   syncLanguage: (language: Locale) => void;
-};
+}
 
 type GlobalStore = GlobalState;
 
@@ -116,13 +115,10 @@ export const useGlobalStore = create<GlobalStore>()(
   )
 );
 
-export { useAppearanceSync } from '@/hooks/core/use-appearance-sync';
-export { useLanguageSync } from '@/hooks/core/use-language-sync';
-export { useThemeSync } from '@/hooks/core/use-theme-sync';
-
 export function GlobalInitializer() {
   useThemeSync();
   useLanguageSync();
   useAppearanceSync();
+
   return null;
 }

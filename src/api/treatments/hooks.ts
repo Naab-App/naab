@@ -1,13 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-
-import type { MutationCallbacks } from '@/api/common';
-
+import type { MutationCallbacks } from '../common/types';
 import {
+  type TreatmentOptimisticContext,
   onErrorTreatment,
   onMutateCreateTreatment,
   onMutateUpdateTreatment,
-  onSettledTreatment,
-  type TreatmentOptimisticContext
+  onSettledTreatment
 } from './cache-utils';
 import { keys } from './keys';
 import { functions } from './requests';
@@ -70,6 +68,7 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
+
     return useMutation({
       mutationKey: keys.create,
       mutationFn: functions.createTreatment,
@@ -79,6 +78,7 @@ export const hooks = {
           newTreatment
         );
         await options?.onMutate?.(newTreatment);
+
         return context;
       },
       onError: (error, variables, context) => {
@@ -103,7 +103,10 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
-    type Variables = { treatmentId: string; body: UpdateTreatmentRequest };
+    interface Variables {
+      treatmentId: string;
+      body: UpdateTreatmentRequest;
+    }
 
     return useMutation({
       mutationKey: keys.update,
@@ -116,6 +119,7 @@ export const hooks = {
           variables.body
         );
         await options?.onMutate?.(variables);
+
         return context;
       },
       onError: (error, variables, context) => {

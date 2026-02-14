@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
-
-import type { BlockChartYAxisProps } from './types';
+import type { BlockChartYAxisProps } from '@/components/common/block-chart/types';
 
 const getGridStep = (maxBlocks: number) => {
   if (maxBlocks <= 6) {
@@ -9,6 +8,7 @@ const getGridStep = (maxBlocks: number) => {
   if (maxBlocks <= 10) {
     return 2;
   }
+
   return 2;
 };
 
@@ -37,6 +37,7 @@ export function BlockChartYAxis(props: BlockChartYAxisProps) {
       const position = 0;
       result.push({ value, position });
     }
+
     return result;
   }, [props.maxBlocks, props.blockValue, props.blockSize, props.gap, gridStep]);
 
@@ -44,6 +45,7 @@ export function BlockChartYAxis(props: BlockChartYAxisProps) {
     if (value >= 1000) {
       return `${(value / 1000).toFixed(value % 1000 === 0 ? 0 : 1)}k`;
     }
+
     return String(value);
   };
 

@@ -1,6 +1,5 @@
 import * as React from 'react';
 import * as ReactDOM from 'react-dom';
-
 import {
   CalendarIcon,
   CaretLeftIcon,
@@ -8,17 +7,11 @@ import {
   XIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-
 import { Button } from '@/components/ui/button';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger
-} from '@/components/ui/tooltip';
+import { IconButton } from '@/components/ui/icon-button';
 import { useDatePicker } from '@/hooks/common/date-picker';
 import { useDialogSubmit } from '@/hooks/common/use-dialog-submit';
-import { cn } from '@/utils/common';
+import { cn } from '@/utils/common/cn';
 
 interface DatePickerProps {
   value?: Date | null;
@@ -86,6 +79,7 @@ export function DatePicker(props: DatePickerProps) {
       const frame = requestAnimationFrame(() => {
         setIsVisible(true);
       });
+
       return () => cancelAnimationFrame(frame);
     }
   }, [open, position, isVisible]);
@@ -100,6 +94,7 @@ export function DatePicker(props: DatePickerProps) {
       }
     };
     document.addEventListener('keydown', handleKeyDown, true);
+
     return () => {
       document.removeEventListener('keydown', handleKeyDown, true);
     };
@@ -129,6 +124,7 @@ export function DatePicker(props: DatePickerProps) {
 
   const formatDisplayDate = (date: Date | null) => {
     if (!date) return '';
+
     return date.toLocaleDateString(i18n.language === 'ar' ? 'ar-SA' : 'en-US', {
       year: 'numeric',
       month: 'short',
@@ -220,48 +216,30 @@ export function DatePicker(props: DatePickerProps) {
                       {datePicker.monthName}
                     </span>
                     <div className="flex items-center gap-x-1">
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger
-                            render={
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="equal"
-                                className="h-7 w-7 p-0"
-                                onClick={datePicker.prevMonth}
-                                aria-label={t('common.tooltips.previousMonth')}
-                              />
-                            }
-                          >
-                            <CaretLeftIcon className="w-4 h-4 rtl:rotate-180" />
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            {t('common.tooltips.previousMonth')}
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger
-                            render={
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="equal"
-                                className="h-7 w-7 p-0"
-                                onClick={datePicker.nextMonth}
-                                aria-label={t('common.tooltips.nextMonth')}
-                              />
-                            }
-                          >
-                            <CaretRightIcon className="w-4 h-4 rtl:rotate-180" />
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            {t('common.tooltips.nextMonth')}
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
+                      <IconButton
+                        type="button"
+                        variant="ghost"
+                        size="iconXs"
+                        icon={CaretLeftIcon}
+                        iconProps={{
+                          className: 'w-4 h-4 rtl:rotate-180',
+                          weight: 'regular'
+                        }}
+                        tooltip={t('common.tooltips.previousMonth')}
+                        onClick={datePicker.prevMonth}
+                      />
+                      <IconButton
+                        type="button"
+                        variant="ghost"
+                        size="iconXs"
+                        icon={CaretRightIcon}
+                        iconProps={{
+                          className: 'w-4 h-4 rtl:rotate-180',
+                          weight: 'regular'
+                        }}
+                        tooltip={t('common.tooltips.nextMonth')}
+                        onClick={datePicker.nextMonth}
+                      />
                     </div>
                   </div>
                   <div className="grid grid-cols-7 gap-1 mb-2">
@@ -278,6 +256,7 @@ export function DatePicker(props: DatePickerProps) {
                     {datePicker.prevMonthTrailingDays.map((day) => {
                       const selected = datePicker.isSelectedDay(day, -1);
                       const today = datePicker.isToday(day, -1);
+
                       return (
                         <button
                           key={`prev-${day}`}
@@ -313,6 +292,7 @@ export function DatePicker(props: DatePickerProps) {
                         const day = i + 1;
                         const selected = datePicker.isSelectedDay(day);
                         const today = datePicker.isToday(day);
+
                         return (
                           <button
                             key={day}
@@ -345,6 +325,7 @@ export function DatePicker(props: DatePickerProps) {
                     {datePicker.nextMonthLeadingDays.map((day) => {
                       const selected = datePicker.isSelectedDay(day, 1);
                       const today = datePicker.isToday(day, 1);
+
                       return (
                         <button
                           key={`next-${day}`}
@@ -381,8 +362,7 @@ export function DatePicker(props: DatePickerProps) {
                   <Button
                     type="button"
                     variant="outline"
-                    size="sm"
-                    className="px-4"
+                    size="smWide"
                     onClick={() => setOpen(false)}
                   >
                     {t('common.dateTimePicker.cancel')}
@@ -390,8 +370,7 @@ export function DatePicker(props: DatePickerProps) {
                   <Button
                     type="button"
                     variant="primary"
-                    className="px-4"
-                    size="sm"
+                    size="smWide"
                     onClick={handleApply}
                   >
                     {t('common.dateTimePicker.apply')}

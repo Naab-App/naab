@@ -1,9 +1,4 @@
 import * as React from 'react';
-
-import { MagnifyingGlassIcon, XIcon } from '@phosphor-icons/react';
-import { useDebouncer } from '@tanstack/react-pacer';
-import { useTranslation } from 'react-i18next';
-
 import type {
   ActiveFilters,
   DataTableFiltersConfig,
@@ -12,8 +7,11 @@ import type {
   FilterDateRangeConfig,
   FilterDropdownConfig
 } from '@/@types/common/data-table-filters';
-import { CompactDateRangePicker } from '@/components/common/compact-date-range-picker';
-import { SimpleDatePicker } from '@/components/common/simple-date-picker';
+import { MagnifyingGlassIcon, XIcon } from '@phosphor-icons/react';
+import { useDebouncer } from '@tanstack/react-pacer';
+import { useTranslation } from 'react-i18next';
+import { CompactDateRangePicker } from '@/components/common/compact-date-range-picker/compact-date-range-picker';
+import { SimpleDatePicker } from '@/components/common/simple-date-picker/simple-date-picker';
 import { Button } from '@/components/ui/button';
 import {
   Select,
@@ -22,9 +20,9 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select';
-import { useBreakpoint } from '@/hooks/common';
 import type { DataTableHook } from '@/hooks/common/data-table';
-import { cn } from '@/utils/common';
+import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+import { cn } from '@/utils/common/cn';
 
 interface DataTableFiltersProps<TData> {
   dataTable: DataTableHook<TData>;
@@ -186,6 +184,7 @@ export function DataTableFilters<TData>(props: DataTableFiltersProps<TData>) {
       </div>
     );
   }
+
   return (
     <div className="flex items-center gap-2 flex-wrap">
       <div

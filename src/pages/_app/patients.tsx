@@ -1,22 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-
+import { api } from '@/api';
+import { createEmptyPaginatedResponse } from '@/api/common/api-helpers';
+import type { GetPatientsQueryParams } from '@/api/patients/types';
+import type { PatientsSearch } from '@/schemas/routes/_app/patients';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSearch } from '@tanstack/react-router';
 import type { SortingState } from '@tanstack/react-table';
-
-import { api } from '@/api';
-import { createEmptyPaginatedResponse } from '@/api/common';
-import type { GetPatientsQueryParams } from '@/api/patients';
-import { PageLayout } from '@/components/common/page-layout';
-import { PatientsTable } from '@/components/pages/_app/patients';
+import { PatientsTable } from '@/components/pages/_app/patients/patients-table/patients-table';
 import { PERMISSIONS } from '@/constants/core/permissions';
-import {
-  buildQueryParams,
-  getSortingParams,
-  usePermissions
-} from '@/hooks/common';
+import { buildQueryParams, getSortingParams } from '@/hooks/common/sorting';
+import { usePermissions } from '@/hooks/common/use-permissions';
 import { usePatients } from '@/hooks/pages/_app/patients';
-import type { PatientsSearch } from '@/schemas/routes/_app/patients';
 
 const patientSortFieldMap = {
   name: 'firstName',
@@ -72,6 +66,7 @@ export function PatientsPage() {
           : tabValue === 'inactive'
             ? false
             : undefined;
+
       return {
         page: pageValue,
         limit: pageSize,
@@ -144,9 +139,5 @@ export function PatientsPage() {
     }
   });
 
-  return (
-    <PageLayout>
-      <PatientsTable patients={patients} onTabPrefetch={prefetchTabData} />
-    </PageLayout>
-  );
+  return <PatientsTable patients={patients} onTabPrefetch={prefetchTabData} />;
 }

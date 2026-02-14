@@ -1,2 +1,2 @@
-export * from './_app';
-export * from './_auth';
+export * from '@/schemas/pages/_app';
+export * from '@/schemas/pages/_auth';

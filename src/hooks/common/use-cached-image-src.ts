@@ -26,6 +26,7 @@ function isCrossOriginSource(src: string): boolean {
   }
   try {
     const parsedUrl = new URL(src, window.location.href);
+
     return parsedUrl.origin !== window.location.origin;
   } catch {
     return false;
@@ -76,17 +77,20 @@ function loadCachedImageSrc(src: string): Promise<string> {
       if (!response.ok) {
         throw new Error(`Image request failed: ${response.status}`);
       }
+
       return response.blob();
     })
     .then((blob) => {
       const objectUrl = URL.createObjectURL(blob);
       setCachedImageSrc(src, objectUrl);
+
       return objectUrl;
     })
     .finally(() => {
       inFlightImageRequests.delete(src);
     });
   inFlightImageRequests.set(src, request);
+
   return request;
 }
 
@@ -97,6 +101,7 @@ function resolveInitialSrc(src: string | null | undefined): string | null {
   if (!shouldUseInMemoryCache(src)) {
     return src;
   }
+
   return getCachedImageSrc(src);
 }
 
@@ -117,15 +122,18 @@ export function useCachedImageSrc(
     let isCancelled = false;
     if (!src) {
       setResolvedSrc(null);
+
       return;
     }
     if (!shouldUseInMemoryCache(src)) {
       setResolvedSrc(src);
+
       return;
     }
     const cachedSrc = getCachedImageSrc(src);
     if (cachedSrc) {
       setResolvedSrc(cachedSrc);
+
       return;
     }
     if (!keepPreviousWhileLoading) {
@@ -142,6 +150,7 @@ export function useCachedImageSrc(
           setResolvedSrc(src);
         }
       });
+
     return () => {
       isCancelled = true;
     };

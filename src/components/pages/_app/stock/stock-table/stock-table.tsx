@@ -1,6 +1,7 @@
-import { DataTablePage } from '@/components/common/data-table';
-import { StockBranchFilter } from '@/components/pages/_app/stock/stock-branch-filter';
-import type { StockFiltersHook, StockHook } from '@/hooks/pages/_app/stock';
+import { DataTablePage } from '@/components/common/data-table/data-table-page';
+import { StockBranchFilter } from '@/components/pages/_app/stock/stock-branch-filter/stock-branch-filter';
+import type { StockHook } from '@/hooks/pages/_app/stock';
+import type { StockFiltersHook } from '@/hooks/pages/_app/stock/stock-filters';
 
 interface StockTableProps {
   stock: StockHook;

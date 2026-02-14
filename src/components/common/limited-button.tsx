@@ -5,7 +5,7 @@ import {
   TooltipContent,
   TooltipTrigger
 } from '@/components/ui/tooltip';
-import { cn } from '@/utils/common';
+import { cn } from '@/utils/common/cn';
 
 interface LimitedButtonProps extends ButtonProps {
   disabledReason?: string | null;
@@ -37,6 +37,7 @@ export function LimitedButton(props: LimitedButtonProps) {
       </Tooltip>
     );
   }
+
   return (
     <Button disabled={disabled} className={className} {...buttonProps}>
       {children}

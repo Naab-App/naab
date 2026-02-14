@@ -1,10 +1,8 @@
 import * as React from 'react';
-
 import { motion } from 'motion/react';
-
-import { TruncateText } from '@/components/common';
+import { TruncateText } from '@/components/common/truncate-text';
 import { useTabIndicator } from '@/hooks/common/custom-tabs';
-import { cn } from '@/utils/common';
+import { cn } from '@/utils/common/cn';
 
 export interface Tab {
   label: string;
@@ -56,6 +54,7 @@ export function Tabs(props: TabsProps) {
       >
         {allTabs.map((tab) => {
           const isSelected = props.activeTab === tab.value;
+
           return (
             <button
               key={tab.value}

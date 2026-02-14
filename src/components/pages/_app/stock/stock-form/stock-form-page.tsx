@@ -1,10 +1,10 @@
 import { FloppyDiskIcon, PackageIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-
-import { TruncateText } from '@/components/common';
-import { CreatableCombobox } from '@/components/common/creatable-combobox';
+import { CreatableCombobox } from '@/components/common/creatable-combobox/creatable-combobox';
 import { Form } from '@/components/common/form-wrapper';
-import { ProductImageUpload } from '@/components/common/product-image-upload';
+import { ProductImageUpload } from '@/components/common/product-image-upload/product-image-upload';
+import { TruncateText } from '@/components/common/truncate-text';
+import { SectionHeader } from '@/components/pages/_app/stock/stock-form/section-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import {
@@ -20,8 +20,6 @@ import {
   type StockFormPageProps,
   useStockFormPage
 } from '@/hooks/pages/_app/stock/stock-form';
-
-import { SectionHeader } from './section-header';
 
 export function StockFormPage(props: StockFormPageProps) {
   const { t } = useTranslation();
@@ -90,8 +88,8 @@ export function StockFormPage(props: StockFormPageProps) {
                               <FormControl>
                                 <Input
                                   autoFocus
+                                  size="xl"
                                   placeholder={t('stock.form.namePlaceholder')}
-                                  className="h-11"
                                   {...field}
                                 />
                               </FormControl>
@@ -136,8 +134,8 @@ export function StockFormPage(props: StockFormPageProps) {
                               </FormLabel>
                               <FormControl>
                                 <Input
+                                  size="xl"
                                   placeholder={t('stock.form.skuPlaceholder')}
-                                  className="h-11"
                                   {...field}
                                 />
                               </FormControl>
@@ -208,8 +206,8 @@ export function StockFormPage(props: StockFormPageProps) {
                               <FormControl>
                                 <Input
                                   type="number"
+                                  size="xl"
                                   placeholder="0"
-                                  className="h-11"
                                   {...field}
                                   value={field.value ?? ''}
                                   onChange={(e) => {
@@ -235,8 +233,8 @@ export function StockFormPage(props: StockFormPageProps) {
                               <FormControl>
                                 <Input
                                   type="number"
+                                  size="xl"
                                   placeholder="5"
-                                  className="h-11"
                                   {...field}
                                   value={field.value ?? ''}
                                   onChange={(e) => {
@@ -285,8 +283,8 @@ export function StockFormPage(props: StockFormPageProps) {
                               render={({ field }) => (
                                 <Input
                                   type="number"
+                                  size="md"
                                   placeholder={t('stock.form.quantity')}
-                                  className="h-9"
                                   value={field.value ?? ''}
                                   onChange={(e) => {
                                     const value = e.target.value;

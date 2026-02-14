@@ -1,5 +1,4 @@
 import * as React from 'react';
-
 import {
   formatDateInput,
   parseFlexibleDate
@@ -94,6 +93,7 @@ export function useDatePicker(options: UseDatePickerOptions) {
         currentMonth.getFullYear(),
         currentMonth.getMonth() + monthOffset
       );
+
       return (
         selectedDate.getDate() === day &&
         selectedDate.getMonth() === targetMonth.getMonth() &&
@@ -110,6 +110,7 @@ export function useDatePicker(options: UseDatePickerOptions) {
         currentMonth.getFullYear(),
         currentMonth.getMonth() + monthOffset
       );
+
       return (
         today.getDate() === day &&
         today.getMonth() === targetMonth.getMonth() &&
@@ -125,6 +126,7 @@ export function useDatePicker(options: UseDatePickerOptions) {
         setSelectedDate(null);
         setDateInputError(false);
         options.onChange?.(null);
+
         return true;
       }
       const parsed = parseFlexibleDate(input, currentMonth);
@@ -133,9 +135,11 @@ export function useDatePicker(options: UseDatePickerOptions) {
         setCurrentMonth(new Date(parsed.getFullYear(), parsed.getMonth()));
         setDateInputError(false);
         options.onChange?.(parsed);
+
         return true;
       }
       setDateInputError(true);
+
       return false;
     },
     [currentMonth, options]

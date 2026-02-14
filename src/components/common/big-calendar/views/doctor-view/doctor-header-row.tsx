@@ -2,9 +2,9 @@ import type {
   CalendarDoctor,
   CalendarEvent
 } from '@/@types/common/big-calendar';
-import { TruncateText } from '@/components/common';
+import { TruncateText } from '@/components/common/truncate-text';
 import { UserAvatar } from '@/components/ui/avatar';
-import { cn } from '@/utils/common';
+import { cn } from '@/utils/common/cn';
 
 interface DoctorHeaderRowProps {
   doctors: CalendarDoctor[];

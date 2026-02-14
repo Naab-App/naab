@@ -13,6 +13,7 @@ export function ensureData<T>(data: T | undefined, endpoint: string): T {
     error.code = 'NO_DATA';
     throw error;
   }
+
   return data;
 }
 

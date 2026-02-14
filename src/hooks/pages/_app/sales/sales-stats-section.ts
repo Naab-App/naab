@@ -1,3 +1,5 @@
+import { api } from '@/api';
+import type { SalesStatsResponse } from '@/api/dashboard/types';
 import {
   CoinsIcon,
   ReceiptIcon,
@@ -5,10 +7,7 @@ import {
 } from '@phosphor-icons/react';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-
-import { api } from '@/api';
-import type { SalesStatsResponse } from '@/api/dashboard/types';
-import type { StatCardProps } from '@/components/common';
+import type { StatCardProps } from '@/components/common/stat-card/stat-card';
 
 type SalesStatsCard = Pick<StatCardProps, 'title' | 'icon'> & {
   value: number;

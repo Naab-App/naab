@@ -1,11 +1,9 @@
 import type { InvoiceListItem } from '@/api/invoices/types';
 import { useDataTable } from '@/hooks/common/data-table';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
-import {
-  useDeleteInvoiceDialog,
-  useInvoicesTable,
-  usePaymentDialog
-} from '@/hooks/pages/_app/sales';
+import { useDeleteInvoiceDialog } from '@/hooks/pages/_app/sales/delete-invoice-dialog';
+import { usePaymentDialog } from '@/hooks/pages/_app/sales/payment-dialog';
+import { useInvoicesTable } from '@/hooks/pages/_app/sales/sales-table';
 
 interface UsePatientInvoicesTableProps {
   patientDetail: PatientDetailHook;

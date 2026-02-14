@@ -1,13 +1,11 @@
 import { useMemo } from 'react';
-
-import { useQuery } from '@tanstack/react-query';
-import { addMinutes, format, isAfter, parseISO, startOfDay } from 'date-fns';
-
 import { api } from '@/api';
 import type { VisitListResponse } from '@/api/visits/types';
+import { useQuery } from '@tanstack/react-query';
+import { addMinutes, format, isAfter, parseISO, startOfDay } from 'date-fns';
 import { PERMISSIONS } from '@/constants/core/permissions';
-import { usePermissions } from '@/hooks/common';
-import { isVisitLate } from '@/utils/common';
+import { usePermissions } from '@/hooks/common/use-permissions';
+import { isVisitLate } from '@/utils/common/visit-status';
 
 type ApiVisit = VisitListResponse['data'][number];
 
@@ -57,6 +55,7 @@ function mockInvoiceAmountFromId(id: string) {
 
   const base = 80;
   const variance = 420;
+
   return base + (hash % variance);
 }
 
@@ -69,6 +68,7 @@ function buildBranchNameMap(
       map.set(branch.id, branch.name);
     }
   });
+
   return map;
 }
 
@@ -85,6 +85,7 @@ function groupByDate(
     const existing = map.get(key);
     if (!existing) {
       map.set(key, { date, visits: [visit] });
+
       return;
     }
     existing.visits.push(visit);
@@ -148,8 +149,8 @@ export function useSchedulePage(): UseSchedulePageResult {
     enabled: canReadBranches
   });
 
-  const now = new Date();
-  const today = startOfDay(now);
+  const queryNow = new Date();
+  const today = startOfDay(queryNow);
   const start = new Date(today);
   start.setDate(start.getDate() - 7);
   const end = new Date(today);
@@ -165,15 +166,18 @@ export function useSchedulePage(): UseSchedulePageResult {
 
   const branchNameMap = useMemo(() => {
     const branches = branchesQuery.data?.data ?? [];
+
     return buildBranchNameMap(branches);
   }, [branchesQuery.data?.data]);
 
   const scheduleVisits = useMemo(() => {
     const data = visitsQuery.data?.data ?? [];
+
     return data.map((visit) => transformApiVisit(visit, branchNameMap));
   }, [visitsQuery.data?.data, branchNameMap]);
 
   const sections = useMemo(() => {
+    const now = new Date();
     const current = scheduleVisits.filter(
       (visit) =>
         visit.displayStatus === 'in_progress' || visit.displayStatus === 'late'
@@ -208,7 +212,7 @@ export function useSchedulePage(): UseSchedulePageResult {
         groups: groupByDate(finished, { direction: 'desc' })
       }
     };
-  }, [scheduleVisits, now]);
+  }, [scheduleVisits]);
 
   return {
     ...sections,

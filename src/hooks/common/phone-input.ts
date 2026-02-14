@@ -1,8 +1,6 @@
 import * as React from 'react';
-
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useTranslation } from 'react-i18next';
-
 import {
   COUNTRIES,
   type Country,
@@ -24,8 +22,10 @@ export function usePhoneInput(options: UsePhoneInputOptions = {}) {
   const [selectedCountry, setSelectedCountry] = React.useState<Country>(() => {
     if (defaultCountryCode) {
       const country = COUNTRIES.find((c) => c.code === defaultCountryCode);
+
       return country ?? getDefaultCountry();
     }
+
     return getDefaultCountry();
   });
   const [phoneNumber, setPhoneNumber] = React.useState('');
@@ -47,6 +47,7 @@ export function usePhoneInput(options: UsePhoneInputOptions = {}) {
     }
 
     const query = searchQuery.toLowerCase().trim();
+
     return COUNTRIES.filter((country) => {
       const localizedName = getCountryLabel(country);
       const englishName = getCountryLabel(country, 'en');
@@ -56,6 +57,7 @@ export function usePhoneInput(options: UsePhoneInputOptions = {}) {
       const matchesArabicName = arabicName.includes(query);
       const matchesDialCode = country.dialCode.includes(query);
       const matchesCode = country.code.toLowerCase().includes(query);
+
       return (
         matchesName ||
         matchesEnglishName ||
@@ -96,6 +98,7 @@ export function usePhoneInput(options: UsePhoneInputOptions = {}) {
         setHighlightedIndex((prev) => {
           const next = Math.min(prev + 1, filteredCountries.length - 1);
           virtualizer.scrollToIndex(next);
+
           return next;
         });
       } else if (e.key === 'ArrowUp') {
@@ -103,6 +106,7 @@ export function usePhoneInput(options: UsePhoneInputOptions = {}) {
         setHighlightedIndex((prev) => {
           const next = Math.max(prev - 1, 0);
           virtualizer.scrollToIndex(next);
+
           return next;
         });
       } else if (e.key === 'Enter') {

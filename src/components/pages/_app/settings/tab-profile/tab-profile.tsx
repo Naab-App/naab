@@ -1,21 +1,19 @@
 import { useTranslation } from 'react-i18next';
-
+import { DeleteAccountDialog } from '@/components/dialogts/pages/_app/settings/tab-profile/delete-account-dialog';
+import { EditNameDialog } from '@/components/dialogts/pages/_app/settings/tab-profile/edit-name-dialog';
+import { PasswordDialog } from '@/components/dialogts/pages/_app/settings/tab-profile/password-dialog';
+import { TwoFactorDialog } from '@/components/dialogts/pages/_app/settings/tab-profile/two-factor-dialog';
+import { ProfileAvatar } from '@/components/pages/_app/settings/tab-profile/profile-avatar';
+import { ProfileRow } from '@/components/pages/_app/settings/tab-profile/profile-row';
 import { useProfile } from '@/hooks/pages/_app/settings/profile';
 import { useAppUpdateStore } from '@/stores/app-update';
-
-import { DeleteAccountDialog } from './delete-account-dialog';
-import { EditNameDialog } from './edit-name-dialog';
-import { PasswordDialog } from './password-dialog';
-import { ProfileAvatar } from './profile-avatar';
-import { ProfileRow } from './profile-row';
-import { TwoFactorDialog } from './two-factor-dialog';
 
 export function TabProfile() {
   const { t } = useTranslation();
   const profile = useProfile();
   const updateAvailable = useAppUpdateStore((s) => s.updateAvailable);
   const formatRole = (role: string) => {
-    return t(`settings.profile.roles.${role}` as never, { defaultValue: role });
+    return t(`settings.profile.roles.${role}` as never);
   };
   const passwordActionLabel = profile.isPasswordStatusLoading
     ? t('settings.password.checking')
@@ -27,13 +25,10 @@ export function TabProfile() {
     : profile.hasPassword
       ? t('settings.password.statusSet')
       : t('settings.password.statusNotSet');
+
   return (
     <div className="flex flex-col">
-      <ProfileAvatar
-        image={profile.profileData.image}
-        name={profile.profileData.name}
-        avatarUpload={profile.avatarUpload}
-      />
+      <ProfileAvatar profile={profile} />
       {updateAvailable && (
         <ProfileRow
           label={t('settings.profile.appUpdate')}
@@ -137,28 +132,13 @@ export function TabProfile() {
           variant: 'destructive'
         }}
       />
-      <EditNameDialog
-        isOpen={profile.isEditingName}
-        onClose={profile.handleCloseEditName}
-        currentName={profile.profileData.name}
-      />
+      <EditNameDialog profile={profile} />
       <DeleteAccountDialog
         isOpen={profile.isDeletingAccount}
         onClose={profile.handleCloseDeleteAccount}
       />
-      <PasswordDialog
-        isOpen={profile.isPasswordDialogOpen}
-        onClose={profile.handleClosePasswordDialog}
-        email={profile.profileData.email}
-        hasPassword={profile.hasPassword}
-        skipInitialOtp
-      />
-      <TwoFactorDialog
-        isOpen={profile.isTwoFactorDialogOpen}
-        onClose={profile.handleCloseTwoFactorDialog}
-        email={profile.profileData.email}
-        isEnabled={profile.profileData.twoFactorEnabled}
-      />
+      <PasswordDialog profile={profile} skipInitialOtp />
+      <TwoFactorDialog profile={profile} />
     </div>
   );
 }

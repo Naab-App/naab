@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-
 import { api } from '@/api';
 import type {
   Subscription,
@@ -7,7 +6,7 @@ import type {
   SubscriptionStatus
 } from '@/api/subscriptions/types';
 
-export type UseSubscriptionResult = {
+export interface UseSubscriptionResult {
   subscription: Subscription | null;
   isLoading: boolean;
   isError: boolean;
@@ -23,7 +22,7 @@ export type UseSubscriptionResult = {
   trialEnd: Date | null;
   hasAccess: boolean;
   refetch: () => void;
-};
+}
 
 function calculateDaysRemaining(endDate: string | undefined): number | null {
   if (!endDate) return null;
@@ -31,6 +30,7 @@ function calculateDaysRemaining(endDate: string | undefined): number | null {
   const now = new Date();
   const diffTime = end.getTime() - now.getTime();
   const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
   return Math.max(0, diffDays);
 }
 

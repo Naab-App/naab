@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
-
 import { api } from '@/api';
+import type { PopularTreatmentItem } from '@/api/dashboard/types';
 import { PERMISSIONS } from '@/constants/core/permissions';
-import { usePermissions } from '@/hooks/common';
+import { usePermissions } from '@/hooks/common/use-permissions';
 
 export interface TreatmentItem {
   title: string;
@@ -44,9 +44,14 @@ export function usePopularTreatmentsSection() {
     }
 
     const top10 = query.data.data.slice(0, 10);
-    const totalCount = top10.reduce((sum, item) => sum + item.count, 0);
+    const totalCount = top10.reduce(
+      (sum: number, item: PopularTreatmentItem) => {
+        return sum + item.count;
+      },
+      0
+    );
 
-    return top10.map((item, index) => ({
+    return top10.map((item: PopularTreatmentItem, index: number) => ({
       title: item.title,
       count: item.count,
       percentage:

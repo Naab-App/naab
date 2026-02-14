@@ -1,6 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
-
-import { createCacheUtils, type OptimisticContext } from '../common';
+import type { OptimisticContext } from '../common/cache-utils-factory';
+import { createCacheUtils } from '../common/cache-utils-factory';
 import { treasuryKeys } from '../treasury/keys';
 import { visitsKeys } from '../visits/keys';
 import { dentistsKeys } from './keys';

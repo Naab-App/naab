@@ -1,14 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-
+import { api } from '@/api';
+import { authClient } from '@/lib/auth-client';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-
-import { api } from '@/api';
-import { authClient } from '@/lib/auth-client';
+import { useUserAvatarUpload } from '@/hooks/pages/_app/settings/avatar-upload';
 import { handleApiError } from '@/utils/common/handle-api-error';
-
-import { useUserAvatarUpload } from './avatar-upload';
 
 export type ProfileHook = ReturnType<typeof useProfile>;
 
@@ -116,6 +113,7 @@ export function useProfile() {
       });
       if (response.error) {
         handleApiError(response.error);
+
         return;
       }
       setIsPasswordDialogOpen(true);
@@ -131,6 +129,7 @@ export function useProfile() {
   const handleOpenTwoFactorDialog = useCallback(() => {
     if (!hasPassword && !isPasswordStatusLoading) {
       toast.error(t('settings.twoFactor.passwordRequired'));
+
       return;
     }
     setIsTwoFactorDialogOpen(true);
@@ -138,6 +137,7 @@ export function useProfile() {
   const handleCloseTwoFactorDialog = useCallback(() => {
     setIsTwoFactorDialogOpen(false);
   }, []);
+
   return {
     profileData,
     avatarUpload,

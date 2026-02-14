@@ -33,6 +33,7 @@ export const useUnsavedChangesStore = create<UnsavedChangesState>()(
       set((state) => {
         const forms = new Map(state.forms);
         forms.set(id, { id, name, onDiscard });
+
         return { forms };
       });
     },
@@ -42,6 +43,7 @@ export const useUnsavedChangesStore = create<UnsavedChangesState>()(
         if (!state.forms.has(id)) return state;
         const forms = new Map(state.forms);
         forms.delete(id);
+
         return { forms };
       });
     },
@@ -52,6 +54,7 @@ export const useUnsavedChangesStore = create<UnsavedChangesState>()(
         if (!existing) return state;
         const forms = new Map(state.forms);
         forms.set(id, { ...existing, onDiscard });
+
         return { forms };
       });
     },
@@ -64,9 +67,11 @@ export const useUnsavedChangesStore = create<UnsavedChangesState>()(
       const hasChanges = get().hasUnsavedChanges();
       if (!hasChanges) {
         action();
+
         return true;
       }
       set({ pendingAction: action, isConfirmDialogOpen: true });
+
       return false;
     },
 

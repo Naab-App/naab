@@ -1,19 +1,17 @@
 import { useMemo, useState } from 'react';
-
+import { api } from '@/api';
+import {
+  INVITABLE_STAFF_ROLES,
+  type InviteMemberDialogFormSchema,
+  createInviteMemberFormSchema,
+  isValidEmail,
+  isValidInvitationCode
+} from '@/schemas/pages/_app/staff/invite-member-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-
-import { api } from '@/api';
 import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
-import {
-  createInviteMemberFormSchema,
-  INVITABLE_STAFF_ROLES,
-  type InviteMemberDialogFormSchema,
-  isValidEmail,
-  isValidInvitationCode
-} from '@/schemas/pages/_app/staff/invite-member-dialog';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 export type UseInviteMemberDialogHook = ReturnType<
@@ -56,6 +54,7 @@ export function useInviteMemberDialog() {
   const onSubmit = form.handleSubmit((values) => {
     if (!activeClinic?.id) {
       toast.error(t('errors.noOrganizationSelected'));
+
       return;
     }
 

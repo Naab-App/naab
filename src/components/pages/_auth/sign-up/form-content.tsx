@@ -1,7 +1,8 @@
+import type { SignUpFormSchema } from '@/schemas/pages/_auth/sign-up';
 import { useTranslation } from 'react-i18next';
-
-import { GoogleLogo } from '@/assets/pages/_auth/sign-in';
-import { Form, PasswordInput } from '@/components/common';
+import GoogleLogo from '@/assets/pages/_auth/sign-in/google.svg';
+import { Form } from '@/components/common/form-wrapper';
+import { PasswordInput } from '@/components/common/password-input/password-input';
 import { Button } from '@/components/ui/button';
 import {
   FormControl,
@@ -12,9 +13,8 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
-import type { SignUpHook } from '@/hooks/pages/_auth';
-import type { SignUpFormSchema } from '@/schemas/pages/_auth/sign-up';
-import { cn } from '@/utils/common';
+import type { SignUpHook } from '@/hooks/pages/_auth/sign-up';
+import { cn } from '@/utils/common/cn';
 
 export interface FormContentProps {
   signUp: SignUpHook;
@@ -127,7 +127,7 @@ export function FormContent(props: FormContentProps) {
       </div>
       <Button
         variant="primary"
-        className="font-medium"
+        weight="medium"
         size="lgp"
         disabled={isLoading}
         loading={props.signUp.isEmailLoading}
@@ -142,7 +142,8 @@ export function FormContent(props: FormContentProps) {
         prefixIcon={
           <img src={GoogleLogo} alt={t('signUp.formContent.googleLogoAlt')} />
         }
-        className="text-[14px] font-medium"
+        className="text-[14px]"
+        weight="medium"
         disabled={isLoading}
         loading={props.signUp.isGoogleLoading}
         onClick={() => props.signUp.onGoogleLogin()}

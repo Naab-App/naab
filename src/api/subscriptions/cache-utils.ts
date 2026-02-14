@@ -1,6 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
-
-import { auth } from '../auth';
+import { auth } from '../auth/index';
 import { subscriptionsKeys } from './keys';
 import type { ListSubscriptionsResponse } from './types';
 

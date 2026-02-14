@@ -1,6 +1,5 @@
-import { apiClient } from '@/api/openapi-instance';
-import { getVisitsFn } from '@/api/visits/requests';
-
+import { apiClient } from '../openapi-instance';
+import { getVisitsFn } from '../visits/requests';
 import type {
   DashboardInitResponse,
   DashboardStockOverviewResponse
@@ -89,6 +88,7 @@ async function getDentistPatientCountFn(dentistId: string): Promise<number> {
   const uniquePatientIds = new Set(
     response.data.map((visit: { patientId: string }) => visit.patientId)
   );
+
   return uniquePatientIds.size;
 }
 

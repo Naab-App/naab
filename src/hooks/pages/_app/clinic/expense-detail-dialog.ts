@@ -1,8 +1,8 @@
 import * as React from 'react';
-
+import { api } from '@/api';
 import { useQuery } from '@tanstack/react-query';
 
-import { api } from '@/api';
+export type ExpenseDetailDialogHook = ReturnType<typeof useExpenseDetailDialog>;
 
 export function useExpenseDetailDialog() {
   const [isOpen, setIsOpen] = React.useState(false);

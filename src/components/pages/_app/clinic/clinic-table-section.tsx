@@ -1,18 +1,13 @@
 import type { Expense } from '@/api/expenses/types';
 import { Tabs } from '@/components/common/custom-tabs';
-import {
-  DataTableCore,
-  DataTablePagination
-} from '@/components/common/data-table';
+import { DataTableCore } from '@/components/common/data-table/data-table-core';
+import { DataTablePagination } from '@/components/common/data-table/data-table-pagination';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
+import { ExpenseDetailDialog } from '@/components/dialogts/pages/_app/clinic/expense-detail-dialog';
 import { useDataTable } from '@/hooks/common/data-table';
-import {
-  useClinicTables,
-  useExpenseDetailDialog
-} from '@/hooks/pages/_app/clinic';
-import { cn } from '@/utils/common';
-
-import { ExpenseDetailDialog } from './expense-detail-dialog';
+import { useClinicTables } from '@/hooks/pages/_app/clinic/clinic-tables';
+import { useExpenseDetailDialog } from '@/hooks/pages/_app/clinic/expense-detail-dialog';
+import { cn } from '@/utils/common/cn';
 
 export function ClinicTableSection() {
   const clinicTables = useClinicTables();
@@ -45,87 +40,76 @@ export function ClinicTableSection() {
     );
   }
 
-  const getCurrentLabels = () => {
-    switch (clinicTables.tabFilter) {
-      case 'top-doctors':
-        return clinicTables.labels.topDoctors;
-      case 'transactions':
-        return clinicTables.labels.transactions;
-      case 'expenses':
-        return clinicTables.labels.expenses;
-      default:
-        return clinicTables.labels.topDoctors;
-    }
-  };
-
-  const currentLabels = getCurrentLabels();
-
   const handleExpenseRowClick = (expense: Expense) => {
     expenseDetailDialog.handleOpen(expense.id);
   };
 
-  const renderTable = () => {
+  const activeTable = (() => {
     switch (clinicTables.tabFilter) {
       case 'top-doctors':
         return (
           <DataTableCore
             dataTable={dentistsDataTable}
-            emptyTitle={currentLabels.emptyTitle}
-            emptyDescription={currentLabels.emptyDescription}
-            emptyIcon={currentLabels.emptyIcon}
+            labels={clinicTables.labels.topDoctors}
           />
         );
       case 'transactions':
         return (
           <DataTableCore
             dataTable={transactionsDataTable}
-            emptyTitle={currentLabels.emptyTitle}
-            emptyDescription={currentLabels.emptyDescription}
-            emptyIcon={currentLabels.emptyIcon}
+            labels={clinicTables.labels.transactions}
           />
         );
       case 'expenses':
         return (
           <DataTableCore
             dataTable={expensesDataTable}
-            emptyTitle={currentLabels.emptyTitle}
-            emptyDescription={currentLabels.emptyDescription}
-            emptyIcon={currentLabels.emptyIcon}
+            labels={clinicTables.labels.expenses}
             onRowClick={handleExpenseRowClick}
           />
         );
       default:
-        return null;
+        return (
+          <DataTableCore
+            dataTable={dentistsDataTable}
+            labels={clinicTables.labels.topDoctors}
+          />
+        );
     }
-  };
+  })();
 
-  const renderPagination = () => {
+  const activePagination = (() => {
     switch (clinicTables.tabFilter) {
       case 'top-doctors':
         return (
           <DataTablePagination
             dataTable={dentistsDataTable}
-            documentsKey={currentLabels.documentsKey}
+            labels={clinicTables.labels.topDoctors}
           />
         );
       case 'transactions':
         return (
           <DataTablePagination
             dataTable={transactionsDataTable}
-            documentsKey={currentLabels.documentsKey}
+            labels={clinicTables.labels.transactions}
           />
         );
       case 'expenses':
         return (
           <DataTablePagination
             dataTable={expensesDataTable}
-            documentsKey={currentLabels.documentsKey}
+            labels={clinicTables.labels.expenses}
           />
         );
       default:
-        return null;
+        return (
+          <DataTablePagination
+            dataTable={dentistsDataTable}
+            labels={clinicTables.labels.topDoctors}
+          />
+        );
     }
-  };
+  })();
 
   return (
     <div className="flex flex-col flex-1 min-h-0 w-full px-4 md:pt-4 pb-4 md:pb-6">
@@ -140,15 +124,10 @@ export function ClinicTableSection() {
           clinicTables.isFetching && 'opacity-50'
         )}
       >
-        {renderTable()}
+        {activeTable}
       </div>
-      <div className="shrink-0 mt-auto">{renderPagination()}</div>
-      <ExpenseDetailDialog
-        isOpen={expenseDetailDialog.isOpen}
-        expense={expenseDetailDialog.expense}
-        isLoading={expenseDetailDialog.isLoading}
-        onClose={expenseDetailDialog.handleClose}
-      />
+      <div className="shrink-0 mt-auto">{activePagination}</div>
+      <ExpenseDetailDialog expenseDetailDialog={expenseDetailDialog} />
     </div>
   );
 }

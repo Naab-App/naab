@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-
 import type { BadgeProps } from '@/components/ui/badge';
 
 export interface BadgeStackItem {

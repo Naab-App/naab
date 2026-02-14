@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next';
-
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
-import { formatDateTime } from '@/utils/common';
+import { formatDateTime } from '@/utils/common/date-format';
 
 type BadgeVariant =
   | 'default'
@@ -40,6 +39,7 @@ export function useTabPatientInformation(
     if (trimmed) {
       return { value: trimmed, isPlaceholder: false };
     }
+
     return { value: notAvailable, isPlaceholder: true };
   };
 
@@ -47,6 +47,7 @@ export function useTabPatientInformation(
     if (!value) {
       return { value: notAvailable, isPlaceholder: true };
     }
+
     return {
       value: formatDateTime(i18n.language, value),
       isPlaceholder: false
@@ -64,6 +65,7 @@ export function useTabPatientInformation(
     if (value === 'male' || value === 'female' || value === 'other') {
       return genderLabels[value];
     }
+
     return genderLabels.unknown;
   };
 

@@ -1,10 +1,8 @@
-import createClient from 'openapi-fetch';
-
+import type { paths } from '@/@types/generated/api';
 import { appEnv } from '@/config/env';
 import { navigateTo } from '@/lib/router';
+import createClient from 'openapi-fetch';
 import { useConnectionStore } from '@/stores/connection';
-
-import type { paths } from '../@types/generated/api';
 
 interface HttpError extends Error {
   response: {
@@ -27,12 +25,14 @@ function extractEndpoint(input: RequestInfo): string {
   const url = typeof input === 'string' ? input : input.url;
   try {
     const urlObj = new URL(url);
+
     return urlObj.pathname;
   } catch {
     if (url.startsWith('/')) {
       return url.split('?')[0];
     }
     const pathMatch = url.match(/\/api\/[^?]*/);
+
     return pathMatch ? pathMatch[0] : url;
   }
 }
@@ -40,6 +40,7 @@ function extractEndpoint(input: RequestInfo): string {
 function isNetworkError(error: unknown): boolean {
   if (error instanceof TypeError) {
     const message = error.message.toLowerCase();
+
     return (
       message.includes('failed to fetch') ||
       message.includes('network') ||
@@ -48,6 +49,7 @@ function isNetworkError(error: unknown): boolean {
       message.includes('load failed')
     );
   }
+
   return false;
 }
 
@@ -65,6 +67,7 @@ const AUTH_ROUTES = [
 
 function isOnAuthRoute(): boolean {
   if (typeof window === 'undefined') return false;
+
   return AUTH_ROUTES.some((route) =>
     window.location.pathname.startsWith(route)
   );
@@ -90,8 +93,10 @@ export function resetUnauthorizedRedirectState(): void {
 export function isPermissionError(error: unknown): boolean {
   if (error && typeof error === 'object') {
     const httpError = error as HttpError;
+
     return httpError.isPermissionError === true || httpError.status === 403;
   }
+
   return false;
 }
 
@@ -119,8 +124,10 @@ async function verifySession(): Promise<boolean> {
         if (hasValidSession) {
           isRedirectingToSignIn = false;
         }
+
         return hasValidSession;
       }
+
       return false;
     } catch {
       return false;
@@ -151,6 +158,7 @@ function createHttpError(
   if (errorCode) {
     error.code = errorCode;
   }
+
   return error;
 }
 

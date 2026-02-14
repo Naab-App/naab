@@ -99,13 +99,13 @@ git branch -d example-worktree-demo
 
 ## 3. Quick reference
 
-| Goal                         | Command |
-|-----------------------------|--------|
-| List worktrees              | `git worktree list` |
-| Add worktree (new branch)    | `git worktree add <path> -b <branch>` |
-| Add worktree (existing branch) | `git worktree add <path> <branch>` |
-| Remove worktree             | `git worktree remove <path>` |
-| Prune stale worktree refs    | `git worktree prune` |
-| Merge branch into main       | `git checkout main` then `git merge <branch>` |
+| Goal                           | Command                                       |
+| ------------------------------ | --------------------------------------------- |
+| List worktrees                 | `git worktree list`                           |
+| Add worktree (new branch)      | `git worktree add <path> -b <branch>`         |
+| Add worktree (existing branch) | `git worktree add <path> <branch>`            |
+| Remove worktree                | `git worktree remove <path>`                  |
+| Prune stale worktree refs      | `git worktree prune`                          |
+| Merge branch into main         | `git checkout main` then `git merge <branch>` |
 
 The important idea: a **worktree** is a second (or third, etc.) working directory that shares the same `.git` repo and can be on a different branch. You edit in the worktree, commit on that branch, then merge that branch into `main` from your main worktree whenever you’re ready.

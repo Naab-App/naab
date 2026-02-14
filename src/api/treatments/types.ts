@@ -1,6 +1,5 @@
-import type { UseQueryOptions } from '@tanstack/react-query';
-
 import type { paths } from '@/@types/generated/api';
+import type { UseQueryOptions } from '@tanstack/react-query';
 
 export type TreatmentListResponse =
   paths['/api/v1/treatments']['get']['responses']['200']['content']['application/json'];

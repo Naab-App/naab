@@ -1,16 +1,14 @@
 import { useState } from 'react';
-
 import { FunnelIcon } from '@phosphor-icons/react';
 import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
-
 import { Button } from '@/components/ui/button';
 import {
   Popover,
   PopoverContent,
   PopoverTrigger
 } from '@/components/ui/popover';
-import { cn } from '@/utils/common';
+import { cn } from '@/utils/common/cn';
 
 type TimePeriod = 'day' | 'week' | 'month' | 'lifetime';
 
@@ -53,6 +51,7 @@ export function TimeFilterPopover(props: TimeFilterPopoverProps) {
         <div className="flex flex-col gap-y-0.5">
           {PERIOD_OPTIONS.map((option) => {
             const isSelected = props.period === option.value;
+
             return (
               <button
                 key={option.value}

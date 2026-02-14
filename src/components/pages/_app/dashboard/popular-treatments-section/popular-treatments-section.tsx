@@ -1,7 +1,7 @@
 import { ChartPolarIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-
 import { LoadingSpinner } from '@/components/common/loading-spinner';
+import { TreatmentList } from '@/components/pages/_app/dashboard/popular-treatments-section/treatment-list';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Empty,
@@ -10,16 +10,14 @@ import {
   EmptyMedia,
   EmptyTitle
 } from '@/components/ui/empty';
-import { usePopularTreatmentsSection } from '@/hooks/pages/_app/dashboard';
-
-import { TreatmentList } from './treatment-list';
+import { usePopularTreatmentsSection } from '@/hooks/pages/_app/dashboard/popular-treatments-section';
 
 export function PopularTreatmentsSection() {
   const { t } = useTranslation();
-  const popularTreatments = usePopularTreatmentsSection();
+  const popularTreatmentsSection = usePopularTreatmentsSection();
 
   return (
-    <Card className="flex flex-col gap-y-1.5 md:gap-y-3 w-full">
+    <Card gap="dashboardCompact" className="w-full">
       <CardHeader className="flex flex-row items-center justify-between gap-2 p-0 md:p-0">
         <CardTitle className="flex flex-col gap-y-0">
           <p className="text-text-primary text-sm md:text-base font-semibold">
@@ -31,11 +29,11 @@ export function PopularTreatmentsSection() {
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-y-3 p-0 md:p-0 flex-1">
-        {popularTreatments.isLoading ? (
+        {popularTreatmentsSection.isLoading ? (
           <div className="flex items-center justify-center h-full min-h-32">
             <LoadingSpinner size="sm" />
           </div>
-        ) : popularTreatments.isEmpty ? (
+        ) : popularTreatmentsSection.isEmpty ? (
           <Empty>
             <EmptyHeader>
               <EmptyMedia variant="icon">
@@ -50,7 +48,7 @@ export function PopularTreatmentsSection() {
             </EmptyHeader>
           </Empty>
         ) : (
-          <TreatmentList treatments={popularTreatments.treatments} />
+          <TreatmentList treatments={popularTreatmentsSection.treatments} />
         )}
       </CardContent>
     </Card>

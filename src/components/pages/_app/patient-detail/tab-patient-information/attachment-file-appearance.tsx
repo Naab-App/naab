@@ -1,5 +1,4 @@
 import type { ReactElement } from 'react';
-
 import {
   FileArchiveIcon,
   FileAudioIcon,
@@ -14,7 +13,6 @@ import {
   FirstAidKitIcon,
   ImageIcon
 } from '@phosphor-icons/react';
-
 import type { AttachmentType } from '@/hooks/pages/_app/patient-detail/patient-attachments';
 
 type FileVisualKind =
@@ -206,6 +204,7 @@ function extractExtension(fileNameOrExtension?: string): string {
   if (!normalized) return '';
 
   const lastDot = normalized.lastIndexOf('.');
+
   return lastDot >= 0 ? normalized.slice(lastDot + 1) : normalized;
 }
 

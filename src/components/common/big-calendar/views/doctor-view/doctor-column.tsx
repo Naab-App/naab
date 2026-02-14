@@ -1,21 +1,19 @@
 import { memo, useMemo } from 'react';
-
-import { PlusIcon } from '@phosphor-icons/react';
-import { useTranslation } from 'react-i18next';
-
 import type {
   CalendarDoctor,
   CalendarEvent,
   WorkingHours
 } from '@/@types/common/big-calendar';
-import { cn } from '@/utils/common';
+import { PlusIcon } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
+import { DraggableEventBadge } from '@/components/common/big-calendar/dnd/draggable-event-badge';
+import { EventDropIndicator } from '@/components/common/big-calendar/dnd/event-drop-indicator';
 import {
+  PIXELS_PER_HOUR,
   calculateOverlapPositions,
-  getOverlappingEventStyle,
-  PIXELS_PER_HOUR
+  getOverlappingEventStyle
 } from '@/utils/common/big-calendar';
-
-import { DraggableEventBadge, EventDropIndicator } from '../../dnd';
+import { cn } from '@/utils/common/cn';
 
 interface DoctorColumnProps {
   doctor: CalendarDoctor;
@@ -178,6 +176,7 @@ export const DoctorColumn = memo(function DoctorColumn(
             position,
             props.timeZone
           );
+
           return (
             <div
               key={event.id}

@@ -46,6 +46,7 @@ export function useTreatmentAttachmentsDialog() {
       } else {
         next.add(id);
       }
+
       return next;
     });
   };

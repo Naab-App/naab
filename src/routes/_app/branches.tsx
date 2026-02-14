@@ -1,17 +1,12 @@
-import { createFileRoute } from '@tanstack/react-router';
-
-import { api } from '@/api';
-import { queryClient } from '@/integrations/tanstack-query/root-provider';
-import { BranchesPage } from '@/pages/_app/branches';
 import { branchesSearchSchema } from '@/schemas/routes/_app/branches';
-import { withRouteErrorHandling } from '@/utils/common';
+import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
+import { loader } from '@/utils/pages/_app/branches';
 
 export const Route = createFileRoute('/_app/branches')({
-  loader: withRouteErrorHandling(async () => {
-    await queryClient.ensureQueryData(
-      api.branches.queryOptions.list({ page: 1, limit: 10 })
-    );
-  }),
-  component: BranchesPage,
+  loader,
+  component: lazyRouteComponent(
+    () => import('@/pages/_app/branches'),
+    'BranchesPage'
+  ),
   validateSearch: branchesSearchSchema
 });

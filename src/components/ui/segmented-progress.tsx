@@ -1,10 +1,8 @@
 import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-
 import { useThrottler } from '@tanstack/react-pacer';
 import { AnimatePresence, motion } from 'motion/react';
-
-import { cn } from '@/utils/common';
+import { cn } from '@/utils/common/cn';
 
 interface Segment {
   value: number;
@@ -113,7 +111,6 @@ export function SegmentedProgress(props: SegmentedProgressProps) {
           );
         })}
       </div>
-
       {createPortal(
         <motion.div
           className="pointer-events-none fixed z-50 rounded-md bg-background-surface px-2.5 py-1.5 text-xs shadow-md border border-border"

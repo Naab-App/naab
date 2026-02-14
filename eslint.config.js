@@ -1,0 +1,205 @@
+// @ts-check
+import js from '@eslint/js';
+import eslintPluginQuery from '@tanstack/eslint-plugin-query';
+import eslintConfigPrettier from 'eslint-config-prettier';
+import eslintPluginImport from 'eslint-plugin-import';
+import eslintPluginReact from 'eslint-plugin-react';
+import eslintPluginReactHooks from 'eslint-plugin-react-hooks';
+import eslintPluginUnusedImports from 'eslint-plugin-unused-imports';
+import globals from 'globals';
+import tseslint from 'typescript-eslint';
+import localRules from './eslint-local-rules/index.js';
+
+export default tseslint.config(
+  {
+    ignores: [
+      'dist/',
+      'node_modules/',
+      'bun.lock',
+      'package-lock.json',
+      'pnpm-lock.yaml',
+      'yarn.lock',
+      '.env',
+      '.env.*',
+      '.opencode/',
+      'src/routeTree.gen.ts',
+      'src/routes/routeTree.gen.ts',
+      'src/@types/generated/**',
+      'tsc-trace/**',
+      '.github/skills/**',
+      'eslint-local-rules/**'
+    ]
+  },
+  js.configs.recommended,
+  ...tseslint.configs.recommended,
+  {
+    files: ['**/*.{js,jsx,ts,tsx}'],
+    languageOptions: {
+      globals: {
+        ...globals.browser,
+        ...globals.node
+      }
+    },
+    plugins: {
+      react: eslintPluginReact,
+      'react-hooks': eslintPluginReactHooks,
+      '@tanstack/query': eslintPluginQuery,
+      import: eslintPluginImport,
+      'unused-imports': eslintPluginUnusedImports,
+      local: localRules
+    },
+    settings: {
+      react: {
+        version: 'detect'
+      }
+    },
+    rules: {
+      ...eslintPluginReact.configs.recommended.rules,
+      ...eslintPluginReactHooks.configs.recommended.rules,
+
+      'react/react-in-jsx-scope': 'off',
+      'react/prop-types': 'off',
+      'react/no-danger': 'warn',
+      'react/self-closing-comp': 'warn',
+      'react-hooks/exhaustive-deps': 'warn',
+      'react-hooks/preserve-manual-memoization': 'off',
+      'react-hooks/refs': 'off',
+      'react-hooks/set-state-in-effect': 'off',
+      'react-hooks/immutability': 'off',
+      'react-hooks/incompatible-library': 'off',
+      'react-hooks/globals': 'off',
+      'react-hooks/static-components': 'off',
+
+      '@tanstack/query/exhaustive-deps': 'warn',
+      '@tanstack/query/no-rest-destructuring': 'warn',
+      '@tanstack/query/no-unstable-deps': 'warn',
+      '@tanstack/query/stable-query-client': 'warn',
+
+      '@typescript-eslint/consistent-type-imports': [
+        'error',
+        {
+          prefer: 'type-imports',
+          fixStyle: 'separate-type-imports',
+          disallowTypeAnnotations: false
+        }
+      ],
+      '@typescript-eslint/no-non-null-assertion': 'warn',
+      '@typescript-eslint/no-empty-object-type': 'off',
+      '@typescript-eslint/no-unused-vars': 'off',
+      '@typescript-eslint/no-explicit-any': 'error',
+      '@typescript-eslint/consistent-type-definitions': ['warn', 'interface'],
+      '@typescript-eslint/naming-convention': [
+        'warn',
+        { selector: 'typeLike', format: ['PascalCase'] }
+      ],
+
+      'unused-imports/no-unused-imports': 'error',
+      'unused-imports/no-unused-vars': [
+        'warn',
+        {
+          vars: 'all',
+          varsIgnorePattern: '^_',
+          args: 'after-used',
+          argsIgnorePattern: '^_'
+        }
+      ],
+
+      'no-unused-vars': 'off',
+      'no-unreachable': 'warn',
+      'no-useless-constructor': 'warn',
+      'no-useless-return': 'warn',
+      'no-unneeded-ternary': 'warn',
+      'no-empty': 'warn',
+      'use-isnan': 'warn',
+
+      'padding-line-between-statements': [
+        'error',
+        { blankLine: 'always', prev: '*', next: 'return' }
+      ],
+
+      'no-duplicate-imports': 'off',
+      'import/no-duplicates': 'warn',
+      'import/no-default-export': 'error',
+
+      'no-console': ['warn', { allow: ['warn', 'error'] }],
+
+      'local/no-placeholder-comments': 'warn',
+      'local/no-destructured-hook-return': 'off',
+      'local/hook-variable-naming': 'error',
+      'local/no-hardcoded-permissions': 'error'
+    }
+  },
+  eslintConfigPrettier,
+  {
+    files: ['**/*.{jsx,tsx}'],
+    rules: {
+      'react/jsx-newline': ['warn', { prevent: true, allowMultilines: false }],
+      'react/jsx-no-literals': [
+        'warn',
+        {
+          noStrings: true,
+          ignoreProps: true,
+          allowedStrings: [
+            '|',
+            '-',
+            '/',
+            '.',
+            ',',
+            ':',
+            ' ',
+            'Esc',
+            '+',
+            'Loading',
+            '...',
+            '%',
+            '₪',
+            'Close',
+            'Dialog',
+            'More',
+            'Ctrl',
+            'K',
+            '#',
+            '•',
+            '(',
+            ')',
+            '*',
+            'Upload File Illustration',
+            'Invoice No.',
+            'Issue Date',
+            'Customer',
+            'Treatment Information',
+            'Status',
+            'Treatment',
+            'Price',
+            'Subtotal',
+            'Tax',
+            'Paid',
+            'Remaining',
+            'Total'
+          ]
+        }
+      ],
+      'local/no-destructured-props': 'warn',
+      'local/no-ltr-tailwind': 'error'
+    }
+  },
+  {
+    files: [
+      'src/routes/**/*',
+      '*.config.*',
+      'vite.config.*',
+      'prettier-plugin-*.js',
+      'eslint.config.js'
+    ],
+    rules: {
+      'import/no-default-export': 'off'
+    }
+  },
+  {
+    files: ['src/**/*.d.ts'],
+    rules: {
+      'import/no-default-export': 'off',
+      '@typescript-eslint/consistent-type-definitions': 'off'
+    }
+  }
+);

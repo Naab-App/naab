@@ -10,6 +10,7 @@ interface AuthenticatedFetchError extends Error {
 function isNetworkError(error: unknown): boolean {
   if (error instanceof TypeError) {
     const message = error.message.toLowerCase();
+
     return (
       message.includes('failed to fetch') ||
       message.includes('network') ||
@@ -17,6 +18,7 @@ function isNetworkError(error: unknown): boolean {
       message.includes('load failed')
     );
   }
+
   return false;
 }
 

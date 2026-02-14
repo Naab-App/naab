@@ -1,11 +1,8 @@
 import { useCallback, useMemo, useState } from 'react';
-
-import { useVirtualizer } from '@tanstack/react-virtual';
-
 import { api } from '@/api';
+import { useVirtualizer } from '@tanstack/react-virtual';
+import { useDebounce } from '@/hooks/common/use-debounce';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
-
-import { useDebounce } from '../../../common';
 
 interface AddedTreatmentInfo {
   toothTreatmentId: string;
@@ -73,6 +70,7 @@ export function useToothPopoverContent(options: UseToothPopoverContentOptions) {
         }
       }
     }
+
     return map;
   }, [diagram.visits, toothNumber]);
 
@@ -146,12 +144,7 @@ export function useToothPopoverContent(options: UseToothPopoverContentOptions) {
         diagram.addTreatmentToTooth(item.id, toothNumber);
       }
     },
-    [
-      diagram.removeToothTreatment,
-      diagram.addTreatmentToTooth,
-      toothNumber,
-      diagram
-    ]
+    [diagram, toothNumber]
   );
 
   const hasResults = listItems.some((item) => item.type === 'treatment');

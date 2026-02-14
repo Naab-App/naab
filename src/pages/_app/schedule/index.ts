@@ -1,1 +1,1 @@
-export * from './schedule-page';
+export * from '@/pages/_app/schedule/schedule-page';

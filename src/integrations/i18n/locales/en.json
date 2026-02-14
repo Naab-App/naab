@@ -97,6 +97,39 @@
       "shownInTable": "Shown in table",
       "hiddenFromTable": "Hidden from table"
     },
+    "advancedFilter": {
+      "where": "Where",
+      "and": "And",
+      "or": "Or",
+      "filter": "Filter",
+      "addFilterRule": "Add filter rule",
+      "addFilterGroup": "Add filter group",
+      "deleteFilter": "Delete filter",
+      "remove": "Remove",
+      "duplicate": "Duplicate",
+      "turnIntoGroup": "Turn into group",
+      "value": "Value",
+      "operators": {
+        "contains": "contains",
+        "notContains": "does not contain",
+        "equals": "equals",
+        "notEquals": "does not equal",
+        "startsWith": "starts with",
+        "endsWith": "ends with",
+        "isEmpty": "is empty",
+        "isNotEmpty": "is not empty",
+        "greaterThan": "greater than",
+        "greaterThanOrEqual": "greater than or equal",
+        "lessThan": "less than",
+        "lessThanOrEqual": "less than or equal",
+        "isTrue": "is true",
+        "isFalse": "is false",
+        "is": "is",
+        "isNot": "is not",
+        "isAnyOf": "is any of",
+        "isNoneOf": "is none of"
+      }
+    },
     "backendDown": {
       "title": "Server Unavailable",
       "description": "We're having trouble connecting to our servers. Please try again in a moment.",
@@ -155,7 +188,10 @@
       "exitFullscreen": "Exit fullscreen",
       "enterFullscreen": "Enter fullscreen",
       "decreaseQuantity": "Decrease quantity",
-      "increaseQuantity": "Increase quantity"
+      "increaseQuantity": "Increase quantity",
+      "quantity": "Quantity",
+      "deletePhoto": "Delete photo",
+      "loading": "Loading"
     }
   },
   "commandPalette": {
@@ -366,7 +402,8 @@
       "weekLabel": "Week {{week}}",
       "tooltip": {
         "total": "Total"
-      }
+      },
+      "noData": "No visitor data available"
     },
     "cashFlow": {
       "title": "Cash Flow",
@@ -1448,16 +1485,21 @@
   },
   "appointmentDetails": {
     "reservationId": "Reservation ID",
+    "defaultTitle": "Appointment",
     "manualAppointment": "MANUAL APPOINTMENT",
     "patientName": "Patient name",
     "changeStatus": "Change Status",
     "edit": "Edit",
+    "editNotes": "Edit Notes",
     "noNotes": "No notes available",
     "treatment": "TREATMENT",
     "dateAndTime": "DATE AND TIME",
     "dentist": "DENTIST",
     "generalCheckup": "General Checkup",
     "payment": "Payment",
+    "invoice": "Invoice",
+    "openInvoice": "Open Invoice",
+    "noInvoice": "No invoice",
     "sendReminder": "Send Reminder",
     "generalInfo": "General info",
     "fullName": "FULL NAME",
@@ -1479,6 +1521,14 @@
       "unpaid": "UNPAID",
       "partiallyPaid": "PARTIAL",
       "paid": "PAID"
+    },
+    "invoiceStatus": {
+      "draft": "Draft",
+      "pending": "Pending",
+      "partial": "Partial",
+      "paid": "Paid",
+      "overdue": "Overdue",
+      "cancelled": "Cancelled"
     },
     "genderValues": {
       "male": "Male",
@@ -1506,6 +1556,13 @@
     "title": "Attachment",
     "addNotes": "+ Add notes",
     "empty": "No attachments yet"
+  },
+  "patientAttachments": {
+    "title": "Patient Photos",
+    "empty": {
+      "title": "No photos",
+      "description": "No photos have been uploaded for this patient"
+    }
   },
   "bigCalendar": {
     "events": "events",
@@ -1684,6 +1741,7 @@
       "treatmentPlanLabel": "Treatment Plan",
       "treatmentPlanPlaceholder": "Select a treatment plan (optional)",
       "noTreatmentPlans": "No treatment plans for this patient",
+      "noTreatmentPlansPlaceholder": "No treatment plans for this patient",
       "clinicLabel": "Clinic",
       "titleLabel": "Title",
       "titlePlaceholder": "Appointment title (optional)",
@@ -2577,6 +2635,7 @@
     "AF": "Afghanistan",
     "AL": "Albania",
     "AD": "Andorra",
+    "AE": "United Arab Emirates",
     "AO": "Angola",
     "AG": "Antigua and Barbuda",
     "AR": "Argentina",
@@ -2585,6 +2644,7 @@
     "AT": "Austria",
     "AZ": "Azerbaijan",
     "BS": "Bahamas",
+    "BH": "Bahrain",
     "BD": "Bangladesh",
     "BB": "Barbados",
     "BY": "Belarus",
@@ -2625,6 +2685,7 @@
     "GQ": "Equatorial Guinea",
     "ER": "Eritrea",
     "EE": "Estonia",
+    "EG": "Egypt",
     "SZ": "Eswatini",
     "ET": "Ethiopia",
     "FJ": "Fiji",
@@ -2649,16 +2710,19 @@
     "IN": "India",
     "ID": "Indonesia",
     "IR": "Iran",
+    "IQ": "Iraq",
     "IE": "Ireland",
     "IL": "Israel",
     "IT": "Italy",
     "JM": "Jamaica",
+    "JO": "Jordan",
     "JP": "Japan",
     "KZ": "Kazakhstan",
     "KE": "Kenya",
     "KI": "Kiribati",
     "KP": "North Korea",
     "KR": "South Korea",
+    "KW": "Kuwait",
     "XK": "Kosovo",
     "KG": "Kyrgyzstan",
     "LA": "Laos",
@@ -2690,11 +2754,13 @@
     "NL": "Netherlands",
     "NZ": "New Zealand",
     "NI": "Nicaragua",
+    "OM": "Oman",
     "NE": "Niger",
     "NG": "Nigeria",
     "MK": "North Macedonia",
     "NO": "Norway",
     "PK": "Pakistan",
+    "PS": "Palestine",
     "PW": "Palau",
     "PA": "Panama",
     "PG": "Papua New Guinea",
@@ -2704,8 +2770,10 @@
     "PL": "Poland",
     "PT": "Portugal",
     "PR": "Puerto Rico",
+    "QA": "Qatar",
     "RO": "Romania",
     "RU": "Russia",
+    "SA": "Saudi Arabia",
     "RW": "Rwanda",
     "KN": "Saint Kitts and Nevis",
     "LC": "Saint Lucia",
@@ -2749,6 +2817,7 @@
     "VA": "Vatican City",
     "VE": "Venezuela",
     "VN": "Vietnam",
+    "YE": "Yemen",
     "ZM": "Zambia",
     "ZW": "Zimbabwe"
   },
@@ -3166,11 +3235,13 @@
       "openSearch": "Open search",
       "openKeyboardShortcuts": "Open keyboard shortcuts",
       "toggleTheme": "Toggle theme",
-      "switchClinic": "Switch clinic"
+      "switchClinic": "Switch clinic",
+      "createTreatmentPlan": "Create treatment plan"
     }
   },
   "notifications": {
     "title": "Notifications",
+    "new": "New",
     "markAllAsRead": "Mark all as read",
     "showAll": "Show all",
     "empty": "No notifications",
@@ -3886,6 +3957,12 @@
   },
   "teethDiagram": {
     "visits": "Visits",
+    "newVisit": "New visit",
+    "addTreatment": "Add treatment",
+    "searchAddTreatment": "Search and add treatment...",
+    "removeTreatment": "Remove treatment",
+    "totalPrice": "Total",
+    "notAddedTreatments": "Not added",
     "treatments": "treatments",
     "showAllVisits": "Show all visits",
     "noVisits": "No visits yet",

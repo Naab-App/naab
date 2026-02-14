@@ -1,16 +1,14 @@
 import { useCallback, useState } from 'react';
-
+import type { CalendarEvent } from '@/@types/common/big-calendar';
 import type {
   DragEndEvent,
   DragMoveEvent,
   DragStartEvent
 } from '@dnd-kit/core';
 import { addMinutes, differenceInMinutes, parseISO } from 'date-fns';
-
-import type { CalendarEvent } from '@/@types/common/big-calendar';
 import {
-  calculateSnappedMoveMinutes,
-  PIXELS_PER_HOUR
+  PIXELS_PER_HOUR,
+  calculateSnappedMoveMinutes
 } from '@/utils/common/big-calendar';
 
 export interface DragState {
@@ -81,6 +79,7 @@ export function useBigCalendarDnd(
           deltaY,
           originalStartDate
         );
+
         return {
           ...prev,
           snappedDeltaMinutes: snappedMinutes,
@@ -132,6 +131,7 @@ export function useBigCalendarDnd(
     if (!dragState.activeEvent) return null;
     const snappedPixels =
       (dragState.snappedDeltaMinutes / 60) * PIXELS_PER_HOUR;
+
     return { top: snappedPixels };
   }, [dragState.activeEvent, dragState.snappedDeltaMinutes]);
 

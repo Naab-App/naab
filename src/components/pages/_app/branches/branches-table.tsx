@@ -1,7 +1,6 @@
-import { DataTablePage } from '@/components/common/data-table';
+import { DataTablePage } from '@/components/common/data-table/data-table-page';
+import { AddBranchDialog } from '@/components/dialogts/pages/_app/branches/add-branch-dialog';
 import type { BranchesHook } from '@/hooks/pages/_app/branches';
-
-import { AddBranchDialog } from './add-branch-dialog';
 
 interface BranchesTableProps {
   branches: BranchesHook;

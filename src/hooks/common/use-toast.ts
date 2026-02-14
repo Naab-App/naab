@@ -1,7 +1,5 @@
 import { useCallback } from 'react';
-
 import { useTranslation } from 'react-i18next';
-
 import { toastManager } from '@/components/ui/toast';
 
 type ToastSuccessKey =
@@ -51,8 +49,7 @@ export function useToast() {
 
   const success = useCallback(
     (key: ToastSuccessKey | string, customMessage?: string) => {
-      const message =
-        customMessage ?? t(`toast.success.${key}`, { defaultValue: key });
+      const message = customMessage ?? t(`toast.success.${key}`);
       toastManager.add({
         title: message,
         type: 'success'
@@ -63,8 +60,7 @@ export function useToast() {
 
   const error = useCallback(
     (key: ToastErrorKey | string = 'generic', customMessage?: string) => {
-      const message =
-        customMessage ?? t(`toast.error.${key}`, { defaultValue: key });
+      const message = customMessage ?? t(`toast.error.${key}`);
       toastManager.add({
         title: message,
         type: 'error'

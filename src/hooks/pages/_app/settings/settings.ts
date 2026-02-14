@@ -1,22 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-
+import type { SettingsTab } from '@/@types/pages/_app/settings';
+import {
+  type LanguagePreference,
+  getDirection,
+  resolveLanguagePreference
+} from '@/integrations/i18n/config';
+import type { AppearanceFormSchema } from '@/schemas/pages/_app/settings/appearance';
+import { appearanceFormSchema } from '@/schemas/pages/_app/settings/appearance';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-
-import type { SettingsTab } from '@/@types/pages/_app/settings';
-import { useUnsavedChanges } from '@/hooks/common';
-import {
-  getDirection,
-  type LanguagePreference,
-  resolveLanguagePreference
-} from '@/integrations/i18n/config';
-import {
-  type AppearanceFormSchema,
-  appearanceFormSchema
-} from '@/schemas/pages/_app/settings';
+import { useUnsavedChanges } from '@/hooks/common/use-unsaved-changes';
 import {
   type FontSize,
   type SidebarPreference,
@@ -24,13 +20,13 @@ import {
   useUserPreferencesStore
 } from '@/stores/user-preferences';
 import {
+  type ColorTransitionCoords,
+  type ForegroundOverride,
   applyFontSize,
   applyPrimaryColor,
   applyPrimaryColorWithTransition,
   applyReduceMotion,
-  applyThemeMode,
-  type ColorTransitionCoords,
-  type ForegroundOverride
+  applyThemeMode
 } from '@/utils/common/apply-preferences';
 
 const DEFAULT_SETTINGS_TAB: SettingsTab = 'profile';

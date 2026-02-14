@@ -1,22 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-
+import { api } from '@/api';
+import type { GetBranchesQueryParams } from '@/api/branches/types';
+import { createEmptyPaginatedResponse } from '@/api/common/api-helpers';
+import type { BranchesSearch } from '@/schemas/routes/_app/branches';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSearch } from '@tanstack/react-router';
 import type { SortingState } from '@tanstack/react-table';
-
-import { api } from '@/api';
-import type { GetBranchesQueryParams } from '@/api/branches';
-import { createEmptyPaginatedResponse } from '@/api/common';
-import { PageLayout } from '@/components/common/page-layout';
-import { BranchesTable } from '@/components/pages/_app/branches';
+import { BranchesTable } from '@/components/pages/_app/branches/branches-table';
 import { PERMISSIONS } from '@/constants/core/permissions';
-import {
-  buildQueryParams,
-  getSortingParams,
-  usePermissions
-} from '@/hooks/common';
+import { buildQueryParams, getSortingParams } from '@/hooks/common/sorting';
+import { usePermissions } from '@/hooks/common/use-permissions';
 import { useBranches } from '@/hooks/pages/_app/branches';
-import type { BranchesSearch } from '@/schemas/routes/_app/branches';
 
 const branchSortFieldMap = {
   name: 'name',
@@ -65,6 +59,7 @@ export function BranchesPage() {
           : tabValue === 'inactive'
             ? false
             : undefined;
+
       return {
         page: pageValue,
         limit: pageSize,
@@ -137,9 +132,5 @@ export function BranchesPage() {
     }
   });
 
-  return (
-    <PageLayout>
-      <BranchesTable branches={branches} onTabPrefetch={prefetchTabData} />
-    </PageLayout>
-  );
+  return <BranchesTable branches={branches} onTabPrefetch={prefetchTabData} />;
 }

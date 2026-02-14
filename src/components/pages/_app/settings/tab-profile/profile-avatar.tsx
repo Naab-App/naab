@@ -1,18 +1,14 @@
 import { memo, useCallback, useId } from 'react';
-
 import { useTranslation } from 'react-i18next';
-
-import { AvatarUpload } from '@/components/common';
+import { AvatarUpload } from '@/components/common/avatar-upload';
 import { Button } from '@/components/ui/button';
 import { PERMISSIONS } from '@/constants/core/permissions';
-import { usePermissions } from '@/hooks/common';
-import type { UserAvatarUploadHook } from '@/hooks/pages/_app/settings/avatar-upload';
+import { usePermissions } from '@/hooks/common/use-permissions';
+import type { ProfileHook } from '@/hooks/pages/_app/settings/profile';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 interface ProfileAvatarProps {
-  image: string | null;
-  name: string;
-  avatarUpload: UserAvatarUploadHook;
+  profile: ProfileHook;
 }
 
 export const ProfileAvatar = memo(function ProfileAvatar(
@@ -20,10 +16,11 @@ export const ProfileAvatar = memo(function ProfileAvatar(
 ) {
   const { t } = useTranslation();
   const inputId = useId();
+  const { profile } = props;
   const { hasPermission, isPermissionsReady } = usePermissions();
   const canUpload =
     isPermissionsReady && hasPermission(PERMISSIONS.UPLOADS_CREATE);
-  const isUploadDisabled = !props.avatarUpload.canUpload || !canUpload;
+  const isUploadDisabled = !profile.avatarUpload.canUpload || !canUpload;
 
   const handlePickFile = useCallback(() => {
     if (isUploadDisabled) return;
@@ -40,23 +37,23 @@ export const ProfileAvatar = memo(function ProfileAvatar(
     <div className="flex items-center gap-x-3 md:gap-x-4 py-2.5 md:py-4 border-b border-border-default">
       <AvatarUpload
         inputId={inputId}
-        name={props.name}
-        imageUrl={props.image}
+        name={profile.profileData.name}
+        imageUrl={profile.profileData.image}
         avatarClassName="size-12 md:size-16"
         initialsClassName="text-lg md:text-xl font-semibold text-primary"
         actionLabel={t('settings.profile.changePhoto')}
-        accept={props.avatarUpload.accept}
+        accept={profile.avatarUpload.accept}
         disabled={isUploadDisabled}
-        isUploading={props.avatarUpload.isUploading}
-        isDeleting={props.avatarUpload.isDeleting}
-        onValidate={props.avatarUpload.validateFile}
-        onUpload={props.avatarUpload.uploadAvatar}
-        onDelete={props.avatarUpload.deleteAvatar}
+        isUploading={profile.avatarUpload.isUploading}
+        isDeleting={profile.avatarUpload.isDeleting}
+        onValidate={profile.avatarUpload.validateFile}
+        onUpload={profile.avatarUpload.uploadAvatar}
+        onDelete={profile.avatarUpload.deleteAvatar}
         onError={handleError}
       />
       <div className="flex flex-col">
         <span className="text-sm md:text-base font-medium text-text-primary">
-          {props.name || t('settings.profile.noName')}
+          {profile.profileData.name || t('settings.profile.noName')}
         </span>
         <Button
           variant="link"

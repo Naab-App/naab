@@ -1,30 +1,31 @@
 import { PlusIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-
 import { Button } from '@/components/ui/button';
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger
 } from '@/components/ui/tooltip';
-import { cn } from '@/utils/common';
+import type { ColorPickerSectionHook } from '@/hooks/pages/_app/settings/color-picker-section';
+import { cn } from '@/utils/common/cn';
 
 interface AddColorButtonProps {
-  isCustomColorLimitReached: boolean;
-  maxCustomColors: number;
-  onClick: () => void;
-  onRegisterAnchor: (anchorKey: string, element: HTMLElement | null) => void;
+  colorPickerSection: ColorPickerSectionHook;
 }
 
 export function AddColorButton(props: AddColorButtonProps) {
   const { t } = useTranslation();
+  const { colorPickerSection } = props;
+
   return (
-    <Tooltip open={props.isCustomColorLimitReached ? undefined : false}>
+    <Tooltip
+      open={colorPickerSection.isCustomColorLimitReached ? undefined : false}
+    >
       <TooltipTrigger
         render={
           <div
             ref={(element) => {
-              props.onRegisterAnchor('add-new', element);
+              colorPickerSection.registerAnchorElement('add-new', element);
             }}
           />
         }
@@ -34,10 +35,10 @@ export function AddColorButton(props: AddColorButtonProps) {
           variant="ghost"
           size="equal"
           roundness="full"
-          onClick={props.onClick}
+          onClick={colorPickerSection.handleAddNewClick}
           className={cn(
             'size-8 p-0 border-2 border-dashed transition-all duration-200',
-            props.isCustomColorLimitReached
+            colorPickerSection.isCustomColorLimitReached
               ? 'border-border-default text-text-tertiary opacity-60 cursor-not-allowed'
               : 'border-border-default hover:border-text-secondary hover:scale-110'
           )}
@@ -48,7 +49,7 @@ export function AddColorButton(props: AddColorButtonProps) {
       </TooltipTrigger>
       <TooltipContent side="top" variant="error">
         {t('settings.appearance.systemColor.maxColorsReached', {
-          count: props.maxCustomColors
+          count: colorPickerSection.maxCustomColors
         })}
       </TooltipContent>
     </Tooltip>

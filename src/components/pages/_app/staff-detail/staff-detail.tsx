@@ -1,7 +1,6 @@
-import type { UseStaffDetailHook } from '@/hooks/pages/_app/staff-detail';
-
-import { PermissionPanel } from './permission-panel';
-import { StaffListPanel } from './staff-list-panel';
+import { PermissionPanel } from '@/components/pages/_app/staff-detail/permission-panel';
+import { StaffListPanel } from '@/components/pages/_app/staff-detail/staff-list-panel';
+import type { UseStaffDetailHook } from '@/hooks/pages/_app/staff-detail/staff-detail';
 
 interface StaffDetailProps {
   staffDetail: UseStaffDetailHook;

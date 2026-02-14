@@ -1,7 +1,6 @@
 import { WarningCircleIcon } from '@phosphor-icons/react';
 import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-
 import { Button } from '@/components/ui/button';
 
 export function InvitationNotFound() {
@@ -28,7 +27,7 @@ export function InvitationNotFound() {
           {t('acceptInvitation.notFound.description')}
         </p>
       </div>
-      <Button variant="outline" className="w-full" onClick={handleGoHome}>
+      <Button variant="outline" layout="full" onClick={handleGoHome}>
         {t('acceptInvitation.notFound.goHome')}
       </Button>
     </div>

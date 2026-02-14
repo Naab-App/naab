@@ -1,9 +1,8 @@
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-
 import { Button } from '@/components/ui/button';
 import type { UseDateTimePickerReturn } from '@/hooks/common/date-time-picker';
-import { cn } from '@/utils/common';
+import { cn } from '@/utils/common/cn';
 
 interface CalendarPickerProps {
   dateTimePicker: UseDateTimePickerReturn;
@@ -24,8 +23,7 @@ export function CalendarPicker(props: CalendarPickerProps) {
           <Button
             type="button"
             variant="ghost"
-            size="equal"
-            className="h-7 w-7 p-0"
+            size="iconXs"
             onClick={props.dateTimePicker.prevMonth}
           >
             <CaretLeftIcon className="w-4 h-4 rtl:rotate-180" />
@@ -33,8 +31,7 @@ export function CalendarPicker(props: CalendarPickerProps) {
           <Button
             type="button"
             variant="ghost"
-            size="equal"
-            className="h-7 w-7 p-0"
+            size="iconXs"
             onClick={props.dateTimePicker.nextMonth}
           >
             <CaretRightIcon className="w-4 h-4 rtl:rotate-180" />
@@ -55,6 +52,7 @@ export function CalendarPicker(props: CalendarPickerProps) {
         {props.dateTimePicker.prevMonthTrailingDays.map((day) => {
           const selected = props.dateTimePicker.isSelectedDay(day, -1);
           const today = props.dateTimePicker.isToday(day, -1);
+
           return (
             <button
               key={`prev-${day}`}
@@ -88,6 +86,7 @@ export function CalendarPicker(props: CalendarPickerProps) {
             const day = i + 1;
             const selected = props.dateTimePicker.isSelectedDay(day);
             const today = props.dateTimePicker.isToday(day);
+
             return (
               <button
                 key={day}
@@ -118,6 +117,7 @@ export function CalendarPicker(props: CalendarPickerProps) {
         {props.dateTimePicker.nextMonthLeadingDays.map((day) => {
           const selected = props.dateTimePicker.isSelectedDay(day, 1);
           const today = props.dateTimePicker.isToday(day, 1);
+
           return (
             <button
               key={`prev-${day}`}

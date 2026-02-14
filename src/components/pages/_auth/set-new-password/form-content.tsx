@@ -1,6 +1,7 @@
+import type { SetNewPasswordFormSchema } from '@/schemas/pages/_auth/set-new-password';
 import { useTranslation } from 'react-i18next';
-
-import { Form, PasswordInput } from '@/components/common';
+import { Form } from '@/components/common/form-wrapper';
+import { PasswordInput } from '@/components/common/password-input/password-input';
 import { Button } from '@/components/ui/button';
 import {
   FormControl,
@@ -9,8 +10,7 @@ import {
   FormLabel,
   FormMessage
 } from '@/components/ui/form';
-import type { SetNewPasswordHook } from '@/hooks/pages/_auth';
-import type { SetNewPasswordFormSchema } from '@/schemas/pages/_auth/set-new-password';
+import type { SetNewPasswordHook } from '@/hooks/pages/_auth/set-new-password';
 
 interface FormContentProps {
   setNewPassword: SetNewPasswordHook;
@@ -18,6 +18,7 @@ interface FormContentProps {
 
 export function FormContent(props: FormContentProps) {
   const { t } = useTranslation();
+
   return (
     <Form<SetNewPasswordFormSchema>
       form={props.setNewPassword.form}
@@ -77,7 +78,7 @@ export function FormContent(props: FormContentProps) {
       </div>
       <Button
         variant="primary"
-        className="font-medium"
+        weight="medium"
         size="lgp"
         disabled={props.setNewPassword.isLoading}
         loading={props.setNewPassword.isLoading}

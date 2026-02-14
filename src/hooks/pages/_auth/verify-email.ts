@@ -1,19 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-
+import { api } from '@/api';
+import { authClient } from '@/lib/auth-client';
+import {
+  OTP_LENGTH,
+  type VerifyEmailFormSchema,
+  createVerifyEmailFormSchema
+} from '@/schemas/pages/_auth/verify-email';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSearch } from '@tanstack/react-router';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-
-import { api } from '@/api';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/verify-email';
-import { authClient } from '@/lib/auth-client';
-import {
-  createVerifyEmailFormSchema,
-  OTP_LENGTH,
-  type VerifyEmailFormSchema
-} from '@/schemas/pages/_auth/verify-email';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 const RESEND_COOLDOWN_MS = 60_000;
@@ -55,11 +53,13 @@ export function useVerifyEmail() {
     const msRemaining = resendAvailableAt.getTime() - Date.now();
     if (msRemaining <= 0) {
       setResendAvailableAt(null);
+
       return;
     }
     const timeoutId = window.setTimeout(() => {
       setResendAvailableAt(null);
     }, msRemaining + 1000);
+
     return () => {
       window.clearTimeout(timeoutId);
     };
@@ -72,6 +72,7 @@ export function useVerifyEmail() {
     async (otp: string) => {
       if (!email) {
         handleApiError(new Error('Email address is required for verification'));
+
         return;
       }
       setIsVerifying(true);
@@ -83,6 +84,7 @@ export function useVerifyEmail() {
         if (response.error) {
           handleApiError(response.error);
           setIsVerifying(false);
+
           return;
         }
         await queryClient.invalidateQueries({
@@ -116,6 +118,7 @@ export function useVerifyEmail() {
       });
       if (response.error) {
         handleApiError(response.error);
+
         return;
       }
       const nextAvailableAt = Date.now() + RESEND_COOLDOWN_MS;

@@ -1,18 +1,16 @@
 import * as React from 'react';
-
 import { CalendarIcon, XIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-
+import { CalendarContent } from '@/components/common/simple-date-picker/calendar-content';
 import { Button } from '@/components/ui/button';
 import {
   Popover,
   PopoverContent,
   PopoverTrigger
 } from '@/components/ui/popover';
-import { useSimpleDatePicker } from '@/hooks/common';
-import { cn, formatDate } from '@/utils/common';
-
-import { CalendarContent } from './calendar-content';
+import { useSimpleDatePicker } from '@/hooks/common/simple-date-picker';
+import { cn } from '@/utils/common/cn';
+import { formatDate } from '@/utils/common/date-format';
 
 interface SimpleDatePickerProps {
   label?: string;
@@ -31,6 +29,7 @@ export function SimpleDatePicker(props: SimpleDatePickerProps) {
     if (props.value) {
       return formatDate(i18n.language, props.value);
     }
+
     return props.label || t('common.filters.date.selectDate');
   }, [props.value, props.label, i18n.language, t]);
 
@@ -71,10 +70,8 @@ export function SimpleDatePicker(props: SimpleDatePickerProps) {
           </h3>
         </div>
         <CalendarContent
-          month={simpleDatePicker.month}
+          simpleDatePicker={simpleDatePicker}
           selectedDate={props.value}
-          onMonthChange={simpleDatePicker.setMonth}
-          onDayClick={simpleDatePicker.handleDayClick}
         />
       </PopoverContent>
     </Popover>

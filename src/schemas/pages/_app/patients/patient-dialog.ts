@@ -1,7 +1,6 @@
+import { createPhoneSchema, validatePhone } from '@/schemas/common/phone';
 import type { TFunction } from 'i18next';
 import z from 'zod';
-
-import { createPhoneSchema, validatePhone } from '@/schemas/common/phone';
 
 interface CreatePatientFormSchemaOptions {
   allowUnchangedLegacyPhone?: boolean;
@@ -28,6 +27,7 @@ function buildPatientPhoneSchema(
         const normalized = normalizePhone(value);
         if (normalized === '') return true;
         if (normalized === originalPhone) return true;
+
         return validatePhone(normalized).valid;
       },
       { message: invalidMessage }

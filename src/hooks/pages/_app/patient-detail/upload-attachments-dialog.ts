@@ -1,17 +1,18 @@
 import { useCallback, useMemo, useState } from 'react';
-
-import { useQueryClient } from '@tanstack/react-query';
-import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
-
 import { patientAttachmentsKeys } from '@/api/patient-attachments/keys';
 import type {
   CreatePatientAttachmentRequest,
   PatientAttachment,
   PatientAttachmentListResponse
 } from '@/api/patient-attachments/types';
-import { getPresignedUploadUrlFn, uploadToPresignedUrlFn } from '@/api/uploads';
+import {
+  getPresignedUploadUrlFn,
+  uploadToPresignedUrlFn
+} from '@/api/uploads/requests';
 import { appEnv } from '@/config/env';
+import { useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import { UPLOAD_CONFIG } from '@/constants/common/upload-config';
 
 function getContentType(file: File): string {
@@ -61,6 +62,7 @@ export function useUploadAttachmentsDialog(
 
   const formatMaxSize = useCallback((bytes: number) => {
     const sizeMb = bytes / 1024 / 1024;
+
     return sizeMb % 1 === 0 ? `${sizeMb}` : sizeMb.toFixed(1);
   }, []);
 
@@ -77,7 +79,7 @@ export function useUploadAttachmentsDialog(
 
       return null;
     },
-    [formatMaxSize, t]
+    [formatMaxSize, maxFileSize, t]
   );
 
   const uploadFileToS3 = useCallback(
@@ -151,6 +153,7 @@ export function useUploadAttachmentsDialog(
     async (files: FileList | File[]) => {
       if (!canUploadPermission) {
         toast.error(t('errors.permissionDenied'));
+
         return;
       }
       const fileArray = Array.from(files);
@@ -180,6 +183,7 @@ export function useUploadAttachmentsDialog(
       if (file?.blobUrl) {
         URL.revokeObjectURL(file.blobUrl);
       }
+
       return prev.filter((f) => f.id !== id);
     });
   }, []);
@@ -248,6 +252,7 @@ export function useUploadAttachmentsDialog(
               }
             };
           }
+
           return {
             ...old,
             data: [...successfulAttachments, ...old.data],
@@ -261,12 +266,14 @@ export function useUploadAttachmentsDialog(
     }
 
     const failedCount = results.filter((r) => r.status === 'rejected').length;
+
     return failedCount === 0;
   }, [pendingUploads, options.patientId, queryClient]);
 
   const handleSubmit = useCallback(async () => {
     if (!canUploadPermission) {
       toast.error(t('errors.permissionDenied'));
+
       return;
     }
     const uploadedCount = pendingUploads.filter(

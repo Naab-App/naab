@@ -1,7 +1,7 @@
 import { Tabs } from '@/components/common/custom-tabs';
-import { DataTableCore } from '@/components/common/data-table';
+import { DataTableCore } from '@/components/common/data-table/data-table-core';
 import { useDataTable } from '@/hooks/common/data-table';
-import { useTreasuryTables } from '@/hooks/pages/_app/treasury';
+import { useTreasuryTables } from '@/hooks/pages/_app/treasury/treasury-tables';
 
 export function TreasuryTableSection() {
   const treasuryTables = useTreasuryTables();
@@ -20,6 +20,11 @@ export function TreasuryTableSection() {
   const currentLabels = isTopDoctorsTab
     ? treasuryTables.labels.topDoctors
     : treasuryTables.labels.transactions;
+  const activeTable = isTopDoctorsTab ? (
+    <DataTableCore dataTable={dentistsDataTable} labels={currentLabels} />
+  ) : (
+    <DataTableCore dataTable={transactionsDataTable} labels={currentLabels} />
+  );
 
   return (
     <div className="flex flex-col flex-1 min-h-0 w-full px-4 md:px-6 pt-3 md:pt-4 pb-4 md:pb-6">
@@ -29,21 +34,7 @@ export function TreasuryTableSection() {
         onTabChange={treasuryTables.handleTabFilterChange}
       />
       <div className="mt-4 md:mt-6 flex-1 min-h-0 overflow-hidden">
-        {isTopDoctorsTab ? (
-          <DataTableCore
-            dataTable={dentistsDataTable}
-            emptyTitle={currentLabels.emptyTitle}
-            emptyDescription={currentLabels.emptyDescription}
-            emptyIcon={currentLabels.emptyIcon}
-          />
-        ) : (
-          <DataTableCore
-            dataTable={transactionsDataTable}
-            emptyTitle={currentLabels.emptyTitle}
-            emptyDescription={currentLabels.emptyDescription}
-            emptyIcon={currentLabels.emptyIcon}
-          />
-        )}
+        {activeTable}
       </div>
     </div>
   );

@@ -9,11 +9,10 @@ import {
   TrashIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-
 import { Button } from '@/components/ui/button';
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from '@/components/ui/menu';
 import { Tooltip, TooltipPopup, TooltipTrigger } from '@/components/ui/tooltip';
-import type { PatientHeaderHook } from '@/hooks/pages/_app/patient-detail';
+import type { PatientHeaderHook } from '@/hooks/pages/_app/patient-detail/patient-header';
 
 interface PatientHeaderActionsProps {
   patientHeader: PatientHeaderHook;

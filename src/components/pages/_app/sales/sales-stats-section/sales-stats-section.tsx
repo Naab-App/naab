@@ -1,9 +1,7 @@
 import { useRef } from 'react';
-
 import NumberFlow, { type Format } from '@number-flow/react';
-
-import { StatCard } from '@/components/common';
-import { useSalesStatsSection } from '@/hooks/pages/_app/sales';
+import { StatCard } from '@/components/common/stat-card/stat-card';
+import { useSalesStatsSection } from '@/hooks/pages/_app/sales/sales-stats-section';
 
 const CURRENCY_FORMAT: Format = {
   minimumFractionDigits: 2,

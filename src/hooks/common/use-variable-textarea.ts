@@ -86,6 +86,7 @@ function createChipNode(
     chip.dataset.metadata = metadata;
   }
   chip.textContent = label;
+
   return chip;
 }
 
@@ -116,6 +117,7 @@ function serializeEditorContent(editor: HTMLDivElement): string {
   }
 
   walk(editor.childNodes);
+
   return result;
 }
 
@@ -311,6 +313,7 @@ function insertChipAtCaret(
     editor.appendChild(chip);
     editor.appendChild(space);
     placeCaretAfter(space);
+
     return;
   }
 
@@ -332,6 +335,7 @@ export function useVariableTextarea(params: UseVariableTextareaParams) {
   const skipNextInputRef = React.useRef(false);
   const triggerInfoRef = React.useRef<TriggerInfo | null>(null);
   const pendingFollowUpVarRef = React.useRef<string | null>(null);
+  const onChange = params.onChange;
 
   const [dropdown, setDropdown] =
     React.useState<DropdownState>(INITIAL_DROPDOWN);
@@ -346,6 +350,7 @@ export function useVariableTextarea(params: UseVariableTextareaParams) {
   const dropdownItems: DropdownListItem[] = React.useMemo(() => {
     if (dropdown.mode === 'followUp') {
       const variable = variableMap.get(dropdown.followUpVariableId ?? '');
+
       return (variable?.followUpItems ?? []).map((item) => ({
         id: item.id,
         label: item.label,
@@ -353,6 +358,7 @@ export function useVariableTextarea(params: UseVariableTextareaParams) {
       }));
     }
     const normalizedQuery = normalizeVariableSearchText(dropdown.query);
+
     return params.variables
       .filter(
         (v) =>
@@ -376,6 +382,7 @@ export function useVariableTextarea(params: UseVariableTextareaParams) {
   const toolbarFollowUpItems: FollowUpItem[] = React.useMemo(() => {
     if (!toolbarFollowUp.variableId) return [];
     const variable = variableMap.get(toolbarFollowUp.variableId);
+
     return variable?.followUpItems ?? [];
   }, [toolbarFollowUp.variableId, variableMap]);
 
@@ -399,6 +406,7 @@ export function useVariableTextarea(params: UseVariableTextareaParams) {
     const currentSerialized = serializeEditorContent(editor);
     if (params.value === currentSerialized) {
       lastValueRef.current = params.value;
+
       return;
     }
 
@@ -414,8 +422,8 @@ export function useVariableTextarea(params: UseVariableTextareaParams) {
     if (!editor) return;
     const serialized = serializeEditorContent(editor);
     lastValueRef.current = serialized;
-    params.onChange(serialized);
-  }, [params.onChange, params]);
+    onChange(serialized);
+  }, [onChange]);
 
   const closeDropdown = React.useCallback(() => {
     setDropdown(INITIAL_DROPDOWN);
@@ -444,6 +452,7 @@ export function useVariableTextarea(params: UseVariableTextareaParams) {
         );
         closeDropdown();
         syncAndNotify();
+
         return;
       }
 
@@ -506,6 +515,7 @@ export function useVariableTextarea(params: UseVariableTextareaParams) {
     if (skipNextInputRef.current) {
       skipNextInputRef.current = false;
       syncAndNotify();
+
       return;
     }
 
@@ -552,6 +562,7 @@ export function useVariableTextarea(params: UseVariableTextareaParams) {
             ...prev,
             selectedIndex: Math.min(prev.selectedIndex + 1, items.length - 1)
           }));
+
           return;
         }
         if (e.key === 'ArrowUp') {
@@ -561,6 +572,7 @@ export function useVariableTextarea(params: UseVariableTextareaParams) {
             ...prev,
             selectedIndex: Math.max(prev.selectedIndex - 1, 0)
           }));
+
           return;
         }
         if (e.key === 'Enter') {
@@ -568,12 +580,14 @@ export function useVariableTextarea(params: UseVariableTextareaParams) {
           e.stopPropagation();
           const item = items[toolbarFollowUp.selectedIndex];
           if (item) selectToolbarFollowUpItem(item);
+
           return;
         }
         if (e.key === 'Escape') {
           e.preventDefault();
           e.stopPropagation();
           closeToolbarFollowUp();
+
           return;
         }
       }
@@ -590,6 +604,7 @@ export function useVariableTextarea(params: UseVariableTextareaParams) {
               Math.max(count - 1, 0)
             )
           }));
+
           return;
         }
         if (e.key === 'ArrowUp') {
@@ -599,18 +614,21 @@ export function useVariableTextarea(params: UseVariableTextareaParams) {
             ...prev,
             selectedIndex: Math.max(prev.selectedIndex - 1, 0)
           }));
+
           return;
         }
         if (e.key === 'Enter' || e.key === 'Tab') {
           e.preventDefault();
           e.stopPropagation();
           selectItem(dropdown.selectedIndex);
+
           return;
         }
         if (e.key === 'Escape') {
           e.preventDefault();
           e.stopPropagation();
           closeDropdown();
+
           return;
         }
       }

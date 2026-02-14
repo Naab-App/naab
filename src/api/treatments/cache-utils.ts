@@ -1,4 +1,5 @@
-import { createCacheUtils, type OptimisticContext } from '../common';
+import type { OptimisticContext } from '../common/cache-utils-factory';
+import { createCacheUtils } from '../common/cache-utils-factory';
 import { treatmentsKeys } from './keys';
 import type {
   CreateTreatmentRequest,

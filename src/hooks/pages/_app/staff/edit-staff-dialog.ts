@@ -1,21 +1,19 @@
 import { useCallback, useMemo, useState } from 'react';
-
+import { api } from '@/api';
+import type { DentistListResponse } from '@/api/dentists/types';
+import {
+  type EditStaffDialogFormSchema,
+  type StaffRole,
+  createEditStaffFormSchema
+} from '@/schemas/pages/_app/staff/edit-staff-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-
-import { api } from '@/api';
-import type { DentistListResponse } from '@/api/dentists';
 import { PERMISSIONS } from '@/constants/core/permissions';
-import { usePermissions } from '@/hooks/common';
+import { usePermissions } from '@/hooks/common/use-permissions';
 import { useSession } from '@/hooks/common/use-session';
 import { useSubscriptionLimit } from '@/hooks/common/use-subscription-limit';
-import {
-  createEditStaffFormSchema,
-  type EditStaffDialogFormSchema,
-  type StaffRole
-} from '@/schemas/pages/_app/staff/edit-staff-dialog';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 export type UseEditStaffDialogHook = ReturnType<typeof useEditStaffDialog>;
@@ -94,6 +92,7 @@ export function useEditStaffDialog(params: UseEditStaffDialogParams) {
 
   const isDentist = useMemo(() => {
     if (!selectedStaff || !params.dentistsData?.data) return false;
+
     return params.dentistsData.data.some(
       (d) => d.userId === selectedStaff.userId
     );
@@ -101,6 +100,7 @@ export function useEditStaffDialog(params: UseEditStaffDialogParams) {
 
   const dentistId = useMemo(() => {
     if (!selectedStaff || !params.dentistsData?.data) return undefined;
+
     return params.dentistsData.data.find(
       (d) => d.userId === selectedStaff.userId
     )?.id;
@@ -112,6 +112,7 @@ export function useEditStaffDialog(params: UseEditStaffDialogParams) {
     if (isDentist && !canDeleteDentist) return false;
     if (!isDentist && !canCreateDentist) return false;
     if (!isDentist && !dentistLimit.allowed) return false;
+
     return true;
   }, [
     selectedStaff,
@@ -129,12 +130,14 @@ export function useEditStaffDialog(params: UseEditStaffDialogParams) {
     if (!isDentist && !dentistLimit.allowed) {
       return dentistLimit.message;
     }
+
     return null;
   }, [selectedStaff, isDentist, dentistLimit, t]);
 
   const openDialog = (staff: EditStaffData) => {
     if (!canUpdateRoles) {
       toast.error(t('staff.editStaffDialog.ownerOnly'));
+
       return;
     }
     setSelectedStaff(staff);
@@ -154,6 +157,7 @@ export function useEditStaffDialog(params: UseEditStaffDialogParams) {
 
     if (pendingDentistRemoval && isDentist) {
       setShowRemoveDentistConfirm(true);
+
       return;
     }
 

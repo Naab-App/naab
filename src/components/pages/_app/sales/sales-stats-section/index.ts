@@ -1,1 +1,1 @@
-export * from './sales-stats-section';
+export * from '@/components/pages/_app/sales/sales-stats-section/sales-stats-section';

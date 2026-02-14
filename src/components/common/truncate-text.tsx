@@ -7,7 +7,7 @@ import {
   useRef,
   useState
 } from 'react';
-
+import { isLtrOnlyText } from '@/lib/text-direction';
 import {
   Tooltip,
   TooltipPopup,
@@ -15,8 +15,7 @@ import {
   TooltipTrigger
 } from '@/components/ui/tooltip';
 import { useDirection } from '@/hooks/common/use-direction';
-import { isLtrOnlyText } from '@/lib/text-direction';
-import { cn } from '@/utils/common';
+import { cn } from '@/utils/common/cn';
 
 type TruncateTextElement =
   | 'span'
@@ -63,36 +62,53 @@ export function TruncateText<T extends TruncateTextElement = 'span'>(
 
     const observer = new ResizeObserver(checkTruncation);
     observer.observe(el);
+
     return () => observer.disconnect();
   }, [checkTruncation]);
 
   const dir = useMemo(() => {
     if (documentDir === 'ltr') return undefined;
     if (typeof props.children !== 'string') return undefined;
+
     return isLtrOnlyText(props.children) ? 'ltr' : undefined;
   }, [props.children, documentDir]);
 
-  const content = (
-    <Component
-      {...rest}
-      ref={ref}
-      dir={dir}
-      className={cn(
-        'block truncate w-fit',
-        dir === 'ltr' && 'truncate-ltr',
-        props.className
-      )}
-    >
-      {props.children}
-    </Component>
-  );
-
-  if (disableTooltip || !isTruncated) return content;
+  if (disableTooltip || !isTruncated) {
+    return (
+      <Component
+        {...rest}
+        ref={ref}
+        dir={dir}
+        className={cn(
+          'block truncate w-fit',
+          dir === 'ltr' && 'truncate-ltr',
+          props.className
+        )}
+      >
+        {props.children}
+      </Component>
+    );
+  }
 
   return (
-    <TooltipProvider delay={1000}>
+    <TooltipProvider delay={500}>
       <Tooltip>
-        <TooltipTrigger render={content} />
+        <TooltipTrigger
+          render={
+            <Component
+              {...rest}
+              ref={ref}
+              dir={dir}
+              className={cn(
+                'block truncate w-fit',
+                dir === 'ltr' && 'truncate-ltr',
+                props.className
+              )}
+            >
+              {props.children}
+            </Component>
+          }
+        />
         <TooltipPopup>{props.children}</TooltipPopup>
       </Tooltip>
     </TooltipProvider>

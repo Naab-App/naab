@@ -15,6 +15,7 @@ export function useThrottledCallback<
       if (now - lastCallRef.current >= delay) {
         lastCallRef.current = now;
         callback(...args);
+
         return;
       }
 

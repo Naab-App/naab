@@ -1,1 +1,1 @@
-export * from './dentists-table/dentists-table';
+export * from '@/components/pages/_app/dentists/dentists-table/dentists-table';

@@ -1,10 +1,8 @@
 import * as React from 'react';
-
-import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
-
 import { api } from '@/api';
 import type { BulkRestockItem, StockItemListItem } from '@/api/stock/types';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 
 interface RestockItem extends BulkRestockItem {
   name: string;
@@ -16,6 +14,8 @@ interface MinimalStockItem {
   name: string;
   assetValue: number;
 }
+
+export type RestockDialogHook = ReturnType<typeof useRestockDialog>;
 
 export function useRestockDialog() {
   const { t } = useTranslation();
@@ -52,6 +52,7 @@ export function useRestockDialog() {
             assetValue: item.assetValue
           });
         }
+
         return newItems;
       });
     },
@@ -78,6 +79,7 @@ export function useRestockDialog() {
           assetValue: stockItem.assetValue ?? 0
         });
       }
+
       return newItems;
     });
   }, []);
@@ -86,6 +88,7 @@ export function useRestockDialog() {
     setItems((prev) => {
       const newItems = new Map(prev);
       newItems.delete(stockItemId);
+
       return newItems;
     });
   }, []);
@@ -98,10 +101,12 @@ export function useRestockDialog() {
         if (item) {
           if (quantity <= 0) {
             newItems.delete(stockItemId);
+
             return newItems;
           }
           newItems.set(stockItemId, { ...item, quantity });
         }
+
         return newItems;
       });
     },

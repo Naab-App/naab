@@ -1,10 +1,11 @@
 import * as React from 'react';
 import * as ReactDOM from 'react-dom';
-
 import { WarningCircleIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-
-import { DateTimeInput } from '@/components/common/date-time-input';
+import { DateTimeInput } from '@/components/common/date-time-input/date-time-input';
+import { CalendarPicker } from '@/components/common/date-time-picker/calendar-picker';
+import { DurationInput } from '@/components/common/date-time-picker/duration-input';
+import { DurationTiles } from '@/components/common/date-time-picker/duration-tiles';
 import { Button } from '@/components/ui/button';
 import {
   Sheet,
@@ -12,14 +13,10 @@ import {
   SheetHeader,
   SheetTitle
 } from '@/components/ui/sheet';
-import { useBreakpoint } from '@/hooks/common';
 import { useDateTimePicker } from '@/hooks/common/date-time-picker';
+import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useDialogSubmit } from '@/hooks/common/use-dialog-submit';
-import { cn } from '@/utils/common';
-
-import { CalendarPicker } from './calendar-picker';
-import { DurationInput } from './duration-input';
-import { DurationTiles } from './duration-tiles';
+import { cn } from '@/utils/common/cn';
 
 type DateTimePickerMode = 'date' | 'time' | 'datetime';
 
@@ -186,6 +183,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
       }
     };
     document.addEventListener('keydown', handleKeyDown, true);
+
     return () => {
       document.removeEventListener('keydown', handleKeyDown, true);
     };
@@ -215,10 +213,12 @@ export function DateTimePicker(props: DateTimePickerProps) {
         if (error) {
           setConflictError(error);
           setIsChecking(false);
+
           return;
         }
       } catch {
         setIsChecking(false);
+
         return;
       }
       setIsChecking(false);
@@ -257,6 +257,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
       if (isDurationMissing) {
         return true;
       }
+
       return (
         (includesDate && dateTimePicker.dateInputError) ||
         (includesTime && dateTimePicker.timeInputError)
@@ -288,6 +289,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
         label: t('common.dateTimePicker.tabs.duration')
       });
     }
+
     return tabs;
   }, [includesDate, includesTime, showDuration, t]);
 
@@ -371,9 +373,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
                 <div className="flex items-center gap-3 bg-background-base rounded-lg px-3 py-2 border border-border-default mb-4">
                   <DurationInput
                     ref={durationInputRef}
-                    hours={dateTimePicker.durationHours}
-                    minutes={dateTimePicker.durationMinutes}
-                    onInput={dateTimePicker.handleDurationInput}
+                    dateTimePicker={dateTimePicker}
                     onPrev={handleDurationPrev}
                   />
                 </div>
@@ -398,7 +398,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
             <Button
               type="button"
               variant="outline"
-              className="flex-1"
+              layout="grow"
               onClick={handleCancel}
               disabled={isChecking}
             >
@@ -407,7 +407,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
             <Button
               type="button"
               variant="primary"
-              className="flex-1"
+              layout="grow"
               onClick={handleApply}
               disabled={isDurationMissing}
               loading={isChecking}
@@ -434,7 +434,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
     positionStyle.bottom = position.bottom;
   }
 
-  const content = (
+  return ReactDOM.createPortal(
     <>
       <div
         data-state={open && shouldAnimate ? 'open' : 'closed'}
@@ -485,9 +485,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
                   <div className="flex items-center gap-3 bg-background-base rounded-lg px-3 py-2 border border-border-default hover:border-border-dark focus-within:border-border-dark">
                     <DurationInput
                       ref={durationInputRef}
-                      hours={dateTimePicker.durationHours}
-                      minutes={dateTimePicker.durationMinutes}
-                      onInput={dateTimePicker.handleDurationInput}
+                      dateTimePicker={dateTimePicker}
                       onPrev={handleDurationPrev}
                     />
                   </div>
@@ -514,8 +512,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
           <Button
             type="button"
             variant="outline"
-            size="sm"
-            className="px-4"
+            size="smWide"
             onClick={handleCancel}
             disabled={isChecking}
           >
@@ -524,8 +521,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
           <Button
             type="button"
             variant="primary"
-            className="px-4"
-            size="sm"
+            size="smWide"
             onClick={handleApply}
             disabled={isDurationMissing}
             loading={isChecking}
@@ -534,8 +530,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
           </Button>
         </div>
       </div>
-    </>
+    </>,
+    document.body
   );
-
-  return ReactDOM.createPortal(content, document.body);
 }

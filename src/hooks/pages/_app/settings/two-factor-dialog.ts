@@ -1,23 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-
+import { api } from '@/api';
+import { authClient } from '@/lib/auth-client';
+import type { TwoFactorPasswordFormSchema } from '@/schemas/pages/_app/settings/two-factor-dialog';
+import { createTwoFactorPasswordFormSchema } from '@/schemas/pages/_app/settings/two-factor-dialog';
+import {
+  TWO_FACTOR_OTP_LENGTH,
+  type VerifyOtpFormSchema,
+  createVerifyOtpFormSchema
+} from '@/schemas/pages/_auth/verify-otp';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-
-import { api } from '@/api';
-import { useBreakpoint } from '@/hooks/common';
-import { authClient } from '@/lib/auth-client';
-import {
-  createTwoFactorPasswordFormSchema,
-  type TwoFactorPasswordFormSchema
-} from '@/schemas/pages/_app/settings';
-import {
-  createVerifyOtpFormSchema,
-  TWO_FACTOR_OTP_LENGTH,
-  type VerifyOtpFormSchema
-} from '@/schemas/pages/_auth/verify-otp';
+import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import {
   handleApiError,
   handleFormApiError
@@ -89,6 +85,7 @@ export function useTwoFactorDialog(props: UseTwoFactorDialogProps) {
       const timeoutId = setTimeout(() => {
         passwordInputRef.current?.focus();
       }, 100);
+
       return () => clearTimeout(timeoutId);
     }
   }, [shouldAutoFocus, step]);
@@ -99,6 +96,7 @@ export function useTwoFactorDialog(props: UseTwoFactorDialogProps) {
         inputRef.current?.focus();
       };
       document.addEventListener('click', handleClick);
+
       return () => {
         document.removeEventListener('click', handleClick);
       };
@@ -111,11 +109,13 @@ export function useTwoFactorDialog(props: UseTwoFactorDialogProps) {
     const msRemaining = resendAvailableAt.getTime() - Date.now();
     if (msRemaining <= 0) {
       setResendAvailableAt(null);
+
       return;
     }
     const timeoutId = window.setTimeout(() => {
       setResendAvailableAt(null);
     }, msRemaining + 1000);
+
     return () => {
       window.clearTimeout(timeoutId);
     };
@@ -130,20 +130,24 @@ export function useTwoFactorDialog(props: UseTwoFactorDialogProps) {
         if (enableResponse.error) {
           handleFormApiError(enableResponse.error, passwordForm);
           setIsSendingCode(false);
+
           return false;
         }
         const sendOtpResponse = await authClient.twoFactor.sendOtp();
         if (sendOtpResponse.error) {
           handleApiError(sendOtpResponse.error);
           setIsSendingCode(false);
+
           return false;
         }
         setStep('verify');
         const nextAvailableAt = Date.now() + RESEND_COOLDOWN_MS;
         setResendAvailableAt(new Date(nextAvailableAt));
+
         return true;
       } catch (error) {
         handleApiError(error);
+
         return false;
       } finally {
         setIsSendingCode(false);
@@ -160,15 +164,18 @@ export function useTwoFactorDialog(props: UseTwoFactorDialogProps) {
         handleApiError(sendOtpResponse.error);
         setStoredPassword(null);
         setIsSendingCode(false);
+
         return false;
       }
       setStep('verify');
       const nextAvailableAt = Date.now() + RESEND_COOLDOWN_MS;
       setResendAvailableAt(new Date(nextAvailableAt));
+
       return true;
     } catch (error) {
       handleApiError(error);
       setStoredPassword(null);
+
       return false;
     } finally {
       setIsSendingCode(false);
@@ -187,6 +194,7 @@ export function useTwoFactorDialog(props: UseTwoFactorDialogProps) {
       const response = await authClient.twoFactor.sendOtp();
       if (response.error) {
         handleApiError(response.error);
+
         return;
       }
       const nextAvailableAt = Date.now() + RESEND_COOLDOWN_MS;
@@ -210,6 +218,7 @@ export function useTwoFactorDialog(props: UseTwoFactorDialogProps) {
             otp: 'code'
           });
           setIsVerifying(false);
+
           return;
         }
         toast.success(t('settings.twoFactor.enableDialog.success'));
@@ -237,10 +246,12 @@ export function useTwoFactorDialog(props: UseTwoFactorDialogProps) {
             otp: 'code'
           });
           setIsVerifying(false);
+
           return;
         }
         if (!storedPassword) {
           setIsVerifying(false);
+
           return;
         }
         const disableResponse = await authClient.twoFactor.disable({
@@ -252,6 +263,7 @@ export function useTwoFactorDialog(props: UseTwoFactorDialogProps) {
             otp: 'code'
           });
           setIsVerifying(false);
+
           return;
         }
         toast.success(t('settings.twoFactor.disableDialog.success'));
@@ -279,6 +291,7 @@ export function useTwoFactorDialog(props: UseTwoFactorDialogProps) {
     }
     onClose();
   }, [isSendingCode, isVerifying, onClose]);
+
   return {
     otpForm,
     passwordForm,

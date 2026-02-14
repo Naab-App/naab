@@ -1,9 +1,7 @@
 import { useState } from 'react';
-
+import { api } from '@/api';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-
-import { api } from '@/api';
 
 interface DeleteDentistDialogData {
   id: string;

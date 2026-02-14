@@ -1,8 +1,6 @@
 import { useEffect } from 'react';
-
 import { useTranslation } from 'react-i18next';
-
-import { useBreadcrumbs } from './breadcrumbs';
+import { useBreadcrumbs } from '@/hooks/core/breadcrumbs';
 
 export function useDocumentTitle() {
   const translation = useTranslation();

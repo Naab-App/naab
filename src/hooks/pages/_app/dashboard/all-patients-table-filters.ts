@@ -1,6 +1,8 @@
 import * as React from 'react';
-
-import type { AllPatientsTableHook, FilterStatus } from './all-patients-table';
+import type {
+  AllPatientsTableHook,
+  FilterStatus
+} from '@/hooks/pages/_app/dashboard/all-patients-table';
 
 interface UseAllPatientsTableFiltersProps {
   allPatientsTable: AllPatientsTableHook;
@@ -22,7 +24,7 @@ export function useAllPatientsTableFilters(
 
   const handleStatusChange = React.useCallback(
     (value: string) => {
-      props.allPatientsTable.handleStatusFilterChange(value as FilterStatus);
+      props.allPatientsTable.setStatusFilter(value as FilterStatus);
     },
     [props.allPatientsTable]
   );

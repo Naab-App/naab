@@ -1,5 +1,4 @@
 import { useCallback, useRef } from 'react';
-
 import {
   CaretRightIcon,
   type Icon,
@@ -7,15 +6,15 @@ import {
 } from '@phosphor-icons/react';
 import { Link, useRouter, useRouterState } from '@tanstack/react-router';
 import { AnimatePresence, motion } from 'motion/react';
-
 import { buttonVariants } from '@/components/ui/button';
-import { useDirection } from '@/hooks/common';
-import type { SidebarHook } from '@/hooks/pages/_app';
+import { useDirection } from '@/hooks/common/use-direction';
+import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
-import { cn } from '@/utils/common';
+import { cn } from '@/utils/common/cn';
 
 function normalizePath(path: string) {
   if (path === '/') return '/';
+
   return path.replace(/\/+$/, '');
 }
 
@@ -35,6 +34,7 @@ export function isPathActive(currentPath: string, targetPath: string) {
       (related) => current === related || current.startsWith(`${related}/`)
     );
   }
+
   return false;
 }
 
@@ -49,13 +49,17 @@ interface NavigationLinkChild {
   href: string;
 }
 
-interface NavigationLinkProps {
+interface NavigationLinkData {
   icon: Icon;
   label: string;
   href?: string;
+  nestedLinks?: NavigationLinkChild[];
+}
+
+interface NavigationLinkProps {
+  navigationLink: NavigationLinkData;
   sidebar: SidebarHook;
   onNavigate?: () => void;
-  nestedLinks?: NavigationLinkChild[];
   isExpanded: boolean;
   onToggleExpand: () => void;
 }
@@ -64,7 +68,13 @@ export function NavigationLink(props: NavigationLinkProps) {
   const router = useRouter();
   const direction = useDirection();
   const hasMounted = useRef(false);
-  const { href, onNavigate, onToggleExpand } = props;
+  const {
+    href,
+    label,
+    icon: NavigationIcon,
+    nestedLinks
+  } = props.navigationLink;
+  const { onNavigate, onToggleExpand } = props;
   const currentPathname = useRouterState({
     select: (state) => state.location.pathname
   });
@@ -78,7 +88,6 @@ export function NavigationLink(props: NavigationLinkProps) {
     (s) => s.appearance.reduceMotion
   );
   const isSidebarOpen = props.sidebar.isOpen;
-  const nestedLinks = props.nestedLinks;
   const hasChildren = nestedLinks && nestedLinks.length > 0;
   const expandTransition = reduceMotion
     ? { duration: 0 }
@@ -117,6 +126,7 @@ export function NavigationLink(props: NavigationLinkProps) {
       if (href && !isActive) {
         router.navigate({ to: href });
       }
+
       return;
     }
     if (href) {
@@ -207,14 +217,14 @@ export function NavigationLink(props: NavigationLinkProps) {
       onPointerEnter={handlePointerEnter}
       onFocusCapture={handleFocusCapture}
     >
-      <props.icon {...DEFAULT_ICON_PROPS} />
+      <NavigationIcon {...DEFAULT_ICON_PROPS} />
       <p
         className={cn(
           'text-sm font-medium flex-1 text-start whitespace-nowrap transition-opacity duration-300',
           isSidebarOpen ? 'opacity-100' : 'opacity-0'
         )}
       >
-        {props.label}
+        {label}
       </p>
       {hasChildren && isSidebarOpen && (
         <motion.div
@@ -242,14 +252,14 @@ export function NavigationLink(props: NavigationLinkProps) {
       onPointerEnter={handlePointerEnter}
       onFocusCapture={handleFocusCapture}
     >
-      <props.icon {...DEFAULT_ICON_PROPS} />
+      <NavigationIcon {...DEFAULT_ICON_PROPS} />
       <p
         className={cn(
           'text-sm font-medium flex-1 text-start whitespace-nowrap transition-opacity duration-300',
           isSidebarOpen ? 'opacity-100' : 'opacity-0'
         )}
       >
-        {props.label}
+        {label}
       </p>
       {hasChildren && isSidebarOpen && (
         <motion.div
@@ -299,6 +309,7 @@ export function NavigationLink(props: NavigationLinkProps) {
                     currentPathname,
                     child.href
                   );
+
                   return (
                     <motion.div
                       key={child.href}

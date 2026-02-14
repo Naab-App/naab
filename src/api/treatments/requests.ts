@@ -1,6 +1,5 @@
-import { ensureData } from '@/api/common';
-import { apiClient } from '@/api/openapi-instance';
-
+import { ensureData } from '../common/api-helpers';
+import { apiClient } from '../openapi-instance';
 import type {
   CreateTreatmentRequest,
   CreateTreatmentResponse,
@@ -14,6 +13,7 @@ async function getTreatmentsFn(params?: GetTreatmentsQueryParams) {
   const response = await apiClient.GET('/api/v1/treatments', {
     params: { query: params as Record<string, unknown> }
   });
+
   return ensureData(response.data, '/api/v1/treatments');
 }
 
@@ -23,6 +23,7 @@ async function getTreatmentsSummaryFn(
   const response = await apiClient.GET('/api/v1/treatments/summary', {
     params: { query: params }
   });
+
   return ensureData(response.data, '/api/v1/treatments/summary');
 }
 
@@ -30,11 +31,13 @@ async function getTreatmentFn(treatmentId: string) {
   const response = await apiClient.GET('/api/v1/treatments/{treatmentId}', {
     params: { path: { treatmentId } }
   });
+
   return ensureData(response.data, `/api/v1/treatments/${treatmentId}`);
 }
 
 async function createTreatmentFn(body: CreateTreatmentRequest) {
   const response = await apiClient.POST('/api/v1/treatments', { body });
+
   return ensureData(
     response.data,
     '/api/v1/treatments'
@@ -49,6 +52,7 @@ async function updateTreatmentFn(
     params: { path: { treatmentId } },
     body
   });
+
   return ensureData(
     response.data,
     `/api/v1/treatments/${treatmentId}`

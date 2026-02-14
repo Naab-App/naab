@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-
+import type {
+  BigCalendarProps,
+  CalendarEvent,
+  RangeDays
+} from '@/@types/common/big-calendar';
 import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
 import {
   DndContext,
   DragOverlay,
   MouseSensor,
   TouchSensor,
-  useDndMonitor,
   useSensor,
   useSensors
 } from '@dnd-kit/core';
@@ -14,43 +17,31 @@ import { useNavigate } from '@tanstack/react-router';
 import { addDays, addMinutes, differenceInMinutes, parseISO } from 'date-fns';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
-
-import type {
-  BigCalendarProps,
-  CalendarEvent,
-  RangeDays
-} from '@/@types/common/big-calendar';
-import { useBreakpoint } from '@/hooks/common';
+import { CalendarContext } from '@/components/common/big-calendar/calendar-context';
+import { DragMoveMonitor } from '@/components/common/big-calendar/drag-move-monitor';
+import { CalendarHeader } from '@/components/common/big-calendar/header/calendar-header';
+import { MonthEventBadge } from '@/components/common/big-calendar/shared/month-event-badge';
+import { CalendarDoctorView } from '@/components/common/big-calendar/views/doctor-view/calendar-doctor-view';
+import { CalendarMonthView } from '@/components/common/big-calendar/views/month-view/calendar-month-view';
+import { CalendarRangeView } from '@/components/common/big-calendar/views/range-view/calendar-range-view';
 import { useBigCalendar } from '@/hooks/common/big-calendar';
+import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useDirection } from '@/hooks/common/use-direction';
 import { useBigCalendarPageStore } from '@/stores/big-calendar-page';
-import { cn, isVisitInvoiceLocked } from '@/utils/common';
 import {
-  calculateSnappedMoveMinutes,
-  calculateSnappedResizeMinutes,
   DEFAULT_VISIBLE_HOURS,
   DEFAULT_WORKING_HOURS,
+  MINUTES_PER_SNAP,
+  PIXELS_PER_HOUR,
+  calculateSnappedMoveMinutes,
+  calculateSnappedResizeMinutes,
   filterEventsByView,
   findNearestAvailableSlot,
   getConflictingEvents,
-  getMaxResizeEndTime,
-  MINUTES_PER_SNAP,
-  PIXELS_PER_HOUR
+  getMaxResizeEndTime
 } from '@/utils/common/big-calendar';
-
-import { CalendarContext } from './calendar-context';
-import { CalendarHeader } from './header/calendar-header';
-import { MonthEventBadge } from './shared/month-event-badge';
-import { CalendarDoctorView } from './views/doctor-view/calendar-doctor-view';
-import { CalendarMonthView } from './views/month-view/calendar-month-view';
-import { CalendarRangeView } from './views/range-view/calendar-range-view';
-
-interface DragMoveMonitorProps {
-  onPreviewDeltaChange: (delta: number) => void;
-  calculateSnappedMinutes: (deltaY: number, originalStartDate: Date) => number;
-  getEvents: () => CalendarEvent[];
-  getTargetDoctorId: () => string | null;
-}
+import { cn } from '@/utils/common/cn';
+import { isVisitInvoiceLocked } from '@/utils/common/visit-status';
 
 interface PendingMoveOverride {
   startDate: string;
@@ -65,6 +56,7 @@ const PENDING_OVERRIDE_EXPIRATION_MS = 30000;
 
 function isEventEditLocked(event: CalendarEvent | null | undefined): boolean {
   if (!event) return false;
+
   return Boolean(event.isReadOnly) || isVisitInvoiceLocked(event.invoiceStatus);
 }
 
@@ -72,6 +64,7 @@ function applyEventReadOnlyLock(event: CalendarEvent): CalendarEvent {
   if (event.isReadOnly || !isVisitInvoiceLocked(event.invoiceStatus)) {
     return event;
   }
+
   return {
     ...event,
     isReadOnly: true
@@ -85,69 +78,8 @@ function getMoveDurationMinutes(calendarEvent: CalendarEvent): number {
   if (!Number.isFinite(duration) || duration <= 0) {
     return DEFAULT_DRAG_DURATION_MINUTES;
   }
+
   return duration;
-}
-
-function DragMoveMonitor(props: DragMoveMonitorProps) {
-  useDndMonitor({
-    onDragMove(event) {
-      const calendarEvent = event.active.data.current?.event as
-        | CalendarEvent
-        | undefined;
-      const type = event.active.data.current?.type as
-        | 'move'
-        | 'resize'
-        | undefined;
-
-      if (
-        type === 'move' &&
-        calendarEvent &&
-        !isEventEditLocked(calendarEvent)
-      ) {
-        const originalStart = parseISO(calendarEvent.startDate);
-        const duration = getMoveDurationMinutes(calendarEvent);
-        const events = props.getEvents();
-        let snapped = props.calculateSnappedMinutes(
-          event.delta.y,
-          originalStart
-        );
-
-        const effectiveDentistId =
-          props.getTargetDoctorId() ?? calendarEvent.dentistId;
-        const proposedStart = addMinutes(originalStart, snapped);
-        const proposedEnd = addMinutes(proposedStart, duration);
-
-        const conflicts = getConflictingEvents(
-          events,
-          proposedStart,
-          proposedEnd,
-          effectiveDentistId,
-          calendarEvent.patientId,
-          calendarEvent.id
-        );
-
-        if (conflicts.length > 0) {
-          const adjustedStart = findNearestAvailableSlot(
-            events,
-            proposedStart,
-            duration,
-            effectiveDentistId,
-            calendarEvent.patientId,
-            calendarEvent.id,
-            'both'
-          );
-
-          if (adjustedStart) {
-            snapped = differenceInMinutes(adjustedStart, originalStart);
-          }
-        }
-
-        props.onPreviewDeltaChange(snapped);
-      }
-    }
-  });
-
-  return null;
 }
 
 export function BigCalendar(props: BigCalendarProps) {
@@ -192,6 +124,7 @@ export function BigCalendar(props: BigCalendarProps) {
 
   useEffect(() => {
     registerBigCalendarPage();
+
     return unregisterBigCalendarPage;
   }, [registerBigCalendarPage, unregisterBigCalendarPage]);
 
@@ -236,10 +169,12 @@ export function BigCalendar(props: BigCalendarProps) {
     (deltaY: number, calendarEvent: CalendarEvent | null): number => {
       if (!calendarEvent) {
         const rawMinutes = (deltaY / PIXELS_PER_HOUR) * 60;
+
         return Math.round(rawMinutes / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
       }
       const startDate = parseISO(calendarEvent.startDate);
       const endDate = parseISO(calendarEvent.endDate);
+
       return calculateSnappedResizeMinutes(deltaY, endDate, startDate);
     },
     []
@@ -286,6 +221,7 @@ export function BigCalendar(props: BigCalendarProps) {
         setActiveEvent(null);
         setTargetDoctorId(null);
         setPreviewDeltaMinutes(0);
+
         return;
       }
 
@@ -360,6 +296,7 @@ export function BigCalendar(props: BigCalendarProps) {
               setActiveEvent(null);
               setTargetDoctorId(null);
               setPreviewDeltaMinutes(0);
+
               return;
             }
 
@@ -372,6 +309,7 @@ export function BigCalendar(props: BigCalendarProps) {
               if (!prev.has(calendarEvent.id)) return prev;
               const next = new Map(prev);
               next.delete(calendarEvent.id);
+
               return next;
             });
             setPendingMoves((prev) => {
@@ -382,6 +320,7 @@ export function BigCalendar(props: BigCalendarProps) {
                 dentistId: currentTargetDoctorId,
                 setAt: Date.now()
               });
+
               return next;
             });
             onEventDoctorChange(
@@ -395,6 +334,7 @@ export function BigCalendar(props: BigCalendarProps) {
               if (!prev.has(calendarEvent.id)) return prev;
               const next = new Map(prev);
               next.delete(calendarEvent.id);
+
               return next;
             });
             setPendingMoves((prev) => {
@@ -404,6 +344,7 @@ export function BigCalendar(props: BigCalendarProps) {
                 endDate: newEndDate.toISOString(),
                 setAt: Date.now()
               });
+
               return next;
             });
             onEventDrop?.(calendarEvent, newStartDate, newEndDate);
@@ -446,6 +387,7 @@ export function BigCalendar(props: BigCalendarProps) {
               endDate: newEndDate.toISOString(),
               setAt: Date.now()
             });
+
             return next;
           });
           onEventResize?.(calendarEvent, newEndDate);
@@ -492,6 +434,7 @@ export function BigCalendar(props: BigCalendarProps) {
 
       const viewport = viewports.find((candidate) => {
         const rect = candidate.getBoundingClientRect();
+
         return (
           event.clientX >= rect.left &&
           event.clientX <= rect.right &&
@@ -637,6 +580,7 @@ export function BigCalendar(props: BigCalendarProps) {
             ? moveOverride.endDate
             : resizeOverride.endDate
           : (moveOverride?.endDate ?? resizeOverride?.endDate ?? event.endDate);
+
       return {
         ...event,
         startDate: moveOverride?.startDate ?? event.startDate,
@@ -659,6 +603,7 @@ export function BigCalendar(props: BigCalendarProps) {
     if (pendingMoves.size === 0 && pendingResizes.size === 0) {
       return eventsWithEditLock;
     }
+
     return eventsWithEditLock.map(applyPendingOverrides);
   }, [
     applyPendingOverrides,
@@ -675,6 +620,7 @@ export function BigCalendar(props: BigCalendarProps) {
     if (pendingMoves.size === 0 && pendingResizes.size === 0) {
       return filteredEventsWithEditLock;
     }
+
     return filterEventsByView(
       eventsWithOverrides,
       calendarState.selectedDate,
@@ -699,6 +645,7 @@ export function BigCalendar(props: BigCalendarProps) {
 
   const selectedEvents = useMemo(() => {
     if (selectedEventIds.size === 0) return [];
+
     return eventsWithOverrides.filter((event) =>
       selectedEventIds.has(event.id)
     );
@@ -717,6 +664,7 @@ export function BigCalendar(props: BigCalendarProps) {
       } else {
         next.add(event.id);
       }
+
       return next;
     });
   }, []);
@@ -744,6 +692,7 @@ export function BigCalendar(props: BigCalendarProps) {
     (event: CalendarEvent) => {
       if (onEventPress) {
         onEventPress(event);
+
         return;
       }
       if (!event.patientId || !event.visitId) return;
@@ -800,6 +749,7 @@ export function BigCalendar(props: BigCalendarProps) {
   useEffect(() => {
     if (isFullScreen) {
       document.body.style.overflow = 'hidden';
+
       return () => {
         document.body.style.overflow = '';
       };
@@ -810,6 +760,7 @@ export function BigCalendar(props: BigCalendarProps) {
     if (!isFullScreen) return;
     const showTimer = setTimeout(() => setHideEscapeHint(false), 0);
     const hideTimer = setTimeout(() => setHideEscapeHint(true), 3000);
+
     return () => {
       clearTimeout(showTimer);
       clearTimeout(hideTimer);
@@ -825,6 +776,7 @@ export function BigCalendar(props: BigCalendarProps) {
       }
     };
     document.addEventListener('keydown', handleKeyDown);
+
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
     };
@@ -837,6 +789,7 @@ export function BigCalendar(props: BigCalendarProps) {
         filteredEventsWithOverrides.map((event) => event.id)
       );
       const next = new Set(Array.from(prev).filter((id) => visibleIds.has(id)));
+
       return next.size === prev.size ? prev : next;
     });
   }, [filteredEventsWithOverrides]);
@@ -864,6 +817,7 @@ export function BigCalendar(props: BigCalendarProps) {
           changed = true;
         }
       });
+
       return changed ? next : prev;
     });
   }, [calendarState.events, pendingMoves.size]);
@@ -886,6 +840,7 @@ export function BigCalendar(props: BigCalendarProps) {
           changed = true;
         }
       });
+
       return changed ? next : prev;
     });
   }, [calendarState.events, pendingResizes.size]);
@@ -904,6 +859,7 @@ export function BigCalendar(props: BigCalendarProps) {
             changed = true;
           }
         });
+
         return changed ? next : prev;
       });
       setPendingResizes((prev) => {
@@ -916,9 +872,11 @@ export function BigCalendar(props: BigCalendarProps) {
             changed = true;
           }
         });
+
         return changed ? next : prev;
       });
     }, 1000);
+
     return () => {
       clearInterval(intervalId);
     };
@@ -939,6 +897,7 @@ export function BigCalendar(props: BigCalendarProps) {
     if (view === 'range') {
       keys.push('1', '2', '3', '4', '5', '6', '7');
     }
+
     return keys.join(',');
   }, [view]);
 
@@ -968,10 +927,12 @@ export function BigCalendar(props: BigCalendarProps) {
       }
       if (event.key === 'f' || event.key === 'F') {
         onFullScreenToggle?.();
+
         return;
       }
       if (event.key === 't' || event.key === 'T') {
         goToToday();
+
         return;
       }
       if (view !== 'range') return;
@@ -980,6 +941,7 @@ export function BigCalendar(props: BigCalendarProps) {
       }
     };
     document.addEventListener('keydown', handleKeyDown);
+
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
     };
@@ -1000,6 +962,7 @@ export function BigCalendar(props: BigCalendarProps) {
           ) {
             return false;
           }
+
           return true;
         }
       }}
@@ -1011,7 +974,7 @@ export function BigCalendar(props: BigCalendarProps) {
         <div
           ref={rootRef}
           className={cn(
-            'flex h-full min-h-0 flex-col overflow-hidden',
+            'flex h-full min-h-0 flex-col overflow-hidden [contain:layout]',
             props.isFullScreen && 'fixed inset-0 z-50 bg-background',
             props.className,
             props.classNames?.root

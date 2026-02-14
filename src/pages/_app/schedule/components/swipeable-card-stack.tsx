@@ -1,12 +1,10 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-
 import type { PanInfo } from 'motion/react';
 import { animate, motion, useMotionValue, useTransform } from 'motion/react';
-
-import { useDirection } from '@/hooks/common';
-import type { ScheduleVisit } from '@/hooks/pages/_app/schedule';
+import { useDirection } from '@/hooks/common/use-direction';
+import type { ScheduleVisit } from '@/hooks/pages/_app/schedule/use-schedule-page';
 import { VisitCard } from '@/pages/_app/schedule/components/visit-card';
-import { cn } from '@/utils/common';
+import { cn } from '@/utils/common/cn';
 
 interface SwipeableCardStackProps {
   visits: ScheduleVisit[];
@@ -43,6 +41,7 @@ export function SwipeableCardStack(props: SwipeableCardStackProps) {
   const progress = useTransform(swipeX, (x) => {
     const signed = x * advanceSign;
     if (signed <= 0) return 0;
+
     return Math.min(signed / SWIPE_PROGRESS_DISTANCE, 1);
   });
 
@@ -116,6 +115,7 @@ export function SwipeableCardStack(props: SwipeableCardStackProps) {
 
       if (!shouldAdvance) {
         animateBackToCenter();
+
         return;
       }
 
@@ -127,6 +127,7 @@ export function SwipeableCardStack(props: SwipeableCardStackProps) {
   const visibleVisits = useMemo(() => {
     return Array.from({ length: renderCount }, (_, offset) => {
       const index = (activeIndex + offset) % total;
+
       return {
         visit: props.visits[index],
         offset

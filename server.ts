@@ -6,6 +6,7 @@ const port = Number(process.env.PORT || process.env.WEBSITES_PORT || 3000);
 
 function isFileRequest(pathname: string) {
   const lastSegment = pathname.split('/').pop() || '';
+
   return lastSegment.includes('.');
 }
 

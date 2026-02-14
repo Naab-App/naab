@@ -1,8 +1,6 @@
 import { useState } from 'react';
-
 import { CalendarBlankIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-
 import {
   Accordion,
   AccordionItem,
@@ -17,7 +15,7 @@ import {
   EmptyMedia,
   EmptyTitle
 } from '@/components/ui/empty';
-import type { GroupedVisit } from '@/hooks/pages/_app/schedule';
+import type { GroupedVisit } from '@/hooks/pages/_app/schedule/use-schedule-page';
 import { TimelineDateGroup } from '@/pages/_app/schedule/components/timeline-date-group';
 
 interface ScheduleSectionProps {

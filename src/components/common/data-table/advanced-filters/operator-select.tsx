@@ -1,0 +1,42 @@
+import type { FilterOperator } from '@/@types/common/advanced-filters';
+import { useTranslation } from 'react-i18next';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@/components/ui/select';
+import { cn } from '@/utils/common/cn';
+
+const OPERATOR_TRIGGER_WIDTH_CLASS = 'w-28 min-w-28 max-w-28';
+
+interface OperatorSelectProps {
+  operators: { value: FilterOperator; labelKey: string; noValue?: boolean }[];
+  value: string;
+  onChange: (value: string) => void;
+}
+
+export function OperatorSelect(props: OperatorSelectProps) {
+  const { t } = useTranslation();
+
+  return (
+    <Select value={props.value} onValueChange={props.onChange}>
+      <SelectTrigger
+        className={cn(
+          'h-9 gap-2 text-sm px-3 whitespace-nowrap',
+          OPERATOR_TRIGGER_WIDTH_CLASS
+        )}
+      >
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {props.operators.map((operator) => (
+          <SelectItem key={operator.value} value={operator.value}>
+            {t(operator.labelKey)}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}

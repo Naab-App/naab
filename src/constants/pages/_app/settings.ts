@@ -1,11 +1,10 @@
-import { MonitorIcon } from '@phosphor-icons/react';
-
 import type {
   ColorOption,
   FontSizeOption,
   LanguageOption,
   ThemeModeOption
 } from '@/@types/pages/_app/settings';
+import { MonitorIcon } from '@phosphor-icons/react';
 
 export const COLOR_OPTIONS: ColorOption[] = [
   { value: '#2e6acd', label: 'Blue' },

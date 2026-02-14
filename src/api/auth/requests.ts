@@ -15,9 +15,11 @@ export const functions = {
       if (session.error?.status === 404) {
         setBackendDown();
       }
+
       return session;
     } catch {
       setBackendDown();
+
       return { data: null, error: null };
     }
   },
@@ -29,6 +31,7 @@ export const functions = {
     if (!accounts.data) {
       throw new Error('No data returned from list accounts');
     }
+
     return accounts.data;
   }
 };

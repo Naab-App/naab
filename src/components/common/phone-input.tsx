@@ -1,20 +1,20 @@
-import type * as React from 'react';
-
-import {
-  CaretDownIcon,
-  CheckIcon,
-  MagnifyingGlassIcon
-} from '@phosphor-icons/react';
-import { cva, type VariantProps } from 'class-variance-authority';
+import { CaretDownIcon, MagnifyingGlassIcon } from '@phosphor-icons/react';
+import { type VariantProps, cva } from 'class-variance-authority';
 import { useTranslation } from 'react-i18next';
-
-import { TruncateText } from '@/components/common';
-import type { Country } from '@/constants/common/countries';
+import { PhoneInputCountryItem } from '@/components/common/phone-input-country-item';
+import {
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle
+} from '@/components/ui/empty';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger
+} from '@/components/ui/popover';
 import { usePhoneInput } from '@/hooks/common/phone-input';
-import { cn } from '@/utils/common';
-
-import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '../ui/empty';
-import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
+import { cn } from '@/utils/common/cn';
 
 const phoneInputVariants = cva(
   'flex items-center bg-background-base focus-within:hover:bg-background-base transition-colors duration-150 border placeholder:text-text-tertiary overflow-hidden',
@@ -55,51 +55,6 @@ interface PhoneInputProps extends PhoneInputVariantProps {
   className?: string;
   name?: string;
   'aria-invalid'?: boolean;
-}
-
-interface CountryItemProps {
-  country: Country;
-  label: string;
-  isSelected: boolean;
-  isHighlighted: boolean;
-  onSelect: (country: Country) => void;
-  style: React.CSSProperties;
-}
-
-function CountryItem(props: CountryItemProps) {
-  return (
-    <button
-      type="button"
-      onClick={() => props.onSelect(props.country)}
-      style={props.style}
-      className={cn(
-        'absolute start-0 top-0 flex w-full cursor-pointer items-center gap-3 px-3 py-2.5 transition-colors',
-        props.isSelected && 'bg-primary/10',
-        props.isHighlighted && !props.isSelected && 'bg-secondary',
-        !props.isSelected && !props.isHighlighted && 'hover:bg-secondary'
-      )}
-    >
-      <div className="flex h-5 w-7 shrink-0 items-center justify-center border border-border-default bg-background-muted rounded-md overflow-hidden">
-        <img
-          src={`https://purecatamphetamine.github.io/country-flag-icons/3x2/${props.country.code}.svg`}
-          alt={props.label}
-          className="h-full w-full object-cover"
-          loading="lazy"
-        />
-      </div>
-      <div className="flex flex-1 items-center gap-2 overflow-hidden">
-        <TruncateText className="text-start text-sm text-text-primary">
-          {props.label}
-        </TruncateText>
-        <span className="shrink-0 text-sm text-text-tertiary" dir="ltr">
-          {props.country.dialCode}
-        </span>
-      </div>
-      {props.isSelected && (
-        <CheckIcon className="size-4 shrink-0 text-primary" weight="bold" />
-      )}
-    </button>
-  );
 }
 
 export function PhoneInput(props: PhoneInputProps) {
@@ -178,8 +133,9 @@ export function PhoneInput(props: PhoneInputProps) {
             >
               {phoneInput.virtualizer.getVirtualItems().map((virtualItem) => {
                 const country = phoneInput.filteredCountries[virtualItem.index];
+
                 return (
-                  <CountryItem
+                  <PhoneInputCountryItem
                     key={country.code}
                     country={country}
                     label={phoneInput.getCountryLabel(country)}

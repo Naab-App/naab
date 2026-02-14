@@ -6,20 +6,17 @@ import {
   useRef,
   useState
 } from 'react';
-
+import type { CalendarEvent } from '@/@types/common/big-calendar';
 import { ClockIcon, ToothIcon, UserCircleIcon } from '@phosphor-icons/react';
 import { addMinutes, differenceInMinutes, parseISO } from 'date-fns';
 import { useTranslation } from 'react-i18next';
-
-import type { CalendarEvent } from '@/@types/common/big-calendar';
-import { TruncateText } from '@/components/common';
+import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
+import { EventContextMenu } from '@/components/common/big-calendar/shared/event-context-menu';
+import { EventHoverActions } from '@/components/common/big-calendar/shared/event-hover-actions';
+import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
-import { cn } from '@/utils/common';
+import { cn } from '@/utils/common/cn';
 import { formatTimeInTimeZone } from '@/utils/common/time-zone';
-
-import { useCalendarContext } from '../calendar-context';
-import { EventContextMenu } from './event-context-menu';
-import { EventHoverActions } from './event-hover-actions';
 
 function lightenHex(hex: string, amount: number): string {
   const r = parseInt(hex.slice(1, 3), 16);
@@ -28,6 +25,7 @@ function lightenHex(hex: string, amount: number): string {
   const lr = Math.round(r + (255 - r) * amount);
   const lg = Math.round(g + (255 - g) * amount);
   const lb = Math.round(b + (255 - b) * amount);
+
   return `#${lr.toString(16).padStart(2, '0')}${lg.toString(16).padStart(2, '0')}${lb.toString(16).padStart(2, '0')}`;
 }
 
@@ -103,6 +101,7 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
       scheduleLayoutRecalc();
     });
     observer.observe(element);
+
     return () => observer.disconnect();
   }, [scheduleLayoutRecalc, variant]);
 
@@ -120,17 +119,20 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
     const element = contentRef.current;
     if (!element) {
       isRecalculatingRef.current = false;
+
       return;
     }
     const isOverflowing = element.scrollHeight - element.clientHeight > 1;
 
     if (isOverflowing && layout === 'full') {
       setLayout('compact');
+
       return;
     }
 
     if (isOverflowing && layout === 'compact') {
       setLayout('minimal');
+
       return;
     }
 
@@ -153,6 +155,7 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
       }
       event.preventDefault();
       calendar.toggleEventSelection(props.event);
+
       return;
     }
     calendar.clearSelectedEvents();
@@ -174,6 +177,7 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
     if (calendar.view !== 'doctor' || isLate || !props.event.dentistId)
       return null;
     const doctor = calendar.doctors.find((d) => d.id === props.event.dentistId);
+
     return doctor?.color ?? null;
   }, [calendar.view, calendar.doctors, props.event.dentistId, isLate]);
 
@@ -258,31 +262,10 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
   const isCompact = layout === 'compact';
   const isMinimal = layout === 'minimal' || isShortEvent;
 
-  const timeText = (
-    <TruncateText
-      className={cn(
-        isLate ? 'text-slate-500 dark:text-slate-400' : 'text-text-secondary',
-        (isCompact || isMinimal) && 'min-w-0'
-      )}
-    >
-      {timeLabel}
-    </TruncateText>
-  );
-
   const isDoctorView = calendar.view === 'doctor';
   const personBadgeName = isDoctorView
     ? props.event.patientName || t('bigCalendar.unknownPatient')
     : props.event.user.name;
-
-  const personBadge = (
-    <Badge
-      variant="outline"
-      icon={<UserCircleIcon weight="bold" />}
-      className={cn((isCompact || isMinimal) && 'max-w-full min-w-0 shrink')}
-    >
-      <TruncateText>{personBadgeName}</TruncateText>
-    </Badge>
-  );
 
   const topEndIcon = isLate ? (
     <ClockIcon weight="fill" color="white" />
@@ -338,8 +321,29 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
               </TruncateText>
               {isMinimal && (
                 <>
-                  <span className="shrink-0">{timeText}</span>
-                  <span className="min-w-0 shrink">{personBadge}</span>
+                  <span className="shrink-0">
+                    <TruncateText
+                      className={cn(
+                        isLate
+                          ? 'text-slate-500 dark:text-slate-400'
+                          : 'text-text-secondary',
+                        (isCompact || isMinimal) && 'min-w-0'
+                      )}
+                    >
+                      {timeLabel}
+                    </TruncateText>
+                  </span>
+                  <span className="min-w-0 shrink">
+                    <Badge
+                      variant="outline"
+                      icon={<UserCircleIcon weight="bold" />}
+                      className={cn(
+                        (isCompact || isMinimal) && 'max-w-full min-w-0 shrink'
+                      )}
+                    >
+                      <TruncateText>{personBadgeName}</TruncateText>
+                    </Badge>
+                  </span>
                 </>
               )}
             </div>
@@ -360,13 +364,49 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
           {!isMinimal &&
             (isCompact ? (
               <div className="flex min-w-0 items-center gap-1">
-                {timeText}
-                {personBadge}
+                <TruncateText
+                  className={cn(
+                    isLate
+                      ? 'text-slate-500 dark:text-slate-400'
+                      : 'text-text-secondary',
+                    (isCompact || isMinimal) && 'min-w-0'
+                  )}
+                >
+                  {timeLabel}
+                </TruncateText>
+                <Badge
+                  variant="outline"
+                  icon={<UserCircleIcon weight="bold" />}
+                  className={cn(
+                    (isCompact || isMinimal) && 'max-w-full min-w-0 shrink'
+                  )}
+                >
+                  <TruncateText>{personBadgeName}</TruncateText>
+                </Badge>
               </div>
             ) : (
               <>
-                {timeText}
-                <div className="mt-2">{personBadge}</div>
+                <TruncateText
+                  className={cn(
+                    isLate
+                      ? 'text-slate-500 dark:text-slate-400'
+                      : 'text-text-secondary',
+                    (isCompact || isMinimal) && 'min-w-0'
+                  )}
+                >
+                  {timeLabel}
+                </TruncateText>
+                <div className="mt-2">
+                  <Badge
+                    variant="outline"
+                    icon={<UserCircleIcon weight="bold" />}
+                    className={cn(
+                      (isCompact || isMinimal) && 'max-w-full min-w-0 shrink'
+                    )}
+                  >
+                    <TruncateText>{personBadgeName}</TruncateText>
+                  </Badge>
+                </div>
               </>
             ))}
         </div>

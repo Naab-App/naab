@@ -1,10 +1,8 @@
 import { AnimatePresence, motion } from 'motion/react';
-
-import { QuickActions } from '@/components/common';
+import { QuickActions } from '@/components/common/quick-actions/quick-actions';
+import { ConnectionCheckContent } from '@/components/core/connection-check-overlay/connection-check-content';
 import { useOnlineStatus } from '@/hooks/core/use-online-status';
 import { useConnectionStore } from '@/stores/connection';
-
-import { ConnectionCheckContent } from './connection-check-content';
 
 export function ConnectionCheckOverlay() {
   useOnlineStatus();

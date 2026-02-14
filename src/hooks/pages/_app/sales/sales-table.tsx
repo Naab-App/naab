@@ -1,6 +1,17 @@
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-
+import type {
+  DataTableAction,
+  DataTableRowActionsConfig,
+  DataTableTabsConfig
+} from '@/@types/common/data-table';
+import { api } from '@/api';
+import type {
+  GetInvoicesQueryParams,
+  InvoiceListItem,
+  InvoicePayment,
+  InvoiceStatus
+} from '@/api/invoices/types';
 import {
   CalendarCheckIcon,
   CaretDownIcon,
@@ -21,26 +32,15 @@ import {
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
-
-import type {
-  DataTableAction,
-  DataTableRowActionsConfig,
-  DataTableTabsConfig
-} from '@/@types/common/data-table';
-import { api } from '@/api';
-import type {
-  GetInvoicesQueryParams,
-  InvoiceListItem,
-  InvoicePayment,
-  InvoiceStatus
-} from '@/api/invoices/types';
-import { TruncateText } from '@/components/common';
+import { TruncateText } from '@/components/common/truncate-text';
+import { downloadInvoice } from '@/components/pages/_app/sales/download-invoice';
 import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { PERMISSIONS } from '@/constants/core/permissions';
-import { getSortingParams, usePermissions } from '@/hooks/common';
-import { formatCurrency, formatDate } from '@/utils/common';
-import { downloadInvoice } from '@/utils/pages/sales';
+import { getSortingParams } from '@/hooks/common/sorting';
+import { usePermissions } from '@/hooks/common/use-permissions';
+import { formatCurrency } from '@/utils/common/currency';
+import { formatDate } from '@/utils/common/date-format';
 
 export type { InvoiceStatus, InvoicePayment };
 
@@ -62,16 +62,17 @@ type BadgeVariant =
   | 'warning';
 
 export type PaymentMethodType = string;
-export type PaymentRecord = {
+export interface PaymentRecord {
   id: string;
   amount: number;
   paymentDate: string;
   paymentMethod: PaymentMethodType;
   receiptNumber: string;
-};
+}
 
 function getPatientFullName(patient: InvoiceListItem['patient']): string {
   if (!patient) return '-';
+
   return `${patient.firstName} ${patient.lastName}`;
 }
 
@@ -80,6 +81,7 @@ function isNewInvoice(createdAt: string): boolean {
   const now = new Date();
   const diffInHours =
     (now.getTime() - createdDate.getTime()) / (1000 * 60 * 60);
+
   return diffInHours < 24;
 }
 
@@ -163,6 +165,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
       params.sortBy = sortingParams.sortBy;
       params.sortOrder = sortingParams.sortOrder;
     }
+
     return params;
   }, [
     statusFilter,
@@ -186,6 +189,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
       } else {
         next.add(rowId);
       }
+
       return next;
     });
   }, []);
@@ -244,6 +248,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
       cell: (info) => {
         const invoice = info.row.original;
         const isNew = isNewInvoice(invoice.createdAt);
+
         return (
           <div className="flex items-center gap-2">
             <span className="text-text-primary font-medium">
@@ -264,6 +269,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
       cell: (info) => {
         const invoice = info.row.original;
         const patientName = getPatientFullName(invoice.patient);
+
         return (
           <div className="flex items-center gap-3">
             <UserAvatar name={patientName} size="md" />
@@ -281,6 +287,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
       cell: (info) => {
         const invoice = info.row.original;
         const address = invoice.patient?.address;
+
         return (
           <TruncateText
             className="text-text-secondary block max-w-48"
@@ -327,6 +334,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
       cell: (info) => {
         const balance = info.getValue<number>();
         const colorClass = balance > 0 ? 'text-red-500' : 'text-green-600';
+
         return (
           <span className={`font-medium ${colorClass}`}>
             {formatCurrency(balance)}
@@ -360,6 +368,7 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
           }
         };
         const meta = statusMeta[status];
+
         return (
           <Badge variant={meta.variant} icon={meta.icon}>
             {t(`sales.table.status.${status}`)}

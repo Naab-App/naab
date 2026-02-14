@@ -1,4 +1,4 @@
-import { getDirection, type Locale } from '@/integrations/i18n/config';
+import { type Locale, getDirection } from '@/integrations/i18n/config';
 import type { FontSize, ThemeMode } from '@/stores/user-preferences';
 
 export interface ColorTransitionCoords {
@@ -11,10 +11,12 @@ export type ForegroundOverride = 'auto' | 'dark' | 'light';
 const DEFAULT_PRIMARY_COLOR = '#2e6acd';
 const ACCENT_OVERRIDES_STYLE_ID = 'dms-accent-overrides';
 const DISABLE_TRANSITIONS_STYLE_ID = 'dms-disable-transitions';
+const HEX_COLOR_REGEX = /^[0-9a-fA-F]{6}$/;
 
 function withoutTransitions(callback: () => void): void {
   if (typeof document === 'undefined') {
     callback();
+
     return;
   }
 
@@ -28,6 +30,14 @@ function withoutTransitions(callback: () => void): void {
   void document.body.offsetHeight;
 
   style.remove();
+}
+
+function getDocumentRoot(): HTMLElement | null {
+  if (typeof document === 'undefined') {
+    return null;
+  }
+
+  return document.documentElement;
 }
 
 const THEME_FADE_DURATION_MS = 200;
@@ -84,7 +94,7 @@ export function applyThemeMode(theme: ThemeMode) {
 
       return;
     } catch {
-      // noop
+      void 0;
     }
   }
 
@@ -97,11 +107,7 @@ export function applyPrimaryColor(
   color: string,
   foregroundOverride: ForegroundOverride = 'auto'
 ) {
-  if (typeof document === 'undefined') {
-    return;
-  }
-
-  const root = document.documentElement;
+  const root = getDocumentRoot();
   if (!root) {
     return;
   }
@@ -135,16 +141,20 @@ export function applyPrimaryColorWithTransition(
 }
 
 export function applyFontSize(size: FontSize) {
-  const root = document.documentElement;
+  const root = getDocumentRoot();
+  if (!root) {
+    return;
+  }
+
   root.dataset.fontSize = size;
 }
 
 export function applyReduceMotion(reduce: boolean) {
-  if (typeof document === 'undefined') {
+  const root = getDocumentRoot();
+  if (!root) {
     return;
   }
 
-  const root = document.documentElement;
   if (reduce) {
     root.dataset.reduceMotion = 'true';
   } else {
@@ -153,7 +163,11 @@ export function applyReduceMotion(reduce: boolean) {
 }
 
 export function applyLanguageDirection(language: Locale) {
-  const root = document.documentElement;
+  const root = getDocumentRoot();
+  if (!root) {
+    return;
+  }
+
   root.dir = getDirection(language);
   root.lang = language;
 }
@@ -165,6 +179,7 @@ const MIN_WHITE_CONTRAST_RATIO = 3.0;
 
 function srgbChannelToLinear(channel: number): number {
   const normalized = channel / 255;
+
   return normalized <= 0.03928
     ? normalized / 12.92
     : ((normalized + 0.055) / 1.055) ** 2.4;
@@ -181,6 +196,7 @@ function getRelativeLuminance(rgb: Rgb): number {
 function getContrastRatio(luminance1: number, luminance2: number): number {
   const lighter = Math.max(luminance1, luminance2);
   const darker = Math.min(luminance1, luminance2);
+
   return (lighter + 0.05) / (darker + 0.05);
 }
 
@@ -206,10 +222,11 @@ function adjustBrightness(hex: string, percent: number): string {
   const R = Math.max(0, Math.min(255, (num >> 16) + amt));
   const G = Math.max(0, Math.min(255, ((num >> 8) & 0x00ff) + amt));
   const B = Math.max(0, Math.min(255, (num & 0x0000ff) + amt));
+
   return `#${((1 << 24) | (R << 16) | (G << 8) | B).toString(16).slice(1)}`;
 }
 
-type AccentPalette = {
+interface AccentPalette {
   light: {
     primaryLight: string;
     primaryLightActive: string;
@@ -228,25 +245,28 @@ type AccentPalette = {
     secondaryForeground: string;
     textStatePrimary: string;
   };
-};
+}
 
-type Rgb = { r: number; g: number; b: number };
+interface Rgb {
+  r: number;
+  g: number;
+  b: number;
+}
 
 function applyAccentPalette(primary: string) {
   const normalizedPrimary = normalizeHexColor(primary);
-  if (!normalizedPrimary) {
+  const shouldClearOverrides =
+    !normalizedPrimary || normalizedPrimary === DEFAULT_PRIMARY_COLOR;
+  if (shouldClearOverrides) {
     clearAccentOverrides();
-    return;
-  }
 
-  if (normalizedPrimary === DEFAULT_PRIMARY_COLOR) {
-    clearAccentOverrides();
     return;
   }
 
   const palette = buildAccentPalette(normalizedPrimary);
   if (!palette) {
     clearAccentOverrides();
+
     return;
   }
 
@@ -263,6 +283,9 @@ function buildAccentPalette(primary: string): AccentPalette | null {
   const white: Rgb = { r: 255, g: 255, b: 255 };
   const black: Rgb = { r: 0, g: 0, b: 0 };
   const darkBase: Rgb = { r: 11, g: 13, b: 17 };
+  const darkSecondaryBase: Rgb = { r: 22, g: 26, b: 34 };
+  const darkSecondaryHoverBase: Rgb = { r: 28, g: 32, b: 42 };
+  const darkSecondaryActiveBase: Rgb = { r: 34, g: 40, b: 54 };
 
   const lightPrimaryLight = rgbToHex(mixRgb(primaryRgb, white, 0.9));
   const lightPrimaryLightActive = rgbToHex(mixRgb(primaryRgb, white, 0.8));
@@ -274,18 +297,6 @@ function buildAccentPalette(primary: string): AccentPalette | null {
   const lightSecondaryHover = rgbToHex(mixRgb(primaryRgb, white, 0.91));
   const lightSecondaryActive = rgbToHex(mixRgb(primaryRgb, white, 0.89));
   const lightSecondaryForeground = rgbToHex(mixRgb(primaryRgb, black, 0.25));
-
-  const darkSecondaryBase = parseHexColor('#161a22');
-  const darkSecondaryHoverBase = parseHexColor('#1c202a');
-  const darkSecondaryActiveBase = parseHexColor('#222836');
-
-  if (
-    !darkSecondaryBase ||
-    !darkSecondaryHoverBase ||
-    !darkSecondaryActiveBase
-  ) {
-    return null;
-  }
 
   const darkSecondary = rgbToHex(mixRgb(darkSecondaryBase, primaryRgb, 0.08));
   const darkSecondaryHover = rgbToHex(
@@ -355,6 +366,7 @@ function setAccentOverrides(cssText: string) {
   const existing = document.getElementById(ACCENT_OVERRIDES_STYLE_ID);
   if (existing && existing instanceof HTMLStyleElement) {
     existing.textContent = cssText;
+
     return;
   }
 
@@ -370,8 +382,7 @@ function clearAccentOverrides() {
     return;
   }
 
-  const existing = document.getElementById(ACCENT_OVERRIDES_STYLE_ID);
-  existing?.parentElement?.removeChild(existing);
+  document.getElementById(ACCENT_OVERRIDES_STYLE_ID)?.remove();
 }
 
 function normalizeHexColor(input: string): string | null {
@@ -385,14 +396,16 @@ function normalizeHexColor(input: string): string | null {
     const r = raw[0];
     const g = raw[1];
     const b = raw[2];
+
     return `#${r}${r}${g}${g}${b}${b}`.toLowerCase();
   }
 
   if (raw.length === 6) {
-    const isValid = /^[0-9a-fA-F]{6}$/.test(raw);
+    const isValid = HEX_COLOR_REGEX.test(raw);
     if (!isValid) {
       return null;
     }
+
     return `#${raw}`.toLowerCase();
   }
 
@@ -420,6 +433,7 @@ function parseHexColor(hex: string): Rgb | null {
 
 function mixRgb(a: Rgb, b: Rgb, amount: number): Rgb {
   const t = Math.max(0, Math.min(1, amount));
+
   return {
     r: Math.round(a.r * (1 - t) + b.r * t),
     g: Math.round(a.g * (1 - t) + b.g * t),
@@ -433,6 +447,7 @@ function rgbToHex(rgb: Rgb): string {
   const r = clamp(rgb.r).toString(16).padStart(2, '0');
   const g = clamp(rgb.g).toString(16).padStart(2, '0');
   const b = clamp(rgb.b).toString(16).padStart(2, '0');
+
   return `#${r}${g}${b}`;
 }
 

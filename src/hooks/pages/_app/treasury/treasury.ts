@@ -1,10 +1,10 @@
+import { useMemo } from 'react';
+import { api } from '@/api';
+import type { TreasurySummaryResponse } from '@/api/treasury/types';
 import { BankIcon, ChartLineUpIcon, UsersIcon } from '@phosphor-icons/react';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-
-import { api } from '@/api';
-import type { TreasurySummaryResponse } from '@/api/treasury/types';
-import { formatCurrency } from '@/utils/common';
+import { formatCurrency } from '@/utils/common/currency';
 
 interface TreasuryStatCard {
   title: string;
@@ -12,34 +12,51 @@ interface TreasuryStatCard {
   icon: typeof BankIcon;
 }
 
-function mapStatsToCards(
-  stats: TreasurySummaryResponse,
+interface TreasuryCardDefinition {
+  titleKey: string;
+  icon: typeof BankIcon;
+  getValue: (summary: TreasurySummaryResponse) => number;
+}
+
+const TREASURY_CARD_DEFINITIONS: TreasuryCardDefinition[] = [
+  {
+    titleKey: 'treasury.stats.totalRevenue',
+    icon: ChartLineUpIcon,
+    getValue: (summary) => summary.totalRevenue
+  },
+  {
+    titleKey: 'treasury.stats.clinicRevenue',
+    icon: BankIcon,
+    getValue: (summary) => summary.clinicRevenue
+  },
+  {
+    titleKey: 'treasury.stats.dentistPayouts',
+    icon: UsersIcon,
+    getValue: (summary) => summary.dentistPayouts
+  }
+];
+
+function buildTreasuryCards(
+  summary: TreasurySummaryResponse,
   t: (key: string) => string
-): Array<TreasuryStatCard> {
-  return [
-    {
-      title: t('treasury.stats.totalRevenue'),
-      value: formatCurrency(stats.totalRevenue),
-      icon: ChartLineUpIcon
-    },
-    {
-      title: t('treasury.stats.clinicRevenue'),
-      value: formatCurrency(stats.clinicRevenue),
-      icon: BankIcon
-    },
-    {
-      title: t('treasury.stats.dentistPayouts'),
-      value: formatCurrency(stats.dentistPayouts),
-      icon: UsersIcon
-    }
-  ];
+): TreasuryStatCard[] {
+  return TREASURY_CARD_DEFINITIONS.map((definition) => {
+    return {
+      title: t(definition.titleKey),
+      value: formatCurrency(definition.getValue(summary)),
+      icon: definition.icon
+    };
+  });
 }
 
 export function useTreasury() {
   const { t } = useTranslation();
   const summaryQuery = useSuspenseQuery(api.treasury.queryOptions.summary());
 
-  const cards = mapStatsToCards(summaryQuery.data, t);
+  const cards = useMemo(
+    () => buildTreasuryCards(summaryQuery.data, t),
+    [summaryQuery.data, t]
+  );
 
   return {
     summary: summaryQuery.data,

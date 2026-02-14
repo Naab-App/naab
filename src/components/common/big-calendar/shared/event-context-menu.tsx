@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-
+import type { CalendarEvent } from '@/@types/common/big-calendar';
 import {
   ClockIcon,
   ReceiptIcon,
@@ -8,8 +8,6 @@ import {
   UserIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-
-import type { CalendarEvent } from '@/@types/common/big-calendar';
 import {
   ContextMenu,
   ContextMenuContent,
@@ -17,7 +15,7 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger
 } from '@/components/ui/context-menu';
-import { useEventContextMenu } from '@/hooks/common';
+import { useEventContextMenu } from '@/hooks/common/big-calendar-context-menu';
 
 interface EventContextMenuProps {
   event: CalendarEvent;

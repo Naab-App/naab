@@ -1,11 +1,8 @@
-import {
-  type PatientDetailHook,
-  usePatientHeader
-} from '@/hooks/pages/_app/patient-detail';
-
-import { PatientHeaderActions } from './patient-header-actions';
-import { PatientHeaderDialogs } from './patient-header-dialogs';
-import { PatientHeaderProfile } from './patient-header-profile';
+import { PatientHeaderDialogs } from '@/components/dialogts/pages/_app/patient-detail/patient-header/patient-header-dialogs';
+import { PatientHeaderActions } from '@/components/pages/_app/patient-detail/patient-header/patient-header-actions';
+import { PatientHeaderProfile } from '@/components/pages/_app/patient-detail/patient-header/patient-header-profile';
+import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
+import { usePatientHeader } from '@/hooks/pages/_app/patient-detail/patient-header';
 
 interface PatientHeaderProps {
   patientDetail: PatientDetailHook;

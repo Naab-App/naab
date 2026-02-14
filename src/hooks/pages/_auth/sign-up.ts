@@ -1,26 +1,23 @@
 import { useEffect, useMemo, useState } from 'react';
-
+import { api } from '@/api';
+import { authClient } from '@/lib/auth-client';
+import {
+  type SignUpFormSchema,
+  createSignUpFormSchema
+} from '@/schemas/pages/_auth/sign-up';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSearch } from '@tanstack/react-router';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-
-import { api } from '@/api';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/sign-up';
-import { authClient } from '@/lib/auth-client';
-import {
-  createSignUpFormSchema,
-  type SignUpFormSchema
-} from '@/schemas/pages/_auth/sign-up';
+import { useInvitationData } from '@/hooks/pages/_auth/use-invitation-data';
 import {
   getOAuthErrorMessage,
   handleApiError,
   handleFormApiError
 } from '@/utils/common/handle-api-error';
-
-import { useInvitationData } from './use-invitation-data';
 
 export type SignUpHook = ReturnType<typeof useSignUp>;
 
@@ -44,6 +41,7 @@ export function useSignUp() {
       }
     };
     document.addEventListener('visibilitychange', handleVisibilityChange);
+
     return () => {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
@@ -90,6 +88,7 @@ export function useSignUp() {
       if (response.error) {
         handleFormApiError(response.error, form);
         setIsEmailLoading(false);
+
         return;
       }
       const emailVerified = response.data?.user?.emailVerified ?? false;
@@ -107,6 +106,7 @@ export function useSignUp() {
         if (otpResponse.error) {
           handleFormApiError(otpResponse.error, form);
           setIsEmailLoading(false);
+
           return;
         }
         await queryClient.invalidateQueries({

@@ -1,11 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-
+import { api } from '@/api';
+import type { PatientResponse } from '@/api/patients/types';
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-
-import { api } from '@/api';
-import type { PatientResponse } from '@/api/patients';
 
 export type PatientDetailTab =
   | 'patient-information'
@@ -60,8 +58,6 @@ interface UsePatientDetailParams {
 
 export type PatientDetailHook = ReturnType<typeof usePatientDetail>;
 
-export * from './patient-detail/index';
-
 export function usePatientDetail(params: UsePatientDetailParams) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -81,9 +77,7 @@ export function usePatientDetail(params: UsePatientDetailParams) {
 
   const deletePatientMutation = api.patients.hooks.useDeletePatient({
     onSuccess: () => {
-      toast.success(
-        t('patientDetail.deleteSuccess', 'Patient deleted successfully')
-      );
+      toast.success(t('patientDetail.deleteSuccess'));
       navigate({ to: '/patients' });
     },
     onError: () => {

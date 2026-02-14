@@ -1,22 +1,31 @@
 {
-  "editor.defaultFormatter": "biomejs.biome",
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
   "editor.formatOnSave": true,
+  "editor.quickSuggestions": { "strings": true },
   "editor.codeActionsOnSave": {
-    "source.organizeImports.biome": "always",
-    "source.fixAll.biome": "always"
+    "source.fixAll.eslint": "always"
   },
-  "[typescript]": {
-    "editor.defaultFormatter": "biomejs.biome"
+  "eslint.useFlatConfig": true,
+  "eslint.validate": [
+    "javascript",
+    "javascriptreact",
+    "typescript",
+    "typescriptreact"
+  ],
+  "typescript.updateImportsOnFileMove.enabled": "always",
+  "javascript.updateImportsOnFileMove.enabled": "always",
+  "tailwindCSS.includeLanguages": {
+    "typescript": "javascript",
+    "typescriptreact": "javascriptreact"
   },
-  "[typescriptreact]": {
-    "editor.defaultFormatter": "biomejs.biome"
-  },
-  "[json]": {
-    "editor.defaultFormatter": "biomejs.biome"
-  },
-  "[jsonc]": {
-    "editor.defaultFormatter": "biomejs.biome"
-  },
+  "tailwindCSS.experimental.classRegex": [
+    ["cva\\(([\\s\\S]*?)\\)", "[\"'`]([^\"'`]*)[\"'`]"],
+    ["cn\\(([\\s\\S]*?)\\)", "[\"'`]([^\"'`]*)[\"'`]"],
+    ["clsx\\(([\\s\\S]*?)\\)", "[\"'`]([^\"'`]*)[\"'`]"],
+    ["variants\\s*:\\s*\\{([\\s\\S]*?)\\}", "[\"'`]([^\"'`]*)[\"'`]"],
+    ["defaultVariants\\s*:\\s*\\{([\\s\\S]*?)\\}", "[\"'`]([^\"'`]*)[\"'`]"],
+    ["compoundVariants\\s*:\\s*\\[([\\s\\S]*?)\\]", "[\"'`]([^\"'`]*)[\"'`]"]
+  ],
   "files.watcherExclude": {
     "**/routeTree.gen.ts": true
   },
@@ -25,24 +34,5 @@
   },
   "files.readonlyInclude": {
     "**/routeTree.gen.ts": true
-  },
-  "tailwindCSS.experimental.classRegex": [
-    ["cva\\(([^)]*)\\)", "[\"'`]([^\"'`]*)[\"'`]"],
-    ["cn\\(([^)]*)\\)", "[\"'`]([^\"'`]*)[\"'`]"]
-  ],
-  "triggerTaskOnSave.on": true,
-  "triggerTaskOnSave.delay": 150,
-  "triggerTaskOnSave.restart": true,
-  "triggerTaskOnSave.tasks": {
-    "fix-import-spacing-on-save": [
-      "**/*.ts",
-      "**/*.tsx",
-      "**/*.js",
-      "**/*.jsx",
-      "**/*.mts",
-      "**/*.cts",
-      "**/*.mjs",
-      "**/*.cjs"
-    ]
   }
 }

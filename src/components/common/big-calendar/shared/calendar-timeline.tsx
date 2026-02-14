@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next';
-
 import { useCurrentTime } from '@/hooks/common/use-current-time';
-import { cn } from '@/utils/common';
+import { cn } from '@/utils/common/cn';
 import {
   formatTimeInTimeZone,
   getDateKeyInTimeZone,
@@ -27,6 +26,7 @@ export function CalendarTimeline(props: CalendarTimelineProps) {
     const visibleStartMinutes = props.firstVisibleHour * 60;
     const visibleEndMinutes = props.lastVisibleHour * 60;
     const visibleRangeMinutes = visibleEndMinutes - visibleStartMinutes;
+
     return ((minutes - visibleStartMinutes) / visibleRangeMinutes) * 100;
   };
 
@@ -62,6 +62,7 @@ export function CalendarTimeline(props: CalendarTimelineProps) {
         {days.map((day) => {
           const isTodayCell =
             getDateKeyInTimeZone(day, props.timeZone) === todayKey;
+
           return (
             <div
               key={day.toISOString()}

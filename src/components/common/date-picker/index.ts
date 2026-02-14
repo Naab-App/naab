@@ -1,1 +1,1 @@
-export * from './date-picker';
+export * from '@/components/common/date-picker/date-picker';

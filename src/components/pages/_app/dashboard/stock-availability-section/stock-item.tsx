@@ -1,6 +1,5 @@
 import { useTranslation } from 'react-i18next';
-
-import { TruncateText } from '@/components/common';
+import { TruncateText } from '@/components/common/truncate-text';
 import { Button } from '@/components/ui/button';
 
 export interface LowStockBranchItem {

@@ -1,16 +1,14 @@
 import { useMemo, useState } from 'react';
-
+import { authClient } from '@/lib/auth-client';
+import {
+  type ForgotPasswordFormSchema,
+  createForgotPasswordFormSchema
+} from '@/schemas/pages/_auth/forgot-password';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from '@tanstack/react-router';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/forgot-password';
-import { authClient } from '@/lib/auth-client';
-import {
-  createForgotPasswordFormSchema,
-  type ForgotPasswordFormSchema
-} from '@/schemas/pages/_auth/forgot-password';
 import { handleFormApiError } from '@/utils/common/handle-api-error';
 
 export type ForgotPasswordHook = ReturnType<typeof useForgotPassword>;
@@ -36,6 +34,7 @@ export function useForgotPassword() {
       if (response.error) {
         handleFormApiError(response.error, form);
         setIsLoading(false);
+
         return;
       }
       router.navigate({
@@ -48,6 +47,7 @@ export function useForgotPassword() {
       setIsLoading(false);
     }
   });
+
   return {
     form,
     onSubmit,

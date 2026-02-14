@@ -1,1 +1,1 @@
-export * from './quantity-stepper';
+export * from '@/components/common/quantity-stepper/quantity-stepper';

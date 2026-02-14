@@ -1,6 +1,5 @@
-import type { UseQueryOptions } from '@tanstack/react-query';
-
 import type { Permission } from '@/@types/generated/permissions';
+import type { UseQueryOptions } from '@tanstack/react-query';
 
 export interface MyPermissionsResponse {
   isOwner: boolean;

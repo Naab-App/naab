@@ -1,16 +1,13 @@
 import { useMemo } from 'react';
-
 import { addDays, format, startOfWeek } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
-
+import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
+import { TimeZoneSelector } from '@/components/common/big-calendar/header/time-zone-selector';
+import { DayCell } from '@/components/common/big-calendar/views/month-view/day-cell';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { cn } from '@/utils/common';
 import { getCalendarCells } from '@/utils/common/big-calendar';
-
-import { useCalendarContext } from '../../calendar-context';
-import { TimeZoneSelector } from '../../header/time-zone-selector';
-import { DayCell } from './day-cell';
+import { cn } from '@/utils/common/cn';
 
 export function CalendarMonthView() {
   const { i18n } = useTranslation();
@@ -27,6 +24,7 @@ export function CalendarMonthView() {
     const start = startOfWeek(new Date(), {
       weekStartsOn: calendar.weekStartsOn
     });
+
     return Array.from({ length: 7 }).map((_, i) =>
       format(addDays(start, i), 'EEEE', { locale })
     );

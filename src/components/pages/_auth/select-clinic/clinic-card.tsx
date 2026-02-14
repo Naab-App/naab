@@ -1,0 +1,68 @@
+import { Buildings, CheckIcon } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
+import { TruncateText } from '@/components/common/truncate-text';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { cn } from '@/utils/common/cn';
+
+interface ClinicCardProps {
+  id: string;
+  name: string;
+  logo: string | null;
+  ownerName: string | null;
+  isSelected: boolean;
+  hasAccess: boolean;
+  onSelect: (id: string) => void;
+}
+
+export function ClinicCard(props: ClinicCardProps) {
+  const { t } = useTranslation();
+  const isDisabled = false;
+
+  return (
+    <button
+      type="button"
+      onClick={() => !isDisabled && props.onSelect(props.id)}
+      disabled={isDisabled}
+      className={cn(
+        'flex items-center outline-none justify-between bg-background-surface/50 rounded-2xl px-5 border py-4 transition-colors duration-150 text-start w-full',
+        isDisabled
+          ? 'cursor-not-allowed opacity-60'
+          : props.isSelected
+            ? 'border-border-dark cursor-default bg-base'
+            : 'cursor-pointer hover:bg-background-surface active:bg-background-surface/70 focus-within:bg-background-elevated/80 focus-visible:border-border-dark'
+      )}
+    >
+      <div className="flex items-center gap-x-3 min-w-0 flex-1">
+        <Avatar className="size-11 shrink-0">
+          {props.logo && <AvatarImage src={props.logo} alt={props.name} />}
+          <AvatarFallback className="bg-background-elevated">
+            <Buildings
+              className="size-6 text-text-secondary"
+              weight="regular"
+            />
+          </AvatarFallback>
+        </Avatar>
+        <div className="flex flex-col gap-y-1 min-w-0 flex-1">
+          <div className="flex items-center gap-x-2 min-w-0">
+            <TruncateText
+              as="p"
+              className="text-text-primary text-sm font-medium w-full max-w-full"
+            >
+              {props.name}
+            </TruncateText>
+          </div>
+          <p className="text-text-secondary text-xs">
+            {props.ownerName
+              ? t('switchClinic.clinicOwner', { name: props.ownerName })
+              : t('switchClinic.noOwner')}
+          </p>
+        </div>
+      </div>
+      <div className="flex items-center gap-x-2 shrink-0">
+        {props.isSelected && props.hasAccess && (
+          <CheckIcon weight="regular" className="size-5" />
+        )}
+      </div>
+    </button>
+  );
+}

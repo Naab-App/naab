@@ -1,0 +1,173 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { FileRouteTypes } from '@/routeTree.gen';
+import type { Icon } from '@phosphor-icons/react';
+import { useRouterState } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
+import { isPathActive } from '@/components/pages/_app/side-bar/navigation-links/navigation-link';
+import { usePermissions } from '@/hooks/common/use-permissions';
+import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
+import { canAccessRoute } from '@/utils/core/permission-evaluator';
+
+type Route = FileRouteTypes['fullPaths'];
+
+export interface NavigationLinkChild {
+  icon: Icon;
+  labelKey: string;
+  href: Route;
+}
+
+export interface NavigationLinkConfig {
+  icon: Icon;
+  labelKey: string;
+  href?: Route;
+  children?: NavigationLinkChild[];
+}
+
+function getLinkKey(link: NavigationLinkConfig) {
+  if (link.children?.length) {
+    return link.labelKey;
+  }
+
+  return link.href ?? link.labelKey;
+}
+
+function findActiveGroupKey(
+  pathname: string,
+  allLinks: NavigationLinkConfig[]
+): string | null {
+  for (const link of allLinks) {
+    if (!link.children?.length) continue;
+    const parentActive = link.href ? isPathActive(pathname, link.href) : false;
+    const childActive = link.children.some((child) =>
+      isPathActive(pathname, child.href)
+    );
+    if (parentActive || childActive) {
+      return getLinkKey(link);
+    }
+  }
+
+  return null;
+}
+
+export type NavigationLinksHook = ReturnType<typeof useNavigationLinks>;
+
+interface UseNavigationLinksOptions {
+  sidebar: SidebarHook;
+  patientLinks: NavigationLinkConfig[];
+  clinicLinks: NavigationLinkConfig[];
+  settingsLinks: NavigationLinkConfig[];
+}
+
+export function useNavigationLinks(options: UseNavigationLinksOptions) {
+  const { t } = useTranslation();
+  const { isPermissionsReady, permissionsData } = usePermissions();
+  const currentPathname = useRouterState({
+    select: (state) => state.location.pathname
+  });
+
+  const allConfigLinks = useMemo(
+    () => [
+      ...options.patientLinks,
+      ...options.clinicLinks,
+      ...options.settingsLinks
+    ],
+    [options.patientLinks, options.clinicLinks, options.settingsLinks]
+  );
+
+  const isInitialRender = useRef(true);
+  const prevSidebarOpen = useRef(options.sidebar.isOpen);
+
+  const [expandedKey, setExpandedKey] = useState<string | null>(() =>
+    findActiveGroupKey(currentPathname, allConfigLinks)
+  );
+
+  useEffect(() => {
+    if (isInitialRender.current) {
+      isInitialRender.current = false;
+
+      return;
+    }
+    const wasOpen = prevSidebarOpen.current;
+    prevSidebarOpen.current = options.sidebar.isOpen;
+    if (wasOpen && !options.sidebar.isOpen) {
+      setExpandedKey(null);
+    }
+    if (!wasOpen && options.sidebar.isOpen) {
+      const activeKey = findActiveGroupKey(currentPathname, allConfigLinks);
+      setExpandedKey(activeKey);
+    }
+  }, [options.sidebar.isOpen, currentPathname, allConfigLinks]);
+
+  useEffect(() => {
+    if (!options.sidebar.isOpen) return;
+    const activeKey = findActiveGroupKey(currentPathname, allConfigLinks);
+    if (activeKey) {
+      setExpandedKey(activeKey);
+    }
+  }, [currentPathname, options.sidebar.isOpen, allConfigLinks]);
+
+  const handleToggleExpand = useCallback((linkKey: string) => {
+    setExpandedKey((prev) => (prev === linkKey ? null : linkKey));
+  }, []);
+
+  const filterLinks = useMemo(() => {
+    if (!isPermissionsReady) {
+      return { patient: [], clinic: [], settings: [] };
+    }
+
+    const hasRoutePermission = (href?: Route) => {
+      if (!href) {
+        return true;
+      }
+
+      return canAccessRoute(href, permissionsData);
+    };
+
+    const filterByPermission = (links: NavigationLinkConfig[]) =>
+      links.reduce<NavigationLinkConfig[]>((filteredLinks, link) => {
+        const hasParentPermission = hasRoutePermission(link.href);
+        if (!link.children?.length) {
+          if (hasParentPermission) {
+            filteredLinks.push(link);
+          }
+
+          return filteredLinks;
+        }
+        const filteredChildren = link.children.filter((child) =>
+          hasRoutePermission(child.href)
+        );
+        if (!hasParentPermission && filteredChildren.length === 0) {
+          return filteredLinks;
+        }
+        filteredLinks.push({
+          ...link,
+          href: hasParentPermission ? link.href : undefined,
+          children: filteredChildren
+        });
+
+        return filteredLinks;
+      }, []);
+
+    return {
+      patient: filterByPermission(options.patientLinks),
+      clinic: filterByPermission(options.clinicLinks),
+      settings: filterByPermission(options.settingsLinks)
+    };
+  }, [
+    isPermissionsReady,
+    permissionsData,
+    options.patientLinks,
+    options.clinicLinks,
+    options.settingsLinks
+  ]);
+
+  return {
+    t,
+    expandedKey,
+    handleToggleExpand,
+    filterLinks,
+    getLinkKey
+  };
+}
+
+export { getLinkKey };

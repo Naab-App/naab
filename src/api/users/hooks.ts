@@ -4,14 +4,12 @@ import {
   useQuery,
   useQueryClient
 } from '@tanstack/react-query';
-
-import type { MutationCallbacks } from '@/api/common';
-
+import type { MutationCallbacks } from '../common/types';
 import {
+  type UserOptimisticContext,
   onErrorUser,
   onMutateUserAction,
-  onSettledUser,
-  type UserOptimisticContext
+  onSettledUser
 } from './cache-utils';
 import { keys } from './keys';
 import { functions } from './requests';
@@ -52,12 +50,14 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
+
     return useMutation({
       mutationKey: keys.update,
       mutationFn: functions.updateUser,
       onMutate: async (request) => {
         const context = await onMutateUserAction(queryClient);
         await options?.onMutate?.(request);
+
         return context;
       },
       onError: (error, variables, context) => {
@@ -82,12 +82,14 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
+
     return useMutation({
       mutationKey: keys.delete,
       mutationFn: functions.deleteUser,
       onMutate: async (request) => {
         const context = await onMutateUserAction(queryClient);
         await options?.onMutate?.(request);
+
         return context;
       },
       onError: (error, variables, context) => {
@@ -112,12 +114,14 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
+
     return useMutation({
       mutationKey: keys.changeEmail,
       mutationFn: functions.changeEmail,
       onMutate: async (request) => {
         const context = await onMutateUserAction(queryClient);
         await options?.onMutate?.(request);
+
         return context;
       },
       onError: (error, variables, context) => {
@@ -142,6 +146,7 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
+
     return useMutation({
       mutationKey: keys.changePassword,
       mutationFn: functions.changePassword,

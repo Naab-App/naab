@@ -1,5 +1,6 @@
+import { useTranslation } from 'react-i18next';
 import { LoadingSpinner } from '@/components/common/loading-spinner';
-import { cn } from '@/utils/common';
+import { cn } from '@/utils/common/cn';
 
 interface TableLoadingOverlayProps {
   isActive: boolean;
@@ -7,6 +8,8 @@ interface TableLoadingOverlayProps {
 }
 
 export function TableLoadingOverlay(props: TableLoadingOverlayProps) {
+  const { t } = useTranslation();
+
   return (
     <div
       className={cn(
@@ -18,7 +21,7 @@ export function TableLoadingOverlay(props: TableLoadingOverlayProps) {
       aria-live="polite"
     >
       <LoadingSpinner color="primary" size="xs" removePadding />
-      <span className="sr-only">Loading</span>
+      <span className="sr-only">{t('common.tooltips.loading')}</span>
     </div>
   );
 }

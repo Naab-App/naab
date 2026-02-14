@@ -1,3 +1,6 @@
+import { useMemo } from 'react';
+import { api } from '@/api';
+import type { TreasurySummaryResponse } from '@/api/treasury/types';
 import {
   BankIcon,
   ChartLineUpIcon,
@@ -7,10 +10,7 @@ import {
 } from '@phosphor-icons/react';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-
-import { api } from '@/api';
-import type { TreasurySummaryResponse } from '@/api/treasury/types';
-import { formatCurrency } from '@/utils/common';
+import { formatCurrency } from '@/utils/common/currency';
 
 interface ClinicStatCard {
   title: string;
@@ -19,46 +19,66 @@ interface ClinicStatCard {
   variant?: 'default' | 'success' | 'error';
 }
 
-function mapStatsToCards(
-  stats: TreasurySummaryResponse,
+interface ClinicCardDefinition {
+  titleKey: string;
+  icon: typeof BankIcon;
+  getRawValue: (summary: TreasurySummaryResponse) => number;
+  getVariant?: (summary: TreasurySummaryResponse) => ClinicStatCard['variant'];
+}
+
+const CARD_DEFINITIONS: ClinicCardDefinition[] = [
+  {
+    titleKey: 'clinic.stats.totalRevenue',
+    icon: ChartLineUpIcon,
+    getRawValue: (summary) => summary.totalRevenue
+  },
+  {
+    titleKey: 'clinic.stats.clinicRevenue',
+    icon: BankIcon,
+    getRawValue: (summary) => summary.clinicRevenue
+  },
+  {
+    titleKey: 'clinic.stats.dentistPayouts',
+    icon: UsersIcon,
+    getRawValue: (summary) => summary.dentistPayouts
+  },
+  {
+    titleKey: 'clinic.stats.totalExpenses',
+    icon: ShoppingCartIcon,
+    getRawValue: (summary) => summary.totalExpenses,
+    getVariant: () => 'error'
+  },
+  {
+    titleKey: 'clinic.stats.netClinicRevenue',
+    icon: WalletIcon,
+    getRawValue: (summary) => Math.abs(summary.netClinicRevenue),
+    getVariant: (summary) =>
+      summary.netClinicRevenue >= 0 ? 'success' : 'error'
+  }
+];
+
+function buildClinicCards(
+  summary: TreasurySummaryResponse,
   t: (key: string) => string
-): Array<ClinicStatCard> {
-  return [
-    {
-      title: t('clinic.stats.totalRevenue'),
-      value: formatCurrency(stats.totalRevenue),
-      icon: ChartLineUpIcon
-    },
-    {
-      title: t('clinic.stats.clinicRevenue'),
-      value: formatCurrency(stats.clinicRevenue),
-      icon: BankIcon
-    },
-    {
-      title: t('clinic.stats.dentistPayouts'),
-      value: formatCurrency(stats.dentistPayouts),
-      icon: UsersIcon
-    },
-    {
-      title: t('clinic.stats.totalExpenses'),
-      value: formatCurrency(stats.totalExpenses),
-      icon: ShoppingCartIcon,
-      variant: 'error'
-    },
-    {
-      title: t('clinic.stats.netClinicRevenue'),
-      value: formatCurrency(Math.abs(stats.netClinicRevenue)),
-      icon: WalletIcon,
-      variant: stats.netClinicRevenue >= 0 ? 'success' : 'error'
-    }
-  ];
+): ClinicStatCard[] {
+  return CARD_DEFINITIONS.map((definition) => {
+    return {
+      title: t(definition.titleKey),
+      value: formatCurrency(definition.getRawValue(summary)),
+      icon: definition.icon,
+      variant: definition.getVariant?.(summary)
+    };
+  });
 }
 
 export function useClinic() {
   const { t } = useTranslation();
   const summaryQuery = useSuspenseQuery(api.treasury.queryOptions.summary());
 
-  const cards = mapStatsToCards(summaryQuery.data, t);
+  const cards = useMemo(
+    () => buildClinicCards(summaryQuery.data, t),
+    [summaryQuery.data, t]
+  );
 
   return {
     summary: summaryQuery.data,

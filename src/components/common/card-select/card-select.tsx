@@ -1,8 +1,6 @@
 import { type ComponentType, useEffect, useRef } from 'react';
-
-import { cva, type VariantProps } from 'class-variance-authority';
-
-import { cn } from '@/utils/common';
+import { type VariantProps, cva } from 'class-variance-authority';
+import { cn } from '@/utils/common/cn';
 
 const cardSelectItemVariants = cva(
   'flex-1 cursor-pointer flex items-center justify-center gap-1 h-10 px-4 rounded-lg border transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
@@ -118,11 +116,13 @@ export function CardSelect<T extends string>(props: CardSelectProps<T>) {
   useEffect(() => {
     if (defaultValue == null) {
       appliedDefaultValueRef.current = null;
+
       return;
     }
 
     if (value != null) {
       appliedDefaultValueRef.current = null;
+
       return;
     }
 

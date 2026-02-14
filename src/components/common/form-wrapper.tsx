@@ -1,8 +1,6 @@
 import type { FormEventHandler } from 'react';
-
 import type { FieldValues, UseFormReturn } from 'react-hook-form';
-
-import { Form as ReactHookForm } from '../ui/form';
+import { Form as ReactHookForm } from '@/components/ui/form';
 
 interface FormWrapperProps<T extends FieldValues> {
   form: UseFormReturn<T, unknown, unknown>;

@@ -1,8 +1,8 @@
-import { dashboardKeys } from '@/api/dashboard/keys';
-import { invoicesKeys } from '@/api/invoices/keys';
-import { visitsKeys } from '@/api/visits/keys';
-
-import { createCacheUtils, type OptimisticContext } from '../common';
+import type { OptimisticContext } from '../common/cache-utils-factory';
+import { createCacheUtils } from '../common/cache-utils-factory';
+import { dashboardKeys } from '../dashboard/keys';
+import { invoicesKeys } from '../invoices/keys';
+import { visitsKeys } from '../visits/keys';
 import { patientsKeys } from './keys';
 import type {
   CreatePatientRequest,

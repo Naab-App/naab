@@ -4,7 +4,6 @@ import {
   useQuery,
   useQueryClient
 } from '@tanstack/react-query';
-
 import { onSettledAllergy, onSettledPatientAllergy } from './cache-utils';
 import { allergiesKeys } from './keys';
 import { functions } from './requests';

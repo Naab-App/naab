@@ -1,26 +1,18 @@
 import { useMemo } from 'react';
-
+import type { CalendarView } from '@/@types/common/big-calendar';
+import type { Icon } from '@phosphor-icons/react';
 import {
   ListIcon,
   SquaresFourIcon,
   UsersThreeIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
+import { IconButton } from '@/components/ui/icon-button';
+import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+import { cn } from '@/utils/common/cn';
 
-import type { CalendarView } from '@/@types/common/big-calendar';
-import { Button } from '@/components/ui/button';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger
-} from '@/components/ui/tooltip';
-import { useBreakpoint } from '@/hooks/common';
-import { cn } from '@/utils/common';
-
-import { useCalendarContext } from '../calendar-context';
-
-const VIEW_ICONS: Record<CalendarView, React.ElementType> = {
+const VIEW_ICONS: Record<CalendarView, Icon> = {
   range: ListIcon,
   month: SquaresFourIcon,
   doctor: UsersThreeIcon
@@ -37,6 +29,7 @@ export function ViewSwitcher() {
     if (isMobile) {
       return VIEW_ORDER.filter((view) => view !== 'month');
     }
+
     return VIEW_ORDER;
   }, [isMobile]);
 
@@ -62,39 +55,30 @@ export function ViewSwitcher() {
               : t('bigCalendar.viewByDoctor');
 
         return (
-          <TooltipProvider key={viewOption}>
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Button
-                    aria-label={viewLabel}
-                    size="equal"
-                    variant="outline"
-                    className={cn(
-                      'size-9 md:size-10',
-                      roundedClass,
-                      'duration-100',
-                      'xl:border-transparent xl:bg-transparent xl:hover:bg-secondary xl:active:bg-secondary-active',
-                      isSelected &&
-                        'bg-primary/10 hover:bg-primary/13 z-10 border-primary/20 xl:border-transparent xl:bg-secondary xl:hover:bg-secondary-hover'
-                    )}
-                    onClick={() => calendar.setView(viewOption)}
-                  />
-                }
-              >
-                <Icon
-                  weight="regular"
-                  className={cn(
-                    'size-5',
-                    isSelected
-                      ? 'text-secondary-foreground'
-                      : 'text-text-secondary'
-                  )}
-                />
-              </TooltipTrigger>
-              <TooltipContent>{viewLabel}</TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
+          <IconButton
+            key={viewOption}
+            aria-label={viewLabel}
+            size="equal"
+            variant="outline"
+            icon={Icon}
+            iconProps={{
+              weight: 'regular',
+              className: cn(
+                'size-5',
+                isSelected ? 'text-secondary-foreground' : 'text-text-secondary'
+              )
+            }}
+            tooltip={viewLabel}
+            className={cn(
+              'size-9 md:size-10',
+              roundedClass,
+              'duration-100',
+              'xl:border-transparent xl:bg-transparent xl:hover:bg-secondary xl:active:bg-secondary-active',
+              isSelected &&
+                'bg-primary/10 hover:bg-primary/13 z-10 border-primary/20 xl:border-transparent xl:bg-secondary xl:hover:bg-secondary-hover'
+            )}
+            onClick={() => calendar.setView(viewOption)}
+          />
         );
       })}
     </div>

@@ -1,15 +1,10 @@
 import type { ReactNode } from 'react';
-
-import { EyeIcon, EyeSlashIcon } from '@phosphor-icons/react';
+import { EyeIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
-
-import { Button } from '@/components/ui/button';
-import type { useHideNumbers } from '@/hooks/common';
+import type { HideNumbersState } from '@/components/common/sensitive-section/sensitive-section.types';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
-import { cn } from '@/utils/common';
-
-type HideNumbersState = ReturnType<typeof useHideNumbers>;
+import { cn } from '@/utils/common/cn';
 
 interface SensitiveSectionProps {
   children: ReactNode;
@@ -86,30 +81,5 @@ export function SensitiveSection(props: SensitiveSectionProps) {
         )}
       </AnimatePresence>
     </div>
-  );
-}
-
-interface SensitiveSectionToggleProps {
-  className?: string;
-  hideNumbers: HideNumbersState;
-}
-
-export function SensitiveSectionToggle(props: SensitiveSectionToggleProps) {
-  if (!props.hideNumbers.hideByDefault) {
-    return null;
-  }
-
-  return (
-    <Button
-      variant="ghost"
-      size="equal"
-      className="h-9"
-      onClick={props.hideNumbers.toggle}
-      prefixIcon={props.hideNumbers.isHidden ? EyeIcon : EyeSlashIcon}
-      prefixIconProps={{
-        className: 'size-4.5 text-text-tertiary',
-        weight: 'duotone'
-      }}
-    />
   );
 }

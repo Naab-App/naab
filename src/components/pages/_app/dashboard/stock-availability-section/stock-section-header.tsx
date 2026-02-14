@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next';
-
 import { CardHeader, CardTitle } from '@/components/ui/card';
 
 export function StockSectionHeader() {

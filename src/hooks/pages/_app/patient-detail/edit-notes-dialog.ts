@@ -1,16 +1,14 @@
 import { useEffect, useMemo, useRef } from 'react';
-
+import { api } from '@/api';
+import {
+  type EditNotesDialogFormSchema,
+  createEditNotesFormSchema
+} from '@/schemas/pages/_app/patient-detail/edit-notes-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-
-import { api } from '@/api';
-import { useBreakpoint } from '@/hooks/common';
-import {
-  createEditNotesFormSchema,
-  type EditNotesDialogFormSchema
-} from '@/schemas/pages/_app/patient-detail/edit-notes-dialog';
+import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 
 export type EditNotesDialogHook = ReturnType<typeof useEditNotesDialog>;
 
@@ -70,6 +68,7 @@ export function useEditNotesDialog(options: EditNotesDialogOptions) {
   const onSubmit = form.handleSubmit((values) => {
     if (values.notes === options.currentNotes) {
       options.onClose();
+
       return;
     }
     options.onClose();

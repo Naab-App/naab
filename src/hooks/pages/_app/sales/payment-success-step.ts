@@ -1,6 +1,5 @@
 import { useCallback, useState } from 'react';
-
-import type { UsePaymentDialogHook } from './payment-dialog';
+import type { UsePaymentDialogHook } from '@/hooks/pages/_app/sales/payment-dialog';
 
 interface UsePaymentSuccessStepProps {
   paymentDialog: UsePaymentDialogHook;

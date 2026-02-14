@@ -1,6 +1,6 @@
 import type { MyPermissionsResponse } from '@/api/permissions/types';
 import type { Permission } from '@/constants/core/permissions';
-import { getRouteConfig, type Route } from '@/constants/core/route-config';
+import { type Route, getRouteConfig } from '@/constants/core/route-config';
 
 const OWNER_WILDCARD = '*';
 
@@ -12,13 +12,12 @@ export function hasPermission(
     return false;
   }
 
-  if (permissionsData.isOwner) {
-    return true;
-  }
-
   const permissions = permissionsData.permissions as string[];
-  return (
-    permissions.includes(permission) || permissions.includes(OWNER_WILDCARD)
+
+  return Boolean(
+    permissionsData.isOwner ||
+    permissions.includes(permission) ||
+    permissions.includes(OWNER_WILDCARD)
   );
 }
 
@@ -57,19 +56,12 @@ export function canAccessRoute(
     return true;
   }
 
-  if (
-    requiredPermission &&
-    hasPermission(permissionsData, requiredPermission)
-  ) {
-    return true;
-  }
-
-  if (
+  const hasRequiredPermission = Boolean(
+    requiredPermission && hasPermission(permissionsData, requiredPermission)
+  );
+  const hasAnyRoutePermission =
     anyPermissions.length > 0 &&
-    hasAnyPermission(permissionsData, anyPermissions)
-  ) {
-    return true;
-  }
+    hasAnyPermission(permissionsData, anyPermissions);
 
-  return false;
+  return hasRequiredPermission || hasAnyRoutePermission;
 }

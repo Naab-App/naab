@@ -1,6 +1,5 @@
-import { parseISO } from 'date-fns';
-
 import type { CalendarEvent } from '@/@types/common/big-calendar';
+import { parseISO } from 'date-fns';
 import { PIXELS_PER_HOUR } from '@/utils/common/big-calendar';
 import {
   getDateKeyInTimeZone,
@@ -59,6 +58,7 @@ export function toMinutesFromStartOfDay(
         hour: date.getHours(),
         minute: date.getMinutes()
       };
+
   return hour * MINUTES_PER_HOUR + minute;
 }
 
@@ -70,6 +70,7 @@ export function eventIntersectsMinuteWindow(
 ): boolean {
   const normalizedEnd =
     endMinutes > startMinutes ? endMinutes : startMinutes + 1;
+
   return startMinutes < windowEnd && normalizedEnd > windowStart;
 }
 
@@ -79,6 +80,7 @@ export function buildEventTimeMeta(
 ): EventTimeMeta {
   const startMinutes = toMinutesFromStartOfDay(event.startDate, timeZone);
   const endMinutes = toMinutesFromStartOfDay(event.endDate, timeZone);
+
   return {
     id: event.id,
     startMinutes,

@@ -1,13 +1,11 @@
 import { MonitorIcon, MoonIcon, SunIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-
+import { AppearanceSection } from '@/components/pages/_app/settings/tab-appearance/appearance-section';
 import { Tabs, TabsList, TabsTab } from '@/components/ui/tabs';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { THEME_MODE_OPTIONS } from '@/constants/pages/_app/settings';
-import { usePermissions } from '@/hooks/common';
+import { usePermissions } from '@/hooks/common/use-permissions';
 import type { ThemeMode } from '@/stores/user-preferences';
-
-import { AppearanceSection } from './appearance-section';
 
 interface ThemeModeSectionProps {
   value: ThemeMode;
@@ -32,6 +30,7 @@ export function ThemeModeSection(props: ThemeModeSectionProps) {
       props.onChange(value as ThemeMode);
     }
   };
+
   return (
     <AppearanceSection
       title={t('settings.appearance.themeMode.title')}
@@ -41,6 +40,7 @@ export function ThemeModeSection(props: ThemeModeSectionProps) {
         <TabsList>
           {THEME_MODE_OPTIONS.map((option) => {
             const IconComponent = THEME_ICONS[option.value];
+
             return (
               <TabsTab
                 key={option.value}

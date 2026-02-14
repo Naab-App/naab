@@ -1,9 +1,8 @@
 import { Fragment } from 'react';
-
 import NumberFlow, { type Format } from '@number-flow/react';
-
-import { type CountDownSegment, useCountDown } from '@/hooks/common';
-import { cn } from '@/utils/common';
+import type { CountDownSegment } from '@/hooks/common/count-down';
+import { useCountDown } from '@/hooks/common/count-down';
+import { cn } from '@/utils/common/cn';
 
 export type { CountDownSegment };
 

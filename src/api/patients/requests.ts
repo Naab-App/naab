@@ -1,6 +1,5 @@
-import { ensureData } from '@/api/common';
-import { apiClient } from '@/api/openapi-instance';
-
+import { ensureData } from '../common/api-helpers';
+import { apiClient } from '../openapi-instance';
 import type {
   CreatePatientRequest,
   CreatePatientResponse,
@@ -18,6 +17,7 @@ export async function getPatientsFn(params?: GetPatientsQueryParams) {
   const response = await apiClient.GET('/api/v1/patients', {
     params: { query: params as Record<string, unknown> }
   });
+
   return ensureData(response.data, '/api/v1/patients');
 }
 
@@ -27,6 +27,7 @@ export async function getPatientsSummaryFn(
   const response = await apiClient.GET('/api/v1/patients/summary', {
     params: { query: params }
   });
+
   return ensureData(response.data, '/api/v1/patients/summary');
 }
 
@@ -34,6 +35,7 @@ export async function getPatientFn(patientId: string) {
   const response = await apiClient.GET('/api/v1/patients/{patientId}', {
     params: { path: { patientId } }
   });
+
   return ensureData(response.data, `/api/v1/patients/${patientId}`);
 }
 
@@ -44,11 +46,13 @@ export async function getPatientDentistsFn(patientId: string) {
       params: { path: { patientId } }
     }
   );
+
   return ensureData(response.data, `/api/v1/patients/${patientId}/dentists`);
 }
 
 export async function createPatientFn(body: CreatePatientRequest) {
   const response = await apiClient.POST('/api/v1/patients', { body });
+
   return ensureData(response.data, '/api/v1/patients') as CreatePatientResponse;
 }
 
@@ -60,6 +64,7 @@ export async function updatePatientFn(
     params: { path: { patientId } },
     body
   });
+
   return ensureData(
     response.data,
     `/api/v1/patients/${patientId}`
@@ -79,6 +84,7 @@ export async function restorePatientFn(patientId: string) {
       params: { path: { patientId } }
     }
   );
+
   return ensureData(
     response.data,
     `/api/v1/patients/${patientId}/restore`
@@ -95,6 +101,7 @@ export async function getToothHistoryFn(
       params: { path: { patientId }, query: params }
     }
   );
+
   return ensureData(
     response.data,
     `/api/v1/patients/${patientId}/tooth-history`
@@ -110,6 +117,7 @@ export async function regenerateLinkFn(
       params: { path: { patientId } }
     } as never
   );
+
   return ensureData(
     (response as { data: RegenerateLinkResponse }).data,
     `/api/v1/patients/${patientId}/regenerate-link`

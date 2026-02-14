@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-export type KeyboardShortcut = {
+export interface KeyboardShortcut {
   id: string;
   key: string;
   ctrl?: boolean;
@@ -16,7 +16,7 @@ export type KeyboardShortcut = {
 
   global?: boolean;
   handler: (event: KeyboardEvent) => void;
-};
+}
 
 interface KeyboardShortcutsState {
   shortcuts: Record<string, KeyboardShortcut>;
@@ -38,6 +38,7 @@ export const useKeyboardShortcutsStore = create<KeyboardShortcutsState>()(
         }
         const next = { ...state.shortcuts };
         delete next[id];
+
         return { shortcuts: next };
       })
   })

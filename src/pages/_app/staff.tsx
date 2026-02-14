@@ -1,17 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-
+import { api } from '@/api';
+import type { ListClinicStaffParams } from '@/api/clinics/types';
+import type { StaffSearch } from '@/schemas/routes/_app/staff';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearch } from '@tanstack/react-router';
 import type { SortingState } from '@tanstack/react-table';
-
-import { api } from '@/api';
-import type { ListClinicStaffParams } from '@/api/clinics';
-import { PageLayout } from '@/components/common/page-layout';
-import { StaffTable } from '@/components/pages/_app/staff';
+import { StaffTable } from '@/components/pages/_app/staff/staff-table/staff-table';
 import { PERMISSIONS } from '@/constants/core/permissions';
-import { getSortingParams, usePermissions } from '@/hooks/common';
+import { getSortingParams } from '@/hooks/common/sorting';
+import { usePermissions } from '@/hooks/common/use-permissions';
 import { useStaff } from '@/hooks/pages/_app/staff';
-import type { StaffSearch } from '@/schemas/routes/_app/staff';
 
 const DEFAULT_PAGE_SIZE = 10;
 const staffSortFieldMap = {
@@ -51,6 +49,7 @@ export function StaffPage() {
       pageValue: number
     ): ListClinicStaffParams => {
       const roleFilter = tabValue && tabValue !== 'all' ? tabValue : undefined;
+
       return {
         page: pageValue,
         limit: pageSize,
@@ -116,9 +115,5 @@ export function StaffPage() {
     }
   });
 
-  return (
-    <PageLayout>
-      <StaffTable staff={staff} onTabPrefetch={prefetchTabData} />
-    </PageLayout>
-  );
+  return <StaffTable staff={staff} onTabPrefetch={prefetchTabData} />;
 }

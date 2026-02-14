@@ -1,6 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
-
-import { createCacheUtils, type OptimisticContext } from '../common';
+import type { OptimisticContext } from '../common/cache-utils-factory';
+import { createCacheUtils } from '../common/cache-utils-factory';
 import { patientAttachmentsKeys } from './keys';
 import type {
   CreatePatientAttachmentRequest,
@@ -86,6 +86,7 @@ export async function onMutateDeletePatientAttachment(
     { queryKey: patientAttachmentsKeys.lists() },
     (old) => {
       if (!old) return old;
+
       return {
         ...old,
         data: old.data.filter((attachment) => attachment.id !== attachmentId),

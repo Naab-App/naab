@@ -1,1 +1,1 @@
-export * from './copyable-text';
+export * from '@/components/common/copyable-text/copyable-text';

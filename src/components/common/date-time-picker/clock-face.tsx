@@ -1,9 +1,7 @@
 import * as React from 'react';
-
 import { useTranslation } from 'react-i18next';
-
 import type { UseDateTimePickerReturn } from '@/hooks/common/date-time-picker';
-import { cn } from '@/utils/common';
+import { cn } from '@/utils/common/cn';
 
 interface ClockFaceProps {
   dateTimePicker: UseDateTimePickerReturn;
@@ -24,6 +22,7 @@ export function ClockFace(props: ClockFaceProps) {
       const deltaY = clientY - centerY;
       let angle = Math.atan2(deltaX, -deltaY) * (180 / Math.PI);
       if (angle < 0) angle += 360;
+
       return angle;
     },
     [props.dateTimePicker.clockRef]
@@ -69,6 +68,7 @@ export function ClockFace(props: ClockFaceProps) {
   React.useEffect(() => {
     window.addEventListener('mousemove', handleMouseMove);
     window.addEventListener('mouseup', handleMouseUp);
+
     return () => {
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('mouseup', handleMouseUp);
@@ -107,6 +107,7 @@ export function ClockFace(props: ClockFaceProps) {
   React.useEffect(() => {
     window.addEventListener('touchmove', handleTouchMove, { passive: false });
     window.addEventListener('touchend', handleTouchEnd);
+
     return () => {
       window.removeEventListener('touchmove', handleTouchMove);
       window.removeEventListener('touchend', handleTouchEnd);
@@ -123,6 +124,7 @@ export function ClockFace(props: ClockFaceProps) {
     const radius = 70;
     const x = 90 + radius * Math.cos(angle);
     const y = 90 + radius * Math.sin(angle);
+
     return { x, y };
   };
 
@@ -255,6 +257,7 @@ export function ClockFace(props: ClockFaceProps) {
             const isMain = i % 5 === 0;
             const outerR = 94;
             const innerR = isMain ? 88 : 91;
+
             return (
               <line
                 key={i}

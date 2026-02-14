@@ -1,7 +1,5 @@
 import { useEffect, useRef } from 'react';
-
 import '@/styles/nprogress.css';
-
 import type { AnyRouter } from '@tanstack/react-router';
 import { useRouterState } from '@tanstack/react-router';
 import NProgress from 'nprogress';
@@ -44,9 +42,6 @@ export function NavigationProgress(props: NavigationProgressProps) {
         clearTimeout(timerRef.current);
         timerRef.current = null;
       }
-
-      // If this component ever unmounts mid-navigation (eg. Suspense fallback),
-      // make sure we don't leave the progress bar stuck.
       NProgress.done();
     };
   }, [isLoading]);

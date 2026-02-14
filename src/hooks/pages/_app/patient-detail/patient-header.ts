@@ -1,18 +1,18 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-
+import { api } from '@/api';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-
-import { api } from '@/api';
 import { PERMISSIONS } from '@/constants/core/permissions';
-import type { BadgeStackItem } from '@/hooks/common';
-import { useBadgeStack, usePermissions } from '@/hooks/common';
+import type { BadgeStackItem } from '@/hooks/common/badge-stack';
+import { useBadgeStack } from '@/hooks/common/badge-stack';
+import { usePermissions } from '@/hooks/common/use-permissions';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { usePatientAvatarUpload } from '@/hooks/pages/_app/patient-detail/avatar-upload';
 import { useUploadAttachmentsDialog } from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog';
+import { useUploadAttachmentsDialogUi } from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog-ui';
 import { usePatientDialog } from '@/hooks/pages/_app/patients/patient-dialog';
-import { useSendSmsDialog } from '@/stores/dialogs';
+import { useSendSmsDialog } from '@/stores/dialogs/selectors';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 type ContactAction = 'call' | 'email' | null;
@@ -102,6 +102,9 @@ export function usePatientHeader(options: UsePatientHeaderOptions) {
     setOpen: setIsUploadDialogOpen,
     canUpload: canUploadAttachments
   });
+  const uploadAttachmentsDialogUi = useUploadAttachmentsDialogUi({
+    uploadAttachmentsDialog
+  });
 
   const sendSmsDialog = useSendSmsDialog();
   const patientPhone = patient?.phone?.trim() ?? '';
@@ -117,6 +120,7 @@ export function usePatientHeader(options: UsePatientHeaderOptions) {
   const handleContactAction = () => {
     if (contactAction === 'call') {
       window.location.href = `tel:${patientPhone}`;
+
       return;
     }
 
@@ -192,7 +196,7 @@ export function usePatientHeader(options: UsePatientHeaderOptions) {
     avatarUpload,
     regenerateLinkMutation,
     editPatientDialog,
-    uploadAttachmentsDialog,
+    uploadAttachmentsDialogUi,
     canEditPatient,
     canDeletePatient,
     canUploadAttachments,

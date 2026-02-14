@@ -1,6 +1,5 @@
-import { ensureData } from '@/api/common';
-import { apiClient } from '@/api/openapi-instance';
-
+import { ensureData } from '../common/api-helpers';
+import { apiClient } from '../openapi-instance';
 import type {
   CreateBranchRequest,
   CreateBranchResponse,

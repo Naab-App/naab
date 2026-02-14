@@ -1,5 +1,4 @@
 import type { QueryClient } from '@tanstack/react-query';
-
 import { notificationsKeys } from './keys';
 import type { NotificationListResponse, NotificationResponse } from './types';
 
@@ -79,6 +78,7 @@ export async function onMutateMarkAllAsRead(
     { queryKey: notificationsKeys.lists() },
     (old) => {
       if (!old) return old;
+
       return {
         ...old,
         data: old.data.map((n) => ({ ...n, isRead: true })),
@@ -115,6 +115,7 @@ export function addNotificationToCache(
     { queryKey: notificationsKeys.lists() },
     (old) => {
       if (!old) return old;
+
       return {
         ...old,
         data: [notification, ...old.data],
@@ -136,6 +137,7 @@ export function markNotificationAsReadInCache(
     { queryKey: notificationsKeys.lists() },
     (old) => {
       if (!old) return old;
+
       return {
         ...old,
         data: old.data.map((n) =>
@@ -154,6 +156,7 @@ export function markAllNotificationsAsReadInCache(
     { queryKey: notificationsKeys.lists() },
     (old) => {
       if (!old) return old;
+
       return {
         ...old,
         data: old.data.map((n) => ({ ...n, isRead: true })),

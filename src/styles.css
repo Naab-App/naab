@@ -1,12 +1,12 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
-@import "tw-animate-css";
+@import 'tw-animate-css';
 
-@import "./styles/base.css";
-@import "./styles/colors.css";
-@import "./styles/theme.css";
-@import "./styles/utils.css";
-@import "./styles/fonts.css";
+@import './styles/base.css';
+@import './styles/colors.css';
+@import './styles/theme.css';
+@import './styles/utils.css';
+@import './styles/fonts.css';
 
 @custom-variant dark (&:is(.dark *));
 @custom-variant starting (&[data-starting-style]);
@@ -33,9 +33,9 @@
   }
 }
 
-html[data-reduce-motion="true"] *,
-html[data-reduce-motion="true"] *::before,
-html[data-reduce-motion="true"] *::after {
+html[data-reduce-motion='true'] *,
+html[data-reduce-motion='true'] *::before,
+html[data-reduce-motion='true'] *::after {
   animation-duration: 0.001ms !important;
   animation-delay: 0ms !important;
   animation-iteration-count: 1 !important;

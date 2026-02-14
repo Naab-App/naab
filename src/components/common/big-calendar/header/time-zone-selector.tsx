@@ -1,18 +1,17 @@
 import { useMemo, useRef, useState } from 'react';
-
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
-
+import { TimeZoneRow } from '@/components/common/big-calendar/header/time-zone-row';
 import { Button } from '@/components/ui/button';
 import {
   Popover,
   PopoverContent,
   PopoverTrigger
 } from '@/components/ui/popover';
-import { cn } from '@/utils/common';
+import { cn } from '@/utils/common/cn';
 import {
-  getTimeZoneOptions,
-  type TimeZoneOption
+  type TimeZoneOption,
+  getTimeZoneOptions
 } from '@/utils/common/time-zone';
 
 interface TimeZoneSelectorProps {
@@ -30,54 +29,6 @@ interface HighlightRect {
   left: number;
   width: number;
   height: number;
-}
-
-function TimeZoneRow(props: {
-  option: TimeZoneOption;
-  isSelected: boolean;
-  onSelect: (timeZone: string) => void;
-  isArabic: boolean;
-  onHover: (target: HTMLButtonElement) => void;
-}) {
-  const rowClassName = props.isArabic
-    ? 'relative z-10 grid w-full grid-cols-[7.25rem_minmax(0,1fr)] items-center gap-2 rounded-sm px-3 py-2 text-start text-sm transition-colors duration-200'
-    : 'relative z-10 grid w-full grid-cols-[7.25rem_minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 rounded-sm px-3 py-2 text-start text-sm transition-colors duration-200';
-
-  return (
-    <button
-      type="button"
-      className={cn(
-        rowClassName,
-        'active:bg-secondary-active',
-        props.isSelected && 'bg-secondary font-medium'
-      )}
-      onClick={() => props.onSelect(props.option.value)}
-      onMouseEnter={(event) => props.onHover(event.currentTarget)}
-    >
-      {props.isArabic ? (
-        <>
-          <span className="shrink-0 text-sm text-text-tertiary tabular-nums">
-            {props.option.offsetLabel}
-          </span>
-          <span className="min-w-0 truncate text-text-primary">
-            {props.option.longName}
-          </span>
-        </>
-      ) : (
-        <>
-          <span className="shrink-0 text-sm text-text-primary tabular-nums">
-            {props.option.offsetLabel}
-          </span>
-          <span className="min-w-0 truncate text-text-primary">
-            {props.option.longName}
-          </span>
-          <span className="min-w-0 truncate text-text-secondary">
-            {props.option.city}
-          </span>
-        </>
-      )}
-    </button>
-  );
 }
 
 export function TimeZoneSelector(props: TimeZoneSelectorProps) {
@@ -101,6 +52,7 @@ export function TimeZoneSelector(props: TimeZoneSelectorProps) {
   const filteredOptions = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
     if (!normalizedQuery) return options;
+
     return options.filter((option) =>
       option.searchLabel.includes(normalizedQuery)
     );
@@ -119,6 +71,7 @@ export function TimeZoneSelector(props: TimeZoneSelectorProps) {
         currentGroup.options.push(option);
       }
     }
+
     return result;
   }, [filteredOptions]);
 
@@ -164,7 +117,6 @@ export function TimeZoneSelector(props: TimeZoneSelectorProps) {
           {triggerLabel}
         </Button>
       </PopoverTrigger>
-
       <PopoverContent
         align="start"
         sideOffset={8}
@@ -179,7 +131,6 @@ export function TimeZoneSelector(props: TimeZoneSelectorProps) {
             className="h-9 w-full rounded-md border border-border-default bg-background-surface px-3 text-sm text-text-primary outline-none focus-visible:ring-1 focus-visible:ring-ring placeholder:text-text-tertiary"
           />
         </div>
-
         <div className="max-h-[min(28rem,70vh)] overflow-y-auto">
           <div
             ref={optionsContainerRef}

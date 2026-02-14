@@ -1,5 +1,4 @@
 import { useEffect } from 'react';
-
 import {
   getDirection,
   i18n,
@@ -21,6 +20,7 @@ export function useLanguageSync() {
     };
     syncLanguage(resolveLocale(i18n.language));
     i18n.on('languageChanged', handler);
+
     return () => {
       i18n.off('languageChanged', handler);
     };
@@ -43,6 +43,7 @@ export function useLanguageSync() {
     applySystemLanguage();
 
     window.addEventListener('languagechange', applySystemLanguage);
+
     return () => {
       window.removeEventListener('languagechange', applySystemLanguage);
     };

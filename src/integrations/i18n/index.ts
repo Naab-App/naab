@@ -11,5 +11,5 @@ export {
   resolveLocale,
   resources,
   SUPPORTED_LANGUAGES
-} from './config';
-export { Provider as I18nProvider } from './root-provider';
+} from '@/integrations/i18n/config';
+export { Provider as I18nProvider } from '@/integrations/i18n/root-provider';

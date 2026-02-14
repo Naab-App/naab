@@ -1,5 +1,4 @@
 import type * as React from 'react';
-
 import {
   CheckCircleIcon,
   CircleNotchIcon,
@@ -9,8 +8,8 @@ import {
 } from '@phosphor-icons/react';
 import { useTheme } from 'next-themes';
 import { Toaster as Sonner, type ToasterProps } from 'sonner';
-
-import { useBreakpoint, useDirection } from '@/hooks/common';
+import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+import { useDirection } from '@/hooks/common/use-direction';
 
 const ICON_WRAPPER =
   'flex items-center justify-center size-8 rounded-lg shrink-0';

@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next';
-
 import { Button } from '@/components/ui/button';
 import type { AcceptInvitationHook } from '@/hooks/pages/_auth/accept-invitation';
 
@@ -20,14 +19,14 @@ export function InvitationActions(props: InvitationActionsProps) {
         <div className="flex gap-x-3">
           <Button
             variant="outline"
-            className="flex-1"
+            layout="grow"
             onClick={acceptInvitation.handleSignUp}
           >
             {t('acceptInvitation.signUp')}
           </Button>
           <Button
             variant="primary"
-            className="flex-1"
+            layout="grow"
             onClick={acceptInvitation.handleSignIn}
           >
             {t('acceptInvitation.signIn')}
@@ -41,7 +40,7 @@ export function InvitationActions(props: InvitationActionsProps) {
     <div className="flex gap-x-3">
       <Button
         variant="outline"
-        className="flex-1"
+        layout="grow"
         onClick={acceptInvitation.handleReject}
         disabled={acceptInvitation.isAccepting || acceptInvitation.isRejecting}
       >
@@ -51,7 +50,7 @@ export function InvitationActions(props: InvitationActionsProps) {
       </Button>
       <Button
         variant="primary"
-        className="flex-1"
+        layout="grow"
         onClick={acceptInvitation.handleAccept}
         disabled={acceptInvitation.isAccepting || acceptInvitation.isRejecting}
       >

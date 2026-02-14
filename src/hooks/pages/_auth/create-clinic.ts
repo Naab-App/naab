@@ -1,19 +1,17 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-
+import { api } from '@/api';
+import {
+  type CreateClinicFormSchema,
+  createClinicFormSchema
+} from '@/schemas/pages/_auth/create-clinic';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-
-import { api } from '@/api';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/create-clinic';
 import { useSession } from '@/hooks/common/use-session';
-import {
-  type CreateClinicFormSchema,
-  createClinicFormSchema
-} from '@/schemas/pages/_auth/create-clinic';
-import { clearQueryCacheExceptAuth } from '@/utils/common';
+import { clearQueryCacheExceptAuth } from '@/utils/common/clear-query-cache-except-auth';
 import { handleFormApiError } from '@/utils/common/handle-api-error';
 
 export type CreateClinicHook = ReturnType<typeof useCreateClinic>;

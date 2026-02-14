@@ -1,9 +1,7 @@
 import { useCallback, useState } from 'react';
-
+import { api } from '@/api';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-
-import { api } from '@/api';
 
 interface TogglePatientData {
   id: string;
@@ -83,6 +81,7 @@ export function useTogglePatientStatusDialog() {
     }
     if (selectedPatient.isActive) {
       archivePatientMutation.mutate(selectedPatient.id);
+
       return;
     }
 

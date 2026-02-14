@@ -1,13 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-
 import { differenceInSeconds } from 'date-fns';
 
 type SegmentLabel = 'Hours' | 'Minutes' | 'Seconds';
 
-export type CountDownSegment = {
+export interface CountDownSegment {
   label: SegmentLabel;
   value: number;
-};
+}
 
 interface UseCountDownProps {
   targetDate: Date;
@@ -21,6 +20,7 @@ const getSecondsLeft = (targetDate: Date) => {
   if (Number.isNaN(diff)) {
     return 0;
   }
+
   return Math.max(0, diff);
 };
 
@@ -51,6 +51,7 @@ export function useCountDown(props: UseCountDownProps) {
     const syncRemaining = () => {
       const seconds = getSecondsLeft(resolvedTargetDate);
       setSecondsLeft((prev) => (prev === seconds ? prev : seconds));
+
       return seconds;
     };
 
@@ -80,6 +81,7 @@ export function useCountDown(props: UseCountDownProps) {
     if (hasHours && segments[0].value <= 0) {
       return segments.filter((segment) => segment.label !== 'Hours');
     }
+
     return segments;
   }, [segments]);
 

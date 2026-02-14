@@ -1,10 +1,8 @@
 import { useEffect, useRef } from 'react';
-
+import { api } from '@/api';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
-
-import { api } from '@/api';
-import { clearQueryCacheExceptAuth } from '@/utils/common';
+import { clearQueryCacheExceptAuth } from '@/utils/common/clear-query-cache-except-auth';
 
 export function useOrganizationCacheBoundary() {
   const queryClient = useQueryClient();

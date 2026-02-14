@@ -1,11 +1,10 @@
 import type { QueryClient } from '@tanstack/react-query';
-
-import { invalidateSalesRelatedStats } from '@/api/dashboard/cache-utils';
-import { patientsKeys } from '@/api/patients/keys';
-import { treasuryKeys } from '@/api/treasury/keys';
-import { visitsKeys } from '@/api/visits/keys';
-
-import { createCacheUtils, type OptimisticContext } from '../common';
+import type { OptimisticContext } from '../common/cache-utils-factory';
+import { createCacheUtils } from '../common/cache-utils-factory';
+import { invalidateSalesRelatedStats } from '../dashboard/cache-utils';
+import { patientsKeys } from '../patients/keys';
+import { treasuryKeys } from '../treasury/keys';
+import { visitsKeys } from '../visits/keys';
 import { invoicesKeys } from './keys';
 import type {
   CreateInvoiceRequest,

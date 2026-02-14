@@ -1,1 +1,1 @@
-export * from './stat-card';
+export * from '@/components/common/stat-card/stat-card';

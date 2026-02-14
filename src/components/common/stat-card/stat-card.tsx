@@ -1,11 +1,10 @@
 import type { ReactNode } from 'react';
-
 import type { Icon } from '@phosphor-icons/react';
-
-import { SensitiveValue, TruncateText } from '@/components/common';
+import { SensitiveValue } from '@/components/common/sensitive-value/sensitive-value';
+import { TruncateText } from '@/components/common/truncate-text';
 import { Card, CardContent } from '@/components/ui/card';
-import { useHideNumbers } from '@/hooks/common';
-import { cn } from '@/utils/common';
+import { useSensitiveNumbers } from '@/hooks/common/use-sensitive-numbers';
+import { cn } from '@/utils/common/cn';
 
 export interface StatCardProps {
   title: string;
@@ -28,20 +27,20 @@ export function StatCard(props: StatCardProps) {
     ) : (
       props.value
     );
-  const hideNumbers = useHideNumbers();
+  const sensitiveNumbers = useSensitiveNumbers();
   const isSensitive = props.sensitive ?? false;
 
   return (
     <Card
       className={cn(
         'group border flex-1 min-w-0 md:min-w-65 transition-transform duration-300 p-3 md:p-4',
-        isSensitive && hideNumbers.hideByDefault
+        isSensitive && sensitiveNumbers.hideByDefault
           ? 'cursor-pointer'
           : 'cursor-default'
       )}
       onClick={
-        isSensitive && hideNumbers.hideByDefault
-          ? hideNumbers.toggle
+        isSensitive && sensitiveNumbers.hideByDefault
+          ? sensitiveNumbers.toggle
           : undefined
       }
     >
@@ -61,7 +60,7 @@ export function StatCard(props: StatCardProps) {
               value={displayValue}
               as="p"
               className="text-text-primary text-lg md:text-xl font-bold"
-              hideNumbers={hideNumbers}
+              hideNumbers={sensitiveNumbers}
             />
           ) : (
             <p className="text-text-primary text-lg md:text-xl font-bold">

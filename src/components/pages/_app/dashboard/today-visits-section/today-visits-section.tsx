@@ -1,8 +1,14 @@
 import { CalendarBlankIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-
-import { DeleteVisitDialog } from '@/components/common';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { DeleteVisitDialog } from '@/components/dialogts/common/delete-visit-dialog/delete-visit-dialog';
+import { Visit } from '@/components/pages/_app/dashboard/today-visits-section/visit';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle
+} from '@/components/ui/card';
 import {
   Empty,
   EmptyDescription,
@@ -10,9 +16,7 @@ import {
   EmptyMedia,
   EmptyTitle
 } from '@/components/ui/empty';
-import { useTodayVisitsSection } from '@/hooks/pages/_app/dashboard';
-
-import { Visit } from './visit';
+import { useTodayVisitsSection } from '@/hooks/pages/_app/dashboard/today-visits-section';
 
 export function TodayVisitsSection() {
   const { t } = useTranslation();
@@ -20,16 +24,12 @@ export function TodayVisitsSection() {
 
   return (
     <>
-      <Card className="gap-y-3 max-h-97 flex-1 w-full">
-        <CardHeader className="p-0 md:p-0">
-          <CardTitle className="flex flex-col gap-y-0">
-            <p className="text-text-primary text-base font-semibold">
-              {t('dashboard.todayVisits.title', "Today's Visits")}
-            </p>
-            <p className="text-text-tertiary text-sm font-normal">
-              {t('dashboard.todayVisits.subtitle', 'Upcoming visits for today')}
-            </p>
-          </CardTitle>
+      <Card gap="dashboard" className="max-h-97 flex-1 w-full">
+        <CardHeader className="flex flex-col gap-y-0">
+          <CardTitle>{t('dashboard.todayVisits.title')}</CardTitle>
+          <CardDescription>
+            {t('dashboard.todayVisits.subtitle')}
+          </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-y-2 h-full overflow-y-auto hide-scrollbar p-0">
           {todayVisits.isEmpty ? (
@@ -39,47 +39,16 @@ export function TodayVisitsSection() {
                   <CalendarBlankIcon weight="duotone" className="size-5" />
                 </EmptyMedia>
                 <EmptyTitle>
-                  {t(
-                    'dashboard.todayVisits.empty.title',
-                    'No visits scheduled'
-                  )}
+                  {t('dashboard.todayVisits.empty.title')}
                 </EmptyTitle>
                 <EmptyDescription>
-                  {t(
-                    'dashboard.todayVisits.empty.description',
-                    'There are no upcoming visits today.'
-                  )}
+                  {t('dashboard.todayVisits.empty.description')}
                 </EmptyDescription>
               </EmptyHeader>
             </Empty>
           ) : (
             todayVisits.visits.map((visit) => (
-              <Visit
-                key={visit.id}
-                visit={visit}
-                onClick={todayVisits.handleVisitClick}
-                onShowDetails={todayVisits.handleVisitClick}
-                onViewPatient={
-                  todayVisits.canViewPatient
-                    ? todayVisits.handleViewPatient
-                    : undefined
-                }
-                onMarkLate={
-                  todayVisits.canUpdateVisit
-                    ? todayVisits.handleStatusToggle
-                    : undefined
-                }
-                onPayInvoice={
-                  todayVisits.canPayInvoice
-                    ? todayVisits.handlePayInvoice
-                    : undefined
-                }
-                onDelete={
-                  todayVisits.canDeleteVisit
-                    ? todayVisits.handleDeleteVisit
-                    : undefined
-                }
-              />
+              <Visit key={visit.id} visit={visit} todayVisits={todayVisits} />
             ))
           )}
         </CardContent>

@@ -6,10 +6,8 @@ import {
   useRef,
   useState
 } from 'react';
-
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-
 import { COLOR_OPTIONS } from '@/constants/pages/_app/settings';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import type {
@@ -42,6 +40,7 @@ function getButtonCenterCoords(
   event: React.MouseEvent<HTMLButtonElement>
 ): ColorTransitionCoords {
   const rect = event.currentTarget.getBoundingClientRect();
+
   return {
     x: rect.left + rect.width / 2,
     y: rect.top + rect.height / 2
@@ -63,6 +62,8 @@ const FOREGROUND_OVERRIDE_ORDER: ForegroundOverride[] = [
   'dark',
   'light'
 ];
+
+export type ColorPickerSectionHook = ReturnType<typeof useColorPickerSection>;
 
 export function useColorPickerSection(props: UseColorPickerSectionProps) {
   const { t } = useTranslation();
@@ -93,12 +94,14 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
     const newOrder = nextColorOrderRef.current;
     nextColorOrderRef.current += 1;
     colorOrderMapRef.current.set(normalizedColor, newOrder);
+
     return newOrder;
   }, []);
 
   const createTempCustomColor = useCallback(
     (color: string): TempCustomColor => {
       tempColorIdRef.current += 1;
+
       return {
         id: `temp-${tempColorIdRef.current}`,
         color,
@@ -229,6 +232,7 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
     }
 
     customColors.sort((first, second) => first.order - second.order);
+
     return customColors;
   }, [starredColors, tempCustomColors, getCustomColorOrder]);
 
@@ -283,6 +287,7 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
         }
 
         pendingAddColorRef.current = null;
+
         return;
       }
 
@@ -317,6 +322,7 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
           return updated.filter((tempColor) => {
             if (isPresetColor(tempColor.color)) return false;
             if (isStarredColor(tempColor.color, starredColors)) return false;
+
             return true;
           });
         });
@@ -374,6 +380,7 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
           count: MAX_CUSTOM_COLORS
         })
       );
+
       return;
     }
 
@@ -390,6 +397,7 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
       updateStarredColor(editingStarredColor, localColor);
       setEditingStarredColor(localColor);
       setActiveAnchorKey(`starred-${localColor}`);
+
       return;
     }
 
@@ -453,6 +461,7 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
           customColor.color,
           getButtonCenterCoords(event)
         );
+
         return;
       }
 
@@ -476,6 +485,7 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
     ) => {
       if (customColor.source === 'starred') {
         handleRemoveStarred(customColor.color, event);
+
         return;
       }
 
@@ -492,6 +502,7 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
     (anchorKey: string, element: HTMLElement | null) => {
       if (element) {
         buttonRefs.current.set(anchorKey, element);
+
         return;
       }
 

@@ -1,264 +1,30 @@
 import { useCallback } from 'react';
-
-import {
-  BellIcon,
-  BuildingOfficeIcon,
-  CaretDownIcon,
-  CaretLeftIcon,
-  CaretRightIcon,
-  GearIcon,
-  ListIcon,
-  SignOutIcon,
-  XIcon
-} from '@phosphor-icons/react';
+import { api, setLoggingOutGlobal } from '@/api';
+import { authClient } from '@/lib/auth-client';
+import { CaretLeftIcon, CaretRightIcon, ListIcon } from '@phosphor-icons/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
-
-import { api } from '@/api';
-import { setLoggingOutGlobal } from '@/api/openapi-instance';
-import { TruncateText } from '@/components/common';
+import { TruncateText } from '@/components/common/truncate-text';
+import { AppHeaderNotificationsTrigger } from '@/components/core/app-header-notifications-trigger';
+import { AppHeaderProfileMenuContent } from '@/components/core/app-header-profile-menu-content';
+import { AppHeaderProfileTrigger } from '@/components/core/app-header-profile-trigger';
+import { NotificationsContent } from '@/components/core/notifications-popover/notifications-popover';
 import { Button } from '@/components/ui/button';
 import {
   DynamicPopover,
-  DynamicPopoverClose,
   DynamicPopoverContent,
-  DynamicPopoverPanel,
-  useDynamicPopover,
-  useDynamicPopoverTrigger
+  DynamicPopoverPanel
 } from '@/components/ui/dynamic-popover';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger
-} from '@/components/ui/tooltip';
-import { useSession } from '@/hooks/common';
+import { Separator } from '@/components/ui/separator';
 import { usePrefetchRoute } from '@/hooks/common/use-prefetch-route';
+import { useSession } from '@/hooks/common/use-session';
 import { useBreadcrumbs } from '@/hooks/core/breadcrumbs';
-import { authClient } from '@/lib/auth-client';
 import { useAuthStore } from '@/stores/auth';
-import { useDialogsStore } from '@/stores/dialogs';
+import { useDialogsStore } from '@/stores/dialogs/store';
 import { useNotificationsStore } from '@/stores/notifications';
 import { useUnsavedChangesStore } from '@/stores/unsaved-changes';
-import { cn } from '@/utils/common';
-
-import { UserAvatar } from '../ui/avatar';
-import { Separator } from '../ui/separator';
-import { NotificationsContent } from './notifications-popover';
-import {
-  queryOptions as notificationsPopoverQueryOptions,
-  preloadNotificationsPopover
-} from './notifications-popover/query-options';
-
-function NotificationsTrigger() {
-  const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const hasNewNotification = useNotificationsStore(
-    (state) => state.hasNewNotification
-  );
-  const setHasNewNotification = useNotificationsStore(
-    (state) => state.setHasNewNotification
-  );
-  const { data: notificationsData } =
-    api.notifications.hooks.useGetNotifications(
-      notificationsPopoverQueryOptions.listParams
-    );
-  const unreadCount = notificationsData?.unreadCount ?? 0;
-
-  const { ref, toggle, triggerProps } = useDynamicPopoverTrigger(
-    'notifications',
-    0
-  );
-
-  const handleBellAnimationComplete = useCallback(() => {
-    setHasNewNotification(false);
-  }, [setHasNewNotification]);
-
-  const prefetchNotifications = useCallback(() => {
-    void preloadNotificationsPopover();
-    void queryClient.prefetchQuery(notificationsPopoverQueryOptions.list());
-  }, [queryClient]);
-
-  return (
-    <div
-      onPointerEnter={prefetchNotifications}
-      onFocusCapture={prefetchNotifications}
-    >
-      <TooltipProvider>
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                ref={ref as React.RefObject<HTMLButtonElement>}
-                className="size-14 md:size-16 hover:bg-primary/5 rounded-none active:bg-primary/8 p-0 relative"
-                variant="ghost"
-                size="equal"
-                aria-label={t('common.tooltips.notifications')}
-                onClick={toggle}
-                {...triggerProps}
-              />
-            }
-          >
-            <motion.div
-              animate={
-                hasNewNotification
-                  ? { rotate: [0, -10, 10, -6, 6, 0] }
-                  : { rotate: 0 }
-              }
-              transition={{ duration: 0.6, ease: 'easeInOut' }}
-              onAnimationComplete={handleBellAnimationComplete}
-            >
-              <BellIcon className="size-6 text-text-secondary" />
-            </motion.div>
-            {unreadCount > 0 && (
-              <span className="absolute top-3 md:top-3.5 end-3 md:end-3.5 flex size-5 items-center justify-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">
-                {unreadCount > 9 ? '9+' : unreadCount}
-              </span>
-            )}
-          </TooltipTrigger>
-          <TooltipContent>{t('common.tooltips.notifications')}</TooltipContent>
-        </Tooltip>
-      </TooltipProvider>
-    </div>
-  );
-}
-
-interface ProfileTriggerProps {
-  userName: string;
-  userImage: string | null;
-  userRole: string;
-}
-
-function ProfileTrigger(props: ProfileTriggerProps) {
-  const { t } = useTranslation();
-  const { ref, toggle, triggerProps } = useDynamicPopoverTrigger('profile', 1);
-
-  return (
-    <button
-      ref={ref as React.RefObject<HTMLButtonElement>}
-      type="button"
-      className="h-14 md:h-16 p-0 hover:bg-primary/5 rounded-none active:bg-primary/8 px-2.5 md:ps-3 md:pe-5 flex items-center gap-2 cursor-pointer outline-none group"
-      onClick={toggle}
-      {...triggerProps}
-    >
-      <UserAvatar name={props.userName} imageUrl={props.userImage} size="md" />
-      <div className="hidden md:flex flex-col items-start max-w-32">
-        <TruncateText
-          as="p"
-          className="text-sm group-hover:text-primary duration-200 transition-colors"
-        >
-          {props.userName || t('settings.profile.noName')}
-        </TruncateText>
-        <TruncateText
-          as="p"
-          className="text-xs text-text-tertiary group-hover:text-text-secondary duration-200 transition-colors"
-        >
-          {t(`settings.profile.roles.${props.userRole}`, props.userRole)}
-        </TruncateText>
-      </div>
-      <CaretDownIcon className="hidden md:block size-4.5 text-text-tertiary ms-1.5 group-hover:text-text-secondary duration-200 transition-colors" />
-    </button>
-  );
-}
-
-interface ProfileMenuContentProps {
-  userName: string;
-  userEmail: string;
-  userImage: string | null;
-  onSettings: () => void;
-  onSwitchClinic: () => void;
-  onSignOut: () => void;
-  onPrefetchSettings?: () => void;
-}
-
-function ProfileMenuContent(props: ProfileMenuContentProps) {
-  const { t } = useTranslation();
-  const { isMobile, close } = useDynamicPopover();
-
-  const handleSettings = useCallback(() => {
-    close();
-    props.onSettings();
-  }, [close, props]);
-
-  const handleSwitchClinic = useCallback(() => {
-    close();
-    props.onSwitchClinic();
-  }, [close, props]);
-
-  const handleSignOut = useCallback(() => {
-    close();
-    props.onSignOut();
-  }, [close, props]);
-
-  return (
-    <div className="bg-linear-to-b from-background-overlay via-background-overlay to-background-surface/50">
-      {isMobile && (
-        <div className="flex items-center justify-between px-4 py-4 border-b border-border">
-          <h3 className="text-base font-semibold text-text-primary">
-            {t('header.profile')}
-          </h3>
-          <DynamicPopoverClose asChild>
-            <Button
-              variant="ghost"
-              size="equal"
-              className="size-8"
-              aria-label={t('common.close')}
-            >
-              <XIcon className="size-5 text-text-secondary" weight="bold" />
-            </Button>
-          </DynamicPopoverClose>
-        </div>
-      )}
-      <div className="flex items-center gap-3 px-3 py-3 border-b border-border">
-        <UserAvatar
-          name={props.userName}
-          imageUrl={props.userImage}
-          size="lg"
-        />
-        <div className="flex flex-col">
-          <TruncateText
-            as="p"
-            className="text-base font-medium text-text-primary"
-          >
-            {props.userName}
-          </TruncateText>
-          <TruncateText as="p" className="text-sm text-text-tertiary max-w-46">
-            {props.userEmail}
-          </TruncateText>
-        </div>
-      </div>
-      <div className="p-1.5 flex flex-col">
-        <button
-          type="button"
-          className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-text-primary hover:bg-secondary transition-colors duration-200 cursor-pointer"
-          onClick={handleSettings}
-          onPointerEnter={props.onPrefetchSettings}
-        >
-          <GearIcon className="size-5" weight="duotone" />
-          {t('header.settings')}
-        </button>
-        <button
-          type="button"
-          className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-text-primary hover:bg-secondary transition-colors duration-200 cursor-pointer"
-          onClick={handleSwitchClinic}
-        >
-          <BuildingOfficeIcon className="size-5" weight="duotone" />
-          {t('switchClinic.modal.title')}
-        </button>
-        <button
-          type="button"
-          className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-error hover:bg-secondary transition-colors duration-200 cursor-pointer"
-          onClick={handleSignOut}
-        >
-          <SignOutIcon className="size-5" />
-          {t('header.signOut')}
-        </button>
-      </div>
-    </div>
-  );
-}
+import { cn } from '@/utils/common/cn';
 
 export function AppHeader() {
   const breadcrumbs = useBreadcrumbs();
@@ -380,9 +146,9 @@ export function AppHeader() {
       </div>
       <DynamicPopover onPanelChange={handlePanelChange}>
         <div className="flex items-center">
-          <NotificationsTrigger />
+          <AppHeaderNotificationsTrigger />
           <Separator orientation="vertical" containerClassName="h-12 md:h-16" />
-          <ProfileTrigger
+          <AppHeaderProfileTrigger
             userName={userName}
             userImage={userImage}
             userRole={memberRole}
@@ -395,7 +161,7 @@ export function AppHeader() {
               <NotificationsContent />
             </DynamicPopoverPanel>
             <DynamicPopoverPanel panelId="profile" className="w-72">
-              <ProfileMenuContent
+              <AppHeaderProfileMenuContent
                 userName={userName}
                 userEmail={userEmail}
                 userImage={userImage}

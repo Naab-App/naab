@@ -1,19 +1,19 @@
 import type { ReactNode } from 'react';
 
-export type BlockChartSegment = {
+export interface BlockChartSegment {
   value: number;
   color: string;
   label?: string;
-};
+}
 
-export type BlockChartDataPoint = {
+export interface BlockChartDataPoint {
   segments: BlockChartSegment[];
   label: string;
   xAxisLabel?: string;
   metadata?: Record<string, unknown>;
-};
+}
 
-export type BlockChartProps = {
+export interface BlockChartProps {
   data: BlockChartDataPoint[];
   blockSize?: number;
   gap?: number;
@@ -27,9 +27,9 @@ export type BlockChartProps = {
   renderTooltip?: (dataPoint: BlockChartDataPoint) => ReactNode;
   blockValue?: number;
   onMouseLeave?: () => void;
-};
+}
 
-export type BlockChartColumnProps = {
+export interface BlockChartColumnProps {
   dataPoint: BlockChartDataPoint;
   blockSize: number;
   gap: number;
@@ -39,15 +39,15 @@ export type BlockChartColumnProps = {
   isDimmed: boolean;
   disableAnimations?: boolean;
   renderTooltip?: (dataPoint: BlockChartDataPoint) => ReactNode;
-};
+}
 
-export type BlockChartBlockProps = {
+export interface BlockChartBlockProps {
   color: string;
   size: number;
   radius: number;
-};
+}
 
-export type BlockChartYAxisProps = {
+export interface BlockChartYAxisProps {
   maxBlocks: number;
   blockValue: number;
   blockSize: number;
@@ -55,13 +55,13 @@ export type BlockChartYAxisProps = {
   formatLabel?: (value: number) => string;
   isRtl?: boolean;
   position?: 'start' | 'end';
-};
+}
 
-export type BlockChartXAxisProps = {
+export interface BlockChartXAxisProps {
   data: BlockChartDataPoint[];
   blockSize: number;
   gap: number;
   showLabel: (dataPoint: BlockChartDataPoint, index: number) => boolean;
   activeIndex: number | null;
   disableAnimations?: boolean;
-};
+}

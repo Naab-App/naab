@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useMemo } from 'react';
-
+import type {
+  DataTableRowActionsConfig,
+  DataTableTabsConfig
+} from '@/@types/common/data-table';
+import type { DentistListResponse } from '@/api/dentists/types';
+import type { StaffRole } from '@/schemas/pages/_app/staff/edit-staff-dialog';
 import {
   IdentificationBadgeIcon,
   TrashIcon,
@@ -10,25 +15,17 @@ import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import { formatDistanceToNow } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
-
-import type {
-  DataTableRowActionsConfig,
-  DataTableTabsConfig
-} from '@/@types/common/data-table';
-import type { DentistListResponse } from '@/api/dentists';
 import { UserAvatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { PERMISSIONS } from '@/constants/core/permissions';
-import { usePermissions } from '@/hooks/common';
 import type { ServerPaginationConfig } from '@/hooks/common/data-table';
-import type { StaffRole } from '@/schemas/pages/_app/staff/edit-staff-dialog';
-
+import { usePermissions } from '@/hooks/common/use-permissions';
 import {
   type DeleteStaffData,
   useDeleteStaffDialog
-} from './staff/delete-staff-dialog';
-import { useEditStaffDialog } from './staff/edit-staff-dialog';
-import { useInviteMemberDialog } from './staff/invite-member-dialog';
+} from '@/hooks/pages/_app/staff/delete-staff-dialog';
+import { useEditStaffDialog } from '@/hooks/pages/_app/staff/edit-staff-dialog';
+import { useInviteMemberDialog } from '@/hooks/pages/_app/staff/invite-member-dialog';
 
 const DEFAULT_TAB_FILTER = 'all';
 
@@ -150,6 +147,7 @@ export function useStaff(params: UseStaffParams) {
     const dentistsArray = Array.isArray(params.dentistsData?.data)
       ? params.dentistsData.data
       : [];
+
     return new Set(dentistsArray.map((dentist) => dentist.userId));
   }, [params.dentistsData]);
 
@@ -173,6 +171,7 @@ export function useStaff(params: UseStaffParams) {
     .filter((invitation: UseInvitationsData) => {
       if (invitation.status !== 'pending') return false;
       if (memberEmailSet.has(invitation.email.toLowerCase())) return false;
+
       return true;
     })
     .map((invitation: UseInvitationsData) => ({
@@ -223,6 +222,7 @@ export function useStaff(params: UseStaffParams) {
       meta: { align: 'start' },
       cell: (info) => {
         const staff = info.row.original;
+
         return (
           <div className="flex items-center gap-3">
             <UserAvatar name={staff.name} imageUrl={staff.image} size="md" />
@@ -247,10 +247,12 @@ export function useStaff(params: UseStaffParams) {
         const rolesToShow: StaffRole[] = isAlsoDentist
           ? [staff.role, 'dentist']
           : [staff.role];
+
         return (
           <div className="flex flex-wrap items-center justify-start gap-1.5">
             {rolesToShow.map((roleKey) => {
               const meta = roleMeta[roleKey] ?? roleMeta.dentist;
+
               return (
                 <Badge
                   key={`${staff.id}-${roleKey}`}
@@ -272,6 +274,7 @@ export function useStaff(params: UseStaffParams) {
       cell: (info) => {
         const staff = info.row.original;
         const meta = statusMeta[staff.status];
+
         return (
           <Badge variant={meta.variant} className="capitalize">
             {meta.label}
@@ -285,6 +288,7 @@ export function useStaff(params: UseStaffParams) {
       meta: { align: 'center' },
       cell: (info) => {
         const staff = info.row.original;
+
         return (
           <span className="text-text-secondary text-sm">
             {formatDistanceToNow(staff.createdAt, {
@@ -403,6 +407,7 @@ export function useStaff(params: UseStaffParams) {
     (item: StaffMember, filterValue: string) => {
       if (filterValue === 'all') return true;
       if (filterValue === 'pending') return item.status === 'pending';
+
       return item.role === filterValue;
     },
     []

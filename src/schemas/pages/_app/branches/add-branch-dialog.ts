@@ -1,7 +1,6 @@
+import { createPhoneSchema } from '@/schemas/common/phone';
 import type { TFunction } from 'i18next';
 import z from 'zod';
-
-import { createPhoneSchema } from '@/schemas/common/phone';
 
 export function createAddBranchFormSchema(t: TFunction) {
   return z.object({

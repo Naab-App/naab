@@ -1,13 +1,12 @@
 'use client';
 
 import type * as React from 'react';
-
 import { Separator as SeparatorPrimitive } from 'radix-ui';
+import { cn } from '@/utils/common/cn';
 
-import { cn } from '@/utils/common';
-
-export interface SeparatorProps
-  extends React.ComponentProps<typeof SeparatorPrimitive.Root> {
+export interface SeparatorProps extends React.ComponentProps<
+  typeof SeparatorPrimitive.Root
+> {
   text?: string;
   textClassName?: string;
   containerClassName?: string;

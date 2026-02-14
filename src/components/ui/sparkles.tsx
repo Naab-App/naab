@@ -1,11 +1,9 @@
 import { memo, useCallback, useEffect, useId, useMemo, useState } from 'react';
-
 import type { Container, SingleOrMultiple } from '@tsparticles/engine';
 import Particles, { initParticlesEngine } from '@tsparticles/react';
 import { loadSlim } from '@tsparticles/slim';
 import { motion, useAnimation } from 'motion/react';
-
-import { cn } from '@/utils/common';
+import { cn } from '@/utils/common/cn';
 
 let engineInitPromise: Promise<void> | null = null;
 
@@ -15,6 +13,7 @@ function getEngineInitPromise() {
       await loadSlim(engine);
     });
   }
+
   return engineInitPromise;
 }
 
@@ -43,6 +42,7 @@ export const SparklesCore = memo(function SparklesCore(
         setInit(true);
       }
     });
+
     return () => {
       mounted = false;
     };
@@ -77,6 +77,7 @@ export const SparklesCore = memo(function SparklesCore(
     const minSize = props.minSize ?? 1;
     const maxSize = props.maxSize ?? 3;
     const speed = props.speed ?? 4;
+
     return {
       background: {
         color: {
@@ -454,6 +455,7 @@ export const SparklesCore = memo(function SparklesCore(
     props.speed
   ]);
   const generatedId = useId();
+
   return (
     <motion.div animate={controls} className={cn('opacity-0', props.className)}>
       {init && (

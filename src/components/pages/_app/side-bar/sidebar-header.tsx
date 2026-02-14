@@ -2,12 +2,11 @@ import {
   CaretDoubleLeftIcon,
   CaretDoubleRightIcon
 } from '@phosphor-icons/react';
-
 import { NaabLogo } from '@/assets/common/naab-logo';
 import { NaabTypographyLogo } from '@/assets/common/naab-typography-logo';
 import { Button } from '@/components/ui/button';
-import type { SidebarHook } from '@/hooks/pages/_app';
-import { cn } from '@/utils/common';
+import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
+import { cn } from '@/utils/common/cn';
 
 interface SideBarHeaderProps {
   sidebar: SidebarHook;

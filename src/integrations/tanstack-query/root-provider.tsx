@@ -1,15 +1,13 @@
 import { type ReactNode, useEffect } from 'react';
-
+import { GC_TIME, STALE_TIME } from '@/api/common/constants';
 import {
   type DehydratedState,
-  dehydrate,
-  hydrate,
   type Query,
   QueryClient,
-  QueryClientProvider
+  QueryClientProvider,
+  dehydrate,
+  hydrate
 } from '@tanstack/react-query';
-
-import { GC_TIME, STALE_TIME } from '@/api/common/constants';
 
 const QUERY_CACHE_STORAGE_KEY = 'dms-query-cache-v1';
 const QUERY_CACHE_TTL_MS = GC_TIME.LONG;
@@ -84,11 +82,13 @@ function getQueryCacheStorage(): Storage | null {
   if (typeof window === 'undefined') {
     return null;
   }
+
   return window.sessionStorage;
 }
 
 function getQueryRoot(query: Query): string | null {
   const firstKeyPart = query.queryKey[0];
+
   return typeof firstKeyPart === 'string' ? firstKeyPart : null;
 }
 
@@ -100,6 +100,7 @@ function shouldPersistQuery(query: Query): boolean {
   if (!root) {
     return false;
   }
+
   return PERSISTED_QUERY_ROOTS.has(root);
 }
 
@@ -144,12 +145,14 @@ function restoreQueryCacheSnapshot(): void {
       Boolean(payload?.persistedAt) && Boolean(payload?.dehydratedState);
     if (!isValidPayload) {
       storage.removeItem(QUERY_CACHE_STORAGE_KEY);
+
       return;
     }
 
     const isExpired = Date.now() - payload.persistedAt > QUERY_CACHE_TTL_MS;
     if (isExpired) {
       storage.removeItem(QUERY_CACHE_STORAGE_KEY);
+
       return;
     }
 

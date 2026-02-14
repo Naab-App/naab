@@ -1,17 +1,12 @@
-import { createFileRoute } from '@tanstack/react-router';
-
-import { api } from '@/api';
-import { queryClient } from '@/integrations/tanstack-query/root-provider';
-import { DentistsPage } from '@/pages/_app/dentists';
 import { dentistsSearchSchema } from '@/schemas/routes/_app/dentists';
-import { withRouteErrorHandling } from '@/utils/common';
+import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
+import { loader } from '@/utils/pages/_app/dentists';
 
 export const Route = createFileRoute('/_app/dentists')({
-  loader: withRouteErrorHandling(async () => {
-    await queryClient.ensureQueryData(
-      api.dentists.queryOptions.list({ page: 1, limit: 10 })
-    );
-  }),
-  component: DentistsPage,
+  loader,
+  component: lazyRouteComponent(
+    () => import('@/pages/_app/dentists'),
+    'DentistsPage'
+  ),
   validateSearch: dentistsSearchSchema
 });

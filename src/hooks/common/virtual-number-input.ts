@@ -73,6 +73,7 @@ export function useVirtualNumberInput(
         const newValue = currentValue.slice(0, -1);
         setInternalValue(newValue);
         onChangeRef.current?.(newValue);
+
         return;
       }
 
@@ -80,6 +81,7 @@ export function useVirtualNumberInput(
         e.preventDefault();
         setInternalValue('');
         onChangeRef.current?.('');
+
         return;
       }
 
@@ -90,6 +92,7 @@ export function useVirtualNumberInput(
         const newValue = currentValue === '' ? '0.' : `${currentValue}.`;
         setInternalValue(newValue);
         onChangeRef.current?.(newValue);
+
         return;
       }
 
@@ -128,6 +131,7 @@ export function useVirtualNumberInput(
     };
 
     window.addEventListener('keydown', handleKeyDown);
+
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [maxDecimals, maxValue]);
 

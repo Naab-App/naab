@@ -1,9 +1,7 @@
 import type { RefAttributes } from 'react';
-
 import { type IconProps, SpinnerIcon } from '@phosphor-icons/react';
-import { cva, type VariantProps } from 'class-variance-authority';
-
-import { cn } from '@/utils/common';
+import { type VariantProps, cva } from 'class-variance-authority';
+import { cn } from '@/utils/common/cn';
 
 const loadingSpinnerVariants = cva('animate-spin', {
   variants: {

@@ -1,15 +1,13 @@
 import { Fragment } from 'react';
-
 import { ArrowCounterClockwiseIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-
 import { Button } from '@/components/ui/button';
 import { TableCell, TableRow } from '@/components/ui/table';
 import type {
   PaymentMethodType,
   PaymentRecord
 } from '@/hooks/pages/_app/sales/sales-table';
-import { formatDateTime } from '@/utils/common';
+import { formatDateTime } from '@/utils/common/date-format';
 
 interface PaymentHistoryRowProps {
   payments: PaymentRecord[];
@@ -29,6 +27,7 @@ export function PaymentHistoryRow(props: PaymentHistoryRowProps) {
   const getPaymentMethodLabel = (method: PaymentMethodType) => {
     const key = `sales.table.paymentHistory.methods.${method}`;
     const label = t(key);
+
     return label === key ? method : label;
   };
 
@@ -71,6 +70,7 @@ export function PaymentHistoryRow(props: PaymentHistoryRowProps) {
       {props.payments.map((payment) => {
         const isCurrentlyRefunding =
           props.isRefunding && props.refundingPaymentId === payment.id;
+
         return (
           <TableRow
             key={payment.id}

@@ -1,8 +1,6 @@
 import { useMemo, useRef } from 'react';
-
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-
 import { api } from '@/api';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Permission } from '@/constants/core/permissions';
 import {
   hasAllPermission,
@@ -91,6 +89,7 @@ export function usePermissions() {
     const permissions = Array.isArray(permissionsData?.permissions)
       ? permissionsData.permissions
       : [];
+
     return new Set(permissions);
   }, [canUsePermissions, permissionsData?.permissions]);
 

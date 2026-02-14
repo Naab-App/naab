@@ -4,12 +4,11 @@ import {
   useQuery,
   useQueryClient
 } from '@tanstack/react-query';
-
-import type { MutationCallbacks } from '@/api/common';
-
-import { getNextPageParam } from '../common';
+import { getNextPageParam } from '../common/infinite-query-helpers';
+import type { MutationCallbacks } from '../common/types';
 import {
   type BulkRestockOptimisticContext,
+  type StockOptimisticContext,
   onErrorBulkRestock,
   onErrorStock,
   onMutateBulkRestock,
@@ -17,8 +16,7 @@ import {
   onMutateDeleteStock,
   onMutateUpdateStock,
   onSettledBulkRestock,
-  onSettledStock,
-  type StockOptimisticContext
+  onSettledStock
 } from './cache-utils';
 import { keys } from './keys';
 import { functions } from './requests';
@@ -56,6 +54,7 @@ export const hooks = {
     options?: { enabled?: boolean; limit?: number }
   ) => {
     const limit = options?.limit ?? 10;
+
     return useInfiniteQuery({
       queryKey: keys.infiniteList({ ...params, limit }),
       queryFn: ({ pageParam }) =>
@@ -92,12 +91,14 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
+
     return useMutation({
       mutationKey: keys.create,
       mutationFn: functions.createStockItem,
       onMutate: async (newStock) => {
         const context = await onMutateCreateStock(queryClient, newStock);
         await options?.onMutate?.(newStock);
+
         return context;
       },
       onError: (error, variables, context) => {
@@ -122,7 +123,11 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
-    type Variables = { stockItemId: string; body: UpdateStockItemRequest };
+    interface Variables {
+      stockItemId: string;
+      body: UpdateStockItemRequest;
+    }
+
     return useMutation({
       mutationKey: keys.update,
       mutationFn: ({ stockItemId, body }: Variables) =>
@@ -134,6 +139,7 @@ export const hooks = {
           variables.body
         );
         await options?.onMutate?.(variables);
+
         return context;
       },
       onError: (error, variables, context) => {
@@ -154,6 +160,7 @@ export const hooks = {
     options?: MutationCallbacks<void, string, StockOptimisticContext>
   ) => {
     const queryClient = useQueryClient();
+
     return useMutation({
       mutationKey: keys.delete,
       mutationFn: async (stockItemId: string) => {
@@ -162,6 +169,7 @@ export const hooks = {
       onMutate: async (stockItemId) => {
         const context = await onMutateDeleteStock(queryClient, stockItemId);
         await options?.onMutate?.(stockItemId);
+
         return context;
       },
       onError: (error, stockItemId, context) => {
@@ -201,7 +209,11 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
-    type Variables = { stockItemId: string; body: AddBranchStockRequest };
+    interface Variables {
+      stockItemId: string;
+      body: AddBranchStockRequest;
+    }
+
     return useMutation({
       mutationKey: keys.addBranchStock,
       mutationFn: ({ stockItemId, body }: Variables) =>
@@ -233,11 +245,12 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
-    type Variables = {
+    interface Variables {
       stockItemId: string;
       branchId: string;
       body: UpdateBranchStockRequest;
-    };
+    }
+
     return useMutation({
       mutationKey: keys.updateBranchStock,
       mutationFn: ({ stockItemId, branchId, body }: Variables) =>
@@ -270,12 +283,14 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
+
     return useMutation({
       mutationKey: keys.bulkRestock,
       mutationFn: functions.bulkRestock,
       onMutate: async (variables) => {
         const context = await onMutateBulkRestock(queryClient, variables);
         await options?.onMutate?.(variables);
+
         return context;
       },
       onSuccess: (data, variables, context) => {

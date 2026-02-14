@@ -1,6 +1,5 @@
 import { queryOptions as tanstackQueryOptions } from '@tanstack/react-query';
-
-import { GC_TIME, STALE_TIME } from '../common';
+import { GC_TIME, STALE_TIME } from '../common/constants';
 import { allergiesKeys } from './keys';
 import { functions } from './requests';
 import type { GetAllergiesQueryParams } from './types';

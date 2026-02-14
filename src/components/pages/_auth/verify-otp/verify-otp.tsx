@@ -1,10 +1,9 @@
-import { Form } from '@/components/common';
+import { Form } from '@/components/common/form-wrapper';
 import { AuthPageWrapper } from '@/components/pages/_auth/auth-page-wrapper';
+import { OtpInput } from '@/components/pages/_auth/verify-otp/otp-input';
+import { PageFooter } from '@/components/pages/_auth/verify-otp/page-footer';
+import { PageHeader } from '@/components/pages/_auth/verify-otp/page-header';
 import type { VerifyOtpHook } from '@/hooks/pages/_auth/verify-otp';
-
-import { OtpInput } from './otp-input';
-import { PageFooter } from './page-footer';
-import { PageHeader } from './page-header';
 
 interface VerifyOtpProps {
   verifyOtp: VerifyOtpHook;
@@ -12,13 +11,10 @@ interface VerifyOtpProps {
 
 export function VerifyOtp(props: VerifyOtpProps) {
   const verifyOtp = props.verifyOtp;
+
   return (
     <AuthPageWrapper>
-      <PageHeader
-        email={verifyOtp.email}
-        isResetPasswordFlow={verifyOtp.isResetPasswordFlow}
-        isTwoFactorFlow={verifyOtp.isTwoFactorFlow}
-      />
+      <PageHeader verifyOtp={verifyOtp} />
       <Form form={verifyOtp.form} className="flex flex-col gap-y-6">
         <OtpInput verifyOtp={verifyOtp} />
         <PageFooter verifyOtp={verifyOtp} />

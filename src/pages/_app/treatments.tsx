@@ -1,22 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-
+import { api } from '@/api';
+import { createEmptyPaginatedResponse } from '@/api/common/api-helpers';
+import type { GetTreatmentsQueryParams } from '@/api/treatments/types';
+import type { TreatmentTabFilter } from '@/schemas/routes/_app/treatments';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { SortingState } from '@tanstack/react-table';
-
-import { api } from '@/api';
-import { createEmptyPaginatedResponse } from '@/api/common';
-import type { GetTreatmentsQueryParams } from '@/api/treatments';
-import { PageLayout } from '@/components/common/page-layout';
-import { TreatmentsTable } from '@/components/pages/_app/treatments';
+import { TreatmentsTable } from '@/components/pages/_app/treatments/treatments-table';
 import { PERMISSIONS } from '@/constants/core/permissions';
-import {
-  buildQueryParams,
-  getSortingParams,
-  usePermissions
-} from '@/hooks/common';
+import { buildQueryParams, getSortingParams } from '@/hooks/common/sorting';
+import { usePermissions } from '@/hooks/common/use-permissions';
 import { useTreatments } from '@/hooks/pages/_app/treatments';
-import type { TreatmentTabFilter } from '@/schemas/routes/_app/treatments';
 
 const DEFAULT_TAB_FILTER: TreatmentTabFilter = 'all';
 const DEFAULT_PAGE_SIZE = 10;
@@ -36,6 +30,7 @@ function getIsActiveFilter(tab: TreatmentTabFilter): boolean | undefined {
   if (tab === 'inactive') {
     return false;
   }
+
   return undefined;
 }
 
@@ -71,6 +66,7 @@ export function TreatmentsPage() {
       pageValue: number
     ): NonNullable<GetTreatmentsQueryParams> => {
       const isActive = getIsActiveFilter(tabValue);
+
       return {
         page: pageValue,
         limit: pageSize,
@@ -164,11 +160,6 @@ export function TreatmentsPage() {
   });
 
   return (
-    <PageLayout>
-      <TreatmentsTable
-        treatments={treatments}
-        onTabPrefetch={prefetchTabData}
-      />
-    </PageLayout>
+    <TreatmentsTable treatments={treatments} onTabPrefetch={prefetchTabData} />
   );
 }

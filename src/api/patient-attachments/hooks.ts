@@ -1,12 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-
 import {
+  type PatientAttachmentOptimisticContext,
   onErrorPatientAttachment,
   onMutateCreatePatientAttachment,
   onMutateDeletePatientAttachment,
   onMutateUpdatePatientAttachment,
-  onSettledPatientAttachment,
-  type PatientAttachmentOptimisticContext
+  onSettledPatientAttachment
 } from './cache-utils';
 import { keys } from './keys';
 import { functions } from './requests';
@@ -78,6 +77,7 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
+
     return useMutation<
       CreatePatientAttachmentResponse,
       Error,
@@ -92,6 +92,7 @@ export const hooks = {
           variables
         );
         await options?.onMutate?.(variables);
+
         return context;
       },
       onError: (error, variables, context) => {
@@ -122,11 +123,12 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
-    type Variables = {
+    interface Variables {
       attachmentId: string;
       body: UpdatePatientAttachmentRequest;
       patientId?: string;
-    };
+    }
+
     return useMutation<
       UpdatePatientAttachmentResponse,
       Error,
@@ -143,6 +145,7 @@ export const hooks = {
           variables.body
         );
         await options?.onMutate?.(variables);
+
         return context;
       },
       onError: (error, variables, context) => {
@@ -177,6 +180,7 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
+
     return useMutation<
       void,
       Error,
@@ -194,6 +198,7 @@ export const hooks = {
           variables.patientId
         );
         await options?.onMutate?.(variables);
+
         return context;
       },
       onError: (error, variables, context) => {

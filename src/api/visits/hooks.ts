@@ -1,15 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-
 import {
   optimisticallyAdjustDentistPatientCount,
   restoreDentistPatientCount
-} from '@/api/dashboard/cache-utils';
-import { dashboardKeys } from '@/api/dashboard/keys';
-import { invoicesKeys } from '@/api/invoices';
-import type { InvoiceListResponse } from '@/api/invoices/types';
-import { patientsKeys } from '@/api/patients/keys';
-import type { PatientResponse } from '@/api/patients/types';
-
+} from '../dashboard/cache-utils';
+import { dashboardKeys } from '../dashboard/keys';
+import { invoicesKeys } from '../invoices/keys';
+import type { InvoiceListResponse } from '../invoices/types';
+import { patientsKeys } from '../patients/keys';
+import type { PatientResponse } from '../patients/types';
 import { invalidateVisitDomain } from './cache-utils';
 import { keys } from './keys';
 import { functions } from './requests';
@@ -34,14 +32,16 @@ interface MutationCallbacks<TData, TVariables> {
   onError?: (error: Error, variables: TVariables) => void;
 }
 
-type UpdateVisitVariables = {
+interface UpdateVisitVariables {
   visitId: string;
   body: UpdateVisitRequest;
   patientId: string;
-};
+}
 
-interface UpdateVisitMutationOptions
-  extends MutationCallbacks<VisitResponse, UpdateVisitVariables> {
+interface UpdateVisitMutationOptions extends MutationCallbacks<
+  VisitResponse,
+  UpdateVisitVariables
+> {
   invalidateOnSuccess?: boolean;
 }
 
@@ -57,6 +57,7 @@ function saveVisitLists(
   const listQueries = queryClient.getQueriesData<VisitListResponse>({
     queryKey: keys.lists()
   });
+
   return new Map(
     listQueries
       .filter(([, data]) => data !== undefined)
@@ -82,6 +83,7 @@ function findVisitInCachedLists(
     const visit = listData.data.find((v) => v.id === visitId);
     if (visit) return visit;
   }
+
   return undefined;
 }
 
@@ -138,6 +140,7 @@ export const hooks = {
     options?: MutationCallbacks<VisitResponse, CreateVisitRequest>
   ) => {
     const queryClient = useQueryClient();
+
     return useMutation({
       mutationKey: keys.create,
       mutationFn: functions.createVisit,
@@ -197,6 +200,7 @@ export const hooks = {
           { queryKey: keys.lists() },
           (old) => {
             if (!old) return old;
+
             return { ...old, data: [optimisticVisit, ...old.data] };
           }
         );
@@ -231,6 +235,7 @@ export const hooks = {
 
   useUpdateVisit: (options?: UpdateVisitMutationOptions) => {
     const queryClient = useQueryClient();
+
     return useMutation({
       mutationKey: keys.update,
       mutationFn: ({ visitId, body }: UpdateVisitVariables) =>
@@ -245,6 +250,7 @@ export const hooks = {
 
         const updater = (old: VisitListResponse | undefined) => {
           if (!old) return old;
+
           return {
             ...old,
             data: old.data.map((v) =>
@@ -364,6 +370,7 @@ export const hooks = {
     options?: MutationCallbacks<unknown, { visitId: string; patientId: string }>
   ) => {
     const queryClient = useQueryClient();
+
     return useMutation({
       mutationKey: keys.delete,
       mutationFn: ({ visitId }: { visitId: string; patientId: string }) =>
@@ -391,6 +398,7 @@ export const hooks = {
           { queryKey: keys.lists() },
           (old) => {
             if (!old) return old;
+
             return {
               ...old,
               data: old.data.filter((v) => v.id !== variables.visitId)
@@ -447,6 +455,7 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
+
     return useMutation({
       mutationKey: keys.addToothTreatment,
       mutationFn: ({
@@ -486,6 +495,7 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
+
     return useMutation({
       mutationKey: keys.updateToothTreatment,
       mutationFn: ({
@@ -519,6 +529,7 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
+
     return useMutation({
       mutationKey: keys.removeToothTreatment,
       mutationFn: ({
@@ -550,6 +561,7 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
+
     return useMutation({
       mutationKey: keys.syncInvoices,
       mutationFn: functions.syncVisitInvoices,
@@ -584,6 +596,7 @@ export const hooks = {
           { queryKey: invoicesKeys.lists() },
           (old) => {
             if (!old) return old;
+
             return {
               ...old,
               data: old.data.map((inv) => {
@@ -594,6 +607,7 @@ export const hooks = {
                 if (!visitId) return inv;
                 const visitData = visitTreatmentsMap.get(visitId);
                 if (!visitData) return inv;
+
                 return {
                   ...inv,
                   treatments: visitData.treatments,
@@ -618,6 +632,7 @@ export const hooks = {
     options?: MutationCallbacks<BatchSyncResponse, BatchSyncRequest>
   ) => {
     const queryClient = useQueryClient();
+
     return useMutation({
       mutationKey: keys.batchSync,
       mutationFn: functions.batchSync,

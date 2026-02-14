@@ -1,3 +1,4 @@
+import type { InvoiceListItem } from '@/api/invoices/types';
 import {
   Document,
   Font,
@@ -7,9 +8,7 @@ import {
   Text,
   View
 } from '@react-pdf/renderer';
-
-import type { InvoiceListItem } from '@/api/invoices/types';
-import { formatDateLong } from '@/utils/common';
+import { formatDateLong } from '@/utils/common/date-format';
 
 function formatCurrency(amount: number): string {
   return `${amount.toLocaleString('en-IL', {
@@ -297,6 +296,7 @@ function getDentistDisplay(dentistNames: string[]): string {
   if (dentistNames.length === 1) {
     return dentistNames[0];
   }
+
   return `${String(dentistNames.length)} dentists`;
 }
 
@@ -307,6 +307,7 @@ export function InvoicePDF(props: InvoicePDFProps) {
   const statusLabel = getStatusLabel(props.data.invoice.status);
   const treatmentCount = props.data.treatments.length;
   const dentistDisplay = getDentistDisplay(props.data.dentistNames);
+
   return (
     <Document>
       <Page size="A4" style={styles.page}>

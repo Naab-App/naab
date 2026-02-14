@@ -1,12 +1,9 @@
 import type * as React from 'react';
-
+import { type VariantProps, cva } from 'class-variance-authority';
 import { Slot as SlotPrimitive } from 'radix-ui';
+import { cn } from '@/utils/common/cn';
 
 const Slot = SlotPrimitive.Root;
-
-import { cva, type VariantProps } from 'class-variance-authority';
-
-import { cn } from '@/utils/common';
 
 const badgeVariants = cva(
   'inline-flex items-center justify-center rounded-md border px-2 py-0.5 text-xs font-medium w-fit whitespace-nowrap shrink-0 [&>svg]:size-3 gap-1 [&>svg]:pointer-events-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive transition-[color,box-shadow] overflow-hidden',
@@ -31,8 +28,7 @@ const badgeVariants = cva(
 );
 
 interface BadgeProps
-  extends React.ComponentProps<'span'>,
-    VariantProps<typeof badgeVariants> {
+  extends React.ComponentProps<'span'>, VariantProps<typeof badgeVariants> {
   asChild?: boolean;
   icon?: React.ReactNode;
 }
@@ -52,7 +48,7 @@ function Badge(props: BadgeProps) {
     <Comp
       data-slot="badge"
       className={cn(badgeVariants({ variant }), className)}
-      {...restProps}
+      {...(restProps as React.ComponentPropsWithoutRef<typeof Comp>)}
     >
       {icon}
       {children}

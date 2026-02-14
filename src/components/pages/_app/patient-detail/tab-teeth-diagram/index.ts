@@ -1,1 +1,1 @@
-export { TabTeethDiagram } from './tab-teeth-diagram';
+export { TabTeethDiagram } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/tab-teeth-diagram';

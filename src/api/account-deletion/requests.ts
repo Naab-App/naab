@@ -1,5 +1,4 @@
-import { apiClient } from '@/api/openapi-instance';
-
+import { apiClient } from '../openapi-instance';
 import type {
   EligibleOwnersResponse,
   InitiateAccountDeletionRequest,
@@ -14,6 +13,7 @@ async function getOwnedClinicsFn(): Promise<OwnedClinicsResponse> {
   if (response.data === undefined) {
     throw new Error('No data returned from get owned clinics');
   }
+
   return response.data as OwnedClinicsResponse;
 }
 
@@ -24,6 +24,7 @@ async function getEligibleOwnersFn(): Promise<EligibleOwnersResponse> {
   if (response.data === undefined) {
     throw new Error('No data returned from get eligible owners');
   }
+
   return response.data as EligibleOwnersResponse;
 }
 
@@ -36,6 +37,7 @@ async function initiateAccountDeletionFn(
   if (response.data === undefined) {
     throw new Error('No data returned from initiate account deletion');
   }
+
   return response.data as InitiateAccountDeletionResponse;
 }
 

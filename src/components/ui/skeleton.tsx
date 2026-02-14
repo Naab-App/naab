@@ -1,7 +1,8 @@
-import { cn } from '@/utils/common';
+import { cn } from '@/utils/common/cn';
 
 function Skeleton(props: React.ComponentProps<'div'>) {
   const { className, ...skeletonProps } = props;
+
   return (
     <div
       data-slot="skeleton"

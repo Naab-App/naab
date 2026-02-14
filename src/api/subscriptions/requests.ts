@@ -1,5 +1,4 @@
-import { apiClient } from '@/api/openapi-instance';
-
+import { apiClient } from '../openapi-instance';
 import type {
   CancelSubscriptionRequest,
   CancelSubscriptionResponse,
@@ -38,6 +37,7 @@ async function upgradeSubscriptionFn(body: UpgradeSubscriptionRequest) {
   const response = await apiClient.POST('/api/auth/subscription/upgrade', {
     body
   });
+
   return response.data as UpgradeSubscriptionResponse;
 }
 
@@ -45,6 +45,7 @@ async function cancelSubscriptionFn(body: CancelSubscriptionRequest) {
   const response = await apiClient.POST('/api/auth/subscription/cancel', {
     body
   });
+
   return response.data as CancelSubscriptionResponse;
 }
 
@@ -52,6 +53,7 @@ async function restoreSubscriptionFn(body: RestoreSubscriptionRequest) {
   const response = await apiClient.POST('/api/auth/subscription/restore', {
     body
   });
+
   return response.data as RestoreSubscriptionResponse;
 }
 
@@ -62,6 +64,7 @@ async function createBillingPortalFn(body: CreateBillingPortalRequest) {
       body
     }
   );
+
   return response.data as CreateBillingPortalResponse;
 }
 
@@ -72,6 +75,7 @@ async function getSubscriptionUsageFn(): Promise<SubscriptionUsageResponse> {
   }
 
   const data = response.data as Record<string, UsageDetail>;
+
   return {
     branches: data.branches,
     dentists: data.dentists,

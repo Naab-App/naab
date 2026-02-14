@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useState } from 'react';
-
+import type { DataTableAction } from '@/@types/common/data-table';
+import type { BillingPlan, BillingPlanId } from '@/@types/pages/_app/settings';
+import { api } from '@/api';
+import { onSettledSubscription } from '@/api/subscriptions/cache-utils';
 import {
   CheckCircleIcon,
   ClockIcon,
@@ -14,16 +17,12 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-
-import type { DataTableAction } from '@/@types/common/data-table';
-import type { BillingPlan, BillingPlanId } from '@/@types/pages/_app/settings';
-import { api } from '@/api';
-import { onSettledSubscription } from '@/api/subscriptions';
 import type { BadgeProps } from '@/components/ui/badge';
 import { Badge } from '@/components/ui/badge';
 import { AVAILABLE_PLANS } from '@/constants/pages/_app/settings/billing';
 import { useSubscription } from '@/hooks/common/use-subscription';
-import { formatDate, getStripeLocale } from '@/utils/common';
+import { formatDate } from '@/utils/common/date-format';
+import { getStripeLocale } from '@/utils/common/stripe-locale';
 
 export type BillingHook = ReturnType<typeof useBilling>;
 
@@ -84,6 +83,7 @@ export function useBilling() {
     async (planId: BillingPlanId) => {
       if (!organizationId) {
         toast.error(t('settings.billing.errors.noOrganization'));
+
         return;
       }
 
@@ -139,6 +139,7 @@ export function useBilling() {
   const handleOpenBillingPortal = useCallback(async () => {
     if (!organizationId) {
       toast.error(t('settings.billing.errors.noOrganization'));
+
       return;
     }
 
@@ -228,6 +229,7 @@ export function useBilling() {
       enableSorting: false,
       cell: (info) => {
         const planId = info.getValue<BillingPlanId>();
+
         return (
           <div className="flex items-center gap-3">
             <div className="size-10 rounded-lg bg-primary/10 flex items-center justify-center">
@@ -247,6 +249,7 @@ export function useBilling() {
       cell: (info) => {
         const status = info.getValue<string>();
         const meta = statusMeta[status] ?? statusMeta.inactive;
+
         return (
           <Badge variant={meta.variant} icon={meta.icon}>
             {t(`settings.billing.status.${status}`)}
@@ -261,6 +264,7 @@ export function useBilling() {
       cell: (info) => {
         const periodEnd = info.getValue<string>();
         if (!periodEnd) return <span className="text-text-secondary">-</span>;
+
         return (
           <span className="text-text-primary">
             {formatDate(i18n.language, periodEnd)}

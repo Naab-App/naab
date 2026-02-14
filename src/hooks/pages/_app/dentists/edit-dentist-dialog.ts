@@ -1,17 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-
+import { api } from '@/api';
+import {
+  type EditDentistDialogFormSchema,
+  createEditDentistFormSchema
+} from '@/schemas/pages/_app/dentists/edit-dentist-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-
-import { api } from '@/api';
 import { PERMISSIONS } from '@/constants/core/permissions';
-import { usePermissions } from '@/hooks/common';
-import {
-  createEditDentistFormSchema,
-  type EditDentistDialogFormSchema
-} from '@/schemas/pages/_app/dentists/edit-dentist-dialog';
+import { usePermissions } from '@/hooks/common/use-permissions';
 import { handleApiError } from '@/utils/common/handle-api-error';
 
 export type UseEditDentistDialogHook = ReturnType<typeof useEditDentistDialog>;
@@ -88,6 +86,7 @@ export function useEditDentistDialog() {
     (dentist: EditDentistData) => {
       if (!canUpdateDentist) {
         toast.error(t('dentists.editDentistDialog.ownerOnly'));
+
         return;
       }
       setSelectedDentist(dentist);
@@ -134,7 +133,7 @@ export function useEditDentistDialog() {
     [closeDialog, selectedDentist, updateDentistMutation]
   );
 
-  const onSubmit = useMemo(
+  const onSubmit = useCallback(
     () => form.handleSubmit(handleSubmitValues),
     [form, handleSubmitValues]
   );
@@ -150,7 +149,7 @@ export function useEditDentistDialog() {
   const closeDeleteConfirm = useCallback(() => setShowDeleteConfirm(false), []);
   const isSubmitting =
     updateDentistMutation.isPending || deleteDentistMutation.isPending;
-  const isEnterDisabled = useCallback(() => isSubmitting, [isSubmitting]);
+  const isEnterDisabled = useMemo(() => isSubmitting, [isSubmitting]);
 
   return {
     isOpen,

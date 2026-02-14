@@ -1,5 +1,12 @@
 import { useCallback, useMemo, useState } from 'react';
-
+import type {
+  DataTableAction,
+  DataTableRowActionsConfig,
+  DataTableTabsConfig
+} from '@/@types/common/data-table';
+import { api } from '@/api';
+import type { AllergyResponse, DangerLevel } from '@/api/allergies/types';
+import type { AllergyTabFilter } from '@/schemas/routes/_app/allergies';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   PencilSimpleIcon,
@@ -12,18 +19,9 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { z } from 'zod';
-
-import type {
-  DataTableAction,
-  DataTableRowActionsConfig,
-  DataTableTabsConfig
-} from '@/@types/common/data-table';
-import { api } from '@/api';
-import type { AllergyResponse, DangerLevel } from '@/api/allergies';
 import { Badge } from '@/components/ui/badge';
 import { PERMISSIONS } from '@/constants/core/permissions';
-import { usePermissions } from '@/hooks/common';
-import type { AllergyTabFilter } from '@/schemas/routes/_app/allergies';
+import { usePermissions } from '@/hooks/common/use-permissions';
 import {
   getApiErrorMessage,
   handleApiError
@@ -110,12 +108,14 @@ export function useAllergies(params: UseAllergiesParams) {
         .filter((a) => {
           if (params.search) {
             const searchLower = params.search.toLowerCase();
+
             return (
               a.name.toLowerCase().includes(searchLower) ||
               (a.description &&
                 a.description.toLowerCase().includes(searchLower))
             );
           }
+
           return true;
         })
         .map((a) => ({
@@ -245,6 +245,7 @@ export function useAllergies(params: UseAllergiesParams) {
       meta: { align: 'center' },
       cell: (info) => {
         const level = info.getValue<DangerLevel>();
+
         return (
           <Badge variant={level === 'danger' ? 'destructive' : 'secondary'}>
             {t(`allergies.dangerLevel.${level}`)}
@@ -257,6 +258,7 @@ export function useAllergies(params: UseAllergiesParams) {
       header: t('allergies.columns.description'),
       cell: (info) => {
         const desc = info.getValue<string | null>();
+
         return (
           <span className="text-text-secondary truncate max-w-48 block">
             {desc || '—'}

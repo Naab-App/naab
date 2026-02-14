@@ -1,11 +1,11 @@
+import { BillingHistory } from '@/components/pages/_app/settings/tab-billing/billing-history';
+import { SubscriptionPlans } from '@/components/pages/_app/settings/tab-billing/subscription-plans';
 import { Separator } from '@/components/ui/separator';
 import { useBilling } from '@/hooks/pages/_app/settings/billing';
 
-import { BillingHistory } from './billing-history';
-import { SubscriptionPlans } from './subscription-plans';
-
 export function TabBilling() {
   const billing = useBilling();
+
   return (
     <div className="flex flex-col pt-4 gap-4 md:gap-6 h-full min-h-0">
       <div className="shrink-0">

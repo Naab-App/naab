@@ -1,0 +1,10 @@
+dist
+node_modules
+bun.lock
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
+.opencode
+src/routeTree.gen.ts
+src/@types/generated/**
+tsc-trace/**

@@ -2,7 +2,7 @@ import type {
   SSEConnectionStatus,
   SSEEventHandler,
   SSEEventType
-} from './types';
+} from '@/lib/sse/types';
 
 interface SSEClientConfig {
   url: string;
@@ -40,6 +40,7 @@ export class SSEClient {
     if (this.reconnectTimeout) return 'reconnecting';
     if (this.eventSource?.readyState === EventSource.CONNECTING)
       return 'connecting';
+
     return 'disconnected';
   }
 
@@ -63,6 +64,7 @@ export class SSEClient {
     eventSource.onopen = () => {
       if (this.disposed) {
         eventSource.close();
+
         return;
       }
       this.reconnectAttempt = 0;
@@ -74,6 +76,7 @@ export class SSEClient {
     eventSource.onerror = () => {
       if (this.disposed) {
         eventSource.close();
+
         return;
       }
       this.config.onStatusChange?.('reconnecting');

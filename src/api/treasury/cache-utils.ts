@@ -1,5 +1,4 @@
 import type { QueryClient } from '@tanstack/react-query';
-
 import { treasuryKeys } from './keys';
 import type {
   RecentTransaction,
@@ -98,6 +97,7 @@ export function optimisticallyUpdateTreasury(
     { queryKey: [...treasuryKeys.all, 'balance'] },
     (old) => {
       if (!old) return old;
+
       return {
         ...old,
         totalRevenue: old.totalRevenue + paymentData.totalAmount,
@@ -130,6 +130,7 @@ export function optimisticallyUpdateTreasury(
       const updatedByDentist = old.byDentist.map((dentist) => {
         const share = dentistSharesByDentist.get(dentist.dentistId);
         if (!share) return dentist;
+
         return {
           ...dentist,
           totalEarnings: dentist.totalEarnings + share.amount,
@@ -210,6 +211,7 @@ export function calculatePaymentDistribution(
     } else if (b.scheduledAt) {
       return 1;
     }
+
     return (a.stepOrder ?? 0) - (b.stepOrder ?? 0);
   });
 
@@ -282,6 +284,7 @@ export function optimisticallyUpdateDentistCommission(
 
       const updatedByDentist = old.byDentist.map((dentist) => {
         if (dentist.dentistId !== dentistId) return dentist;
+
         return {
           ...dentist,
           commissionRate: newCommissionRate

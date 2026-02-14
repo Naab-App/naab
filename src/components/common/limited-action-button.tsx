@@ -1,13 +1,15 @@
 import type { DataTableAction } from '@/@types/common/data-table';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger
 } from '@/components/ui/tooltip';
-import { useBreakpoint, usePermissions } from '@/hooks/common';
-import { cn } from '@/utils/common';
+import { useBreakpoint } from '@/hooks/common/use-breakpoint';
+import { usePermissions } from '@/hooks/common/use-permissions';
+import { cn } from '@/utils/common/cn';
 
 interface LimitedActionButtonProps {
   action: DataTableAction;
@@ -30,11 +32,10 @@ export function LimitedActionButton(props: LimitedActionButtonProps) {
             className={cn(
               buttonVariants({
                 variant: 'primary',
-                size: isMobile ? 'equal' : 'lgp',
+                size: isMobile ? 'iconMd' : 'lgp',
                 disabled: true
               }),
-              'cursor-not-allowed pointer-events-auto',
-              isMobile && 'size-9'
+              'cursor-not-allowed pointer-events-auto'
             )}
           >
             {Icon && <Icon weight="regular" className="size-4.5 md:size-5" />}
@@ -50,23 +51,15 @@ export function LimitedActionButton(props: LimitedActionButtonProps) {
 
   if (isMobile) {
     return (
-      <TooltipProvider>
-        <Tooltip>
-          <TooltipTrigger>
-            <Button
-              variant="primary"
-              size="equal"
-              className="size-9"
-              onClick={props.action.onClick}
-              loading={props.action.loading}
-              aria-label={props.action.label}
-            >
-              {Icon && <Icon weight="regular" className="size-4.5" />}
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>{props.action.label}</TooltipContent>
-        </Tooltip>
-      </TooltipProvider>
+      <IconButton
+        variant="primary"
+        size="iconMd"
+        icon={Icon ?? null}
+        iconProps={{ weight: 'regular', className: 'size-4.5' }}
+        tooltip={props.action.label}
+        onClick={props.action.onClick}
+        loading={props.action.loading}
+      />
     );
   }
 

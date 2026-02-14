@@ -1,7 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
-
-import { patientsKeys } from '@/api/patients/keys';
-
+import { patientsKeys } from '../patients/keys';
 import { allergiesKeys } from './keys';
 
 export function onSettledAllergy(queryClient: QueryClient): void {

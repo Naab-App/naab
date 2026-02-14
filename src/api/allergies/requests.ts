@@ -1,6 +1,5 @@
-import { ensureData } from '@/api/common';
-import { apiClient } from '@/api/openapi-instance';
-
+import { ensureData } from '../common/api-helpers';
+import { apiClient } from '../openapi-instance';
 import type {
   AllergyListResponse,
   AllergyResponse,
@@ -23,6 +22,7 @@ async function getAllergiesFn(params?: GetAllergiesQueryParams) {
     '/api/v1/allergies',
     params ? { params: { query: params } } : undefined
   );
+
   return ensureData(response.data, '/api/v1/allergies') as AllergyListResponse;
 }
 
@@ -35,6 +35,7 @@ async function createAllergyFn(body: CreateAllergyRequest) {
       ) => Promise<{ data: AllergyResponse | undefined }>;
     }
   ).POST('/api/v1/allergies', { body });
+
   return ensureData(response.data, '/api/v1/allergies') as AllergyResponse;
 }
 
@@ -53,6 +54,7 @@ async function updateAllergyFn(allergyId: string, body: UpdateAllergyRequest) {
     params: { path: { allergyId } },
     body
   });
+
   return ensureData(
     response.data,
     `/api/v1/allergies/${allergyId}`
@@ -83,6 +85,7 @@ async function getPatientAllergiesFn(patientId: string) {
   ).GET('/api/v1/allergies/patient/{patientId}', {
     params: { path: { patientId } }
   });
+
   return ensureData(
     response.data,
     `/api/v1/allergies/patient/${patientId}`
@@ -107,6 +110,7 @@ async function assignPatientAllergiesFn(
     params: { path: { patientId } },
     body
   });
+
   return ensureData(
     response.data,
     `/api/v1/allergies/patient/${patientId}`

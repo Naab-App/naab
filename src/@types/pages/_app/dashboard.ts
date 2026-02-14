@@ -4,14 +4,14 @@ export type CustomerStatusType =
   | 'underTreatment'
   | 'completed';
 
-export type CustomerBreakdownItem = {
+export interface CustomerBreakdownItem {
   key: CustomerStatusType;
   label: string;
   shortLabel: string;
   color: string;
   value: number;
   formattedValue: string;
-};
+}
 
 export type CustomerBreakdownChartDatum = {
   label: string;

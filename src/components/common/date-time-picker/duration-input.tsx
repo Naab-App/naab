@@ -1,11 +1,9 @@
 import * as React from 'react';
-
-import { cn } from '@/utils/common';
+import type { UseDateTimePickerReturn } from '@/hooks/common/date-time-picker';
+import { cn } from '@/utils/common/cn';
 
 interface DurationInputProps {
-  hours: number;
-  minutes: number;
-  onInput: (input: string) => boolean;
+  dateTimePicker: UseDateTimePickerReturn;
   onPrev?: () => void;
   hasError?: boolean;
   className?: string;
@@ -14,6 +12,7 @@ interface DurationInputProps {
 function formatDurationValue(hours: number, minutes: number): string {
   const h = String(hours).padStart(2, '0');
   const m = String(minutes).padStart(2, '0');
+
   return `${h}:${m}`;
 }
 
@@ -25,7 +24,10 @@ export const DurationInput = React.forwardRef<
   const [editValue, setEditValue] = React.useState('');
   const inputRef = React.useRef<HTMLInputElement>(null);
 
-  const displayValue = formatDurationValue(props.hours, props.minutes);
+  const displayValue = formatDurationValue(
+    props.dateTimePicker.durationHours,
+    props.dateTimePicker.durationMinutes
+  );
 
   const handleClick = () => {
     setIsEditing(true);
@@ -74,7 +76,7 @@ export const DurationInput = React.forwardRef<
   const processInput = (shouldClose = true) => {
     const trimmed = editValue.trim();
     if (trimmed) {
-      props.onInput(trimmed);
+      props.dateTimePicker.handleDurationInput(trimmed);
     }
     if (shouldClose) {
       setIsEditing(false);

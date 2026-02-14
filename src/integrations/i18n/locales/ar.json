@@ -5,6 +5,7 @@
     "noResults": "لا توجد نتائج",
     "createValue": "إنشاء \"{{value}}\"",
     "save": "حفظ التعديلات",
+    "saving": "جارٍ الحفظ...",
     "cancel": "إلغاء",
     "delete": "حذف",
     "download": "تنزيل",
@@ -195,7 +196,10 @@
       "exitFullscreen": "الخروج من ملء الشاشة",
       "enterFullscreen": "ملء الشاشة",
       "decreaseQuantity": "تقليل الكمية",
-      "increaseQuantity": "زيادة الكمية"
+      "increaseQuantity": "زيادة الكمية",
+      "quantity": "الكمية",
+      "deletePhoto": "حذف الصورة",
+      "loading": "جارٍ التحميل"
     }
   },
   "commandPalette": {
@@ -1791,6 +1795,7 @@
       "dentistPlaceholder": "اختر طبيب",
       "branchLabel": "الفرع",
       "branchPlaceholder": "اختر فرعاً",
+      "clinicLabel": "العيادة",
       "treatmentPlanLabel": "خطة العلاج",
       "treatmentPlanPlaceholder": "اختر خطة علاج",
       "noTreatmentPlans": "لا توجد خطط علاج لهذا المريض",
@@ -3448,6 +3453,12 @@
       "november": "نوفمبر",
       "december": "ديسمبر"
     }
+  },
+  "healthCheck": {
+    "title": "فقدان الاتصال",
+    "description": "نواجه صعوبة في الاتصال بالخادم. يرجى التحقق من اتصالك بالإنترنت أو المحاولة مرة أخرى.",
+    "tryAgain": "حاول مرة أخرى",
+    "checking": "جارٍ التحقق من الاتصال..."
   },
   "fileUpload": {
     "dragAndDropOr": "اسحب الملف إلى هذه المنطقة",

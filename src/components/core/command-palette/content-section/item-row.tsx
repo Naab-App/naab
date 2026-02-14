@@ -1,27 +1,29 @@
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
 import { Command } from 'cmdk';
-
-import { TruncateText } from '@/components/common';
+import { TruncateText } from '@/components/common/truncate-text';
 import type { CommandPaletteItem } from '@/constants/core/command-palette';
 import { useDirection } from '@/hooks/common/use-direction';
 
 interface ItemRowProps {
-  item: CommandPaletteItem;
-  label: string;
-  onSelect: () => void;
-  onPointerMove?: () => void;
+  itemRow: {
+    item: CommandPaletteItem;
+    label: string;
+    onSelect: () => void;
+    onPointerMove?: () => void;
+  };
 }
 
 export function ItemRow(props: ItemRowProps) {
   const direction = useDirection();
-  const Icon = props.item.icon;
+  const { itemRow } = props;
+  const Icon = itemRow.item.icon;
   const ChevronIcon = direction === 'rtl' ? CaretLeftIcon : CaretRightIcon;
 
   return (
     <Command.Item
-      value={props.item.id}
-      onSelect={props.onSelect}
-      onPointerMove={props.onPointerMove}
+      value={itemRow.item.id}
+      onSelect={itemRow.onSelect}
+      onPointerMove={itemRow.onPointerMove}
       className="group flex items-center gap-x-3 rounded-lg px-3 py-3 text-md font-medium border border-transparent cursor-pointer data-[selected=true]:bg-secondary data-[selected=true]:border-[#0000000d]"
     >
       <span className="flex items-center gap-x-3 flex-1 min-w-0">
@@ -32,10 +34,10 @@ export function ItemRow(props: ItemRowProps) {
           />
         </span>
         <TruncateText className="text-text-secondary group-data-[selected=true]:text-secondary-foreground">
-          {props.label}
+          {itemRow.label}
         </TruncateText>
       </span>
-      {props.item.onOpenSubLevel && (
+      {itemRow.item.onOpenSubLevel && (
         <span className="hidden md:flex shrink-0 text-text-tertiary group-data-[selected=true]:text-secondary-foreground">
           <ChevronIcon className="size-4.5" weight="bold" />
         </span>

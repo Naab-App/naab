@@ -1,2 +1,5 @@
-export { useTreasury } from './treasury';
-export { type TreasuryTabFilter, useTreasuryTables } from './treasury-tables';
+export { useTreasury } from '@/hooks/pages/_app/treasury/treasury';
+export {
+  type TreasuryTabFilter,
+  useTreasuryTables
+} from '@/hooks/pages/_app/treasury/treasury-tables';

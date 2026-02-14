@@ -1,17 +1,15 @@
 import { useMemo, useState } from 'react';
-
+import { authClient } from '@/lib/auth-client';
+import {
+  type SetNewPasswordFormSchema,
+  createSetNewPasswordFormSchema
+} from '@/schemas/pages/_auth/set-new-password';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter, useSearch } from '@tanstack/react-router';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/set-new-password';
-import { authClient } from '@/lib/auth-client';
-import {
-  createSetNewPasswordFormSchema,
-  type SetNewPasswordFormSchema
-} from '@/schemas/pages/_auth/set-new-password';
 import {
   handleApiError,
   handleFormApiError
@@ -34,6 +32,7 @@ export function useSetNewPassword() {
   const onSubmit = form.handleSubmit(async (values) => {
     if (!email || !otp) {
       handleApiError(new Error('Missing email or OTP'));
+
       return;
     }
     setIsLoading(true);
@@ -46,6 +45,7 @@ export function useSetNewPassword() {
       if (response.error) {
         handleFormApiError(response.error, form);
         setIsLoading(false);
+
         return;
       }
       toast.success(t('setNewPassword.success'));
@@ -58,6 +58,7 @@ export function useSetNewPassword() {
       setIsLoading(false);
     }
   });
+
   return {
     form,
     onSubmit,

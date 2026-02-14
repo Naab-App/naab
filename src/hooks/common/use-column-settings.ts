@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-
+import { i18n } from '@/integrations/i18n/config';
 import { useDebouncer } from '@tanstack/react-pacer';
 import type { ColumnDef } from '@tanstack/react-table';
 import { toast } from 'sonner';
-
-import { i18n } from '@/integrations/i18n';
 
 const DEBOUNCE_DELAY = 600;
 const STORAGE_KEY = 'dms:data-table-preferences:v1';
@@ -72,12 +70,14 @@ function readStoredTablePreferences(): TablePreferences {
     const rawValue = storage.getItem(STORAGE_KEY);
     if (!rawValue) {
       inMemoryTablePreferences = {};
+
       return {};
     }
 
     const parsed = JSON.parse(rawValue) as unknown;
     if (!parsed || typeof parsed !== 'object') {
       inMemoryTablePreferences = {};
+
       return {};
     }
 
@@ -119,6 +119,7 @@ function readStoredTablePreferences(): TablePreferences {
     }
 
     inMemoryTablePreferences = normalized;
+
     return normalized;
   } catch {
     return inMemoryTablePreferences;
@@ -136,7 +137,7 @@ function writeStoredTablePreferences(preferences: TablePreferences): void {
   try {
     storage.setItem(STORAGE_KEY, JSON.stringify(preferences));
   } catch {
-    // Ignore localStorage write failures (quota/private mode).
+    // Storage can fail in private browsing mode or when quota is exceeded.
   }
 }
 
@@ -147,6 +148,7 @@ function getColumnId<TData>(column: ColumnDef<TData, unknown>): string {
   if ('id' in column && column.id) {
     return column.id;
   }
+
   return '';
 }
 
@@ -154,6 +156,7 @@ function getColumnHeader<TData>(column: ColumnDef<TData, unknown>): string {
   if (typeof column.header === 'string') {
     return column.header;
   }
+
   return getColumnId(column);
 }
 
@@ -232,6 +235,10 @@ function areColumnLayoutsEqual(
   return true;
 }
 
+function isAtMinVisibleColumns(columns: ColumnInfo[]): boolean {
+  return columns.filter((column) => column.visible).length <= 1;
+}
+
 export function useColumnSettings<TData>(
   options: UseColumnSettingsOptions<TData>
 ): UseColumnSettingsReturn {
@@ -295,6 +302,26 @@ export function useColumnSettings<TData>(
     },
     [persistDebouncer]
   );
+  const showKeepOneColumnVisibleToast = useCallback(() => {
+    toast.error(i18n.t('common.dataTable.keepOneColumnVisible'), {
+      id: MIN_VISIBLE_COLUMNS_TOAST_ID
+    });
+  }, []);
+  const commitColumns = useCallback(
+    (updater: (columns: ColumnInfo[]) => ColumnInfo[]) => {
+      setLocalColumns((previousColumns) => {
+        const nextColumns = updater(previousColumns);
+        if (areColumnLayoutsEqual(previousColumns, nextColumns)) {
+          return previousColumns;
+        }
+
+        persistToLocalStorage(nextColumns);
+
+        return nextColumns;
+      });
+    },
+    [persistToLocalStorage]
+  );
 
   const setColumnVisibility = useCallback(
     (columnId: string, visible: boolean) => {
@@ -305,70 +332,49 @@ export function useColumnSettings<TData>(
         return;
       }
 
-      if (!visible && target.visible) {
-        const visibleCount = currentColumns.filter((col) => col.visible).length;
-        if (visibleCount <= 1) {
-          toast.error(i18n.t('common.dataTable.keepOneColumnVisible'), {
-            id: MIN_VISIBLE_COLUMNS_TOAST_ID
-          });
-          return;
-        }
+      if (!visible && target.visible && isAtMinVisibleColumns(currentColumns)) {
+        showKeepOneColumnVisibleToast();
+
+        return;
       }
 
-      setLocalColumns((prev) => {
-        const newColumns = prev.map((col) =>
+      commitColumns((previousColumns) => {
+        return previousColumns.map((col) =>
           col.id === columnId ? { ...col, visible } : col
         );
-
-        if (areColumnLayoutsEqual(prev, newColumns)) {
-          return prev;
-        }
-
-        persistToLocalStorage(newColumns);
-        return newColumns;
       });
     },
-    [persistToLocalStorage]
+    [commitColumns, showKeepOneColumnVisibleToast]
   );
 
   const setAllVisibility = useCallback(
     (visible: boolean) => {
-      if (!visible) {
-        const currentColumns = localColumnsRef.current;
-        const visibleCount = currentColumns.filter((col) => col.visible).length;
-        if (visibleCount <= 1) {
-          toast.error(i18n.t('common.dataTable.keepOneColumnVisible'), {
-            id: MIN_VISIBLE_COLUMNS_TOAST_ID
-          });
-          return;
-        }
+      const currentColumns = localColumnsRef.current;
+      if (!visible && isAtMinVisibleColumns(currentColumns)) {
+        showKeepOneColumnVisibleToast();
+
+        return;
       }
 
-      setLocalColumns((prev) => {
-        if (prev.length === 0) {
-          return prev;
+      commitColumns((previousColumns) => {
+        if (previousColumns.length === 0) {
+          return previousColumns;
         }
 
         const keepVisibleId =
-          prev.find((col) => col.visible)?.id ?? prev[0]?.id;
+          previousColumns.find((col) => col.visible)?.id ??
+          previousColumns[0]?.id;
 
-        const newColumns = prev.map((col) => {
+        return previousColumns.map((col) => {
           const nextVisibility = visible ? true : col.id === keepVisibleId;
 
           return col.visible === nextVisibility
             ? col
             : { ...col, visible: nextVisibility };
         });
-
-        if (areColumnLayoutsEqual(prev, newColumns)) {
-          return prev;
-        }
-
-        persistToLocalStorage(newColumns);
-        return newColumns;
       });
     },
-    [persistToLocalStorage]
+    [commitColumns, showKeepOneColumnVisibleToast]
   );
 
   const toggleVisibility = useCallback(
@@ -385,41 +391,31 @@ export function useColumnSettings<TData>(
 
   const reorderColumns = useCallback(
     (activeId: string, overId: string) => {
-      setLocalColumns((prev) => {
-        const oldIndex = prev.findIndex((col) => col.id === activeId);
-        const newIndex = prev.findIndex((col) => col.id === overId);
+      commitColumns((previousColumns) => {
+        const oldIndex = previousColumns.findIndex(
+          (col) => col.id === activeId
+        );
+        const newIndex = previousColumns.findIndex((col) => col.id === overId);
 
         if (oldIndex === -1 || newIndex === -1 || oldIndex === newIndex) {
-          return prev;
+          return previousColumns;
         }
 
-        const newColumns = [...prev];
+        const newColumns = [...previousColumns];
         const [removed] = newColumns.splice(oldIndex, 1);
         if (removed) {
           newColumns.splice(newIndex, 0, removed);
         }
 
-        if (areColumnLayoutsEqual(prev, newColumns)) {
-          return prev;
-        }
-
-        persistToLocalStorage(newColumns);
         return newColumns;
       });
     },
-    [persistToLocalStorage]
+    [commitColumns]
   );
 
   const resetToDefaults = useCallback(() => {
-    setLocalColumns((prev) => {
-      if (areColumnLayoutsEqual(prev, defaultColumns)) {
-        return prev;
-      }
-
-      persistToLocalStorage(defaultColumns);
-      return defaultColumns;
-    });
-  }, [defaultColumns, persistToLocalStorage]);
+    commitColumns(() => defaultColumns);
+  }, [commitColumns, defaultColumns]);
 
   const visibleCount = useMemo(
     () => localColumns.filter((col) => col.visible).length,

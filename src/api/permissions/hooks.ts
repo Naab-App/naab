@@ -1,8 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-
-import type { MutationCallbacks } from '@/api/common';
-
-import { STALE_TIME } from '../common';
+import { STALE_TIME } from '../common/constants';
+import type { MutationCallbacks } from '../common/types';
 import { keys } from './keys';
 import { functions } from './requests';
 import type {
@@ -65,7 +63,10 @@ export const hooks = {
     >
   ) => {
     const queryClient = useQueryClient();
-    type Variables = { memberId: string; body: SetMemberPermissionsRequest };
+    interface Variables {
+      memberId: string;
+      body: SetMemberPermissionsRequest;
+    }
 
     return useMutation<MemberPermissionsResponse, Error, Variables, undefined>({
       mutationKey: keys.setMember,

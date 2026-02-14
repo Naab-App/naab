@@ -1,15 +1,11 @@
 import { useMemo } from 'react';
-
-import { CoinsIcon, ReceiptIcon, UsersIcon } from '@phosphor-icons/react';
-import { useTranslation } from 'react-i18next';
-
 import { api } from '@/api';
-import type { KpiCardProps } from '@/components/pages/_app/dashboard/kpi-cards-section/kpi-card/kpi-card';
-import { usePermissions } from '@/hooks/common';
-import { formatCurrency } from '@/utils/common';
+import { CoinsIcon, ReceiptIcon, UsersIcon } from '@phosphor-icons/react';
+import type { KpiCardData } from '@/components/pages/_app/dashboard/kpi-cards-section/kpi-card/kpi-card';
+import { usePermissions } from '@/hooks/common/use-permissions';
+import { formatCurrency } from '@/utils/common/currency';
 
 export function useKpiCardsSection() {
-  const { t } = useTranslation();
   const permissions = usePermissions();
   const statsQuery = api.dashboard.hooks.useGetDashboardStats();
   const stats = statsQuery.data;
@@ -18,14 +14,7 @@ export function useKpiCardsSection() {
   );
   const patientCount = patientCountQuery.data ?? 0;
 
-  const kpiCards = useMemo<
-    Array<
-      Omit<KpiCardProps, 'title' | 'description'> & {
-        titleKey: string;
-        descriptionKey: string;
-      }
-    >
-  >(() => {
+  const kpiCards = useMemo<Array<KpiCardData>>(() => {
     if (!stats) {
       return [
         {
@@ -88,7 +77,6 @@ export function useKpiCardsSection() {
 
   return {
     kpiCards,
-    isLoading: statsQuery.isLoading,
-    t
+    isLoading: statsQuery.isLoading
   };
 }

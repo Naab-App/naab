@@ -1,8 +1,7 @@
-import { DataTablePage } from '@/components/common/data-table';
-import type { TreatmentsHook } from '@/hooks/pages/_app/treatments';
 import type { TreatmentTabFilter } from '@/schemas/routes/_app/treatments';
-
-import { AddTreatmentDialog } from './add-treatment-dialog';
+import { DataTablePage } from '@/components/common/data-table/data-table-page';
+import { AddTreatmentDialog } from '@/components/dialogts/pages/_app/treatments/add-treatment-dialog';
+import type { TreatmentsHook } from '@/hooks/pages/_app/treatments';
 
 interface TreatmentsTableProps {
   treatments: TreatmentsHook;

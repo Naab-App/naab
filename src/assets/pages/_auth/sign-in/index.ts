@@ -1,2 +1,2 @@
-export { default as FacebookLogo } from './facebook.svg';
-export { default as GoogleLogo } from './google.svg';
+export { default as FacebookLogo } from '@/assets/pages/_auth/sign-in/facebook.svg';
+export { default as GoogleLogo } from '@/assets/pages/_auth/sign-in/google.svg';

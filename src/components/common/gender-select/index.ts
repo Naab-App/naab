@@ -1,1 +1,1 @@
-export * from './gender-select';
+export * from '@/components/common/gender-select/gender-select';

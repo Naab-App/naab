@@ -1,7 +1,5 @@
 import { useEffect, useRef } from 'react';
-
 import { useTheme } from 'next-themes';
-
 import { type ThemePreference, useGlobalStore } from '@/stores/global';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { applyThemeMode } from '@/utils/common/apply-preferences';
@@ -55,6 +53,7 @@ export function useThemeSync() {
     if (isSyncingTheme.current) {
       isSyncingTheme.current = false;
       themeContextThemeRef.current = nextTheme;
+
       return;
     }
     if (themeContextThemeRef.current === nextTheme) {

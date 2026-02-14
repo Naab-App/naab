@@ -1,6 +1,5 @@
 import { SealCheckIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-
 import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { Badge } from '@/components/ui/badge';
 
@@ -23,6 +22,7 @@ export function InvitationBanner(props: InvitationBannerProps) {
       </div>
     );
   }
+
   return (
     <div className="flex flex-col items-center gap-y-2">
       <Badge

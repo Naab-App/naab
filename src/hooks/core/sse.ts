@@ -1,5 +1,10 @@
 import { useEffect, useRef } from 'react';
-
+import { api } from '@/api';
+import { addNotificationToCache } from '@/api/notifications/cache-utils';
+import type { NotificationResponse } from '@/api/notifications/types';
+import { appEnv } from '@/config/env';
+import { SSEClient } from '@/lib/sse/client';
+import type { SSEConnectionStatus, SSEEventMap } from '@/lib/sse/types';
 import { useBatcher } from '@tanstack/react-pacer';
 import type { QueryClient } from '@tanstack/react-query';
 import { useQueryClient } from '@tanstack/react-query';
@@ -8,13 +13,6 @@ import { useNavigate } from '@tanstack/react-router';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-
-import { api } from '@/api';
-import { addNotificationToCache } from '@/api/notifications';
-import type { NotificationResponse } from '@/api/notifications/types';
-import { appEnv } from '@/config/env';
-import { SSEClient } from '@/lib/sse/client';
-import type { SSEConnectionStatus, SSEEventMap } from '@/lib/sse/types';
 import { useNotificationsStore } from '@/stores/notifications';
 import { useSSEStore } from '@/stores/sse';
 
