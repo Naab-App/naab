@@ -1,7 +1,7 @@
 import * as React from 'react';
 
 import { XIcon } from '@phosphor-icons/react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 
 import { LoadingSpinner } from '@/components/common/loading-spinner';
@@ -9,6 +9,7 @@ import { SheetContent, SheetContext } from '@/components/ui/sheet';
 import { useBreakpoint, useDirection } from '@/hooks/common';
 import { useDialogSubmit } from '@/hooks/common/use-dialog-submit';
 import { useDialogsStore } from '@/stores/dialogs';
+import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { canAutoFocus, cn } from '@/utils/common';
 
 const LOADING_ANIMATION = {
@@ -16,6 +17,15 @@ const LOADING_ANIMATION = {
   animate: { opacity: 1 },
   exit: { opacity: 0 },
   transition: { duration: 0.15 }
+};
+
+const INSTANT_TRANSITION = { duration: 0 } as const;
+
+const REDUCED_LOADING_ANIMATION = {
+  initial: { opacity: 1 },
+  animate: { opacity: 1 },
+  exit: { opacity: 0 },
+  transition: INSTANT_TRANSITION
 };
 
 type DialogContextValue = {
@@ -68,6 +78,14 @@ const getFirstFocusableInput = (container: HTMLElement) => {
 
   return null;
 };
+
+function useDialogReducedMotion() {
+  const systemReducedMotion = useReducedMotion();
+  const appReduceMotion = useUserPreferencesStore(
+    (s) => s.appearance.reduceMotion
+  );
+  return !!(appReduceMotion || systemReducedMotion);
+}
 
 function Dialog(
   props: React.ComponentProps<typeof DialogPrimitive.Root> & {
@@ -174,13 +192,18 @@ function DialogOverlay(
   props: React.ComponentProps<typeof DialogPrimitive.Overlay>
 ) {
   const { className, ...overlayProps } = props;
+  const shouldReduceMotion = useDialogReducedMotion();
+
   return (
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
       className={cn(
-        'fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px]',
-        'data-[state=open]:animate-[dialog-overlay-enter_180ms_cubic-bezier(0.16,1,0.3,1)_both]',
-        'data-[state=closed]:animate-[dialog-overlay-exit_130ms_cubic-bezier(0.4,0,1,1)_both]',
+        'fixed inset-0 z-50 bg-black/40',
+        !shouldReduceMotion && 'backdrop-blur-[2px]',
+        !shouldReduceMotion &&
+          'data-[state=open]:animate-[dialog-overlay-enter_180ms_cubic-bezier(0.16,1,0.3,1)_both]',
+        !shouldReduceMotion &&
+          'data-[state=closed]:animate-[dialog-overlay-exit_130ms_cubic-bezier(0.4,0,1,1)_both]',
         className
       )}
       {...overlayProps}
@@ -214,6 +237,11 @@ function DialogContent(
   const { isMobile } = useBreakpoint();
   const direction = useDirection();
   const shouldAutoFocus = canAutoFocus();
+  const shouldReduceMotion = useDialogReducedMotion();
+
+  const loadingAnimation = shouldReduceMotion
+    ? REDUCED_LOADING_ANIMATION
+    : LOADING_ANIMATION;
 
   useDialogSubmit({
     open,
@@ -301,14 +329,17 @@ function DialogContent(
           <AnimatePresence>
             {isLoading && (
               <motion.div
-                className="absolute inset-0 z-10 flex items-center justify-center rounded-t-2xl bg-background/60 backdrop-blur-sm"
+                className={cn(
+                  'absolute inset-0 z-10 flex items-center justify-center rounded-t-2xl bg-background/60',
+                  !shouldReduceMotion && 'backdrop-blur-sm'
+                )}
                 role="status"
                 aria-live="polite"
                 layout={false}
-                initial={LOADING_ANIMATION.initial}
-                animate={LOADING_ANIMATION.animate}
-                exit={LOADING_ANIMATION.exit}
-                transition={LOADING_ANIMATION.transition}
+                initial={loadingAnimation.initial}
+                animate={loadingAnimation.animate}
+                exit={loadingAnimation.exit}
+                transition={loadingAnimation.transition}
               >
                 <LoadingSpinner color="primary" size="sm" removePadding />
                 <span className="sr-only">Loading</span>
@@ -333,8 +364,10 @@ function DialogContent(
         className={cn(
           'bg-background fixed z-50 flex min-h-0 w-full flex-col gap-6 overflow-y-auto border shadow-lg',
           'top-[50%] left-[50%] max-h-[85dvh] translate-x-[-50%] translate-y-[-50%] rounded-3xl',
-          'data-[state=open]:animate-[dialog-content-enter_220ms_cubic-bezier(0.16,1,0.3,1)_both]',
-          'data-[state=closed]:animate-[dialog-content-exit_150ms_cubic-bezier(0.4,0,1,1)_both]',
+          !shouldReduceMotion &&
+            'data-[state=open]:animate-[dialog-content-enter_220ms_cubic-bezier(0.16,1,0.3,1)_both]',
+          !shouldReduceMotion &&
+            'data-[state=closed]:animate-[dialog-content-exit_150ms_cubic-bezier(0.4,0,1,1)_both]',
           className
         )}
         aria-busy={isLoading}
@@ -355,14 +388,17 @@ function DialogContent(
         <AnimatePresence>
           {isLoading && (
             <motion.div
-              className="absolute inset-0 z-10 flex items-center justify-center rounded-3xl bg-background/60 backdrop-blur-sm"
+              className={cn(
+                'absolute inset-0 z-10 flex items-center justify-center rounded-3xl bg-background/60',
+                !shouldReduceMotion && 'backdrop-blur-sm'
+              )}
               role="status"
               aria-live="polite"
               layout={false}
-              initial={LOADING_ANIMATION.initial}
-              animate={LOADING_ANIMATION.animate}
-              exit={LOADING_ANIMATION.exit}
-              transition={LOADING_ANIMATION.transition}
+              initial={loadingAnimation.initial}
+              animate={loadingAnimation.animate}
+              exit={loadingAnimation.exit}
+              transition={loadingAnimation.transition}
             >
               <LoadingSpinner color="primary" size="sm" removePadding />
               <span className="sr-only">Loading</span>

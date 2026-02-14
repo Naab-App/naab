@@ -2,18 +2,33 @@ import * as React from 'react';
 
 import { XIcon } from '@phosphor-icons/react';
 import { cva, type VariantProps } from 'class-variance-authority';
-import { AnimatePresence, motion, useMotionValue } from 'motion/react';
+import {
+  AnimatePresence,
+  motion,
+  useMotionValue,
+  useReducedMotion
+} from 'motion/react';
 import { Dialog as SheetPrimitive } from 'radix-ui';
 
 import { useSwipeToDismiss } from '@/hooks/common';
 import { useDialogsStore } from '@/stores/dialogs';
+import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { cn } from '@/utils/common';
+
+const INSTANT_TRANSITION = { duration: 0 } as const;
 
 const OVERLAY_ANIMATION = {
   initial: { opacity: 0 },
   animate: { opacity: 1 },
   exit: { opacity: 0 },
   transition: { duration: 0.15, ease: 'easeInOut' as const }
+};
+
+const REDUCED_OVERLAY_ANIMATION = {
+  initial: { opacity: 1 },
+  animate: { opacity: 1 },
+  exit: { opacity: 0 },
+  transition: INSTANT_TRANSITION
 };
 
 const CONTENT_ANIMATIONS = {
@@ -41,6 +56,13 @@ const CONTENT_ANIMATIONS = {
     exit: { x: '100%' },
     transition: { duration: 0.2, ease: 'easeOut' as const }
   }
+};
+
+const REDUCED_CONTENT_ANIMATION = {
+  initial: {},
+  animate: {},
+  exit: {},
+  transition: INSTANT_TRANSITION
 };
 
 type SheetContextValue = {
@@ -128,21 +150,35 @@ const SheetClose = React.forwardRef<
 SheetClose.displayName = SheetPrimitive.Close.displayName;
 const SheetPortal = SheetPrimitive.Portal;
 
+function useSheetReducedMotion() {
+  const systemReducedMotion = useReducedMotion();
+  const appReduceMotion = useUserPreferencesStore(
+    (s) => s.appearance.reduceMotion
+  );
+  return !!(appReduceMotion || systemReducedMotion);
+}
+
 function SheetOverlay(
   props: React.ComponentProps<typeof SheetPrimitive.Overlay>
 ) {
   const { className, ...overlayProps } = props;
+  const shouldReduceMotion = useSheetReducedMotion();
+  const overlay = shouldReduceMotion
+    ? REDUCED_OVERLAY_ANIMATION
+    : OVERLAY_ANIMATION;
+
   return (
     <SheetPrimitive.Overlay forceMount asChild {...overlayProps}>
       <motion.div
         className={cn(
-          'fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px]',
+          'fixed inset-0 z-50 bg-black/40',
+          !shouldReduceMotion && 'backdrop-blur-[2px]',
           className
         )}
-        initial={OVERLAY_ANIMATION.initial}
-        animate={OVERLAY_ANIMATION.animate}
-        exit={OVERLAY_ANIMATION.exit}
-        transition={OVERLAY_ANIMATION.transition}
+        initial={overlay.initial}
+        animate={overlay.animate}
+        exit={overlay.exit}
+        transition={overlay.transition}
       />
     </SheetPrimitive.Overlay>
   );
@@ -198,11 +234,15 @@ const SheetContent = React.forwardRef<
   const sheetId = context?.sheetId ?? '';
   const open = context?.open ?? false;
   const onClose = context?.onClose ?? (() => {});
-  const animation = CONTENT_ANIMATIONS[side ?? 'right'];
+  const shouldReduceMotion = useSheetReducedMotion();
+  const animation = shouldReduceMotion
+    ? REDUCED_CONTENT_ANIMATION
+    : CONTENT_ANIMATIONS[side ?? 'right'];
 
   const swipeDirection = SWIPE_DIRECTION_MAP[side ?? 'right'];
   const isVertical = side === 'top' || side === 'bottom';
   const motionValue = useMotionValue(0);
+  const isSwipeDisabled = disableSwipe || shouldReduceMotion;
 
   const { dragProps } = useSwipeToDismiss({
     direction: swipeDirection,
@@ -229,13 +269,13 @@ const SheetContent = React.forwardRef<
                 exit={animation.exit}
                 transition={animation.transition}
                 style={
-                  disableSwipe
+                  isSwipeDisabled
                     ? undefined
                     : isVertical
                       ? { y: motionValue }
                       : { x: motionValue }
                 }
-                {...(disableSwipe ? {} : dragProps)}
+                {...(isSwipeDisabled ? {} : dragProps)}
               >
                 {children}
                 {showCloseButton && (

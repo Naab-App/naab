@@ -1,10 +1,15 @@
 import * as React from 'react';
 import { createPortal } from 'react-dom';
 
-import { AnimatePresence, motion } from 'motion/react';
+import {
+  AnimatePresence,
+  motion,
+  useReducedMotion
+} from 'motion/react';
 
 import { Sheet, SheetContent } from '@/components/ui/sheet';
 import { useBreakpoint, useDirection } from '@/hooks/common';
+import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { cn } from '@/utils/common';
 
 type PanelId = string;
@@ -313,6 +318,12 @@ const CONTENT_VARIANTS = {
   })
 };
 
+const REDUCED_CONTENT_VARIANTS = {
+  initial: { opacity: 1 },
+  animate: { opacity: 1 },
+  exit: { opacity: 0 }
+};
+
 const CONTENT_TRANSITION = {
   duration: 0.2,
   ease: [0.4, 0, 0.2, 1] as [number, number, number, number]
@@ -355,6 +366,14 @@ function calculatePosition(
   return { left, top: triggerRect.bottom + sideOffset };
 }
 
+function usePopoverReducedMotion() {
+  const systemReducedMotion = useReducedMotion();
+  const appReduceMotion = useUserPreferencesStore(
+    (s) => s.appearance.reduceMotion
+  );
+  return !!(appReduceMotion || systemReducedMotion);
+}
+
 interface DesktopContentInternalProps {
   props: DynamicPopoverContentProps;
 }
@@ -363,6 +382,7 @@ function DynamicPopoverDesktopContent(internalProps: DesktopContentInternalProps
   const { state, triggersRef, close } = useDynamicPopover();
   const textDirection = useDirection();
   const isRTL = textDirection === 'rtl';
+  const shouldReduceMotion = usePopoverReducedMotion();
 
   const containerRef = React.useRef<HTMLDivElement>(null);
   const activePanelRef = React.useRef<HTMLDivElement | null>(null);
@@ -373,9 +393,9 @@ function DynamicPopoverDesktopContent(internalProps: DesktopContentInternalProps
   const [position, setPosition] = React.useState({ left: 0, top: 0 });
   const [isLayoutReady, setIsLayoutReady] = React.useState(false);
   const hasBeenMeasured = React.useRef(false);
+  const previousActivePanelRef = React.useRef<PanelId | null>(null);
   const resizeRafRef = React.useRef<number | null>(null);
   const layoutReadyRafRef = React.useRef<number | null>(null);
-  const previousActivePanelRef = React.useRef<PanelId | null>(null);
 
   const align = internalProps.props.align ?? 'end';
   const sideOffset = internalProps.props.sideOffset ?? 0;
@@ -609,6 +629,63 @@ function DynamicPopoverDesktopContent(internalProps: DesktopContentInternalProps
 
   const shouldAnimateSize = hasBeenMeasured.current && measuredSize !== null;
 
+  const containerTransition = shouldReduceMotion
+    ? INSTANT_TRANSITION
+    : {
+        opacity: { duration: 0.18, ease: CONTENT_TRANSITION.ease },
+        y: { duration: 0.18, ease: CONTENT_TRANSITION.ease },
+        left: isLayoutReady ? CONTENT_TRANSITION : INSTANT_TRANSITION,
+        top: isLayoutReady ? CONTENT_TRANSITION : INSTANT_TRANSITION,
+        width: isLayoutReady ? CONTENT_TRANSITION : INSTANT_TRANSITION,
+        height: isLayoutReady ? CONTENT_TRANSITION : INSTANT_TRANSITION
+      };
+
+  const containerInitial = shouldReduceMotion
+    ? {
+        opacity: isLayoutReady ? 1 : 0,
+        y: 0,
+        left: position.left,
+        top: position.top
+      }
+    : {
+        opacity: 0,
+        y: ENTER_Y_OFFSET,
+        left: position.left,
+        top: position.top
+      };
+
+  const containerAnimate = shouldReduceMotion
+    ? {
+        opacity: isLayoutReady ? 1 : 0,
+        y: 0,
+        left: position.left,
+        top: position.top,
+        ...(shouldAnimateSize
+          ? { width: measuredSize.width, height: measuredSize.height }
+          : {})
+      }
+    : {
+        opacity: isLayoutReady ? 1 : 0,
+        y: isLayoutReady ? 0 : ENTER_Y_OFFSET,
+        left: position.left,
+        top: position.top,
+        ...(shouldAnimateSize
+          ? { width: measuredSize.width, height: measuredSize.height }
+          : {})
+      };
+
+  const containerExit = shouldReduceMotion
+    ? { opacity: 0, y: 0 }
+    : { opacity: 0, y: 0 };
+
+  const panelVariants = shouldReduceMotion
+    ? REDUCED_CONTENT_VARIANTS
+    : CONTENT_VARIANTS;
+
+  const panelTransition = shouldReduceMotion
+    ? INSTANT_TRANSITION
+    : CONTENT_TRANSITION;
+
   return createPortal(
     <AnimatePresence>
       {state.activePanel && activePanelElement && (
@@ -619,33 +696,10 @@ function DynamicPopoverDesktopContent(internalProps: DesktopContentInternalProps
             'fixed z-50 box-content overflow-hidden rounded-xl border border-border-default bg-background-base shadow-lg',
             internalProps.props.className
           )}
-          initial={{
-            opacity: 0,
-            y: ENTER_Y_OFFSET,
-            left: position.left,
-            top: position.top
-          }}
-          animate={{
-            opacity: isLayoutReady ? 1 : 0,
-            y: isLayoutReady ? 0 : ENTER_Y_OFFSET,
-            left: position.left,
-            top: position.top,
-            ...(shouldAnimateSize
-              ? { width: measuredSize.width, height: measuredSize.height }
-              : {})
-          }}
-          exit={{
-            opacity: 0,
-            y: 0
-          }}
-          transition={{
-            opacity: { duration: 0.18, ease: CONTENT_TRANSITION.ease },
-            y: { duration: 0.18, ease: CONTENT_TRANSITION.ease },
-            left: isLayoutReady ? CONTENT_TRANSITION : INSTANT_TRANSITION,
-            top: isLayoutReady ? CONTENT_TRANSITION : INSTANT_TRANSITION,
-            width: isLayoutReady ? CONTENT_TRANSITION : INSTANT_TRANSITION,
-            height: isLayoutReady ? CONTENT_TRANSITION : INSTANT_TRANSITION
-          }}
+          initial={containerInitial}
+          animate={containerAnimate}
+          exit={containerExit}
+          transition={containerTransition}
           style={
             {
               ...(!shouldAnimateSize ? { width: 'auto', height: 'auto' } : {}),
@@ -664,11 +718,11 @@ function DynamicPopoverDesktopContent(internalProps: DesktopContentInternalProps
                 ref={activePanelRef}
                 custom={state.direction}
                 className={activePanelElement.props.className}
-                variants={CONTENT_VARIANTS}
+                variants={panelVariants}
                 initial="initial"
                 animate="animate"
                 exit="exit"
-                transition={CONTENT_TRANSITION}
+                transition={panelTransition}
               >
                 {activePanelElement.props.children}
               </motion.div>
