@@ -1609,6 +1609,8 @@
     "createTreatmentPlan": "Create Treatment Plan",
     "callAction": "Call",
     "smsAction": "Send SMS",
+    "sendAppointmentReminder": "Send Appointment Reminder",
+    "appointmentReminderTemplate": "Hello $patient_name, this is a friendly reminder about your upcoming appointment at $clinic_name. Please arrive on time. Thank you.",
     "emailAction": "Email",
     "uploadFilesAction": "Upload Files",
     "edit": "Edit Patient",

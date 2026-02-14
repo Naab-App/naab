@@ -32,6 +32,24 @@ export function useSendSmsDialog() {
   const { t } = useTranslation();
   const dialog = useSendSmsDialogStore();
   const [message, setMessage] = React.useState('');
+  const appliedDefaultRef = React.useRef<string | null>(null);
+
+  const defaultMessage = dialog.payload?.defaultMessage;
+
+  React.useEffect(() => {
+    if (
+      dialog.isOpen &&
+      defaultMessage &&
+      appliedDefaultRef.current !== defaultMessage
+    ) {
+      setMessage(defaultMessage);
+      appliedDefaultRef.current = defaultMessage;
+    }
+
+    if (!dialog.isOpen) {
+      appliedDefaultRef.current = null;
+    }
+  }, [dialog.isOpen, defaultMessage]);
 
   const patientId = dialog.payload?.patientId ?? '';
 
