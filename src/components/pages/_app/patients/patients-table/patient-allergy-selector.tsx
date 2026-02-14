@@ -151,7 +151,7 @@ export function PatientAllergySelector(props: PatientAllergySelectorProps) {
             autoFocus
           />
         </div>
-        <div className="max-h-48 overflow-y-auto overscroll-contain p-1">
+        <div className="max-h-56 overflow-y-auto overscroll-contain p-1">
           {filteredAllergies.length === 0 ? (
             <p className="py-4 text-center text-sm text-text-secondary">
               {t('patientAllergies.comboboxEmpty')}
@@ -165,14 +165,14 @@ export function PatientAllergySelector(props: PatientAllergySelectorProps) {
                   key={allergy.id}
                   type="button"
                   onClick={() => toggleAllergy(allergy.id)}
-                  className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm text-text-primary transition-colors hover:bg-secondary/40"
+                  className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-2.5 text-sm text-text-primary transition-colors hover:bg-secondary/40"
                 >
                   <span
                     className={cn(
                       'size-2.5 rounded-full shrink-0',
                       allergy.dangerLevel === 'danger'
                         ? 'bg-error'
-                        : 'bg-border-default'
+                        : 'bg-primary'
                     )}
                   />
                   <span className="flex-1 text-start">{allergy.name}</span>
