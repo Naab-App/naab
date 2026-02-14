@@ -319,12 +319,30 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
             );
           }
 
-          return updated.filter((tempColor) => {
+          updated = updated.filter((tempColor) => {
             if (isPresetColor(tempColor.color)) return false;
             if (isStarredColor(tempColor.color, starredColors)) return false;
 
             return true;
           });
+
+          if (editingTempColorRef.current !== null) {
+            const editingTempColor = updated.find(
+              (tempColor) => tempColor.id === editingTempColorRef.current
+            );
+
+            if (editingTempColor) {
+              const editingColorNormalized =
+                editingTempColor.color.toLowerCase();
+              updated = updated.filter(
+                (tempColor) =>
+                  tempColor.id === editingTempColorRef.current ||
+                  tempColor.color.toLowerCase() !== editingColorNormalized
+              );
+            }
+          }
+
+          return updated;
         });
 
         editingTempColorRef.current = null;
@@ -525,6 +543,7 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
     isOpen,
     localColor,
     editingStarredColor,
+    activeAnchorKey,
     anchorPosition,
     visibleCustomColors,
     isCurrentColorStarred,
