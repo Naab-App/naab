@@ -987,7 +987,8 @@
     "discardChanges": "تراجع",
     "resources": {
       "patients": "المرضى",
-      "visits": "الزيارات",
+      "my_visits": "زياراتي",
+      "other_visits": "زيارات الآخرين",
       "dentists": "الأطباء",
       "branches": "الفروع",
       "appointments": "المواعيد",

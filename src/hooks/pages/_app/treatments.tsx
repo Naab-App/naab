@@ -14,6 +14,7 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
+import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
 import type {
   DataTableAction,
   DataTableRowActionsConfig,
@@ -99,10 +100,10 @@ function getFormValuesFromTreatment(
 
 export function useTreatments(params: UseTreatmentsParams) {
   const { t } = useTranslation();
-  const { hasPermission } = usePermissions();
+  const { hasAnyPermission } = usePermissions();
 
-  const canReadTreatments = hasPermission(PERMISSIONS.VISITS_READ);
-  const canUpdateTreatments = hasPermission(PERMISSIONS.VISITS_UPDATE);
+  const canReadTreatments = hasAnyPermission([PERMISSIONS.MY_VISITS_READ, PERMISSIONS.OTHER_VISITS_READ]);
+  const canUpdateTreatments = hasAnyPermission([PERMISSIONS.MY_VISITS_UPDATE, PERMISSIONS.OTHER_VISITS_UPDATE]);
 
   const data: TreatmentRow[] =
     params.treatmentsData.data?.map((treatment) => {
@@ -301,7 +302,7 @@ export function useTreatments(params: UseTreatmentsParams) {
         label: t('treatments.action.addTreatment'),
         icon: PlusIcon,
         onClick: openCreateDialog,
-        permission: PERMISSIONS.VISITS_UPDATE
+        permission: PERMISSIONS.MY_VISITS_UPDATE
       }
     : null;
 
@@ -358,6 +359,20 @@ export function useTreatments(params: UseTreatmentsParams) {
     onSubmit
   };
 
+  const filterFields: FilterFieldDefinition[] = [
+    { id: 'name', label: t('treatments.columns.name'), type: 'string' },
+    { id: 'price', label: t('treatments.columns.price'), type: 'number' },
+    {
+      id: 'status',
+      label: t('treatments.columns.status'),
+      type: 'enum',
+      options: [
+        { label: t('treatments.status.active'), value: 'active' },
+        { label: t('treatments.status.inactive'), value: 'inactive' }
+      ]
+    }
+  ];
+
   return {
     columns,
     data,
@@ -365,6 +380,7 @@ export function useTreatments(params: UseTreatmentsParams) {
     action,
     rowActions,
     labels,
+    filterFields,
     customFilterFn,
     isFetching: params.isFetching ?? false,
     tabFilter: params.tabFilter ?? 'all',
