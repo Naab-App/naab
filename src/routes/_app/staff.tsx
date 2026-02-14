@@ -1,12 +1,10 @@
 import { staffSearchSchema } from '@/schemas/routes/_app/staff';
-import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
+import { createFileRoute } from '@tanstack/react-router';
+import { StaffPage } from '@/pages/_app/staff';
 import { loader } from '@/utils/pages/_app/staff';
 
 export const Route = createFileRoute('/_app/staff')({
   loader,
-  component: lazyRouteComponent(
-    () => import('@/pages/_app/staff'),
-    'StaffPage'
-  ),
+  component: StaffPage,
   validateSearch: staffSearchSchema
 });

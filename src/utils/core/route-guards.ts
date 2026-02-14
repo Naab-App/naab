@@ -1,9 +1,9 @@
-import { api } from '@/api';
+import { api, isLoggingOut } from '@/api';
 import type { SessionResponse } from '@/api/auth/types';
 import type { MyPermissionsResponse } from '@/api/permissions/types';
 import { i18n } from '@/integrations/i18n/config';
 import { queryClient } from '@/integrations/tanstack-query/root-provider';
-import type { EnsureQueryDataOptions } from '@tanstack/react-query';
+import type { EnsureQueryDataOptions, QueryKey } from '@tanstack/react-query';
 import { redirect } from '@tanstack/react-router';
 import { toast } from 'sonner';
 import type { Permission } from '@/constants/core/permissions';
@@ -12,6 +12,20 @@ import {
   canAccessRoute,
   hasPermission
 } from '@/utils/core/permission-evaluator';
+
+export function ensureQueryDataWithRevalidation<
+  TQueryFnData = unknown,
+  TError = unknown,
+  TData = TQueryFnData,
+  TQueryKey extends QueryKey = QueryKey
+>(
+  options: EnsureQueryDataOptions<TQueryFnData, TError, TData, TQueryKey>
+) {
+  return queryClient.ensureQueryData({
+    ...options,
+    revalidateIfStale: true
+  });
+}
 
 export interface SessionProperties {
   user?: NonNullable<SessionResponse['data']>['user'];
@@ -42,6 +56,8 @@ async function fetchSessionProperties(): Promise<SessionProperties> {
 }
 
 export async function guardRoute(routePath: Route) {
+  if (isLoggingOut()) return;
+
   const session = await fetchSessionProperties();
   const routeType = getRouteType(routePath);
 
@@ -85,7 +101,7 @@ async function checkRoutePermission(
     throw redirect({ to: '/select-clinic', replace: true });
   }
 
-  const permissionsData = await queryClient.ensureQueryData(
+  const permissionsData = await ensureQueryDataWithRevalidation(
     api.permissions.queryOptions.my({
       organizationId: activeOrganizationId,
       userId: session.user?.id ?? null
@@ -152,7 +168,9 @@ export async function prefetchQueries(
   for (const [permission, options] of entries) {
     if (shouldPrefetchEntry(permissionsData, permission)) {
       prefetches.push(
-        queryClient.ensureQueryData(options as EnsureQueryDataOptions)
+        ensureQueryDataWithRevalidation(
+          options as EnsureQueryDataOptions
+        )
       );
     }
   }

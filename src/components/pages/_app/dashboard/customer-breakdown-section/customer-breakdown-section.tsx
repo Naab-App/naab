@@ -1,8 +1,8 @@
-import { Suspense, lazy } from 'react';
 import { TrendUpIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { useInView } from 'react-intersection-observer';
 import { ChartLoading } from '@/components/pages/_app/dashboard/customer-breakdown-section/chart-loading';
+import { RadialChartContent } from '@/components/pages/_app/dashboard/customer-breakdown-section/radial-chart-content';
 import {
   Card,
   CardContent,
@@ -11,14 +11,6 @@ import {
   CardTitle
 } from '@/components/ui/card';
 import { useCustomerBreakdown } from '@/hooks/pages/_app/dashboard/customer-breakdown';
-
-const CustomerBreakdownChart = lazy(() =>
-  import('@/components/pages/_app/dashboard/customer-breakdown-section/radial-chart-content').then(
-    (m) => ({
-      default: m.RadialChartContent
-    })
-  )
-);
 
 export function CustomerBreakdownSection() {
   const { t } = useTranslation();
@@ -59,14 +51,12 @@ export function CustomerBreakdownSection() {
         </div>
         <div ref={ref} className="flex w-full items-center justify-center">
           {inView ? (
-            <Suspense fallback={<ChartLoading />}>
-              <CustomerBreakdownChart
-                chartData={customerBreakdown.chartData}
-                chartConfig={customerBreakdown.chartConfig}
-                totalFormatted={customerBreakdown.totalFormatted}
-                totalLabel={t('dashboard.customerBreakdown.totalLabel')}
-              />
-            </Suspense>
+            <RadialChartContent
+              chartData={customerBreakdown.chartData}
+              chartConfig={customerBreakdown.chartConfig}
+              totalFormatted={customerBreakdown.totalFormatted}
+              totalLabel={t('dashboard.customerBreakdown.totalLabel')}
+            />
           ) : (
             <ChartLoading />
           )}

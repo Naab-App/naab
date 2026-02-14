@@ -1,12 +1,11 @@
-import { lazy } from 'react';
 import { notificationsListQueryOptions } from '@/api/notifications/query-options';
+import { NotificationsContent } from '@/components/core/notifications-popover/notifications-popover';
 
 const NOTIFICATIONS_POPOVER_LIST_PARAMS = {
   limit: 20
 } as const;
 
-const loadNotificationsPopover = () =>
-  import('@/components/core/notifications-popover/notifications-popover');
+const loadNotificationsPopover = async () => ({ NotificationsContent });
 
 export const queryOptions = {
   list: () => notificationsListQueryOptions(NOTIFICATIONS_POPOVER_LIST_PARAMS),
@@ -14,12 +13,7 @@ export const queryOptions = {
   lazy: loadNotificationsPopover
 } as const;
 
-export const LazyNotificationsContent = lazy(async () => {
-  const module = await queryOptions.lazy();
+export const LazyNotificationsContent = NotificationsContent;
 
-  return {
-    default: module.NotificationsContent
-  };
-});
-
-export const preloadNotificationsPopover = () => queryOptions.lazy();
+export const preloadNotificationsPopover = () =>
+  queryOptions.lazy().then(() => undefined);

@@ -1,8 +1,10 @@
 import { api } from '@/api';
-import { queryClient } from '@/integrations/tanstack-query/root-provider';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { handleResourceNotFound } from '@/utils/common/handle-resource-not-found';
-import { prefetchCachedAppQueries } from '@/utils/core/route-guards';
+import {
+  ensureQueryDataWithRevalidation,
+  prefetchCachedAppQueries
+} from '@/utils/core/route-guards';
 
 function prefetchPatientDetailQueries(
   entries: Parameters<typeof prefetchCachedAppQueries>[0]
@@ -80,7 +82,7 @@ export async function loader(ctx: {
   const [patientData] = await Promise.all([
     handleResourceNotFound(
       () =>
-        queryClient.ensureQueryData(
+        ensureQueryDataWithRevalidation(
           api.patients.queryOptions.detail(patientId)
         ),
       'patient'

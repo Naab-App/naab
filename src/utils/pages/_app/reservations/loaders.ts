@@ -1,7 +1,10 @@
 import { api } from '@/api';
-import { queryClient } from '@/integrations/tanstack-query/root-provider';
 import { PERMISSIONS } from '@/constants/core/permissions';
-import { getCachedAppData, prefetchQueries } from '@/utils/core/route-guards';
+import {
+  ensureQueryDataWithRevalidation,
+  getCachedAppData,
+  prefetchQueries
+} from '@/utils/core/route-guards';
 import { getVisitsDateRangeIso } from '@/utils/pages/_app/loaders';
 
 function buildMustIncludeParam(ids: Array<string | null | undefined>): string {
@@ -30,7 +33,7 @@ export async function loader(ctx: {
   const { permissionsData } = getCachedAppData();
   const visitsRange = getVisitsDateRangeIso();
 
-  const visitsData = await queryClient.ensureQueryData(
+  const visitsData = await ensureQueryDataWithRevalidation(
     api.visits.queryOptions.list({
       start: visitsRange.start,
       end: visitsRange.end

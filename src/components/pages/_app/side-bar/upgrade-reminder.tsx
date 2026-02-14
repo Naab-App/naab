@@ -1,4 +1,3 @@
-import { Suspense, lazy } from 'react';
 import { CaretRightIcon, LightningIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
@@ -6,6 +5,7 @@ import { PricingDialog } from '@/components/dialogts/pages/_app/side-bar/pricing
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
+import { SparklesCore } from '@/components/ui/sparkles';
 import type { UpgradeReminderHook } from '@/hooks/pages/_app/side-bar/upgrade-reminder';
 
 const cardAnimationVariants = {
@@ -13,10 +13,6 @@ const cardAnimationVariants = {
   visible: { opacity: 1, x: 0 },
   exit: { opacity: 0, x: 16 }
 };
-
-const SparklesCore = lazy(() =>
-  import('@/components/ui/sparkles').then((m) => ({ default: m.SparklesCore }))
-);
 
 interface UpgradeReminderProps {
   upgradeReminder: UpgradeReminderHook;
@@ -60,18 +56,16 @@ export function UpgradeReminder(props: UpgradeReminderProps) {
               onClick={handleOpenPricing}
             >
               <div className="absolute top-0 start-0 w-28 h-28 pointer-events-none opacity-60">
-                <Suspense fallback={null}>
-                  <SparklesCore
-                    id="upgrade-reminder-sparkles"
-                    background="transparent"
-                    minSize={0.5}
-                    maxSize={1.5}
-                    particleDensity={1200}
-                    className="w-full h-full"
-                    particleColor={sparkleColor}
-                    speed={2}
-                  />
-                </Suspense>
+                <SparklesCore
+                  id="upgrade-reminder-sparkles"
+                  background="transparent"
+                  minSize={0.5}
+                  maxSize={1.5}
+                  particleDensity={1200}
+                  className="w-full h-full"
+                  particleColor={sparkleColor}
+                  speed={2}
+                />
                 <div className="absolute inset-0 bg-linear-to-bl from-transparent via-background-base/40 to-background-base pointer-events-none" />
               </div>
               <CardHeader className="flex gap-x-2 w-full">

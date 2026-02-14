@@ -328,6 +328,8 @@ export function DataTablePage<
         <DataTableActionBar
           dataTable={dataTable}
           action={tableAction}
+          entriesKey={tableLabels?.entriesKey}
+          entriesIcon={tableLabels?.entriesIcon}
           searchPlaceholder={tableLabels?.searchPlaceholder}
           onSearchChange={onSearchChange}
           customFilter={customFilter}

@@ -108,7 +108,11 @@ export function NavigationLink(props: NavigationLinkProps) {
 
   const prefetchRoute = useCallback(
     (to: string) => {
-      void router.preloadRoute({ to }).catch(() => undefined);
+      void router.preloadRoute({ to }).catch((error) => {
+        if (import.meta.env.DEV) {
+          console.warn(`Route preload failed for "${to}"`, error);
+        }
+      });
     },
     [router]
   );
@@ -120,38 +124,31 @@ export function NavigationLink(props: NavigationLinkProps) {
     nestedLinks?.forEach((child) => prefetchRoute(child.href));
   }, [prefetchRoute, href, nestedLinks]);
 
-  const performNavigation = useCallback(() => {
-    if (hasChildren) {
-      onToggleExpand();
-      if (href && !isActive) {
-        router.navigate({ to: href });
+  const handleParentLinkClick = useCallback(
+    (event: React.MouseEvent) => {
+      if (!hasChildren) {
+        onNavigate?.();
+
+        return;
       }
 
+      onToggleExpand();
+
+      if (isActive) {
+        event.preventDefault();
+      }
+    },
+    [hasChildren, isActive, onNavigate, onToggleExpand]
+  );
+
+  const handleParentButtonClick = useCallback(() => {
+    if (hasChildren) {
+      onToggleExpand();
       return;
     }
-    if (href) {
-      router.navigate({ to: href });
-      onNavigate?.();
-    }
-  }, [router, href, isActive, onNavigate, hasChildren, onToggleExpand]);
 
-  const handleMouseDown = useCallback(
-    (e: React.MouseEvent) => {
-      if (e.button !== 0) return;
-      e.preventDefault();
-      performNavigation();
-    },
-    [performNavigation]
-  );
-
-  const handleClick = useCallback(
-    (e: React.MouseEvent) => {
-      e.preventDefault();
-      if (e.detail > 0) return;
-      performNavigation();
-    },
-    [performNavigation]
-  );
+    onNavigate?.();
+  }, [hasChildren, onNavigate, onToggleExpand]);
 
   const handlePointerEnter = useCallback(() => {
     prefetchCurrentLink();
@@ -161,31 +158,9 @@ export function NavigationLink(props: NavigationLinkProps) {
     prefetchCurrentLink();
   }, [prefetchCurrentLink]);
 
-  const performChildNavigation = useCallback(
-    (childHref: string) => {
-      router.navigate({ to: childHref });
-      onNavigate?.();
-    },
-    [router, onNavigate]
-  );
-
-  const handleChildMouseDown = useCallback(
-    (e: React.MouseEvent, childHref: string) => {
-      if (e.button !== 0) return;
-      e.preventDefault();
-      performChildNavigation(childHref);
-    },
-    [performChildNavigation]
-  );
-
-  const handleChildClick = useCallback(
-    (e: React.MouseEvent, childHref: string) => {
-      e.preventDefault();
-      if (e.detail > 0) return;
-      performChildNavigation(childHref);
-    },
-    [performChildNavigation]
-  );
+  const handleChildClick = useCallback(() => {
+    onNavigate?.();
+  }, [onNavigate]);
 
   const handleChildPointerEnter = useCallback(
     (childHref: string) => {
@@ -212,8 +187,7 @@ export function NavigationLink(props: NavigationLinkProps) {
         }),
         'justify-start rounded-lg overflow-hidden'
       )}
-      onMouseDown={handleMouseDown}
-      onClick={handleClick}
+      onClick={handleParentLinkClick}
       onPointerEnter={handlePointerEnter}
       onFocusCapture={handleFocusCapture}
     >
@@ -247,8 +221,7 @@ export function NavigationLink(props: NavigationLinkProps) {
         }),
         'justify-start rounded-lg overflow-hidden w-full'
       )}
-      onMouseDown={handleMouseDown}
-      onClick={handleClick}
+      onClick={handleParentButtonClick}
       onPointerEnter={handlePointerEnter}
       onFocusCapture={handleFocusCapture}
     >
@@ -341,8 +314,7 @@ export function NavigationLink(props: NavigationLinkProps) {
                           }),
                           'justify-start rounded-lg overflow-hidden h-[34px] px-2.5'
                         )}
-                        onMouseDown={(e) => handleChildMouseDown(e, child.href)}
-                        onClick={(e) => handleChildClick(e, child.href)}
+                        onClick={handleChildClick}
                         onPointerEnter={() =>
                           handleChildPointerEnter(child.href)
                         }

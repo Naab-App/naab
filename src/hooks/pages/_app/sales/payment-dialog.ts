@@ -11,6 +11,7 @@ import type {
   VisitDetails
 } from '@/stores/dialogs/store';
 import { useDialogsStore } from '@/stores/dialogs/store';
+import { downloadInvoice } from '@/utils/pages/sales';
 import { getApiErrorMessage } from '@/utils/common/handle-api-error';
 
 export interface Visit {
@@ -320,7 +321,6 @@ export function usePaymentDialog() {
     }
 
     try {
-      const { downloadInvoice } = await import('@/utils/pages/sales');
       await downloadInvoice(invoice);
     } catch (error) {
       console.error('Failed to generate invoice PDF:', error);

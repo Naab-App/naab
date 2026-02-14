@@ -201,7 +201,7 @@ const customFetch = async (
   isRetry = false
 ): Promise<Response> => {
   if (isLoggingOutGlobal) {
-    throw new Error('Request blocked: logging out');
+    throw new DOMException('Request aborted during logout', 'AbortError');
   }
 
   const requestInit: RequestInit = {

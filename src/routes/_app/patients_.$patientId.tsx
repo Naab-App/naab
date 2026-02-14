@@ -1,5 +1,6 @@
 import { patientDetailSearchSchema } from '@/schemas/routes/_app/patient-detail';
-import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
+import { createFileRoute } from '@tanstack/react-router';
+import { PatientDetailPage } from '@/pages/_app/patient-detail';
 import { loader } from '@/utils/pages/_app/patient-detail';
 
 export const Route = createFileRoute('/_app/patients_/$patientId')({
@@ -9,9 +10,6 @@ export const Route = createFileRoute('/_app/patients_/$patientId')({
     isVisitHistoryTab: search.tab === 'visit-history'
   }),
   loader: (ctx) => loader(ctx),
-  component: lazyRouteComponent(
-    () => import('@/pages/_app/patient-detail'),
-    'PatientDetailPage'
-  ),
+  component: PatientDetailPage,
   validateSearch: patientDetailSearchSchema
 });

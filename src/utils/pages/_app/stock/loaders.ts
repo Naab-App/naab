@@ -1,6 +1,9 @@
 import { api } from '@/api';
-import { queryClient } from '@/integrations/tanstack-query/root-provider';
-import { getCachedAppData, prefetchQueries } from '@/utils/core/route-guards';
+import {
+  ensureQueryDataWithRevalidation,
+  getCachedAppData,
+  prefetchQueries
+} from '@/utils/core/route-guards';
 
 export interface StockLoaderDeps {
   branchId?: string;
@@ -8,7 +11,7 @@ export interface StockLoaderDeps {
 
 export async function loader(ctx: { deps: StockLoaderDeps }): Promise<void> {
   const { permissionsData } = getCachedAppData();
-  const branchesData = await queryClient.ensureQueryData(
+  const branchesData = await ensureQueryDataWithRevalidation(
     api.branches.queryOptions.list({ isActive: true })
   );
 

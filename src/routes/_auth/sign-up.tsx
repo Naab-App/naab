@@ -1,10 +1,8 @@
 import { signUpSearchSchema } from '@/schemas/routes/_auth/sign-up';
-import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
+import { createFileRoute } from '@tanstack/react-router';
+import { SignUpPage } from '@/pages/_auth/sign-up';
 
 export const Route = createFileRoute('/_auth/sign-up')({
-  component: lazyRouteComponent(
-    () => import('@/pages/_auth/sign-up'),
-    'SignUpPage'
-  ),
+  component: SignUpPage,
   validateSearch: signUpSearchSchema
 });

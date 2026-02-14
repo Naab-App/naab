@@ -1,4 +1,5 @@
-import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
+import { createFileRoute } from '@tanstack/react-router';
+import { ClinicPage } from '@/pages/_app/clinic';
 import { z } from 'zod';
 import { loader } from '@/utils/pages/_app/clinic';
 
@@ -9,8 +10,5 @@ const clinicSearchSchema = z.object({
 export const Route = createFileRoute('/_app/clinic')({
   validateSearch: clinicSearchSchema,
   loader,
-  component: lazyRouteComponent(
-    () => import('@/pages/_app/clinic'),
-    'ClinicPage'
-  )
+  component: ClinicPage
 });

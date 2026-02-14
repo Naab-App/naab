@@ -1,7 +1,7 @@
 import { api } from '@/api';
-import { queryClient } from '@/integrations/tanstack-query/root-provider';
 import { startOfDay } from 'date-fns';
 import { preloadNotificationsPopover } from '@/components/core/notifications-popover/query-options';
+import { ensureQueryDataWithRevalidation } from '@/utils/core/route-guards';
 
 const DEFAULT_VISITS_PAST_DAYS = 7;
 const DEFAULT_VISITS_FUTURE_DAYS = 30;
@@ -39,22 +39,24 @@ export function getVisitsDateRangeIso(
 export async function loader(): Promise<void> {
   void preloadNotificationsPopover();
   const [activeClinic] = await Promise.all([
-    queryClient.ensureQueryData(api.clinics.queryOptions.active()),
-    queryClient.ensureQueryData(api.branches.queryOptions.list()),
-    queryClient.ensureQueryData(
+    ensureQueryDataWithRevalidation(api.clinics.queryOptions.active()),
+    ensureQueryDataWithRevalidation(api.branches.queryOptions.list()),
+    ensureQueryDataWithRevalidation(
       api.notifications.queryOptions.list({
         limit: 20
       })
     )
   ]);
 
-  void queryClient.prefetchQuery(api.clinics.queryOptions.activeMemberRole());
+  void ensureQueryDataWithRevalidation(
+    api.clinics.queryOptions.activeMemberRole()
+  );
 
   if (activeClinic?.id) {
-    void queryClient.prefetchQuery(
+    void ensureQueryDataWithRevalidation(
       api.subscriptions.queryOptions.list(activeClinic.id)
     );
   }
 
-  void queryClient.prefetchQuery(api.subscriptions.queryOptions.usage());
+  void ensureQueryDataWithRevalidation(api.subscriptions.queryOptions.usage());
 }

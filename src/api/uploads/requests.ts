@@ -74,7 +74,7 @@ async function getPresignedUploadUrlFn(
   body: PresignedUploadInput
 ): Promise<PresignedUploadResult> {
   if (isLoggingOut()) {
-    throw new Error('Request blocked: logging out');
+    throw new DOMException('Request aborted during logout', 'AbortError');
   }
   const response = await fetch(`${baseUrl}/api/v1/uploads/presigned-url`, {
     method: 'POST',
@@ -108,7 +108,7 @@ async function uploadToPresignedUrlFn(
 
 async function deleteFileFn(input: DeleteFileInput): Promise<void> {
   if (isLoggingOut()) {
-    throw new Error('Request blocked: logging out');
+    throw new DOMException('Request aborted during logout', 'AbortError');
   }
   const response = await fetch(`${baseUrl}/api/v1/uploads/file`, {
     method: 'DELETE',

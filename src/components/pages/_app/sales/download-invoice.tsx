@@ -1,6 +1,8 @@
 import { api } from '@/api';
 import type { InvoiceListItem, InvoicePayment } from '@/api/invoices/types';
 import { appEnv } from '@/config/env';
+import { pdf } from '@react-pdf/renderer';
+import { InvoicePDF, registerInvoiceFonts } from '@/components/pages/_app/sales/invoice-pdf';
 import type { InvoiceData } from '@/components/pages/_app/sales/invoice-pdf/invoice-pdf';
 
 function getPatientFullName(patient: InvoiceListItem['patient']): string {
@@ -161,14 +163,7 @@ async function fetchImageAsDataUri(url: string): Promise<string | null> {
 }
 
 export async function downloadInvoice(invoice: InvoiceListItem) {
-  const [
-    { pdf },
-    { InvoicePDF, registerInvoiceFonts },
-    activeClinic,
-    invoiceDetails
-  ] = await Promise.all([
-    import('@react-pdf/renderer'),
-    import('@/components/pages/_app/sales/invoice-pdf'),
+  const [activeClinic, invoiceDetails] = await Promise.all([
     api.clinics.functions.getActiveClinic().catch(() => null),
     api.invoices.functions.getInvoice(invoice.id).catch(() => null)
   ]);

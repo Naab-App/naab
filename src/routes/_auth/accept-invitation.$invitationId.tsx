@@ -1,8 +1,6 @@
-import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
+import { createFileRoute } from '@tanstack/react-router';
+import { AcceptInvitationPage } from '@/pages/_auth/accept-invitation';
 
 export const Route = createFileRoute('/_auth/accept-invitation/$invitationId')({
-  component: lazyRouteComponent(
-    () => import('@/pages/_auth/accept-invitation'),
-    'AcceptInvitationPage'
-  )
+  component: AcceptInvitationPage
 });

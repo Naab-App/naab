@@ -1,4 +1,5 @@
-import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
+import { createFileRoute } from '@tanstack/react-router';
+import { TreasuryPage } from '@/pages/_app/treasury';
 import { z } from 'zod';
 import { loader } from '@/utils/pages/_app/treasury';
 
@@ -9,8 +10,5 @@ const treasurySearchSchema = z.object({
 export const Route = createFileRoute('/_app/treasury')({
   validateSearch: treasurySearchSchema,
   loader,
-  component: lazyRouteComponent(
-    () => import('@/pages/_app/treasury'),
-    'TreasuryPage'
-  )
+  component: TreasuryPage
 });

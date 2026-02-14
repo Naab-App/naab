@@ -1,10 +1,7 @@
 import { api } from '@/api';
 import { queryClient } from '@/integrations/tanstack-query/root-provider';
-import {
-  createFileRoute,
-  lazyRouteComponent,
-  redirect
-} from '@tanstack/react-router';
+import { createFileRoute, redirect } from '@tanstack/react-router';
+import { SelectClinicPage } from '@/pages/_auth/select-clinic';
 import { prefetchQueries } from '@/utils/core/route-guards';
 
 export const Route = createFileRoute('/_auth/select-clinic')({
@@ -20,8 +17,5 @@ export const Route = createFileRoute('/_auth/select-clinic')({
       throw redirect({ to: '/create-clinic', replace: true });
     }
   },
-  component: lazyRouteComponent(
-    () => import('@/pages/_auth/select-clinic'),
-    'SelectClinicPage'
-  )
+  component: SelectClinicPage
 });

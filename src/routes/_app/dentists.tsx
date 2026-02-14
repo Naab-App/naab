@@ -1,12 +1,10 @@
 import { dentistsSearchSchema } from '@/schemas/routes/_app/dentists';
-import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
+import { createFileRoute } from '@tanstack/react-router';
+import { DentistsPage } from '@/pages/_app/dentists';
 import { loader } from '@/utils/pages/_app/dentists';
 
 export const Route = createFileRoute('/_app/dentists')({
   loader,
-  component: lazyRouteComponent(
-    () => import('@/pages/_app/dentists'),
-    'DentistsPage'
-  ),
+  component: DentistsPage,
   validateSearch: dentistsSearchSchema
 });
