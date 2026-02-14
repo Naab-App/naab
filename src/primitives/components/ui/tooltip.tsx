@@ -13,6 +13,7 @@ function TooltipProvider(props: TooltipPrimitive.Provider.Props) {
 function Tooltip(props: TooltipPrimitive.Root.Props) {
   return (
     <TooltipPrimitive.Root
+      disableHoverablePopup
       {...props}
       onOpenChange={(open, eventDetails) => {
         if (eventDetails.reason === 'trigger-press') {
