@@ -36,7 +36,7 @@ export function ClinicSwitcher(props: ClinicSwitcherProps) {
       onMouseEnter={handlePrefetchUserInvitations}
       onFocus={handlePrefetchUserInvitations}
       className={cn(
-        'flex gap-x-3 justify-end items-center border-t bg-background-base py-3 transition-all duration-300 mt-auto hover:bg-background-surface cursor-pointer',
+        'flex gap-x-3 justify-end items-center border-t bg-background-base py-3 transition-[padding,background-color] duration-300 mt-auto hover:bg-background-surface cursor-pointer',
         props.sidebar.isOpen ? 'px-3' : 'px-4'
       )}
     >

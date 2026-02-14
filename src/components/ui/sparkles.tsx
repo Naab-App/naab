@@ -88,7 +88,7 @@ export const SparklesCore = memo(function SparklesCore(
         enable: false,
         zIndex: 1
       },
-      fpsLimit: 120,
+      fpsLimit: 0,
       interactivity: {
         events: {
           onClick: {

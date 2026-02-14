@@ -91,6 +91,7 @@ export interface SendSmsDialogPayload {
   patientId: string;
   patientName: string;
   patientPhone: string;
+  defaultMessage?: string;
 }
 
 export type DialogId =

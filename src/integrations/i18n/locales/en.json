@@ -971,7 +971,8 @@
     "discardChanges": "Discard",
     "resources": {
       "patients": "Patients",
-      "visits": "Visits",
+      "my_visits": "My Visits",
+      "other_visits": "Other Visits",
       "dentists": "Dentists",
       "branches": "Branches",
       "appointments": "Appointments",
@@ -1669,6 +1670,8 @@
     "createTreatmentPlan": "Create Treatment Plan",
     "callAction": "Call",
     "smsAction": "Send SMS",
+    "sendAppointmentReminder": "Send Appointment Reminder",
+    "appointmentReminderTemplate": "Hello $patient_name, this is a friendly reminder about your upcoming appointment at $clinic_name. Please arrive on time. Thank you.",
     "emailAction": "Email",
     "uploadFilesAction": "Upload Files",
     "edit": "Edit Patient",
@@ -4016,7 +4019,19 @@
     "visitLocked": "Visit is locked due to payment",
     "invoiceStatus": {
       "partial": "Partially Paid"
-    }
+    },
+    "visitRows": {
+      "date": "Date",
+      "dentist": "Dentist",
+      "stockUsed": "Stock Used",
+      "treatmentsUsed": "Treatments"
+    },
+    "stockUnits_one": "{{count}} unit",
+    "stockUnits_other": "{{count}} units",
+    "treatmentCount_one": "{{count}} treatment",
+    "treatmentCount_other": "{{count}} treatments",
+    "noStockUsed": "No stock used",
+    "noTreatments": "No treatments"
   },
   "variableTextarea": {
     "noResults": "No variables found",

@@ -9,6 +9,7 @@ import {
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import { ClockIcon, ToothIcon, UserCircleIcon } from '@phosphor-icons/react';
 import { addMinutes, differenceInMinutes, parseISO } from 'date-fns';
+import { useTheme } from 'next-themes';
 import { useTranslation } from 'react-i18next';
 import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
 import { EventContextMenu } from '@/components/common/big-calendar/shared/event-context-menu';
@@ -29,6 +30,16 @@ function lightenHex(hex: string, amount: number): string {
   return `#${lr.toString(16).padStart(2, '0')}${lg.toString(16).padStart(2, '0')}${lb.toString(16).padStart(2, '0')}`;
 }
 
+function darkenHex(hex: string, amount: number): string {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  const dr = Math.round(r + (11 - r) * amount);
+  const dg = Math.round(g + (13 - g) * amount);
+  const db = Math.round(b + (17 - b) * amount);
+  return `#${dr.toString(16).padStart(2, '0')}${dg.toString(16).padStart(2, '0')}${db.toString(16).padStart(2, '0')}`;
+}
+
 type MonthEventBadgeVariant = 'default' | 'month-cell';
 
 interface MonthEventBadgeProps {
@@ -45,6 +56,8 @@ type BadgeLayout = 'full' | 'compact' | 'minimal';
 export function MonthEventBadge(props: MonthEventBadgeProps) {
   const { t, i18n } = useTranslation();
   const calendar = useCalendarContext();
+  const theme = useTheme();
+  const isDark = theme.resolvedTheme === 'dark';
   const variant = props.variant ?? 'default';
   const locale = i18n.language === 'ar' ? 'ar-EG' : 'en-US';
   const originalStart = parseISO(props.event.startDate);
@@ -212,12 +225,15 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
             ...props.style,
             ...(!isLate && doctorColor
               ? {
-                  color: doctorColor,
-                  backgroundColor: lightenHex(
-                    doctorColor,
-                    isSelected ? 0.8 : 0.88
-                  ),
-                  borderColor: lightenHex(doctorColor, 0.7)
+                  color: isDark
+                    ? lightenHex(doctorColor, 0.4)
+                    : doctorColor,
+                  backgroundColor: isDark
+                    ? darkenHex(doctorColor, isSelected ? 0.75 : 0.85)
+                    : lightenHex(doctorColor, isSelected ? 0.8 : 0.88),
+                  borderColor: isDark
+                    ? darkenHex(doctorColor, 0.7)
+                    : lightenHex(doctorColor, 0.7)
                 }
               : {})
           }}
@@ -237,7 +253,11 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
                 )}
                 style={
                   !isLate && doctorColor
-                    ? { backgroundColor: lightenHex(doctorColor, 0.2) }
+                    ? {
+                        backgroundColor: isDark
+                          ? darkenHex(doctorColor, 0.35)
+                          : lightenHex(doctorColor, 0.2)
+                      }
                     : undefined
                 }
               >
@@ -297,12 +317,15 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
           ...props.style,
           ...(!isLate && doctorColor
             ? {
-                color: doctorColor,
-                backgroundColor: lightenHex(
-                  doctorColor,
-                  isSelected ? 0.8 : 0.88
-                ),
-                borderColor: lightenHex(doctorColor, 0.7)
+                color: isDark
+                  ? lightenHex(doctorColor, 0.4)
+                  : doctorColor,
+                backgroundColor: isDark
+                  ? darkenHex(doctorColor, isSelected ? 0.75 : 0.85)
+                  : lightenHex(doctorColor, isSelected ? 0.8 : 0.88),
+                borderColor: isDark
+                  ? darkenHex(doctorColor, 0.7)
+                  : lightenHex(doctorColor, 0.7)
               }
             : {})
         }}
@@ -354,7 +377,11 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
               )}
               style={
                 !isLate && doctorColor
-                  ? { backgroundColor: lightenHex(doctorColor, 0.2) }
+                  ? {
+                      backgroundColor: isDark
+                        ? darkenHex(doctorColor, 0.35)
+                        : lightenHex(doctorColor, 0.2)
+                    }
                   : undefined
               }
             >
@@ -417,7 +444,11 @@ export function MonthEventBadge(props: MonthEventBadgeProps) {
           )}
           style={
             !isLate && doctorColor
-              ? { borderColor: lightenHex(doctorColor, 0.5) }
+              ? {
+                  borderColor: isDark
+                    ? darkenHex(doctorColor, 0.5)
+                    : lightenHex(doctorColor, 0.5)
+                }
               : undefined
           }
         />

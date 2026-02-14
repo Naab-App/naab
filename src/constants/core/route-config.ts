@@ -25,14 +25,20 @@ export const ROUTE_CONFIG: Record<Route, RouteConfig> = {
     type: 'protected',
     anyOf: [PERMISSIONS.PAYMENTS_READ, PERMISSIONS.INVOICES_READ]
   },
-  '/reservations': { type: 'protected', permission: PERMISSIONS.VISITS_READ },
+  '/reservations': { type: 'protected', permission: PERMISSIONS.OTHER_VISITS_READ },
   '/sales': { type: 'protected', permission: PERMISSIONS.INVOICES_READ },
-  '/schedule': { type: 'protected', permission: PERMISSIONS.VISITS_READ },
+  '/schedule': {
+    type: 'protected',
+    anyOf: [PERMISSIONS.MY_VISITS_READ, PERMISSIONS.OTHER_VISITS_READ]
+  },
   '/settings': { type: 'protected' },
   '/staff': { type: 'protected', permission: PERMISSIONS.STAFF_READ },
   '/stock': { type: 'protected', permission: PERMISSIONS.STOCK_READ },
   '/treasury': { type: 'protected', permission: PERMISSIONS.TREASURY_READ },
-  '/treatments': { type: 'protected', permission: PERMISSIONS.VISITS_READ },
+  '/treatments': {
+    type: 'protected',
+    anyOf: [PERMISSIONS.MY_VISITS_READ, PERMISSIONS.OTHER_VISITS_READ]
+  },
   '/create-clinic': { type: 'setup' },
   '/forgot-password': { type: 'guest' },
   '/select-clinic': { type: 'setup' },

@@ -130,10 +130,10 @@ export function useInvoicesTable(options?: UseInvoicesTableOptions) {
   const [searchTerm, setSearchTerm] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
-  const { hasPermission } = usePermissions();
+  const { hasPermission, hasAnyPermission } = usePermissions();
   const canCancelInvoice = hasPermission(PERMISSIONS.INVOICES_CANCEL);
   const canReadPatient = hasPermission(PERMISSIONS.PATIENTS_READ);
-  const canReadVisit = hasPermission(PERMISSIONS.VISITS_READ);
+  const canReadVisit = hasAnyPermission([PERMISSIONS.MY_VISITS_READ, PERMISSIONS.OTHER_VISITS_READ]);
 
   const sortingParams = getSortingParams<InvoiceSortField>(
     sorting,

@@ -141,6 +141,21 @@ export function usePatientHeader(options: UsePatientHeaderOptions) {
     });
   };
 
+  const handleSendAppointmentReminder = () => {
+    if (!hasPhone || !patient) {
+      return;
+    }
+
+    const reminderMessage = t('patientDetail.appointmentReminderTemplate');
+
+    sendSmsDialog.open({
+      patientId: options.patientDetail.patientId,
+      patientName: patient.name,
+      patientPhone,
+      defaultMessage: reminderMessage
+    });
+  };
+
   const openDeletePatientDialog = () => setIsDeletePatientOpen(true);
   const closeDeletePatientDialog = () => setIsDeletePatientOpen(false);
   const openUploadDialog = () => setIsUploadDialogOpen(true);
@@ -215,6 +230,7 @@ export function usePatientHeader(options: UsePatientHeaderOptions) {
     handleQrDialogOpenChange,
     handleContactAction,
     handleOpenSendSmsDialog,
+    handleSendAppointmentReminder,
     handleCopyLinkCode,
     handleRegenerateLink
   };

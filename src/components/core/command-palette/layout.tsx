@@ -1,15 +1,24 @@
 import { type PropsWithChildren, useCallback, useEffect, useRef } from 'react';
-import { AnimatePresence, motion, useMotionValue } from 'motion/react';
+import { AnimatePresence, motion, useMotionValue, useReducedMotion } from 'motion/react';
 import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useSwipeToDismiss } from '@/hooks/common/use-swipe-to-dismiss';
 import { useDialogsStore } from '@/stores/dialogs/store';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
+
+const INSTANT_TRANSITION = { duration: 0 } as const;
 
 const OVERLAY_ANIMATION = {
   initial: { opacity: 0 },
   animate: { opacity: 1 },
   exit: { opacity: 0 },
   transition: { duration: 0.15, ease: 'easeInOut' as const }
+};
+
+const REDUCED_OVERLAY_ANIMATION = {
+  initial: { opacity: 1 },
+  animate: { opacity: 1 },
+  exit: { opacity: 0 },
+  transition: INSTANT_TRANSITION
 };
 
 const CONTENT_ANIMATION = {
@@ -19,11 +28,25 @@ const CONTENT_ANIMATION = {
   transition: { duration: 0.15, ease: 'easeInOut' as const }
 };
 
+const REDUCED_CONTENT_ANIMATION = {
+  initial: { opacity: 1, scale: 1 },
+  animate: { opacity: 1, scale: 1 },
+  exit: { opacity: 0, scale: 1 },
+  transition: INSTANT_TRANSITION
+};
+
 const CONTENT_ANIMATION_MOBILE = {
   initial: { opacity: 0, y: '100%' },
   animate: { opacity: 1, y: 0 },
   exit: { opacity: 0, y: '100%' },
   transition: { duration: 0.2, ease: 'easeOut' as const }
+};
+
+const REDUCED_CONTENT_ANIMATION_MOBILE = {
+  initial: { opacity: 1, y: 0 },
+  animate: { opacity: 1, y: 0 },
+  exit: { opacity: 0, y: 0 },
+  transition: INSTANT_TRANSITION
 };
 
 const COMMAND_PALETTE_DIALOG_ID = 'command-palette';
@@ -97,11 +120,20 @@ function isKeyReservedInDom(key: string) {
   return false;
 }
 
+function usePaletteReducedMotion() {
+  const systemReducedMotion = useReducedMotion();
+  const appReduceMotion = useUserPreferencesStore(
+    (s) => s.appearance.reduceMotion
+  );
+  return !!(appReduceMotion || systemReducedMotion);
+}
+
 export function CommandPaletteLayout(props: PropsWithChildren) {
   const { isMobile } = useBreakpoint();
   const isOpen = useDialogsStore((state) => state.isOpen('commandPalette'));
   const closeFn = useDialogsStore((state) => state.close);
   const contentRef = useRef<HTMLDivElement | null>(null);
+  const shouldReduceMotion = usePaletteReducedMotion();
 
   const close = useCallback(() => closeFn('commandPalette'), [closeFn]);
 
@@ -213,31 +245,43 @@ export function CommandPaletteLayout(props: PropsWithChildren) {
   const { dragProps } = useSwipeToDismiss({
     direction: 'down',
     onDismiss: close,
-    disabled: !isMobile
+    disabled: !isMobile || shouldReduceMotion
   });
 
+  const overlay = shouldReduceMotion
+    ? REDUCED_OVERLAY_ANIMATION
+    : OVERLAY_ANIMATION;
+
+  const overlayClassName = shouldReduceMotion
+    ? 'fixed inset-0 bg-black/40 pointer-events-auto'
+    : 'fixed inset-0 bg-black/40 backdrop-blur-[2px] pointer-events-auto';
+
   if (isMobile) {
+    const mobileContent = shouldReduceMotion
+      ? REDUCED_CONTENT_ANIMATION_MOBILE
+      : CONTENT_ANIMATION_MOBILE;
+
     return (
       <AnimatePresence>
         {isOpen && (
           <div className="fixed inset-0 z-50 pointer-events-none">
             <motion.div
-              className="fixed inset-0 bg-black/40 backdrop-blur-[2px] pointer-events-auto"
+              className={overlayClassName}
               onClick={close}
-              initial={OVERLAY_ANIMATION.initial}
-              animate={OVERLAY_ANIMATION.animate}
-              exit={OVERLAY_ANIMATION.exit}
-              transition={OVERLAY_ANIMATION.transition}
+              initial={overlay.initial}
+              animate={overlay.animate}
+              exit={overlay.exit}
+              transition={overlay.transition}
             />
             <motion.div
               className="fixed inset-x-0 bottom-0 bg-background-base max-h-[85dvh] overflow-hidden rounded-t-2xl border-t border-border-default shadow-2xl pointer-events-auto"
               data-dms-command-palette-root="true"
-              initial={CONTENT_ANIMATION_MOBILE.initial}
-              animate={CONTENT_ANIMATION_MOBILE.animate}
-              exit={CONTENT_ANIMATION_MOBILE.exit}
-              transition={CONTENT_ANIMATION_MOBILE.transition}
-              style={{ y: motionValue }}
-              {...dragProps}
+              initial={mobileContent.initial}
+              animate={mobileContent.animate}
+              exit={mobileContent.exit}
+              transition={mobileContent.transition}
+              style={shouldReduceMotion ? undefined : { y: motionValue }}
+              {...(shouldReduceMotion ? {} : dragProps)}
               role="dialog"
               aria-modal="true"
               aria-label="Command Palette"
@@ -251,26 +295,30 @@ export function CommandPaletteLayout(props: PropsWithChildren) {
     );
   }
 
+  const desktopContent = shouldReduceMotion
+    ? REDUCED_CONTENT_ANIMATION
+    : CONTENT_ANIMATION;
+
   return (
     <AnimatePresence>
       {isOpen && (
         <div className="fixed inset-0 z-50 pointer-events-none">
           <motion.div
-            className="fixed inset-0 bg-black/40 backdrop-blur-[2px] pointer-events-auto"
+            className={overlayClassName}
             onClick={close}
-            initial={OVERLAY_ANIMATION.initial}
-            animate={OVERLAY_ANIMATION.animate}
-            exit={OVERLAY_ANIMATION.exit}
-            transition={OVERLAY_ANIMATION.transition}
+            initial={overlay.initial}
+            animate={overlay.animate}
+            exit={overlay.exit}
+            transition={overlay.transition}
           />
           <div className="fixed inset-0 flex items-start justify-center pt-[20vh] pointer-events-none">
             <motion.div
               className="bg-background-base w-full max-w-2xl overflow-hidden rounded-3xl border border-border-default shadow-2xl pointer-events-auto"
               data-dms-command-palette-root="true"
-              initial={CONTENT_ANIMATION.initial}
-              animate={CONTENT_ANIMATION.animate}
-              exit={CONTENT_ANIMATION.exit}
-              transition={CONTENT_ANIMATION.transition}
+              initial={desktopContent.initial}
+              animate={desktopContent.animate}
+              exit={desktopContent.exit}
+              transition={desktopContent.transition}
               role="dialog"
               aria-modal="true"
               aria-label="Command Palette"

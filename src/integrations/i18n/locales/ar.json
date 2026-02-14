@@ -204,7 +204,7 @@
     }
   },
   "commandPalette": {
-    "searchPlaceholder": "أدخل ما تبحث عنه",
+    "searchPlaceholder": "أدخل البحث",
     "groups": {
       "navigation": "انتقل إلى",
       "patients": "المرضى",
@@ -611,7 +611,7 @@
     },
     "formContent": {
       "emailLabel": "البريد الإلكتروني",
-      "emailPlaceholder": "أدخل بريدك الإلكتروني",
+      "emailPlaceholder": "أدخل البريد الإلكتروني",
       "submitButton": "إرسال رمز إعادة التعيين"
     },
     "formFooter": {
@@ -992,7 +992,8 @@
     "discardChanges": "تراجع",
     "resources": {
       "patients": "المرضى",
-      "visits": "الزيارات",
+      "my_visits": "زياراتي",
+      "other_visits": "زيارات الآخرين",
       "dentists": "الأطباء",
       "branches": "الفروع",
       "appointments": "المواعيد",
@@ -1726,6 +1727,8 @@
     "createTreatmentPlan": "إنشاء خطة علاجية",
     "callAction": "اتصال",
     "smsAction": "إرسال رسالة نصية",
+    "sendAppointmentReminder": "إرسال تذكير بالموعد القادم",
+    "appointmentReminderTemplate": "مرحبًا $patient_name، نود تذكيرك بموعدك القادم في $clinic_name. نرجو الحضور في الوقت المحدد. شكرًا لك.",
     "emailAction": "بريد إلكتروني",
     "uploadFilesAction": "رفع ملفات",
     "edit": "تعديل المريض",
@@ -2212,7 +2215,7 @@
   "sidebar": {
     "brandName": "ناب | Naab",
     "globalSearch": {
-      "placeholder": "أدخل ما تبحث عنه",
+      "placeholder": "أدخل البحث",
       "ariaLabel": "فتح لوحة الأوامر"
     },
     "upgradeReminder": {
@@ -2513,7 +2516,7 @@
     "editNameDialog": {
       "title": "تعديل الاسم",
       "nameLabel": "الاسم الكامل",
-      "namePlaceholder": "أدخل اسمك",
+      "namePlaceholder": "أدخل الاسم",
       "cancelButton": "إلغاء",
       "saveButton": "حفظ",
       "validation": {
@@ -3053,7 +3056,7 @@
         "next": "التالي",
         "emptyMessage": "لا توجد معاملات.",
         "emptyDescription": "جرب تعديل فلاتر البحث للعثور على ما تبحث عنه.",
-        "searchPlaceholder": "ابحث في الفواتير"
+        "searchPlaceholder": "أدخل البحث"
       },
       "newBadge": "جديد"
     },
@@ -4165,7 +4168,7 @@
     "tooth": "سن",
     "treatmentsApplied": "{{count}} علاج مُطبّق",
     "addTreatment": "إضافة علاج",
-    "searchAddTreatment": "ابحث وأضف علاجاً...",
+    "searchAddTreatment": "أدخل اسم العلاج",
     "removeTreatment": "إزالة العلاج",
     "totalPrice": "المجموع",
     "activeTreatments": "علاجات نشطة",
@@ -4213,7 +4216,27 @@
     "visitLocked": "الزيارة مقفلة بسبب الدفع",
     "invoiceStatus": {
       "partial": "مدفوع جزئياً"
-    }
+    },
+    "visitRows": {
+      "date": "التاريخ",
+      "dentist": "الطبيب",
+      "stockUsed": "المواد المستخدمة",
+      "treatmentsUsed": "العلاجات"
+    },
+    "stockUnits_zero": "لا توجد مواد",
+    "stockUnits_one": "وحدة واحدة",
+    "stockUnits_two": "وحدتان",
+    "stockUnits_few": "{{count}} وحدات",
+    "stockUnits_many": "{{count}} وحدة",
+    "stockUnits_other": "{{count}} وحدة",
+    "treatmentCount_zero": "لا توجد علاجات",
+    "treatmentCount_one": "علاج واحد",
+    "treatmentCount_two": "علاجان",
+    "treatmentCount_few": "{{count}} علاجات",
+    "treatmentCount_many": "{{count}} علاج",
+    "treatmentCount_other": "{{count}} علاج",
+    "noStockUsed": "لا توجد مواد مستخدمة",
+    "noTreatments": "لا توجد علاجات"
   },
   "variableTextarea": {
     "noResults": "لا توجد متغيرات",

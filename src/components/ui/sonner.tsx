@@ -12,27 +12,41 @@ import { useBreakpoint } from '@/hooks/common/use-breakpoint';
 import { useDirection } from '@/hooks/common/use-direction';
 
 const ICON_WRAPPER =
-  'flex items-center justify-center size-8 rounded-lg shrink-0';
+  'flex items-center justify-center size-8 rounded-lg shrink-0 transition-colors duration-300';
+
+const ICON_ANIMATION = 'animate-in fade-in zoom-in-75 duration-300';
 
 const TOAST_ICONS = {
   success: (
     <span className={`${ICON_WRAPPER} bg-primary/10`}>
-      <CheckCircleIcon className="size-4.5 text-primary" weight="duotone" />
+      <CheckCircleIcon
+        className={`size-4.5 text-primary ${ICON_ANIMATION}`}
+        weight="duotone"
+      />
     </span>
   ),
   error: (
     <span className={`${ICON_WRAPPER} bg-error/10 self-start`}>
-      <XCircleIcon className="size-4.5 text-error" weight="duotone" />
+      <XCircleIcon
+        className={`size-4.5 text-error ${ICON_ANIMATION}`}
+        weight="duotone"
+      />
     </span>
   ),
   warning: (
     <span className={`${ICON_WRAPPER} bg-warning/10`}>
-      <WarningIcon className="size-4.5 text-warning" weight="duotone" />
+      <WarningIcon
+        className={`size-4.5 text-warning ${ICON_ANIMATION}`}
+        weight="duotone"
+      />
     </span>
   ),
   info: (
     <span className={`${ICON_WRAPPER} bg-primary/10`}>
-      <InfoIcon className="size-4.5 text-primary" weight="duotone" />
+      <InfoIcon
+        className={`size-4.5 text-primary ${ICON_ANIMATION}`}
+        weight="duotone"
+      />
     </span>
   ),
   loading: (

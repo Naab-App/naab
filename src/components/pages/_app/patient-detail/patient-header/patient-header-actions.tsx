@@ -1,4 +1,5 @@
 import {
+  BellRingingIcon,
   ChatCircleDotsIcon,
   CopyIcon,
   DotsThreeVerticalIcon,
@@ -83,6 +84,15 @@ export function PatientHeaderActions(props: PatientHeaderActionsProps) {
             >
               <ChatCircleDotsIcon className="size-4" />
               {t('patientDetail.smsAction')}
+            </MenuItem>
+          )}
+          {props.patientHeader.hasPhone && (
+            <MenuItem
+              className="cursor-pointer"
+              onClick={props.patientHeader.handleSendAppointmentReminder}
+            >
+              <BellRingingIcon className="size-4" />
+              {t('patientDetail.sendAppointmentReminder')}
             </MenuItem>
           )}
           {hasLinkCode && (

@@ -76,7 +76,9 @@ export function applyThemeMode(theme: ThemeMode) {
   if (document.startViewTransition && !isReduceMotionActive()) {
     try {
       const transition = document.startViewTransition(() => {
-        applyDarkModeClass(isDark);
+        withoutTransitions(() => {
+          applyDarkModeClass(isDark);
+        });
       });
 
       transition.ready

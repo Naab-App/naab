@@ -357,7 +357,7 @@ export function NavigationLink(props: NavigationLinkProps) {
                         <p
                           aria-hidden={!isSidebarOpen}
                           className={cn(
-                            'text-sm font-medium text-start whitespace-nowrap overflow-hidden transition-all duration-300',
+                            'text-sm font-medium text-start whitespace-nowrap overflow-hidden transition-[opacity,width,margin] duration-300',
                             isSidebarOpen
                               ? 'opacity-100 w-full ms-2'
                               : 'opacity-0 w-0 ms-0'

@@ -529,14 +529,20 @@ export function useColorPickerSection(props: UseColorPickerSectionProps) {
     []
   );
 
+  const foregroundOverrideRef = useRef(props.foregroundOverride);
+  foregroundOverrideRef.current = props.foregroundOverride;
+
+  const onForegroundOverrideChangeRef = useRef(props.onForegroundOverrideChange);
+  onForegroundOverrideChangeRef.current = props.onForegroundOverrideChange;
+
   const handleForegroundOverrideToggle = useCallback(() => {
     const currentIndex = FOREGROUND_OVERRIDE_ORDER.indexOf(
-      props.foregroundOverride
+      foregroundOverrideRef.current
     );
     const nextIndex = (currentIndex + 1) % FOREGROUND_OVERRIDE_ORDER.length;
     const nextOverride = FOREGROUND_OVERRIDE_ORDER[nextIndex] ?? 'auto';
-    props.onForegroundOverrideChange(nextOverride);
-  }, [props]);
+    onForegroundOverrideChangeRef.current(nextOverride);
+  }, []);
 
   return {
     containerRef,
