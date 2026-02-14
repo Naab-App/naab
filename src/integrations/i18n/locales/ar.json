@@ -199,7 +199,7 @@
     }
   },
   "commandPalette": {
-    "searchPlaceholder": "أدخل ما تبحث عنه",
+    "searchPlaceholder": "أدخل البحث",
     "groups": {
       "navigation": "انتقل إلى",
       "patients": "المرضى",
@@ -606,7 +606,7 @@
     },
     "formContent": {
       "emailLabel": "البريد الإلكتروني",
-      "emailPlaceholder": "أدخل بريدك الإلكتروني",
+      "emailPlaceholder": "أدخل البريد الإلكتروني",
       "submitButton": "إرسال رمز إعادة التعيين"
     },
     "formFooter": {
@@ -2204,7 +2204,7 @@
   "sidebar": {
     "brandName": "ناب | Naab",
     "globalSearch": {
-      "placeholder": "أدخل ما تبحث عنه",
+      "placeholder": "أدخل البحث",
       "ariaLabel": "فتح لوحة الأوامر"
     },
     "upgradeReminder": {
@@ -2505,7 +2505,7 @@
     "editNameDialog": {
       "title": "تعديل الاسم",
       "nameLabel": "الاسم الكامل",
-      "namePlaceholder": "أدخل اسمك",
+      "namePlaceholder": "أدخل الاسم",
       "cancelButton": "إلغاء",
       "saveButton": "حفظ",
       "validation": {
@@ -3045,7 +3045,7 @@
         "next": "التالي",
         "emptyMessage": "لا توجد معاملات.",
         "emptyDescription": "جرب تعديل فلاتر البحث للعثور على ما تبحث عنه.",
-        "searchPlaceholder": "ابحث في الفواتير"
+        "searchPlaceholder": "أدخل البحث"
       },
       "newBadge": "جديد"
     },
@@ -4151,7 +4151,7 @@
     "tooth": "سن",
     "treatmentsApplied": "{{count}} علاج مُطبّق",
     "addTreatment": "إضافة علاج",
-    "searchAddTreatment": "ابحث وأضف علاجاً...",
+    "searchAddTreatment": "أدخل اسم العلاج",
     "removeTreatment": "إزالة العلاج",
     "totalPrice": "المجموع",
     "activeTreatments": "علاجات نشطة",
