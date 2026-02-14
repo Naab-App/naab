@@ -40,6 +40,7 @@ export interface Patient {
   registered: string;
   totalPaid: number;
   totalUnpaid: number;
+  totalAmount: number;
   isActive: boolean;
   status: PatientStatus;
   gender: 'male' | 'female' | 'other' | null;
@@ -109,6 +110,7 @@ export function usePatients(params: UsePatientsParams) {
         registered: createdAt,
         totalPaid: p.totalPaid ?? 0,
         totalUnpaid: p.totalUnpaid ?? 0,
+        totalAmount: (p.totalPaid ?? 0) + (p.totalUnpaid ?? 0),
         isActive,
         status: isActive ? 'active' : 'inactive',
         gender: p.gender ?? null,
@@ -184,6 +186,16 @@ export function usePatients(params: UsePatientsParams) {
           </Badge>
         );
       }
+    },
+    {
+      accessorKey: 'totalAmount',
+      header: t('patients.columns.totalAmount'),
+      meta: { align: 'center' },
+      cell: (info) => (
+        <span dir="ltr" className="font-medium text-text-primary">
+          {formatCurrency(info.getValue<number>())}
+        </span>
+      )
     },
     {
       accessorKey: 'totalPaid',
@@ -326,6 +338,11 @@ export function usePatients(params: UsePatientsParams) {
         { label: t('patients.status.active'), value: 'active' },
         { label: t('patients.status.inactive'), value: 'inactive' }
       ]
+    },
+    {
+      id: 'totalInvoiced',
+      label: t('patients.columns.totalAmount'),
+      type: 'number'
     },
     { id: 'totalPaid', label: t('patients.columns.totalPaid'), type: 'number' },
     {

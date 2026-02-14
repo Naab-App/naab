@@ -1029,6 +1029,7 @@
       "registered": "تاريخ التسجيل",
       "lastVisit": "آخر زيارة",
       "lastTreatment": "آخر علاج",
+      "totalAmount": "المبلغ الإجمالي",
       "totalPaid": "اجمالي المدفوع",
       "totalUnpaid": "المتبقي",
       "status": "الحالة"
